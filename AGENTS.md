@@ -582,8 +582,17 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   aus. Keine Pfade/Befehle im App-Filter. Exklusives Vollbild und Anti-Cheat-Freigaben nie garantieren.
 - Form, Farbe, Länge, Dicke, Abstand, Punkt/T-Form, Umriss, Deckkraft und globale Geometrie
   sind statisch; keine dynamische Reaktion auf Schüsse, Bewegung oder fremde Spieldaten.
-  Hotkey nur per `RegisterHotKey` (Strg+Alt+F9/F10/F11 oder aus), kein Tastatur-Hook;
+  Hotkey nur per `RegisterHotKey` (seit 0.58 erlaubte `MENU_KEYS`, optional Strg/Alt/Umschalt/Windows
+  oder Strg+Alt; alte F9/F10/F11-Profile behalten Strg+Alt), kein Tastatur-Hook;
   Registrierungskonflikt und Pause sichtbar melden. Polling darf eine Hotkey-Pause nicht zurücksetzen.
+- Nutzerwunsch 29.11.2026: optionale `autoSniper`-Automatik bleibt aus, bis bewusst gewählt.
+  `scope-gsi.mjs` erhält ausschließlich authentifizierte GSI nach Tokenprüfung. Eigene SteamID mit Provider
+  abgleichen, AppID 730, lebend/playing/T oder CT und genau eine aktive Waffe aus AWP/SSG08/G3SG1/SCAR20.
+  Keine ADS-/Zoom-Erkennung erfinden. Bei Waffenwechsel, Tod, Menü, Zuschauer und nach sechs Sekunden ohne
+  Daten ausblenden, ebenso bei Aufnahmen. Native Anzeige erzwingt CS2 im Vordergrund und verfällt nach sechs
+  Sekunden ohne Serverzustand. `wanted` bleibt an, damit GSI-Wechsel keine Hotkey-Pause zurücksetzen.
+  GSI-Konfiguration erhalten, solange eingeschaltete Automatik sie braucht, auch ohne Tipps/Auto-Highlights.
+  Globale Gestaltung weiterhin unabhängig von CS2. Kein exklusives Vollbild über Hooks/Injektion erzwingen.
 - Fadenkreuz-Formauswahl und T-Häkchen synchron halten: T aktiviert das Kreuz auch
   nach einer Kreis-/Punktvorlage. Regler ohne Wirkung für die gewählte Form/Punkt/
   Umriss deaktivieren; Vorschau und nativer Renderer müssen dieselbe Wahl darstellen.

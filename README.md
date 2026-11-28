@@ -3,8 +3,21 @@
 ## Neu in 0.58.0 · Imagegen-UV-Designs und aufklappbare Teilgruppen (28.11.2026)
 
 Stand: Arbeitsbranch `codex/companion-imagegen-designs`, noch nicht gemergt oder veröffentlicht.
-Unter echtem Windows kompiliert; nativer Modell-/Malstudio-Selbsttest erfolgreich. `npm test`: 272 bestanden,
+Unter echtem Windows kompiliert; native Modell-/Malstudio- und Overlay-Selbsttests erfolgreich. `npm test`: 276 bestanden,
 2 umgebungsbedingt übersprungen, keine Fehler. Release-Build und Installation sind separat zu prüfen.
+
+- **Overlay-Taste frei wählen (29.11.):** unter Overlays → Fadenkreuz → Bildschirm, Position & Taste eine
+  einzelne Taste oder Taste mit Strg/Alt/Umschalt/Windows auswählen. Strg+Alt bleibt ebenfalls möglich;
+  vorhandene F9/F10/F11-Profile behalten diese Kombination. Windows-Tastenkonflikte werden angezeigt.
+  Ein Druck pausiert, der nächste gibt die Anzeige frei; Abfragen des lokalen Dienstes setzen die Pause nicht zurück.
+- **Optionale CS2-Sniper-Automatik:** zeigt das eingeschaltete Overlay nur bei eigener aktiver AWP, SSG 08,
+  SCAR-20 oder G3SG1. Nur authentifizierte offizielle GSI, Abgleich mit der eigenen SteamID; kein Zuschauer,
+  keine Gegnerdaten, keine Zoom-Erkennung. Waffenwechsel, Tod, Menü und ausbleibende Daten blenden aus.
+  Auch ohne Rundentipps bleibt die eigene GSI-Konfiguration dafür erhalten. Automatik ist standardmäßig aus;
+  sie umgeht weder die Overlay-Zustimmung noch eine Hotkey-Pause. Im Automatikmodus nur über CS2 im Vordergrund.
+- **Vollbild-Grenze:** Figur, Sprechblasen und Fadenkreuz bleiben separate Windows-Fenster. Randloses Vollbild
+  ist der unterstützte Weg; echtes exklusives Vollbild kann diese Fenster verdecken. Keine Hooks oder Injektion,
+  keine Zusicherung für Anti-Cheat-/Turnierregeln. Ein echter Spiel-/Mehrmonitor-Test bleibt zusätzlich erforderlich.
 
 ![Die 15 neuen Designs plus Original im echten 3D-Renderer](docs/figure-designs-0.58.0.png)
 

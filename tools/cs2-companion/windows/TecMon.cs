@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -1543,6 +1543,7 @@ class CrosshairOverlay : Form {
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetDesktopWindow();
   readonly System.Windows.Forms.Timer check=new System.Windows.Forms.Timer{Interval=250};
   public bool Wanted;
+  DateTime lastApply=DateTime.MinValue;
   protected override bool ShowWithoutActivation {get{return true;}}
   /* WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TRANSPARENT */
   protected override CreateParams CreateParams {get{var p=base.CreateParams;p.ExStyle|=0x08000000|0x80|0x8|0x80000|0x20;return p;}}
@@ -1551,14 +1552,17 @@ class CrosshairOverlay : Form {
     check.Tick+=(s,e)=>Update2();
   }
   public void Apply(bool wanted,Dictionary<string,object> crosshair,Dictionary<string,object> overlayOptions){
+    lastApply=DateTime.UtcNow;
     if(Wanted!=wanted)paused=false;
     Wanted=wanted;if(crosshair!=null)settings=crosshair;if(overlayOptions!=null)options=overlayOptions;
     string key=Wanted?TextOption("hotkey","F9"):"none";
-    if(key!=registeredKey){
+    string modifier=TextOption("hotkeyModifier","ControlAlt");string signature=key+"/"+modifier;
+    if(signature!=registeredKey){
       if(hotkeyRegistered)UnregisterHotKey(Handle,ToggleHotkey);
-      hotkeyRegistered=false;registeredKey=key;
-      Keys code=key=="F9"?Keys.F9:key=="F10"?Keys.F10:key=="F11"?Keys.F11:Keys.None;
-      if(code!=Keys.None)hotkeyRegistered=RegisterHotKey(Handle,ToggleHotkey,0x0001|0x0002|0x4000,(uint)code);
+      hotkeyRegistered=false;registeredKey=signature;
+      uint code,flags;
+      if(DesktopPet.MenuShortcut(key,modifier=="ControlAlt"?"none":modifier,out code,out flags)&&code!=0)
+        hotkeyRegistered=RegisterHotKey(Handle,ToggleHotkey,modifier=="ControlAlt"?flags|3:flags,code);
     }
     if(Runtime!=null)Runtime(paused,hotkeyRegistered);
     if(Wanted)check.Start();else{check.Stop();if(Visible)Hide();}Update2();
@@ -1572,7 +1576,7 @@ class CrosshairOverlay : Form {
     bounds=Rectangle.Empty;
     try{
       var window=GetForegroundWindow();
-      string app=TextOption("app","");
+      string app=Flag(options,"autoSniper")?"cs2":TextOption("app","");
       if(app.Length>0){int id;GetWindowThreadProcessId(window,out id);using(var process=Process.GetProcessById(id))if(!process.ProcessName.Equals(app,StringComparison.OrdinalIgnoreCase))return false;}
       string target=TextOption("target","foreground");
       if(target=="primary"){bounds=Screen.PrimaryScreen.Bounds;return true;}
@@ -1596,7 +1600,7 @@ class CrosshairOverlay : Form {
     }catch(Exception){return false;}
   }
   void Update2(){
-    if(!Wanted||paused||settings==null){if(Visible)Hide();return;}
+    if(!Wanted||paused||settings==null||(Flag(options,"autoSniper")&&(!Flag(options,"sniperActive")||(DateTime.UtcNow-lastApply).TotalSeconds>=6))){if(Visible)Hide();return;}
     Rectangle bounds;if(!TargetBounds(out bounds)){if(Visible)Hide();return;}
     var at=new Point(bounds.Left+bounds.Width/2-Box/2,bounds.Top+bounds.Height/2-Box/2);
     at.Offset((int)Num(options,"offsetX",0),(int)Num(options,"offsetY",0));

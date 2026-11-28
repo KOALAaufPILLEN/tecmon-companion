@@ -36,6 +36,7 @@ import { workState } from "./work-status.mjs";
 import { createSkinSwap, hasSkins, SKIN_CAPABILITY, SKIN_KNIFE_CAPABILITY, SKIN_SETUP_CAPABILITY, SKIN_SIDE_CAPABILITY, SKIN_LEGACY_CAPABILITY, SKIN_STICKER_CAPABILITY } from "./skin-swap.mjs";
 import { AGENT_CAPABILITY, CHICKEN_BREED_CAPABILITY, CHICKEN_CAPABILITY, createAgentSwap, hasAgents } from "./agent-swap.mjs";
 import { renderClipBranding, clipLabels } from "./clip-branding.mjs";
+import { createScopeGsi } from "./scope-gsi.mjs";
 import { createGsiSettings, installGsiConfig, removeGsiConfig, gsiConfigPath } from "./gsi-config.mjs";
 import { createPet, quizQuestion } from "./personality.mjs";
 import { createCfgLibrary } from "./cfg-library.mjs";
@@ -297,10 +298,11 @@ export async function createCompanion({
     cs2WindowMode().then((mode) => { windowMode = mode; }, () => {});
   };
   /** Globales Overlay ohne Spiel-Paket; native Figur bestimmt Fenster/Bildschirm. */
+  const scopeGsi = createScopeGsi();
   const overlayState = () => {
     const o = overlay.get();
     const on = o.enabled && o.accepted;
-    return { ...o, enabled: on, wanted: on, runtime: overlayRuntimeState(), crosshair: crosshair.get() };
+    return { ...o, enabled: on, wanted: on, sniperActive: !active && games.has("cs2") && scopeGsi.state().active, scopeFresh: scopeGsi.state().fresh, runtime: overlayRuntimeState(), crosshair: crosshair.get() };
   };
   /** Für die Figur: Chat-Overlay wie das Fadenkreuz nur mit CS2-Paket, bestätigt und nicht im echten Vollbild. */
   // Knopf „Overlay verschieben“: die Figur startet das Verschieben, sobald der Zähler steigt.
@@ -416,14 +418,14 @@ export async function createCompanion({
     gsiError = "";
     try {
       // Rundentipps und Auto-Highlights lesen dieselbe GSI-Datei; sie bleibt, solange eins davon an ist.
-      if (gsi.enabled || auto.enabled) await installGsiConfig(detected.cs2, gsi.token);
+      if (gsi.enabled || auto.enabled || (overlay.get().enabled && overlay.get().autoSniper)) await installGsiConfig(detected.cs2, gsi.token);
       else await removeGsiConfig(detected.cs2);
     } catch (error) {
       gsiError = error.message;
     }
   }
   // Fehlt CS2 auf dem PC, gibt es nichts anzulegen; das ist kein Fehler der Rundentipps.
-  if ((gsi.enabled || auto.enabled) && detected.cs2) await syncGsiConfig();
+  if ((gsi.enabled || auto.enabled || (overlay.get().enabled && overlay.get().autoSniper)) && detected.cs2) await syncGsiConfig();
   function gsiState() {
     const cs = tips.state();
     const dota = dotaGsi.enabled ? dotaTips.state() : null;
@@ -490,6 +492,7 @@ export async function createCompanion({
     }
     if (!gsi.matches(payload?.auth?.token)) return json(res, 401, { error: "Falsches Token." });
     // Während einer Demo-Aufnahme sendet CS2 die Daten des aufgenommenen Spielers: ignorieren.
+    if (!active) scopeGsi.ingest(payload); else scopeGsi.clear();
     if (gsi.enabled && !active) tips.ingest(payload);
     if (!active && games.has("cs2")) auto.observe(payload);
     return json(res, 200, { ok: true });
@@ -1351,9 +1354,13 @@ export async function createCompanion({
       if (url.pathname === "/api/pet/game") return json(res, 200, { pet: await pet.game(String(input.game || ""), { win: input.win === true, score: input.score }) });
       if (url.pathname === "/api/crosshair/profile") {
         const options = cleanOverlayOptions({ ...overlay.get(), ...input.overlay });
+        const wasAuto = overlay.get().autoSniper;
+        if (options.autoSniper && !games.has("cs2")) throw new Error("Für die Sniper-Automatik zuerst das CS2-Paket installieren.");
         await crosshair.save(input.crosshair);
         await overlay.configure(options);
-        return json(res, 200, { ...crosshairState(), message: "Fadenkreuz und Overlay-Einstellungen gespeichert. Keine Spiel-Dateien geändert." });
+        scopeGsi.clear();
+        if (detected.cs2 && (wasAuto || options.autoSniper)) await syncGsiConfig();
+        return json(res, 200, { ...crosshairState(), message: options.autoSniper ? "Overlay gespeichert. Die Sniper-Automatik nutzt die eigene CS2-GSI-Konfiguration; keine Fadenkreuz-CFG geändert." : "Fadenkreuz und Overlay-Einstellungen gespeichert. Keine Fadenkreuz-CFG geändert." });
       }
       if (url.pathname === "/api/crosshair/runtime") {
         overlayRuntime = { connected: true, paused: input.paused === true, hotkey: typeof input.hotkey === "boolean" ? input.hotkey : null };
@@ -1399,6 +1406,8 @@ export async function createCompanion({
       }
       if (url.pathname === "/api/crosshair/overlay") {
         const state = await overlay.set(input.enabled === true, input.accept);
+        scopeGsi.clear();
+        if (detected.cs2 && state.autoSniper) await syncGsiConfig();
         return json(res, 200, {
           ...crosshairState(),
           message: state.enabled

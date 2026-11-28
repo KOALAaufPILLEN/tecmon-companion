@@ -1,6 +1,7 @@
 import { readFile, writeFile, rename, mkdir, unlink, readdir, stat } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
+import { MENU_KEYS } from "./desktop-settings.mjs";
 import { gameCrosshair } from "./game-crosshairs.mjs";
 
 /**
@@ -212,7 +213,7 @@ export const OVERLAY_NOTICE = [
   "Du nutzt das Overlay auf eigenes Risiko. TecMon haftet nicht für Sperren, Banns oder andere Folgen.",
 ];
 
-export const DEFAULT_OVERLAY = Object.freeze({ target: "foreground", monitor: 1, app: "", scale: 1, rotation: 0, offsetX: 0, offsetY: 0, shape: "cross", radius: 8, dotSize: 2, hotkey: "F9", artwork: null, imageSize: 32, gamePreset: "" });
+export const DEFAULT_OVERLAY = Object.freeze({ target: "foreground", monitor: 1, app: "", scale: 1, rotation: 0, offsetX: 0, offsetY: 0, shape: "cross", radius: 8, dotSize: 2, hotkey: "F9", hotkeyModifier: "ControlAlt", autoSniper: false, artwork: null, imageSize: 32, gamePreset: "" });
 /** Only bounded RGBA pixels, never paths, URLs, SVG or an executable image decoder. */
 export function cleanArtwork(raw) {
   if (raw === null || raw === undefined) return null;
@@ -242,7 +243,9 @@ export function cleanOverlayOptions(raw) {
     shape: ["cross", "circle", "image"].includes(src.shape) ? src.shape : DEFAULT_OVERLAY.shape,
     artwork, imageSize: number("imageSize", 8, 64, 1), gamePreset: gameCrosshair(src.gamePreset) ? src.gamePreset : "",
     radius: number("radius", 2, 24, 1), dotSize: number("dotSize", 1, 12, 1),
-    hotkey: ["none", "F9", "F10", "F11"].includes(src.hotkey) ? src.hotkey : DEFAULT_OVERLAY.hotkey,
+    hotkey: MENU_KEYS.includes(src.hotkey) ? src.hotkey : DEFAULT_OVERLAY.hotkey,
+    hotkeyModifier: ["none", "Control", "Alt", "Shift", "Win", "ControlAlt"].includes(src.hotkeyModifier) ? src.hotkeyModifier : DEFAULT_OVERLAY.hotkeyModifier,
+    autoSniper: src.autoSniper === true,
   };
 }
 
