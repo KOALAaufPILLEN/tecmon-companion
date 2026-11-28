@@ -12,24 +12,59 @@ function canonical(text, bytes, chars, label) {
   if (data.length !== bytes || data.toString('base64') !== text) throw new Error(`Ungültige ${label}.`);
   return data;
 }
+const inRange = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
+const rgb = (c) => Array.isArray(c) && c.length === 3 && c.every((v) => inRange(v, 0, 255));
+/* Teile der Figur (seit 0.57, Nummern wie PartNames in TecMon.cs, nur anhängen): 1 Gold, 2 Platten, 3 Ohren, 4 Kamm,
+   5 Seitenringe, 6 Leuchten, 7 Fugen, 8 Visierglas. 0 = ganze Figur in der Teilmaske. */
+export const PART_COUNT = 9, FINISHES = 6;
+/* Muster stecken nur im Modellpaket der Figur; hier stehen nur ihre festen Kennungen (nur anhängen). */
+export const PATTERN_IDS = ['carbon','hex','cyber','kaiju','lava','dragon','shadow','anime','sakura','tone','camo','galaxy','holo','ice','tiger','brushed'];
+const PART_CHARS = Math.ceil(PAINT_SIZE * PAINT_SIZE / 3) * 4;
+export function cleanParts(input) {
+  if (input === undefined || input === null) return [];
+  if (!Array.isArray(input) || input.length > PART_COUNT - 1) throw new Error('Ungültige Teile.');
+  const seen = new Set();
+  return input.map((part) => {
+    const {id, c, f, pt, ps, gl} = part ?? {};
+    if (!inRange(id, 1, PART_COUNT - 1) || seen.has(id)) throw new Error('Ungültiges Teil.');
+    seen.add(id);
+    const clean = {id};
+    if (c !== undefined) { if (!rgb(c)) throw new Error('Ungültige Teilfarbe.'); clean.c = [...c]; }
+    if (f !== undefined) { if (!inRange(f, 0, FINISHES - 1)) throw new Error('Ungültige Oberfläche.'); if (f) clean.f = f; }
+    if (pt !== undefined) { if (!PATTERN_IDS.includes(pt)) throw new Error('Unbekanntes Muster.'); clean.pt = pt; }
+    if (ps !== undefined) { if (!inRange(ps, 1, 8)) throw new Error('Ungültige Mustergröße.'); if (pt !== undefined && ps !== 4) clean.ps = ps; }
+    if (gl !== undefined) { if (!inRange(gl, 0, 10)) throw new Error('Ungültige Leuchtstärke.'); if (gl !== 5) clean.gl = gl; }
+    return clean;
+  }).filter((part) => Object.keys(part).length > 1);
+}
 /* 3D-Striche (seit 0.56): freie Linien im Modellraum, z. B. Schnurrhaare. Nur Zahlen, feste Grenzen. */
-/* Effekte: 0 keiner, 1 Leuchten, 2 Wackeln, 3 Regenbogen, 4 Funkeln (nur Darstellung in der Figur). */
-export const STROKE_EFFECTS = 5;
+/* Effekte (nur Darstellung in der Figur, Reihenfolge = StrokeEffects in TecMon.cs): 0 keiner, 1 Leuchten, 2 Wackeln,
+   3 Regenbogen, 4 Funkeln, 5 Pulsieren, 6 Lauflicht, 7 Feuer, 8 Flackern, 9 Verlauf, 10 Schweben (5–10 seit 0.57). */
+export const STROKE_EFFECTS = 11, STROKE_SHAPES = 3;
 export const MAX_STROKES = 64, MAX_STROKE_POINTS = 256, MAX_TOTAL_POINTS = 4096, STROKE_RANGE = 3;
 export function cleanStrokes(input) {
   if (input === undefined || input === null) return [];
   if (!Array.isArray(input) || input.length > MAX_STROKES) throw new Error('Ungültige 3D-Striche.');
   let total = 0;
   return input.map((stroke) => {
-    const {c, w, p, fx} = stroke ?? {};
-    if (fx !== undefined && !(Number.isInteger(fx) && fx >= 0 && fx < STROKE_EFFECTS)) throw new Error('Ungültiger Stricheffekt.');
-    if (!Array.isArray(c) || c.length !== 3 || !c.every((v) => Number.isInteger(v) && v >= 0 && v <= 255)) throw new Error('Ungültige Strichfarbe.');
+    const {c, w, p, fx, fs, sp, tp, c2} = stroke ?? {};
+    if (fx !== undefined && !inRange(fx, 0, STROKE_EFFECTS - 1)) throw new Error('Ungültiger Stricheffekt.');
+    // Seit 0.57: Stärke und Tempo 1–10 (Standard 5), Form 0 gleich / 1 spitz / 2 Tropfen, zweite Farbe.
+    if (fs !== undefined && !inRange(fs, 1, 10)) throw new Error('Ungültige Effektstärke.');
+    if (sp !== undefined && !inRange(sp, 1, 10)) throw new Error('Ungültiges Effekttempo.');
+    if (tp !== undefined && !inRange(tp, 0, STROKE_SHAPES - 1)) throw new Error('Ungültige Strichform.');
+    if (c2 !== undefined && !rgb(c2)) throw new Error('Ungültige zweite Strichfarbe.');
+    if (!rgb(c)) throw new Error('Ungültige Strichfarbe.');
     if (!Number.isInteger(w) || w < 1 || w > 12) throw new Error('Ungültige Strichbreite.');
     if (!Array.isArray(p) || p.length < 6 || p.length % 3 || p.length > MAX_STROKE_POINTS * 3) throw new Error('Ungültige Strichpunkte.');
     if (!p.every((v) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= STROKE_RANGE)) throw new Error('Ungültige Strichpunkte.');
     total += p.length / 3; if (total > MAX_TOTAL_POINTS) throw new Error('Zu viele 3D-Striche.');
     const clean = {c: [...c], w, p: p.map((v) => Math.round(v * 1000) / 1000)};
     if (fx) clean.fx = fx;
+    if (fs !== undefined && fs !== 5) clean.fs = fs;
+    if (sp !== undefined && sp !== 5) clean.sp = sp;
+    if (tp) clean.tp = tp;
+    if (c2 !== undefined) clean.c2 = [...c2];
     return clean;
   });
 }
@@ -45,16 +80,24 @@ export function cleanFigurePaint(input) {
   }
   const strokes = cleanStrokes(input.strokes);
   if (strokes.length) out.strokes = strokes;
+  // Teilmaske (seit 0.57): je Malpixel die Teilnummer, mit der gemalt wurde; leer wird nicht gespeichert.
+  if (input.pp !== undefined && input.pp !== null) {
+    const pp = canonical(input.pp, PAINT_SIZE * PAINT_SIZE, PART_CHARS, 'Teilmaske');
+    if (pp.some((v) => v >= PART_COUNT)) throw new Error('Ungültige Teilmaske.');
+    if (pp.some((v) => v !== 0)) out.pp = input.pp;
+  }
+  const parts = cleanParts(input.parts);
+  if (parts.length) out.parts = parts;
   return out;
 }
-const isActive = (value) => visible(Buffer.from(value.pixels, 'base64')) || Boolean(value.face) || Boolean(value.strokes?.length);
+const isActive = (value) => visible(Buffer.from(value.pixels, 'base64')) || Boolean(value.face) || Boolean(value.strokes?.length) || Boolean(value.parts?.length);
 export async function createFigurePaint(dir) {
   const file=path.join(dir,'figure-paint.json');
   let current={version:1,pixels:Buffer.alloc(PAINT_SIZE*PAINT_SIZE*4).toString('base64')},revision=0,open=0,active=false;
   try{current=cleanFigurePaint(JSON.parse(await readFile(file,'utf8')));revision=1;active=isActive(current);}catch{}
   let writing=Promise.resolve();
   return {
-    get:()=>({...current}), state:()=>({revision,open,active,face:Boolean(current.face),strokes:current.strokes?.length||0}), open:()=>++open,
+    get:()=>({...current}), state:()=>({revision,open,active,face:Boolean(current.face),strokes:current.strokes?.length||0,parts:current.parts?.length||0}), open:()=>++open,
     set(input){
       const next=cleanFigurePaint(input);
       const task=writing.catch(()=>{}).then(async()=>{

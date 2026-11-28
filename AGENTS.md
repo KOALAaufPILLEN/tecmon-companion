@@ -7,7 +7,7 @@
   `Paintable()`) und 3D-Striche. Neue Werkzeuge kommen in diese Reiter, kein zweites Studio.
 - `figure-paint.json` bleibt abwärtskompatibel: `pixels` 256×256 Pflicht, optional `face` (genau 48×32 RGBA,
   leere Augen werden nicht gespeichert) und `strokes` (`cleanStrokes()`: höchstens 64 Striche, 2–256 Punkte,
-  4.096 Punkte gesamt, Koordinaten endlich und |v| ≤ 3, Farbe 3×0–255, Breite 1–12, optional `fx` 0–4 aus
+  4.096 Punkte gesamt, Koordinaten endlich und |v| ≤ 3, Farbe 3×0–255, Breite 1–12, optional `fx` 0–10 aus
   `StrokeEffects`). Effekte sind reine Darstellung: nur mit Animation und voller Darstellung, nie im Sparmodus
   oder während Spielsitzungen; neue Effekte brauchen einen Eintrag in `StrokeEffects` und `STROKE_EFFECTS`. Nur Zahlen, keine Pfade
   oder Modelle. Formatänderungen nur additiv; ältere Figuren müssen die Bemalung weiter lesen können.
@@ -20,6 +20,24 @@
 - Prüfen mit `--figure-paint-selftest <Ordner>` (Bemalung, flach, Grundfarbe, Blick, eigene Augen,
   3D-Striche gedreht, Blinzeln). Unter Linux mit Mono und `xvfb-run` möglich; echtes Windows bleibt offen,
   bis es dort geprüft ist.
+
+## Teile, Muster und Design-Dateien (Nutzerwunsch 28.11.2026, ab 0.57.0)
+
+- Teile der Figur (`PartNames`/`Classify()` in `TecMon.cs`, `PART_COUNT` in `figure-paint.mjs`): 0 = ganze Figur bzw.
+  Visier-Gesicht (nie bemalbar), 1 Gold, 2 Platten, 3 Ohren, 4 Kamm, 5 Seitenringe, 6 Leuchten, 7 Fugen, 8 Visierglas.
+  Nummern stehen in gespeicherten Dateien: nur anhängen, nie umnummerieren. Anzeigenamen dürfen sich ändern.
+- `figure-paint.json` additiv: `pp` (genau 256×256 Byte, Werte < `PART_COUNT`), `parts` (je Teil höchstens ein Eintrag:
+  `c` RGB, `f` 0–5, `pt` nur aus `PATTERN_IDS`, `ps` 1–8, `gl` 0–10), Strichfelder `fx` 0–10, `fs`/`sp` 1–10, `tp` 0–2, `c2` RGB.
+- Muster nur als feste Kennung; die Bilder liegen ausschließlich im Modellpaket (`pattern-<id>.jpg` in
+  `desktop-bot-model.zip`, Quelle `scripts/figure-3d/patterns/`). `PatternIds` in `TecMon.cs` und `PATTERN_IDS` gleich halten,
+  nur anhängen. Nie Bilder, Pfade oder URLs aus Dateien oder vom Netz laden.
+- Design-Dateien `.tecmon-design`: `{format:"tecmon-figure-design", version:1, name, …}` mit denselben Feldern, höchstens
+  2 MB, Name höchstens 40 Zeichen ohne Steuerzeichen. Vor dem Anwenden vollständig prüfen; Laden ist nur ein Entwurf,
+  übernommen wird erst mit „Speichern“ über `/api/figure-paint`.
+- Fertige Designs (`FigureDesigns.All`) ohne fremde Marken, Figuren- oder Werknamen (also „Kaiju“, „Schattenjäger“,
+  nicht die Vorbilder). Neue Muster nur eigene, generierte oder selbst erstellte Texturen ohne Fremdlogos.
+- Effekte bleiben reine Darstellung (gleiche Regeln wie oben). Selbsttest erzeugt alle Designs, Augenvorlagen und
+  Studio-Ansichten; neue Designs dort mit Bildern prüfen.
 
 ## Figuren-Bemalung und Arbeitsstatus (28.11.2026)
 
