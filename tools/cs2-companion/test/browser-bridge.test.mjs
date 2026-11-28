@@ -127,6 +127,18 @@ test("website bridge enforces CORS, pairing, confirmation, fixed paths, job owne
   }
   const grant = await pair();
   const second = await pair();
+  // Browser-Auswertung wird im lokalen Menü sichtbar, nur mit freigegebener Bridge.
+  const statsProgress = {id:'run-1',phase:'analyzing',total:2,completed:1,percent:48};
+  assert.equal((await post('/bridge/matches/progress',statsProgress,'wrong')).status,401);
+  assert.equal((await post('/bridge/matches/progress',statsProgress,grant)).status,200);
+  const localProgress = (await (await local('/api/state')).json()).statsActivity;
+  assert.equal(localProgress[0].percent,48);
+  assert.equal((await post('/bridge/matches/progress',{...statsProgress,total:1000},grant)).status,400);
+  // Große RGBA-Bemalung nutzt den eigenen begrenzten lokalen Endpunkt.
+  const pixels=Buffer.alloc(256*256*4);pixels.set([100,200,250,255]);
+  assert.equal((await local('/api/figure-paint',{version:1,pixels:pixels.toString('base64')})).status,200);
+  assert.equal((await (await local('/api/figure-paint')).json()).pixels,pixels.toString('base64'));
+  assert.equal((await local('/api/figure-paint',{version:1,pixels:'invalid'})).status,400);
   // Skin-Tausch ist aus: Schalter ja, Capability erst nach bestätigtem Hinweis.
   assert.equal((await get("/bridge/skins", grant)).status, 200);
   assert.equal((await post("/bridge/skins", { enabled: true, accept: 0 }, grant)).status, 400);

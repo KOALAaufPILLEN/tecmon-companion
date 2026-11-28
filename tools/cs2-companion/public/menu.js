@@ -9,7 +9,7 @@ window.TecMonCockpit=function(document){
     ['games','Spiele',[['#cs2-fadenkreuz','CS2-Fadenkreuz'],['#rundentipps','Rundentipps'],['#stats-backlog','Stats nach dem Spielen'],['#quiz','Quiz'],['#dota-tipps','Dota-2-Tipps'],['#wardogs','Scoreboard-Foto'],['#games','Spiel-Pakete'],['#cfgs','Fertige Configs',true]]],
     ['videos','Videos',[['#auto-highlights','Highlight-Video nach dem Match'],['#clips','Clip-Puffer'],['#videos','Letzte Videos'],['#skin-tausch','Skins & Agenten für Videos',true],['[data-panel="setup"]','Aufnahme-Setup',true],['[data-panel="jobs"]','Aufträge & Szenen',true],['[data-panel="demos"]','Demos herunterladen',true]]],
     ['overlays','Overlays',[['#fadenkreuz','Fadenkreuz'],['#chat','Chat-Übersetzer und Chat-Overlay']]],
-    ['tecmon','TecMon',[['#tecmon','Level und Persönlichkeit'],['#spiele','Minispiele']]],
+    ['tecmon','TecMon',[['#tecmon-gestalten','TecMon gestalten'],['#tecmon','Level und Persönlichkeit'],['#spiele','Minispiele']]],
     ['settings','Einstellungen',[['#figur','Figur, Ansicht und Autostart']]]
   ];
   const gameNames={cs2:'Counter-Strike 2',dota2:'Dota 2',wardogs:'Wardogs',other:'Weitere Pakete'};

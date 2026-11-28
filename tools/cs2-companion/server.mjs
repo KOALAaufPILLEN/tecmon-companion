@@ -30,6 +30,8 @@ import { createGamePackages } from "./games.mjs";
 import { createClips, CLIP_CAPABILITY } from "./clips.mjs";
 import { createChatTranslator } from "./chat-translate.mjs";
 import { createScoreboard, SCOREBOARD_CAPABILITY, summary as scoreboardSummary } from "./scoreboard.mjs";
+import { createStatsProgress, STATS_PROGRESS_CAPABILITY } from "./stats-progress.mjs";
+import { createFigurePaint } from "./figure-paint.mjs";
 import { workState } from "./work-status.mjs";
 import { createSkinSwap, hasSkins, SKIN_CAPABILITY, SKIN_KNIFE_CAPABILITY, SKIN_SETUP_CAPABILITY, SKIN_SIDE_CAPABILITY, SKIN_LEGACY_CAPABILITY, SKIN_STICKER_CAPABILITY } from "./skin-swap.mjs";
 import { AGENT_CAPABILITY, CHICKEN_BREED_CAPABILITY, CHICKEN_CAPABILITY, createAgentSwap, hasAgents } from "./agent-swap.mjs";
@@ -278,6 +280,8 @@ export async function createCompanion({
   const crosshair = await createCrosshairSettings(installation?.profileDir || dataDir);
   const overlay = await createOverlaySettings(installation?.profileDir || dataDir);
   const desktop = await createDesktopSettings(installation?.profileDir || dataDir);
+  const figurePaint = await createFigurePaint(installation?.profileDir || dataDir);
+  const statsProgress = createStatsProgress();
   const cfgs = await createCfgLibrary(installation?.profileDir || dataDir);
   const cs2Crosshair = await createCrosshairSettings(path.join(installation?.profileDir || dataDir, "cs2-crosshair"), crosshair.get());
   const crosshairState = () => ({ cs2Crosshair: cs2Crosshair.get(), crosshair: crosshair.get(), commands: crosshairCommands(crosshair.get()), exec: CROSSHAIR_EXEC, available: Boolean(crosshairConfigPath(detected.cs2)), overlayDefaults: DEFAULT_OVERLAY, gamePresets: CROSSHAIR_GAMES, presets: CROSSHAIR_PRESETS, styles: CROSSHAIR_STYLES, overlay: { ...overlay.get(), runtime: overlayRuntimeState(), notice: OVERLAY_NOTICE, noticeVersion: OVERLAY_NOTICE_VERSION } });
@@ -857,7 +861,7 @@ export async function createCompanion({
       return json(res, 200, {
         version: VERSION,
         active,
-        capabilities: ["browser-demo-v1","xray-v1","insights-v1","insights-v2",DEMO_FETCH_CAPABILITY,...(installation && games.has("wardogs") ? [SCOREBOARD_CAPABILITY] : []),...(installation ? [CLIP_CAPABILITY,"video-branding-v1","video-style-v1","video-filter-v1",FILTER_V2_CAPABILITY,"kill-badge-v1","deathcam-label-v1","camera-points-v1",ENGINE_CAPABILITY,SCRIPT_CAPABILITY,SESSION_CAPABILITY,ANGLE_CAPABILITY,AUTO_CAPABILITY,...(games.has("cs2") ? [BACKLOG_CAPABILITY] : []),SKIN_SETUP_CAPABILITY,...(skinSwap.enabled && agentSwap.available ? [SKIN_CAPABILITY,SKIN_KNIFE_CAPABILITY,SKIN_SIDE_CAPABILITY,SKIN_LEGACY_CAPABILITY,SKIN_STICKER_CAPABILITY] : []),...(agentSwap.available ? [AGENT_CAPABILITY,CHICKEN_CAPABILITY,CHICKEN_BREED_CAPABILITY] : [])] : [])],
+        capabilities: ["browser-demo-v1","xray-v1","insights-v1","insights-v2",DEMO_FETCH_CAPABILITY,...(installation && games.has("wardogs") ? [SCOREBOARD_CAPABILITY] : []),...(installation ? [CLIP_CAPABILITY,"video-branding-v1","video-style-v1","video-filter-v1",FILTER_V2_CAPABILITY,"kill-badge-v1","deathcam-label-v1","camera-points-v1",ENGINE_CAPABILITY,SCRIPT_CAPABILITY,SESSION_CAPABILITY,ANGLE_CAPABILITY,AUTO_CAPABILITY,...(games.has("cs2") ? [BACKLOG_CAPABILITY,STATS_PROGRESS_CAPABILITY] : []),SKIN_SETUP_CAPABILITY,...(skinSwap.enabled && agentSwap.available ? [SKIN_CAPABILITY,SKIN_KNIFE_CAPABILITY,SKIN_SIDE_CAPABILITY,SKIN_LEGACY_CAPABILITY,SKIN_STICKER_CAPABILITY] : []),...(agentSwap.available ? [AGENT_CAPABILITY,CHICKEN_CAPABILITY,CHICKEN_BREED_CAPABILITY] : [])] : [])],
       });
     // Skin-Tausch von der Webseite ein- und ausschalten (skin-swap-setup-v1); Einschalten nur mit bestätigtem Hinweis.
     if (url.pathname === "/bridge/skins" && (req.method === "GET" || req.method === "POST")) {
@@ -896,6 +900,10 @@ export async function createCompanion({
     // Letzte eigene Matches über Steam (recent-matches-v1): nur Match-Infos, keine Pfade, keine Demo.
     if (url.pathname.startsWith("/bridge/matches")) {
       if (!installation || !games.has("cs2")) return json(res, 409, { error: "Die Match-Liste braucht den installierten Windows-Companion mit CS2-Paket." });
+      if (req.method === "POST" && url.pathname === "/bridge/matches/progress") {
+        statsProgress.update(owner, await readInput(req, 1024));
+        return json(res, 200, {ok:true});
+      }
       if (req.method === "GET" && url.pathname === "/bridge/matches") return json(res, 200, statsBacklog.list());
       if (req.method === "POST" && url.pathname === "/bridge/matches/refresh") {
         await readInput(req, 256);
@@ -1112,6 +1120,7 @@ export async function createCompanion({
         });
       const assets = {
         "/": ["index.html", "text/html; charset=utf-8"],
+        "/activity.js": ["activity.js", "text/javascript; charset=utf-8"],
         "/app.js": ["app.js", "text/javascript; charset=utf-8"],
         "/crosshair-art.js": ["crosshair-art.js", "text/javascript; charset=utf-8"],
         "/menu.js": ["menu.js", "text/javascript; charset=utf-8"],
@@ -1137,6 +1146,8 @@ export async function createCompanion({
           updates: { auto: autoInstall, available: !!installation, toolsBusy: externalBusy, external: external?.state() || null },
           active,
           work: workState(jobs),
+          statsActivity: statsProgress.state(),
+          figurePaint: figurePaint.state(),
           bridge: bridge.state(),
           gsi: gsiState(),
           auto: auto.state(),
@@ -1145,7 +1156,7 @@ export async function createCompanion({
           dota: dotaState(),
           pet: pet.state(),
           games: games.state(),
-          clips: clips.state(),
+          clips: { ...clips.state(), branding: clipBranding },
           scoreboard: games.has("wardogs") ? scoreboard.state() : null,
           overlay: overlayState(),
           chat: chatOverlayState(),
@@ -1157,6 +1168,8 @@ export async function createCompanion({
           dataDir,
           jobs: [...jobs.values()].map(({ output: _output, ...j }) => j),
         });
+      if (req.method === "GET" && url.pathname === "/api/figure-paint") return json(res, 200, figurePaint.get());
+      if (req.method === "POST" && url.pathname === "/api/figure-paint") return json(res, 200, await figurePaint.set(await readInput(req, 400000)));
       if (req.method === "GET" && url.pathname === "/api/pet/quiz") return json(res, 200, quizQuestion());
       if (req.method === "GET" && url.pathname === "/api/crosshair") return json(res, 200, crosshairState());
       if (req.method === "GET" && url.pathname === "/api/chat") {
@@ -1323,6 +1336,7 @@ export async function createCompanion({
           gsi: gsiState(),
         });
       }
+      if (url.pathname === "/api/figure-paint/open") return json(res, 200, {open:figurePaint.open()});
       if (url.pathname === "/api/desktop/settings") return json(res, 200, { desktop: await desktop.set(input) });
       if (url.pathname === "/api/desktop/runtime") {
         const chosen = desktop.get();
