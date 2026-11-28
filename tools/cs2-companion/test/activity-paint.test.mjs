@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile,mkdtemp} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import vm from 'node:vm';
+import {createFigurePaint,cleanFigurePaint} from '../figure-paint.mjs';
+import {createStatsProgress} from '../stats-progress.mjs';
+import {createDesktopSettings} from '../desktop-settings.mjs';
+
+test('Bemalung bleibt lokal erhalten, lehnt ungültige Daten ab, serialisiert Speichervorgänge',async()=>{
+ const dir=await mkdtemp(path.join(tmpdir(),'tecmon-paint-')),store=await createFigurePaint(dir);
+ const paint=Buffer.alloc(256*256*4);paint.set([240,180,35,255],200);
+ await store.set({version:1,pixels:paint.toString('base64')});
+ assert.equal(store.state().active,true);
+ assert.equal((await createFigurePaint(dir)).get().pixels,paint.toString('base64'));
+ assert.throws(()=>cleanFigurePaint({version:1,pixels:'file:///secrets'}));
+ assert.throws(()=>cleanFigurePaint({version:1,pixels:'!'.repeat(349528)}));
+ const clean={version:1,pixels:Buffer.alloc(256*256*4).toString('base64')};
+ await Promise.all([store.set(clean),store.set({version:1,pixels:paint.toString('base64')})]);
+ assert.equal((await createFigurePaint(dir)).get().pixels,paint.toString('base64'));
+ const settings=await createDesktopSettings(dir);await settings.set({followMouse:true});
+ assert.equal((await createDesktopSettings(dir)).get().followMouse,true);
+});
+test('Stats-Fortschritt wird bei fehlendem Browser-Heartbeat als pausiert erkannt',()=>{
+ let now=100;const progress=createStatsProgress(()=>now);
+ progress.update('a',{id:'run-a',phase:'analyzing',total:2,completed:0,percent:30,secret:'nicht anzeigen'});
+ assert.equal(progress.state()[0].paused,false);assert.ok(!JSON.stringify(progress.state()).includes('secret'));
+ now+=31000;assert.equal(progress.state()[0].paused,true);
+ assert.throws(()=>progress.update('a',{id:'run-a',phase:'analyzing',total:2,completed:3}));
+ progress.update('a',{id:'run-a',phase:'error',total:2,completed:0});assert.equal(progress.state()[0].paused,false);
+});
+test('Footer trennt wartende Stats, echte Analyse und gleichzeitiges Video',async()=>{
+ const context={};vm.runInNewContext(await readFile(new URL('../public/activity.js',import.meta.url),'utf8'),context);
+ const activities=context.TecMonActivity.activities;
+ assert.match(activities({backlog:{open:2}})[0].text,/wartet auf den Browser/);
+ const rows=activities({statsActivity:[{phase:'analyzing',total:2,completed:1,percent:60}],jobs:[{status:'branding'}]});
+ assert.equal(rows.length,2);assert.equal(rows[0].progress,60);assert.equal(rows[1].progress,null);
+ assert.match(activities({statsActivity:[{phase:'analyzing',paused:true}]})[0].text,/Keine aktuelle Rückmeldung/);
+});

@@ -231,6 +231,7 @@ export async function createStatsBacklog({
     return {
       ask,
       open: open().length,
+      refreshing: Boolean(refreshing),
       checkedAt,
       error,
       offer: offer ? { id: offer.id, count: offer.count } : null,

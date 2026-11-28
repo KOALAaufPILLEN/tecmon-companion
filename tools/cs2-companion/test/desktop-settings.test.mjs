@@ -6,7 +6,7 @@ import path from "node:path";
 import { cleanDesktopSettings, createDesktopSettings, DESKTOP_DEFAULTS, TUTORIAL_VERSION } from "../desktop-settings.mjs";
 
 test("Desktop-Einstellungen: Standard ist 3D, Umherfliegen an, Autostart aus", () => {
-  assert.deepEqual(cleanDesktopSettings(null), { quality: "high", motion: "chill", gameEconomy: true, wander: true, animate: true, foreground: true, autostart: false, chatPos: null, ui: "advanced", tutorial: TUTORIAL_VERSION, bubblePlacement: "both", menuKey: "none", menuModifier: "none" });
+  assert.deepEqual(cleanDesktopSettings(null), { followMouse: false, quality: "high", motion: "chill", gameEconomy: true, wander: true, animate: true, foreground: true, autostart: false, chatPos: null, ui: "advanced", tutorial: TUTORIAL_VERSION, bubblePlacement: "both", menuKey: "none", menuModifier: "none" });
 });
 
 test("Popup-Taste und Anzeigeorte validieren und Neustarts überstehen",async()=>{

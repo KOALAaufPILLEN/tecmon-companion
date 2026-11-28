@@ -1,5 +1,21 @@
 # Regeln für den TecMon Companion
 
+## Figuren-Bemalung und Arbeitsstatus (28.11.2026)
+
+- Bemalung ausschließlich lokal in `figure-paint.json`: feste 256×256 RGBA-Daten,
+  kanonisches Base64 und festes Größenlimit. Erst Speichern übernimmt den Entwurf;
+  atomar schreiben, parallele Speicherungen serialisieren. UV-Treffer nur auf
+  sichtbarer Metallhülle, Visier/Gesicht schützen. Sparmodus nutzt begrenzte Caches;
+  keine eigenen Endlos-Render-Schleifen. Modell und bestehende Gesichtsausdrücke erhalten.
+- Mausblick über die vorhandene Cursorposition, ohne Hook oder Eingaben. Separat
+  abschaltbar; „animate“, Schlaf, Spiel, Aufnahme, Flug und Sprechen respektieren.
+- Fester Menü-Footer außerhalb der umsortierten/eingeklappten Karten. Stats und
+  Videos dürfen gleichzeitig sichtbar sein. Echte Prozent nur vom messbaren Prozess,
+  sonst unbestimmter Balken. Offene Matches nicht als aktive Analyse darstellen;
+  vorgemerkter Upload ist keine Serverbestätigung. `stats-progress-v1` nur über die
+  autorisierte Bridge, feste Phasen/Zähler ohne freie Protokolltexte oder Dateien;
+  Heartbeat-Ausfall als pausiert zeigen. Verbindungsfehler dürfen die Analyse nicht stoppen.
+
 Gilt für alle Änderungen in diesem Repository. Oberflächentexte, Tipps und
 README sind auf Deutsch.
 

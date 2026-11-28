@@ -105,6 +105,10 @@ async function refresh() {
   const state = await api('/api/state');
   latestState=state;
   overview(state);
+  renderWorkFooter(state);
+  $("figure-follow-mouse").checked=!!state.desktop?.followMouse;
+  $("figure-paint-open").disabled=!state.desktopRuntime?.connected;
+  $("figure-paint-note").textContent=state.desktopRuntime?.connected?(state.figurePaint?.active?"Eigene Bemalung gespeichert.":"Öffnet das Malstudio der Desktop-Figur."):"Zum Bemalen muss die Windows-Figur laufen.";
   const bridgeNext=JSON.stringify(state.bridge);
   if(bridgeSignature !== bridgeNext) {
     bridgeSignature=bridgeNext;
@@ -940,3 +944,27 @@ function renderExternalUpdates(state) {
 }
 $('external-auto').addEventListener('change',async()=>{const box=$('external-auto');box.disabled=true;try{await api('/api/update/external/auto',{auto:box.checked});await refresh();}catch(error){notice(error);box.checked=!box.checked;}finally{box.disabled=false;}});
 $('external-check').addEventListener('click',async()=>{try{await api('/api/update/external/check',{});await refresh();}catch(error){notice(error);}});
+
+let footerSignature='';
+function renderWorkFooter(state){
+ const rows=window.TecMonActivity.activities(state),signature=JSON.stringify(rows);
+ if(signature===footerSignature)return;footerSignature=signature;
+ const container=$('work-footer-rows');container.replaceChildren();
+ for(const row of rows){
+   const article=el('div','','work-footer-row');article.dataset.error=String(!!row.error);
+   const text=el('div');text.append(el('strong',row.title),el('span',row.text));article.append(text);
+   if(!row.waiting&&row.kind!=='idle'){
+     const progress=document.createElement('progress');progress.max=100;progress.setAttribute('aria-label',row.title+' · '+row.text);
+     if(row.progress!==null)progress.value=row.progress;
+     if(row.error)progress.hidden=true;article.append(progress);
+   }
+   if(row.action){const button=el('button',row.action==='stats'?'Stats öffnen':'Videos öffnen','subtle');button.type='button';button.addEventListener('click',()=>{if(row.action==='stats')api('/api/backlog/open',{}).catch(notice);else window.companionMenu?.select('videos');});article.append(button);}
+   container.append(article);
+ }
+ const announcement=rows.map(r=>r.title+': '+r.text).join(' · ');if($('work-footer-announcement').textContent!==announcement)$('work-footer-announcement').textContent=announcement;
+ document.body.classList.add('has-work-footer');
+ const height=$('work-footer').getBoundingClientRect().height;document.documentElement.style.setProperty('--work-footer-height',height+'px');
+}
+$('figure-paint-open').addEventListener('click',()=>api('/api/figure-paint/open',{}).catch(notice));
+$('figure-follow-mouse').addEventListener('change',e=>figureSettings({followMouse:e.target.checked},e.target));
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>document.documentElement.style.setProperty('--work-footer-height',$('work-footer').getBoundingClientRect().height+'px')).observe($('work-footer'));

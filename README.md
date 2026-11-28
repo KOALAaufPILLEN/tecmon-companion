@@ -1,5 +1,42 @@
 # TecMon Companion
 
+## Neu in 0.55.0 · Malstudio, Mausblick und Arbeitsstatus (28.11.2026)
+
+Stand: Arbeitsbranch, noch nicht gemergt, veröffentlicht oder auf dem PC installiert.
+
+Unter **TecMon → TecMon gestalten** öffnet „TecMon bemalen“ ein eigenes Windows-Malstudio:
+Modell drehen, auf die sichtbare Metallhülle malen, Farbe/Pinselgröße wählen, radieren,
+bis zu 20 Schritte rückgängig machen und zurücksetzen. Erst **Speichern** übernimmt
+den Entwurf. Die lokale UV-Bemalung in `figure-paint.json` bleibt nach Neustarts und
+Updates erhalten; Visier und Gesicht bleiben frei. Auch die sparsame Darstellung
+zeigt sie mit begrenzt zwischengespeicherten Modellansichten. Keine Cloud-Übertragung.
+Das Schnellmenü bietet unter TecMon zusätzlich „Bemalen“.
+
+**Mausblick** ist separat schaltbar und standardmäßig aus: sanft begrenzte Drehung
+und Neigung am Desktop. Spiel, Flugrichtung, Sprechen, Schlaf und Aufnahme haben
+Vorrang; „Bewegt sich“ aus stoppt auch den Mausblick. Kein Maus-Hook, keine Eingaben
+an Spiele und keine Bildschirmaufnahme dafür.
+
+Eine feste untere **Statusleiste** bleibt auf allen Menüseiten sichtbar: offene Stats,
+Steam-Abfrage, Browser-Auswertung, Demo-Download, Auto-Highlights, Video-Aufnahme,
+Video-/Clip-Branding und Werkzeugwartung. Messbarer Parserfortschritt erscheint als
+Prozentbalken, andere Schritte als unbestimmter Balken. Fehler und ausbleibende
+Browser-Rückmeldungen bleiben sichtbar. „Match gefunden“ startet selbst keine Analyse;
+die autorisierte Auswertung läuft weiterhin im offenen TecMon-Browser.
+
+**Neue Bridge-Capability:** `stats-progress-v1`, mit installiertem CS2-Paket:
+`POST /bridge/matches/progress` nimmt nur Laufkennung, feste Phase, Zähler und optional
+Prozent an (1 KB Limit, Origin + Bridge-Token). Keine Demo, Pfade oder Zugangsdaten.
+Nach 30 Sekunden ohne Heartbeat wird ein laufender Browser-Auftrag als pausiert
+markiert; flüchtige Statusmeldungen verfallen nach 30 Minuten. „Speichern“ bedeutet
+lokal speichern/Upload vormerken, keine behauptete Serverbestätigung. Ältere Webseiten
+und Companions funktionieren ohne diese optionale Capability weiter.
+
+Prüfung: Companion-Tests, nativer C#-Build und isolierter Modelltest für Bemalung,
+Drehung, Gesicht, Reset und begrenzten Mausblick; Footer und Schalter im Browser.
+Echte Steam-Auswertung, fertiges Highlight-Video und installierter Release noch
+nicht Ende zu Ende geprüft. Zugehörige Website-Änderung ist separat erforderlich.
+
 ## Neu in 0.54.1 · Spielinternes CS2-Fadenkreuz an der richtigen Stelle (28.11.2026)
 
 Stand: [#139](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/139) ist gemergt

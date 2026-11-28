@@ -18,8 +18,8 @@ export const UI_MODES = ["simple", "advanced"];
 export const TUTORIAL_VERSION = 1;
 export const MOTION_MODES = ["still", "chill", "hyper"];
 export const MENU_KEYS = ["none", ...Array.from({length:12},(_,i)=>`F${i+1}`), ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", "Home", "End", "Insert", "PageUp", "PageDown", "Pause"];
-export const DESKTOP_DEFAULTS = Object.freeze({ quality: "high", motion: "chill", gameEconomy: true, wander: true, animate: true, foreground: true, autostart: false, chatPos: null, ui: "advanced", tutorial: TUTORIAL_VERSION, bubblePlacement: "both", menuKey: "none", menuModifier: "none" });
-const FLAGS = ["animate", "foreground", "autostart", "gameEconomy"];
+export const DESKTOP_DEFAULTS = Object.freeze({ followMouse: false, quality: "high", motion: "chill", gameEconomy: true, wander: true, animate: true, foreground: true, autostart: false, chatPos: null, ui: "advanced", tutorial: TUTORIAL_VERSION, bubblePlacement: "both", menuKey: "none", menuModifier: "none" });
+const FLAGS = ["followMouse", "animate", "foreground", "autostart", "gameEconomy"];
 
 const LIMIT = 100000;
 function chatPosition(value) {
