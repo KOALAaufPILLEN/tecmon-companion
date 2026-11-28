@@ -1,5 +1,24 @@
 # Regeln für den TecMon Companion
 
+## Malstudio, eigene Augen und 3D-Striche (Nutzerwunsch 28.11.2026, ab 0.56.0)
+
+- Ein Studio (`FigurePaintStudio` in `TecMon.cs`) mit den Reitern „Hülle bemalen“ und „Augen entwerfen“.
+  Die Hülle hat drei Malwege: auf dem Modell, flach (`FigureModel.Flat()`/`PaintFlat()`, gleiche Maske wie
+  `Paintable()`) und 3D-Striche. Neue Werkzeuge kommen in diese Reiter, kein zweites Studio.
+- `figure-paint.json` bleibt abwärtskompatibel: `pixels` 256×256 Pflicht, optional `face` (genau 48×32 RGBA,
+  leere Augen werden nicht gespeichert) und `strokes` (`cleanStrokes()`: höchstens 64 Striche, 2–256 Punkte,
+  4.096 Punkte gesamt, Koordinaten endlich und |v| ≤ 3, Farbe 3×0–255, Breite 1–12). Nur Zahlen, keine Pfade
+  oder Modelle. Formatänderungen nur additiv; ältere Figuren müssen die Bemalung weiter lesen können.
+- Eigene Augen ersetzen nur `CustomNames` (idle, lookL, lookR, focus, blink). Gefühle behalten ihr LED-Gesicht.
+  Der Visier-Rahmen bleibt unverändert (`LearnVisor()`); das Visier liegt in der Textur um 90° gedreht.
+- Augen zur Maus verschieben nur den Visier-Inhalt um höchstens `GazeRangeX/Y` und gehorchen denselben
+  Bedingungen wie der Mausblick. `followMouse` ist seit 0.56 standardmäßig an (`LOOK_DEFAULTS` einmalig);
+  ändert sich der Standard wieder, die Version erhöhen.
+- Interaktion „feed“ (Energie-Snack) lädt nur Energie und Werte in `pet.json`; Sprüche für alle Modi pflegen.
+- Prüfen mit `--figure-paint-selftest <Ordner>` (Bemalung, flach, Grundfarbe, Blick, eigene Augen,
+  3D-Striche gedreht, Blinzeln). Unter Linux mit Mono und `xvfb-run` möglich; echtes Windows bleibt offen,
+  bis es dort geprüft ist.
+
 ## Figuren-Bemalung und Arbeitsstatus (28.11.2026)
 
 - Bemalung ausschließlich lokal in `figure-paint.json`: feste 256×256 RGBA-Daten,

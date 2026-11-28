@@ -108,7 +108,7 @@ async function refresh() {
   renderWorkFooter(state);
   $("figure-follow-mouse").checked=!!state.desktop?.followMouse;
   $("figure-paint-open").disabled=!state.desktopRuntime?.connected;
-  $("figure-paint-note").textContent=state.desktopRuntime?.connected?(state.figurePaint?.active?"Eigene Bemalung gespeichert.":"Öffnet das Malstudio der Desktop-Figur."):"Zum Bemalen muss die Windows-Figur laufen.";
+  $("figure-paint-note").textContent=state.desktopRuntime?.connected?(state.figurePaint?.active?"Dein Look ist gespeichert: Bemalung, Augen und 3D-Striche bleiben an der Figur.":"Öffnet das Malstudio der Desktop-Figur."):"Zum Bemalen muss die Windows-Figur laufen.";
   const bridgeNext=JSON.stringify(state.bridge);
   if(bridgeSignature !== bridgeNext) {
     bridgeSignature=bridgeNext;
