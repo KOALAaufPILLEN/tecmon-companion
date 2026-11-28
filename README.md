@@ -2,7 +2,7 @@
 
 ## Neu in 0.56.0 · Malstudio neu, eigene Augen, 3D-Striche und Augen zur Maus (28.11.2026)
 
-Stand: offener PR (Branch `claude/project-thread-zvr048`), noch nicht gemergt und nicht veröffentlicht.
+Stand: [#142](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/142) ist gemergt (`7e895f8`), Companion-Checks unter Windows und Ubuntu erfolgreich. Release-Build, Update-Auslieferung und Installation sind separat zu prüfen.
 Die Funktionen sind nur unter Linux/Mono gebaut und mit dem Modell-Selbsttest geprüft, **nicht auf echtem Windows**.
 
 Das **Malstudio** (TecMon → TecMon gestalten, Schnellmenü „Bemalen“) ist neu aufgebaut:
