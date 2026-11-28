@@ -12,6 +12,9 @@ Das **Malstudio** (TecMon → TecMon gestalten, Schnellmenü „Bemalen“) ist 
   „Flach (Vorlage)“ (die ausgebreitete Hülle, hell = bemalbar) und **„3D-Striche“**: freie Linien, die als
   Röhren im Raum an TecMon hängen, etwa Schnurrhaare oder Antennen. Sie drehen sich mit der Figur und werden
   korrekt verdeckt. Radierer entfernt einen ganzen Strich.
+  Striche haften an der Figur und können einen **Effekt** bekommen: Leuchten, Wackeln (schwingt wie Schnurrhaare),
+  Regenbogen oder Funkeln. Der Effekt gilt für neue Striche, Strg+Klick ändert einen vorhandenen. Effekte laufen nur
+  in der vollen 3D-Darstellung mit Animation, im Sparmodus und beim Spielen stehen sie still.
 - **Eigene Augen:** 48×32-LED-Raster mit Spiegeln, Vorlagen (Rund, Herz, Stern, Pixel, Katze) und Live-Vorschau.
   Sie ersetzen das Grundgesicht, Seitenblicke, Fokus und Blinzeln (staucht die Augen). Gefühle wie Lachen,
   Reden oder Schlafen behalten ihr LED-Gesicht. „Original“ holt die normalen Augen zurück.
@@ -24,7 +27,7 @@ Das **Malstudio** (TecMon → TecMon gestalten, Schnellmenü „Bemalen“) ist 
   konnte das Studio ungefragt aufgehen.
 
 Alles bleibt lokal in `figure-paint.json`: Bemalung 256×256 RGBA wie bisher, optional `face` (48×32 RGBA) und
-`strokes` (höchstens 64 Striche, 256 Punkte je Strich, 4.096 Punkte insgesamt, nur Zahlen im Bereich ±3).
+`strokes` (höchstens 64 Striche, 256 Punkte je Strich, 4.096 Punkte insgesamt, nur Zahlen im Bereich ±3, optional `fx` 0–4).
 Ältere Companions lesen die Bemalung weiter und ignorieren die neuen Felder.
 
 **Augen folgen der Maus:** Zusätzlich zur Kopfdrehung rutschen Augen und Mund im Visier zum Mauszeiger; der

@@ -964,8 +964,13 @@ sealed class FigureModel : IDisposable {
    * 3D-Striche (seit 0.56, Idee nach anderen Desktop-Begleitern): freie Linien im Modellraum, etwa Schnurrhaare.
    * Sie drehen sich mit der Figur und verdecken sich korrekt mit ihr (Tiefenpuffer). Nur Zahlen, gespeichert in figure-paint.json.
    */
-  public sealed class Stroke3D{public Color Color;public int Width;public List<float> Points=new List<float>();
-    public Stroke3D Clone(){var s=new Stroke3D{Color=Color,Width=Width};s.Points.AddRange(Points);return s;}}
+  /* Effekte je Strich: 0 keiner, 1 Leuchten, 2 Wackeln, 3 Regenbogen, 4 Funkeln. Nur Darstellung, Zeit aus Time. */
+  public static readonly string[] StrokeEffects={"Keiner","Leuchten","Wackeln","Regenbogen","Funkeln"};
+  public sealed class Stroke3D{public Color Color;public int Width,Effect;public List<float> Points=new List<float>();
+    public Stroke3D Clone(){var s=new Stroke3D{Color=Color,Width=Width,Effect=Effect};s.Points.AddRange(Points);return s;}}
+  /* Sekunden für Strich-Effekte; die Figur setzt sie je Bild, im Sparmodus bleibt sie stehen. */
+  public double Time;
+  public bool Animated{get{return strokes.Any(x=>x.Effect>0);}}
   public const int MaxStrokes=64,MaxStrokePoints=256,MaxTotalPoints=4096;public const float StrokeRange=3f;
   List<Stroke3D> strokes=new List<Stroke3D>();
   public List<Stroke3D> Strokes{get{return strokes.Select(x=>x.Clone()).ToList();}}
@@ -1002,23 +1007,36 @@ sealed class FigureModel : IDisposable {
     int total=strokes.Sum(x=>x.Points.Count/3);if(total+stroke.Points.Count/3>MaxTotalPoints)return false;
     strokes.Add(stroke.Clone());return true;
   }
-  /* Striche als runde Röhren: Kreisstempel mit Tiefentest, einfache Wölbung als Licht. */
+  /* Striche als runde Röhren: Kreisstempel mit Tiefentest, einfache Wölbung als Licht, dazu der gewählte Effekt. */
   void DrawStrokes(){
-    if(strokes.Count==0)return;var L=Linear;
+    if(strokes.Count==0)return;var L=Linear;float time=(float)Time;
     double focal=1/Math.Tan(Fov*Math.PI/360);
     foreach(var stroke in strokes){
-      float cr0=L[stroke.Color.R],cg0=L[stroke.Color.G],cb0=L[stroke.Color.B];var pts=stroke.Points;
-      for(int i=0;i+5<pts.Count;i+=3){
-        float ax,ay,ad,bx,by,bd;if(!Project(pts[i],pts[i+1],pts[i+2],out ax,out ay,out ad)||!Project(pts[i+3],pts[i+4],pts[i+5],out bx,out by,out bd))continue;
+      var pts=stroke.Points;int n=pts.Count/3;if(n<2)continue;
+      /* Wackeln: Punkte schwingen, zur Spitze hin stärker, wie Schnurrhaare im Wind. */
+      var moved=new float[pts.Count];for(int i=0;i<pts.Count;i++)moved[i]=pts[i];
+      if(stroke.Effect==2)for(int i=1;i<n;i++){float f=i/(float)(n-1),amp=0.05f*f*f;moved[i*3+1]+=amp*(float)Math.Sin(time*4.2+i*0.35);moved[i*3]+=amp*0.4f*(float)Math.Sin(time*3.1+i*0.5+1.3);}
+      for(int i=0;i<n-1;i++){
+        float ax,ay,ad,bx,by,bd;if(!Project(moved[i*3],moved[i*3+1],moved[i*3+2],out ax,out ay,out ad)||!Project(moved[i*3+3],moved[i*3+4],moved[i*3+5],out bx,out by,out bd))continue;
+        Color c=stroke.Color;
+        if(stroke.Effect==3){float h,sa,v;ColorField.ToHsv(c,out h,out sa,out v);c=ColorField.FromHsv((float)((h+time*90+i*12)%360+360)%360,Math.Max(0.65f,sa),Math.Max(0.85f,v));}
+        float cr0=L[c.R],cg0=L[c.G],cb0=L[c.B],glow=0;
+        if(stroke.Effect==1)glow=0.9f+0.5f*(float)Math.Sin(time*3.0);
+        if(stroke.Effect==4){int seed=(int)(time*7)*7919+i*104729+stroke.Width*31;seed=(seed^(seed>>13))*1274126177;if(((seed>>8)&15)==0)glow=3f;}
         float world=stroke.Width*0.0045f;
         float ra=(float)(world*focal*Shot/2/ad*(W/CropW)),rb=(float)(world*focal*Shot/2/bd*(W/CropW));
         float len=(float)Math.Sqrt((bx-ax)*(bx-ax)+(by-ay)*(by-ay));int steps=Math.Max(1,(int)Math.Ceiling(len/Math.Max(0.5f,Math.Min(ra,rb)*0.5f)));
         for(int s=0;s<=steps;s++){
           float f=s/(float)steps,cx=ax+(bx-ax)*f,cy=ay+(by-ay)*f,cz=ad+(bd-ad)*f-0.01f,r=Math.Max(0.7f,ra+(rb-ra)*f);
+          /* Leuchten/Funkeln: weicher Schein um die Röhre, nur auf der Figur selbst (Hintergrund bleibt durchsichtig), ohne Tiefe zu schreiben. */
+          if(glow>0){float halo=r*(stroke.Effect==4?3.2f:2.6f);
+            for(int y=Math.Max(0,(int)(cy-halo));y<=Math.Min(H-1,(int)(cy+halo));y++)for(int x=Math.Max(0,(int)(cx-halo));x<=Math.Min(W-1,(int)(cx+halo));x++){
+              float dx=(x+0.5f-cx)/halo,dy=(y+0.5f-cy)/halo,q=dx*dx+dy*dy;if(q>1)continue;int p=y*W+x;if(!covered[p]||cz>depth[p]+0.05f)continue;
+              float k=(1-q)*(1-q)*0.06f*glow;cr[p]+=cr0*k;cg[p]+=cg0*k;cb[p]+=cb0*k;}}
           for(int y=Math.Max(0,(int)(cy-r));y<=Math.Min(H-1,(int)(cy+r));y++)for(int x=Math.Max(0,(int)(cx-r));x<=Math.Min(W-1,(int)(cx+r));x++){
             float dx=(x+0.5f-cx)/r,dy=(y+0.5f-cy)/r,q=dx*dx+dy*dy;if(q>1)continue;int p=y*W+x;
             float nz=(float)Math.Sqrt(1-q),z=cz-nz*r*0.002f;if(z>=depth[p])continue;
-            float shade=0.35f+0.75f*nz+Math.Max(0,-dx*0.5f-dy*0.5f)*0.35f,spec=(float)Math.Pow(Math.Max(0,nz*0.8f-dx*0.3f-dy*0.4f),18)*0.6f;
+            float shade=0.35f+0.75f*nz+Math.Max(0,-dx*0.5f-dy*0.5f)*0.35f+glow*0.8f,spec=(float)Math.Pow(Math.Max(0,nz*0.8f-dx*0.3f-dy*0.4f),18)*0.6f;
             depth[p]=z;tri[p]=-1;covered[p]=true;cr[p]=cr0*shade+spec;cg[p]=cg0*shade+spec;cb[p]=cb0*shade+spec;
           }
         }
@@ -1966,6 +1984,8 @@ class DesktopPet : Form {
     if(figure!=null&&((highQuality&&!(gameSession&&gameEconomy))||paintActive)){
       string name=face>=Turns&&face-Turns<FaceList.Length?FaceList[face-Turns]:"idle";
       double angle=face>=0&&forced>=0?0:yaw;double pitch=playingTrick&&trickKind==3?Math.Sin(trickTime*Math.PI*3)*24:lookPitch;if(!highQuality||(gameSession&&gameEconomy)){angle=Math.Round(angle/Step)*Step;pitch=0;}int gx=(int)Math.Round(gazeX*figure.GazeRangeX),gy=(int)Math.Round(gazeY*figure.GazeRangeY);string key=name+"|"+Math.Round(angle*20)+"|"+Math.Round(pitch*10)+"|"+gx+"|"+gy;
+      /* Strich-Effekte laufen nur in der vollen Darstellung und mit Animation; im Sparmodus steht die Zeit. */
+      bool strokeFx=animate&&!(!highQuality||(gameSession&&gameEconomy))&&figure.Animated;figure.Time=strokeFx?now:0;if(strokeFx)key+="|"+(int)(now*20);
       if(figureFrame==null||key!=frameKey){figure.SetFace(name,gx,gy);Bitmap cached=null;bool economy=!highQuality||(gameSession&&gameEconomy);if(economy)paintFrames.TryGetValue(key,out cached);var next=cached!=null?new Bitmap(cached):figure.Render(angle,pitch);if(economy&&cached==null){if(paintFrames.Count>=128)ClearPaintFrames();paintFrames[key]=new Bitmap(next);}if(figureFrame!=null)figureFrame.Dispose();figureFrame=next;frameKey=key;}
       g.DrawImage(figureFrame,target);var extra=figure.Extra(name);if(extra!=null)g.DrawImage(extra,target);return;
     }
@@ -2559,12 +2579,12 @@ sealed class FigurePaintStudio : Form {
   public static List<FigureModel.Stroke3D> ParseStrokes(object raw){
     var list=new List<FigureModel.Stroke3D>();var items=raw as System.Collections.IList;if(items==null)return list;
     foreach(var item in items){var d=item as Dictionary<string,object>;if(d==null)continue;
-      try{var c=(System.Collections.IList)d["c"];var p=(System.Collections.IList)d["p"];var s=new FigureModel.Stroke3D{Color=Color.FromArgb(255,Convert.ToInt32(c[0]),Convert.ToInt32(c[1]),Convert.ToInt32(c[2])),Width=Math.Max(1,Math.Min(12,Convert.ToInt32(d["w"])))};
+      try{var c=(System.Collections.IList)d["c"];var p=(System.Collections.IList)d["p"];var s=new FigureModel.Stroke3D{Color=Color.FromArgb(255,Convert.ToInt32(c[0]),Convert.ToInt32(c[1]),Convert.ToInt32(c[2])),Width=Math.Max(1,Math.Min(12,Convert.ToInt32(d["w"])))};object fx;if(d.TryGetValue("fx",out fx)&&fx!=null)s.Effect=Math.Max(0,Math.Min(FigureModel.StrokeEffects.Length-1,Convert.ToInt32(fx)));
         foreach(var v in p)s.Points.Add(Math.Max(-FigureModel.StrokeRange,Math.Min(FigureModel.StrokeRange,Convert.ToSingle(v))));
         if(s.Points.Count>=6&&s.Points.Count%3==0&&list.Count<FigureModel.MaxStrokes)list.Add(s);}catch{}}
     return list;
   }
-  static Dictionary<string,object> StrokeJson(FigureModel.Stroke3D s){return new Dictionary<string,object>{{"c",new[]{(int)s.Color.R,(int)s.Color.G,(int)s.Color.B}},{"w",s.Width},{"p",s.Points.Select(v=>Math.Round((double)v,3)).ToArray()}};}
+  static Dictionary<string,object> StrokeJson(FigureModel.Stroke3D s){var d=new Dictionary<string,object>{{"c",new[]{(int)s.Color.R,(int)s.Color.G,(int)s.Color.B}},{"w",s.Width},{"p",s.Points.Select(v=>Math.Round((double)v,3)).ToArray()}};if(s.Effect>0)d["fx"]=s.Effect;return d;}
   /* Augen-Vorlagen: einfache Formen, gespiegelt für beide Augen. */
   public static readonly string[] Templates={"Rund","Herz","Stern","Pixel","Katze"};
   public static byte[] Template(string name,Color color){
@@ -2612,12 +2632,13 @@ sealed class FigurePaintStudio : Form {
       model.Render(0,0).Dispose();
       foreach(int side in new[]{-1,1})for(int k=0;k<3;k++){
         float d=model.SurfaceDepth(100*RenderScale+side*25*RenderScale,74*RenderScale);if(float.IsNaN(d))d=5.2f;
-        var whisker=new FigureModel.Stroke3D{Color=Color.White,Width=2};
+        var whisker=new FigureModel.Stroke3D{Color=Color.White,Width=2,Effect=k==0?1:k==1?2:3};
         for(int i=0;i<=10;i++){var pt=model.Unproject(100*RenderScale+side*(25+i*7)*RenderScale,(70+k*5+i*(k-1)*0.8f)*RenderScale,d);whisker.Points.AddRange(pt);}
         if(!model.AddStroke(whisker))throw new Exception("3D-Strich abgelehnt.");
       }
       using(var cat=model.Render(0,0))cat.Save(Path.Combine(dir,"whiskers.png"));
       using(var cat=model.Render(35,-10))cat.Save(Path.Combine(dir,"whiskers-rotated.png"));
+      if(!model.Animated)throw new Exception("Strich-Effekte fehlen.");model.Time=0.7;using(var later=model.Render(0,0))later.Save(Path.Combine(dir,"whiskers-effects.png"));model.Time=0;
       model.SetFace("blink",0,0);using(var blink=model.Render(0,0))blink.Save(Path.Combine(dir,"blink.png"));
       model.SetPaint(new byte[256*256*4]);if(model.PaintData.Any(v=>v!=0))throw new Exception("Radierer/Reset fehlgeschlagen.");
     }
@@ -2634,7 +2655,8 @@ sealed class FigurePaintStudio : Form {
   readonly TextBox hex=new TextBox();readonly ColorField picker=new ColorField();readonly Panel swatch=new Panel();
   readonly Stack<Look> undo=new Stack<Look>(),redo=new Stack<Look>();readonly List<Color> recent=new List<Color>();readonly List<Button> recentButtons=new List<Button>();
   readonly List<Control> hullOnly=new List<Control>(),rotateOnly=new List<Control>(),eyeOnly=new List<Control>(),fillOnly=new List<Control>();
-  readonly List<Button> tabButtons=new List<Button>(),modeButtons=new List<Button>(),toolButtons=new List<Button>();
+  readonly List<Button> tabButtons=new List<Button>(),modeButtons=new List<Button>(),toolButtons=new List<Button>(),effectButtons=new List<Button>();
+  readonly List<Control> strokeOnly=new List<Control>();int effect;readonly Stopwatch clock=Stopwatch.StartNew();
   readonly System.Windows.Forms.Timer renderTimer=new System.Windows.Forms.Timer{Interval=33};
   readonly CheckBox mirror=new CheckBox();
   Button saveButton,undoButton,redoButton;byte[] face=new byte[FigureModel.FaceW*FigureModel.FaceH*4];
@@ -2677,6 +2699,9 @@ sealed class FigurePaintStudio : Form {
     var templateLabel=Caption("VORLAGEN",sx,y);Controls.Add(templateLabel);eyeOnly.Add(templateLabel);
     for(int i=0;i<Templates.Length;i++){string name=Templates[i];var b=ToolButton(name,sx+(i%3)*(side/3+1),y+20+(i/3)*38,side/3-2,()=>ApplyTemplate(name));b.Height=34;CutCorners(b,6);b.Anchor=AnchorStyles.Top|AnchorStyles.Right;eyeOnly.Add(b);}
     var original=ToolButton("Original",sx+2*(side/3+1),y+58,side/3-2,()=>{Remember();Array.Clear(face,0,face.Length);FaceChanged();note.Text="Original-Augen · Speichern übernimmt es.";});original.Height=34;CutCorners(original,6);original.Anchor=AnchorStyles.Top|AnchorStyles.Right;eyeOnly.Add(original);
+    /* Effekt für neue 3D-Striche; Klick mit gewähltem Effekt auf einen vorhandenen Strich (Strg) ändert ihn. */
+    var fxLabel=Caption("EFFEKT",sx,y-42);Controls.Add(fxLabel);strokeOnly.Add(fxLabel);
+    for(int i=0;i<FigureModel.StrokeEffects.Length;i++){int k=i;var b=Chip(FigureModel.StrokeEffects[i],sx+(i%3)*(side/3+1),y-22+(i/3)*34,side/3-2,30,()=>SetEffect(k));b.Font=new Font("Segoe UI",9);b.Anchor=AnchorStyles.Top|AnchorStyles.Right;effectButtons.Add(b);strokeOnly.Add(b);}
     toolHelp.Location=new Point(sx,y);toolHelp.Size=new Size(side,120);toolHelp.Anchor=AnchorStyles.Top|AnchorStyles.Right;toolHelp.ForeColor=Muted;toolHelp.Font=new Font("Segoe UI",9);Controls.Add(toolHelp);hullOnly.Add(toolHelp);
     /* Unter der Vorschau: Drehen und Neigen (nur auf dem Modell und bei 3D-Strichen). */
     int by=H-170;
@@ -2702,10 +2727,11 @@ sealed class FigurePaintStudio : Form {
     eyes.MouseMove+=(s,e)=>{if(drawing&&(Control.MouseButtons&MouseButtons.Left)!=0)EyePixel(e.Location);};
     eyes.MouseUp+=(s,e)=>EndGesture();eyes.MouseCaptureChanged+=(s,e)=>{if(!eyes.Capture)EndGesture();};
     eyes.Resize+=(s,e)=>eyes.Invalidate();
-    renderTimer.Tick+=(s,e)=>{if(needRender)DrawModel();};renderTimer.Start();
+    /* Mit Effekten läuft die Vorschau mit etwa 15 Bildern je Sekunde weiter, sonst nur bei Änderungen. */
+    int animTick=0;renderTimer.Tick+=(s,e)=>{bool anim=model.Animated&&mode!=Mode.Flat&&!drawing&&!rotating&&WindowState!=FormWindowState.Minimized;if(needRender||(anim&&++animTick%2==0))DrawModel();};renderTimer.Start();
     KeyDown+=(s,e)=>Shortcut(e);
     FormClosing+=(s,e)=>{if(saving){e.Cancel=true;return;}if(dirty&&MessageBox.Show(this,"Ungespeicherte Änderungen verwerfen?","TecMon",MessageBoxButtons.YesNo)!=DialogResult.Yes)e.Cancel=true;};
-    SetColor(color,false);ShowBrush();SetEraser(false);SetTab(false);UpdateHistory();DrawModel();
+    SetColor(color,false);ShowBrush();SetEffect(0);SetEraser(false);SetTab(false);UpdateHistory();DrawModel();
   }
   static Label Caption(string text,int x,int y){return Caption(text,x,y,AnchorStyles.Top|AnchorStyles.Right);}
   static Label Caption(string text,int x,int y,AnchorStyles anchor){return new Label{Text=text,Location=new Point(x,y),AutoSize=true,ForeColor=TecMon.Gold,Font=new Font("Segoe UI",8.5f,FontStyle.Bold),Anchor=anchor};}
@@ -2725,17 +2751,18 @@ sealed class FigurePaintStudio : Form {
     Controls.Add(b);return b;}
   void SetTab(bool eye){
     EndGesture();EndRotate();eyeTab=eye;for(int i=0;i<tabButtons.Count;i++)Mark(tabButtons[i],(i==1)==eye);
-    foreach(var c in hullOnly)c.Visible=!eye;foreach(var c in eyeOnly)c.Visible=eye;foreach(var c in rotateOnly)c.Visible=!eye&&mode!=Mode.Flat;foreach(var c in fillOnly)c.Visible=!eye&&mode!=Mode.Strokes;
-    toolHelp.Top=fillOnly[0].Visible?fillOnly[0].Bottom+12:fillOnly[0].Top;
+    foreach(var c in hullOnly)c.Visible=!eye;foreach(var c in eyeOnly)c.Visible=eye;foreach(var c in rotateOnly)c.Visible=!eye&&mode!=Mode.Flat;foreach(var c in fillOnly)c.Visible=!eye&&mode!=Mode.Strokes;foreach(var c in strokeOnly)c.Visible=!eye&&mode==Mode.Strokes;
+    toolHelp.Top=fillOnly[0].Visible?fillOnly[0].Bottom+12:mode==Mode.Strokes&&!eye?effectButtons[effectButtons.Count-1].Bottom+12:fillOnly[0].Top;
     UpdateHelp();Hint();needRender=true;eyes.Invalidate();
   }
   void SetMode(Mode next){EndGesture();mode=next;for(int i=0;i<modeButtons.Count;i++)Mark(modeButtons[i],i==(int)next);SetTab(false);DrawModel();}
+  void SetEffect(int k){effect=k;for(int i=0;i<effectButtons.Count;i++)Mark(effectButtons[i],i==k);effectButtons.ForEach(b=>b.Font=new Font("Segoe UI",9,b.Font.Style));UpdateHelp();}
   void SetEraser(bool on){eraser=on;for(int i=0;i<toolButtons.Count;i++)Mark(toolButtons[i],(i==1)==on);swatch.Invalidate();Invalidate(true);UpdateHelp();}
   void UpdateHelp(){
     string common="\nMausrad: Pinselgröße · E: Radierer\nStrg+Z / Strg+Y · Strg+S: speichern";
     if(mode==Mode.Model)toolHelp.Text="Links malen, rechts ziehen zum Drehen und Neigen. Nur die Metallhülle nimmt Farbe an, das Visier bleibt frei."+common;
     else if(mode==Mode.Flat)toolHelp.Text="Die ausgebreitete Hülle: hell = bemalbar. Gut für saubere Linien und Muster."+common;
-    else toolHelp.Text=eraser?"Radierer: Klick auf einen Strich entfernt ihn ganz."+common:"Zeichne freie Linien, die als 3D-Röhren an TecMon hängen, z. B. Schnurrhaare oder Antennen. Starte auf der Figur, die Linie bleibt in dieser Tiefe."+common;
+    else toolHelp.Text=eraser?"Radierer: Klick auf einen Strich entfernt ihn ganz."+common:"Zeichne Linien, die als 3D-Röhren an TecMon haften, z. B. Schnurrhaare. Der Effekt gilt für neue Striche; Strg+Klick gibt einem vorhandenen Strich den Effekt."+common;
   }
   void PaintSwatch(Graphics g){
     g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;g.Clear(TecMon.Background);
@@ -2812,9 +2839,10 @@ sealed class FigurePaintStudio : Form {
     if(e.Button!=MouseButtons.Left)return;EnsureFresh();BeginGesture();view.Capture=true;
     if(mode==Mode.Strokes){
       var at=ModelPoint(e.Location);
+      if(!eraser&&(Control.ModifierKeys&Keys.Control)!=0){int k=model.StrokeAt(at.X,at.Y,8*RenderScale);if(k>=0){var list=model.Strokes;if(list[k].Effect!=effect){list[k].Effect=effect;model.SetStrokes(list);changedInGesture=true;needRender=true;note.Text="Effekt „"+FigureModel.StrokeEffects[effect]+"“ gesetzt.";}}else note.Text="Hier liegt kein 3D-Strich.";EndGesture();return;}
       if(eraser){int k=model.StrokeAt(at.X,at.Y,8*RenderScale);if(k>=0){model.RemoveStroke(k);changedInGesture=true;needRender=true;}else note.Text="Hier liegt kein 3D-Strich.";EndGesture();return;}
       float d=model.SurfaceDepth(at.X,at.Y);if(float.IsNaN(d))d=float.IsNaN(strokeDepth)||strokeDepth<=0?5.25f:strokeDepth;strokeDepth=d-0.02f;
-      committed=model.Strokes;current=new FigureModel.Stroke3D{Color=color,Width=Math.Max(1,Math.Min(12,brush.Value))};current.Points.AddRange(model.Unproject(at.X,at.Y,strokeDepth));previous=at;drawing=true;return;
+      committed=model.Strokes;current=new FigureModel.Stroke3D{Color=color,Width=Math.Max(1,Math.Min(12,brush.Value)),Effect=effect};current.Points.AddRange(model.Unproject(at.X,at.Y,strokeDepth));previous=at;drawing=true;return;
     }
     drawing=true;previous=mode==Mode.Flat?FlatPoint(e.Location):ModelPoint(e.Location);Stroke(previous,previous);
   }
@@ -2857,7 +2885,7 @@ sealed class FigurePaintStudio : Form {
     if(changed){changedInGesture=true;model.SetCustomFace(face);model.SetFace("idle",0,0);dirty=true;needRender=true;eyes.Invalidate();Hint();UpdateHistory();}
   }
   void DrawModel(){
-    needRender=false;renderedYaw=turn.Value;renderedPitch=tilt.Value;renderedMode=mode;
+    needRender=false;model.Time=clock.Elapsed.TotalSeconds;renderedYaw=turn.Value;renderedPitch=tilt.Value;renderedMode=mode;
     if(eyeTab){var front=model.Render(0,0);var oldPreview=eyePreview.Image;eyePreview.Image=front;if(oldPreview!=null)oldPreview.Dispose();return;}
     Bitmap image=mode==Mode.Flat?model.Flat(FlatSize):model.Render(turn.Value,tilt.Value);var old=view.Image;view.Image=image;if(old!=null)old.Dispose();
   }

@@ -7,7 +7,9 @@
   `Paintable()`) und 3D-Striche. Neue Werkzeuge kommen in diese Reiter, kein zweites Studio.
 - `figure-paint.json` bleibt abwärtskompatibel: `pixels` 256×256 Pflicht, optional `face` (genau 48×32 RGBA,
   leere Augen werden nicht gespeichert) und `strokes` (`cleanStrokes()`: höchstens 64 Striche, 2–256 Punkte,
-  4.096 Punkte gesamt, Koordinaten endlich und |v| ≤ 3, Farbe 3×0–255, Breite 1–12). Nur Zahlen, keine Pfade
+  4.096 Punkte gesamt, Koordinaten endlich und |v| ≤ 3, Farbe 3×0–255, Breite 1–12, optional `fx` 0–4 aus
+  `StrokeEffects`). Effekte sind reine Darstellung: nur mit Animation und voller Darstellung, nie im Sparmodus
+  oder während Spielsitzungen; neue Effekte brauchen einen Eintrag in `StrokeEffects` und `STROKE_EFFECTS`. Nur Zahlen, keine Pfade
   oder Modelle. Formatänderungen nur additiv; ältere Figuren müssen die Bemalung weiter lesen können.
 - Eigene Augen ersetzen nur `CustomNames` (idle, lookL, lookR, focus, blink). Gefühle behalten ihr LED-Gesicht.
   Der Visier-Rahmen bleibt unverändert (`LearnVisor()`); das Visier liegt in der Textur um 90° gedreht.

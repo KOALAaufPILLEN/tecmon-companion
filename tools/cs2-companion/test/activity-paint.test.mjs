@@ -64,7 +64,9 @@ test('3D-Striche: nur Zahlen in festen Grenzen, bleiben gespeichert',async()=>{
  await store.set({version:1,pixels,strokes:[whisker]});
  assert.equal(store.state().active,true);assert.equal(store.state().strokes,1);
  assert.deepEqual((await createFigurePaint(dir)).get().strokes,[{c:[255,255,255],w:2,p:[0.5,0.1,0.9,1.2,0.15,1]}]);
- for(const bad of [[{...whisker,p:[0,0,0]}],[{...whisker,p:[0,0,0,9,0,0]}],[{...whisker,c:[1,2]}],[{...whisker,w:40}],[{...whisker,p:[0,0,0,'1',0,0]}],Array(65).fill(whisker)])
+ for(const bad of [[{...whisker,p:[0,0,0]}],[{...whisker,p:[0,0,0,9,0,0]}],[{...whisker,c:[1,2]}],[{...whisker,w:40}],[{...whisker,p:[0,0,0,'1',0,0]}],[{...whisker,fx:9}],[{...whisker,fx:'glow'}],Array(65).fill(whisker)])
   assert.throws(()=>cleanFigurePaint({version:1,pixels,strokes:bad}));
+ await store.set({version:1,pixels,strokes:[{...whisker,fx:2},{...whisker,fx:0}]});
+ assert.equal(store.get().strokes[0].fx,2);assert.equal(store.get().strokes[1].fx,undefined);
  await store.set({version:1,pixels,strokes:[]});assert.equal(store.get().strokes,undefined);assert.equal(store.state().active,false);
 });

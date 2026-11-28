@@ -13,19 +13,24 @@ function canonical(text, bytes, chars, label) {
   return data;
 }
 /* 3D-Striche (seit 0.56): freie Linien im Modellraum, z. B. Schnurrhaare. Nur Zahlen, feste Grenzen. */
+/* Effekte: 0 keiner, 1 Leuchten, 2 Wackeln, 3 Regenbogen, 4 Funkeln (nur Darstellung in der Figur). */
+export const STROKE_EFFECTS = 5;
 export const MAX_STROKES = 64, MAX_STROKE_POINTS = 256, MAX_TOTAL_POINTS = 4096, STROKE_RANGE = 3;
 export function cleanStrokes(input) {
   if (input === undefined || input === null) return [];
   if (!Array.isArray(input) || input.length > MAX_STROKES) throw new Error('Ungültige 3D-Striche.');
   let total = 0;
   return input.map((stroke) => {
-    const {c, w, p} = stroke ?? {};
+    const {c, w, p, fx} = stroke ?? {};
+    if (fx !== undefined && !(Number.isInteger(fx) && fx >= 0 && fx < STROKE_EFFECTS)) throw new Error('Ungültiger Stricheffekt.');
     if (!Array.isArray(c) || c.length !== 3 || !c.every((v) => Number.isInteger(v) && v >= 0 && v <= 255)) throw new Error('Ungültige Strichfarbe.');
     if (!Number.isInteger(w) || w < 1 || w > 12) throw new Error('Ungültige Strichbreite.');
     if (!Array.isArray(p) || p.length < 6 || p.length % 3 || p.length > MAX_STROKE_POINTS * 3) throw new Error('Ungültige Strichpunkte.');
     if (!p.every((v) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= STROKE_RANGE)) throw new Error('Ungültige Strichpunkte.');
     total += p.length / 3; if (total > MAX_TOTAL_POINTS) throw new Error('Zu viele 3D-Striche.');
-    return {c: [...c], w, p: p.map((v) => Math.round(v * 1000) / 1000)};
+    const clean = {c: [...c], w, p: p.map((v) => Math.round(v * 1000) / 1000)};
+    if (fx) clean.fx = fx;
+    return clean;
   });
 }
 const visible = (data) => data.some((v, i) => i % 4 === 3 && v > 0);
