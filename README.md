@@ -1,5 +1,32 @@
 # TecMon Companion
 
+## Neu in 0.57.0 · Malstudio: Teile, Muster, fertige Designs und Design-Dateien (28.11.2026)
+
+Stand: offener PR auf `claude/project-thread-zvr048`, noch nicht gemergt und nicht veröffentlicht.
+Nur unter Linux/Mono gebaut und mit dem Selbsttest (`--figure-paint-selftest`) geprüft, **nicht auf echtem Windows**.
+
+- **Jedes Teil einzeln:** Die Hülle ist in Teile zerlegt: Gold, Platten (die schwarzen), Ohren, Kamm, Seitenringe,
+  Leuchten, Fugen und Visierglas. Der Pinsel färbt mit gewähltem Teil nur dort, mit sauberer Kante; vorher blieben
+  manche Flächen unbemalbar, weil nur „metallische“ Stellen zählten. Unter dem Mauszeiger steht, welches Teil dort liegt.
+- **Gestaltung je Teil:** einfärben (Kanten und Glanz bleiben), Oberfläche (Original, Metall, Matt, Glanz, Chrom, Comic),
+  16 Muster mit Größe und Leuchtstärke (Carbon, Waben, Cyber, Kaiju, Lava, Drache, Schatten, Anime, Sakura, Manga,
+  Tarnung, Galaxie, Holo, Eis, Tiger, Gebürstet). Die Muster sind eigene, mit einem Bildgenerator erzeugte nahtlose
+  Texturen im Modellpaket der Figur; kein Nachladen.
+- **Pinsel:** Deckkraft, Pipette (I), Teil-Auswahl auch im flachen Malweg.
+- **3D-Striche:** 11 Effekte (neu Pulsieren, Lauflicht, Feuer, Flackern, Verlauf, Schweben), dazu Stärke, Tempo,
+  Form (gleich, spitz, Tropfen) und eine zweite Farbe. Strg+Klick überträgt die Einstellungen auf einen vorhandenen Strich.
+- **Eigene Augen sitzen richtig:** Das Raster liegt jetzt auf dem Bereich der Original-Augen statt auf dem ganzen Visier
+  und hat dessen Seitenverhältnis; vorher wirkten gemalte Augen verschoben. Neue Vorlagen: Anime, Cyber, Schlitz, Böse,
+  Kristall, Flamme, Schatten.
+- **Reiter „Designs“:** 15 fertige Designs mit passenden Augen (Cyberpunk, Kaiju, Schattenjäger, Anime, Sakura, Manga,
+  Vulkan, Drache, Frost, Galaxie, Holo, Tiger mit Schnurrhaaren, Carbon Racer, Tarnung, Waben-Mech) plus „Original“.
+  Ein Klick übernimmt sie als Entwurf; erst „Speichern“ gilt für die Figur.
+- **Teilen:** „Als Datei speichern …“ schreibt eine `.tecmon-design`-Datei (JSON, höchstens 2 MB, nur Zahlen, Base64
+  und feste Muster-Kennungen), „Design-Datei laden …“ prüft sie und zeigt sie als Entwurf. So lassen sich Designs
+  weitergeben oder später auf tecmon.online anbieten.
+- `figure-paint.json` bleibt Version 1 und wird nur ergänzt (`pp`, `parts`, Strichfelder `fs`, `sp`, `tp`, `c2`);
+  ältere Bemalungen laden unverändert.
+
 ## Neu in 0.56.0 · Malstudio neu, eigene Augen, 3D-Striche und Augen zur Maus (28.11.2026)
 
 Stand: [#142](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/142) ist gemergt (`7e895f8`), Companion-Checks unter Windows und Ubuntu erfolgreich. Release-Build, Update-Auslieferung und Installation sind separat zu prüfen.

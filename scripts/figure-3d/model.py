@@ -116,4 +116,8 @@ with zipfile.ZipFile(OUT, 'w', zipfile.ZIP_DEFLATED) as z:
         z.writestr(f'face-{name}.png', png(patch))
         extra = extras.draw(name) if name != 'idle' else None
         if extra: z.writestr(f'extra-{name}.png', png(extra))
+    # Muster für das Malstudio (seit 0.57): nahtlose 256er-JPGs aus patterns/, erzeugt per Bildgenerator, unverändert übernehmen.
+    pat = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'patterns')
+    for f in sorted(os.listdir(pat)) if os.path.isdir(pat) else []:
+        if f.endswith('.jpg'): z.write(os.path.join(pat, f), 'pattern-' + f, zipfile.ZIP_STORED)
 print('geschrieben:', OUT, os.path.getsize(OUT), 'Bytes')
