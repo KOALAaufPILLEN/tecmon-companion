@@ -4,7 +4,7 @@ import {readFile,mkdtemp} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
-import {createFigurePaint,cleanFigurePaint} from '../figure-paint.mjs';
+import {createFigurePaint,cleanFigurePaint,ATLAS_IDS,PART_COUNT} from '../figure-paint.mjs';
 import {createStatsProgress} from '../stats-progress.mjs';
 import {createDesktopSettings} from '../desktop-settings.mjs';
 
@@ -82,9 +82,43 @@ test('Malstudio 0.57: Teile, Muster, Teilmaske und neue Effekte nur in festen Gr
  assert.deepEqual(saved.strokes,[{...whisker,fx:10,fs:8,sp:2,tp:1,c2:[255,0,0]},whisker]);
  assert.equal(saved.pp,pp.toString('base64'));
  await store.set({version:1,pixels,parts:[{id:1,c:[1,2,3]}]});assert.equal(store.state().active,true,'nur eingefärbt zählt als aktiv');
- const bad=Buffer.alloc(256*256);bad[0]=9;
- for(const input of [{pp:bad.toString('base64')},{pp:'abc'},{parts:[{id:0,c:[1,2,3]}]},{parts:[{id:9}]},{parts:[{id:2,pt:'../x.jpg'}]},{parts:[{id:2,f:6}]},
+ const bad=Buffer.alloc(256*256);bad[0]=21;
+ for(const input of [{pp:bad.toString('base64')},{pp:'abc'},{parts:[{id:0,c:[1,2,3]}]},{parts:[{id:21}]},{parts:[{id:2,pt:'../x.jpg'}]},{parts:[{id:2,f:8}]},
   {parts:[{id:2,ps:9}]},{parts:[{id:2,gl:11}]},{parts:[{id:2},{id:2,c:[1,1,1]}]},{parts:[{id:2,c:'#fff'}]},
   {strokes:[{...whisker,fx:11}]},{strokes:[{...whisker,fs:0}]},{strokes:[{...whisker,sp:11}]},{strokes:[{...whisker,tp:3}]},{strokes:[{...whisker,c2:[1,2]}]}])
   assert.throws(()=>cleanFigurePaint({version:1,pixels,...input}),undefined,JSON.stringify(input).slice(0,80));
+});
+
+test('UV-Designs und einzelne Materialien bleiben nach Neustart erhalten; keine fremden Assets',async()=>{
+ const dir=await mkdtemp(path.join(tmpdir(),'tecmon-uv-')),store=await createFigurePaint(dir);
+ const pixels=Buffer.alloc(256*256*4).toString('base64');
+ const parts=[{id:9,f:2,uv:'kaiju'},{id:10,f:2,uv:'kaiju'},{id:11,f:1,uv:'kaiju'},{id:12,f:1,uv:'kaiju'},{id:18,c:[0,100,150]}];
+ await store.set({version:1,pixels,parts});
+ assert.deepEqual((await createFigurePaint(dir)).get(),{version:1,pixels,parts});
+ assert.equal(store.state().active,true);
+ for(const uv of ['../kaiju','https://example.com/skin.png','unknown',4,null])
+  assert.throws(()=>cleanFigurePaint({version:1,pixels,parts:[{id:9,uv}]}));
+ await store.set({version:1,pixels,parts:[]});
+ assert.equal(store.state().active,false);
+});
+
+test('Native Flächen und feste Atlas-Kennungen stimmen mit dem Speicherdienst überein',async()=>{
+ const source=await readFile(new URL('../windows/TecMon.cs',import.meta.url),'utf8');
+ const names=source.match(/string\[\] PartNames=\{([^}]+)\}/)[1].match(/"[^"]*"/g);
+ const ids=JSON.parse('['+source.match(/string\[\] AtlasIds=\{([^}]+)\}/)[1]+']');
+ assert.equal(names.length,PART_COUNT);
+ assert.deepEqual(ids,ATLAS_IDS);
+});
+
+test('Modelleffekte allein aktivieren die Figur und überstehen Speichern, Neustart und Rücksetzen',async()=>{
+ const dir=await mkdtemp(path.join(tmpdir(),'tecmon-model-fx-')),store=await createFigurePaint(dir);
+ const pixels=Buffer.alloc(256*256*4).toString('base64');
+ const model={brightness:145,contrast:110,saturation:80,glow:125,finish:6,roughness:35,metal:12,rim:40};
+ await store.set({version:1,pixels,model});
+ assert.equal(store.state().active,true);
+ assert.deepEqual((await createFigurePaint(dir)).get().model,model);
+ for(const invalid of [{brightness:251},{brightness:-1},{brightness:50.5},{contrast:201},{saturation:201},{glow:301},{finish:8},{roughness:101},{metal:-2},{rim:101},{brightness:'100'},{finish:true},{shader:'x'},{toString:1},[],'bad'])
+  assert.throws(()=>cleanFigurePaint({version:1,pixels,model:invalid}));
+ await store.set({version:1,pixels,model:{brightness:100,contrast:100,saturation:100,glow:100,finish:0,roughness:-1,metal:-1,rim:0}});
+ assert.equal(store.state().active,false);assert.equal(store.get().model,undefined);
 });

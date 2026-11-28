@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -154,12 +154,12 @@ static class TecMon {
     if(launch) Process.Start(new ProcessStartInfo(Path.Combine(target,"TecMon Companion.exe")){WorkingDirectory=target,UseShellExecute=false});
   }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.57.0",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.58.0",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.57.0");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.58.0");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -174,7 +174,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.57.0"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.58.0"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -291,6 +291,7 @@ static class TecMon {
       if(args.Length > 0 && args[0] == "--apply-update-cli") {
         try {ApplyUpdate(args[1],"",false);return 0;} catch(Exception error) {WriteUpdateResult(args[1],"error",error.Message);Console.Error.WriteLine(error.Message);return 1;}
       }
+      if(args.Length>2 && args[0]=="--figure-design-preview"){FigurePaintStudio.DesignPreview(args[1],args[2]);return 0;}
       if(args.Length>1 && args[0]=="--figure-paint-selftest"){FigurePaintStudio.SelfTest(args[1]);return 0;}
       if(args.Length>1 && args[0]=="--desktop-export-sheet"){DesktopPet.ExportSheet(args[1]);return 0;}
       /* Echtzeit-3D-Figur prüfen: einige Winkel und Gesichter als PNG und die Zeit je Bild. */
@@ -318,7 +319,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.57.0 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.58.0 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }
@@ -755,7 +756,7 @@ sealed class FigureModel : IDisposable {
   readonly Dictionary<string,byte[]> patches=new Dictionary<string,byte[]>();readonly Dictionary<string,Bitmap> extras=new Dictionary<string,Bitmap>();
   /* Arbeitsspeicher je Bild, einmal angelegt. */
   readonly float[] depth,cr,cg,cb,bw0,bw1;readonly bool[] covered;readonly int[] tri;
-  float[] sx,sy,sz,er,eg,eb,qr,qg,qb,vm;readonly int[] output;
+  float[] sx,sy,sz,er,eg,eb,qr,qg,qb,vm,edgeLight;readonly int[] output;
   FigureModel(int scale){scale=Math.Max(1,Math.Min(4,scale));OutW=BaseW*scale;OutH=BaseH*scale;W=OutW*SS;H=OutH*SS;int n=W*H;depth=new float[n];cr=new float[n];cg=new float[n];cb=new float[n];bw0=new float[n];bw1=new float[n];covered=new bool[n];tri=new int[n];output=new int[OutW*OutH];}
   static readonly float[] Linear=new float[256];static readonly byte[] Encode=new byte[4097];
   static FigureModel(){
@@ -774,6 +775,7 @@ sealed class FigureModel : IDisposable {
           else if(name=="diffuse.png")model.diffuse=Rgb(memory);
           else if(name=="emissive.png")model.emissive=Rgb(memory);
           else if(name.StartsWith("face-")&&name.EndsWith(".png"))model.patches[name.Substring(5,name.Length-9)]=Rgb(memory);
+          else if(name.StartsWith("design-")&&name.EndsWith(".png"))model.LoadAtlas(name.Substring(7,name.Length-11),memory);
           else if(name.StartsWith("pattern-")&&name.EndsWith(".jpg"))model.LoadPattern(name.Substring(8,name.Length-12),memory);
           else if(name.StartsWith("extra-")&&name.EndsWith(".png"))using(var image=Image.FromStream(memory))model.extras[name.Substring(6,name.Length-10)]=new Bitmap(image);
         }
@@ -794,7 +796,7 @@ sealed class FigureModel : IDisposable {
       uv[i*2]=BitConverter.ToSingle(data,o+24);uv[i*2+1]=BitConverter.ToSingle(data,o+28);metal[i]=BitConverter.ToSingle(data,o+32);rough[i]=BitConverter.ToSingle(data,o+36);}
     int start=12+vertices*40;
     for(int i=0;i<count;i++){int v=BitConverter.ToInt32(data,start+i*4);if(v<0||v>=vertices)throw new InvalidDataException("3D-Modell: falscher Index");index[i]=v;}
-    sx=new float[vertices];sy=new float[vertices];sz=new float[vertices];er=new float[vertices];eg=new float[vertices];eb=new float[vertices];qr=new float[vertices];qg=new float[vertices];qb=new float[vertices];vm=new float[vertices];
+    sx=new float[vertices];sy=new float[vertices];sz=new float[vertices];er=new float[vertices];eg=new float[vertices];eb=new float[vertices];qr=new float[vertices];qg=new float[vertices];qb=new float[vertices];vm=new float[vertices];edgeLight=new float[vertices];
   }
   static byte[] Rgb(Stream stream){
     using(var image=Image.FromStream(stream))using(var bitmap=new Bitmap(image.Width,image.Height,System.Drawing.Imaging.PixelFormat.Format32bppArgb)){
@@ -840,7 +842,7 @@ sealed class FigureModel : IDisposable {
    * Eigene Augen (48×32 RGBA, Bildschirmrichtung) ersetzen das Grundgesicht, Seitenblicke und Fokus; Gefühle wie
    * lachen, reden, schlafen behalten ihr LED-Gesicht. Blinzeln staucht die eigenen Augen zu einem Strich.
    */
-  public const int FaceW=48,FaceH=32;byte[] custom;int vx0,vx1,vy0,vy1;float customRow=0.5f;
+  public const int FaceW=48,FaceH=32;byte[] custom;  int vx0,vx1,vy0,vy1;float customRow=0.5f;
   static readonly string[] CustomNames={"idle","lookL","lookR","focus","blink"};
   public bool UsesCustom(string name){return custom!=null&&Array.IndexOf(CustomNames,name)>=0;}
   public void SetCustomFace(byte[] data){
@@ -861,7 +863,7 @@ sealed class FigureModel : IDisposable {
       float u=(y-oy-vy0)/(float)Math.Max(1,vy1-vy0),v=(vx1-(x-ox))/(float)Math.Max(1,vx1-vx0);
       if(blink){if(Math.Abs(v-customRow)>0.035f)continue;v=customRow+(v-customRow)*5f;}
       if(u<0||v<0||u>=1||v>=1)continue;int c=(((int)(v*FaceH))*FaceW+(int)(u*FaceW))*4;int a=custom[c+3];if(a==0)continue;
-      texels[t]=(byte)(vr+(custom[c]*0.45f-vr)*a/255f);texels[t+1]=(byte)(vg+(custom[c+1]*0.45f-vg)*a/255f);texels[t+2]=(byte)(vb+(custom[c+2]*0.45f-vb)*a/255f);
+      texels[t]=(byte)(texels[t]+(custom[c]*0.45f-texels[t])*a/255f);texels[t+1]=(byte)(texels[t+1]+(custom[c+1]*0.45f-texels[t+1])*a/255f);texels[t+2]=(byte)(texels[t+2]+(custom[c+2]*0.45f-texels[t+2])*a/255f);
       texels[t+3]=(byte)(custom[c]*a/255);texels[t+4]=(byte)(custom[c+1]*a/255);texels[t+5]=(byte)(custom[c+2]*a/255);
     }
   }
@@ -888,6 +890,7 @@ sealed class FigureModel : IDisposable {
   static float[] Light(double x,double y,double z,int r,int g,int b,float i){double l=Math.Sqrt(x*x+y*y+z*z);return new[]{(float)(x/l),(float)(y/l),(float)(z/l),Lin(r)*i,Lin(g)*i,Lin(b)*i};}
   /* Umgebungslicht (RoomEnvironment, Stärke 0.255) als gleichmäßiger Anteil. */
   public float Ambient=0.18f,EnvSpec=1.25f;
+  public FigureEffects Effects=new FigureEffects();
 
   /* Kamera: Blickwinkel 22°, Position (0, 0.1, 5.6) auf den Ursprung; Ausschnitt wie sheet.py (CROP 6,70,378,312 von 384). */
   const double Fov=22,CamY=0.1,CamZ=5.6,Shot=384,CropX=6,CropY=70,CropW=372,CropH=242,Lift=-0.635;
@@ -896,7 +899,7 @@ sealed class FigureModel : IDisposable {
     double yaw=yawDeg*Math.PI/180,pitch=pitchDeg*Math.PI/180,cy=Math.Cos(yaw),sy_=Math.Sin(yaw),cp=Math.Cos(pitch),sp=Math.Sin(pitch);
     double camLen=Math.Sqrt(CamY*CamY+CamZ*CamZ),zy=CamY/camLen,zz=CamZ/camLen;/* z-Achse der Kamera; x-Achse = (1,0,0); y-Achse = (0, zz, -zy) */
     double focal=1/Math.Tan(Fov*Math.PI/360),scaleX=W/CropW,scaleY=H/CropH;
-    viewCy=cy;viewSy=sy_;viewCp=cp;viewSp=sp;Parts();
+    viewCy=cy;viewSy=sy_;viewCp=cp;viewSp=sp;Parts();foreach(var style in styles)if(style!=null&&HasAtlas(style.Atlas)&&atlases[style.Atlas]==null)using(var input=new MemoryStream(atlasFiles[style.Atlas]))atlases[style.Atlas]=Rgb(input);
     for(int i=0;i<vertices;i++){
       double x=pos[i*3],y=pos[i*3+1]+Lift,z=pos[i*3+2];
       /* Erst um y (yaw), dann um x (pitch). */
@@ -909,7 +912,10 @@ sealed class FigureModel : IDisposable {
       double vx=-dx,vy=-dy,vz=-dz,vl=Math.Sqrt(vx*vx+vy*vy+vz*vz);vx/=vl;vy/=vl;vz/=vl;
       if(nx1*vx+ny2*vy+nz2*vz<0){nx1=-nx1;ny2=-ny2;nz2=-nz2;}
       double w=0.5*ny2+0.5;float hr=(float)((Ground[0]+(Sky[0]-Ground[0])*w)*HemiI),hg=(float)((Ground[1]+(Sky[1]-Ground[1])*w)*HemiI),hb=(float)((Ground[2]+(Sky[2]-Ground[2])*w)*HemiI);
-      double r=Math.Max(0.24,Math.Min(0.42,rough[i]*0.5)),a2=r*r*r*r;float sr=0,sg=0,sb=0;
+      double r=Math.Max(0.24,Math.Min(0.42,rough[i]*0.5));
+      if(Effects.Finish>0)r=Effects.Finish==2?0.8:Effects.Finish==4?0.13:Effects.Finish==6?0.3:Effects.Finish==7?0.38:0.24;
+      if(Effects.Roughness>=0)r=0.1+Effects.Roughness*0.0085;
+      double a2=r*r*r*r;edgeLight[i]=(float)Math.Pow(1-Math.Max(0,Math.Min(1,nx1*vx+ny2*vy+nz2*vz)),3);float sr=0,sg=0,sb=0;
       foreach(var l in Lights){
         double nl=nx1*l[0]+ny2*l[1]+nz2*l[2];if(nl<=0)continue;
         hr+=(float)(l[3]*nl);hg+=(float)(l[4]*nl);hb+=(float)(l[5]*nl);
@@ -942,7 +948,9 @@ sealed class FigureModel : IDisposable {
       for(int j=0;j<SS;j++)for(int i=0;i<SS;i++){int p=(y*SS+j)*W+x*SS+i;if(!covered[p])continue;n++;r+=cr[p];g+=cg[p];b+=cb[p];}
       int o=y*OutW+x;if(n==0){output[o]=0;continue;}
       /* Tonemapping erst nach dem Mitteln: ein Viertel der Rechenarbeit, an Kanten kaum ein Unterschied. */
-      float k=1f/n;r*=k;g*=k;b*=k;Aces(ref r,ref g,ref b);int al=n*255/(SS*SS);
+      float k=Effects.Brightness/(100f*n);r*=k;g*=k;b*=k;Aces(ref r,ref g,ref b);
+      float lum=r*0.2126f+g*0.7152f+b*0.0722f,sat=Effects.Saturation/100f,contrast=Effects.Contrast/100f;
+      r=(lum+(r-lum)*sat-0.18f)*contrast+0.18f;g=(lum+(g-lum)*sat-0.18f)*contrast+0.18f;b=(lum+(b-lum)*sat-0.18f)*contrast+0.18f;int al=n*255/(SS*SS);
       output[o]=(int)((uint)al<<24)|((Encode[Tone(r)]*al/255)<<16)|((Encode[Tone(g)]*al/255)<<8)|(Encode[Tone(b)]*al/255);
     }
     var bitmap=new Bitmap(OutW,OutH,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
@@ -1095,19 +1103,28 @@ sealed class FigureModel : IDisposable {
    * Teile der Figur (seit 0.57), einmal aus Textur, Leuchten und Lage im Modell bestimmt. 0 = Visier-Gesicht, nie bemalbar.
    * Die Nummern stehen in figure-paint.json und Design-Dateien: nur anhängen, nie umnummerieren.
    */
-  public static readonly string[] PartNames={"Alles","Gold","Platten","Ohren","Kamm","Seitenringe","Leuchten","Fugen","Visierglas"};
+  public static readonly string[] PartNames={"Alles","Gold","Platten","Ohren","Kamm","Seitenringe","Leuchten","Fugen","Visierglas","Stirnrahmen","Kinnschutz","Linkes Ohr","Rechtes Ohr","Rückenschale","Gesicht","Gehäuse","Gesichtslicht","Ohrlicht links","Ohrlicht rechts","Zierleisten hinten","Gehäuselicht"};
   public const int PartGlow=6;
-  byte[] partMap;readonly float[] partLum=new float[9],partEm=new float[9];
+  byte[] partMap;readonly float[] partLum=new float[PartNames.Length],partEm=new float[PartNames.Length];
   static byte Classify(int r,int g,int b,int glow,float x,float y,float z){
     float ax=Math.Abs(x),rad=(float)Math.Sqrt(x*x+(y-0.63f)*(y-0.63f)+z*z),lum=(r+g+b)/3f;bool gold=r>g+12&&g>b+4&&r>48;
-    if(glow>60)return 6;
-    if(ax>0.45f&&rad>0.7f)return 3;
+    if(glow>60)return (byte)(ax>0.45f&&rad>0.7f?(x<0?17:18):z>0.3f&&ax<0.45f?16:20);
+    if(ax>0.45f&&rad>0.7f)return (byte)(x<0?11:12);
     if(ax>0.5f&&rad<0.72f&&Math.Sqrt((y-0.61f)*(y-0.61f)+(z-0.15f)*(z-0.15f))<0.19f)return 5;
     if(gold&&ax<0.22f&&(y>1.05f||z<-0.45f))return 4;
-    if(gold)return 1;
+    if(gold)return (byte)(z>0.25f&&ax<0.5f?(y>0.65f?9:10):19);
     if(lum<34&&z>0.3f&&ax<0.48f&&y>0.3f&&y<1.05f)return (byte)(ax<0.3f&&z>0.55f?0:8);
     if(lum<16)return 7;
-    return 2;
+    return (byte)(z<-0.15f?13:2);
+  }
+  /* Gespeicherte IDs 1–8 behalten ihre Bedeutung; neue Flächen erben alte Materialien. */
+  static int ParentPart(int k){return k==9||k==10||k==19?1:k==11||k==12?3:k==13?2:k>=16&&k<=18||k==20?6:0;}
+  public static bool PartMatches(int selection,int actual){
+    if(actual<=0)return false;if(selection==0||selection==actual)return true;
+    if(selection==14)return actual==9||actual==10||actual==8||actual==16;
+    if(selection==15)return actual==19||actual==2||actual==13||actual==4||actual==5||actual==20||actual==7;
+    if(selection==3&&(actual==17||actual==18))return true;
+    return ParentPart(actual)==selection;
   }
   public byte[] PartMap{get{return Parts();}}
   byte[] Parts(){
@@ -1124,19 +1141,19 @@ sealed class FigureModel : IDisposable {
         if(w0<-0.02f||w1<-0.02f||w2<-0.02f)continue;
         int o=q*6;
         /* Im Gesichtsfeld der Textur liegt auch ein Stück Kinnschutz: nur goldene Texel dort gehören zu „Gold“. */
-        if(inBox){int r0=texels[o],g0=texels[o+1],b0=texels[o+2];map[q]=(byte)(r0>g0+15&&g0>b0+6&&r0>95?1:0);continue;}
+        if(inBox){int r0=texels[o],g0=texels[o+1],b0=texels[o+2];map[q]=(byte)(r0>g0+15&&g0>b0+6&&r0>95?10:0);continue;}
         map[q]=Classify(texels[o],texels[o+1],texels[o+2],texels[o+3]+texels[o+4]+texels[o+5],w0*pos[a*3]+w1*pos[b*3]+w2*pos[c*3],w0*pos[a*3+1]+w1*pos[b*3+1]+w2*pos[c*3+1],w0*pos[a*3+2]+w1*pos[b*3+2]+w2*pos[c*3+2]);
       }
     }
     /* Dunkle Schattenflecken mitten im Gold (gebackenes Licht) zählen zum Gold, sonst entstehen Inseln beim Einfärben. */
     var fixedMap=(byte[])map.Clone();
-    for(int y=3;y<tex-3;y++)for(int x=3;x<tex-3;x++){int q=y*tex+x;if(map[q]!=8&&map[q]!=7&&map[q]!=2)continue;int gold=0,all=0;
-      for(int j=-3;j<=3;j++)for(int i=-3;i<=3;i++){int k=map[q+j*tex+i];if(k==0)continue;all++;if(k==1)gold++;}
-      if(all>0&&gold*10>=all*6)fixedMap[q]=1;}
+    for(int y=3;y<tex-3;y++)for(int x=3;x<tex-3;x++){int q=y*tex+x;if(map[q]!=8&&map[q]!=7&&map[q]!=2)continue;int gold=0,all=0,g9=0,g10=0,g19=0;
+      for(int j=-3;j<=3;j++)for(int i=-3;i<=3;i++){int k=map[q+j*tex+i];if(k==0)continue;all++;if(PartMatches(1,k)){gold++;if(k==9)g9++;else if(k==10)g10++;else g19++;}}
+      if(all>0&&gold*10>=all*6)fixedMap[q]=(byte)(g9>=g10&&g9>=g19?9:g10>=g19?10:19);}
     map=fixedMap;
-    var lum=new double[9];var em=new double[9];var count=new int[9];var L=Linear;
+    var lum=new double[PartNames.Length];var em=new double[PartNames.Length];var count=new int[PartNames.Length];var L=Linear;
     for(int q=0;q<map.Length;q++){int k=map[q];if(k==0)continue;int o=q*6;lum[k]+=L[texels[o]]*0.2126+L[texels[o+1]]*0.7152+L[texels[o+2]]*0.0722;em[k]+=L[texels[o+3]]*0.2126+L[texels[o+4]]*0.7152+L[texels[o+5]]*0.0722;count[k]++;}
-    for(int k=1;k<9;k++){partLum[k]=count[k]>0?(float)(lum[k]/count[k]):0;partEm[k]=count[k]>0?(float)(em[k]/count[k]):0;}
+    for(int k=1;k<PartNames.Length;k++){partLum[k]=count[k]>0?(float)(lum[k]/count[k]):0;partEm[k]=count[k]>0?(float)(em[k]/count[k]):0;}
     return partMap=map;
   }
   /* Teil unter einem Ausgabepixel der letzten Ansicht (0 = keins/Visier). */
@@ -1154,6 +1171,15 @@ sealed class FigureModel : IDisposable {
   public static readonly string[] PatternIds={"carbon","hex","cyber","kaiju","lava","dragon","shadow","anime","sakura","tone","camo","galaxy","holo","ice","tiger","brushed"};
   public static readonly string[] PatternNames={"Carbon","Waben","Cyber","Kaiju","Lava","Drache","Schatten","Anime","Sakura","Manga","Tarnung","Galaxie","Holo","Eis","Tiger","Gebürstet"};
   static readonly bool[] PatternGlows={false,false,true,true,true,false,true,false,false,false,false,true,false,false,false,false};
+  public static readonly string[] AtlasIds={"cyber","kaiju","shadow","anime","sakura","tone","lava","dragon","ice","galaxy","holo","tiger","carbon","camo","hex"};
+  const int AtlasSize=1024;readonly byte[][] atlases=new byte[AtlasIds.Length][],atlasFiles=new byte[AtlasIds.Length][];
+  void LoadAtlas(string id,Stream stream){int k=Array.IndexOf(AtlasIds,id);if(k<0)return;using(var memory=new MemoryStream()){stream.CopyTo(memory);byte[] bytes=memory.ToArray();using(var input=new MemoryStream(bytes))using(var image=Image.FromStream(input))if(image.Width!=AtlasSize||image.Height!=AtlasSize)throw new InvalidDataException("Ungültiger Design-Atlas: "+id);atlasFiles[k]=bytes;}}
+  public bool HasAtlas(int k){return k>=0&&k<atlases.Length&&atlasFiles[k]!=null;}
+  void SampleAtlas(int id,float u,float v,out float r,out float g,out float b){
+    if(atlases[id]==null)using(var stream=new MemoryStream(atlasFiles[id]))atlases[id]=Rgb(stream);
+    var data=atlases[id];float fx=Math.Max(0,Math.Min(AtlasSize-1,u*AtlasSize-0.5f)),fy=Math.Max(0,Math.Min(AtlasSize-1,v*AtlasSize-0.5f));int x=(int)fx,y=(int)fy,x1=Math.Min(AtlasSize-1,x+1),y1=Math.Min(AtlasSize-1,y+1);float ax=fx-x,ay=fy-y;
+    r=g=b=0;for(int j=0;j<2;j++)for(int i=0;i<2;i++){int o=((j==0?y:y1)*AtlasSize+(i==0?x:x1))*3;float w=(i==0?1-ax:ax)*(j==0?1-ay:ay);r+=Linear[data[o]]*w;g+=Linear[data[o+1]]*w;b+=Linear[data[o+2]]*w;}
+  }
   const int PatternSize=256;readonly float[][] patterns=new float[PatternIds.Length][];
   void LoadPattern(string id,Stream stream){
     int k=Array.IndexOf(PatternIds,id);if(k<0)return;var rgb=Rgb(stream);if(rgb.Length!=PatternSize*PatternSize*3)return;
@@ -1184,21 +1210,30 @@ sealed class FigureModel : IDisposable {
   }
 
   /* Aussehen je Teil (seit 0.57): Grundfarbe, Oberfläche, Muster, Mustergröße und Leuchtstärke. Nur Zahlen und Kennungen. */
-  public static readonly string[] Finishes={"Original","Metall","Matt","Glanz","Chrom","Comic"};
+  public static readonly string[] Finishes={"Original","Metall","Matt","Glanz","Chrom","Comic","Kunststoff","Keramik"};
   public sealed class PartStyle{
-    public int Part,Finish,Pattern=-1,Scale=4,Glow=5;public bool Tinted;public Color Color;
+    public int Part,Finish,Pattern=-1,Atlas=-1,Scale=4,Glow=5;public bool Tinted;public Color Color;
     public PartStyle Clone(){return (PartStyle)MemberwiseClone();}
-    public bool Plain{get{return !Tinted&&Finish==0&&Pattern<0&&Glow==5;}}
+    public bool Plain{get{return !Tinted&&Finish==0&&Pattern<0&&Atlas<0&&Glow==5;}}
   }
-  readonly PartStyle[] styles=new PartStyle[9];
+  readonly PartStyle[] styles=new PartStyle[PartNames.Length];
   public List<PartStyle> Styles{get{return styles.Where(x=>x!=null).Select(x=>x.Clone()).ToList();}}
-  public void SetStyles(IEnumerable<PartStyle> list){Array.Clear(styles,0,styles.Length);if(list!=null)foreach(var x in list)if(x!=null&&x.Part>0&&x.Part<PartNames.Length&&!x.Plain)styles[x.Part]=x.Clone();}
-  public PartStyle Style(int part){return part>0&&part<styles.Length&&styles[part]!=null?styles[part].Clone():new PartStyle{Part=part};}
+  public void SetStyles(IEnumerable<PartStyle> list){
+    Array.Clear(styles,0,styles.Length);if(list==null)return;
+    var source=list.Where(x=>x!=null&&x.Part>0&&x.Part<PartNames.Length&&!x.Plain).ToList();
+    // Alte Sammelteile einmal auf ihre Flächen übertragen. Danach hat jede Fläche ihren eigenen Stil:
+    // sonst würde das Zurücksetzen eines Ohres wieder den alten Gruppenstil erben.
+    for(int k=1;k<styles.Length;k++){if(!IsSurface(k))continue;var st=source.LastOrDefault(x=>x.Part==k)??source.LastOrDefault(x=>PartMatches(x.Part,k));if(st!=null){styles[k]=st.Clone();styles[k].Part=k;}}
+  }
+  public static bool IsSurface(int part){return part>0&&part<PartNames.Length&&part!=1&&part!=3&&part!=6&&part!=14&&part!=15;}
+  PartStyle EffectiveStyle(int part){return styles[part];}
+  public PartStyle Style(int part){var st=part>0&&part<styles.Length?EffectiveStyle(part):null;var result=st==null?new PartStyle():st.Clone();result.Part=part;return result;}
   /* Teil 0 = „Alles“: gilt dann für jedes Teil. */
   public void SetStyle(PartStyle style){
-    for(int k=1;k<styles.Length;k++){if(style.Part!=0&&style.Part!=k)continue;var x=style.Clone();x.Part=k;styles[k]=x.Plain?null:x;}
+    if(style.Part>0&&style.Part<styles.Length){styles[style.Part]=style.Plain?null:style.Clone();return;}
+    for(int k=1;k<styles.Length;k++){if(!IsSurface(k))continue;var x=style.Clone();x.Part=k;styles[k]=x.Plain?null:x;}
   }
-  public bool HasStyles{get{return styles.Any(x=>x!=null);}}
+  public bool HasStyles{get{return !Effects.Plain||styles.Any(x=>x!=null);}}
 
   /* Bemalung bilinear mit vormultipliertem Alpha; Texel mit fremder Teilmaske färben nicht über die Teilkante. Liefert die Deckung. */
   float PaintBlend(float u,float v,int part,ref float dr,ref float dg,ref float db){
@@ -1206,7 +1241,7 @@ sealed class FigureModel : IDisposable {
     float alpha=0,pr=0,pg=0,pb=0,weight=0;var L=Linear;
     for(int j=0;j<2;j++)for(int i=0;i<2;i++){
       int tx=Math.Max(0,Math.Min(PaintSize-1,ix+i)),ty=Math.Max(0,Math.Min(PaintSize-1,iy+j)),q=ty*PaintSize+tx,o=q*4;float wb=(i==0?1-ax:ax)*(j==0?1-ay:ay);
-      int pp=paintPart[q];if(pp!=0&&pp!=part)continue;weight+=wb;if(paint[o+3]==0)continue;
+      int pp=paintPart[q];if(!PartMatches(pp,part))continue;weight+=wb;if(paint[o+3]==0)continue;
       float w=wb*paint[o+3]/255f;alpha+=w;pr+=L[paint[o]]*w;pg+=L[paint[o+1]]*w;pb+=L[paint[o+2]]*w;
     }
     if(alpha<=0||weight<=0)return 0;
@@ -1231,16 +1266,16 @@ sealed class FigureModel : IDisposable {
       double dx=(px+0.5)/SS-x,dy=(py+0.5)/SS-y;if(dx*dx+dy*dy>radius*radius)continue;
       int q=py*W+px,t=tri[q];if(t<0)continue;int a=index[t],b=index[t+1],c=index[t+2];float w0=bw0[q],w1=bw1[q],w2=1-w0-w1;
       float u=w0*uv[a*2]+w1*uv[b*2]+w2*uv[c*2],v=w0*uv[a*2+1]+w1*uv[b*2+1]+w2*uv[c*2+1];
-      int fine=FinePart(u,v);if(fine==0||(part!=0&&fine!=part))continue;
+      int fine=FinePart(u,v);if(!PartMatches(part,fine))continue;
       int tx=Math.Max(0,Math.Min(PaintSize-1,(int)(u*PaintSize))),ty=Math.Max(0,Math.Min(PaintSize-1,(int)(v*PaintSize)));
       if(Dab(ty*PaintSize+tx,color,erase,part,opacity))count++;else if(touched[ty*PaintSize+tx])count++;
     }return count;
   }
   /* Bemalbare Texel je Teil im 256er-Raster: ein Texel zählt, wenn eines seiner 4×4 Feintexel zum Teil gehört. */
-  readonly bool[][] paintable=new bool[9][];
+  readonly bool[][] paintable=new bool[PartNames.Length][];
   bool[] Paintable(int part){
-    part=Math.Max(0,Math.Min(8,part));if(paintable[part]!=null)return paintable[part];var map=Parts();var mask=new bool[PaintSize*PaintSize];int f=tex/PaintSize;
-    for(int y=0;y<tex;y++)for(int x=0;x<tex;x++){int k=map[y*tex+x];if(k!=0&&(part==0||k==part))mask[(y/f)*PaintSize+x/f]=true;}
+    part=Math.Max(0,Math.Min(PartNames.Length-1,part));if(paintable[part]!=null)return paintable[part];var map=Parts();var mask=new bool[PaintSize*PaintSize];int f=tex/PaintSize;
+    for(int y=0;y<tex;y++)for(int x=0;x<tex;x++){int k=map[y*tex+x];if(PartMatches(part,k))mask[(y/f)*PaintSize+x/f]=true;}
     return paintable[part]=mask;
   }
   /* Ganzes Teil mit dem Pinsel übermalen (Teil 0 = alles außer Visier-Gesicht). */
@@ -1262,8 +1297,12 @@ sealed class FigureModel : IDisposable {
     for(int y=0;y<size;y++)for(int x=0;x<size;x++){
       float u=(x+0.5f)/size,v=(y+0.5f)/size;int fx=Math.Min(tex-1,(int)(u*tex)),fy=Math.Min(tex-1,(int)(v*tex)),t=(fy*tex+fx)*6,k=map[fy*tex+fx];
       int px=Math.Min(PaintSize-1,(int)(u*PaintSize)),py=Math.Min(PaintSize-1,(int)(v*PaintSize)),q=py*PaintSize+px,o=q*4;
-      float r=texels[t],g=texels[t+1],b=texels[t+2];bool on=k!=0&&(part==0||k==part);
-      if(on&&paint[o+3]>0&&(paintPart[q]==0||paintPart[q]==k)){float al=paint[o+3]/255f;r=r*(1-al)+paint[o]*al;g=g*(1-al)+paint[o+1]*al;b=b*(1-al)+paint[o+2]*al;}
+      float r=texels[t],g=texels[t+1],b=texels[t+2];
+      var st=k>0?EffectiveStyle(k):null;
+      if(st!=null&&HasAtlas(st.Atlas)){float ar,ag,ab;SampleAtlas(st.Atlas,u,v,out ar,out ag,out ab);r=Encode[Math.Min(4096,(int)(ar*4096))];g=Encode[Math.Min(4096,(int)(ag*4096))];b=Encode[Math.Min(4096,(int)(ab*4096))];}
+      if(st!=null&&st.Tinted){float l=(r+g+b)/765f;float tk=0.4f+l*1.2f;r=Math.Min(255,st.Color.R*tk);g=Math.Min(255,st.Color.G*tk);b=Math.Min(255,st.Color.B*tk);}
+      bool on=PartMatches(part,k);
+      if(on&&paint[o+3]>0&&PartMatches(paintPart[q],k)){float al=paint[o+3]/255f;r=r*(1-al)+paint[o]*al;g=g*(1-al)+paint[o+1]*al;b=b*(1-al)+paint[o+2]*al;}
       if(!on){r=r*0.22f+8;g=g*0.22f+6;b=b*0.22f+14;}
       pixels[y*size+x]=unchecked((int)0xFF000000)|((int)r<<16)|((int)g<<8)|(int)b;
     }
@@ -1286,10 +1325,14 @@ sealed class FigureModel : IDisposable {
         float Qr=w0*qr[a]+w1*qr[b]+w2*qr[c],Qg=w0*qg[a]+w1*qg[b]+w2*qg[c],Qb=w0*qb[a]+w1*qb[b]+w2*qb[c];
         int part=partMap==null?(box.Contains((int)(u*tex),(int)(v*tex))?0:1):partMap[Math.Max(0,Math.Min(tex-1,(int)(v*tex)))*tex+Math.Max(0,Math.Min(tex-1,(int)(u*tex)))];
         if(part>0){
-          var st=styles[part];
+          var st=EffectiveStyle(part);
           if(st!=null){
             float baseLum=dr*0.2126f+dg*0.7152f+db*0.0722f,k=partLum[part]>1e-4f?Math.Min(2.2f,baseLum/partLum[part]):1f;
-            if(st.Pattern>=0&&patterns[st.Pattern]!=null){
+            if(HasAtlas(st.Atlas)){
+              SampleAtlas(st.Atlas,u,v,out dr,out dg,out db);
+              if(st.Tinted){float luminance=dr*0.2126f+dg*0.7152f+db*0.0722f,tk=0.4f+luminance*1.7f;dr=L[st.Color.R]*tk;dg=L[st.Color.G]*tk;db=L[st.Color.B]*tk;}
+            }
+            else if(st.Pattern>=0&&patterns[st.Pattern]!=null){
               float pr,pg,pb;Triplanar(st.Pattern,st.Scale,a,b,c,w0,w1,w2,out pr,out pg,out pb);
               /* Plattenkanten und Fugen der Original-Textur bleiben als Schattierung sichtbar. */
               float shadeK=0.6f+0.4f*Math.Min(1.6f,k);
@@ -1298,7 +1341,7 @@ sealed class FigureModel : IDisposable {
               if(PatternGlows[st.Pattern]){float mx=Math.Max(pr,Math.Max(pg,pb)),mn=Math.Min(pr,Math.Min(pg,pb)),gl=Math.Max(0,mx-0.18f)*(mx-mn)*6f*st.Glow/5f;mr+=pr*gl;mg+=pg*gl;mb+=pb*gl;}
             }
             else if(st.Tinted){dr=L[st.Color.R]*k;dg=L[st.Color.G]*k;db=L[st.Color.B]*k;}
-            if(part==PartGlow){
+            if(PartMatches(PartGlow,part)){
               float gs=st.Glow/5f;
               if(st.Tinted){float el=mr*0.2126f+mg*0.7152f+mb*0.0722f,ek=partEm[part]>1e-4f?Math.Min(2.5f,el/partEm[part]):1f;mr=L[st.Color.R]*ek*gs*1.4f;mg=L[st.Color.G]*ek*gs*1.4f;mb=L[st.Color.B]*ek*gs*1.4f;}
               else{mr*=gs;mg*=gs;mb*=gs;}
@@ -1307,22 +1350,28 @@ sealed class FigureModel : IDisposable {
               case 1:m=0.92f;break;
               case 2:m=0.12f;specK=0.28f;break;
               case 3:m=0.45f;specK=1.35f;break;
-              case 4:m=1f;specK=1.6f;if(!st.Tinted&&st.Pattern<0){dr=0.62f*k;dg=0.64f*k;db=0.7f*k;}break;
+              case 4:m=1f;specK=1.6f;if(!st.Tinted&&st.Pattern<0&&st.Atlas<0){dr=0.62f*k;dg=0.64f*k;db=0.7f*k;}break;
               case 5:m=0.25f;toon=true;break;
+              case 6:m=0.02f;specK=1.05f;break;
+              case 7:m=0.02f;specK=0.65f;break;
             }
           }
           float before=mr*0.2126f+mg*0.7152f+mb*0.0722f;
           float paintCover=PaintBlend(u,v,part,ref dr,ref dg,ref db);
           /* Bemalte Leuchtteile leuchten in der Malfarbe. */
-          if(paintCover>0&&part==PartGlow&&before>0.01f){float pl=dr*0.2126f+dg*0.7152f+db*0.0722f,gk=pl>1e-4f?before/pl:0;mr=mr*(1-paintCover)+dr*gk*paintCover;mg=mg*(1-paintCover)+dg*gk*paintCover;mb=mb*(1-paintCover)+db*gk*paintCover;}
+          if(paintCover>0&&PartMatches(PartGlow,part)&&before>0.01f){float pl=dr*0.2126f+dg*0.7152f+db*0.0722f,gk=pl>1e-4f?before/pl:0;mr=mr*(1-paintCover)+dr*gk*paintCover;mg=mg*(1-paintCover)+dg*gk*paintCover;mb=mb*(1-paintCover)+db*gk*paintCover;}
         }
+        if(Effects.Finish>0){toon=false;switch(Effects.Finish){case 1:m=0.92f;specK=1;break;case 2:m=0.02f;specK=0.15f;break;case 3:m=0.35f;specK=1.35f;break;case 4:m=1;specK=1.6f;break;case 5:m=0.15f;specK=1;toon=true;break;case 6:m=0.02f;specK=1.05f;break;case 7:m=0.02f;specK=0.65f;break;}}
+        if(Effects.Metal>=0)m=Effects.Metal/100f;
         if(toon){
           /* Comic: Licht in drei Stufen, Glanz als harter Fleck. */
           float e=(Er+Eg+Eb)/3,qe=e<0.5f?0.32f:e<1.05f?0.78f:1.2f;if(e>1e-4f){qe/=e;Er*=qe;Eg*=qe;Eb*=qe;}
           float q=(Qr+Qg+Qb)/3,qq=q>1.3f?1.8f:0.1f;if(q>1e-4f){qq/=q;Qr*=qq;Qg*=qq;Qb*=qq;}
         }
+        float glowK=Effects.Glow/100f;mr*=glowK;mg*=glowK;mb*=glowK;
         float dm=1-m;
         float r=dr*dm*Er+(0.04f*dm+dr*m)*Qr*specK+mr*EmissiveI,g=dg*dm*Eg+(0.04f*dm+dg*m)*Qg*specK+mg*EmissiveI,bl=db*dm*Eb+(0.04f*dm+db*m)*Qb*specK+mb*EmissiveI;
+        float rim=(w0*edgeLight[a]+w1*edgeLight[b]+w2*edgeLight[c])*Effects.Rim/100f;r+=rim*0.38f;g+=rim*0.2f;bl+=rim*0.85f;
         cr[p]=r;cg[p]=g;cb[p]=bl;
   }
   /* ACES Filmic wie three.js (ACESFilmicToneMapping). */
@@ -2770,15 +2819,25 @@ sealed class ColorField : Control {
  * Alles, was zur Gestaltung gehört (figure-paint.json und Design-Dateien): Bemalung samt Teilmaske, eigene Augen,
  * 3D-Striche und das Aussehen je Teil. Nur Zahlen, Base64 und feste Kennungen; die Grenzen prüft der lokale Dienst erneut.
  */
+/* Globale, rein lokale Darstellung; additive Version-1-Felder, keine Dateien oder Shader aus Importen. */
+sealed class FigureEffects {
+  public int Brightness=100,Contrast=100,Saturation=100,Glow=100,Finish=0,Roughness=-1,Metal=-1,Rim=0;
+  public FigureEffects Clone(){return (FigureEffects)MemberwiseClone();}
+  public Dictionary<string,object> ToJson(){var d=new Dictionary<string,object>();if(Brightness!=100)d["brightness"]=Brightness;if(Contrast!=100)d["contrast"]=Contrast;if(Saturation!=100)d["saturation"]=Saturation;if(Glow!=100)d["glow"]=Glow;if(Finish!=0)d["finish"]=Finish;if(Roughness!=-1)d["roughness"]=Roughness;if(Metal!=-1)d["metal"]=Metal;if(Rim!=0)d["rim"]=Rim;return d;}
+  public bool Plain{get{return ToJson().Count==0;}}
+  static int Number(object value,int min,int max){if(value==null||value is string||value is bool)throw new InvalidDataException("Ungültiger Modelleffekt.");double d=Convert.ToDouble(value);if(double.IsNaN(d)||double.IsInfinity(d)||d<min||d>max||d!=Math.Floor(d))throw new InvalidDataException("Ungültiger Modelleffekt.");return (int)d;}
+  public static FigureEffects Parse(object raw){var fx=new FigureEffects();if(raw==null)return fx;var d=raw as Dictionary<string,object>;if(d==null)throw new InvalidDataException("Ungültige Modelleffekte.");foreach(var item in d){switch(item.Key){case "brightness":fx.Brightness=Number(item.Value,0,250);break;case "contrast":fx.Contrast=Number(item.Value,0,200);break;case "saturation":fx.Saturation=Number(item.Value,0,200);break;case "glow":fx.Glow=Number(item.Value,0,300);break;case "finish":fx.Finish=Number(item.Value,0,7);break;case "roughness":fx.Roughness=Number(item.Value,-1,100);break;case "metal":fx.Metal=Number(item.Value,-1,100);break;case "rim":fx.Rim=Number(item.Value,0,100);break;default:throw new InvalidDataException("Unbekannter Modelleffekt.");}}return fx;}
+}
+
 sealed class FigureLook {
   public const string DesignFormat="tecmon-figure-design",DesignExtension=".tecmon-design";public const int MaxDesignBytes=2*1024*1024;
   public byte[] Paint=new byte[FigureModel.PaintSize*FigureModel.PaintSize*4],PaintParts,Face;
   public List<FigureModel.Stroke3D> Strokes=new List<FigureModel.Stroke3D>();
   public List<FigureModel.PartStyle> Styles=new List<FigureModel.PartStyle>();
-  public string Name="";
-  public void ApplyTo(FigureModel m){m.SetPaint(Paint,PaintParts);try{m.SetCustomFace(Face);}catch{m.SetCustomFace(null);}m.SetStrokes(Strokes);m.SetStyles(Styles);}
-  public static FigureLook From(FigureModel m,byte[] face){return new FigureLook{Paint=m.PaintData,PaintParts=m.PaintParts,Face=face==null?null:(byte[])face.Clone(),Strokes=m.Strokes,Styles=m.Styles};}
-  public FigureLook Clone(){return new FigureLook{Paint=(byte[])Paint.Clone(),PaintParts=PaintParts==null?null:(byte[])PaintParts.Clone(),Face=Face==null?null:(byte[])Face.Clone(),Strokes=Strokes.Select(x=>x.Clone()).ToList(),Styles=Styles.Select(x=>x.Clone()).ToList(),Name=Name};}
+  public string Name="";public FigureEffects Effects=new FigureEffects();
+  public void ApplyTo(FigureModel m){m.Effects=Effects.Clone();m.SetPaint(Paint,PaintParts);try{m.SetCustomFace(Face);}catch{m.SetCustomFace(null);}m.SetStrokes(Strokes);m.SetStyles(Styles);}
+  public static FigureLook From(FigureModel m,byte[] face){return new FigureLook{Effects=m.Effects.Clone(),Paint=m.PaintData,PaintParts=m.PaintParts,Face=face==null?null:(byte[])face.Clone(),Strokes=m.Strokes,Styles=m.Styles};}
+  public FigureLook Clone(){return new FigureLook{Effects=Effects.Clone(),Paint=(byte[])Paint.Clone(),PaintParts=PaintParts==null?null:(byte[])PaintParts.Clone(),Face=Face==null?null:(byte[])Face.Clone(),Strokes=Strokes.Select(x=>x.Clone()).ToList(),Styles=Styles.Select(x=>x.Clone()).ToList(),Name=Name};}
   static int Int(object v,int min,int max,int fallback){try{int x=Convert.ToInt32(v);return x<min||x>max?fallback:x;}catch{return fallback;}}
   static bool Rgb(object raw,out Color c){c=Color.Empty;var l=raw as System.Collections.IList;if(l==null||l.Count!=3)return false;try{int r=Convert.ToInt32(l[0]),g=Convert.ToInt32(l[1]),b=Convert.ToInt32(l[2]);if(r<0||g<0||b<0||r>255||g>255||b>255)return false;c=Color.FromArgb(255,r,g,b);return true;}catch{return false;}}
   static int[] Rgb(Color c){return new[]{(int)c.R,(int)c.G,(int)c.B};}
@@ -2804,6 +2863,7 @@ sealed class FigureLook {
       if(d.TryGetValue("c",out v)&&Rgb(v,out c)){s.Tinted=true;s.Color=c;}
       if(d.TryGetValue("f",out v))s.Finish=Int(v,0,FigureModel.Finishes.Length-1,0);
       if(d.TryGetValue("pt",out v)&&v!=null)s.Pattern=Array.IndexOf(FigureModel.PatternIds,Convert.ToString(v));
+      if(d.TryGetValue("uv",out v)){s.Atlas=v is string?Array.IndexOf(FigureModel.AtlasIds,(string)v):-1;if(s.Atlas<0)throw new InvalidDataException("Unbekannter Design-Atlas.");}
       if(d.TryGetValue("ps",out v))s.Scale=Int(v,1,8,4);
       if(d.TryGetValue("gl",out v))s.Glow=Int(v,0,10,5);
       if(!s.Plain)list.Add(s);}
@@ -2816,6 +2876,7 @@ sealed class FigureLook {
     if(d.TryGetValue("pp",out v)&&v!=null){look.PaintParts=Bytes(v,FigureModel.PaintSize*FigureModel.PaintSize,"Teilmaske");for(int i=0;i<look.PaintParts.Length;i++)if(look.PaintParts[i]>=FigureModel.PartNames.Length)look.PaintParts[i]=0;}
     if(d.TryGetValue("face",out v)&&v!=null)look.Face=Bytes(v,FigureModel.FaceW*FigureModel.FaceH*4,"Augen");
     if(d.TryGetValue("strokes",out v))look.Strokes=ParseStrokes(v);
+    if(d.TryGetValue("model",out v))look.Effects=FigureEffects.Parse(v);
     if(d.TryGetValue("parts",out v))look.Styles=ParseStyles(v);
     if(d.TryGetValue("name",out v)&&v!=null)look.Name=CleanName(Convert.ToString(v));
     return look;
@@ -2826,11 +2887,13 @@ sealed class FigureLook {
     if(s.Effect>0)d["fx"]=s.Effect;if(s.Strength!=5)d["fs"]=s.Strength;if(s.Speed!=5)d["sp"]=s.Speed;if(s.Shape!=0)d["tp"]=s.Shape;if(s.HasColor2)d["c2"]=Rgb(s.Color2);return d;}
   static Dictionary<string,object> StyleJson(FigureModel.PartStyle s){
     var d=new Dictionary<string,object>{{"id",s.Part}};if(s.Tinted)d["c"]=Rgb(s.Color);if(s.Finish!=0)d["f"]=s.Finish;
+    if(s.Atlas>=0&&s.Atlas<FigureModel.AtlasIds.Length)d["uv"]=FigureModel.AtlasIds[s.Atlas];
     if(s.Pattern>=0&&s.Pattern<FigureModel.PatternIds.Length){d["pt"]=FigureModel.PatternIds[s.Pattern];if(s.Scale!=4)d["ps"]=s.Scale;}if(s.Glow!=5)d["gl"]=s.Glow;return d;}
   /* Format für POST /api/figure-paint (Version 1, nur ergänzte Felder). */
   public Dictionary<string,object> ToJson(){
     bool anyFace=Face!=null&&Face.Where((x,i)=>i%4==3).Any(x=>x>0),anyParts=PaintParts!=null&&PaintParts.Any(x=>x!=0);
     var d=new Dictionary<string,object>{{"version",1},{"pixels",Convert.ToBase64String(Paint)},{"face",anyFace?Convert.ToBase64String(Face):null},{"strokes",Strokes.Select(StrokeJson).ToArray()}};
+    if(!Effects.Plain)d["model"]=Effects.ToJson();
     if(anyParts)d["pp"]=Convert.ToBase64String(PaintParts);
     var styles=Styles.Where(x=>!x.Plain).Select(StyleJson).ToArray();if(styles.Length>0)d["parts"]=styles;
     return d;
@@ -2860,7 +2923,13 @@ static class FigureDesigns {
   static FigureModel.PartStyle P(int part,int r,int g,int b,int finish){return new FigureModel.PartStyle{Part=part,Tinted=r>=0,Color=r>=0?Color.FromArgb(255,r,g,b):Color.Empty,Finish=finish};}
   static FigureModel.PartStyle T(int part,string pattern,int scale,int glow,int finish){return new FigureModel.PartStyle{Part=part,Pattern=Array.IndexOf(FigureModel.PatternIds,pattern),Scale=scale,Glow=glow,Finish=finish};}
   static FigureModel.PartStyle G(int r,int g,int b,int glow){var s=P(FigureModel.PartGlow,r,g,b,0);s.Glow=glow;return s;}
-  static FigureLook Look(string name,string eyes,Color eyeColor,params FigureModel.PartStyle[] styles){return new FigureLook{Name=name,Face=FigurePaintStudio.Template(eyes,eyeColor),Styles=styles.ToList()};}
+  static FigureLook Look(string name,string eyes,Color eyeColor,params FigureModel.PartStyle[] styles){
+    string[] names={"Cyberpunk","Kaiju","Schattenjäger","Anime","Sakura","Manga","Vulkan","Drache","Frost","Galaxie","Holo","Tiger","Carbon Racer","Tarnung","Waben-Mech"};
+    int atlas=Array.IndexOf(names,name);var all=new List<FigureModel.PartStyle>();
+    for(int k=1;k<FigureModel.PartNames.Length;k++){if(!FigureModel.IsSurface(k))continue;var source=styles.LastOrDefault(x=>FigureModel.PartMatches(x.Part,k));var st=source==null?new FigureModel.PartStyle{Finish=styles.First(x=>x.Part==2).Finish}:source.Clone();st.Part=k;
+      if(!FigureModel.PartMatches(FigureModel.PartGlow,k)){st.Atlas=atlas;st.Pattern=-1;st.Tinted=false;}all.Add(st);}
+    return new FigureLook{Name=name,Face=FigurePaintStudio.Template(eyes,eyeColor),Styles=all};
+  }
   /* Schnurrhaare wie im Selbsttest: in der Frontansicht abgetastet, dann im Modellraum gespeichert. */
   public static List<FigureModel.Stroke3D> Whiskers(FigureModel m,Color color,int effect){
     var list=new List<FigureModel.Stroke3D>();m.Render(0,0).Dispose();float s=m.OutW/(float)FigureModel.BaseW;
@@ -2872,18 +2941,18 @@ static class FigureDesigns {
   }
   public static readonly Design[] All={
     new Design{Name="Original",Hint="Zurück zum Auslieferungszustand.",Build=m=>new FigureLook{Name="Original"}},
-    new Design{Name="Cyberpunk",Hint="Neon-Schaltkreise, Chrom und Cyan.",Build=m=>Look("Cyberpunk","Cyber",Color.FromArgb(34,211,238),T(2,"cyber",3,7,3),P(1,236,72,153,4),P(3,34,211,238,3),P(4,34,211,238,4),T(5,"carbon",5,5,3),G(34,211,238,9),P(7,236,72,153,3),P(8,16,8,34,3))},
-    new Design{Name="Kaiju",Hint="Schuppenpanzer mit strahlend blauen Rissen.",Build=m=>Look("Kaiju","Schlitz",Color.FromArgb(80,200,255),T(2,"kaiju",3,8,2),P(1,40,52,44,2),T(3,"kaiju",4,8,2),P(4,90,200,255,3),P(5,30,36,32,2),G(70,180,255,10),P(7,20,30,24,2))},
-    new Design{Name="Schattenjäger",Hint="Dunkle Aura, blaue Flammen, kalter Blick.",Build=m=>{var l=Look("Schattenjäger","Schatten",Color.FromArgb(110,160,255),T(2,"shadow",3,9,2),P(1,26,26,38,4),P(3,20,20,30,3),P(4,80,120,255,3),T(5,"shadow",4,9,2),G(70,110,255,10),P(7,60,80,200,3),P(8,6,6,14,3));return l;}},
+    new Design{Name="Cyberpunk",Hint="Neon-Schaltkreise, Chrom und Cyan.",Build=m=>Look("Cyberpunk","Cyber",Color.FromArgb(34,211,238),T(2,"cyber",2,3,3),P(1,236,72,153,4),P(3,34,211,238,3),P(4,34,211,238,4),T(5,"carbon",5,5,3),G(34,211,238,9),P(7,236,72,153,3),P(8,16,8,34,3))},
+    new Design{Name="Kaiju",Hint="Monsterkiefer, matte Schuppen und Metallohren.",Build=m=>{var l=Look("Kaiju","Cyber",Color.FromArgb(20,220,230),T(2,"kaiju",2,4,2),T(1,"kaiju",2,3,2),P(3,74,89,77,1),P(4,66,98,78,2),P(5,30,41,37,2),G(45,135,150,4),P(7,12,22,18,2),P(8,14,24,19,2));l.Face=null;return l;}},
+    new Design{Name="Schattenjäger",Hint="Dunkle Aura, blaue Flammen, kalter Blick.",Build=m=>{var l=Look("Schattenjäger","Schatten",Color.FromArgb(110,160,255),T(2,"shadow",2,3,2),P(1,26,26,38,4),P(3,20,20,30,3),P(4,80,120,255,3),T(5,"shadow",3,3,2),G(70,110,255,10),P(7,60,80,200,3),P(8,6,6,14,3));return l;}},
     new Design{Name="Anime",Hint="Pastell, Glitzer und Comic-Licht.",Build=m=>Look("Anime","Anime",Color.FromArgb(110,190,255),T(2,"anime",3,5,5),P(1,255,182,213,5),P(3,255,255,255,5),P(4,180,140,255,5),P(5,190,170,255,5),G(255,120,200,7),P(7,120,90,170,5),P(8,40,30,70,5))},
     new Design{Name="Sakura",Hint="Kirschblüten auf Creme, Gold bleibt.",Build=m=>Look("Sakura","Herz",Color.FromArgb(255,130,190),T(2,"sakura",3,5,5),P(1,255,214,120,4),P(3,255,160,200,5),G(255,140,200,8),P(7,200,120,160,5))},
     new Design{Name="Manga",Hint="Rasterpunkte, Tusche und ein roter Akzent.",Build=m=>Look("Manga","Böse",Color.FromArgb(255,60,60),T(2,"tone",4,5,5),P(1,245,245,245,5),P(3,20,20,20,5),P(4,20,20,20,5),P(5,245,245,245,5),G(255,50,50,8),P(7,10,10,10,5))},
-    new Design{Name="Vulkan",Hint="Glühende Lava unter schwarzem Gestein.",Build=m=>Look("Vulkan","Flamme",Color.FromArgb(255,140,40),T(2,"lava",3,8,2),P(1,40,30,30,2),T(3,"lava",4,8,2),P(4,255,120,30,3),G(255,110,20,9))},
-    new Design{Name="Drache",Hint="Rote Schuppen mit Goldrand.",Build=m=>Look("Drache","Schlitz",Color.FromArgb(255,200,60),T(2,"dragon",3,5,3),P(1,240,190,80,4),T(3,"dragon",4,5,3),P(4,240,190,80,4),G(255,170,40,8))},
+    new Design{Name="Vulkan",Hint="Glühende Lava unter schwarzem Gestein.",Build=m=>Look("Vulkan","Flamme",Color.FromArgb(255,140,40),T(2,"lava",2,4,2),P(1,40,30,30,2),T(3,"lava",3,4,2),P(4,255,120,30,3),G(255,110,20,9))},
+    new Design{Name="Drache",Hint="Rote Schuppen mit Goldrand.",Build=m=>Look("Drache","Schlitz",Color.FromArgb(255,200,60),T(2,"dragon",2,5,2),P(1,240,190,80,4),T(3,"dragon",3,5,2),P(4,240,190,80,4),G(255,170,40,8))},
     new Design{Name="Frost",Hint="Eis, Silber und kaltes Leuchten.",Build=m=>Look("Frost","Kristall",Color.FromArgb(150,230,255),T(2,"ice",2,5,3),P(1,-1,0,0,4),P(3,200,235,255,3),G(120,220,255,8))},
     new Design{Name="Galaxie",Hint="Nebel und Sterne auf der Hülle.",Build=m=>Look("Galaxie","Stern",Color.FromArgb(255,150,230),T(2,"galaxy",2,6,3),P(1,150,90,255,1),T(3,"galaxy",3,6,3),G(255,120,230,8))},
     new Design{Name="Holo",Hint="Schillernde Folie in Pastell.",Build=m=>Look("Holo","Herz",Color.FromArgb(255,130,200),T(2,"holo",2,5,3),P(1,250,250,255,3),G(120,255,230,8))},
-    new Design{Name="Tiger",Hint="Streifen, schwarze Akzente, Schnurrhaare.",Build=m=>{var l=Look("Tiger","Katze",Color.FromArgb(255,210,60),T(2,"tiger",3,5,2),P(1,25,20,18,2),T(3,"tiger",4,5,2),P(4,25,20,18,2),G(255,170,40,8));l.Strokes=Whiskers(m,Color.White,2);return l;}},
+    new Design{Name="Tiger",Hint="Streifen, schwarze Akzente, Schnurrhaare.",Build=m=>{var l=Look("Tiger","Katze",Color.FromArgb(255,210,60),T(2,"tiger",2,5,2),P(1,25,20,18,2),T(3,"tiger",2,5,2),P(4,25,20,18,2),G(255,170,40,8));l.Strokes=Whiskers(m,Color.White,2);return l;}},
     new Design{Name="Carbon Racer",Hint="Carbon mit Rennrot.",Build=m=>Look("Carbon Racer","Cyber",Color.FromArgb(255,60,60),T(2,"carbon",4,5,3),P(1,230,30,40,3),P(3,230,30,40,3),P(4,240,240,240,3),G(255,40,40,8))},
     new Design{Name="Tarnung",Hint="Feldgrau und mattes Oliv.",Build=m=>Look("Tarnung","Pixel",Color.FromArgb(130,255,90),T(2,"camo",3,5,2),P(1,85,95,60,2),P(3,85,95,60,2),G(130,255,90,7))},
     new Design{Name="Waben-Mech",Hint="Wabenpanzer und Goldchrom.",Build=m=>Look("Waben-Mech","Cyber",Color.FromArgb(255,200,80),T(2,"hex",3,5,1),P(1,245,200,90,4),P(4,245,200,90,4),G(255,200,80,8))},
@@ -2925,6 +2994,17 @@ sealed class FigurePaintStudio : Form {
     if(name=="Katze"){for(int x=19;x<=28;x++){int y=24-(x==23||x==24?0:1);int o=(y*W+x)*4;face[o]=color.R;face[o+1]=color.G;face[o+2]=color.B;face[o+3]=255;}}
     return face;
   }
+  public static void DesignPreview(string dir,string name){
+    Directory.CreateDirectory(dir);
+    using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("TecMonModel"))using(var model=FigureModel.Load(stream,RenderScale)){
+      var design=FigureDesigns.All.First(x=>string.Equals(x.Name,name,StringComparison.OrdinalIgnoreCase));var look=design.Build(model);look.ApplyTo(model);model.SetFace("idle",0,0);
+      foreach(int angle in new[]{0,35,90,180})using(var b=model.Render(angle,0))b.Save(Path.Combine(dir,"view-"+angle+".png"));
+      using(var b=model.Flat(1024))b.Save(Path.Combine(dir,"uv.png"));
+      for(int k=1;k<FigureModel.PartNames.Length;k++)using(var b=model.Flat(1024,k))b.Save(Path.Combine(dir,"mask-"+k+".png"));
+      if(name=="Kaiju"&&(model.Style(9).Finish!=2||model.Style(11).Finish!=1||model.Style(12).Finish!=1))throw new Exception("Kaiju-Materialtrennung falsch.");
+    }
+    File.WriteAllText(Path.Combine(dir,"result.json"),"{\"rendered\":true}");
+  }
   public static void SelfTest(string dir){
     Directory.CreateDirectory(dir);
     byte[] data;
@@ -2941,23 +3021,29 @@ sealed class FigurePaintStudio : Form {
       using(var flat=model.Flat(FlatSize,3))flat.Save(Path.Combine(dir,"flat-ears.png"));
       if(model.PaintFlat(128,128,200,Color.Red,false)==0)throw new Exception("Flaches Malen trifft nichts.");
       /* Teile: jedes Teil muss vorkommen; Pinsel mit Teilwahl trifft nur sein Teil. */
+      if(!FigureModel.PartMatches(14,9)||!FigureModel.PartMatches(14,10)||FigureModel.PartMatches(14,11)||!FigureModel.PartMatches(3,12)||!FigureModel.PartMatches(6,17)||FigureModel.PartMatches(15,9))throw new Exception("Teilgruppen überlappen falsch.");
+      var legacy=new FigureModel.PartStyle{Part=3,Finish=1};model.SetStyles(new[]{legacy});if(model.Style(11).Finish!=1||model.Style(12).Finish!=1)throw new Exception("Alte Ohr-Materialien gehen verloren.");
+      model.SetStyle(new FigureModel.PartStyle{Part=11,Finish=2});if(model.Style(12).Finish!=1)throw new Exception("Ohr-Material greift auf anderes Ohr über.");
+      model.SetStyle(new FigureModel.PartStyle{Part=11});if(model.Style(11).Finish!=0)throw new Exception("Altes Gruppenmaterial erscheint erneut.");model.SetStyles(null);
       var map=model.PartMap;var counts=new int[FigureModel.PartNames.Length];foreach(var k in map)counts[k]++;
-      for(int k=1;k<counts.Length;k++)if(counts[k]==0)throw new Exception("Teil fehlt: "+FigureModel.PartNames[k]);
+      for(int k=1;k<counts.Length;k++)if(FigureModel.IsSurface(k)&&counts[k]==0)throw new Exception("Teil fehlt: "+FigureModel.PartNames[k]);
       model.SetPaint(new byte[256*256*4]);model.Render(0,0).Dispose();model.BeginStroke();
       for(int y=20*RenderScale;y<120*RenderScale;y+=4*RenderScale)for(int x=10*RenderScale;x<190*RenderScale;x+=4*RenderScale)model.PaintAt(x,y,3*RenderScale,Color.FromArgb(40,220,120),false,3,1);
-      if(model.PaintParts.Any(k=>k!=0&&k!=3))throw new Exception("Teilmaske falsch.");
+      if(model.PaintParts.Any(k=>k!=0&&!FigureModel.PartMatches(3,k)))throw new Exception("Teilmaske falsch.");
       using(var ears=model.Render(25,0))ears.Save(Path.Combine(dir,"parts-ears-painted.png"));
       model.SetPaint(new byte[256*256*4]);
       var colors=new[]{Color.Empty,Color.FromArgb(255,200,40),Color.FromArgb(90,90,110),Color.FromArgb(40,220,120),Color.FromArgb(60,120,255),Color.FromArgb(255,80,80),Color.FromArgb(200,60,255),Color.FromArgb(30,30,30),Color.FromArgb(0,160,160)};
-      model.SetStyles(Enumerable.Range(1,8).Select(k=>new FigureModel.PartStyle{Part=k,Tinted=true,Color=colors[k],Finish=2}));
+      model.SetStyles(Enumerable.Range(1,FigureModel.PartNames.Length-1).Select(k=>new FigureModel.PartStyle{Part=k,Tinted=true,Color=colors[k<9?k:k==9||k==10||k==19?1:k==11||k==12?3:k==13?2:6],Finish=2}));
       using(var parts=model.Render(0,0))parts.Save(Path.Combine(dir,"parts.png"));using(var parts=model.Render(70,-10))parts.Save(Path.Combine(dir,"parts-side.png"));using(var parts=model.Render(180,0))parts.Save(Path.Combine(dir,"parts-back.png"));
       model.SetStyles(null);
+      for(int k=0;k<FigureModel.AtlasIds.Length;k++)if(!model.HasAtlas(k))throw new Exception("Design-Atlas fehlt: "+FigureModel.AtlasIds[k]);
       for(int k=0;k<FigureModel.PatternIds.Length;k++)if(!model.HasPattern(k))throw new Exception("Muster fehlt: "+FigureModel.PatternIds[k]);
       /* Alle fertigen Designs vorn und gedreht, dazu als Datei hin und zurück. */
       foreach(var design in FigureDesigns.All){
         var look=design.Build(model);look.ApplyTo(model);model.SetFace("",0,0);model.SetFace("idle",0,0);model.Time=0.4;
         string slug=new string(design.Name.ToLowerInvariant().Select(ch=>char.IsLetterOrDigit(ch)?ch:'-').ToArray()).Replace("ä","ae");
         using(var a=model.Render(0,0))a.Save(Path.Combine(dir,"design-"+slug+".png"));using(var b=model.Render(35,-8))b.Save(Path.Combine(dir,"design-"+slug+"-side.png"));
+        using(var b=model.Render(180,0))b.Save(Path.Combine(dir,"design-"+slug+"-back.png"));using(var b=model.Flat(1024))b.Save(Path.Combine(dir,"design-"+slug+"-uv.png"));
         string file=Path.Combine(dir,slug+FigureLook.DesignExtension);look.WriteDesign(file);var back=FigureLook.ReadDesign(file);
         if(TecMon.Json.Serialize(back.ToDesign())!=TecMon.Json.Serialize(look.ToDesign()))throw new Exception("Design-Datei verändert: "+design.Name);
       }
@@ -2972,16 +3058,42 @@ sealed class FigurePaintStudio : Form {
       model.SetFace("blink",0,0);using(var blink=model.Render(0,0))blink.Save(Path.Combine(dir,"blink.png"));
       var json=FigureLook.From(model,Template("Katze",Color.White)).ToJson();var again=FigureLook.Parse(TecMon.Json.Deserialize<Dictionary<string,object>>(TecMon.Json.Serialize(json)),true);
       if(TecMon.Json.Serialize(again.ToJson())!=TecMon.Json.Serialize(json))throw new Exception("Speicherformat verändert.");
+      new FigureLook().ApplyTo(model);model.SetFace("idle",0,0);
+      model.Effects.Brightness=35;double dark=0,light=0;using(var b=model.Render(0,0)){b.Save(Path.Combine(dir,"effect-dark.png"));for(int y=0;y<b.Height;y+=3)for(int x=0;x<b.Width;x+=3){var c=b.GetPixel(x,y);dark+=c.R+c.G+c.B;}}
+      model.Effects.Brightness=200;using(var b=model.Render(0,0)){b.Save(Path.Combine(dir,"effect-bright.png"));for(int y=0;y<b.Height;y+=3)for(int x=0;x<b.Width;x+=3){var c=b.GetPixel(x,y);light+=c.R+c.G+c.B;}}
+      if(light<=dark*1.2)throw new Exception("Globale Helligkeit wirkt nicht.");
+      for(int finish=0;finish<FigureModel.Finishes.Length;finish++){model.Effects=new FigureEffects{Finish=finish};using(var b=model.Render(20,0))b.Save(Path.Combine(dir,"effect-material-"+finish+".png"));}
+      model.Effects=new FigureEffects{Brightness=135,Contrast=115,Saturation=70,Glow=80,Finish=6,Roughness=35,Metal=12,Rim=50};
+      using(var b=model.Render(20,0))b.Save(Path.Combine(dir,"effect-combined.png"));
+      var fxLook=FigureLook.From(model,null);string fxFile=Path.Combine(dir,"effects"+FigureLook.DesignExtension);fxLook.WriteDesign(fxFile);var fxBack=FigureLook.ReadDesign(fxFile);
+      if(TecMon.Json.Serialize(fxLook.ToJson())!=TecMon.Json.Serialize(fxBack.ToJson()))throw new Exception("Modelleffekte gehen beim Export verloren.");
+      fxBack.ApplyTo(model);if(!model.HasStyles||model.Effects.Brightness!=135||model.Effects.Finish!=6)throw new Exception("Modelleffekte nach Laden fehlen.");
     }
     var start=FigureLook.Parse(new Dictionary<string,object>{{"pixels",Convert.ToBase64String(data)}},true);start.Face=Template("Herz",Color.FromArgb(255,80,170));
     using(var studio=new FigurePaintStudio(start,d=>Task.FromResult(0))){studio.StartPosition=FormStartPosition.Manual;studio.Location=Point.Empty;studio.Show();Application.DoEvents();
-      foreach(int tab in new[]{0,1,2}){studio.SetTab(tab);if(tab==1)studio.SetMode(Mode.Model);Application.DoEvents();studio.DrawModel();Application.DoEvents();Shot(studio,Path.Combine(dir,"studio-"+tab+".png"));}
+      studio.SetTab(1);var groups=studio.paintRows.Where(c=>Convert.ToString(c.Tag)=="part-details").ToArray();
+      if(groups.Length!=3||groups.Any(c=>c.Visible))throw new Exception("Teilgruppen sind nicht eingeklappt.");
+      var expand=studio.paintRows.SelectMany(c=>c.Controls.Cast<Control>()).OfType<Button>().First(c=>c.AccessibleName=="Gruppe aufklappen");expand.PerformClick();studio.SetMode(Mode.Flat);
+      if(!groups[0].Visible||groups.Skip(1).Any(c=>c.Visible))throw new Exception("Teilgruppen verlieren ihren Zustand.");
+      studio.SetPart(14);studio.SetFinish(2);if(studio.model.Style(9).Finish!=2||studio.model.Style(10).Finish!=2||studio.model.Style(11).Finish!=0)throw new Exception("Gesichtsmaterial verändert andere Gruppen.");
+      studio.ApplyLook(FigureDesigns.All.First(x=>x.Name=="Kaiju").Build(studio.model),"Kaiju: Gesicht und Ohren getrennt gestalten.");studio.SetMode(Mode.Model);studio.SetPart(14);studio.DrawModel();Shot(studio,Path.Combine(dir,"studio-parts.png"));
+      expand.PerformClick();studio.SetPart(0);
+      foreach(int tab in new[]{0,1,2,3}){studio.SetTab(tab);if(tab==1)studio.SetMode(Mode.Model);Application.DoEvents();studio.DrawModel();Application.DoEvents();Shot(studio,Path.Combine(dir,"studio-"+tab+".png"));}
       studio.SetMode(Mode.Strokes);Application.DoEvents();Shot(studio,Path.Combine(dir,"studio-strokes.png"));
+      studio.SetTab(3);studio.modelFxSliders["brightness"].Value=145;studio.modelFinish.SelectedIndex=6;
+      if(studio.Snapshot().Effects.Brightness!=145||studio.Snapshot().Effects.Finish!=6||!studio.modelFinishButton.Text.Contains("Kunststoff"))throw new Exception("Effekte-Regler verändern den Entwurf nicht.");
+      studio.DrawModel();Shot(studio,Path.Combine(dir,"studio-effects-custom.png"));
+      studio.Undo();if(studio.model.Effects.Finish!=0||studio.model.Effects.Brightness!=145)throw new Exception("Material-Rückgängig fehlerhaft.");
+      studio.Undo();if(studio.model.Effects.Brightness!=100)throw new Exception("Helligkeit-Rückgängig fehlerhaft.");
+      studio.Redo();studio.Redo();if(studio.model.Effects.Finish!=6||studio.model.Effects.Brightness!=145)throw new Exception("Modelleffekte wiederholen fehlerhaft.");
       studio.dirty=false;studio.Hide();}
     File.WriteAllText(Path.Combine(dir,"result.json"),"{\"paintHit\":true,\"parts\":true,\"designs\":"+FigureDesigns.All.Length+",\"patterns\":"+FigureModel.PatternIds.Length+",\"rgbaBytes\":"+data.Length+"}");
   }
-  /* Bildschirmfoto des Fensters (nur Selbsttest; unter Xvfb liefert DrawToBitmap leere Bilder). */
-  static void Shot(Form f,string file){for(int i=0;i<5;i++){Application.DoEvents();System.Threading.Thread.Sleep(60);}var r=f.RectangleToScreen(f.ClientRectangle);using(var shot=new Bitmap(r.Width,r.Height)){using(var g=Graphics.FromImage(shot))g.CopyFromScreen(r.Location,Point.Empty,r.Size);shot.Save(file);}}
+  /* Windows: nur eigene Controls zeichnen, keine fremden Fenster oder Desktop-Inhalte aufnehmen.
+     Xvfb: DrawToBitmap liefert dort leere Bilder, deshalb der bisherige Bildschirmweg im isolierten Testdisplay. */
+  static void Shot(Form f,string file){for(int i=0;i<5;i++){Application.DoEvents();System.Threading.Thread.Sleep(60);}
+    if(Environment.OSVersion.Platform==PlatformID.Win32NT){using(var shot=new Bitmap(f.Width,f.Height)){f.DrawToBitmap(shot,new Rectangle(0,0,f.Width,f.Height));shot.Save(file);}return;}
+    var r=f.RectangleToScreen(f.ClientRectangle);using(var shot=new Bitmap(r.Width,r.Height)){using(var g=Graphics.FromImage(shot))g.CopyFromScreen(r.Location,Point.Empty,r.Size);shot.Save(file);}}
   /* Feste Palette: TecMon-Farben zuerst, dann kräftige Grundtöne. */
   static readonly Color[] Palette={TecMon.Gold,TecMon.Violet,Color.FromArgb(124,58,237),Color.FromArgb(236,72,153),Color.FromArgb(239,68,68),Color.FromArgb(249,115,22),Color.FromArgb(250,204,21),Color.FromArgb(34,197,94),Color.FromArgb(20,184,166),Color.FromArgb(59,130,246),Color.FromArgb(243,241,247),Color.FromArgb(24,22,32)};
   static readonly Color Surface=Color.FromArgb(21,19,34),Raised=Color.FromArgb(35,27,53),Muted=Color.FromArgb(160,150,190);
@@ -3001,6 +3113,8 @@ sealed class FigurePaintStudio : Form {
   readonly Stopwatch clock=Stopwatch.StartNew();
   readonly System.Windows.Forms.Timer renderTimer=new System.Windows.Forms.Timer{Interval=33};
   readonly CheckBox mirror=new CheckBox();
+  readonly List<Control> modelFxRows=new List<Control>();readonly Dictionary<string,TrackBar> modelFxSliders=new Dictionary<string,TrackBar>();readonly Dictionary<string,Label> modelFxLabels=new Dictionary<string,Label>();
+  readonly ComboBox modelFinish=new ComboBox();Button modelFinishButton;
   Button saveButton,undoButton,redoButton;byte[] face=new byte[FigureModel.FaceW*FigureModel.FaceH*4];
   Color color=TecMon.Gold,color2=Color.Empty;bool drawing,rotating,dirty,saving,needRender,changedInGesture,galleryBuilt;Mode mode=Mode.Model;Tool tool=Tool.Brush;
   int tab=1,part,effect,shape,hoverPart;
@@ -3014,7 +3128,7 @@ sealed class FigurePaintStudio : Form {
     int W=ClientSize.Width,H=ClientSize.Height,sx=W-18-SideW,centerW=W-36-SideW-18;
     Controls.Add(new Label{Text="TECMON GESTALTEN",ForeColor=TecMon.Gold,AutoSize=true,Location=new Point(18,18),Font=new Font("Segoe UI",11,FontStyle.Bold)});
     /* Reiter: fertige Designs, Hülle oder Augen. */
-    var tabs=new[]{"Designs","Hülle bemalen","Augen entwerfen"};
+    var tabs=new[]{"Designs","Hülle bemalen","Augen entwerfen","Modell-Effekte"};
     for(int i=0;i<tabs.Length;i++){int k=i;var b=Chip(this,tabs[i],200+i*158,12,150,36,()=>SetTab(k));tabButtons.Add(b);}
     /* Malweg der Hülle. */
     var modes=new[]{"Auf dem Modell","Flach (Vorlage)","3D-Striche"};
@@ -3026,7 +3140,7 @@ sealed class FigurePaintStudio : Form {
     gallery.Location=new Point(18,60);gallery.Size=new Size(centerW,H-60-96);gallery.Anchor=AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Bottom;gallery.BackColor=Surface;gallery.AutoScroll=true;gallery.Padding=new Padding(10);Controls.Add(gallery);
     /* Rechte Spalte: scrollbare Liste von Zeilen; ausgeblendete Zeilen rücken von selbst nach. */
     side.Location=new Point(sx,58);side.Size=new Size(SideW,H-58-96);side.Anchor=AnchorStyles.Top|AnchorStyles.Right|AnchorStyles.Bottom;side.FlowDirection=FlowDirection.TopDown;side.WrapContents=false;side.AutoScroll=true;side.BackColor=TecMon.Background;Controls.Add(side);
-    BuildColor();BuildTools();BuildParts();BuildStrokes();BuildEyes();BuildDesigns();
+    BuildModelEffects();BuildParts();BuildColor();BuildTools();BuildPartAppearance();BuildStrokes();BuildEyes();BuildDesigns();
     toolHelp.Size=new Size(RowW,110);toolHelp.ForeColor=Muted;toolHelp.Font=new Font("Segoe UI",9);toolHelp.Margin=new Padding(0,6,0,0);side.Controls.Add(toolHelp);
     /* Unter der Vorschau: Drehen und Neigen (nur auf dem Modell und bei 3D-Strichen). */
     int by=H-170;
@@ -3046,7 +3160,7 @@ sealed class FigurePaintStudio : Form {
     view.MouseUp+=(s,e)=>{if(e.Button==MouseButtons.Right)EndRotate();else EndGesture();};
     view.MouseCaptureChanged+=(s,e)=>{if(!view.Capture){EndGesture();EndRotate();}};
     view.MouseLeave+=(s,e)=>{hoverAt=new Point(-1,-1);hoverPart=0;view.Invalidate();};
-    view.MouseWheel+=(s,e)=>{brush.Value=Math.Max(brush.Minimum,Math.Min(brush.Maximum,brush.Value+(e.Delta>0?1:-1)));};
+    view.MouseWheel+=(s,e)=>{if(tab==3)return;brush.Value=Math.Max(brush.Minimum,Math.Min(brush.Maximum,brush.Value+(e.Delta>0?1:-1)));};
     view.MouseEnter+=(s,e)=>view.Focus();view.Paint+=(s,e)=>PaintCursor(e.Graphics);
     eyes.MouseDown+=(s,e)=>{if(e.Button!=MouseButtons.Left)return;if(tool==Tool.Picker){SetTool(Tool.Brush);}BeginGesture();drawing=true;eyes.Capture=true;EyePixel(e.Location);};
     eyes.MouseMove+=(s,e)=>{if(drawing&&(Control.MouseButtons&MouseButtons.Left)!=0)EyePixel(e.Location);};
@@ -3078,6 +3192,31 @@ sealed class FigurePaintStudio : Form {
     row=Row(30,colorRows);
     for(int i=0;i<8;i++){var b=ColorButton(row,Surface,i*31,2,"Zuletzt benutzt "+(i+1));b.Size=new Size(26,26);CutCorners(b,5);b.Visible=false;int k=i;b.Click+=(s,e)=>{if(k<recent.Count)SetColor(recent[k],true);};recentButtons.Add(b);}
   }
+  void ModelFxSlider(string key,string label,int min,int max,int value){
+    var row=Row(50,modelFxRows);var bar=new TrackBar();var text=new Label();Slider(row,bar,text,label,min,max,value,0);bar.AccessibleName=label;modelFxSliders[key]=bar;modelFxLabels[key]=text;
+    bar.ValueChanged+=(s,e)=>{text.Text=(key=="roughness"||key=="metal"?(bar.Value==0?"Original":(bar.Value-1)+" %"):bar.Value+" %");if(syncing)return;UpdateModelEffects(fx=>{switch(key){case "brightness":fx.Brightness=bar.Value;break;case "contrast":fx.Contrast=bar.Value;break;case "saturation":fx.Saturation=bar.Value;break;case "glow":fx.Glow=bar.Value;break;case "roughness":fx.Roughness=bar.Value-1;break;case "metal":fx.Metal=bar.Value-1;break;case "rim":fx.Rim=bar.Value;break;}});};
+  }
+  void BuildModelEffects(){
+    Header("GESAMTES MODELL",modelFxRows);var info=Row(52,modelFxRows);info.Controls.Add(new Label{Text="Wirkt auf alle Teile. Material „Original“ erhält die Oberflächen der einzelnen Teile.",Size=new Size(RowW,52),ForeColor=Muted,Font=new Font("Segoe UI",9)});
+    ModelFxSlider("brightness","HELLIGKEIT",0,250,100);
+    Header("MATERIAL",modelFxRows);var row=Row(40,modelFxRows);
+    modelFinish.Items.AddRange(FigureModel.Finishes);
+    modelFinishButton=ToolButton(row,"Original  ▾",0,0,RowW,()=>{var menu=new ContextMenuStrip();for(int i=0;i<FigureModel.Finishes.Length;i++){int selected=i;var item=new ToolStripMenuItem(FigureModel.Finishes[i]){Checked=i==modelFinish.SelectedIndex};item.Click+=(sender,args)=>modelFinish.SelectedIndex=selected;menu.Items.Add(item);}TecMonMenu.Apply(menu);menu.Closed+=(sender,args)=>menu.Dispose();menu.Show(modelFinishButton,new Point(0,modelFinishButton.Height));});
+    modelFinishButton.AccessibleName="Material für das ganze Modell";
+    modelFinish.SelectedIndexChanged+=(sender,args)=>{modelFinishButton.Text=FigureModel.Finishes[modelFinish.SelectedIndex]+"  ▾";if(!syncing)UpdateModelEffects(fx=>fx.Finish=modelFinish.SelectedIndex);};
+    ModelFxSlider("contrast","KONTRAST",0,200,100);ModelFxSlider("saturation","FARBSÄTTIGUNG",0,200,100);ModelFxSlider("glow","LEUCHTSTÄRKE",0,300,100);
+    var more=Row(42,modelFxRows);var extra=new List<Control>();
+    int first=modelFxRows.Count;ModelFxSlider("roughness","RAUHEIT",0,101,0);ModelFxSlider("metal","METALLANTEIL",0,101,0);ModelFxSlider("rim","KANTENLICHT",0,100,0);
+    extra.AddRange(modelFxRows.Skip(first));foreach(var c in extra){c.Tag="fx-details";c.AccessibleDescription="closed";c.Visible=false;}
+    Button toggle=null;toggle=ToolButton(more,"Mehr Material und Licht  +",0,0,RowW,()=>{bool open=extra[0].AccessibleDescription!="open";foreach(var c in extra){c.AccessibleDescription=open?"open":"closed";c.Visible=open;}toggle.Text=open?"Weniger Material und Licht  −":"Mehr Material und Licht  +";});
+    row=Row(42,modelFxRows);ToolButton(row,"Modelleffekte zurücksetzen",0,0,RowW,()=>{Remember();model.Effects=new FigureEffects();SyncModelEffects();Changed();});
+  }
+  void UpdateModelEffects(Action<FigureEffects> change){Remember();var fx=model.Effects.Clone();change(fx);model.Effects=fx;Changed();}
+  void SyncModelEffects(){
+    if(modelFxSliders.Count==0)return;syncing=true;var fx=model.Effects;
+    var values=new Dictionary<string,int>{{"brightness",fx.Brightness},{"contrast",fx.Contrast},{"saturation",fx.Saturation},{"glow",fx.Glow},{"roughness",fx.Roughness+1},{"metal",fx.Metal+1},{"rim",fx.Rim}};
+    foreach(var pair in values){var bar=modelFxSliders[pair.Key];bar.Value=pair.Value;string label=bar.AccessibleName;modelFxLabels[pair.Key].Text=(pair.Key=="roughness"||pair.Key=="metal"?(bar.Value==0?"Original":(bar.Value-1)+" %"):bar.Value+" %");}modelFinish.SelectedIndex=fx.Finish;syncing=false;
+  }
   void BuildTools(){
     Header("WERKZEUG",hullRows);
     var row=Row(34,hullRows);var names=new[]{"Pinsel","Radierer (E)"};
@@ -3086,16 +3225,20 @@ sealed class FigurePaintStudio : Form {
     row=Row(50,paintRows);Slider(row,opacity,opacityLabel,"DECKKRAFT",1,10,10,0);opacity.ValueChanged+=(s,e)=>ShowSliders();
   }
   void BuildParts(){
-    Header("TEIL",paintRows);
-    var row=Row(3*36,paintRows);
-    for(int i=0;i<FigureModel.PartNames.Length;i++){int k=i;var b=Chip(row,FigureModel.PartNames[i],(i%3)*(RowW/3+1),(i/3)*36,RowW/3-2,32,()=>SetPart(k));b.Font=new Font("Segoe UI",8.5f);partButtons.Add(b);}
-    row=Row(34,paintRows);partInfo.Location=new Point(0,0);partInfo.Size=new Size(RowW,34);partInfo.ForeColor=Muted;partInfo.Font=new Font("Segoe UI",8.5f);row.Controls.Add(partInfo);
-    row=Row(36,paintRows);
+    Header("BEREICH WÄHLEN",paintRows);
+    var row=Row(40,paintRows);AddPart(row,0,0,RowW,0);
+    BuildPartGroup("Gesicht",14,new[]{9,10,8,16},true);
+    BuildPartGroup("Ohren",3,new[]{11,12,17,18},false);
+    BuildPartGroup("Gehäuse",15,new[]{19,2,13,4,5,20,7},false);
+    row=Row(66,paintRows);partInfo.Location=new Point(0,0);partInfo.Size=new Size(RowW,64);partInfo.ForeColor=Muted;partInfo.Font=new Font("Segoe UI",8.5f);row.Controls.Add(partInfo);
+  }
+  void BuildPartAppearance(){
+    var row=Row(36,paintRows);
     ToolButton(row,"Teil einfärben",0,0,RowW/2-2,TintPart).Height=34;
     ToolButton(row,"Pinselfarbe drauf",RowW/2+2,0,RowW/2-2,FillPart).Height=34;
     Header("OBERFLÄCHE",paintRows);
-    row=Row(2*34,paintRows);
-    for(int i=0;i<FigureModel.Finishes.Length;i++){int k=i;var b=Chip(row,FigureModel.Finishes[i],(i%3)*(RowW/3+1),(i/3)*34,RowW/3-2,30,()=>SetFinish(k));b.Font=new Font("Segoe UI",8.5f);finishButtons.Add(b);}
+    row=Row(((FigureModel.Finishes.Length+2)/3)*42,paintRows);
+    for(int i=0;i<FigureModel.Finishes.Length;i++){int k=i;var b=Chip(row,FigureModel.Finishes[i],(i%3)*(RowW/3+1),(i/3)*42,RowW/3-2,40,()=>SetFinish(k));b.Font=new Font("Segoe UI",8.5f);finishButtons.Add(b);}
     Header("MUSTER",paintRows);
     int count=FigureModel.PatternIds.Length+1,cols=4,cell=RowW/cols;row=Row(((count+cols-1)/cols)*(cell-4)+4,paintRows);
     for(int i=0;i<count;i++){int k=i-1;var b=new Button{Location=new Point((i%cols)*cell,(i/cols)*(cell-4)),Size=new Size(cell-4,cell-8),FlatStyle=FlatStyle.Flat,BackColor=Raised,ForeColor=Color.White,Cursor=Cursors.Hand,Font=new Font("Segoe UI",7.5f,FontStyle.Bold),TextAlign=ContentAlignment.BottomCenter,AccessibleName=k<0?"Kein Muster":"Muster "+FigureModel.PatternNames[k]};
@@ -3139,6 +3282,19 @@ sealed class FigurePaintStudio : Form {
     ToolButton(row,"Design-Datei laden …",0,44,RowW,ImportDesign).Height=38;
     row=Row(120,designRows);row.Controls.Add(new Label{Text="Eine Design-Datei ("+FigureLook.DesignExtension+") enthält Bemalung, Teile, Muster, Augen und 3D-Striche, aber keine Programme oder Pfade. Wer sie lädt, sieht sie hier als Entwurf und übernimmt sie mit Speichern.",Location=new Point(0,0),Size=new Size(RowW,120),ForeColor=Muted,Font=new Font("Segoe UI",9)});
   }
+  void AddPart(Control row,int id,int x,int width,int y){
+    var b=Chip(row,FigureModel.PartNames[id],x,y,width,40,()=>SetPart(id));b.Tag=id;b.Font=new Font("Segoe UI",9);partButtons.Add(b);
+  }
+  void BuildPartGroup(string name,int selection,int[] children,bool eyesLink){
+    var head=Row(42,paintRows);AddPart(head,selection,0,RowW-46,0);
+    var detail=Row(((children.Length+1)/2)*42+(eyesLink?42:0),paintRows);detail.Visible=false;
+    for(int i=0;i<children.Length;i++)AddPart(detail,children[i],(i%2)*126,122,(i/2)*42);
+    if(eyesLink)ToolButton(detail,"Augen separat entwerfen →",0,((children.Length+1)/2)*42,RowW,()=>SetTab(2));
+    // SetTab/SetMode respektieren den aufgeklappten Zustand statt alles einzublenden.
+    detail.Tag="part-details";
+    var expand=Chip(head,"+",RowW-42,0,42,40,()=>{detail.Visible=!detail.Visible;detail.AccessibleDescription=detail.Visible?"open":"closed";foreach(Control c in head.Controls)if(c.AccessibleName=="Gruppe aufklappen")c.Text=detail.Visible?"−":"+";});
+    expand.AccessibleName="Gruppe aufklappen";detail.AccessibleDescription="closed";
+  }
   bool syncing;
   /* ---------- Bauteile im TecMon-Stil ---------- */
   static System.Drawing.Drawing2D.GraphicsPath CutPath(RectangleF r,float c){var p=new System.Drawing.Drawing2D.GraphicsPath();p.AddPolygon(new[]{new PointF(r.Left+c,r.Top),new PointF(r.Right,r.Top),new PointF(r.Right,r.Bottom-c),new PointF(r.Right-c,r.Bottom),new PointF(r.Left,r.Bottom),new PointF(r.Left,r.Top+c)});return p;}
@@ -3158,12 +3314,14 @@ sealed class FigurePaintStudio : Form {
   /* ---------- Zustand ---------- */
   public void SetTab(int next){
     EndGesture();EndRotate();tab=next;for(int i=0;i<tabButtons.Count;i++)Mark(tabButtons[i],i==next);
-    bool hull=tab==1,eye=tab==2,designs=tab==0;
+    bool hull=tab==1,eye=tab==2,designs=tab==0,fx=tab==3;
+    if(fx){mode=Mode.Model;for(int i=0;i<modeButtons.Count;i++)Mark(modeButtons[i],i==0);SyncModelEffects();}
     side.SuspendLayout();
-    foreach(var c in colorRows)c.Visible=hull||eye;foreach(var c in hullRows)c.Visible=hull;foreach(var c in paintRows)c.Visible=hull&&mode!=Mode.Strokes;foreach(var c in strokeRows)c.Visible=hull&&mode==Mode.Strokes;
+    foreach(var c in colorRows)c.Visible=hull||eye;foreach(var c in hullRows)c.Visible=hull;foreach(var c in paintRows)c.Visible=hull&&mode!=Mode.Strokes&&(Convert.ToString(c.Tag)!="part-details"||c.AccessibleDescription=="open");foreach(var c in strokeRows)c.Visible=hull&&mode==Mode.Strokes;
+    foreach(var c in modelFxRows)c.Visible=fx&&(Convert.ToString(c.Tag)!="fx-details"||c.AccessibleDescription=="open");
     foreach(var c in eyeRows)c.Visible=eye;foreach(var c in designRows)c.Visible=designs;toolHelp.Visible=hull;
     side.ResumeLayout();
-    foreach(var c in modeOnly)c.Visible=hull;view.Visible=hull;foreach(var c in rotateOnly)c.Visible=hull&&mode!=Mode.Flat;
+    foreach(var c in modeOnly)c.Visible=hull;view.Visible=hull||fx;view.Cursor=fx?Cursors.Default:Cursors.Cross;foreach(var c in rotateOnly)c.Visible=(hull&&mode!=Mode.Flat)||fx;
     eyes.Visible=eye;eyePreview.Visible=eye;gallery.Visible=designs;if(designs)BuildGallery();
     UpdateHelp();Hint();needRender=true;eyes.Invalidate();
   }
@@ -3171,23 +3329,24 @@ sealed class FigurePaintStudio : Form {
   void SetTool(Tool next){tool=next;for(int i=0;i<toolButtons.Count;i++)Mark(toolButtons[i],i==(int)next);swatch.Invalidate();Invalidate(true);view.Cursor=next==Tool.Picker?Cursors.Hand:Cursors.Cross;UpdateHelp();if(next==Tool.Picker)note.Text="Pipette: Klick auf die Figur übernimmt die Farbe.";}
   void SetEffect(int k){effect=k;for(int i=0;i<effectButtons.Count;i++)Mark(effectButtons[i],i==k);UpdateHelp();}
   void SetShape(int k){shape=k;for(int i=0;i<shapeButtons.Count;i++)Mark(shapeButtons[i],i==k);}
-  void SetPart(int k){part=k;for(int i=0;i<partButtons.Count;i++)Mark(partButtons[i],i==k);SyncStyle();if(mode==Mode.Flat)needRender=true;
-    partInfo.Text=k==0?"Pinsel und Gestaltung gelten für die ganze Figur (ohne Gesicht).":"Pinsel, Farbe, Oberfläche und Muster gelten nur für „"+FigureModel.PartNames[k]+"“.";}
-  /* Regler und Auswahl zeigen das Aussehen des gewählten Teils (bei „Alles“: Gold als Beispiel). */
+  void SetPart(int k){part=k;foreach(var button in partButtons)Mark(button,Convert.ToInt32(button.Tag)==k||(Convert.ToInt32(button.Tag)!=0&&FigureModel.PartMatches(Convert.ToInt32(button.Tag),k)));SyncStyle();if(mode==Mode.Flat)needRender=true;
+    partInfo.Text=k==0?"Pinsel und Gestaltung gelten für die ganze Figur (Augen separat).":"Pinsel, Farbe, Oberfläche und Muster gelten nur für „"+FigureModel.PartNames[k]+"“. Gruppe aufklappen für einzelne Flächen.";}
+  /* Gemeinsame Werte markieren; gemischte Oberflächen bekommen keine falsche Einzelauswahl. */
   void SyncStyle(){
-    var st=model.Style(part==0?1:part);syncing=true;
-    for(int i=0;i<finishButtons.Count;i++)Mark(finishButtons[i],i==st.Finish);for(int i=0;i<patternButtons.Count;i++)Mark(patternButtons[i],i-1==st.Pattern);
+    var selected=Enumerable.Range(1,FigureModel.PartNames.Length-1).Where(k=>FigureModel.IsSurface(k)&&FigureModel.PartMatches(part,k)).Select(k=>model.Style(k)).ToList();
+    var st=selected.Count>0?selected[0]:new FigureModel.PartStyle();syncing=true;
+    for(int i=0;i<finishButtons.Count;i++)Mark(finishButtons[i],selected.All(x=>x.Finish==i));for(int i=0;i<patternButtons.Count;i++)Mark(patternButtons[i],selected.All(x=>x.Pattern==i-1&&x.Atlas<0));
     patternScale.Value=Math.Max(1,Math.Min(8,st.Scale));glow.Value=Math.Max(0,Math.Min(10,st.Glow));syncing=false;ShowSliders();
   }
   void UpdateStyle(Action<FigureModel.PartStyle> change){
     FigureLook before=Snapshot();
-    for(int k=1;k<FigureModel.PartNames.Length;k++){if(part!=0&&k!=part)continue;var st=model.Style(k);change(st);model.SetStyle(st);}
+    for(int k=1;k<FigureModel.PartNames.Length;k++){if(!FigureModel.IsSurface(k)||!FigureModel.PartMatches(part,k))continue;var st=model.Style(k);change(st);model.SetStyle(st);}
     Remember(before);Changed();SyncStyle();
   }
   void SetFinish(int k){UpdateStyle(x=>x.Finish=k);note.Text="Oberfläche „"+FigureModel.Finishes[k]+"“ für "+PartLabel()+".";}
-  void SetPattern(int k){UpdateStyle(x=>x.Pattern=k);note.Text=k<0?"Muster entfernt ("+PartLabel()+").":"Muster „"+FigureModel.PatternNames[k]+"“ auf "+PartLabel()+" · Mustergröße und Farbe passen es an.";}
+  void SetPattern(int k){UpdateStyle(x=>{x.Pattern=k;x.Atlas=-1;});note.Text=k<0?"Muster entfernt ("+PartLabel()+").":"Muster „"+FigureModel.PatternNames[k]+"“ auf "+PartLabel()+" · Mustergröße und Farbe passen es an.";}
   void TintPart(){UseColor();var c=color;UpdateStyle(x=>{x.Tinted=true;x.Color=c;});note.Text=PartLabel()+" eingefärbt · Kanten und Schattierung bleiben erhalten.";}
-  void ResetPart(){UpdateStyle(x=>{x.Tinted=false;x.Finish=0;x.Pattern=-1;x.Scale=4;x.Glow=5;});note.Text=PartLabel()+" zurückgesetzt (Pinselfarbe bleibt, dafür den Radierer nehmen).";}
+  void ResetPart(){UpdateStyle(x=>{x.Tinted=false;x.Finish=0;x.Pattern=-1;x.Atlas=-1;x.Scale=4;x.Glow=5;});note.Text=PartLabel()+" zurückgesetzt (Pinselfarbe bleibt, dafür den Radierer nehmen).";}
   void FillPart(){FigureLook before=Snapshot();UseColor();if(model.FillAll(color,eraser,part)==0){note.Text="Hier gibt es nichts zu bemalen.";return;}Remember(before);Changed();note.Text=eraser?PartLabel()+" radiert.":PartLabel()+" mit der Pinselfarbe übermalt · jetzt Details darüber.";}
   string PartLabel(){return part==0?"die ganze Figur":"„"+FigureModel.PartNames[part]+"“";}
   void UpdateHelp(){
@@ -3208,10 +3367,10 @@ sealed class FigurePaintStudio : Form {
   void ApplyHex(){string t=hex.Text.Trim().TrimStart('#');int v;if(t.Length==6&&int.TryParse(t,System.Globalization.NumberStyles.HexNumber,null,out v))SetColor(Color.FromArgb(v>>16&255,v>>8&255,v&255),true);else hex.Text="#"+color.R.ToString("X2")+color.G.ToString("X2")+color.B.ToString("X2");}
   void UseColor(){if(eraser)return;recent.RemoveAll(c=>c.ToArgb()==color.ToArgb());recent.Insert(0,color);if(recent.Count>8)recent.RemoveAt(8);for(int i=0;i<recentButtons.Count;i++){var b=recentButtons[i];b.Visible=i<recent.Count;if(i<recent.Count){b.BackColor=recent[i];b.FlatAppearance.MouseOverBackColor=recent[i];b.FlatAppearance.MouseDownBackColor=recent[i];}}}
   void ShowSliders(){brushLabel.Text=brush.Value+" px";opacityLabel.Text=opacity.Value*10+" %";scaleLabel.Text=patternScale.Value+" / 8";glowLabel.Text=glow.Value+" / 10";strengthLabel.Text=strength.Value+" / 10";speedLabel.Text=speed.Value+" / 10";}
-  void Hint(){note.Text=dirty?"Entwurf geändert · Speichern übernimmt ihn für deine Figur.":tab==2?"Male Pixel ins Raster · rechts siehst du TecMon live · leer = Original-Augen.":tab==0?"Klick auf ein Design übernimmt es als Entwurf · danach weiter bemalen oder speichern.":"Wähle ein Teil und male · erst Speichern übernimmt alles für deine Figur.";}
+  void Hint(){note.Text=dirty?"Entwurf geändert · Speichern übernimmt ihn für deine Figur.":tab==3?"Effekte für die ganze Figur · Original erhält Materialien je Teil · rechts ziehen zum Drehen.":tab==2?"Male Pixel ins Raster · rechts siehst du TecMon live · leer = Original-Augen.":tab==0?"Klick auf ein Design übernimmt es als Entwurf · danach weiter bemalen oder speichern.":"Wähle ein Teil und male · erst Speichern übernimmt alles für deine Figur.";}
   void UpdateHistory(){undoButton.Enabled=undo.Count>0;redoButton.Enabled=redo.Count>0;Text=dirty?"TecMon · Malstudio *":"TecMon · Malstudio";}
   FigureLook Snapshot(){var l=FigureLook.From(model,face);l.Name=designName.Text;return l;}
-  void Restore(FigureLook look){look.ApplyTo(model);face=look.Face==null?new byte[face.Length]:(byte[])look.Face.Clone();FaceChanged(false);SyncStyle();}
+  void Restore(FigureLook look){look.ApplyTo(model);face=look.Face==null?new byte[face.Length]:(byte[])look.Face.Clone();FaceChanged(false);SyncStyle();SyncModelEffects();}
   void Changed(){dirty=true;needRender=true;Hint();UpdateHistory();}
   /* Höchstens 30 Schritte merken; älteste fallen heraus. */
   void Remember(){Remember(Snapshot());}
@@ -3225,13 +3384,13 @@ sealed class FigurePaintStudio : Form {
     if(gestureStart!=null){if(changedInGesture){Remember(gestureStart);Changed();}gestureStart=null;}
   }
   void EndRotate(){if(!rotating)return;rotating=false;view.Capture=false;view.Cursor=tool==Tool.Picker?Cursors.Hand:Cursors.Cross;}
-  void ClearAll(){if(MessageBox.Show(this,tab==2?"Eigene Augen entfernen und Original zurückholen?":"Bemalung, Teile, Muster und 3D-Striche entfernen? Bis zum Speichern bleibt die bisherige an deiner Figur.","TecMon",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;Remember();if(tab==2){Array.Clear(face,0,face.Length);FaceChanged();}else{model.SetPaint(new byte[256*256*4]);model.SetStrokes(null);model.SetStyles(null);SyncStyle();}Changed();}
+  void ClearAll(){if(MessageBox.Show(this,tab==2?"Eigene Augen entfernen und Original zurückholen?":"Bemalung, Teile, Muster und 3D-Striche entfernen? Bis zum Speichern bleibt die bisherige an deiner Figur.","TecMon",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;Remember();if(tab==2){Array.Clear(face,0,face.Length);FaceChanged();}else{model.SetPaint(new byte[256*256*4]);model.SetStrokes(null);model.SetStyles(null);model.Effects=new FigureEffects();SyncModelEffects();FaceChanged(false);SyncStyle();SyncModelEffects();}Changed();}
   void ApplyTemplate(string name){Remember();UseColor();face=Template(name,eraser?Palette[1]:color);FaceChanged();note.Text="Vorlage „"+name+"“ · passe sie im Raster an.";}
   void FaceChanged(){FaceChanged(true);}
   void FaceChanged(bool mark){model.SetCustomFace(face);model.SetFace("",0,0);model.SetFace("idle",0,0);eyes.Invalidate();if(mark)Changed();else needRender=true;}
   /* ---------- Designs ---------- */
   void ApplyLook(FigureLook look,string message){
-    Remember();EndGesture();var l=look.Clone();l.ApplyTo(model);face=l.Face==null?new byte[face.Length]:(byte[])l.Face.Clone();if(!string.IsNullOrEmpty(l.Name))designName.Text=l.Name;FaceChanged(false);SyncStyle();Changed();note.Text=message;
+    Remember();EndGesture();var l=look.Clone();l.ApplyTo(model);face=l.Face==null?new byte[face.Length]:(byte[])l.Face.Clone();if(!string.IsNullOrEmpty(l.Name))designName.Text=l.Name;FaceChanged(false);SyncStyle();SyncModelEffects();Changed();note.Text=message;
   }
   void BuildGallery(){
     if(galleryBuilt)return;galleryBuilt=true;Cursor=Cursors.WaitCursor;
@@ -3295,9 +3454,9 @@ sealed class FigurePaintStudio : Form {
       using(var dark=new Pen(Color.FromArgb(160,0,0,0),3))g.DrawEllipse(dark,hoverAt.X-radius,hoverAt.Y-radius,radius*2,radius*2);
       using(var pen=new Pen(eraser?Color.White:color,1.5f))g.DrawEllipse(pen,hoverAt.X-radius,hoverAt.Y-radius,radius*2,radius*2);}
     /* Teil unter dem Mauszeiger, damit man sieht, wo der Pinsel greift. */
-    if(mode==Mode.Model&&hoverPart>0){string text=FigureModel.PartNames[hoverPart]+(part!=0&&hoverPart!=part?" (gesperrt)":"");
+    if(mode==Mode.Model&&hoverPart>0){string text=FigureModel.PartNames[hoverPart]+(!FigureModel.PartMatches(part,hoverPart)?" (gesperrt)":"");
       using(var font=new Font("Segoe UI",9,FontStyle.Bold)){var size=g.MeasureString(text,font);var r=new RectangleF(hoverAt.X+14,hoverAt.Y+12,size.Width+10,size.Height+4);
-        using(var bg=new SolidBrush(Color.FromArgb(200,14,10,24)))g.FillRectangle(bg,r);using(var fg=new SolidBrush(part!=0&&hoverPart!=part?Muted:TecMon.Gold))g.DrawString(text,font,fg,r.X+5,r.Y+2);}}
+        using(var bg=new SolidBrush(Color.FromArgb(200,14,10,24)))g.FillRectangle(bg,r);using(var fg=new SolidBrush(!FigureModel.PartMatches(part,hoverPart)?Muted:TecMon.Gold))g.DrawString(text,font,fg,r.X+5,r.Y+2);}}
   }
   void ViewChanged(){EndGesture();needRender=true;}
   /* Striche brauchen den Tiefenpuffer der aktuellen Ansicht: nach Drehen erst neu rendern. */
@@ -3312,7 +3471,7 @@ sealed class FigurePaintStudio : Form {
   }
   void ViewDown(MouseEventArgs e){
     if(e.Button==MouseButtons.Right&&mode!=Mode.Flat){rotating=true;rotateFrom=e.Location;rotateYaw=turn.Value;rotatePitch=tilt.Value;view.Capture=true;view.Cursor=Cursors.SizeAll;return;}
-    if(e.Button!=MouseButtons.Left)return;
+    if(e.Button!=MouseButtons.Left||tab==3)return;
     if(tool==Tool.Picker){PickColor(e.Location);return;}
     EnsureFresh();BeginGesture();view.Capture=true;
     if(mode==Mode.Strokes){
@@ -3372,5 +3531,5 @@ sealed class FigurePaintStudio : Form {
     if(tab==2){var front=model.Render(0,0);var oldPreview=eyePreview.Image;eyePreview.Image=front;if(oldPreview!=null)oldPreview.Dispose();return;}
     Bitmap image=mode==Mode.Flat?model.Flat(FlatSize,part):model.Render(turn.Value,tilt.Value);var old=view.Image;view.Image=image;if(old!=null)old.Dispose();
   }
-  protected override void Dispose(bool disposing){if(disposing){renderTimer.Stop();renderTimer.Dispose();if(view.Image!=null)view.Image.Dispose();if(eyePreview.Image!=null)eyePreview.Image.Dispose();foreach(var b in patternButtons)if(b.BackgroundImage!=null)b.BackgroundImage.Dispose();model.Dispose();}base.Dispose(disposing);}
+  protected override void Dispose(bool disposing){if(disposing){renderTimer.Stop();renderTimer.Dispose();modelFinish.Dispose();if(view.Image!=null)view.Image.Dispose();if(eyePreview.Image!=null)eyePreview.Image.Dispose();foreach(var b in patternButtons)if(b.BackgroundImage!=null)b.BackgroundImage.Dispose();model.Dispose();}base.Dispose(disposing);}
 }
