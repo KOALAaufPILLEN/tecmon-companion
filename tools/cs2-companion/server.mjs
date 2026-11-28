@@ -1169,7 +1169,7 @@ export async function createCompanion({
           jobs: [...jobs.values()].map(({ output: _output, ...j }) => j),
         });
       if (req.method === "GET" && url.pathname === "/api/figure-paint") return json(res, 200, figurePaint.get());
-      if (req.method === "POST" && url.pathname === "/api/figure-paint") return json(res, 200, await figurePaint.set(await readInput(req, 400000)));
+      if (req.method === "POST" && url.pathname === "/api/figure-paint") return json(res, 200, await figurePaint.set(await readInput(req, 700000)));
       if (req.method === "GET" && url.pathname === "/api/pet/quiz") return json(res, 200, quizQuestion());
       if (req.method === "GET" && url.pathname === "/api/crosshair") return json(res, 200, crosshairState());
       if (req.method === "GET" && url.pathname === "/api/chat") {

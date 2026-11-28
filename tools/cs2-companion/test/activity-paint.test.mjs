@@ -38,3 +38,35 @@ test('Footer trennt wartende Stats, echte Analyse und gleichzeitiges Video',asyn
  assert.equal(rows.length,2);assert.equal(rows[0].progress,60);assert.equal(rows[1].progress,null);
  assert.match(activities({statsActivity:[{phase:'analyzing',paused:true}]})[0].text,/Keine aktuelle Rückmeldung/);
 });
+test('Eigene Augen: optional, festes Format, leere Augen = Original',async()=>{
+ const dir=await mkdtemp(path.join(tmpdir(),'tecmon-face-')),store=await createFigurePaint(dir);
+ const pixels=Buffer.alloc(256*256*4).toString('base64'),face=Buffer.alloc(48*32*4);
+ await store.set({version:1,pixels,face:face.toString('base64')});
+ assert.equal(store.get().face,undefined);assert.equal(store.state().active,false);
+ face.set([255,80,200,255],0);
+ await store.set({version:1,pixels,face:face.toString('base64')});
+ assert.equal(store.state().active,true);assert.equal(store.state().face,true);
+ assert.equal((await createFigurePaint(dir)).get().face,face.toString('base64'));
+ assert.throws(()=>cleanFigurePaint({version:1,pixels,face:'abc'}));
+ assert.throws(()=>cleanFigurePaint({version:1,pixels,face:Buffer.alloc(48*32*4+3).toString('base64')}));
+});
+test('Mausblick: neuer Standard an, Altdateien bekommen ihn einmal',async()=>{
+ const {writeFile}=await import('node:fs/promises');
+ const dir=await mkdtemp(path.join(tmpdir(),'tecmon-look-'));
+ await writeFile(path.join(dir,'desktop.json'),JSON.stringify({followMouse:false,quality:'low'}));
+ const settings=await createDesktopSettings(dir);assert.equal(settings.get().followMouse,true);assert.equal(settings.get().quality,'low');
+ await settings.set({followMouse:false});
+ assert.equal((await createDesktopSettings(dir)).get().followMouse,false,'selbst abgeschaltet bleibt aus');
+});
+test('3D-Striche: nur Zahlen in festen Grenzen, bleiben gespeichert',async()=>{
+ const dir=await mkdtemp(path.join(tmpdir(),'tecmon-strokes-')),store=await createFigurePaint(dir);
+ const pixels=Buffer.alloc(256*256*4).toString('base64'),whisker={c:[255,255,255],w:2,p:[0.5,0.1,0.9,1.2,0.15,1.0004]};
+ await store.set({version:1,pixels,strokes:[whisker]});
+ assert.equal(store.state().active,true);assert.equal(store.state().strokes,1);
+ assert.deepEqual((await createFigurePaint(dir)).get().strokes,[{c:[255,255,255],w:2,p:[0.5,0.1,0.9,1.2,0.15,1]}]);
+ for(const bad of [[{...whisker,p:[0,0,0]}],[{...whisker,p:[0,0,0,9,0,0]}],[{...whisker,c:[1,2]}],[{...whisker,w:40}],[{...whisker,p:[0,0,0,'1',0,0]}],[{...whisker,fx:9}],[{...whisker,fx:'glow'}],Array(65).fill(whisker)])
+  assert.throws(()=>cleanFigurePaint({version:1,pixels,strokes:bad}));
+ await store.set({version:1,pixels,strokes:[{...whisker,fx:2},{...whisker,fx:0}]});
+ assert.equal(store.get().strokes[0].fx,2);assert.equal(store.get().strokes[1].fx,undefined);
+ await store.set({version:1,pixels,strokes:[]});assert.equal(store.get().strokes,undefined);assert.equal(store.state().active,false);
+});

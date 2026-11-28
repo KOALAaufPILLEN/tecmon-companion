@@ -573,6 +573,38 @@ const LINES = {
       "Keine 5 Minuten hat man Ruhe vor deinem Geklicke. Na los, was ist?!",
     ],
   },
+  feed: {
+    nett: [
+      "Mmh, ein Energie-Snack! Danke, du bist lieb!",
+      "Lecker Strom! Jetzt hab ich wieder Kraft für dich.",
+    ],
+    normal: [
+      "Danke, Akku wieder aufgefüllt.",
+      "Snack angekommen. Weiter geht's.",
+    ],
+    nerdy: [
+      "Energiezufuhr registriert: plus 25 Prozent. Spannung stabil.",
+      "Kalorien sind bei mir Milliamperestunden. Danke für die Ladung.",
+    ],
+    huan: [
+      "Endlich mal was Sinnvolles von dir. Mampf.",
+      "Snack gefressen. Besser als dein Crosshair-Placement, ehrlich.",
+    ],
+  },
+  full: {
+    nett: [
+      "Ich bin pappsatt, danke! Vielleicht später wieder?",
+    ],
+    normal: [
+      "Akku ist voll. Später wieder.",
+    ],
+    nerdy: [
+      "Ladestand über 90 Prozent. Weiteres Laden würde nur die Zellen stressen.",
+    ],
+    huan: [
+      "Stopf mich nicht voll, ich bin kein Mülleimer! Später.",
+    ],
+  },
   tired: {
     nett: [
       "Ich bin ein ganz kleines bisschen müde… schickst du mich kurz schlafen?",
@@ -753,12 +785,12 @@ const LINES = {
   },
 };
 
-export const ACTIONS = ["poke", "joke", "compliment", "trick", "sleep", "wake", "idle"];
+export const ACTIONS = ["poke", "joke", "compliment", "trick", "feed", "sleep", "wake", "idle"];
 export const GAMES = ["reaction", "rps", "quiz", "guess", "memory", "price", "aim"];
 /** Bei diesen Spielen ist ein kleinerer Wert besser (Millisekunden, Versuche). */
 export const LOWER_BETTER = ["reaction", "guess", "aim"];
-const FACE = { poke: "happy", joke: "laugh", compliment: "love", trick: "star", sleep: "sleepy", wake: "surprised", tired: "sleepy", mode: "wink", win: "star", lose: "sad", win_quiz: "star", lose_quiz: "sad", win_price: "star", lose_price: "sad", idle: "wink" };
-const HUAN_FACE = { compliment: "cool", poke: "angry", joke: "laugh", trick: "cool", win: "confused", lose: "laugh", win_quiz: "confused", lose_quiz: "laugh", win_price: "cool", lose_price: "laugh", mode: "angry", idle: "cool" };
+const FACE = { feed: "love", full: "happy", poke: "happy", joke: "laugh", compliment: "love", trick: "star", sleep: "sleepy", wake: "surprised", tired: "sleepy", mode: "wink", win: "star", lose: "sad", win_quiz: "star", lose_quiz: "sad", win_price: "star", lose_price: "sad", idle: "wink" };
+const HUAN_FACE = { feed: "tongue", full: "angry", compliment: "cool", poke: "angry", joke: "laugh", trick: "cool", win: "confused", lose: "laugh", win_quiz: "confused", lose_quiz: "laugh", win_price: "cool", lose_price: "laugh", mode: "angry", idle: "cool" };
 
 /** Merkt sich den letzten Zufallsspruch je Schlüssel, damit nichts direkt doppelt kommt (außer in deterministischen Tests). */
 const lastSeen = new Map();
@@ -885,6 +917,11 @@ export async function createPet(dir, { now = () => Date.now(), rand = Math.rando
       else if (action === "idle") {
         if (!data.asleep && data.energy >= 15) say("idle");
         return state();
+      } else if (action === "feed") {
+        // Energie-Snack (Idee nach Futter-Systemen anderer Desktop-Begleiter): lädt Energie auf, auch wenn TecMon müde ist.
+        data.asleep = false;
+        if (data.energy >= 90) say("full");
+        else { data.energy = clamp(data.energy + 25); gain(1, 3, 1); say("feed"); }
       } else {
         if (data.asleep) { data.asleep = false; gain(0, -5); say("wake"); await save(); return state(); }
         if (data.energy < 10) { say("tired"); await save(); return state(); }

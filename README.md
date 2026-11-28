@@ -1,5 +1,49 @@
 # TecMon Companion
 
+## Neu in 0.56.0 · Malstudio neu, eigene Augen, 3D-Striche und Augen zur Maus (28.11.2026)
+
+Stand: offener PR (Branch `claude/project-thread-zvr048`), noch nicht gemergt und nicht veröffentlicht.
+Die Funktionen sind nur unter Linux/Mono gebaut und mit dem Modell-Selbsttest geprüft, **nicht auf echtem Windows**.
+
+Das **Malstudio** (TecMon → TecMon gestalten, Schnellmenü „Bemalen“) ist neu aufgebaut:
+
+- **Zwei Reiter:** „Hülle bemalen“ und „Augen entwerfen“.
+- **Drei Malwege für die Hülle:** „Auf dem Modell“ (3D, Drehen und Neigen per Regler oder rechter Maustaste),
+  „Flach (Vorlage)“ (die ausgebreitete Hülle, hell = bemalbar) und **„3D-Striche“**: freie Linien, die als
+  Röhren im Raum an TecMon hängen, etwa Schnurrhaare oder Antennen. Sie drehen sich mit der Figur und werden
+  korrekt verdeckt. Radierer entfernt einen ganzen Strich.
+  Striche haften an der Figur und können einen **Effekt** bekommen: Leuchten, Wackeln (schwingt wie Schnurrhaare),
+  Regenbogen oder Funkeln. Der Effekt gilt für neue Striche, Strg+Klick ändert einen vorhandenen. Effekte laufen nur
+  in der vollen 3D-Darstellung mit Animation, im Sparmodus und beim Spielen stehen sie still.
+- **Eigene Augen:** 48×32-LED-Raster mit Spiegeln, Vorlagen (Rund, Herz, Stern, Pixel, Katze) und Live-Vorschau.
+  Sie ersetzen das Grundgesicht, Seitenblicke, Fokus und Blinzeln (staucht die Augen). Gefühle wie Lachen,
+  Reden oder Schlafen behalten ihr LED-Gesicht. „Original“ holt die normalen Augen zurück.
+- **Farbwahl:** Farbfeld mit Farbtonleiste, Hex-Eingabe, TecMon-Palette und „Zuletzt benutzt“.
+- Schärfere Vorschau (dreifache Auflösung), Pinselkreis, weiche Pinselkanten, „Ganz einfärben“,
+  Rückgängig und Wiederholen je Strich (30 Schritte), Strg+Z/Strg+Y/Strg+S, E für Radierer, Mausrad für die Pinselgröße,
+  mitwachsendes Fenster.
+- **Behobene Fehler:** Neben der Pinselgröße stand „Drehen“. Rückgängig speicherte auch Klicks ohne Wirkung.
+  Die Vorschau war nur 200×130 Pixel groß. Maximieren zerlegte das Layout. Nach einem Neustart der Figur
+  konnte das Studio ungefragt aufgehen.
+
+Alles bleibt lokal in `figure-paint.json`: Bemalung 256×256 RGBA wie bisher, optional `face` (48×32 RGBA) und
+`strokes` (höchstens 64 Striche, 256 Punkte je Strich, 4.096 Punkte insgesamt, nur Zahlen im Bereich ±3, optional `fx` 0–4).
+Ältere Companions lesen die Bemalung weiter und ignorieren die neuen Felder.
+
+**Augen folgen der Maus:** Zusätzlich zur Kopfdrehung rutschen Augen und Mund im Visier zum Mauszeiger; der
+goldene Rahmen bleibt stehen. Der Mausblick ist jetzt standardmäßig an. Bestehende Einstellungen bekommen
+das einmal (`lookDefaults`), danach gilt, was man selbst schaltet. Es gelten weiter dieselben Grenzen:
+Spiel, Flug, Sprechen, Schlaf und Aufnahme haben Vorrang, und es gibt keinen Maus-Hook.
+
+**Energie-Snack:** Neue Interaktion „Snack“ (Schnellmenü, Figurmenü, Companion-Seite). Sie lädt 25 Energie auf,
+auch wenn TecMon müde ist. Ab 90 Energie meldet TecMon „satt“. Sprüche gibt es für alle vier Persönlichkeiten.
+
+Vergleich mit NekoGPT (Steam-Seite): Übernommen wurden nur Ideen wie Futter-System, Anpassen des Modells und
+Linien am Modell, keine Inhalte oder Assets. KI-Chat, Stimme und Bildschirm-Sehen sind bewusst nicht eingebaut,
+weil sie Cloud-Dienste oder ein Mitlesen des Bildschirms bräuchten. Dafür ist eine eigene Nutzerentscheidung nötig.
+
+Keine neue Bridge-Capability; `/api/figure-paint` nimmt jetzt bis zu 700 KB an.
+
 ## Neu in 0.55.0 · Malstudio, Mausblick und Arbeitsstatus (28.11.2026)
 
 Stand: [#140](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/140) ist gemergt (`3939084`), Companion-Checks erfolgreich. Begleitende Website [#219](https://github.com/KOALAaufPILLEN/tecmon/pull/219) ebenfalls gemergt (`853e0554`). Release-Build und Installation sind separat zu prüfen.

@@ -91,3 +91,24 @@ test("Companion: TecMon-API mit Sitzungstoken", async (t) => {
   assert.equal(quiz.options.length, 4);
   assert.equal((await fetch(base + "/api/pet/quiz")).status >= 400, true);
 });
+
+test("TecMon füttern lädt Energie, auch müde, und meldet satt", async (t) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "tecmon-feed-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  let clock = 1_000_000;
+  const pet = await createPet(dir, { now: () => clock, rand: first });
+  clock += 6 * 3600000;
+  const before = pet.state().energy;
+  assert.ok(before < 10, `müde: ${before}`);
+  let s = await pet.interact("feed");
+  assert.equal(s.event.kind, "feed");
+  assert.equal(s.energy, before + 25);
+  assert.equal(s.counts.feed, 1);
+  for (let i = 0; i < 5; i++) s = await pet.interact("feed");
+  assert.equal(s.event.kind, "full");
+  assert.ok(s.energy <= 100);
+  for (const mode of ["nett", "normal", "nerdy", "huan"]) {
+    await pet.setMode(mode);
+    assert.ok((await pet.interact("feed")).event.text.length > 0, mode);
+  }
+});

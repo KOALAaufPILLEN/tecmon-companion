@@ -18,7 +18,12 @@ export const UI_MODES = ["simple", "advanced"];
 export const TUTORIAL_VERSION = 1;
 export const MOTION_MODES = ["still", "chill", "hyper"];
 export const MENU_KEYS = ["none", ...Array.from({length:12},(_,i)=>`F${i+1}`), ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", "Home", "End", "Insert", "PageUp", "PageDown", "Pause"];
-export const DESKTOP_DEFAULTS = Object.freeze({ followMouse: false, quality: "high", motion: "chill", gameEconomy: true, wander: true, animate: true, foreground: true, autostart: false, chatPos: null, ui: "advanced", tutorial: TUTORIAL_VERSION, bubblePlacement: "both", menuKey: "none", menuModifier: "none" });
+/**
+ * Mausblick (Kopf und Augen folgen der Maus) ist seit 0.56 standardmäßig an (Nutzerwunsch 28.11.2026).
+ * Dateien ohne passendes `lookDefaults` bekommen den neuen Standard einmal; danach gilt nur, was man selbst schaltet.
+ */
+export const LOOK_DEFAULTS = 1;
+export const DESKTOP_DEFAULTS = Object.freeze({ followMouse: true, lookDefaults: LOOK_DEFAULTS, quality: "high", motion: "chill", gameEconomy: true, wander: true, animate: true, foreground: true, autostart: false, chatPos: null, ui: "advanced", tutorial: TUTORIAL_VERSION, bubblePlacement: "both", menuKey: "none", menuModifier: "none" });
 const FLAGS = ["followMouse", "animate", "foreground", "autostart", "gameEconomy"];
 
 const LIMIT = 100000;
@@ -52,7 +57,11 @@ export function cleanDesktopSettings(input, previous = DESKTOP_DEFAULTS) {
 export async function createDesktopSettings(dir) {
   const file = path.join(dir, "desktop.json");
   let current = { ...DESKTOP_DEFAULTS };
-  try { current = cleanDesktopSettings(JSON.parse(await readFile(file, "utf8"))); } catch { /* noch nichts gespeichert */ }
+  try {
+    const raw = JSON.parse(await readFile(file, "utf8"));
+    current = cleanDesktopSettings(raw);
+    if (raw?.lookDefaults !== LOOK_DEFAULTS) current.followMouse = true;
+  } catch { /* noch nichts gespeichert */ }
   return {
     get: () => ({ ...current }),
     async set(input) {
