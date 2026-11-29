@@ -26,6 +26,10 @@ Stand: lokale Arbeit auf `claude/project-thread-zvr048`, PR offen, noch nicht ge
 - **Glanz ist kein Licht:** Goldgelbe Stellen im Leuchtbild (etwa vorn auf der Finne) sind eingebackene Reflexionen
   und zählen jetzt zur Fläche darunter, nicht mehr zu „16 Gesichtslicht“. Bekommt eine Fläche ein Design, Muster,
   Farbe oder Bemalung, verschwindet dieser alte Glanz; ohne Gestaltung sieht die Figur aus wie bisher.
+- **Ring, Kamm und Ohren am Stück:** Der goldene Ring hinten um das Gehäuselicht ist jetzt durchgehend
+  „19 Zierleisten hinten“ (vorher mittendrin „4 Kamm“ und ein dunkler Fleck als Rückenschale). Der Kamm zählt vorn
+  bis zu seiner Unterkante als Kamm (vorher unten Stirnrahmen), und der Ansatz beider Ohren gehört zum Ohr.
+  Eingeteilt wird dort nach Lage im Modell, damit abgenutztes oder dunkles Gold im richtigen Teil bleibt.
 - **Kaiju:** Die Zähne sitzen jetzt rund um die Maulöffnung (Stirnrahmen und Kinnschutz), Spitzen zeigen in die Öffnung.
 - Muster leicht weichgezeichnet und Leerfläche einfarbig, damit das Update unter 20 MB bleibt (Atlanten zusammen
   5,76 MB statt 5,63 MB). Geprüft im Renderer unter Linux (Mono/xvfb, vorn/Seite/hinten/UV); echtes Windows offen.

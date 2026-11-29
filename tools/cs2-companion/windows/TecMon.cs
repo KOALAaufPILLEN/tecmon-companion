@@ -1108,12 +1108,17 @@ sealed class FigureModel : IDisposable {
   byte[] partMap;readonly float[] partLum=new float[PartNames.Length],partEm=new float[PartNames.Length];
   static byte Classify(int r,int g,int b,int glow,float x,float y,float z){
     float ax=Math.Abs(x),rad=(float)Math.Sqrt(x*x+(y-0.63f)*(y-0.63f)+z*z),lum=(r+g+b)/3f;bool gold=r>g+12&&g>b+4&&r>48;
+    /* Seit 0.58.1: Ring hinten, Kamm vorn und Ohransatz nach Lage, dunkles oder abgenutztes Gold bleibt im Teil (wie fit_designs.classify). */
+    bool warm=r>g+5&&g>=b&&r>b+8&&r>24;float disc=(float)Math.Sqrt(x*x+(y-0.61f)*(y-0.61f));
+    bool ring=z<-0.3f&&disc>0.125f&&disc<(ax<0.22f?0.37f:0.5f);
+    bool side=ax>0.5f&&rad<0.72f&&Math.Sqrt((y-0.61f)*(y-0.61f)+(z-0.15f)*(z-0.15f))<0.19f;
     if(glow>60)return (byte)(ax>0.45f&&rad>0.7f?(x<0?17:18):z>0.3f&&ax<0.45f?16:20);
-    if(ax>0.45f&&rad>0.7f)return (byte)(x<0?11:12);
-    if(ax>0.5f&&rad<0.72f&&Math.Sqrt((y-0.61f)*(y-0.61f)+(z-0.15f)*(z-0.15f))<0.19f)return 5;
-    if(gold&&ax<0.22f&&(y>1.05f||z<-0.45f))return 4;
+    if(ax>0.45f&&rad>0.7f||warm&&!side&&ax>0.45f&&rad>0.6f&&z<0.2f)return (byte)(x<0?11:12);
+    if(side)return 5;
+    if(warm&&ring)return 19;
+    if(gold&&ax<0.22f&&(y>1.05f||z<-0.45f&&!ring||z>0f&&y>0.955f))return 4;
     if(gold)return (byte)(z>0.25f&&ax<0.5f?(y>0.65f?9:10):19);
-    if(lum<34&&z>0.3f&&ax<0.48f&&y>0.3f&&y<1.05f)return (byte)(ax<0.3f&&z>0.55f?0:8);
+    if(lum<34&&z>0.3f&&ax<0.48f&&y>0.3f&&y<0.9f)return (byte)(ax<0.3f&&z>0.55f?0:8);
     if(lum<16)return 7;
     return (byte)(z<-0.15f?13:2);
   }

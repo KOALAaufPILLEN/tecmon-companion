@@ -68,11 +68,17 @@ def classify(r, g, b, glow, x, y, z):
     gold = (r > g + 12) & (g > b + 4) & (r > 48)
     out = np.where(z < -0.15, 13, 2)
     out = np.where(lum < 16, 7, out)
-    out = np.where((lum < 34) & (z > 0.3) & (ax < 0.48) & (y > 0.3) & (y < 1.05), np.where((ax < 0.3) & (z > 0.55), 0, 8), out)
+    # Seit 0.58.1: Ring hinten, Kamm vorn und Ohransatz nach Lage statt nur nach Farbe (dunkles Gold bleibt im Teil)
+    warm = (r > g + 5) & (g >= b) & (r > b + 8) & (r > 24)
+    disc = np.sqrt(x * x + (y - 0.61) ** 2)
+    ring = (z < -0.3) & (disc > 0.125) & (disc < np.where(ax < 0.22, 0.37, 0.5))  # Kamm oberhalb bleibt Kamm
+    side = (ax > 0.5) & (rad < 0.72) & (np.sqrt((y - 0.61) ** 2 + (z - 0.15) ** 2) < 0.19)
+    out = np.where((lum < 34) & (z > 0.3) & (ax < 0.48) & (y > 0.3) & (y < 0.9), np.where((ax < 0.3) & (z > 0.55), 0, 8), out)
     out = np.where(gold, np.where((z > 0.25) & (ax < 0.5), np.where(y > 0.65, 9, 10), 19), out)
-    out = np.where(gold & (ax < 0.22) & ((y > 1.05) | (z < -0.45)), 4, out)
-    out = np.where((ax > 0.5) & (rad < 0.72) & (np.sqrt((y - 0.61) ** 2 + (z - 0.15) ** 2) < 0.19), 5, out)
-    out = np.where((ax > 0.45) & (rad > 0.7), np.where(x < 0, 11, 12), out)
+    out = np.where(gold & (ax < 0.22) & ((y > 1.05) | ((z < -0.45) & ~ring) | ((z > 0) & (y > 0.955))), 4, out)
+    out = np.where(warm & ring, 19, out)
+    out = np.where(side, 5, out)
+    out = np.where(((ax > 0.45) & (rad > 0.7)) | (warm & ~side & (ax > 0.45) & (rad > 0.6) & (z < 0.2)), np.where(x < 0, 11, 12), out)
     out = np.where(glow > 60, np.where((ax > 0.45) & (rad > 0.7), np.where(x < 0, 17, 18), np.where((z > 0.3) & (ax < 0.45), 16, 20)), out)
     return out
 
