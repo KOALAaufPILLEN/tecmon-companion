@@ -16,6 +16,8 @@
   Filter gilt für 3D-Pinsel, flachen Pinsel, Füllen und Materialänderungen. Augen bleiben im eigenen Editor.
 - Optionales Teilfeld `uv` enthält nur eine Kennung aus `ATLAS_IDS`/`AtlasIds`, keine Pfade, URLs oder freien
   Bilder. Alle Atlanten lokal im Modellpaket, 1024² RGB. Decodieren nach Bedarf; keine Bilder pro Frame laden.
+  PNG-Quellen erhalten; Laufzeitkopien als JPEG Qualität 90, 4:4:4. Gesamtes Update muss weiterhin unter dem
+  20-MB-Limit älterer Clients bleiben (`test-companion-update.ps1`); Limit niemals nur für neue Bilder aufheben.
   Ein manuell gewähltes Muster ersetzt den Design-Atlas nur für die gewählten Flächen. Bestehende Pinselstriche
   bleiben darüber. Neue Teil-IDs benötigen Companion 0.58; alte Bemalungen müssen weiterhin laden.
 - Reiter „Modell-Effekte“ wirkt auf das ganze Modell. Optionales Root-Feld `model`: Helligkeit 0–250,

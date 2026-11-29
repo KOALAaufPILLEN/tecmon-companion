@@ -8,6 +8,7 @@ from PIL import Image
 import hashlib
 import json
 import zipfile
+import io
 
 ROOT = Path(__file__).resolve().parents[2]
 ART = Path(__file__).resolve().parent / 'designs'
@@ -30,7 +31,7 @@ def main():
             raise ValueError('Geändertes Bild ohne aktualisierten Herkunftsnachweis: ' + name)
     with zipfile.ZipFile(PACK) as z:
         entries = [(item, z.read(item)) for item in z.infolist()
-                   if item.filename not in {'design-' + name + '.png' for name in IDS}]
+                   if item.filename not in {'design-' + name + ext for name in IDS for ext in ['.png', '.jpg']}]
         mesh = z.read('mesh.bin')
     temp = PACK.with_suffix('.designs.tmp')
     try:
@@ -38,9 +39,14 @@ def main():
             for info, data in entries:
                 z.writestr(info, data)
             for name in IDS:
-                info = zipfile.ZipInfo('design-' + name + '.png', (2026, 11, 28, 0, 0, 0))
+                info = zipfile.ZipInfo('design-' + name + '.jpg', (2026, 11, 28, 0, 0, 0))
                 info.compress_type = zipfile.ZIP_STORED
-                z.writestr(info, (ART / (name + '.png')).read_bytes())
+                # Original PNG sources stay intact. High-quality 4:4:4 runtime copy keeps
+                # the complete updater below the 20 MB limit of older Companions.
+                data = io.BytesIO()
+                with Image.open(ART / (name + '.png')) as im:
+                    im.save(data, format='JPEG', quality=90, subsampling=0, optimize=True)
+                z.writestr(info, data.getvalue())
         with zipfile.ZipFile(temp) as z:
             if z.read('mesh.bin') != mesh:
                 raise ValueError('Das Modellgitter wurde verändert')

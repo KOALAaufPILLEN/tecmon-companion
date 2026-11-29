@@ -5,6 +5,8 @@
 Stand: Arbeitsbranch `codex/companion-imagegen-designs`, noch nicht gemergt oder veröffentlicht.
 Unter echtem Windows kompiliert; native Modell-/Malstudio- und Overlay-Selbsttests erfolgreich. `npm test`: 276 bestanden,
 2 umgebungsbedingt übersprungen, keine Fehler. Release-Build und Installation sind separat zu prüfen.
+Der isolierte native Update-Test erhält Nutzerdaten und bestehende Einstellungen; kompakte JPEG-Laufzeitkopien
+der unveränderten PNG-Quellen halten das Update innerhalb des 20-MB-Limits älterer Companions.
 
 - **Overlay-Taste frei wählen (29.11.):** unter Overlays → Fadenkreuz → Bildschirm, Position & Taste eine
   einzelne Taste oder Taste mit Strg/Alt/Umschalt/Windows auswählen. Strg+Alt bleibt ebenfalls möglich;

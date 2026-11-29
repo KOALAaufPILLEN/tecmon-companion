@@ -7,6 +7,7 @@
     "sha256": "297e12a67739cab66b15f7bd6cc5f71519d26dd59d26e4dafc38c75f087b8a73"
   },
   "processing": "Only RGB conversion and Lanczos resize to 1024x1024; no painted pixel edits.",
+  "runtimePackaging": "Source PNGs remain unchanged. pack_designs.py/model.py create 1024x1024 RGB JPEG copies at quality 90, subsampling 0 (4:4:4), optimize true, to preserve the legacy updater 20 MB limit. Previews verified from these runtime copies.",
   "kaijuChoice": "First generated UV atlas with teeth, explicitly selected by user; not the toothless revision.",
   "assets": [
     {

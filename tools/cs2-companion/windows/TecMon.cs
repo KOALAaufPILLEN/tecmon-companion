@@ -775,7 +775,7 @@ sealed class FigureModel : IDisposable {
           else if(name=="diffuse.png")model.diffuse=Rgb(memory);
           else if(name=="emissive.png")model.emissive=Rgb(memory);
           else if(name.StartsWith("face-")&&name.EndsWith(".png"))model.patches[name.Substring(5,name.Length-9)]=Rgb(memory);
-          else if(name.StartsWith("design-")&&name.EndsWith(".png"))model.LoadAtlas(name.Substring(7,name.Length-11),memory);
+          else if(name.StartsWith("design-")&&(name.EndsWith(".png")||name.EndsWith(".jpg")))model.LoadAtlas(name.Substring(7,name.Length-11),memory);
           else if(name.StartsWith("pattern-")&&name.EndsWith(".jpg"))model.LoadPattern(name.Substring(8,name.Length-12),memory);
           else if(name.StartsWith("extra-")&&name.EndsWith(".png"))using(var image=Image.FromStream(memory))model.extras[name.Substring(6,name.Length-10)]=new Bitmap(image);
         }

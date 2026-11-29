@@ -123,5 +123,9 @@ with zipfile.ZipFile(OUT, 'w', zipfile.ZIP_DEFLATED) as z:
     # Ganze, am Original-UV-Atlas erzeugte Designs (keine wiederholten Muster).
     art = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'designs')
     for f in sorted(os.listdir(art)) if os.path.isdir(art) else []:
-        if f.endswith('.png'): z.write(os.path.join(art, f), 'design-' + f, zipfile.ZIP_STORED)
+        if f.endswith('.png'):
+            data = io.BytesIO()
+            with Image.open(os.path.join(art, f)) as im:
+                im.convert('RGB').save(data, format='JPEG', quality=90, subsampling=0, optimize=True)
+            z.writestr('design-' + f[:-4] + '.jpg', data.getvalue(), compress_type=zipfile.ZIP_STORED)
 print('geschrieben:', OUT, os.path.getsize(OUT), 'Bytes')
