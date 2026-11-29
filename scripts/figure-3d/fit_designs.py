@@ -78,7 +78,7 @@ def classify(r, g, b, glow, x, y, z):
     out = np.where(gold & (ax < 0.22) & ((y > 1.05) | ((z < -0.45) & ~ring) | ((z > 0) & (y > 0.955))), 4, out)
     out = np.where(warm & ring, 19, out)
     out = np.where(side, 5, out)
-    out = np.where(((ax > 0.45) & (rad > 0.7)) | (warm & ~side & (ax > 0.45) & (rad > 0.6) & (z < 0.2)), np.where(x < 0, 11, 12), out)
+    out = np.where(((ax > 0.45) & (rad > 0.7)) | (~side & (ax > 0.45) & (z < 0.2) & (rad > 0.655)), np.where(x < 0, 11, 12), out)
     out = np.where(glow > 60, np.where((ax > 0.45) & (rad > 0.7), np.where(x < 0, 17, 18), np.where((z > 0.3) & (ax < 0.45), 16, 20)), out)
     return out
 

@@ -18,7 +18,8 @@
   ist eingebackener Glanz, keine LED; Lichtteile am Rand solcher Stellen gehen an die Mehrheit der Nachbarn.
   Gestaltete oder bemalte Nicht-Lichtteile verlieren ihr Leuchtbild, ungestaltete behalten es.
   Lageregeln (Nutzerkorrektur 29.11.2026): Ring hinten um das Gehäuselicht ganz Teil 19 (auch dunkles Gold),
-  Kamm vorn bis zur Unterkante Teil 4, Ohransatz Teil 11/12, Visierglas nur unterhalb der Stirnlampe. Vor
+  Kamm vorn bis zur Unterkante Teil 4, Ohransatz und dunkle Ohr-Innenfläche (Radius > 0,655, nicht Seitenring)
+  Teil 11/12, die goldene Längsleiste oben daneben nicht. Visierglas nur unterhalb der Stirnlampe. Vor
   Regeländerungen den beschrifteten Bemal-Bogen ansehen; ein Teil darf nicht mitten in einem Bauteil wechseln.
 - Bemal-Bogen (`paint_sheet.py`): sechs Ansichten ohne Licht als bevorzugte Vorlage für eigene Designs und
   Bildgeneratoren; Import nur über den Tiefenpuffer-Abgleich, Visier und Lichter bleiben original. Rundweg-Prüfung

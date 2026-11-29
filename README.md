@@ -28,7 +28,7 @@ Stand: lokale Arbeit auf `claude/project-thread-zvr048`, PR offen, noch nicht ge
   Farbe oder Bemalung, verschwindet dieser alte Glanz; ohne Gestaltung sieht die Figur aus wie bisher.
 - **Ring, Kamm und Ohren am Stück:** Der goldene Ring hinten um das Gehäuselicht ist jetzt durchgehend
   „19 Zierleisten hinten“ (vorher mittendrin „4 Kamm“ und ein dunkler Fleck als Rückenschale). Der Kamm zählt vorn
-  bis zu seiner Unterkante als Kamm (vorher unten Stirnrahmen), und der Ansatz beider Ohren gehört zum Ohr.
+  bis zu seiner Unterkante als Kamm (vorher unten Stirnrahmen), und Ansatz sowie dunkle Innenfläche beider Ohren gehören zum Ohr.
   Eingeteilt wird dort nach Lage im Modell, damit abgenutztes oder dunkles Gold im richtigen Teil bleibt.
 - **Kaiju:** Die Zähne sitzen jetzt rund um die Maulöffnung (Stirnrahmen und Kinnschutz), Spitzen zeigen in die Öffnung.
 - Muster leicht weichgezeichnet und Leerfläche einfarbig, damit das Update unter 20 MB bleibt (Atlanten zusammen

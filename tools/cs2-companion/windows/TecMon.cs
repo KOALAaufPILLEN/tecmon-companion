@@ -1113,7 +1113,7 @@ sealed class FigureModel : IDisposable {
     bool ring=z<-0.3f&&disc>0.125f&&disc<(ax<0.22f?0.37f:0.5f);
     bool side=ax>0.5f&&rad<0.72f&&Math.Sqrt((y-0.61f)*(y-0.61f)+(z-0.15f)*(z-0.15f))<0.19f;
     if(glow>60)return (byte)(ax>0.45f&&rad>0.7f?(x<0?17:18):z>0.3f&&ax<0.45f?16:20);
-    if(ax>0.45f&&rad>0.7f||warm&&!side&&ax>0.45f&&rad>0.6f&&z<0.2f)return (byte)(x<0?11:12);
+    if(ax>0.45f&&rad>0.7f||!side&&ax>0.45f&&z<0.2f&&rad>0.655f)return (byte)(x<0?11:12);
     if(side)return 5;
     if(warm&&ring)return 19;
     if(gold&&ax<0.22f&&(y>1.05f||z<-0.45f&&!ring||z>0f&&y>0.955f))return 4;
