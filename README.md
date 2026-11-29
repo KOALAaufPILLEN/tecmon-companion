@@ -2,7 +2,7 @@
 
 ## Neu in 0.58.1 · Designs passen auf das 3D-Modell (29.11.2026)
 
-Stand: lokale Arbeit auf `claude/project-thread-zvr048`, PR offen, noch nicht gemergt und nicht veröffentlicht.
+Stand: über [#149](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/149) gemergt (`d1dc645`), CI unter Windows und Ubuntu grün. Release-Auslieferung und Installation sind separat zu prüfen.
 
 - **Ursache:** Die 15 Design-Atlanten aus 0.58.0 wurden 1:1 aus den Bildgenerator-Vorlagen gepackt. Ein 2D-Bildgenerator
   kennt die 3D-Nachbarschaft der UV-Inseln nicht: Inseln sind um einige Pixel verrutscht (bis etwa 90 px), kleine
