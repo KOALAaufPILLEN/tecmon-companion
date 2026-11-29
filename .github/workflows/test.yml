@@ -66,6 +66,22 @@ jobs:
           $interaction=Start-Process -FilePath $interactionTest -ArgumentList (Join-Path $env:RUNNER_TEMP 'desktop-interaction-test.txt') -WindowStyle Hidden -Wait -PassThru
           if($interaction.ExitCode -ne 0){throw 'Popup/hotkey/bubble test failed'}
           Get-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'desktop-interaction-test.txt')
+          $paintTest=Join-Path $env:RUNNER_TEMP 'PaintStudioSelfTest.exe'
+          & $compiler /nologo /langversion:5 /target:exe /main:PaintStudioSelfTest /platform:x64 /optimize+ /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Web.Extensions.dll /r:Microsoft.CSharp.dll ("/resource:"+(Resolve-Path -LiteralPath 'tools/cs2-companion/windows/desktop-bot-model.zip').Path+",TecMonModel") ("/resource:"+(Resolve-Path -LiteralPath 'tools/cs2-companion/public/splash-logo.png').Path+",TecMonLogo") ("/win32icon:"+(Resolve-Path -LiteralPath 'tools/cs2-companion/windows/tecmon.ico').Path) "/out:$paintTest" $native (Resolve-Path -LiteralPath 'tools/cs2-companion/windows/PaintStudioSelfTest.cs').Path
+          if($LASTEXITCODE -ne 0){throw 'Paint studio test compilation failed'}
+          $paintOutput=Join-Path $env:RUNNER_TEMP 'paint-studio-test'
+          $paintLog=Join-Path $env:RUNNER_TEMP 'paint-studio-test.log'
+          $paintError=Join-Path $env:RUNNER_TEMP 'paint-studio-test-error.log'
+          $paint=Start-Process -FilePath $paintTest -ArgumentList $paintOutput -WindowStyle Hidden -RedirectStandardOutput $paintLog -RedirectStandardError $paintError -PassThru
+          # Retain the process handle before exit so PowerShell can read its exit code reliably.
+          $paintHandle=$paint.Handle
+          if(-not $paint.WaitForExit(120000)){$paint.Kill();throw 'Paint studio test exceeded 120 seconds'}
+          $paint.WaitForExit()
+          Get-Content -LiteralPath $paintLog
+          Get-Content -LiteralPath $paintError
+          Write-Host "Paint studio test exit code: $($paint.ExitCode)"
+          if($paint.ExitCode -ne 0){throw 'Paint views/material menu/history/save test failed'}
+          Get-Content -LiteralPath (Join-Path $paintOutput 'side-timing.txt')
           # Echtzeit-3D-Figur: Modell laden, einige Bilder zeichnen und die Zeit je Bild ausgeben.
           $preview=Join-Path $env:RUNNER_TEMP 'figure-preview'
           New-Item -ItemType Directory -Path $preview -Force | Out-Null

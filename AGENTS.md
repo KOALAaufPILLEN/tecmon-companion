@@ -1,5 +1,25 @@
 # Regeln für den TecMon Companion
 
+## 2D-Malansichten und Studio-Lebensdauer (29.11.2026, ab 0.60.0)
+
+- Im vorhandenen Malstudio sechs exakt orthogonale Malansichten (vorn, links, hinten, rechts, oben, unten)
+  zusätzlich zur UV-Abwicklung und zur frei drehbaren 3D-Vorschau. Achsen wie `paint_sheet.py`.
+  Screen→UV-Zuordnung einmal je Ansicht mit Tiefenpuffer berechnen; nur die sichtbare Fläche bemalen.
+  Pinsel verändert den bestehenden 256²-RGBA-Entwurf samt Teilmaske, kein neues Speicherformat.
+  Teilfilter, geschütztes Visier, Deckkraft, Radierer, Undo/Redo und Speichern bleiben dieselben Wege.
+- 2D-Ansichten sind der Startmodus. Geometrie und Grundfarben zwischenspeichern, Grundfarben nach
+  Stil-/Atlas-/Texturwechsel erneuern; beim Pinselzug keine Geometrie oder Beleuchtung berechnen.
+  2D-Vorlagen zeigen die Oberflächenfarben; Glanz, Rauheit und Modell-Effekte in 3D prüfen.
+- Solange das Studio offen ist, Desktopfigur samt Bewegung, Rendering und eigenen Sprechblasen pausieren.
+  Auch Tray-/Hotkey-Show darf die Figur nicht vorzeitig zurückholen. Beim Schließen vorherigen sichtbaren
+  Zustand wiederherstellen. Lokaler Dienst, Aufträge und Spiel-Overlays laufen weiter; Entwurf erst bei Speichern.
+- `ContextMenuStrip` des Materialwählers gehört dem Studio und wird erst mit diesem entsorgt.
+  Niemals im `Closed`-Handler entsorgen: WinForms greift beim anschließenden Reparenting noch darauf zu
+  (`ObjectDisposedException`, Nutzerbild vom 29.11.). Originales TecMon-Logo und App-Icon im Studiokopf verwenden.
+- `PaintStudioSelfTest.cs` prüft nativ alle sechs Ansichten, UV-Übertragung, Teile, Undo/Redo, Speichern,
+  echtes Materialmenü mit wiederholtem Schließen/Öffnen und bestehende Designs/Effekte. Nur eigene Offscreen-
+  Fenster aufnehmen. `DesktopInteractionSelfTest.cs` prüft Pause, Show-Sperre und Wiederherstellung der Figur.
+
 ## Nachladbare Companion-Skins (Nutzerwunsch 29.11.2026, ab 0.59.0)
 
 - 15 bisherige Themen neu auf dem sechsseitigen Bemal-Bogen plus zehn neue Themen. Quellen unverändert unter

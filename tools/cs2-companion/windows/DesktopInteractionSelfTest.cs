@@ -43,6 +43,12 @@ class DesktopInteractionSelfTest {
 
       SendMessage(handle,0x0312,new IntPtr(0x7C4),IntPtr.Zero);Check(!panel.Visible,"Second menu press did not close popup");
       var anchor=(Rectangle)typeof(DesktopPet).GetMethod("TipAnchor",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(pet,null);Check(anchor==pet.Bounds,"Default bubble detached from visible figure");
+      var suspend=typeof(DesktopPet).GetMethod("SuspendForStudio",BindingFlags.Instance|BindingFlags.NonPublic);
+      pet.Show();Application.DoEvents();double phase=(double)Get(pet,"phase");var position=pet.Location;
+      suspend.Invoke(pet,new object[]{true});Check(!pet.Visible,"Paint studio did not hide desktop pet");
+      pet.Show();Call(pet,"Tick");Call(pet,"Render");Check(!pet.Visible&&pet.Location==position&&(double)Get(pet,"phase")==phase,"Pet resumed while studio was open");
+      suspend.Invoke(pet,new object[]{false});Check(pet.Visible,"Closing paint studio did not restore pet");
+      pet.Hide();suspend.Invoke(pet,new object[]{true});suspend.Invoke(pet,new object[]{false});Check(!pet.Visible,"Previously hidden pet was unexpectedly shown");
     }
     using(var parent=new TipBubble()){
       parent.Mirror=new TipBubble();parent.MirrorAnchor=()=>new Rectangle(200,200,144,164);
