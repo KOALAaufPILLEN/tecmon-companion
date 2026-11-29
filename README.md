@@ -1,5 +1,21 @@
 # TecMon Companion
 
+## Neu in 0.58.1 · Designs passen auf das 3D-Modell (29.11.2026)
+
+Stand: lokale Arbeit auf `claude/project-thread-zvr048`, PR offen, noch nicht gemergt und nicht veröffentlicht.
+
+- **Ursache:** Die 15 Design-Atlanten aus 0.58.0 wurden 1:1 aus den Bildgenerator-Vorlagen gepackt. Ein 2D-Bildgenerator
+  kennt die 3D-Nachbarschaft der UV-Inseln nicht: Inseln sind um einige Pixel verrutscht (bis etwa 90 px), kleine
+  Teile fehlen (3–6 % der Fläche schwarz), zwischen den Inseln liegt Schwarz, und Muster enden an jeder Naht.
+  Auf dem Modell gab das schwarze Ränder, falsche Farben auf falschen Teilen und abreißende Muster.
+- **Lösung:** `scripts/figure-3d/fit_designs.py` backt jeden Atlas auf die echte UV-Abwicklung: Jeder Texel kennt
+  3D-Position, Normale und Teil (gleiche Regeln wie `Classify()`). Aus dem KI-Bild kommen nur die Farben je Teil,
+  das Muster läuft triplanar in 3D über die Nähte, Fugen und Kanten stammen aus der Originaltextur. Ränder werden
+  12 px aufgefüllt. Die PNG-Vorlagen und `prompts.json` bleiben unverändert als Farbquelle und Herkunftsnachweis.
+- **Kaiju:** Die Zähne sitzen jetzt rund um die Maulöffnung (Stirnrahmen und Kinnschutz), Spitzen zeigen in die Öffnung.
+- Muster leicht weichgezeichnet und Leerfläche einfarbig, damit das Update unter 20 MB bleibt (Atlanten zusammen
+  5,76 MB statt 5,63 MB). Geprüft im Renderer unter Linux (Mono/xvfb, vorn/Seite/hinten/UV); echtes Windows offen.
+
 ## Neu in 0.58.0 · Imagegen-UV-Designs und aufklappbare Teilgruppen (28.11.2026)
 
 Stand: [#147](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/147) ist gemergt (`1ca9752`),

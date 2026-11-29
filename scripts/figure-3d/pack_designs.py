@@ -2,6 +2,8 @@
 
 Run from any directory: python scripts/figure-3d/pack_designs.py
 Art sources are the 1024x1024 PNGs in designs/. Generation prompts are kept alongside them.
+Since 0.58.1 the runtime atlases come from designs-fit/ (fit_designs.py bakes them onto the real UV
+layout). The generated PNGs stay the colour source and provenance; they are not packed 1:1 any more.
 """
 from pathlib import Path
 from PIL import Image
@@ -12,6 +14,7 @@ import io
 
 ROOT = Path(__file__).resolve().parents[2]
 ART = Path(__file__).resolve().parent / 'designs'
+FIT = Path(__file__).resolve().parent / 'designs-fit'
 PACK = ROOT / 'tools/cs2-companion/windows/desktop-bot-model.zip'
 IDS = ['cyber', 'kaiju', 'shadow', 'anime', 'sakura', 'tone', 'lava', 'dragon',
        'ice', 'galaxy', 'holo', 'tiger', 'carbon', 'camo', 'hex']
@@ -29,6 +32,12 @@ def main():
                 raise ValueError('Ungültiger UV-Atlas: ' + name)
         if hashlib.sha256(file.read_bytes()).hexdigest() != records[name]['sha256']:
             raise ValueError('Geändertes Bild ohne aktualisierten Herkunftsnachweis: ' + name)
+        fit = FIT / (name + '.png')
+        if not fit.exists():
+            raise ValueError('Atlas nicht auf die UV-Abwicklung gebacken (fit_designs.py fehlt): ' + name)
+        with Image.open(fit) as im:
+            if im.size != (1024, 1024) or im.mode != 'RGB':
+                raise ValueError('Ungültiger gebackener Atlas: ' + name)
     with zipfile.ZipFile(PACK) as z:
         entries = [(item, z.read(item)) for item in z.infolist()
                    if item.filename not in {'design-' + name + ext for name in IDS for ext in ['.png', '.jpg']}]
@@ -44,7 +53,7 @@ def main():
                 # Original PNG sources stay intact. High-quality 4:4:4 runtime copy keeps
                 # the complete updater below the 20 MB limit of older Companions.
                 data = io.BytesIO()
-                with Image.open(ART / (name + '.png')) as im:
+                with Image.open(FIT / (name + '.png')) as im:
                     im.save(data, format='JPEG', quality=90, subsampling=0, optimize=True)
                 z.writestr(info, data.getvalue())
         with zipfile.ZipFile(temp) as z:

@@ -33,3 +33,4 @@ client_secret*.json
 
 **/bridge-devices.json
 **/bridge-devices.json.*.tmp
+scripts/figure-3d/designs-fit/

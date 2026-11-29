@@ -6,6 +6,11 @@
   Imagegen anhand der Originaltextur. Keine wiederholbaren Muster als Ersatz für diese Vorlagen. Jeder Atlas muss
   im echten Renderer vorn, seitlich und hinten sowie flach geprüft werden. Herkunft, Eingabereferenz und Prompts
   stehen in `designs/prompts.json`; `pack_designs.py` prüft Bilder und Hashes, das Modellgitter bleibt unverändert.
+- Seit 0.58.1: Bildgenerator-Atlanten nie 1:1 ins Modellpaket. `fit_designs.py` backt sie auf die echte
+  UV-Abwicklung (Teil, 3D-Position und Normale je Texel wie `Classify()`; Farben je Teil aus dem KI-Bild, Muster
+  triplanar in 3D, Kanten aus der Originaltextur, Ränder aufgefüllt). `pack_designs.py` packt nur `designs-fit/`
+  (nicht versioniert, reproduzierbar). Ändert sich `Classify()`, Teilnummern oder das Modell, neu backen und prüfen.
+  Kaiju-Zähne entstehen dort in 3D um die Maulöffnung.
 - **Kaiju:** Der Nutzer hat ausdrücklich die erste UV-Variante mit seitlichen Zähnen gewählt. Diese Monster-
   Gestaltung erhalten, nicht automatisch durch eine zahnlose oder symmetrisch „korrigierte“ Variante ersetzen.
 - IDs 0–8 bleiben kompatibel. Neu: 9 Stirnrahmen, 10 Kinnschutz, 11/12 Ohr links/rechts, 13 Rückenschale,
