@@ -34,3 +34,5 @@ client_secret*.json
 **/bridge-devices.json
 **/bridge-devices.json.*.tmp
 scripts/figure-3d/designs-fit/
+scripts/figure-3d/skin-packs-v2/sources/*.png
+scripts/figure-3d/skin-packs-v2/reference.png

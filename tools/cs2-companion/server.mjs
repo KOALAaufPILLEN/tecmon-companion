@@ -32,6 +32,7 @@ import { createChatTranslator } from "./chat-translate.mjs";
 import { createScoreboard, SCOREBOARD_CAPABILITY, summary as scoreboardSummary } from "./scoreboard.mjs";
 import { createStatsProgress, STATS_PROGRESS_CAPABILITY } from "./stats-progress.mjs";
 import { createFigurePaint } from "./figure-paint.mjs";
+import { createFigureSkinPacks } from "./figure-skin-packs.mjs";
 import { workState } from "./work-status.mjs";
 import { createSkinSwap, hasSkins, SKIN_CAPABILITY, SKIN_KNIFE_CAPABILITY, SKIN_SETUP_CAPABILITY, SKIN_SIDE_CAPABILITY, SKIN_LEGACY_CAPABILITY, SKIN_STICKER_CAPABILITY } from "./skin-swap.mjs";
 import { AGENT_CAPABILITY, CHICKEN_BREED_CAPABILITY, CHICKEN_CAPABILITY, createAgentSwap, hasAgents } from "./agent-swap.mjs";
@@ -141,6 +142,8 @@ export async function createCompanion({
   onUpdateExit,
   now,
   engineSystem = {},
+  /** Feste Skin-Pakete; Download/Dateisystem in isolierten Tests ersetzbar. Keine HTTP-Option. */
+  skinPackOptions = {},
   /** Automatische Updates: Wartezeit bis zur ersten Prüfung und Abstand danach (ms); 0 = aus (Tests). */
   autoUpdate = { first: 0, every: 0 },
   externalUpdate = { first: 0, every: 0 },
@@ -282,6 +285,7 @@ export async function createCompanion({
   const overlay = await createOverlaySettings(installation?.profileDir || dataDir);
   const desktop = await createDesktopSettings(installation?.profileDir || dataDir);
   const figurePaint = await createFigurePaint(installation?.profileDir || dataDir);
+  const figureSkinPacks = await createFigureSkinPacks(installation?.profileDir || dataDir, {...skinPackOptions, paint: figurePaint});
   const statsProgress = createStatsProgress();
   const cfgs = await createCfgLibrary(installation?.profileDir || dataDir);
   const cs2Crosshair = await createCrosshairSettings(path.join(installation?.profileDir || dataDir, "cs2-crosshair"), crosshair.get());
@@ -1172,7 +1176,11 @@ export async function createCompanion({
           jobs: [...jobs.values()].map(({ output: _output, ...j }) => j),
         });
       if (req.method === "GET" && url.pathname === "/api/figure-paint") return json(res, 200, figurePaint.get());
-      if (req.method === "POST" && url.pathname === "/api/figure-paint") return json(res, 200, await figurePaint.set(await readInput(req, 700000)));
+      if (req.method === "GET" && url.pathname === "/api/figure-packs") return json(res, 200, await figureSkinPacks.list());
+      if (req.method === "GET" && url.pathname === "/api/figure-packs/atlas") return json(res, 200, figureSkinPacks.atlas(url.searchParams.get("id")));
+      if (req.method === "POST" && url.pathname === "/api/figure-packs/install") return json(res, 200, await figureSkinPacks.install((await readInput(req, 100)).id));
+      if (req.method === "POST" && url.pathname === "/api/figure-packs/remove") return json(res, 200, await figureSkinPacks.remove((await readInput(req, 100)).id));
+      if (req.method === "POST" && url.pathname === "/api/figure-paint") return json(res, 200, await figureSkinPacks.save(await readInput(req, 700000)));
       if (req.method === "GET" && url.pathname === "/api/pet/quiz") return json(res, 200, quizQuestion());
       if (req.method === "GET" && url.pathname === "/api/crosshair") return json(res, 200, crosshairState());
       if (req.method === "GET" && url.pathname === "/api/chat") {

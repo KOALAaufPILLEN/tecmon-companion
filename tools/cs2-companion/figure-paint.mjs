@@ -20,7 +20,8 @@ export const PART_COUNT = 21, FINISHES = 8;
 /* Muster stecken nur im Modellpaket der Figur; hier stehen nur ihre festen Kennungen (nur anhängen). */
 export const PATTERN_IDS = ['carbon','hex','cyber','kaiju','lava','dragon','shadow','anime','sakura','tone','camo','galaxy','holo','ice','tiger','brushed'];
 const PART_CHARS = Math.ceil(PAINT_SIZE * PAINT_SIZE / 3) * 4;
-export const ATLAS_IDS = Object.freeze(['cyber','kaiju','shadow','anime','sakura','tone','lava','dragon','ice','galaxy','holo','tiger','carbon','camo','hex']);
+export const PACK_ATLAS_IDS = Object.freeze(['cyber-v2','kaiju-v2','shadow-v2','anime-v2','sakura-v2','tone-v2','lava-v2','dragon-v2','ice-v2','galaxy-v2','holo-v2','tiger-v2','carbon-v2','camo-v2','hex-v2','abyss-v2','relic-v2','porcelain-v2','copper-v2','synth-v2','toxic-v2','scarab-v2','storm-v2','obsidian-v2','opal-v2','skull-v2']);
+export const ATLAS_IDS = Object.freeze(['cyber','kaiju','shadow','anime','sakura','tone','lava','dragon','ice','galaxy','holo','tiger','carbon','camo','hex', ...PACK_ATLAS_IDS]);
 export function cleanParts(input) {
   if (input === undefined || input === null) return [];
   if (!Array.isArray(input) || input.length > PART_COUNT - 1) throw new Error('Ungültige Teile.');
@@ -73,9 +74,9 @@ export function cleanStrokes(input) {
 const visible = (data) => data.some((v, i) => i % 4 === 3 && v > 0);
 export function cleanModelEffects(input) {
  if(input===undefined||input===null)return {};
- if(typeof input!=='object'||Array.isArray(input))throw new Error('Ung�ltige Modelleffekte.');
+ if(typeof input!=='object'||Array.isArray(input))throw new Error('Ungültige Modelleffekte.');
  const limits={brightness:[0,250,100],contrast:[0,200,100],saturation:[0,200,100],glow:[0,300,100],finish:[0,7,0],roughness:[-1,100,-1],metal:[-1,100,-1],rim:[0,100,0]},out={};
- for(const [key,value] of Object.entries(input)){const bounds=limits[key];if(!Object.hasOwn(limits,key)||!inRange(value,bounds[0],bounds[1]))throw new Error('Ung�ltiger Modelleffekt.');if(value!==bounds[2])out[key]=value;}
+ for(const [key,value] of Object.entries(input)){const bounds=limits[key];if(!Object.hasOwn(limits,key)||!inRange(value,bounds[0],bounds[1]))throw new Error('Ungültiger Modelleffekt.');if(value!==bounds[2])out[key]=value;}
  return out;
 }
 export function cleanFigurePaint(input) {
@@ -106,15 +107,23 @@ export async function createFigurePaint(dir) {
   let current={version:1,pixels:Buffer.alloc(PAINT_SIZE*PAINT_SIZE*4).toString('base64')},revision=0,open=0,active=false;
   try{current=cleanFigurePaint(JSON.parse(await readFile(file,'utf8')));revision=1;active=isActive(current);}catch{}
   let writing=Promise.resolve();
+  const store = resolve => {
+    const task=writing.catch(()=>{}).then(async()=>{
+      const next=cleanFigurePaint(resolve());
+      await mkdir(dir,{recursive:true});const temp=`${file}.${randomUUID()}.tmp`;
+      await writeFile(temp,JSON.stringify(next),{mode:0o600});await rename(temp,file);
+      current=next;active=isActive(next);revision++;return {revision};
+    });writing=task;return task;
+  };
   return {
     get:()=>({...current}), state:()=>({revision,open,active,face:Boolean(current.face),strokes:current.strokes?.length||0,parts:current.parts?.length||0}), open:()=>++open,
     set(input){
       const next=cleanFigurePaint(input);
-      const task=writing.catch(()=>{}).then(async()=>{
-        await mkdir(dir,{recursive:true});const temp=`${file}.${randomUUID()}.tmp`;
-        await writeFile(temp,JSON.stringify(next),{mode:0o600});await rename(temp,file);
-        current=next;active=isActive(next);revision++;return {revision};
-      });writing=task;return task;
+      return store(()=>next);
     },
+    touch(){revision++;},
+    removeAtlas(id){return store(()=>({...current,parts:(current.parts??[]).map(part=>{
+      if(part.uv!==id)return part;const {uv,...rest}=part;return rest;
+    })}));},
   };
 }

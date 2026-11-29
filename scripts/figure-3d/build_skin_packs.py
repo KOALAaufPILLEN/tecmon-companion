@@ -1,0 +1,125 @@
+"""Bake the 26 internally generated six-view sheets onto the real model and build pinned download assets.
+
+python scripts/figure-3d/build_skin_packs.py [--cache-model]
+Original Imagegen output stays untouched in skin-packs-v2/sources/. Only derived atlases are resized.
+No generator UV island approximation, no changes to mesh, parts, visor or light apertures.
+"""
+from pathlib import Path
+import hashlib
+import json
+import pickle
+import sys
+import cv2
+import numpy as np
+from PIL import Image
+import paint_sheet as sheet
+from restore_skin_sources import restore_sources
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+ART = HERE / 'skin-packs-v2'
+SOURCES = ART / 'sources'
+OUT = ROOT / 'assets/figure-skins-v2'
+PUBLIC = ROOT / 'tools/cs2-companion/public/figure-skins'
+WORK = ROOT / 'output/skin-packs-v2'
+CATALOG = json.loads((HERE / 'skin-pack-catalog.json').read_text(encoding='utf-8'))['skins']
+
+
+def sha(file):
+    return hashlib.sha256(file.read_bytes()).hexdigest()
+
+
+def padding(atlas, covered):
+    cur = atlas.astype(np.float32)
+    filled = covered.copy()
+    for _ in range(12):
+        acc = np.zeros_like(cur)
+        cnt = np.zeros(filled.shape, np.float32)
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (-1, -1), (1, -1), (-1, 1)):
+            mask = np.roll(filled, (dy, dx), (0, 1))
+            acc += np.roll(cur, (dy, dx), (0, 1)) * mask[..., None]
+            cnt += mask
+        grow = ~filled & (cnt > 0)
+        cur[grow] = acc[grow] / cnt[grow][:, None]
+        filled |= grow
+    cur[~filled] = cur[covered].mean(0)
+    return np.clip(cur + 0.5, 0, 255).astype(np.uint8)
+
+
+def surface_mask(image, model):
+    image = np.asarray(Image.fromarray(image).resize(sheet.SHEET), np.int16)
+    # Only near-background pixels connected to the outer sheet border count as blank background.
+    # Interior black graphics and visor pixels are not treated as background.
+    blank = (np.max(np.abs(image - np.array([10, 8, 17])), axis=2) < 16).astype(np.uint8)
+    _, labels, _, _ = cv2.connectedComponentsWithStats(blank, connectivity=8)
+    edge_ids = np.unique(np.concatenate((labels[0], labels[-1], labels[:, 0], labels[:, -1])))
+    edge_ids = edge_ids[edge_ids > 0]
+    external = np.isin(labels, edge_ids)
+    interior = np.zeros(blank.shape, bool)
+    for i, (uv, _) in enumerate(model['rendered']):
+        ox, oy = sheet.origin(i)
+        distance = cv2.distanceTransform((uv[..., 0] >= 0).astype(np.uint8), cv2.DIST_L2, 3)
+        interior[oy:oy + sheet.VH, ox:ox + sheet.VW] = distance > 12
+    # A black Manga graphic may touch the outer contour. Do not mistake that interior artwork
+    # for sheet background; this guard is intentionally limited to the silhouette fringe.
+    return ~external | interior
+
+
+def main():
+    restore_sources()
+    missing = [spec['id'] for spec in CATALOG if not (SOURCES / (spec['id'] + '.png')).exists()]
+    if missing:
+        raise ValueError('Bildquellen fehlen; bestehenden Katalog erhalten: ' + ', '.join(missing))
+    for dest in (OUT, PUBLIC, WORK):
+        dest.mkdir(parents=True, exist_ok=True)
+    # Cache is local-only and invalidated by every relevant rule/model/script change.
+    stamp = hashlib.sha256(b''.join(p.read_bytes() for p in (
+        HERE / 'paint_sheet.py', HERE / 'fit_designs.py', HERE / 'uv_template.py',
+        ROOT / 'tools/cs2-companion/windows/desktop-bot-model.zip'))).hexdigest()
+    cache = WORK / ('model-' + stamp[:16] + '.pickle')
+    if cache.exists():
+        with cache.open('rb') as stream:
+            model = pickle.load(stream)
+    else:
+        model = sheet.model()
+        if '--cache-model' in sys.argv:
+            with cache.open('wb') as stream:
+                pickle.dump(model, stream, protocol=pickle.HIGHEST_PROTOCOL)
+    result, provenance = [], []
+    for spec in CATALOG:
+        name = spec['id']
+        source = SOURCES / (name + '.png')
+        source_pixels = np.asarray(Image.open(source).convert('RGB'))
+        mask = surface_mask(source_pixels, model)
+        atlas, coverage = sheet.to_atlas(model, source_pixels, surface_mask=mask)
+        # Kaiju's new painted teeth are projected onto the actual forehead/chin surfaces with the sheet.
+        # Do not replace their organic detail with a second procedural tooth layer. Legacy 0.58.1 stays intact.
+        atlas = padding(atlas, model['part'] >= 0)
+        Image.fromarray(atlas).save(WORK / (name + '-atlas.png'), optimize=True)
+        package = OUT / (name + '.jpg')
+        Image.fromarray(atlas).save(package, quality=90, subsampling=0, optimize=True)
+        # Initial previews are replaced with native renderer images by finalize_skin_packs.py.
+        # Shipping is permitted only after renderer QA; this working thumbnail is explicitly marked.
+        front = Image.open(source).convert('RGB')
+        front = front.crop((0, 0, front.width // 3, front.height // 2))
+        front.thumbnail((280, 180))
+        front.save(PUBLIC / (name + '.jpg'), quality=85)
+        result.append({k: v for k, v in spec.items() if k != 'theme'} | {
+            'size': package.stat().st_size, 'sha256': sha(package)})
+        record = SOURCES / (name + '.json')
+        prompt_record = json.loads(record.read_text(encoding='utf-8-sig')) if record.exists() else {}
+        provenance.append({'id': name, 'source': 'sources/' + name + '.png', 'sha256': sha(source),
+                           'tool': 'internal-imagegen', 'theme': spec['theme'], 'coverage': coverage,
+                           'prompt': prompt_record.get('prompt', ''), 'reference': 'reference.png', 'modelHash': stamp,
+                           'referenceSha256': sha(WORK / 'template/bemal-bogen.png'),
+                           'atlasSha256': sha(package), 'method': 'paint_sheet.to_atlas; depth-buffer + best view; 12px padding',
+                           'nativeReview': 'pending'})
+        print('gebacken:', name, 'Abdeckung %.1f %%' % (coverage * 100), flush=True)
+    catalog_temp = PUBLIC / 'catalog.json.tmp'
+    catalog_temp.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    catalog_temp.replace(PUBLIC / 'catalog.json')
+    (ART / 'prompts.json').write_text(json.dumps({'version': 2, 'assets': provenance}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+
+
+if __name__ == '__main__':
+    main()

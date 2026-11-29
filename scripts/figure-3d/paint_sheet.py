@@ -172,7 +172,7 @@ def export(m, dest):
     print('Bemal-Bogen gespeichert in', dest)
 
 
-def to_atlas(m, sheet):
+def to_atlas(m, sheet, surface_mask=None):
     """Bemalten Bogen auf die 1024er-Textur übertragen. Ergebnis: Atlas, Abdeckung (Anteil sichtbarer Texel)."""
     sheet = np.asarray(Image.fromarray(sheet).convert('RGB').resize(SHEET, Image.LANCZOS), np.float32)
     part, P, N = m['part'], m['P'], m['N']
@@ -190,6 +190,12 @@ def to_atlas(m, sheet):
         w = np.where(seen, facing ** 4, 0).astype(np.float32)
         ox, oy = origin(i)
         mapx = (x + ox - 0.5).astype(np.float32); mapy = (y + oy - 0.5).astype(np.float32)
+        if surface_mask is not None:
+            # A generator can shift an ear outline slightly. Never import the blank sheet background
+            # onto that ear; fill uncovered edge texels from the same real model part below instead.
+            valid = cv2.remap(surface_mask.astype(np.float32), mapx, mapy, cv2.INTER_LINEAR,
+                              borderMode=cv2.BORDER_CONSTANT) > 0.99
+            w *= valid
         col = cv2.remap(sheet, mapx, mapy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         acc += col * w[..., None]; wsum += w
     seen = wsum > 1e-3
@@ -205,9 +211,24 @@ def to_atlas(m, sheet):
             break
         acc2 = np.zeros_like(cur); cnt = np.zeros(filled.shape, np.float32)
         for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
-            mm = np.roll(filled & covered, (dy, dx), (0, 1)); acc2 += np.roll(cur, (dy, dx), (0, 1)) * mm[..., None]; cnt += mm
+            mm = np.roll(filled & covered, (dy, dx), (0, 1))
+            if surface_mask is not None:
+                mm &= np.roll(part, (dy, dx), (0, 1)) == part
+            acc2 += np.roll(cur, (dy, dx), (0, 1)) * mm[..., None]; cnt += mm
         grow = ~filled & (cnt > 0)
         cur[grow] = acc2[grow] / cnt[grow][:, None]; filled |= grow
+    if surface_mask is not None:
+        for k in np.unique(part[covered & ~filled]):
+            target = (part == k) & ~filled
+            known_part = (part == k) & filled
+            if not known_part.any():
+                raise ValueError('Auf dem Bogen fehlt die Oberfläche für Teil %d' % k)
+            _, nearest = cv2.distanceTransformWithLabels((~known_part).astype(np.uint8), cv2.DIST_L2, 5,
+                                                        labelType=cv2.DIST_LABEL_PIXEL)
+            yy, xx = np.nonzero(known_part)
+            index = nearest[target] - 1
+            cur[target] = cur[yy[index], xx[index]]
+            filled[target] = True
     return np.clip(cur + 0.5, 0, 255).astype(np.uint8), float((seen | keep)[covered].mean())
 
 

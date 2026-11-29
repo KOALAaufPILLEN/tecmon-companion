@@ -1,5 +1,50 @@
 # TecMon Companion
 
+## Neu in 0.59.0 · 26 Skins als nachladbare Pakete (29.11.2026)
+
+Für den freigegebenen Merge auf `codex/companion-skin-packs` vorbereitet. Merge, Release-Auslieferung und Installation werden separat geprüft.
+
+Fortsetzung am 29.11.2026: Alle 26 Bildquellen sind vorhanden und die Pakete vollständig neu gebacken.
+`npm test`: 280 bestanden, 2 umgebungsbedingt übersprungen, keine Fehler (282 insgesamt).
+Windows/.NET-C#5-Kompilierung, nativer Malstudio-Selbsttest und isolierter Update-Test erfolgreich.
+Der Render-Cache wird auch bei wiederhergestellter Bemalung und ausgetauschten Pakettexturen erneuert;
+der Selbsttest vergleicht gecachte Pinsel-/Reset-Bilder mit vollständigen Neuberechnungen.
+Der Bemal-Bogen-Rundweg erreicht 93,93 % direkte Abdeckung, mittlere Farbabweichung 2,04/255.
+Der Paketaufbau lehnt fehlende Quellen ab und ersetzt den Katalog erst nach vollständigem Aufbau atomar.
+Native Galerieknöpfe (Download, Auswahl, Undo/Redo, Speichern und Entfernen) erfolgreich geprüft.
+Alle 26 Skins vorn, seitlich, hinten und flach gesichtet; Einzelbefunde mit Paket-/Bild-Hashes und
+Prüfbögen stehen in [`review.json`](scripts/figure-3d/skin-packs-v2/review.json).
+PNG-Transparenz für alle vier nativen Modellwinkel automatisch geprüft. Die Galerie beginnt direkt
+mit den Skin-Karten; „Original wiederherstellen“ bleibt rechts erreichbar.
+Zwei lokale ZIP-Sammlungen sind unter `output/skin-packs-v2/TecMon-Klassiker-v2.zip` (15) und
+`TecMon-Entdecker-v2.zip` (11 einschließlich Knochenkrone) vorbereitet. Noch kein Release/Update ausgerollt.
+
+- Die bisherigen 15 Themen werden anhand des neuen sechsseitigen Bemal-Bogens neu erstellt. Dazu kommen
+  Tiefsee, Wüstenrelikt, Kobaltporzellan, Kupferwerk, Neonwelle, Reaktorkern, Smaragdkäfer, Gewitter, Nachtgold und Opaltraum.
+  Auf weiteren Nutzerwunsch kommt **Knochenkrone** hinzu: aufgesprühte silberne Schädelmaske, Knochen-Schablonen,
+  dunkle Krieger-Akzente und rote/lila Sprühfarbe auf der vorhandenen Modellhülle.
+- Im vorhandenen Malstudio unter **Designs**: native Modellvorschau ansehen, **Download**, anschließend
+  **Auswählen** und bei Bedarf weiter bemalen. Erst **Speichern** übernimmt den Entwurf für die Figur.
+  **Entfernen** deinstalliert das jeweilige Paket. Eigene Pinselstriche, Augen, globale Effekte und andere
+  Materialien bleiben erhalten; Verweise auf den entfernten Atlas werden aus der gespeicherten Gestaltung entfernt.
+- Heruntergeladen werden ausschließlich feste 1024²-JPEG-Atlanten mit kataloggebundener SHA-256 und Größenprüfung.
+  Die 26 neuen Kennungen werden angehängt; alte Bemalungen und die bisherigen Atlanten bleiben kompatibel.
+  Neue Atlanten liegen außerhalb des Modell-/Updatepakets. Kleine native Vorschauen sind mit der Anwendung verfügbar.
+- Die unveränderten Imagegen-Bögen und vollständigen Prompts stehen in `scripts/figure-3d/skin-packs-v2/`.
+  Große PNG-Quellen liegen dort verlustfrei als kleine Archivteile; `restore_skin_sources.py` stellt die Originale
+  mit SHA-256-Prüfung wieder her. Der Paketbau führt diesen Schritt automatisch aus und erhält vorhandene Originale.
+  `build_skin_packs.py` überträgt sie per Tiefenpuffer auf die echten Modellteile. Eine Hintergrundmaske an der
+  Silhouette verhindert dunkle Hintergrundreste an Ohrkanten; fehlende Randfarben stammen nur aus demselben Teil.
+  Schwarze Gestaltung im Inneren bleibt erhalten. Visier, echte Leuchtflächen und Modellgitter bleiben geschützt.
+- Erzeugen: `python scripts/figure-3d/build_skin_packs.py --cache-model`, anschließend
+  `TecMon Companion.exe --figure-pack-preview <Prüfordner> <assets/figure-skins-v2>` und
+  `python scripts/figure-3d/finalize_skin_packs.py`. Die Galerie-Vorschauen entstehen ausschließlich aus dem
+  nativen Renderer, nicht aus den KI-Bögen. Front, Seite, Rückseite, flache Ansicht, Ohren und Transparenz prüfen.
+  Prüfstand in `scripts/figure-3d/skin-packs-v2/review.json`; automatische Ergebnisse ersetzen keine Sichtprüfung.
+- Downloadquelle nach Veröffentlichung: feste Dateien unter `assets/figure-skins-v2/` im Companion-Repository.
+  Solange der Arbeitsbranch nicht veröffentlicht ist, sind die neuen Downloads aus `main` noch nicht verfügbar.
+  Die vorbereiteten ZIP-Sammlungen sind zum Weitergeben/Sichern; ein ZIP-Import ins Malstudio wird nicht behauptet.
+
 ## Neu in 0.58.1 · Designs passen auf das 3D-Modell (29.11.2026)
 
 Stand: über [#149](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/149) gemergt (`d1dc645`), CI unter Windows und Ubuntu grün. Release-Auslieferung und Installation sind separat zu prüfen.
