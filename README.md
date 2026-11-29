@@ -1,5 +1,39 @@
 # TecMon Companion
 
+## Neu in 0.58.1 · Designs passen auf das 3D-Modell (29.11.2026)
+
+Stand: lokale Arbeit auf `claude/project-thread-zvr048`, PR offen, noch nicht gemergt und nicht veröffentlicht.
+
+- **Ursache:** Die 15 Design-Atlanten aus 0.58.0 wurden 1:1 aus den Bildgenerator-Vorlagen gepackt. Ein 2D-Bildgenerator
+  kennt die 3D-Nachbarschaft der UV-Inseln nicht: Inseln sind um einige Pixel verrutscht (bis etwa 90 px), kleine
+  Teile fehlen (3–6 % der Fläche schwarz), zwischen den Inseln liegt Schwarz, und Muster enden an jeder Naht.
+  Auf dem Modell gab das schwarze Ränder, falsche Farben auf falschen Teilen und abreißende Muster.
+- **Lösung:** `scripts/figure-3d/fit_designs.py` backt jeden Atlas auf die echte UV-Abwicklung: Jeder Texel kennt
+  3D-Position, Normale und Teil (gleiche Regeln wie `Classify()`). Aus dem KI-Bild kommen nur die Farben je Teil,
+  das Muster läuft triplanar in 3D über die Nähte, Fugen und Kanten stammen aus der Originaltextur. Ränder werden
+  12 px aufgefüllt. Die PNG-Vorlagen und `prompts.json` bleiben unverändert als Farbquelle und Herkunftsnachweis.
+- **Vorlage zum Selbstgestalten:** `python scripts/figure-3d/uv_template.py <Ordner>` erzeugt aus dem Modellgitter
+  eine Malvorlage (1024², Original mit Umrissen), eine beschriftete Übersicht (2048², Teil-ID und Name auf jedem
+  Stück), eine Kennfarben-Karte und eine Legende mit Lage am Körper. Die Nummern sind die Teil-IDs des Malstudios.
+- **Bemal-Bogen:** `python scripts/figure-3d/paint_sheet.py export <Ordner>` zeigt die Figur in sechs Ansichten
+  (vorn, links, hinten, rechts, oben, unten) ohne Licht, jedes Teil am Stück und beschriftet. `paint_sheet.py import
+  <bild> <atlas>` überträgt einen bemalten Bogen exakt auf die Textur (je Texel die Ansicht mit dem geradesten Blick,
+  Verdecktes per Tiefenpuffer ausgeschlossen). Rundweg mit der Originaltextur: 94 % direkt gesehen, mittlere
+  Abweichung 2/255. Eigene Bögen im Companion laden geht noch nicht.
+- **Gesicht und Rahmen getrennt:** Gesperrt ist nur noch der Visier-Umriss aus dem Grundgesicht (`LearnVisor()`).
+  Bisher sperrte das ganze Gesichts-Rechteck der Textur auch Teile von Stirnrahmen und Kinnschutz; die Grenze lief
+  dort als gerade Linie quer durch den Rahmen.
+- **Glanz ist kein Licht:** Goldgelbe Stellen im Leuchtbild (etwa vorn auf der Finne) sind eingebackene Reflexionen
+  und zählen jetzt zur Fläche darunter, nicht mehr zu „16 Gesichtslicht“. Bekommt eine Fläche ein Design, Muster,
+  Farbe oder Bemalung, verschwindet dieser alte Glanz; ohne Gestaltung sieht die Figur aus wie bisher.
+- **Ring, Kamm und Ohren am Stück:** Der goldene Ring hinten um das Gehäuselicht ist jetzt durchgehend
+  „19 Zierleisten hinten“ (vorher mittendrin „4 Kamm“ und ein dunkler Fleck als Rückenschale). Der Kamm zählt vorn
+  bis zu seiner Unterkante als Kamm (vorher unten Stirnrahmen), und Ansatz sowie dunkle Innenfläche beider Ohren gehören zum Ohr.
+  Eingeteilt wird dort nach Lage im Modell, damit abgenutztes oder dunkles Gold im richtigen Teil bleibt.
+- **Kaiju:** Die Zähne sitzen jetzt rund um die Maulöffnung (Stirnrahmen und Kinnschutz), Spitzen zeigen in die Öffnung.
+- Muster leicht weichgezeichnet und Leerfläche einfarbig, damit das Update unter 20 MB bleibt (Atlanten zusammen
+  5,76 MB statt 5,63 MB). Geprüft im Renderer unter Linux (Mono/xvfb, vorn/Seite/hinten/UV); echtes Windows offen.
+
 ## Neu in 0.58.0 · Imagegen-UV-Designs und aufklappbare Teilgruppen (28.11.2026)
 
 Stand: [#147](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/147) ist gemergt (`1ca9752`),
