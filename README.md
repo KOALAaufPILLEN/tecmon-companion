@@ -12,6 +12,9 @@ Stand: lokale Arbeit auf `claude/project-thread-zvr048`, PR offen, noch nicht ge
   3D-Position, Normale und Teil (gleiche Regeln wie `Classify()`). Aus dem KI-Bild kommen nur die Farben je Teil,
   das Muster läuft triplanar in 3D über die Nähte, Fugen und Kanten stammen aus der Originaltextur. Ränder werden
   12 px aufgefüllt. Die PNG-Vorlagen und `prompts.json` bleiben unverändert als Farbquelle und Herkunftsnachweis.
+- **Vorlage zum Selbstgestalten:** `python scripts/figure-3d/uv_template.py <Ordner>` erzeugt aus dem Modellgitter
+  eine Malvorlage (1024², Original mit Umrissen), eine beschriftete Übersicht (2048², Teil-ID und Name auf jedem
+  Stück), eine Kennfarben-Karte und eine Legende mit Lage am Körper. Die Nummern sind die Teil-IDs des Malstudios.
 - **Kaiju:** Die Zähne sitzen jetzt rund um die Maulöffnung (Stirnrahmen und Kinnschutz), Spitzen zeigen in die Öffnung.
 - Muster leicht weichgezeichnet und Leerfläche einfarbig, damit das Update unter 20 MB bleibt (Atlanten zusammen
   5,76 MB statt 5,63 MB). Geprüft im Renderer unter Linux (Mono/xvfb, vorn/Seite/hinten/UV); echtes Windows offen.
