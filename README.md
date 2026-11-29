@@ -1,8 +1,28 @@
 # TecMon Companion
 
-## Neu in 0.60.1 · Companion bleibt beim Öffnen des Malstudios aktiv (29.11.2026)
+## Neu in 0.61.0 · Mehr Spielraum im Malstudio und Startfix (30.11.2026)
 
-Stand: Hotfix vorbereitet, noch nicht gemergt oder veröffentlicht.
+Stand: [#153](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/153) wird um die gewünschten
+Effekt-Werkzeuge erweitert; lokal nativ unter Windows geprüft, noch nicht gemergt oder veröffentlicht.
+280 Node-Tests bestanden, 2 umgebungsbedingt übersprungen; Versionsprüfung, C#5-Build, vollständiger nativer
+Studiotest mit Endcode 0 und isolierter Update-Test erfolgreich. 2D-Pinsel/Bild lokal ca. 1–2 ms, UV ca. 2,8 ms;
+Update weiterhin unter 20 MB. GitHub-Prüfungen für den erweiterten Stand separat abwarten.
+
+- Acht anpassbare Modell-Effektmischungen: Matt, Chrom, Neon, Keramik, Comic, Pastell, Dunkel und
+  Keine Effekte. Dazu ein Zufallsmix aus den vorhandenen Reglern. Undo/Redo erhält genau denselben Mix;
+  die Vorlagen ändern weder Bemalung noch Augen, Teilgestaltung oder Strichgeometrie.
+- Sechs 3D-Strich-Vorlagen (Neon, Plasma, Regenbogen, Feuer, Eis, Schweben). Farbe, zweite Farbe,
+  Stärke, Tempo, Form und Breite lassen sich ausdrücklich auf den letzten oder auf alle vorhandenen
+  Striche anwenden. Undo/Redo und Design-Export bleiben erhalten. Vorschau pausieren/fortsetzen
+  betrifft nur das Studio; der gespeicherte Entwurf wird dadurch nicht geändert.
+- Pinsel für Hülle und Augen bis 48; 3D-Striche bleiben auf die gültigen Breiten 1–12 begrenzt.
+- Alle 16 Muster erscheinen jetzt auch in den sechs 2D-Ansichten und der UV-Abwicklung. Atlas, Einfärbung
+  und triplanare Musterfarben verwenden denselben Farbpfad wie 3D. Geometrie und Grundfarben bleiben
+  gecacht; ein Pinselzug berechnet keine Muster oder Beleuchtung neu. Materialglanz und Licht in 3D prüfen.
+- Lokale Oberflächen wie Matt und Chrom bestimmen jetzt auch ihre Rauheit bei der Beleuchtung.
+  Nach einem Materialwechsel wird dieser Cache erneuert. Globale Material-/Rauheitsregler haben Vorrang.
+- Nativer Test: alle Muster, Mustergröße und Cache-Rücksetzen; lokale Materialien, acht Effektvorlagen,
+  sechs Strichvorlagen, vorhandene Striche, eingefrorene Vorschau, Undo/Redo und Speicher-Rundwege.
 
 Die Desktopfigur wurde vom Startfenster mit `ShowDialog()` geöffnet. Das seit 0.60.0 gewünschte
 Ausblenden beim Öffnen des Malstudios beendete dadurch den modalen Dialog; der Startcode entsorgte
