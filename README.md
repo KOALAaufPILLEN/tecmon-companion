@@ -1,5 +1,30 @@
 # TecMon Companion
 
+## Neu in 0.60.0 · Direkt in sechs 2D-Ansichten malen (29.11.2026)
+
+Stand: lokal implementiert und nativ unter Windows geprüft; noch nicht gemergt oder veröffentlicht.
+Validierung: 280 Node-Tests bestanden, 2 umgebungsbedingt übersprungen; C#5-Build, nativer Malstudio-
+und Desktop-Interaction-Test sowie isolierter Update-Test erfolgreich. Update bleibt unter dem 20-MB-Limit.
+
+- **Hülle bemalen → 2D-Ansichten** startet mit Vorn. Links, Hinten, Rechts, Oben und Unten sind direkt
+  auswählbar. Der Pinsel trifft die sichtbare Oberfläche und schreibt in dieselbe Textur wie die UV-Abwicklung;
+  beim Wechsel zum Modell bleiben die Striche an ihrem Ort. Teilwahl, Radierer, Deckkraft, Undo/Redo und
+  bestehende Bemalungen bleiben erhalten. **Flach (UV)** und die frei drehbare 3D-Ansicht bleiben verfügbar.
+- Während das Malstudio geöffnet ist, pausiert die Desktopfigur einschließlich Bewegung, Rendering und
+  eigener Sprechblasen. Beim Schließen kehrt sie in ihren vorherigen Sichtbarkeitszustand zurück.
+  Lokaler Dienst, Aufträge und Spiel-Overlays bleiben aktiv. Nur **Speichern** übernimmt den Entwurf.
+- Die 2D-Zuordnung zum Modell wird einmal berechnet; beim Malen werden nur die Textur und deren Bild
+  aktualisiert. Im lokalen Windows-Test: 1,3–1,9 ms pro Pinsel-/Bildaktualisierung, UV ca. 2,8 ms.
+  Das sind Messwerte dieses PCs, keine allgemeine Bildratenzusage. Materialglanz und Modell-Effekte bleiben
+  in der 3D-Vorschau sichtbar; die 2D-Ansichten zeigen Oberflächenfarben ohne neue Beleuchtungsberechnung.
+- Absturz unter **Modell-Effekte → Material** behoben: Das Auswahlmenü wurde während `Closed` entsorgt,
+  bevor WinForms mit seinem Fenster fertig war (`ObjectDisposedException: ContextMenuStrip`). Es bleibt
+  jetzt bis zum Schließen des Studios bestehen. Alle acht Materialien wiederholt über das native Menü geprüft,
+  einschließlich Schließen, Wiederöffnen, Undo/Redo und Speichern.
+- Originales TecMon-Logo im Studiokopf, eigenes Fenstersymbol sowie lila/goldene Kopfkante ergänzt.
+  `PaintStudioSelfTest.cs` ist Teil der Windows-CI; es prüft alle Ansichten, Speicher-Rundweg und Materialmenü.
+  Der Desktop-Interaction-Test prüft die Figurpause und das Wiederherstellen vorheriger Sichtbarkeit.
+
 ## Neu in 0.59.0 · 26 Skins als nachladbare Pakete (29.11.2026)
 
 Stand: über [#151](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/151) gemergt (d24b628), GitHub-Prüfungen unter Windows und Ubuntu grün. Release-Auslieferung und Installation separat prüfen.
