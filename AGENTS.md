@@ -1,5 +1,32 @@
 # Regeln für den TecMon Companion
 
+## UV-Designs und Teilgruppen (Nutzerwunsch 28.11.2026, ab 0.58.0)
+
+- Fertige Designs verwenden vollständige UV-Atlanten aus `scripts/figure-3d/designs/`, erzeugt mit dem internen
+  Imagegen anhand der Originaltextur. Keine wiederholbaren Muster als Ersatz für diese Vorlagen. Jeder Atlas muss
+  im echten Renderer vorn, seitlich und hinten sowie flach geprüft werden. Herkunft, Eingabereferenz und Prompts
+  stehen in `designs/prompts.json`; `pack_designs.py` prüft Bilder und Hashes, das Modellgitter bleibt unverändert.
+- **Kaiju:** Der Nutzer hat ausdrücklich die erste UV-Variante mit seitlichen Zähnen gewählt. Diese Monster-
+  Gestaltung erhalten, nicht automatisch durch eine zahnlose oder symmetrisch „korrigierte“ Variante ersetzen.
+- IDs 0–8 bleiben kompatibel. Neu: 9 Stirnrahmen, 10 Kinnschutz, 11/12 Ohr links/rechts, 13 Rückenschale,
+  14 Gruppe Gesicht, 15 Gruppe Gehäuse, 16 Gesichtslicht, 17/18 Ohrlicht links/rechts, 19 hintere Zierleisten,
+  20 Gehäuselicht. `PART_COUNT=21`; nur anhängen. Alte Sammelstile werden beim Laden auf einzelne Flächen
+  verteilt. Rücksetzen einer Fläche darf keinen alten Gruppenstil erneut sichtbar machen.
+- Gesicht, Ohren und Gehäuse werden als auswählbare, separat aufklappbare Gruppen angeboten. Der gleiche
+  Filter gilt für 3D-Pinsel, flachen Pinsel, Füllen und Materialänderungen. Augen bleiben im eigenen Editor.
+- Optionales Teilfeld `uv` enthält nur eine Kennung aus `ATLAS_IDS`/`AtlasIds`, keine Pfade, URLs oder freien
+  Bilder. Alle Atlanten lokal im Modellpaket, 1024² RGB. Decodieren nach Bedarf; keine Bilder pro Frame laden.
+  PNG-Quellen erhalten; Laufzeitkopien als JPEG Qualität 90, 4:4:4. Gesamtes Update muss weiterhin unter dem
+  20-MB-Limit älterer Clients bleiben (`test-companion-update.ps1`); Limit niemals nur für neue Bilder aufheben.
+  Ein manuell gewähltes Muster ersetzt den Design-Atlas nur für die gewählten Flächen. Bestehende Pinselstriche
+  bleiben darüber. Neue Teil-IDs benötigen Companion 0.58; alte Bemalungen müssen weiterhin laden.
+- Reiter „Modell-Effekte“ wirkt auf das ganze Modell. Optionales Root-Feld `model`: Helligkeit 0–250,
+  Kontrast/Sättigung 0–200, Leuchtstärke 0–300 (je Standard 100), Material 0–7 (Standard 0),
+  Rauheit/Metallanteil −1–100 (−1 = Original), violettes Kantenlicht 0–100 (Standard 0).
+  Nur ganze Zahlen; unbekannte Felder ablehnen. Standardwerte nicht speichern. Effekte allein aktivieren die
+  Gestaltung und müssen Neustart, Undo/Redo und Design-Export überstehen. Material 0 erhält die lokalen
+  Oberflächen; 6 Kunststoff und 7 Keramik sind angehängt, niemals alte Finish-IDs umnummerieren.
+
 ## Malstudio, eigene Augen und 3D-Striche (Nutzerwunsch 28.11.2026, ab 0.56.0)
 
 - Ein Studio (`FigurePaintStudio` in `TecMon.cs`) mit den Reitern „Hülle bemalen“ und „Augen entwerfen“.
@@ -27,7 +54,7 @@
   Visier-Gesicht (nie bemalbar), 1 Gold, 2 Platten, 3 Ohren, 4 Kamm, 5 Seitenringe, 6 Leuchten, 7 Fugen, 8 Visierglas.
   Nummern stehen in gespeicherten Dateien: nur anhängen, nie umnummerieren. Anzeigenamen dürfen sich ändern.
 - `figure-paint.json` additiv: `pp` (genau 256×256 Byte, Werte < `PART_COUNT`), `parts` (je Teil höchstens ein Eintrag:
-  `c` RGB, `f` 0–5, `pt` nur aus `PATTERN_IDS`, `ps` 1–8, `gl` 0–10), Strichfelder `fx` 0–10, `fs`/`sp` 1–10, `tp` 0–2, `c2` RGB.
+  `c` RGB, `f` 0–7 (6/7 seit 0.58), `pt` nur aus `PATTERN_IDS`, `ps` 1–8, `gl` 0–10), Strichfelder `fx` 0–10, `fs`/`sp` 1–10, `tp` 0–2, `c2` RGB.
 - Muster nur als feste Kennung; die Bilder liegen ausschließlich im Modellpaket (`pattern-<id>.jpg` in
   `desktop-bot-model.zip`, Quelle `scripts/figure-3d/patterns/`). `PatternIds` in `TecMon.cs` und `PATTERN_IDS` gleich halten,
   nur anhängen. Nie Bilder, Pfade oder URLs aus Dateien oder vom Netz laden.
@@ -557,8 +584,17 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   aus. Keine Pfade/Befehle im App-Filter. Exklusives Vollbild und Anti-Cheat-Freigaben nie garantieren.
 - Form, Farbe, Länge, Dicke, Abstand, Punkt/T-Form, Umriss, Deckkraft und globale Geometrie
   sind statisch; keine dynamische Reaktion auf Schüsse, Bewegung oder fremde Spieldaten.
-  Hotkey nur per `RegisterHotKey` (Strg+Alt+F9/F10/F11 oder aus), kein Tastatur-Hook;
+  Hotkey nur per `RegisterHotKey` (seit 0.58 erlaubte `MENU_KEYS`, optional Strg/Alt/Umschalt/Windows
+  oder Strg+Alt; alte F9/F10/F11-Profile behalten Strg+Alt), kein Tastatur-Hook;
   Registrierungskonflikt und Pause sichtbar melden. Polling darf eine Hotkey-Pause nicht zurücksetzen.
+- Nutzerwunsch 29.11.2026: optionale `autoSniper`-Automatik bleibt aus, bis bewusst gewählt.
+  `scope-gsi.mjs` erhält ausschließlich authentifizierte GSI nach Tokenprüfung. Eigene SteamID mit Provider
+  abgleichen, AppID 730, lebend/playing/T oder CT und genau eine aktive Waffe aus AWP/SSG08/G3SG1/SCAR20.
+  Keine ADS-/Zoom-Erkennung erfinden. Bei Waffenwechsel, Tod, Menü, Zuschauer und nach sechs Sekunden ohne
+  Daten ausblenden, ebenso bei Aufnahmen. Native Anzeige erzwingt CS2 im Vordergrund und verfällt nach sechs
+  Sekunden ohne Serverzustand. `wanted` bleibt an, damit GSI-Wechsel keine Hotkey-Pause zurücksetzen.
+  GSI-Konfiguration erhalten, solange eingeschaltete Automatik sie braucht, auch ohne Tipps/Auto-Highlights.
+  Globale Gestaltung weiterhin unabhängig von CS2. Kein exklusives Vollbild über Hooks/Injektion erzwingen.
 - Fadenkreuz-Formauswahl und T-Häkchen synchron halten: T aktiviert das Kreuz auch
   nach einer Kreis-/Punktvorlage. Regler ohne Wirkung für die gewählte Form/Punkt/
   Umriss deaktivieren; Vorschau und nativer Renderer müssen dieselbe Wahl darstellen.

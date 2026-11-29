@@ -1,0 +1,119 @@
+{
+  "generator": "OpenAI internal imagegen (built-in tool), no CLI/API fallback",
+  "date": "2026-11-28",
+  "reference": {
+    "role": "Exact UV edit target",
+    "source": "diffuse.png in desktop-bot-model.zip",
+    "sha256": "297e12a67739cab66b15f7bd6cc5f71519d26dd59d26e4dafc38c75f087b8a73"
+  },
+  "processing": "Only RGB conversion and Lanczos resize to 1024x1024; no painted pixel edits.",
+  "runtimePackaging": "Source PNGs remain unchanged. pack_designs.py/model.py create 1024x1024 RGB JPEG copies at quality 90, subsampling 0 (4:4:4), optimize true, to preserve the legacy updater 20 MB limit. Previews verified from these runtime copies.",
+  "kaijuChoice": "First generated UV atlas with teeth, explicitly selected by user; not the toothless revision.",
+  "assets": [
+    {
+      "id": "anime",
+      "file": "anime.png",
+      "sha256": "833fc53b172967b9e8483213708ef31ec38f8af538c473790458cc1bcb3dbd30",
+      "generatedSource": "exec-13a777d8-588c-4255-87bf-39c9c1ff58ba.png",
+      "prompt": "Use case: precise-object-edit. Input Image 1 is the EXACT UV albedo texture atlas of an existing 3D mascot. Repaint it as the Anime skin: Crisp ivory enamel housing with lavender cel-shaded block accents and blush pink sweeping ribbons confined to panels, sparse cyan star sparkles. Pink brow and chin trim, lavender crown, white ears with pastel pink tips, candy pink original emission marks. Preserve every existing UV island, outline, panel boundary, rotation, scale and position EXACTLY, including all little disconnected fragments at the edges. Do not rearrange the atlas or draw a 3D character. The large black visor with pink eyes near x320-620,y400-770 must stay unchanged; the long gold strip right of it is the crown, not a face. Keep seams and gaps dark, preserve all original mechanical detail. Flat evenly lit hand-painted game albedo, no strong reflections, no labels, text, logos, or border. Design all the parts coherently, including ears on separated islands, central face frame and both circular side rings."
+    },
+    {
+      "id": "camo",
+      "file": "camo.png",
+      "sha256": "9bcdc9ea364f44cac8781c5d71729346918740e0c0852b1c05fa8fbb280c86ce",
+      "generatedSource": "exec-4432a335-bf31-4668-80a9-2e0cc2805008.png",
+      "prompt": "Use case: precise-object-edit. Image 1 is the EXACT UV albedo atlas for an existing 3D robot mascot. Repaint this actual flat texture as Tarnung: Matte olive sage sand and charcoal camouflage interlocking broad shapes on housing and ear fins. Dark olive face border and crown strip, black gunmetal circular rims, restrained pale green original emission marks. Tactical polymer with readable panel divisions, no insignia. Preserve EVERY original UV island silhouette, all panel seams, exact position, rotation and scale. Do not move, enlarge or combine islands, even fragments touching the canvas boundary. Do not render a character or invent a new layout. The black visor with pink eyes near x320-620,y400-770 remains unchanged. The long gold strip to its right is the crown, not part of the mouth. Ears are separated islands. Keep unused gaps black and all original mechanical panel structure readable. Flat evenly lit game albedo, no perspective, strong baked reflections, labels, writing, logos or borders. Paint every island coherently with the design."
+    },
+    {
+      "id": "carbon",
+      "file": "carbon.png",
+      "sha256": "7858a3cd0874762db190ee8e98dd9118452f5f209c560202d500c3ad7c43dca9",
+      "generatedSource": "exec-83a16c28-1d26-4402-a2cf-aa2386c88b26.png",
+      "prompt": "Use case: precise-object-edit. Image 1 is the EXACT UV albedo atlas for an existing 3D robot mascot. Repaint this actual flat texture as Carbon Racer: Fine dark graphite woven carbon fiber inset precisely inside housing panels, sleek vivid red face trim and ear fins with small white racing accents, ivory crown strip and dark carbon side rims, red original emission marks. High-end motorsport livery, no text or logos. Preserve EVERY original UV island silhouette, all panel seams, exact position, rotation and scale. Do not move, enlarge or combine islands, even fragments touching the canvas boundary. Do not render a character or invent a new layout. The black visor with pink eyes near x320-620,y400-770 remains unchanged. The long gold strip to its right is the crown, not part of the mouth. Ears are separated islands. Keep unused gaps black and all original mechanical panel structure readable. Flat evenly lit game albedo, no perspective, strong baked reflections, labels, writing, logos or borders. Paint every island coherently with the design."
+    },
+    {
+      "id": "cyber",
+      "file": "cyber.png",
+      "sha256": "9a8c882d57f9820f40f591e4d366f0da00d1d66fc9ff09235ad44d8b5b699e1c",
+      "generatedSource": "exec-20ba4994-1f0c-4cc7-96b6-2d893833c64e.png",
+      "prompt": "Use case: precise-object-edit. Input Image 1 is the EXACT UV albedo texture atlas of an existing 3D mascot. Repaint it as the Cyberpunk skin: Dark purple ceramic housing, carefully routed cyan circuit traces following the panel edges, restrained magenta infill on gold trim areas, brushed silver ear fins and crown strip, cyan emission marks. Elegant neon engineering, no symbols. Preserve every existing UV island, outline, panel boundary, rotation, scale and position EXACTLY, including all little disconnected fragments at the edges. Do not rearrange the atlas or draw a 3D character. The large black visor with pink eyes near x320-620,y400-770 must stay unchanged; the long gold strip right of it is the crown, not a face. Keep seams and gaps dark, preserve all original mechanical detail. Flat evenly lit hand-painted game albedo, no strong reflections, no labels, text, logos, or border. Design all the parts coherently, including ears on separated islands, central face frame and both circular side rings."
+    },
+    {
+      "id": "dragon",
+      "file": "dragon.png",
+      "sha256": "a37bc259310a9d6968151e9c2b87ddaa0293f444e01f71f4ab2a5bb0511a38aa",
+      "generatedSource": "exec-df9ce45f-3ccc-47a6-87f0-8300647f3f0c.png",
+      "prompt": "Use case: precise-object-edit. Image 1 is the EXACT UV albedo atlas for an existing 3D robot mascot. Repaint this actual flat texture as Drache: Living deep crimson dragon-scale housing, big overlapping oxblood scales following armor panels, antique gold brow and chin trim with subtle red scale engraving, red ear fins with gold edges, gold crown strip, warm amber original emission marks. Organic matte skin, gold trim metallic, regal and restrained. Preserve EVERY original UV island silhouette, all panel seams, exact position, rotation and scale. Do not move, enlarge or combine islands, even fragments touching the canvas boundary. Do not render a character or invent a new layout. The black visor with pink eyes near x320-620,y400-770 remains unchanged. The long gold strip to its right is the crown, not part of the mouth. Ears are separated islands. Keep unused gaps black and all original mechanical panel structure readable. Flat evenly lit game albedo, no perspective, strong baked reflections, labels, writing, logos or borders. Paint every island coherently with the design."
+    },
+    {
+      "id": "galaxy",
+      "file": "galaxy.png",
+      "sha256": "dc4b85bb4d3966995019303a21f33b0dbc9a9fd197d579aa0c0ec311a927788d",
+      "generatedSource": "exec-07c375f0-7821-46b7-87a3-9baab3c13048.png",
+      "prompt": "Use case: precise-object-edit. Image 1 is the EXACT UV albedo atlas for an existing 3D robot mascot. Repaint this actual flat texture as Galaxie: Midnight navy housing with broad violet and rose nebula ribbons across each large armor area, sparse tiny pale stars. Deep violet metallic face trim, navy-violet ears, a magenta-accented crown strip, rose-pink original emission marks. Rich elegant cosmic enamel, not all bright. Preserve EVERY original UV island silhouette, all panel seams, exact position, rotation and scale. Do not move, enlarge or combine islands, even fragments touching the canvas boundary. Do not render a character or invent a new layout. The black visor with pink eyes near x320-620,y400-770 remains unchanged. The long gold strip to its right is the crown, not part of the mouth. Ears are separated islands. Keep unused gaps black and all original mechanical panel structure readable. Flat evenly lit game albedo, no perspective, strong baked reflections, labels, writing, logos or borders. Paint every island coherently with the design."
+    },
+    {
+      "id": "hex",
+      "file": "hex.png",
+      "sha256": "1b16da5b2c3d36c8a1be0d377354cf6838ddbe6a60477d13228126b9dc5aedb8",
+      "generatedSource": "exec-684a8e30-d435-47a0-9100-a51772588ad6.png",
+      "prompt": "Use case: precise-object-edit. Image 1 is the EXACT UV albedo atlas for an existing 3D robot mascot. Repaint this actual flat texture as Waben-Mech: Deep graphite housing panels with subtle precise inset honeycomb texture and sparse connected antique gold hex outlines. Brushed antique gold face frame, dark steel ear fins with gold edges, gold crown strip and circular rims, amber original emission marks. Restrained hard-surface mechanical armor. Preserve EVERY original UV island silhouette, all panel seams, exact position, rotation and scale. Do not move, enlarge or combine islands, even fragments touching the canvas boundary. Do not render a character or invent a new layout. The black visor with pink eyes near x320-620,y400-770 remains unchanged. The long gold strip to its right is the crown, not part of the mouth. Ears are separated islands. Keep unused gaps black and all original mechanical panel structure readable. Flat evenly lit game albedo, no perspective, strong baked reflections, labels, writing, logos or borders. Paint every island coherently with the design."
+    },
+    {
+      "id": "holo",
+      "file": "holo.png",
+      "sha256": "460584c53a56c82b8a39946135132f4b213bd4be8410063d6191c89615037402",
+      "generatedSource": "exec-ccbe8d47-3bae-42b8-abe2-9fc47dcc615c.png",
+      "prompt": "Use case: precise-object-edit. Image 1 is the EXACT UV albedo atlas for an existing 3D robot mascot. Repaint this actual flat texture as Holo: Pearlescent opal panels with broad soft flowing color shifts lavender cyan and peach. Champagne silver face trim and ear fins, pastel opal crown strip and side rims, pale mint original emission marks. Sophisticated holographic satin foil, no blinding painted highlights. Preserve EVERY original UV island silhouette, all panel seams, exact position, rotation and scale. Do not move, enlarge or combine islands, even fragments touching the canvas boundary. Do not render a character or invent a new layout. The black visor with pink eyes near x320-620,y400-770 remains unchanged. The long gold strip to its right is the crown, not part of the mouth. Ears are separated islands. Keep unused gaps black and all original mechanical panel structure readable. Flat evenly lit game albedo, no perspective, strong baked reflections, labels, writing, logos or borders. Paint every island coherently with the design."
+    },
+    {
+      "id": "ice",
+      "file": "ice.png",
+      "sha256": "69b2e96d92efe336c36c44fcaa3b2d8b73617f5fe82ae9c462a6acbc409abc2d",
+      "generatedSource": "exec-930e1cf7-56c5-439f-865d-a8f038011100.png",
+      "prompt": "Use case: precise-object-edit. Image 1 is the EXACT UV albedo atlas for an existing 3D robot mascot. Repaint this actual flat texture as Frost: Pale icy-blue frozen ceramic panels with flowing white frost crystals and long delicate teal fractures. Milky silver face frame and ear fins, frosted blue crown strip and rings, cool cyan original emission marks. Readable broad crystalline areas, no glowing random streaks. Preserve EVERY original UV island silhouette, all panel seams, exact position, rotation and scale. Do not move, enlarge or combine islands, even fragments touching the canvas boundary. Do not render a character or invent a new layout. The black visor with pink eyes near x320-620,y400-770 remains unchanged. The long gold strip to its right is the crown, not part of the mouth. Ears are separated islands. Keep unused gaps black and all original mechanical panel structure readable. Flat evenly lit game albedo, no perspective, strong baked reflections, labels, writing, logos or borders. Paint every island coherently with the design."
+    },
+    {
+      "id": "kaiju",
+      "file": "kaiju.png",
+      "sha256": "cce536b8ea3727bea5a280c5a05b5dd66a79e865a5595fe8f516dbed08b17e9e",
+      "generatedSource": "exec-2b2a9046-28be-4a4d-87f9-0b0cf1833bb5.png",
+      "prompt": "Use case: precise-object-edit. EDIT TARGET Image 1 is the EXACT 1024x1024 UV albedo atlas of an existing 3D robot mascot. This is NOT concept art: retain every UV island's position, scale, rotation, shape and every mechanical panel seam exactly. Do NOT draw a robot, rearrange shapes, add labels, borders or a new layout. Only repaint the existing surfaces. Design: KAIJU. All dark purple housing panels become matte moss jade / charcoal overlapping reptile scale armor. Gold brow and chin pieces around the large black screen at x~320..620,y~400..770 become organic dark green upper/lower jaw armor, with ivory pointed tooth-shaped detailing along their SCREEN-FACING inner edges. The screen and existing eyes remain solid black/purple original and untouched: separate facial artwork will be composited there by the app. Gold pointed ear pieces elsewhere in atlas become muted brushed titanium-green mechanical fins (metal ears, organic face). The long gold piece extending right from the central face is a separate crown strip, not a jaw; make it rugged jade with restrained cyan ridge accent. Circular side rings become dark gunmetal with subtle teal trim. Keep purple emission marks in exactly their existing positions but recolor cyan-teal. Background unused UV gaps stay near black. No painted bright reflections, no new perspective. Broad organic scales, physically plausible hand-painted game albedo, controlled contrast, distinct coordinated skin on ALL the existing islands. Preserve exact landmarks and atlas boundary alignment."
+    },
+    {
+      "id": "lava",
+      "file": "lava.png",
+      "sha256": "69179117eeadfc0723ee2f92b9057cb525a18fa9632eb88600a57a242df13aca",
+      "generatedSource": "exec-db2e8331-8db8-4117-8e87-38930a775534.png",
+      "prompt": "Use case: precise-object-edit. Image 1 is the EXACT UV albedo texture atlas for an existing 3D robot mascot. Repaint this existing flat atlas as Vulkan: Matte dark basalt rock armor plates with sparse bright molten orange and warm red fissures running WITHIN panel surfaces. Broad black negative space, rugged cooled lava on brow and chin, metal-dark ear fins with amber edges, ember-orange original emission marks. No all-over glow. Preserve ALL existing UV islands, their silhouettes, panel seams, placement, scale and rotation EXACTLY, including disconnected fragments touching canvas edges. Do not rearrange or enlarge islands, do not draw a character or a new layout. The central black visor with pink eyes near x320-620,y400-770 stays unchanged. The long gold strip extending right of this face is the separate crown. Ears occupy separated gold islands, not the central face border. Keep unused gaps near black. Flat evenly lit professional game albedo, readable broad motifs, no strong painted highlights, no perspective, labels, text, logos or borders. Every single island should receive coordinated skin art."
+    },
+    {
+      "id": "sakura",
+      "file": "sakura.png",
+      "sha256": "3abd93c9e0377b8f01153d54191867ba876b7d11f731938a86c06db277074afc",
+      "generatedSource": "exec-975fe98b-c043-4f35-9fac-f75fcb50785d.png",
+      "prompt": "Use case: precise-object-edit. Image 1 is the EXACT UV albedo texture atlas for an existing 3D robot mascot. Repaint this existing flat atlas as Sakura: Warm ivory porcelain housing with flowing deep plum twigs and pink cherry blossoms following large panel shapes, small gold flecks. Soft pink face frame and ear fins, antique gold crown and circular rims, pink emission marks. Delicate tasteful botanical ornament. Preserve ALL existing UV islands, their silhouettes, panel seams, placement, scale and rotation EXACTLY, including disconnected fragments touching canvas edges. Do not rearrange or enlarge islands, do not draw a character or a new layout. The central black visor with pink eyes near x320-620,y400-770 stays unchanged. The long gold strip extending right of this face is the separate crown. Ears occupy separated gold islands, not the central face border. Keep unused gaps near black. Flat evenly lit professional game albedo, readable broad motifs, no strong painted highlights, no perspective, labels, text, logos or borders. Every single island should receive coordinated skin art."
+    },
+    {
+      "id": "shadow",
+      "file": "shadow.png",
+      "sha256": "aedf570b003c40a7226f5aaf74d8f3a2ea3d7b996fd257f852b095ae0048e8ce",
+      "generatedSource": "exec-21ac49ac-1b07-4133-a780-f49c9d7e7a19.png",
+      "prompt": "Use case: precise-object-edit. Input Image 1 is the EXACT UV albedo texture atlas of an existing 3D mascot. Repaint it as the SchattenjÃ¤ger skin: Matte deep midnight and indigo housing with flowing blue spectral brush flames following the large panel shapes. Dark violet rim and brow, muted titanium ears, pale icy cyan highlights at original emission marks. Ominous restrained organic smoke pattern. Preserve every existing UV island, outline, panel boundary, rotation, scale and position EXACTLY, including all little disconnected fragments at the edges. Do not rearrange the atlas or draw a 3D character. The large black visor with pink eyes near x320-620,y400-770 must stay unchanged; the long gold strip right of it is the crown, not a face. Keep seams and gaps dark, preserve all original mechanical detail. Flat evenly lit hand-painted game albedo, no strong reflections, no labels, text, logos, or border. Design all the parts coherently, including ears on separated islands, central face frame and both circular side rings."
+    },
+    {
+      "id": "tiger",
+      "file": "tiger.png",
+      "sha256": "551922aa21f695f3e2399f393bba794e9bb58740ae4628cbade0e56f93437b6f",
+      "generatedSource": "exec-2a5500c8-e1ed-4d90-9f1d-d1af6b51f700.png",
+      "prompt": "Use case: precise-object-edit. Image 1 is the EXACT UV albedo atlas for an existing 3D robot mascot. Repaint this actual flat texture as Tiger: Warm ochre-orange housing panels with bold tapered organic black tiger stripes and small cream accents. Cream brow and chin trim, orange ear fins with black tips, dark charcoal crown and side rims, amber original emission marks. Matte illustrated animal livery, no additional tiger face. Preserve EVERY original UV island silhouette, all panel seams, exact position, rotation and scale. Do not move, enlarge or combine islands, even fragments touching the canvas boundary. Do not render a character or invent a new layout. The black visor with pink eyes near x320-620,y400-770 remains unchanged. The long gold strip to its right is the crown, not part of the mouth. Ears are separated islands. Keep unused gaps black and all original mechanical panel structure readable. Flat evenly lit game albedo, no perspective, strong baked reflections, labels, writing, logos or borders. Paint every island coherently with the design."
+    },
+    {
+      "id": "tone",
+      "file": "tone.png",
+      "sha256": "1d50074883a0bdba52175311f8ff83bf27f94389b30faa9fc8c22ffa4daddd41",
+      "generatedSource": "exec-a19f6b27-b584-4066-a423-69e3fe8e65a8.png",
+      "prompt": "Use case: precise-object-edit. Image 1 is the EXACT UV albedo texture atlas for an existing 3D robot mascot. Repaint this existing flat atlas as Manga: Bold black and ivory cel-painted housing with halftone screentone dots and dynamic sweeping black ink accents, bright white face frame, black ear fins and crown, vivid crimson circular ring trim and original emission marks. Graphic comic ink, no writing or speech bubbles. Preserve ALL existing UV islands, their silhouettes, panel seams, placement, scale and rotation EXACTLY, including disconnected fragments touching canvas edges. Do not rearrange or enlarge islands, do not draw a character or a new layout. The central black visor with pink eyes near x320-620,y400-770 stays unchanged. The long gold strip extending right of this face is the separate crown. Ears occupy separated gold islands, not the central face border. Keep unused gaps near black. Flat evenly lit professional game albedo, readable broad motifs, no strong painted highlights, no perspective, labels, text, logos or borders. Every single island should receive coordinated skin art."
+    }
+  ]
+}

@@ -628,20 +628,224 @@
           "label": "Ein-/Ausblenden",
           "options": [
             {
+              "value": "none",
+              "label": "none"
+            },
+            {
+              "value": "F1",
+              "label": "F1"
+            },
+            {
+              "value": "F2",
+              "label": "F2"
+            },
+            {
+              "value": "F3",
+              "label": "F3"
+            },
+            {
+              "value": "F4",
+              "label": "F4"
+            },
+            {
+              "value": "F5",
+              "label": "F5"
+            },
+            {
+              "value": "F6",
+              "label": "F6"
+            },
+            {
+              "value": "F7",
+              "label": "F7"
+            },
+            {
+              "value": "F8",
+              "label": "F8"
+            },
+            {
               "value": "F9",
-              "label": "Strg + Alt + F9"
+              "label": "F9"
             },
             {
               "value": "F10",
-              "label": "Strg + Alt + F10"
+              "label": "F10"
             },
             {
               "value": "F11",
-              "label": "Strg + Alt + F11"
+              "label": "F11"
             },
             {
-              "value": "none",
-              "label": "Keine Taste"
+              "value": "F12",
+              "label": "F12"
+            },
+            {
+              "value": "A",
+              "label": "A"
+            },
+            {
+              "value": "B",
+              "label": "B"
+            },
+            {
+              "value": "C",
+              "label": "C"
+            },
+            {
+              "value": "D",
+              "label": "D"
+            },
+            {
+              "value": "E",
+              "label": "E"
+            },
+            {
+              "value": "F",
+              "label": "F"
+            },
+            {
+              "value": "G",
+              "label": "G"
+            },
+            {
+              "value": "H",
+              "label": "H"
+            },
+            {
+              "value": "I",
+              "label": "I"
+            },
+            {
+              "value": "J",
+              "label": "J"
+            },
+            {
+              "value": "K",
+              "label": "K"
+            },
+            {
+              "value": "L",
+              "label": "L"
+            },
+            {
+              "value": "M",
+              "label": "M"
+            },
+            {
+              "value": "N",
+              "label": "N"
+            },
+            {
+              "value": "O",
+              "label": "O"
+            },
+            {
+              "value": "P",
+              "label": "P"
+            },
+            {
+              "value": "Q",
+              "label": "Q"
+            },
+            {
+              "value": "R",
+              "label": "R"
+            },
+            {
+              "value": "S",
+              "label": "S"
+            },
+            {
+              "value": "T",
+              "label": "T"
+            },
+            {
+              "value": "U",
+              "label": "U"
+            },
+            {
+              "value": "V",
+              "label": "V"
+            },
+            {
+              "value": "W",
+              "label": "W"
+            },
+            {
+              "value": "X",
+              "label": "X"
+            },
+            {
+              "value": "Y",
+              "label": "Y"
+            },
+            {
+              "value": "Z",
+              "label": "Z"
+            },
+            {
+              "value": "0",
+              "label": "0"
+            },
+            {
+              "value": "1",
+              "label": "1"
+            },
+            {
+              "value": "2",
+              "label": "2"
+            },
+            {
+              "value": "3",
+              "label": "3"
+            },
+            {
+              "value": "4",
+              "label": "4"
+            },
+            {
+              "value": "5",
+              "label": "5"
+            },
+            {
+              "value": "6",
+              "label": "6"
+            },
+            {
+              "value": "7",
+              "label": "7"
+            },
+            {
+              "value": "8",
+              "label": "8"
+            },
+            {
+              "value": "9",
+              "label": "9"
+            },
+            {
+              "value": "Home",
+              "label": "Home"
+            },
+            {
+              "value": "End",
+              "label": "End"
+            },
+            {
+              "value": "Insert",
+              "label": "Insert"
+            },
+            {
+              "value": "PageUp",
+              "label": "PageUp"
+            },
+            {
+              "value": "PageDown",
+              "label": "PageDown"
+            },
+            {
+              "value": "Pause",
+              "label": "Pause"
             }
           ]
         },
@@ -850,6 +1054,43 @@
           "id": "crosshair-cs2-open",
           "kind": "button",
           "label": "Spielinternes CS2-Fadenkreuz bearbeiten →",
+          "options": []
+        },
+        {
+          "id": "overlay-hotkeyModifier",
+          "kind": "select",
+          "label": "Zusatztaste",
+          "options": [
+            {
+              "value": "none",
+              "label": "Keine"
+            },
+            {
+              "value": "Control",
+              "label": "Strg"
+            },
+            {
+              "value": "Alt",
+              "label": "Alt"
+            },
+            {
+              "value": "Shift",
+              "label": "Umschalt"
+            },
+            {
+              "value": "Win",
+              "label": "Windows"
+            },
+            {
+              "value": "ControlAlt",
+              "label": "Strg + Alt"
+            }
+          ]
+        },
+        {
+          "id": "overlay-autoSniper",
+          "kind": "input",
+          "label": "CS2: nur mit Scout, AWP oder Autosniper anzeigen (GSI)",
           "options": []
         }
       ]
@@ -2548,6 +2789,24 @@
           "id": "crosshair-cfg-import",
           "kind": "button",
           "label": "Fadenkreuzwerte übernehmen",
+          "options": []
+        }
+      ]
+    },
+    {
+      "id": "tecmon-gestalten",
+      "title": "TecMon gestalten",
+      "controls": [
+        {
+          "id": "figure-paint-open",
+          "kind": "button",
+          "label": "TecMon bemalen",
+          "options": []
+        },
+        {
+          "id": "figure-follow-mouse",
+          "kind": "input",
+          "label": "Mit dem Blick der Maus folgen",
           "options": []
         }
       ]

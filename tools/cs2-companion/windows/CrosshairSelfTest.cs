@@ -84,6 +84,12 @@ static class CrosshairSelfTest {
         SendMessage(handle,0x0312,new IntPtr(0x7C3),IntPtr.Zero);Check(paused&&!form.Visible,"Hotkey pause failed");
         form.Apply(true,look,options);Check(!form.Visible,"Polling reset the pause");
         SendMessage(handle,0x0312,new IntPtr(0x7C3),IntPtr.Zero);Check(!paused&&form.Visible,"Hotkey resume failed");
+        options["hotkey"]="G";options["hotkeyModifier"]="Alt";form.Apply(true,look,options);Check(registered,"Custom Alt+G unavailable");
+        SendMessage(handle,0x0312,new IntPtr(0x7C3),IntPtr.Zero);Check(paused&&!form.Visible,"Custom shortcut did not toggle");
+        SendMessage(handle,0x0312,new IntPtr(0x7C3),IntPtr.Zero);
+        options["autoSniper"]=true;options["sniperActive"]=false;form.Apply(true,look,options);Check(!form.Visible,"Non-sniper GSI must hide overlay");
+        options["sniperActive"]=true;form.Apply(true,look,options);Check(!form.Visible,"Auto-sniper must not render over another app");
+        options["autoSniper"]=false;form.Apply(true,look,options);Check(form.Visible,"Disabling auto mode must restore manual overlay");
         form.Apply(false,look,options);Check(!form.Visible,"Disabling did not hide overlay");
       }
       File.WriteAllText(Path.Combine(output,"crosshair-native-test.txt"),"PASS: no CS2, click-through, no focus theft, center, offsets, glyphs, app/monitor filters, hotkey registration/conflict/pause/resume/disposal.");

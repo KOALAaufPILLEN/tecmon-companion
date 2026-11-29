@@ -1,5 +1,56 @@
 # TecMon Companion
 
+## Neu in 0.58.0 · Imagegen-UV-Designs und aufklappbare Teilgruppen (28.11.2026)
+
+Stand: Arbeitsbranch `codex/companion-imagegen-designs`, noch nicht gemergt oder veröffentlicht.
+Unter echtem Windows kompiliert; native Modell-/Malstudio- und Overlay-Selbsttests erfolgreich. `npm test`: 276 bestanden,
+2 umgebungsbedingt übersprungen, keine Fehler. Release-Build und Installation sind separat zu prüfen.
+Der isolierte native Update-Test erhält Nutzerdaten und bestehende Einstellungen; kompakte JPEG-Laufzeitkopien
+der unveränderten PNG-Quellen halten das Update innerhalb des 20-MB-Limits älterer Companions.
+
+- **Overlay-Taste frei wählen (29.11.):** unter Overlays → Fadenkreuz → Bildschirm, Position & Taste eine
+  einzelne Taste oder Taste mit Strg/Alt/Umschalt/Windows auswählen. Strg+Alt bleibt ebenfalls möglich;
+  vorhandene F9/F10/F11-Profile behalten diese Kombination. Windows-Tastenkonflikte werden angezeigt.
+  Ein Druck pausiert, der nächste gibt die Anzeige frei; Abfragen des lokalen Dienstes setzen die Pause nicht zurück.
+- **Optionale CS2-Sniper-Automatik:** zeigt das eingeschaltete Overlay nur bei eigener aktiver AWP, SSG 08,
+  SCAR-20 oder G3SG1. Nur authentifizierte offizielle GSI, Abgleich mit der eigenen SteamID; kein Zuschauer,
+  keine Gegnerdaten, keine Zoom-Erkennung. Waffenwechsel, Tod, Menü und ausbleibende Daten blenden aus.
+  Auch ohne Rundentipps bleibt die eigene GSI-Konfiguration dafür erhalten. Automatik ist standardmäßig aus;
+  sie umgeht weder die Overlay-Zustimmung noch eine Hotkey-Pause. Im Automatikmodus nur über CS2 im Vordergrund.
+- **Vollbild-Grenze:** Figur, Sprechblasen und Fadenkreuz bleiben separate Windows-Fenster. Randloses Vollbild
+  ist der unterstützte Weg; echtes exklusives Vollbild kann diese Fenster verdecken. Keine Hooks oder Injektion,
+  keine Zusicherung für Anti-Cheat-/Turnierregeln. Ein echter Spiel-/Mehrmonitor-Test bleibt zusätzlich erforderlich.
+
+![Die 15 neuen Designs plus Original im echten 3D-Renderer](docs/figure-designs-0.58.0.png)
+
+- **Alle 15 Designs neu mit dem internen Imagegen:** eigene vollständige 1024²-UV-Atlanten anhand der
+  flachen Originalvorlage. Die Inseln für Ohren, Rahmen, Platten und Ringe werden dadurch gezielt gestaltet.
+  Die fertigen Designs verwenden diese Atlanten; die bisherigen 16 Muster bleiben zusätzlich zum freien Malen.
+- **Kaiju bleibt ein Monster:** ausdrücklich gewählte erste Variante mit Zähnen, grünen Schuppen, Originalaugen
+  und Metallohren. Die Gesichtsteile und Hülle sind matt, die Ohrpanzer metallisch. Keine zahnlose Ersatzvariante.
+- **Erst Bereich wählen:** Gesicht, Ohren und Gehäuse sind als Buttons auswählbar; das separate Plus öffnet die
+  Unterteile. Zum Beispiel Stirnrahmen/Kinnschutz, linkes/rechtes Ohr oder Rückenschale und Leuchtflächen.
+  Ganze Gruppe wählen oder darin nur ein Teil bearbeiten. Der Zustand bleibt beim Wechsel des Malwegs erhalten.
+- **Einzelne Materialien:** Oberflächen, Farbe, Muster und Pinsel beachten dieselben Teilgrenzen. Alte Sammelstile
+  werden beim Laden auf die einzelnen Flächen verteilt, damit Rücksetzen oder Ändern eines Ohres die anderen
+  Bereiche nicht mitändert. Die Augen behalten ihren eigenen Editor und ihre Ausdrücke.
+- **Modell-Effekte für die ganze Figur:** eigener Reiter mit Helligkeit, Kontrast, Sättigung, Leuchtstärke und
+  Materialauswahl: Original, Metall, Matt, Glanz, Chrom, Comic, Kunststoff und Keramik. Unter „Mehr Material
+  und Licht“ zusätzlich Rauheit, Metallanteil und violettes Kantenlicht. „Original“ erhält die Materialien der
+  einzelnen Teile. Effekte gehören zum Design, bleiben nach Neustart erhalten und unterstützen Rückgängig/
+  Wiederholen. Zurücksetzen entfernt nur die globalen Effekte. Kein neuer Animationsprozess.
+- **Flach und 3D:** die flache Ansicht zeigt das gewählte Design und dieselben Masken wie der 3D-Pinsel.
+  Front, Seite, Rückseite und UV-Ansicht aller Designs im nativen Selbsttest geprüft; auch Gruppenisolation,
+  ältere Ohrmaterialien, Design-Dateien und Speicher-Roundtrip geprüft.
+- **Lokal und nachbearbeitbar:** Quellen und vollständige Prompts in `scripts/figure-3d/designs/`; Dateien und
+  Kennungen sind fest vorgegeben. `figure-paint.json` bleibt Version 1, optionales Teilfeld `uv` ergänzt den
+  Atlas. Alte Bemalungen laden weiter; neue Teil-IDs benötigen Companion 0.58. Kein Nachladen aus dem Netz.
+  PNGs werden nach Bedarf decodiert, nicht pro Frame. Das Modellgitter bleibt unverändert.
+
+Nach Änderungen an den UV-Bildern: `python scripts/figure-3d/pack_designs.py` (Pillow). Der Befehl prüft Größe,
+Hashes und Modellgitter; ein kompletter Modell-Neubau mit `model.py` nimmt die Atlanten ebenfalls mit auf.
+Ein Design wählen ist weiterhin nur ein Entwurf. Erst **Speichern** übernimmt es für die Companion-Figur.
+
 ## Neu in 0.57.0 · Malstudio: Teile, Muster, fertige Designs und Design-Dateien (28.11.2026)
 
 Stand: [#144](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/144) ist gemergt (`47cbe9d`), Companion-Checks unter Windows und Ubuntu erfolgreich. Release-Build, Update-Auslieferung und Installation sind separat zu prüfen.

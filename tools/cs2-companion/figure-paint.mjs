@@ -16,22 +16,24 @@ const inRange = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const rgb = (c) => Array.isArray(c) && c.length === 3 && c.every((v) => inRange(v, 0, 255));
 /* Teile der Figur (seit 0.57, Nummern wie PartNames in TecMon.cs, nur anhängen): 1 Gold, 2 Platten, 3 Ohren, 4 Kamm,
    5 Seitenringe, 6 Leuchten, 7 Fugen, 8 Visierglas. 0 = ganze Figur in der Teilmaske. */
-export const PART_COUNT = 9, FINISHES = 6;
+export const PART_COUNT = 21, FINISHES = 8;
 /* Muster stecken nur im Modellpaket der Figur; hier stehen nur ihre festen Kennungen (nur anhängen). */
 export const PATTERN_IDS = ['carbon','hex','cyber','kaiju','lava','dragon','shadow','anime','sakura','tone','camo','galaxy','holo','ice','tiger','brushed'];
 const PART_CHARS = Math.ceil(PAINT_SIZE * PAINT_SIZE / 3) * 4;
+export const ATLAS_IDS = Object.freeze(['cyber','kaiju','shadow','anime','sakura','tone','lava','dragon','ice','galaxy','holo','tiger','carbon','camo','hex']);
 export function cleanParts(input) {
   if (input === undefined || input === null) return [];
   if (!Array.isArray(input) || input.length > PART_COUNT - 1) throw new Error('Ungültige Teile.');
   const seen = new Set();
   return input.map((part) => {
-    const {id, c, f, pt, ps, gl} = part ?? {};
+    const {id, c, f, pt, ps, gl, uv} = part ?? {};
     if (!inRange(id, 1, PART_COUNT - 1) || seen.has(id)) throw new Error('Ungültiges Teil.');
     seen.add(id);
     const clean = {id};
     if (c !== undefined) { if (!rgb(c)) throw new Error('Ungültige Teilfarbe.'); clean.c = [...c]; }
     if (f !== undefined) { if (!inRange(f, 0, FINISHES - 1)) throw new Error('Ungültige Oberfläche.'); if (f) clean.f = f; }
     if (pt !== undefined) { if (!PATTERN_IDS.includes(pt)) throw new Error('Unbekanntes Muster.'); clean.pt = pt; }
+    if (uv !== undefined) { if (!ATLAS_IDS.includes(uv)) throw new Error('Ungültiger Design-Atlas.'); clean.uv = uv; }
     if (ps !== undefined) { if (!inRange(ps, 1, 8)) throw new Error('Ungültige Mustergröße.'); if (pt !== undefined && ps !== 4) clean.ps = ps; }
     if (gl !== undefined) { if (!inRange(gl, 0, 10)) throw new Error('Ungültige Leuchtstärke.'); if (gl !== 5) clean.gl = gl; }
     return clean;
@@ -69,6 +71,13 @@ export function cleanStrokes(input) {
   });
 }
 const visible = (data) => data.some((v, i) => i % 4 === 3 && v > 0);
+export function cleanModelEffects(input) {
+ if(input===undefined||input===null)return {};
+ if(typeof input!=='object'||Array.isArray(input))throw new Error('Ung�ltige Modelleffekte.');
+ const limits={brightness:[0,250,100],contrast:[0,200,100],saturation:[0,200,100],glow:[0,300,100],finish:[0,7,0],roughness:[-1,100,-1],metal:[-1,100,-1],rim:[0,100,0]},out={};
+ for(const [key,value] of Object.entries(input)){const bounds=limits[key];if(!Object.hasOwn(limits,key)||!inRange(value,bounds[0],bounds[1]))throw new Error('Ung�ltiger Modelleffekt.');if(value!==bounds[2])out[key]=value;}
+ return out;
+}
 export function cleanFigurePaint(input) {
   if (input?.version !== 1) throw new Error('Ungültige Bemalung.');
   canonical(input.pixels, PAINT_SIZE * PAINT_SIZE * 4, PAINT_CHARS, 'Bemalung');
@@ -88,9 +97,10 @@ export function cleanFigurePaint(input) {
   }
   const parts = cleanParts(input.parts);
   if (parts.length) out.parts = parts;
+  const model=cleanModelEffects(input.model);if(Object.keys(model).length)out.model=model;
   return out;
 }
-const isActive = (value) => visible(Buffer.from(value.pixels, 'base64')) || Boolean(value.face) || Boolean(value.strokes?.length) || Boolean(value.parts?.length);
+const isActive = (value) => visible(Buffer.from(value.pixels, 'base64')) || Boolean(value.face) || Boolean(value.strokes?.length) || Boolean(value.parts?.length) || Boolean(value.model && Object.keys(value.model).length);
 export async function createFigurePaint(dir) {
   const file=path.join(dir,'figure-paint.json');
   let current={version:1,pixels:Buffer.alloc(PAINT_SIZE*PAINT_SIZE*4).toString('base64')},revision=0,open=0,active=false;

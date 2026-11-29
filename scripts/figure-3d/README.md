@@ -8,6 +8,28 @@ Das Bild wird als Ressource `TecMonBot3D` in die EXE eingebaut.
 
 Das Modell (`base.glb`, ~26 MB) und seine Texturen liegen nicht im Repository.
 
+## UV-Designs ab 0.58
+
+`designs/*.png` sind vollständige 1024²-UV-Texturen. Sie wurden mit dem internen Imagegen anhand der
+Originaltextur erzeugt, nicht als frei wiederholbare Oberflächenmuster. Prompts, Referenz-Hash und Bild-Hashes
+liegen in `designs/prompts.json`. Kaiju behält auf ausdrücklichen Nutzerwunsch die Zähne der ersten Variante.
+
+Nach einer Änderung an den Design-Quellen (Pillow erforderlich):
+
+```powershell
+python scripts/figure-3d/pack_designs.py
+```
+
+Das ergänzt ausschließlich die festen Design-Ressourcen im vorhandenen Modellpaket. Gitter und ursprüngliche
+Ausdrücke bleiben erhalten. Ein kompletter Neuaufbau mit `model.py` nimmt die Atlanten ebenfalls mit auf.
+Die PNG-Quellen bleiben verlustfrei im Repository. Das Modellpaket enthält 1024²-JPEG-Laufzeitkopien
+mit Qualität 90 und 4:4:4-Farbe, damit die komplette Update-EXE unter der 20-MB-Grenze älterer Companions bleibt.
+Keine UV-Verschiebung, keine gestalterische Bearbeitung beim Packen; nach Änderungen erneut im Renderer prüfen.
+Der native `--figure-paint-selftest <Ordner>` schreibt je Design Front, Seitenansicht, Rückseite und UV-Ansicht;
+`--figure-design-preview <Ordner> Kaiju` prüft ein Design und schreibt außerdem seine Teilmasken.
+Oberflächen und Leuchten werden separat im Renderer gesetzt; eine matte Kaiju-Hülle zwingt nicht die Ohren
+auf dasselbe Material. UV-Design-Bytes werden beim ersten Verwenden decodiert, nicht bei jedem Frame.
+
 ## Echtzeit-Modell (High process)
 
 Nach `bake.py` (gleiche Umgebung wie oben) und mit [gltfpack](https://github.com/zeux/meshoptimizer)
