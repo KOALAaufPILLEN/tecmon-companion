@@ -1,0 +1,5 @@
+{
+  "id": "cyber-v2",
+  "prompt": "Use case: precise-object-edit. Asset type: six-view texture painting sheet for the existing TecMon spherical desktop robot. Edit the supplied painting template in place. Create a premium CYBERPUNK skin: deep graphite armor, carefully routed turquoise circuit etching and magenta inlays; silver titanium ears, purple-black forehead and chin frames; technical panel graphics and micro-detail following each panel. All six views must depict the SAME coherent design. Preserve EXACT pixel layout, six view positions, silhouettes, mesh shapes, panel seams, ear shapes, blank background and gold view labels. Do not add geometry or move or resize anything. Preserve dark visor with original eyes and all actual purple light apertures. Flat unlit albedo surface art, no cast lighting, no new glow outside shapes. Paint all real exterior surfaces including back, top and underside. No brands, no extra text, no watermark. Keep sheet 3 columns by 2 rows with the same aspect ratio.",
+  "tool": "internal-imagegen"
+}

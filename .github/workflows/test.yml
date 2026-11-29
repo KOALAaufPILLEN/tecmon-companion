@@ -19,6 +19,10 @@ jobs:
           node-version: '24'
       - run: npm ci --ignore-scripts
       - run: npm test
+      - name: Verify unchanged skin source restoration
+        run: |
+          python -m unittest discover -s scripts/figure-3d -p test_restore_skin_sources.py
+          python scripts/figure-3d/restore_skin_sources.py
       - name: Test TecMon demo rewriter
         if: runner.os == 'Linux'
         run: |

@@ -1,5 +1,37 @@
 # Regeln für den TecMon Companion
 
+## Nachladbare Companion-Skins (Nutzerwunsch 29.11.2026, Arbeitsbranch)
+
+- 15 bisherige Themen neu auf dem sechsseitigen Bemal-Bogen plus zehn neue Themen. Quellen unverändert unter
+  `scripts/figure-3d/skin-packs-v2/sources/`, Referenz und vollständige Prompts/Hashes daneben erhalten.
+  Die alten 0.58.1-Quellen und das bestehende Baking nicht überschreiben. Neue Paket-IDs nur anhängen.
+- Weiterer Nutzerwunsch: „Knochenkrone“ als zusätzlicher 26. Skin, silberne Schädelmaske mit Graffiti-Sprühfarbe.
+  Das ist Oberflächenkunst auf dem vorhandenen Modell, keine Änderung der Geometrie.
+- Große PNG-Originale liegen verlustfrei in `skin-packs-v2/source-archive/` als 256-KiB-Teile.
+  `restore_skin_sources.py` stellt `sources/*.png` und `reference.png` bytegenau wieder her und prüft SHA-256/Größe.
+  Bestehende abweichende Originale niemals überschreiben. Der Paketbau führt die Wiederherstellung automatisch aus.
+  Keine Bildkonvertierung bei diesem Schritt; Prompts, Original-Hashes und native Sichtprüfungen bleiben maßgeblich.
+- `build_skin_packs.py` nutzt `paint_sheet.to_atlas()` mit Tiefenpuffer und einer zusätzlichen Hintergrundmaske
+  ausschließlich am Silhouettenrand. Hintergrund darf nicht auf Ohrspitzen/-ansatz gelangen. Fehlende Texel
+  nur aus demselben tatsächlichen Teil auffüllen; dunkle Gestaltung im Inneren nicht als Hintergrund entfernen.
+  Visier und echte Lichter bleiben geschützt. Kaiju behält organische Zähne am Maul, Körper matt, Ohren Metall.
+- Galerie-Vorschauen aus echten nativen Renderbildern erzeugen. Ohren von vorn, seitlich und hinten prüfen,
+  zusätzlich die flache Abwicklung und PNG-Transparenz; jede Sichtprüfung mit Paket-Hash in `review.json` festhalten.
+- Download/Entfernen gehört in die bestehende Design-Galerie. Download verändert die aktive Figur nicht;
+  Auswahl ist ein Entwurf bis Speichern. Entfernen deinstalliert die Paketdatei und entfernt nur deren Atlas-Verweise.
+  Eigene Bemalung/Augen/Striche, globale Effekte und andere Materialien erhalten; Speichern und Entfernen serialisieren.
+- Nur feste Kennungen, feste Downloadquelle, kataloggebundene Größe/SHA-256, atomare Dateiablage. Keine freien URLs,
+  Pfade, Manifestdateien aus dem Netz oder Archivextraktion. Keine neue Bridge-Capability. Neue Texturen nicht ins
+  Modellpaket einbetten; 20-MB-Updateprüfung bleibt verbindlich. Pro Frame keine Downloads oder Bild-Decodierung.
+- `--figure-pack-preview <Ordner> <Paketordner>` prüft native Render-/Design-Rundwege sowie bei vollständigem Katalog
+  die echten Galerieknöpfe für Download, Auswahl, Undo/Redo, Speichern und Entfernen. Testfenster außerhalb des
+  Desktops und ohne Taskleisten-Eintrag; nur eigene `DrawToBitmap`-Aufnahmen speichern.
+- Paketaufbau bei fehlenden Bildquellen abbrechen und den bestehenden Katalog erhalten; fertigen Katalog atomar
+  ersetzen. Finalisierung nur mit vollständigem nativem Ergebnis inklusive Galerieknöpfen und passenden Paket-Hashes.
+- Render-Caches bei vollständigem Bemalungsersatz und Pakettexturwechsel invalidieren. Gecachte Pinsel-/Reset-Bilder
+  im nativen Selbsttest mit vollständigen Neuberechnungen vergleichen. Isolierte UI-Tests verwerfen ihren eigenen
+  Entwurf vor dem Schließen, damit keine unsichtbare Rückfrage den Test endlos blockiert.
+
 ## UV-Designs und Teilgruppen (Nutzerwunsch 28.11.2026, ab 0.58.0)
 
 - Fertige Designs verwenden vollständige UV-Atlanten aus `scripts/figure-3d/designs/`, erzeugt mit dem internen

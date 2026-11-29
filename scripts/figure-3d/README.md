@@ -30,6 +30,26 @@ Der native `--figure-paint-selftest <Ordner>` schreibt je Design Front, Seitenan
 Oberflächen und Leuchten werden separat im Renderer gesetzt; eine matte Kaiju-Hülle zwingt nicht die Ohren
 auf dasselbe Material. UV-Design-Bytes werden beim ersten Verwenden decodiert, nicht bei jedem Frame.
 
+## Nachladbare Skin-Pakete (Arbeitsstand 29.11.2026)
+
+26 unveränderte Imagegen-Bögen liegen unter `skin-packs-v2/sources/`; `skin-pack-catalog.json`
+enthält die festen Kennungen. `build_skin_packs.py --cache-model` projiziert die Bögen über die
+echten Modellflächen mit Tiefenpuffer und begrenzter Hintergrundmaske auf 1024²-JPEG-Atlanten
+unter `assets/figure-skins-v2/`. Alte Atlanten und Modellgitter bleiben erhalten. Fehlende Quellen
+brechen den Aufbau ab; der Katalog wird erst am Ende atomar ersetzt.
+
+Die Original-PNGs und `reference.png` werden im Repository verlustfrei in 256-KiB-Teilen unter
+`skin-packs-v2/source-archive/` gespeichert, damit große Bilddateien zuverlässig übertragen werden können.
+`python scripts/figure-3d/restore_skin_sources.py` stellt sie bytegenau an den genannten Pfaden wieder her;
+der Paketbau ruft diesen Schritt automatisch auf. SHA-256 und Dateigröße werden geprüft. Bereits vorhandene
+abweichende Originale werden abgelehnt und bleiben erhalten. Es findet keine Bildkonvertierung statt.
+
+Danach `TecMon Companion.exe --figure-pack-preview <Prüfordner> <assets/figure-skins-v2>` ausführen.
+`finalize_skin_packs.py` erwartet dessen vollständiges Ergebnis unter `output/skin-packs-v2/renders/`,
+prüft Paket-Hashes und Transparenz und erzeugt native Galerie-Vorschauen, Prüfbögen und zwei ZIP-Sammlungen.
+Die Sichtprüfung mit Paket-Hash wird separat in `skin-packs-v2/review.json` dokumentiert.
+Eigene bemalte Bögen und ZIP-Sammlungen sind weiterhin kein Importformat der Anwendung.
+
 ## Echtzeit-Modell (High process)
 
 Nach `bake.py` (gleiche Umgebung wie oben) und mit [gltfpack](https://github.com/zeux/meshoptimizer)

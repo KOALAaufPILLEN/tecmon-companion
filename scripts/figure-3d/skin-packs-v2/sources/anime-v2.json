@@ -1,0 +1,6 @@
+{
+  "id": "anime-v2",
+  "prompt": "Use case: precise-object-edit. Asset type: six-view texture painting sheet for the existing TecMon spherical desktop robot. Edit the supplied painting template in place. Primary request: Original anime mecha aesthetic: pearl white and lavender armor, sky-blue inset panels, vivid pink graphic accents, crisp cel-style ink details and small star graphics. No existing character, no lettering. All six views must depict the SAME coherent design. Preserve EXACT pixel layout, six view positions, silhouettes, mesh shapes, panel seams, ear shapes, blank background and gold view labels. Do not add geometry or move or resize anything. Preserve dark visor with original eyes and actual purple light apertures. Flat unlit albedo surface art, no cast lighting, no new glow outside shapes. Paint all real exterior surfaces including back, top and underside. No brands, no extra text, no watermark. Keep sheet 3 columns by 2 rows with the same aspect ratio.",
+  "tool": "internal-imagegen",
+  "sourcePath": "C:\\Users\\maste\\.codex\\generated_images\\01a2278c-11b5-7271-887a-b3f669c83f0c\\exec-962796e3-aeb8-49ee-b782-d2a2d19eb2af.png"
+}

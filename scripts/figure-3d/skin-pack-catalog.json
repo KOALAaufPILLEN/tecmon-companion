@@ -1,0 +1,176 @@
+{
+  "version": 2,
+  "skins": [
+    {
+      "id": "cyber-v2",
+      "name": "Cyberpunk",
+      "legacy": "Cyberpunk",
+      "finish": 3,
+      "theme": "Deep graphite armor with intricate turquoise circuit etching, magenta inlays, silver titanium ears and violet forehead and chin frames. Premium technical micro-detail."
+    },
+    {
+      "id": "kaiju-v2",
+      "name": "Kaiju",
+      "legacy": "Kaiju",
+      "finish": 2,
+      "theme": "A monstrous green kaiju: organic layered emerald and moss scales, scarred dark green armor, fierce wide open mouth illusion around the visor. Large jagged ivory teeth painted on forehead and chin pointing into the mouth opening; preserve the visor eyes. Brushed dark titanium ears, organic matte body. MUST have conspicuous monster teeth, never a toothless cute robot."
+    },
+    {
+      "id": "shadow-v2",
+      "name": "Schattenjäger",
+      "legacy": "Schattenjäger",
+      "finish": 2,
+      "theme": "Midnight blue stealth hunter, smoky indigo tendrils, fine spectral ice-blue flame motifs and scratched gunmetal ears, dark silver frames. Rich readable detail, not an entirely black shell."
+    },
+    {
+      "id": "anime-v2",
+      "name": "Anime",
+      "legacy": "Anime",
+      "finish": 5,
+      "theme": "Original anime mecha aesthetic: pearl white and lavender armor, sky-blue inset panels, vivid pink graphic accents, crisp cel-style ink details and small star graphics. No existing character, no lettering."
+    },
+    {
+      "id": "sakura-v2",
+      "name": "Sakura",
+      "legacy": "Sakura",
+      "finish": 7,
+      "theme": "Ivory porcelain armor with exquisitely painted pink cherry blossoms and winding dark branches continuing around back, soft rose ears, restrained antique gold frames. Elegant Japanese floral craft."
+    },
+    {
+      "id": "tone-v2",
+      "name": "Manga",
+      "legacy": "Manga",
+      "finish": 5,
+      "theme": "Black and ivory manga ink armor: bold hand-inked contours, screentone halftones and dynamic diagonal speed marks, a single vermilion stripe wrapping the shell, black ears with ivory hatching. No text or panels outside the robot."
+    },
+    {
+      "id": "lava-v2",
+      "name": "Vulkan",
+      "legacy": "Vulkan",
+      "finish": 2,
+      "theme": "Jagged basalt armor with richly painted orange and yellow molten lava cracks flowing around every shell view; charcoal ears edged by ember seams, dark volcanic frames. Surface albedo, no bloom or external flames."
+    },
+    {
+      "id": "dragon-v2",
+      "name": "Drache",
+      "legacy": "Drache",
+      "finish": 2,
+      "theme": "Crimson dragon scales, layered burgundy armor with fine gold filigree and warm bronze ear fins, dark red forehead and chin framed with gold. Intricate larger dorsal scale pattern on rear, no added geometry."
+    },
+    {
+      "id": "ice-v2",
+      "name": "Frost",
+      "legacy": "Frost",
+      "finish": 3,
+      "theme": "Glacial blue crystalline armor, delicate frost fern etching, milky translucent-looking ice facets and brushed silver frames and ears, deep blue fissure accents. Painted flat albedo without lighting or extra spikes."
+    },
+    {
+      "id": "galaxy-v2",
+      "name": "Galaxie",
+      "legacy": "Galaxie",
+      "finish": 3,
+      "theme": "Deep navy cosmic shell with violet and rose nebula clouds, dense tiny stars, bright turquoise dust trails continuing across rear and underside, satin violet metallic ears and silver frames. No space background."
+    },
+    {
+      "id": "holo-v2",
+      "name": "Holo",
+      "legacy": "Holo",
+      "finish": 3,
+      "theme": "Premium holographic foil surface: pearlescent cyan, lilac, rose and mint interference bands, subtle embossed geometric tessellation on shell, polished pale silver ears and frames. All gradients painted into flat albedo, no external reflections."
+    },
+    {
+      "id": "tiger-v2",
+      "name": "Tiger",
+      "legacy": "Tiger",
+      "finish": 2,
+      "theme": "Striking orange tiger skin with deliberate sweeping black stripes, ivory cheek and chin armor, dark bronze ears with matching tiger stripes. Stripes wrap coherently around the body, reverse views consistent, no fur geometry."
+    },
+    {
+      "id": "carbon-v2",
+      "name": "Carbon Racer",
+      "legacy": "Carbon Racer",
+      "finish": 3,
+      "theme": "Motorsport carbon fiber armor with visible tight woven texture, sharply aligned racing red and ivory stripes wrapping front top back and underside. Gloss red ears, satin gunmetal frames, no sponsors, no numbers, no lettering."
+    },
+    {
+      "id": "camo-v2",
+      "name": "Tarnung",
+      "legacy": "Tarnung",
+      "finish": 2,
+      "theme": "Refined woodland camouflage with olive, sage, sand and charcoal angular patches, dusty khaki metal ears, dark olive frames and small worn edge accents. Military equipment finish, no insignia or text."
+    },
+    {
+      "id": "hex-v2",
+      "name": "Waben-Mech",
+      "legacy": "Waben-Mech",
+      "finish": 1,
+      "theme": "Anthracite mechanical shell with intricate inset hexagonal honeycomb panels, warm metallic gold frameworks and brushed gold ear fins, violet enamel pinstripes. Premium engineered layered detail without changing geometry."
+    },
+    {
+      "id": "abyss-v2",
+      "name": "Tiefsee",
+      "finish": 2,
+      "theme": "Abyssal sea creature armor: deep teal and petrol blue, hand-painted curling octopus tentacle motifs and subtle suction cup patterns across shell, turquoise bioluminescent-looking speckles, aged bronze ears and frames. No extra tentacles or geometry."
+    },
+    {
+      "id": "relic-v2",
+      "name": "Wüstenrelikt",
+      "finish": 2,
+      "theme": "Ancient desert relic robot: sand-colored weathered ceramic, lapis blue geometric inlays, engraved abstract sun motifs and oxidized gold trim and ears. Detailed worn edges and fine dust patina, no writing or existing symbols."
+    },
+    {
+      "id": "porcelain-v2",
+      "name": "Kobaltporzellan",
+      "finish": 7,
+      "theme": "Luxury blue and white porcelain: cobalt botanical scrolls and tiny floral ornaments carefully painted onto ivory shell, slender platinum frames, deep cobalt ceramic ears with white floral details. Coherent decoration in all six views."
+    },
+    {
+      "id": "copper-v2",
+      "name": "Kupferwerk",
+      "finish": 1,
+      "theme": "Artisan copper automaton: warm brushed copper ears and frames, dark walnut brown enamel shell, engraved gear and escapement motifs, turquoise verdigris recesses and fine brass pinstriping. Gears are painted graphics, no added parts."
+    },
+    {
+      "id": "synth-v2",
+      "name": "Neonwelle",
+      "finish": 3,
+      "theme": "Retrofuturistic synthwave: purple to hot pink airbrushed shell, turquoise perspective grid graphic and thin sunset-orange bands wrapping shell, lacquered violet ears and chrome frames. No landscape or backdrop beyond robot."
+    },
+    {
+      "id": "toxic-v2",
+      "name": "Reaktorkern",
+      "finish": 6,
+      "theme": "Acid lime reactor robot: pale lime and graphite industrial shell, bold diagonal warning striping in selected panels, restrained orange fastener graphics, weathered dark metal ears and black frames. No hazard logos, text or new light apertures."
+    },
+    {
+      "id": "scarab-v2",
+      "name": "Smaragdkäfer",
+      "finish": 3,
+      "theme": "Jewel beetle carapace: exquisite emerald, jade and peacock blue iridescent shell, delicate gold vein filigree, polished bronze-gold ears, deep green frames. Organic beetle wing texture over original panels, no changed silhouette."
+    },
+    {
+      "id": "storm-v2",
+      "name": "Gewitter",
+      "finish": 2,
+      "theme": "Storm-cloud armor: smoky blue-grey clouds painted onto shell with branching electric ice-blue lightning motifs, silver ear fins with fine white fork markings, dark navy frames. Painted bolts constrained to robot surfaces, no external lightning."
+    },
+    {
+      "id": "obsidian-v2",
+      "name": "Nachtgold",
+      "finish": 3,
+      "theme": "Obsidian luxury armor: rich black-violet polished stone with thin branching metallic gold kintsugi veins, satin gold ears and gold-edged dark frames. Visible subtle violet marble texture, precise restrained luxury."
+    },
+    {
+      "id": "opal-v2",
+      "name": "Opaltraum",
+      "finish": 7,
+      "theme": "Precious opal ceramic shell: milky ivory with irregular fire-opal mosaics of mint, coral, lavender and sky blue inside surface, rose gold frames and pearl ears with delicate opal inlay. Gentle but highly detailed gemstone design."
+    },
+    {
+      "id": "skull-v2",
+      "name": "Knochenkrone",
+      "finish": 2,
+      "theme": "A fierce graffiti-painted bone warlord skin. A dramatic metallic silver skeletal face mask painted across the existing forehead and chin frames, sharp cheekbones, a skeletal nasal cavity suggestion and an aggressive row of bone teeth around the preserved visor opening. Layered charcoal, dirty ivory and blood-red spray-paint stencils, silver chrome skull detailing, purple overspray haze, red crown-like graphic on the existing crest, distressed urban handstyle marks with NO legible text. Dark metal ear fins with ivory bone-stencil stripes. The skull is SPRAY-PAINTED artwork on the existing shell, not added skull geometry. Original design, no logos or character/artist names. Preserve original robot eyes inside the dark visor. Paint drips and aerosol speckles must stay ON the actual robot surfaces, never outside its silhouette."
+    }
+  ]
+}

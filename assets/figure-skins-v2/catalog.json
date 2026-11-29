@@ -1,0 +1,199 @@
+[
+  {
+    "id": "cyber-v2",
+    "name": "Cyberpunk",
+    "legacy": "Cyberpunk",
+    "finish": 3,
+    "size": 416233,
+    "sha256": "f7e30b717b5f43a76af85aa67508bc480262868fbd4f33b27e5be0149afa4bf4"
+  },
+  {
+    "id": "kaiju-v2",
+    "name": "Kaiju",
+    "legacy": "Kaiju",
+    "finish": 2,
+    "size": 390704,
+    "sha256": "9277faba075ae8278261c34813aef94e68444c6592d21babdf4b822446ec8926"
+  },
+  {
+    "id": "shadow-v2",
+    "name": "Schattenjäger",
+    "legacy": "Schattenjäger",
+    "finish": 2,
+    "size": 372649,
+    "sha256": "dfec69896327e44a7a7bdcc2f751bedb5f30542e319fe62ba27aaaa73f4c922a"
+  },
+  {
+    "id": "anime-v2",
+    "name": "Anime",
+    "legacy": "Anime",
+    "finish": 5,
+    "size": 453086,
+    "sha256": "7daa0728bb3b5071cccdb4a8793d8fcc082cdf5747d18bc819dde324a8eb31b6"
+  },
+  {
+    "id": "sakura-v2",
+    "name": "Sakura",
+    "legacy": "Sakura",
+    "finish": 7,
+    "size": 479539,
+    "sha256": "657f99b3210ba3c124321a3e9f5c3cbf8bd5e5fee4c9155c1d90334bf873a6b4"
+  },
+  {
+    "id": "tone-v2",
+    "name": "Manga",
+    "legacy": "Manga",
+    "finish": 5,
+    "size": 509181,
+    "sha256": "5a7ac505b1eb2c19d8fc049368406a57b799c79ce86ce083d1dc1a01c9222bb2"
+  },
+  {
+    "id": "lava-v2",
+    "name": "Vulkan",
+    "legacy": "Vulkan",
+    "finish": 2,
+    "size": 489239,
+    "sha256": "1427975a3c17c07b950c1f388cc2aabce8432acf4b35a3043f93dd9abf096c22"
+  },
+  {
+    "id": "dragon-v2",
+    "name": "Drache",
+    "legacy": "Drache",
+    "finish": 2,
+    "size": 475645,
+    "sha256": "16575f7f74b3233a978a2f167e5ac1adf456b43b11d1e27df92f28e16b77df1c"
+  },
+  {
+    "id": "ice-v2",
+    "name": "Frost",
+    "legacy": "Frost",
+    "finish": 3,
+    "size": 408008,
+    "sha256": "b2691d1eb527cccbf75d4a91acc227c88d6068c12e52bcf586503a54d70f22bf"
+  },
+  {
+    "id": "galaxy-v2",
+    "name": "Galaxie",
+    "legacy": "Galaxie",
+    "finish": 3,
+    "size": 442650,
+    "sha256": "e84c381a768a01ee23bedfd5593a01641dfb124d77e6256b1d816d2b9f1a3168"
+  },
+  {
+    "id": "holo-v2",
+    "name": "Holo",
+    "legacy": "Holo",
+    "finish": 3,
+    "size": 438677,
+    "sha256": "2be85870b4b6d5c7bb9cc3cfef63bcc330cfae10cda9fbd0cf0dab730cb55dcb"
+  },
+  {
+    "id": "tiger-v2",
+    "name": "Tiger",
+    "legacy": "Tiger",
+    "finish": 2,
+    "size": 470637,
+    "sha256": "3f710e140c4b840c81e94c767c51317dfcccbe893996c41a5656088f3269d76c"
+  },
+  {
+    "id": "carbon-v2",
+    "name": "Carbon Racer",
+    "legacy": "Carbon Racer",
+    "finish": 3,
+    "size": 380540,
+    "sha256": "4cb01f6d5fce68f1627b46dc86a0977dd62f07df9ce797acccebb3403d922ad1"
+  },
+  {
+    "id": "camo-v2",
+    "name": "Tarnung",
+    "legacy": "Tarnung",
+    "finish": 2,
+    "size": 329699,
+    "sha256": "614fd325a11e3eabbb851b109b77deecd557d817e3cb3d21faef29c7c429c2bb"
+  },
+  {
+    "id": "hex-v2",
+    "name": "Waben-Mech",
+    "legacy": "Waben-Mech",
+    "finish": 1,
+    "size": 478543,
+    "sha256": "e767cbe0083a948d26b334fd90e16ec740e67644efc5bd6680934a866655f5bc"
+  },
+  {
+    "id": "abyss-v2",
+    "name": "Tiefsee",
+    "finish": 2,
+    "size": 436552,
+    "sha256": "daf0a5903ea0735c2048787be0db4f6baf07c45b46ff76f3bf0b89a5994b4dab"
+  },
+  {
+    "id": "relic-v2",
+    "name": "Wüstenrelikt",
+    "finish": 2,
+    "size": 483866,
+    "sha256": "b6c2b6faf22e11a2c04dec46ea2a260a42abbc3f3562280516aaf34c86327b32"
+  },
+  {
+    "id": "porcelain-v2",
+    "name": "Kobaltporzellan",
+    "finish": 7,
+    "size": 527994,
+    "sha256": "d8a732a55fdda08c0978d3cbd23a234ee6a9dd8be12c3b69f586dd13f39043e5"
+  },
+  {
+    "id": "copper-v2",
+    "name": "Kupferwerk",
+    "finish": 1,
+    "size": 500981,
+    "sha256": "a6f01a639b8e2fc2cd0b7e76638010f73807355975cea244bc9355b0e3383682"
+  },
+  {
+    "id": "synth-v2",
+    "name": "Neonwelle",
+    "finish": 3,
+    "size": 504943,
+    "sha256": "d417cbd4ab0fe8b8030df279ec5c1f894cba1e9de21027fc2394c8984c605cc8"
+  },
+  {
+    "id": "toxic-v2",
+    "name": "Reaktorkern",
+    "finish": 6,
+    "size": 383896,
+    "sha256": "fdf0e8165e5b1d429926c1594aac387ec10e88e1ce27028fccfb616dec20c0cd"
+  },
+  {
+    "id": "scarab-v2",
+    "name": "Smaragdkäfer",
+    "finish": 3,
+    "size": 545538,
+    "sha256": "0853977485355f1ae21c946b404d311953d719d4ed184f6943da8efe496408a3"
+  },
+  {
+    "id": "storm-v2",
+    "name": "Gewitter",
+    "finish": 2,
+    "size": 402648,
+    "sha256": "077c209d03dc4ee39ac80f4d2cd9b618e3da3e3a2ae776da3a4d6596cc9898fa"
+  },
+  {
+    "id": "obsidian-v2",
+    "name": "Nachtgold",
+    "finish": 3,
+    "size": 373593,
+    "sha256": "01a5138b13a7be13ed44509da73cdbad94bee9f8255c192bba5dab653ef58d55"
+  },
+  {
+    "id": "opal-v2",
+    "name": "Opaltraum",
+    "finish": 7,
+    "size": 462380,
+    "sha256": "a9a2fd8f5d2a36c06e1197a48c44c47c0e3183e483f2baaee805c9edf465e9ff"
+  },
+  {
+    "id": "skull-v2",
+    "name": "Knochenkrone",
+    "finish": 2,
+    "size": 436673,
+    "sha256": "cc651a13f615ef1116cd1a349d925c189e496b38a7a55fd430b6512bb66a357c"
+  }
+]

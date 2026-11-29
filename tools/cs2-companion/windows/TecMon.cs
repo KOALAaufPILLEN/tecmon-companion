@@ -154,12 +154,12 @@ static class TecMon {
     if(launch) Process.Start(new ProcessStartInfo(Path.Combine(target,"TecMon Companion.exe")){WorkingDirectory=target,UseShellExecute=false});
   }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.58.1",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.59.0",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.58.1");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.59.0");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -174,7 +174,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.58.1"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.59.0"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -292,6 +292,7 @@ static class TecMon {
         try {ApplyUpdate(args[1],"",false);return 0;} catch(Exception error) {WriteUpdateResult(args[1],"error",error.Message);Console.Error.WriteLine(error.Message);return 1;}
       }
       if(args.Length>2 && args[0]=="--figure-design-preview"){FigurePaintStudio.DesignPreview(args[1],args[2]);return 0;}
+      if(args.Length>2 && args[0]=="--figure-pack-preview"){FigurePaintStudio.PackPreview(args[1],args[2]);return 0;}
       if(args.Length>1 && args[0]=="--figure-paint-selftest"){FigurePaintStudio.SelfTest(args[1]);return 0;}
       if(args.Length>1 && args[0]=="--desktop-export-sheet"){DesktopPet.ExportSheet(args[1]);return 0;}
       /* Echtzeit-3D-Figur prüfen: einige Winkel und Gesichter als PNG und die Zeit je Bild. */
@@ -319,7 +320,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.58.1 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.59.0 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }
@@ -757,6 +758,9 @@ sealed class FigureModel : IDisposable {
   /* Arbeitsspeicher je Bild, einmal angelegt. */
   readonly float[] depth,cr,cg,cb,bw0,bw1;readonly bool[] covered;readonly int[] tri;
   float[] sx,sy,sz,er,eg,eb,qr,qg,qb,vm,edgeLight;readonly int[] output;
+  bool geometryReady,paintChanged;double cachedYaw=double.NaN,cachedPitch=double.NaN;int surfaceVersion,cachedSurface=-1,cachedEffects;
+  readonly bool[] dirtyPaint=new bool[256*256];int[] paintSample;
+  public void InvalidateRender(){geometryReady=false;surfaceVersion++;}
   FigureModel(int scale){scale=Math.Max(1,Math.Min(4,scale));OutW=BaseW*scale;OutH=BaseH*scale;W=OutW*SS;H=OutH*SS;int n=W*H;depth=new float[n];cr=new float[n];cg=new float[n];cb=new float[n];bw0=new float[n];bw1=new float[n];covered=new bool[n];tri=new int[n];output=new int[OutW*OutH];}
   static readonly float[] Linear=new float[256];static readonly byte[] Encode=new byte[4097];
   static FigureModel(){
@@ -784,7 +788,7 @@ sealed class FigureModel : IDisposable {
     if(model.index==null||model.diffuse==null||model.emissive==null||model.tex<=0||model.diffuse.Length!=model.tex*model.tex*3)throw new InvalidDataException("3D-Modell unvollständig");
     model.texels=new byte[model.tex*model.tex*6];
     for(int i=0;i<model.tex*model.tex;i++){Buffer.BlockCopy(model.diffuse,i*3,model.texels,i*6,3);Buffer.BlockCopy(model.emissive,i*3,model.texels,i*6+3,3);}
-    model.diffuse=null;model.emissive=null;model.face="idle";return model;
+    model.diffuse=null;model.emissive=null;model.face="idle";FigureSkinPackages.Apply(model);return model;
   }
   void ReadMesh(byte[] data){
     if(data.Length<12||Encoding.ASCII.GetString(data,0,4)!="TMB1")throw new InvalidDataException("3D-Modell: falsches Format");
@@ -829,7 +833,7 @@ sealed class FigureModel : IDisposable {
     byte[] patch;if((name==face&&sx==gazeX&&sy==gazeY)||!patches.TryGetValue(name,out patch))return;
     int w=box.Width,h=box.Height;if(patch.Length!=w*2*h*3)return;
     if(visor==null){byte[] idle;LearnVisor(patches.TryGetValue("idle",out idle)&&idle.Length==patch.Length?idle:patch,w,h);}
-    face=name;gazeX=sx;gazeY=sy;int ox=-sy,oy=sx;
+    surfaceVersion++;face=name;gazeX=sx;gazeY=sy;int ox=-sy,oy=sx;
     if(UsesCustom(name)){CustomFace(name=="blink",ox,oy);return;}
     for(int y=0;y<h;y++)for(int x=0;x<w;x++){
       int t=((box.Top+y)*tex+box.Left+x)*6,qx=x-ox,qy=y-oy;
@@ -846,6 +850,7 @@ sealed class FigureModel : IDisposable {
   static readonly string[] CustomNames={"idle","lookL","lookR","focus","blink"};
   public bool UsesCustom(string name){return custom!=null&&Array.IndexOf(CustomNames,name)>=0;}
   public void SetCustomFace(byte[] data){
+    surfaceVersion++;
     if(data!=null&&data.Length!=FaceW*FaceH*4)throw new InvalidDataException("Ungültige Augen.");
     bool any=false;if(data!=null)for(int i=3;i<data.Length;i+=4)if(data[i]>0){any=true;break;}
     custom=any?(byte[])data.Clone():null;face="";
@@ -896,11 +901,14 @@ sealed class FigureModel : IDisposable {
   const double Fov=22,CamY=0.1,CamZ=5.6,Shot=384,CropX=6,CropY=70,CropW=372,CropH=242,Lift=-0.635;
   /* yaw/pitch in Grad: Drehung wie pivot.rotation.set(pitch, yaw, 0) in index.html. */
   public Bitmap Render(double yawDeg,double pitchDeg){
+    int effectKey;unchecked{effectKey=Effects.Finish;effectKey=effectKey*31+Effects.Roughness;effectKey=effectKey*31+Effects.Metal;effectKey=effectKey*31+Effects.Brightness;effectKey=effectKey*31+Effects.Contrast;effectKey=effectKey*31+Effects.Saturation;effectKey=effectKey*31+Effects.Glow;effectKey=effectKey*31+Effects.Rim;effectKey=effectKey*31+Ambient.GetHashCode();effectKey=effectKey*31+EnvSpec.GetHashCode();effectKey=effectKey*31+(Cull?1:0);}
+    bool reuse=geometryReady&&strokes.Count==0&&cachedYaw==yawDeg&&cachedPitch==pitchDeg&&cachedEffects==effectKey;
+    bool shadeAll=!reuse||cachedSurface!=surfaceVersion,shadePaint=reuse&&!shadeAll&&paintChanged;
     double yaw=yawDeg*Math.PI/180,pitch=pitchDeg*Math.PI/180,cy=Math.Cos(yaw),sy_=Math.Sin(yaw),cp=Math.Cos(pitch),sp=Math.Sin(pitch);
     double camLen=Math.Sqrt(CamY*CamY+CamZ*CamZ),zy=CamY/camLen,zz=CamZ/camLen;/* z-Achse der Kamera; x-Achse = (1,0,0); y-Achse = (0, zz, -zy) */
     double focal=1/Math.Tan(Fov*Math.PI/360),scaleX=W/CropW,scaleY=H/CropH;
     viewCy=cy;viewSy=sy_;viewCp=cp;viewSp=sp;Parts();foreach(var style in styles)if(style!=null&&HasAtlas(style.Atlas)&&atlases[style.Atlas]==null)using(var input=new MemoryStream(atlasFiles[style.Atlas]))atlases[style.Atlas]=Rgb(input);
-    for(int i=0;i<vertices;i++){
+    if(!reuse)for(int i=0;i<vertices;i++){
       double x=pos[i*3],y=pos[i*3+1]+Lift,z=pos[i*3+2];
       /* Erst um y (yaw), dann um x (pitch). */
       double x1=x*cy+z*sy_,z1=-x*sy_+z*cy,y2=y*cp-z1*sp,z2=y*sp+z1*cp;
@@ -934,16 +942,16 @@ sealed class FigureModel : IDisposable {
     }
     /* Bild in waagerechte Streifen teilen; jeder Kern zeichnet seinen Streifen. */
     int bands=Math.Max(1,Math.Min(4,Environment.ProcessorCount-1));
+    if(paintSample==null)paintSample=new int[W*H];
     System.Threading.Tasks.Parallel.For(0,bands,k=>{
       int top=H*k/bands,bottom=H*(k+1)/bands;
-      for(int i=top*W;i<bottom*W;i++){depth[i]=float.MaxValue;tri[i]=-1;}
-      for(int t=0;t<index.Length;t+=3)Triangle(t,top,bottom-1);
+      if(!reuse){for(int i=top*W;i<bottom*W;i++){depth[i]=float.MaxValue;tri[i]=-1;}for(int t=0;t<index.Length;t+=3)Triangle(t,top,bottom-1);}
       /* Erst sichtbare Dreiecke bestimmen, dann jedes Pixel nur einmal schattieren. */
-      for(int p=top*W;p<bottom*W;p++){int t=tri[p];covered[p]=t>=0;if(t>=0)Shade(p,index[t],index[t+1],index[t+2],bw0[p],bw1[p]);}
+      if(shadeAll||shadePaint)for(int p=top*W;p<bottom*W;p++){int t=tri[p];covered[p]=t>=0;if(t<0)continue;int a=index[t],b=index[t+1],c=index[t+2];if(!reuse){float u=bw0[p]*uv[a*2]+bw1[p]*uv[b*2]+(1-bw0[p]-bw1[p])*uv[c*2],v=bw0[p]*uv[a*2+1]+bw1[p]*uv[b*2+1]+(1-bw0[p]-bw1[p])*uv[c*2+1];paintSample[p]=Math.Max(0,Math.Min(255,(int)(v*256)))*256+Math.Max(0,Math.Min(255,(int)(u*256)));}if(shadeAll||dirtyPaint[paintSample[p]])Shade(p,a,b,c,bw0[p],bw1[p]);}
     });
     DrawStrokes();
     /* 2×2 Abtastungen je Pixel: weiche Kanten, vormultipliertes Alpha. */
-    for(int y=0;y<OutH;y++)for(int x=0;x<OutW;x++){
+    if(shadeAll||shadePaint||strokes.Count>0)for(int y=0;y<OutH;y++)for(int x=0;x<OutW;x++){
       int n=0;float r=0,g=0,b=0;
       for(int j=0;j<SS;j++)for(int i=0;i<SS;i++){int p=(y*SS+j)*W+x*SS+i;if(!covered[p])continue;n++;r+=cr[p];g+=cg[p];b+=cb[p];}
       int o=y*OutW+x;if(n==0){output[o]=0;continue;}
@@ -953,6 +961,7 @@ sealed class FigureModel : IDisposable {
       r=(lum+(r-lum)*sat-0.18f)*contrast+0.18f;g=(lum+(g-lum)*sat-0.18f)*contrast+0.18f;b=(lum+(b-lum)*sat-0.18f)*contrast+0.18f;int al=n*255/(SS*SS);
       output[o]=(int)((uint)al<<24)|((Encode[Tone(r)]*al/255)<<16)|((Encode[Tone(g)]*al/255)<<8)|(Encode[Tone(b)]*al/255);
     }
+    geometryReady=strokes.Count==0;cachedYaw=yawDeg;cachedPitch=pitchDeg;cachedSurface=surfaceVersion;cachedEffects=effectKey;paintChanged=false;Array.Clear(dirtyPaint,0,dirtyPaint.Length);
     var bitmap=new Bitmap(OutW,OutH,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
     var data=bitmap.LockBits(new Rectangle(0,0,OutW,OutH),System.Drawing.Imaging.ImageLockMode.WriteOnly,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
     System.Runtime.InteropServices.Marshal.Copy(output,0,data.Scan0,output.Length);bitmap.UnlockBits(data);
@@ -999,7 +1008,7 @@ sealed class FigureModel : IDisposable {
   public const int MaxStrokes=64,MaxStrokePoints=256,MaxTotalPoints=4096;public const float StrokeRange=3f;
   List<Stroke3D> strokes=new List<Stroke3D>();
   public List<Stroke3D> Strokes{get{return strokes.Select(x=>x.Clone()).ToList();}}
-  public void SetStrokes(List<Stroke3D> list){strokes=list==null?new List<Stroke3D>():list.Select(x=>x.Clone()).ToList();}
+  public void SetStrokes(List<Stroke3D> list){geometryReady=false;strokes=list==null?new List<Stroke3D>():list.Select(x=>x.Clone()).ToList();}
   double viewCy=1,viewSy,viewCp=1,viewSp;
   /* Modellpunkt → Bildpunkt (interne Abtastung) und Tiefe; wie Render(). */
   bool Project(float x,float y,float z,out float px,out float py,out float depthOut){
@@ -1094,7 +1103,7 @@ sealed class FigureModel : IDisposable {
   public void SetPaint(byte[] data,byte[] parts){
     if(data==null||data.Length!=PaintSize*PaintSize*4)throw new InvalidDataException("Ungültige Bemalung.");
     if(parts!=null&&parts.Length!=PaintSize*PaintSize)throw new InvalidDataException("Ungültige Teilmaske.");
-    paint=(byte[])data.Clone();paintPart=new byte[PaintSize*PaintSize];if(parts!=null)for(int i=0;i<parts.Length;i++)paintPart[i]=parts[i]<PartNames.Length?parts[i]:(byte)0;
+    surfaceVersion++;paint=(byte[])data.Clone();paintPart=new byte[PaintSize*PaintSize];if(parts!=null)for(int i=0;i<parts.Length;i++)paintPart[i]=parts[i]<PartNames.Length?parts[i]:(byte)0;
   }
   /* Neuer Pinselzug: jeder Texel nimmt die Deckkraft je Zug nur einmal an (sonst wird halbe Deckkraft sofort voll). */
   public void BeginStroke(){Array.Clear(touched,0,touched.Length);}
@@ -1193,10 +1202,11 @@ sealed class FigureModel : IDisposable {
   public static readonly string[] PatternIds={"carbon","hex","cyber","kaiju","lava","dragon","shadow","anime","sakura","tone","camo","galaxy","holo","ice","tiger","brushed"};
   public static readonly string[] PatternNames={"Carbon","Waben","Cyber","Kaiju","Lava","Drache","Schatten","Anime","Sakura","Manga","Tarnung","Galaxie","Holo","Eis","Tiger","Gebürstet"};
   static readonly bool[] PatternGlows={false,false,true,true,true,false,true,false,false,false,false,true,false,false,false,false};
-  public static readonly string[] AtlasIds={"cyber","kaiju","shadow","anime","sakura","tone","lava","dragon","ice","galaxy","holo","tiger","carbon","camo","hex"};
+  public static readonly string[] AtlasIds={"cyber","kaiju","shadow","anime","sakura","tone","lava","dragon","ice","galaxy","holo","tiger","carbon","camo","hex","cyber-v2","kaiju-v2","shadow-v2","anime-v2","sakura-v2","tone-v2","lava-v2","dragon-v2","ice-v2","galaxy-v2","holo-v2","tiger-v2","carbon-v2","camo-v2","hex-v2","abyss-v2","relic-v2","porcelain-v2","copper-v2","synth-v2","toxic-v2","scarab-v2","storm-v2","obsidian-v2","opal-v2","skull-v2"};
   const int AtlasSize=1024;readonly byte[][] atlases=new byte[AtlasIds.Length][],atlasFiles=new byte[AtlasIds.Length][];
   void LoadAtlas(string id,Stream stream){int k=Array.IndexOf(AtlasIds,id);if(k<0)return;using(var memory=new MemoryStream()){stream.CopyTo(memory);byte[] bytes=memory.ToArray();using(var input=new MemoryStream(bytes))using(var image=Image.FromStream(input))if(image.Width!=AtlasSize||image.Height!=AtlasSize)throw new InvalidDataException("Ungültiger Design-Atlas: "+id);atlasFiles[k]=bytes;}}
   public bool HasAtlas(int k){return k>=0&&k<atlases.Length&&atlasFiles[k]!=null;}
+  public void SetPackAtlas(string id,byte[] bytes){surfaceVersion++;int k=Array.IndexOf(AtlasIds,id);if(k<15)throw new InvalidDataException("Unbekanntes Skin-Paket.");if(bytes==null){atlasFiles[k]=null;atlases[k]=null;return;}if(bytes.Length>1500000)throw new InvalidDataException("Skin-Paket zu groß.");using(var stream=new MemoryStream(bytes))LoadAtlas(id,stream);atlases[k]=null;}
   void SampleAtlas(int id,float u,float v,out float r,out float g,out float b){
     if(atlases[id]==null)using(var stream=new MemoryStream(atlasFiles[id]))atlases[id]=Rgb(stream);
     var data=atlases[id];float fx=Math.Max(0,Math.Min(AtlasSize-1,u*AtlasSize-0.5f)),fy=Math.Max(0,Math.Min(AtlasSize-1,v*AtlasSize-0.5f));int x=(int)fx,y=(int)fy,x1=Math.Min(AtlasSize-1,x+1),y1=Math.Min(AtlasSize-1,y+1);float ax=fx-x,ay=fy-y;
@@ -1241,6 +1251,7 @@ sealed class FigureModel : IDisposable {
   readonly PartStyle[] styles=new PartStyle[PartNames.Length];
   public List<PartStyle> Styles{get{return styles.Where(x=>x!=null).Select(x=>x.Clone()).ToList();}}
   public void SetStyles(IEnumerable<PartStyle> list){
+    surfaceVersion++;
     Array.Clear(styles,0,styles.Length);if(list==null)return;
     var source=list.Where(x=>x!=null&&x.Part>0&&x.Part<PartNames.Length&&!x.Plain).ToList();
     // Alte Sammelteile einmal auf ihre Flächen übertragen. Danach hat jede Fläche ihren eigenen Stil:
@@ -1252,6 +1263,7 @@ sealed class FigureModel : IDisposable {
   public PartStyle Style(int part){var st=part>0&&part<styles.Length?EffectiveStyle(part):null;var result=st==null?new PartStyle():st.Clone();result.Part=part;return result;}
   /* Teil 0 = „Alles“: gilt dann für jedes Teil. */
   public void SetStyle(PartStyle style){
+    surfaceVersion++;
     if(style.Part>0&&style.Part<styles.Length){styles[style.Part]=style.Plain?null:style.Clone();return;}
     for(int k=1;k<styles.Length;k++){if(!IsSurface(k))continue;var x=style.Clone();x.Part=k;styles[k]=x.Plain?null:x;}
   }
@@ -1274,6 +1286,7 @@ sealed class FigureModel : IDisposable {
   /* Einen Bemalungs-Texel mit Deckkraft setzen oder radieren; Teilwahl wird mitgemerkt. */
   bool Dab(int q,Color color,bool erase,int part,float opacity){
     if(touched[q])return false;touched[q]=true;int o=q*4;
+    paintChanged=true;int px=q%256,py=q/256;for(int yy=Math.Max(0,py-1);yy<=Math.Min(255,py+1);yy++)for(int xx=Math.Max(0,px-1);xx<=Math.Min(255,px+1);xx++)dirtyPaint[yy*256+xx]=true;
     if(erase){int a=(int)Math.Round(paint[o+3]*(1-opacity));paint[o+3]=(byte)a;if(a==0){paint[o]=0;paint[o+1]=0;paint[o+2]=0;paintPart[q]=0;}return true;}
     float old=paint[o+3]/255f;
     if(old<=0){paint[o]=color.R;paint[o+1]=color.G;paint[o+2]=color.B;paint[o+3]=(byte)Math.Round(opacity*255);}
@@ -2436,13 +2449,13 @@ class DesktopPet : Form {
     if(revision==paintRevision&&open==paintOpen)return;
     paintLoading=true;
     try{
-      if(revision!=paintRevision){var data=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/figure-paint",false));paintLook=FigureLook.Parse(data,true);paintActive=Convert.ToBoolean(info["active"]);paintRevision=revision;ClearPaintFrames();if(figure!=null)ApplyLook(figure);frameKey="";LoadFigure();Render();}
+      if(revision!=paintRevision){var data=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/figure-paint",false));var next=FigureLook.Parse(data,true);await FigureSkinPackages.Ensure(next,async route=>await Request(route,false));paintLook=next;paintActive=Convert.ToBoolean(info["active"]);paintRevision=revision;ClearPaintFrames();if(figure!=null){FigureSkinPackages.Apply(figure);ApplyLook(figure);}frameKey="";LoadFigure();Render();}
       if(open!=paintOpen){bool first=paintOpen<0;paintOpen=open;/* Beim ersten Abgleich nur merken: ein Neustart der Figur öffnet das Studio nicht erneut. */if(!first&&open>0)OpenPaintStudio();}
     }catch(Exception error){if(tray!=null)tray.ShowBalloonTip(4000,"TecMon gestalten",error.Message,ToolTipIcon.Warning);}finally{paintLoading=false;}
   }
   void OpenPaintStudio(){
     if(paintStudio!=null&&!paintStudio.IsDisposed){paintStudio.Show();paintStudio.Activate();return;}
-    try{paintStudio=new FigurePaintStudio(paintLook,async look=>{await Request("/api/figure-paint",true,TecMon.Json.Serialize(look));});paintStudio.Show();}
+    try{paintStudio=new FigurePaintStudio(paintLook,async look=>{await Request("/api/figure-paint",true,TecMon.Json.Serialize(look));});paintStudio.PackRequest=async(route,post,body)=>await Request(route,post,body);paintStudio.Show();}
     catch(Exception error){if(tray!=null)tray.ShowBalloonTip(4000,"TecMon gestalten",error.Message,ToolTipIcon.Warning);}
   }
   void OpenQuick(Point at){
@@ -2761,7 +2774,7 @@ class DesktopPet : Form {
     }catch{}
     return error;
   }
-  async Task<string> RawRequest(string route,bool post,string body){var request=(System.Net.HttpWebRequest)System.Net.WebRequest.Create("http://127.0.0.1:31977"+route);request.Proxy=null;int timeout=route=="/api/update/install"?240000:route=="/api/update/check"||route.StartsWith("/api/clips/")?45000:route=="/api/wardogs/capture"?90000:8000;request.Timeout=timeout;request.ReadWriteTimeout=timeout;if(token!="")request.Headers["x-tecmon-token"]=token;if(post){request.Method="POST";request.ContentType="application/json";byte[] bytes=Encoding.UTF8.GetBytes(body);using(var stream=await request.GetRequestStreamAsync())await stream.WriteAsync(bytes,0,bytes.Length);}var pending=request.GetResponseAsync();if(await Task.WhenAny(pending,Task.Delay(timeout))!=pending){request.Abort();throw new TimeoutException("Lokaler Dienst antwortet nicht.");}using(var response=await pending)using(var reader=new StreamReader(response.GetResponseStream()))return await reader.ReadToEndAsync();}
+  async Task<string> RawRequest(string route,bool post,string body){var request=(System.Net.HttpWebRequest)System.Net.WebRequest.Create("http://127.0.0.1:31977"+route);request.Proxy=null;int timeout=route.StartsWith("/api/figure-packs/")?130000:route=="/api/update/install"?240000:route=="/api/update/check"||route.StartsWith("/api/clips/")?45000:route=="/api/wardogs/capture"?90000:8000;request.Timeout=timeout;request.ReadWriteTimeout=timeout;if(token!="")request.Headers["x-tecmon-token"]=token;if(post){request.Method="POST";request.ContentType="application/json";byte[] bytes=Encoding.UTF8.GetBytes(body);using(var stream=await request.GetRequestStreamAsync())await stream.WriteAsync(bytes,0,bytes.Length);}var pending=request.GetResponseAsync();if(await Task.WhenAny(pending,Task.Delay(timeout))!=pending){request.Abort();throw new TimeoutException("Lokaler Dienst antwortet nicht.");}using(var response=await pending)using(var reader=new StreamReader(response.GetResponseStream()))return await reader.ReadToEndAsync();}
   static int Count(Dictionary<string,object> parent,string key){object value;return parent!=null&&parent.TryGetValue(key,out value)&&value is System.Collections.ICollection?((System.Collections.ICollection)value).Count:0;}
   // active reserves the tools for all jobs; only media work should hide the menu.
   void ApplyBusyState(Dictionary<string,object> state){
@@ -2948,8 +2961,23 @@ sealed class FigureLook {
  * Fertige Designs (seit 0.57): Aussehen je Teil mit Mustern aus dem Modellpaket und passende Augen. Rein lokal; dieselben
  * Designs lassen sich als Datei exportieren und z. B. auf tecmon.online anbieten. Namen ohne fremde Marken.
  */
+static class FigureSkinPackages {
+  static readonly Dictionary<string,byte[]> images=new Dictionary<string,byte[]>();
+  static readonly object gate=new object();
+  public static void Set(string id,byte[] bytes){if(Array.IndexOf(FigureModel.AtlasIds,id)<15)throw new InvalidDataException("Unbekanntes Skin-Paket.");if(bytes!=null){if(bytes.Length<4||bytes.Length>1500000)throw new InvalidDataException("Ungültiges Skin-Paket.");using(var s=new MemoryStream(bytes))using(var image=Image.FromStream(s))if(image.Width!=1024||image.Height!=1024)throw new InvalidDataException("Skin muss 1024 × 1024 Pixel haben.");}lock(gate){if(bytes==null)images.Remove(id);else images[id]=bytes;}}
+  public static void Apply(FigureModel model){lock(gate)for(int i=15;i<FigureModel.AtlasIds.Length;i++){string id=FigureModel.AtlasIds[i];byte[] bytes;model.SetPackAtlas(id,images.TryGetValue(id,out bytes)?bytes:null);}}
+  public static async Task Ensure(FigureLook look,Func<string,Task<string>> request){foreach(string id in look.Styles.Where(s=>s.Atlas>=15).Select(s=>FigureModel.AtlasIds[s.Atlas]).Distinct()){lock(gate){if(images.ContainsKey(id))continue;}try{var data=TecMon.Json.Deserialize<Dictionary<string,object>>(await request("/api/figure-packs/atlas?id="+id));Set(id,Convert.FromBase64String(Convert.ToString(data["image"])));}catch(Exception){/* Missing/corrupt packages fall back to the model surface; painting remains usable. */}}}
+}
+
 static class FigureDesigns {
   public sealed class Design{public string Name,Hint;public Func<FigureModel,FigureLook> Build;}
+  public static FigureLook PackLook(FigureModel model,string id,string name,string legacy,int finish){
+    int atlas=Array.IndexOf(FigureModel.AtlasIds,id);if(atlas<15||!model.HasAtlas(atlas))throw new InvalidDataException("Skin-Paket zuerst herunterladen.");
+    var source=All.FirstOrDefault(d=>d.Name==legacy);var look=source==null?new FigureLook{Name=name}:source.Build(model);look.Name=name;
+    for(int part=1;part<FigureModel.PartNames.Length;part++){if(!FigureModel.IsSurface(part)||FigureModel.PartMatches(FigureModel.PartGlow,part))continue;var style=look.Styles.FirstOrDefault(s=>s.Part==part);if(style==null){style=new FigureModel.PartStyle{Part=part,Finish=(part==11||part==12)?1:finish};look.Styles.Add(style);}if(part==2||part==13)style.Finish=finish;if((part==11||part==12)&&(id=="sakura-v2"||id=="porcelain-v2"||id=="opal-v2"))style.Finish=7;style.Atlas=atlas;style.Pattern=-1;style.Tinted=false;}
+    if(id=="kaiju-v2"){look.Effects.Brightness=125;look.Effects.Saturation=115;}
+    return look;
+  }
   static FigureModel.PartStyle P(int part,int r,int g,int b,int finish){return new FigureModel.PartStyle{Part=part,Tinted=r>=0,Color=r>=0?Color.FromArgb(255,r,g,b):Color.Empty,Finish=finish};}
   static FigureModel.PartStyle T(int part,string pattern,int scale,int glow,int finish){return new FigureModel.PartStyle{Part=part,Pattern=Array.IndexOf(FigureModel.PatternIds,pattern),Scale=scale,Glow=glow,Finish=finish};}
   static FigureModel.PartStyle G(int r,int g,int b,int glow){var s=P(FigureModel.PartGlow,r,g,b,0);s.Glow=glow;return s;}
@@ -2990,6 +3018,8 @@ static class FigureDesigns {
 }
 
 sealed class FigurePaintStudio : Form {
+  public Func<string,bool,string,Task<string>> PackRequest;
+  bool packsBusy;
   public const int RenderScale=3,FlatSize=512;
   /* Augen-Vorlagen: einfache Formen, gespiegelt für beide Augen. Mund nur bei freundlichen Formen. */
   public static readonly string[] Templates={"Rund","Herz","Stern","Pixel","Katze","Anime","Cyber","Schlitz","Böse","Kristall","Flamme","Schatten"};
@@ -3035,6 +3065,53 @@ sealed class FigurePaintStudio : Form {
     }
     File.WriteAllText(Path.Combine(dir,"result.json"),"{\"rendered\":true}");
   }
+  public static void PackPreview(string dir,string assets){
+    Directory.CreateDirectory(dir);
+    string catalogPath=Path.Combine(assets,"catalog.json");var catalog=TecMon.Json.Deserialize<System.Collections.ArrayList>(File.ReadAllText(catalogPath));
+    using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("TecMonModel"))using(var model=FigureModel.Load(stream,RenderScale)){
+      foreach(Dictionary<string,object> spec in catalog){
+        string id=Convert.ToString(spec["id"]),name=Convert.ToString(spec["name"]);object raw;string legacy=spec.TryGetValue("legacy",out raw)?Convert.ToString(raw):"";
+        byte[] bytes=File.ReadAllBytes(Path.Combine(assets,id+".jpg"));FigureSkinPackages.Set(id,bytes);model.SetPackAtlas(id,bytes);
+        var look=FigureDesigns.PackLook(model,id,name,legacy,Convert.ToInt32(spec["finish"]));look.ApplyTo(model);model.SetFace("idle",0,0);
+        foreach(int angle in new[]{0,35,90,180})using(var image=model.Render(angle,0))image.Save(Path.Combine(dir,id+"-"+angle+".png"));
+        using(var image=model.Flat(1024))image.Save(Path.Combine(dir,id+"-uv.png"));
+        string design=Path.Combine(dir,id+FigureLook.DesignExtension);look.WriteDesign(design);var restored=FigureLook.ReadDesign(design);
+        if(TecMon.Json.Serialize(restored.ToDesign())!=TecMon.Json.Serialize(look.ToDesign()))throw new Exception("Paket-Design verliert Daten: "+id);
+        if(id=="kaiju-v2"&&(model.Style(9).Finish!=2||model.Style(11).Finish!=1||model.Style(12).Finish!=1))throw new Exception("Kaiju-Materialien falsch.");
+      }
+    }
+    if(catalog.Count==26)PackUiSelfTest(dir,assets,catalog);
+    string catalogHash;using(var hash=System.Security.Cryptography.SHA256.Create())catalogHash=BitConverter.ToString(hash.ComputeHash(File.ReadAllBytes(catalogPath))).Replace("-","").ToLowerInvariant();
+    File.WriteAllText(Path.Combine(dir,"result.json"),"{\"rendered\":"+catalog.Count+",\"roundtrip\":true,\"galleryControls\":"+(catalog.Count==26?"true":"false")+",\"catalogSha256\":\""+catalogHash+"\"}");
+  }
+  static void PackUiSelfTest(string dir,string assets,System.Collections.ArrayList catalog){
+    var installed=new HashSet<string>(catalog.Cast<Dictionary<string,object>>().Select(x=>Convert.ToString(x["id"])));string first=Convert.ToString(((Dictionary<string,object>)catalog[0])["id"]);installed.Remove(first);int downloads=0;Dictionary<string,object> saved=null;
+    using(var studio=new FigurePaintStudio(new FigureLook(),value=>{saved=value;return Task.FromResult(0);})){
+      studio.StartPosition=FormStartPosition.Manual;studio.ShowInTaskbar=false;studio.Location=new Point(-30000,-30000);
+      studio.PackRequest=(route,post,body)=>{
+        string id=post?Convert.ToString(TecMon.Json.Deserialize<Dictionary<string,object>>(body)["id"]):route.Split('=').Last();
+        if(route=="/api/figure-packs"){
+          var items=new List<Dictionary<string,object>>();foreach(Dictionary<string,object> spec in catalog){string k=Convert.ToString(spec["id"]);var item=new Dictionary<string,object>(spec);item["installed"]=installed.Contains(k);if(!item.ContainsKey("legacy"))item["legacy"]="";using(var source=Image.FromFile(Path.Combine(dir,k+"-35.png")))using(var thumb=new Bitmap(source,new Size(200,130)))using(var memory=new MemoryStream()){thumb.Save(memory,System.Drawing.Imaging.ImageFormat.Jpeg);item["preview"]=Convert.ToBase64String(memory.ToArray());}items.Add(item);}return Task.FromResult(TecMon.Json.Serialize(new Dictionary<string,object>{{"items",items}}));
+        }
+        if(route=="/api/figure-packs/install"){downloads++;installed.Add(id);return Task.FromResult("{}");}
+        if(route=="/api/figure-packs/remove"){installed.Remove(id);return Task.FromResult("{}");}
+        if(route.StartsWith("/api/figure-packs/atlas?id=")&&installed.Contains(id))return Task.FromResult(TecMon.Json.Serialize(new Dictionary<string,object>{{"image",Convert.ToBase64String(File.ReadAllBytes(Path.Combine(assets,id+".jpg")))}}));
+        throw new Exception("Unerwartete Paket-Anfrage.");
+      };
+      studio.Show();studio.SetTab(0);Application.DoEvents();if(downloads!=0)throw new Exception("Galerie lädt ungefragt Pakete.");
+      Func<Panel> card=()=>studio.gallery.Controls.OfType<Panel>().First();
+      card().Controls.OfType<Button>().First(b=>b.Text=="Download").PerformClick();Application.DoEvents();
+      if(downloads!=1||studio.Snapshot().Styles.Any())throw new Exception("Download ändert den Entwurf.");
+      Shot(studio,Path.Combine(dir,"studio-pack-gallery.png"));
+      card().Controls.OfType<Button>().First(b=>b.Text=="Auswählen").PerformClick();Application.DoEvents();
+      int atlas=Array.IndexOf(FigureModel.AtlasIds,first);if(!studio.Snapshot().Styles.Any(s=>s.Atlas==atlas))throw new Exception("Paket wird nicht ausgewählt.");
+      studio.Undo();if(studio.Snapshot().Styles.Any(s=>s.Atlas==atlas))throw new Exception("Paket-Undo falsch.");studio.Redo();studio.SaveNow();Application.DoEvents();
+      if(saved==null||!FigureLook.Parse(saved,true).Styles.Any(s=>s.Atlas==atlas))throw new Exception("Paket wird nicht gespeichert.");
+      studio.SetTab(0);card().Controls.OfType<Button>().First(b=>b.Text=="Entfernen").PerformClick();Application.DoEvents();
+      if(installed.Contains(first)||studio.model.HasAtlas(atlas)||studio.Snapshot().Styles.Any(s=>s.Atlas==atlas))throw new Exception("Paket wird nicht entfernt.");
+      Shot(studio,Path.Combine(dir,"studio-pack-removed.png"));studio.dirty=false;studio.Close();
+    }
+  }
   public static void SelfTest(string dir){
     Directory.CreateDirectory(dir);
     byte[] data;
@@ -3042,6 +3119,9 @@ sealed class FigurePaintStudio : Form {
       using(var before=model.Render(0,0))before.Save(Path.Combine(dir,"before.png"));
       model.BeginStroke();int hits=0;for(int y=40*RenderScale;y<110*RenderScale;y+=8*RenderScale)for(int x=60*RenderScale;x<140*RenderScale;x+=8*RenderScale)hits+=model.PaintAt(x,y,3*RenderScale,Color.FromArgb(210,45,170),false);
       if(hits==0)throw new Exception("Keine bemalbare Fläche getroffen.");data=model.PaintData;
+      AssertRenderCache(model,"Pinselzug");
+      model.SetPaint(new byte[256*256*4]);AssertRenderCache(model,"Bemalung zurücksetzen");
+      model.SetPaint(data);AssertRenderCache(model,"Bemalung wiederherstellen");
       using(var after=model.Render(0,0))after.Save(Path.Combine(dir,"painted.png"));
       using(var rotated=model.Render(40,0))rotated.Save(Path.Combine(dir,"rotated.png"));
       model.SetFace("happy");using(var happy=model.Render(0,0))happy.Save(Path.Combine(dir,"happy.png"));
@@ -3066,7 +3146,7 @@ sealed class FigurePaintStudio : Form {
       model.SetStyles(Enumerable.Range(1,FigureModel.PartNames.Length-1).Select(k=>new FigureModel.PartStyle{Part=k,Tinted=true,Color=colors[k<9?k:k==9||k==10||k==19?1:k==11||k==12?3:k==13?2:6],Finish=2}));
       using(var parts=model.Render(0,0))parts.Save(Path.Combine(dir,"parts.png"));using(var parts=model.Render(70,-10))parts.Save(Path.Combine(dir,"parts-side.png"));using(var parts=model.Render(180,0))parts.Save(Path.Combine(dir,"parts-back.png"));
       model.SetStyles(null);
-      for(int k=0;k<FigureModel.AtlasIds.Length;k++)if(!model.HasAtlas(k))throw new Exception("Design-Atlas fehlt: "+FigureModel.AtlasIds[k]);
+      for(int k=0;k<15;k++)if(!model.HasAtlas(k))throw new Exception("Design-Atlas fehlt: "+FigureModel.AtlasIds[k]);
       for(int k=0;k<FigureModel.PatternIds.Length;k++)if(!model.HasPattern(k))throw new Exception("Muster fehlt: "+FigureModel.PatternIds[k]);
       /* Alle fertigen Designs vorn und gedreht, dazu als Datei hin und zurück. */
       foreach(var design in FigureDesigns.All){
@@ -3100,7 +3180,7 @@ sealed class FigurePaintStudio : Form {
       fxBack.ApplyTo(model);if(!model.HasStyles||model.Effects.Brightness!=135||model.Effects.Finish!=6)throw new Exception("Modelleffekte nach Laden fehlen.");
     }
     var start=FigureLook.Parse(new Dictionary<string,object>{{"pixels",Convert.ToBase64String(data)}},true);start.Face=Template("Herz",Color.FromArgb(255,80,170));
-    using(var studio=new FigurePaintStudio(start,d=>Task.FromResult(0))){studio.StartPosition=FormStartPosition.Manual;studio.Location=Point.Empty;studio.Show();Application.DoEvents();
+    using(var studio=new FigurePaintStudio(start,d=>Task.FromResult(0))){studio.StartPosition=FormStartPosition.Manual;studio.ShowInTaskbar=false;studio.Location=new Point(-30000,-30000);studio.Show();Application.DoEvents();
       studio.SetTab(1);var groups=studio.paintRows.Where(c=>Convert.ToString(c.Tag)=="part-details").ToArray();
       if(groups.Length!=3||groups.Any(c=>c.Visible))throw new Exception("Teilgruppen sind nicht eingeklappt.");
       var expand=studio.paintRows.SelectMany(c=>c.Controls.Cast<Control>()).OfType<Button>().First(c=>c.AccessibleName=="Gruppe aufklappen");expand.PerformClick();studio.SetMode(Mode.Flat);
@@ -3118,6 +3198,13 @@ sealed class FigurePaintStudio : Form {
       studio.Redo();studio.Redo();if(studio.model.Effects.Finish!=6||studio.model.Effects.Brightness!=145)throw new Exception("Modelleffekte wiederholen fehlerhaft.");
       studio.dirty=false;studio.Hide();}
     File.WriteAllText(Path.Combine(dir,"result.json"),"{\"paintHit\":true,\"parts\":true,\"designs\":"+FigureDesigns.All.Length+",\"patterns\":"+FigureModel.PatternIds.Length+",\"rgbaBytes\":"+data.Length+"}");
+  }
+  static void AssertRenderCache(FigureModel model,string step){
+    byte[] cached,fresh;
+    using(var image=model.Render(0,0))using(var stream=new MemoryStream()){image.Save(stream,System.Drawing.Imaging.ImageFormat.Png);cached=stream.ToArray();}
+    model.InvalidateRender();
+    using(var image=model.Render(0,0))using(var stream=new MemoryStream()){image.Save(stream,System.Drawing.Imaging.ImageFormat.Png);fresh=stream.ToArray();}
+    if(!cached.SequenceEqual(fresh))throw new Exception("Render-Cache weicht nach "+step+" vom vollständigen Bild ab.");
   }
   /* Windows: nur eigene Controls zeichnen, keine fremden Fenster oder Desktop-Inhalte aufnehmen.
      Xvfb: DrawToBitmap liefert dort leere Bilder, deshalb der bisherige Bildschirmweg im isolierten Testdisplay. */
@@ -3304,6 +3391,8 @@ sealed class FigurePaintStudio : Form {
     var original=ToolButton(row,"Original",(Templates.Length%3)*(RowW/3+1),(Templates.Length/3)*38,RowW/3-2,()=>{Remember();Array.Clear(face,0,face.Length);FaceChanged();note.Text="Original-Augen · Speichern übernimmt es.";});original.Height=34;CutCorners(original,6);
   }
   void BuildDesigns(){
+    var resetRow=Row(48,designRows);
+    ToolButton(resetRow,"Original wiederherstellen",0,0,RowW,()=>ApplyLook(new FigureLook{Name="Original"},"Original als Entwurf gewählt · Speichern übernimmt es."));
     Header("DESIGN-NAME",designRows);
     var row=Row(30,designRows);designName.Location=new Point(0,0);designName.Size=new Size(RowW,28);designName.BackColor=Surface;designName.ForeColor=Color.White;designName.BorderStyle=BorderStyle.FixedSingle;designName.MaxLength=40;designName.AccessibleName="Name des Designs";row.Controls.Add(designName);
     Header("TEILEN",designRows);
@@ -3422,7 +3511,48 @@ sealed class FigurePaintStudio : Form {
   void ApplyLook(FigureLook look,string message){
     Remember();EndGesture();var l=look.Clone();l.ApplyTo(model);face=l.Face==null?new byte[face.Length]:(byte[])l.Face.Clone();if(!string.IsNullOrEmpty(l.Name))designName.Text=l.Name;FaceChanged(false);SyncStyle();SyncModelEffects();Changed();note.Text=message;
   }
-  void BuildGallery(){
+  async void BuildGallery(){
+    if(PackRequest==null){BuildLegacyGallery();return;}
+    if(galleryBuilt||packsBusy)return;galleryBuilt=true;Cursor=Cursors.WaitCursor;
+    try{
+      var data=TecMon.Json.Deserialize<Dictionary<string,object>>(await PackRequest("/api/figure-packs",false,"{}"));if(IsDisposed)return;
+      foreach(Control control in gallery.Controls){var picture=control.Controls.OfType<PictureBox>().FirstOrDefault();if(picture!=null&&picture.Image!=null)picture.Image.Dispose();}gallery.Controls.Clear();
+      foreach(var raw in (System.Collections.IList)data["items"]){
+        var item=(Dictionary<string,object>)raw;string id=Convert.ToString(item["id"]),name=Convert.ToString(item["name"]),legacy=Convert.ToString(item["legacy"]);bool installed=Convert.ToBoolean(item["installed"]);int finish=Convert.ToInt32(item["finish"]);
+        if(Array.IndexOf(FigureModel.AtlasIds,id)<15)throw new InvalidDataException("Unbekanntes Skin-Paket.");
+        var card=new Panel{Size=new Size(236,258),Margin=new Padding(8),BackColor=Raised};CutCorners(card,12);
+        var image=new PictureBox{SizeMode=PictureBoxSizeMode.Zoom,Location=new Point(6,6),Size=new Size(224,156),BackColor=Surface};using(var stream=new MemoryStream(Convert.FromBase64String(Convert.ToString(item["preview"]))))using(var bitmap=Image.FromStream(stream))image.Image=new Bitmap(bitmap);
+        card.Controls.Add(image);card.Controls.Add(new Label{Text=name,Location=new Point(10,164),Size=new Size(220,24),ForeColor=TecMon.Gold,Font=new Font("Segoe UI",10.5f,FontStyle.Bold)});
+        card.Controls.Add(new Label{Text=(installed?"Installiert · ":"Download · ")+(Convert.ToInt32(item["size"])/1024)+" KB",Location=new Point(10,190),Size=new Size(220,20),ForeColor=Muted,Font=new Font("Segoe UI",8.5f)});
+        var choose=ToolButton(card,installed?"Auswählen":"Download",8,214,installed?126:220,()=>PackAction(id,name,legacy,finish,installed?"choose":"install"));choose.Height=40;
+        Mark(choose,installed&&Snapshot().Styles.Any(s=>s.Atlas==Array.IndexOf(FigureModel.AtlasIds,id)));
+        if(installed){var remove=ToolButton(card,"Entfernen",140,214,88,()=>PackAction(id,name,legacy,finish,"remove"));remove.Height=40;}
+        gallery.Controls.Add(card);
+      }
+      note.Text="26 Skins als einzelne Pakete · Vorschau ansehen, herunterladen und auswählen. Entfernen gibt den Speicher wieder frei. Erst Speichern ändert deine Figur.";
+    }catch(Exception error){galleryBuilt=false;note.Text="Skin-Katalog nicht verfügbar: "+error.Message;}
+    finally{Cursor=Cursors.Default;}
+  }
+  async void PackAction(string id,string name,string legacy,int finish,string action){
+    if(packsBusy)return;packsBusy=true;gallery.Enabled=false;note.Text=action=="remove"?"Skin-Paket entfernen …":action=="install"?"Skin-Paket herunterladen und prüfen …":"Skin laden …";
+    try{
+      if(action=="remove"){
+        await PackRequest("/api/figure-packs/remove",true,TecMon.Json.Serialize(new Dictionary<string,object>{{"id",id}}));if(IsDisposed)return;
+        int index=Array.IndexOf(FigureModel.AtlasIds,id);FigureSkinPackages.Set(id,null);model.SetPackAtlas(id,null);
+        var look=Snapshot();foreach(var style in look.Styles)if(style.Atlas==index)style.Atlas=-1;
+        ApplyLook(look,"Paket „"+name+"“ entfernt. Eigene Bemalung und andere Materialien bleiben erhalten.");
+      }else{
+        if(action=="install")await PackRequest("/api/figure-packs/install",true,TecMon.Json.Serialize(new Dictionary<string,object>{{"id",id}}));
+        var data=TecMon.Json.Deserialize<Dictionary<string,object>>(await PackRequest("/api/figure-packs/atlas?id="+id,false,"{}"));if(IsDisposed)return;
+        var bytes=Convert.FromBase64String(Convert.ToString(data["image"]));FigureSkinPackages.Set(id,bytes);model.SetPackAtlas(id,bytes);
+        if(action=="choose")ApplyLook(FigureDesigns.PackLook(model,id,name,legacy,finish),"Skin „"+name+"“ als Entwurf gewählt · anpassen und speichern.");
+        else note.Text="„"+name+"“ heruntergeladen. Mit Auswählen als Entwurf öffnen.";
+      }
+      galleryBuilt=false;
+    }catch(Exception error){note.Text="Skin-Paket: "+error.Message;}
+    finally{packsBusy=false;if(!IsDisposed){gallery.Enabled=true;if(!galleryBuilt)BuildGallery();}}
+  }
+  void BuildLegacyGallery(){
     if(galleryBuilt)return;galleryBuilt=true;Cursor=Cursors.WaitCursor;
     try{
       using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("TecMonModel"))using(var thumb=FigureModel.Load(stream,2)){
