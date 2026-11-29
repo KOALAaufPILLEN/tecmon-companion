@@ -13,6 +13,13 @@
   Kaiju-Zähne entstehen dort in 3D um die Maulöffnung.
   `uv_template.py` erzeugt die beschriftete 2D-Vorlage aus denselben Teilregeln; ändern sich Teile oder Namen,
   Vorlage neu erzeugen. Nummern auf der Vorlage sind immer die Teil-IDs aus `PartNames`.
+- Teileinteilung seit 0.58.1 (`Parts()` und `fit_designs.rasterize()` gleich halten): Im Gesichtsfeld ist nur der
+  Visier-Umriss aus `LearnVisor()` Teil 0, nie das ganze Rechteck. Leuchtbild mit Rot und Grün je über 25 über Blau
+  ist eingebackener Glanz, keine LED; Lichtteile am Rand solcher Stellen gehen an die Mehrheit der Nachbarn.
+  Gestaltete oder bemalte Nicht-Lichtteile verlieren ihr Leuchtbild, ungestaltete behalten es.
+- Bemal-Bogen (`paint_sheet.py`): sechs Ansichten ohne Licht als bevorzugte Vorlage für eigene Designs und
+  Bildgeneratoren; Import nur über den Tiefenpuffer-Abgleich, Visier und Lichter bleiben original. Rundweg-Prüfung
+  (`paint_sheet.py check`) nach Modell- oder Teiländerungen laufen lassen.
 - **Kaiju:** Der Nutzer hat ausdrücklich die erste UV-Variante mit seitlichen Zähnen gewählt. Diese Monster-
   Gestaltung erhalten, nicht automatisch durch eine zahnlose oder symmetrisch „korrigierte“ Variante ersetzen.
 - IDs 0–8 bleiben kompatibel. Neu: 9 Stirnrahmen, 10 Kinnschutz, 11/12 Ohr links/rechts, 13 Rückenschale,

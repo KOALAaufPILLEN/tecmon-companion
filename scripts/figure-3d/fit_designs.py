@@ -49,12 +49,17 @@ def load_model():
         diffuse = np.array(Image.open(io.BytesIO(z.read('diffuse.png'))).convert('RGB').resize((S, S), Image.LANCZOS))
         emissive = np.array(Image.open(io.BytesIO(z.read('emissive.png'))).convert('RGB').resize((S, S), Image.LANCZOS))
         box = json.loads(z.read('box.json'))['box']
+        idle = np.array(Image.open(io.BytesIO(z.read('face-idle.png'))).convert('RGB')).astype(np.int32)
     if mesh[:4] != b'TMB1':
         raise ValueError('Unbekanntes Modellformat')
     nv, ni = struct.unpack('<II', mesh[4:12])
     v = np.frombuffer(mesh, np.float32, nv * 10, 12).reshape(nv, 10)
     idx = np.frombuffer(mesh, np.uint32, ni, 12 + nv * 40).reshape(-1, 3)
-    return v[:, 0:3], v[:, 3:6], v[:, 6:8], idx, diffuse, emissive, box
+    # Visier-Umriss wie LearnVisor() in TecMon.cs: dunkel oder blaulastiges Leuchten im Grundgesicht
+    w = idle.shape[1] // 2
+    col, em = idle[:, :w], idle[:, w:]
+    visor = (col.sum(2) < 170) | ((em.sum(2) > 90) & (em[..., 2] > em[..., 1]))
+    return v[:, 0:3], v[:, 3:6], v[:, 6:8], idx, diffuse, emissive, (box, visor)
 
 
 def classify(r, g, b, glow, x, y, z):
@@ -75,7 +80,12 @@ def classify(r, g, b, glow, x, y, z):
 def rasterize(pos, nrm, uv, idx, diffuse, emissive, box):
     """Je Texel: Teil, 3D-Position und Normale. -1 = außerhalb aller Inseln. Erster Treffer gewinnt wie in Parts()."""
     part = np.full((S, S), -1, np.int16); P = np.zeros((S, S, 3), np.float32); N = np.zeros((S, S, 3), np.float32)
-    glow = emissive.astype(np.int32).sum(2); d = diffuse.astype(np.int32)
+    e = emissive.astype(np.int32); d = diffuse.astype(np.int32)
+    # Goldgelbe Stellen im Leuchtbild sind eingebackener Glanz (etwa vorn auf der Finne), keine LED (wie Parts())
+    shine = (e[..., 0] > e[..., 2] + 25) & (e[..., 1] > e[..., 2] + 25)
+    glow = np.where(shine, 0, e.sum(2))
+    covered_shine = shine
+    box, visor = box
     bx0, by0, bx1, by1 = box
     for a, b, c in idx:
         A, B, C = uv[a] * S, uv[b] * S, uv[c] * S
@@ -97,8 +107,31 @@ def rasterize(pos, nrm, uv, idx, diffuse, emissive, box):
         P[ys, xs] = p; N[ys, xs] = n
         k = classify(d[ys, xs, 0], d[ys, xs, 1], d[ys, xs, 2], glow[ys, xs], p[:, 0], p[:, 1], p[:, 2])
         inbox = (xs >= bx0) & (xs < bx1) & (ys >= by0) & (ys < by1)
-        boxgold = (d[ys, xs, 0] > d[ys, xs, 1] + 15) & (d[ys, xs, 1] > d[ys, xs, 2] + 6) & (d[ys, xs, 0] > 95)
-        part[ys, xs] = np.where(inbox, np.where(boxgold, 10, 0), k)
+        # Im Gesichtsfeld ist nur der Visier-Umriss gesperrt; Rahmen daneben wird normal eingeteilt (seit 0.58.1)
+        vis = np.zeros(len(xs), bool)
+        vis[inbox] = visor[ys[inbox] - by0, xs[inbox] - bx0]
+        part[ys, xs] = np.where(vis, 0, k)
+    # Wie Parts(): dunkle Schattenflecken mitten im Gold (7×7, mindestens 60 % Gold) zählen zum Gold
+    known = (part > 0).astype(np.float32)
+    k7 = np.ones((7, 7), np.float32)
+    def count(m):
+        return cv2.filter2D(m.astype(np.float32), -1, k7, borderType=cv2.BORDER_CONSTANT)
+    allc = count(known); g9 = count(part == 9); g10 = count(part == 10); g19 = count((part == 19) | (part == 1))
+    gold = g9 + g10 + g19
+    fix = np.isin(part, (2, 7, 8)) & (allc > 0) & (gold * 10 >= allc * 6)
+    pick = np.where((g9 >= g10) & (g9 >= g19), 9, np.where(g10 >= g19, 10, 19))
+    part = np.where(fix, pick, part).astype(np.int16)
+    # Ränder der Glanzstellen gehören zur Fläche drumherum (wie Parts()): Mehrheit der Nachbarn ohne Lichter
+    S_ = part.shape[0]
+    shine_part = np.zeros_like(part, bool); shine_part[covered_shine] = True
+    near = cv2.dilate(shine_part.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
+    lamps = np.isin(part, list(GLOW)) & near
+    if lamps.any():
+        votes = np.stack([count(part == k) for k in range(21)])
+        votes[[0] + sorted(GLOW)] = 0
+        best = votes.argmax(0)
+        ok = votes.max(0) > 0
+        part = np.where(lamps & ok, best, part).astype(np.int16)
     return part, P, N
 
 

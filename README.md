@@ -15,6 +15,17 @@ Stand: lokale Arbeit auf `claude/project-thread-zvr048`, PR offen, noch nicht ge
 - **Vorlage zum Selbstgestalten:** `python scripts/figure-3d/uv_template.py <Ordner>` erzeugt aus dem Modellgitter
   eine Malvorlage (1024², Original mit Umrissen), eine beschriftete Übersicht (2048², Teil-ID und Name auf jedem
   Stück), eine Kennfarben-Karte und eine Legende mit Lage am Körper. Die Nummern sind die Teil-IDs des Malstudios.
+- **Bemal-Bogen:** `python scripts/figure-3d/paint_sheet.py export <Ordner>` zeigt die Figur in sechs Ansichten
+  (vorn, links, hinten, rechts, oben, unten) ohne Licht, jedes Teil am Stück und beschriftet. `paint_sheet.py import
+  <bild> <atlas>` überträgt einen bemalten Bogen exakt auf die Textur (je Texel die Ansicht mit dem geradesten Blick,
+  Verdecktes per Tiefenpuffer ausgeschlossen). Rundweg mit der Originaltextur: 94 % direkt gesehen, mittlere
+  Abweichung 2/255. Eigene Bögen im Companion laden geht noch nicht.
+- **Gesicht und Rahmen getrennt:** Gesperrt ist nur noch der Visier-Umriss aus dem Grundgesicht (`LearnVisor()`).
+  Bisher sperrte das ganze Gesichts-Rechteck der Textur auch Teile von Stirnrahmen und Kinnschutz; die Grenze lief
+  dort als gerade Linie quer durch den Rahmen.
+- **Glanz ist kein Licht:** Goldgelbe Stellen im Leuchtbild (etwa vorn auf der Finne) sind eingebackene Reflexionen
+  und zählen jetzt zur Fläche darunter, nicht mehr zu „16 Gesichtslicht“. Bekommt eine Fläche ein Design, Muster,
+  Farbe oder Bemalung, verschwindet dieser alte Glanz; ohne Gestaltung sieht die Figur aus wie bisher.
 - **Kaiju:** Die Zähne sitzen jetzt rund um die Maulöffnung (Stirnrahmen und Kinnschutz), Spitzen zeigen in die Öffnung.
 - Muster leicht weichgezeichnet und Leerfläche einfarbig, damit das Update unter 20 MB bleibt (Atlanten zusammen
   5,76 MB statt 5,63 MB). Geprüft im Renderer unter Linux (Mono/xvfb, vorn/Seite/hinten/UV); echtes Windows offen.

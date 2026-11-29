@@ -1128,7 +1128,7 @@ sealed class FigureModel : IDisposable {
   }
   public byte[] PartMap{get{return Parts();}}
   byte[] Parts(){
-    if(partMap!=null)return partMap;var map=new byte[tex*tex];
+    if(partMap!=null)return partMap;var map=new byte[tex*tex];var shineMap=new bool[tex*tex];
     for(int t=0;t<index.Length;t+=3){
       int a=index[t],b=index[t+1],c=index[t+2];
       float ax=uv[a*2]*tex,ay=uv[a*2+1]*tex,bx=uv[b*2]*tex,by=uv[b*2+1]*tex,cx=uv[c*2]*tex,cy=uv[c*2+1]*tex;
@@ -1140,9 +1140,18 @@ sealed class FigureModel : IDisposable {
         float px=x+0.5f,py=y+0.5f,w0=((bx-px)*(cy-py)-(by-py)*(cx-px))*inv,w1=((cx-px)*(ay-py)-(cy-py)*(ax-px))*inv,w2=1-w0-w1;
         if(w0<-0.02f||w1<-0.02f||w2<-0.02f)continue;
         int o=q*6;
-        /* Im Gesichtsfeld der Textur liegt auch ein Stück Kinnschutz: nur goldene Texel dort gehören zu „Gold“. */
-        if(inBox){int r0=texels[o],g0=texels[o+1],b0=texels[o+2];map[q]=(byte)(r0>g0+15&&g0>b0+6&&r0>95?10:0);continue;}
-        map[q]=Classify(texels[o],texels[o+1],texels[o+2],texels[o+3]+texels[o+4]+texels[o+5],w0*pos[a*3]+w1*pos[b*3]+w2*pos[c*3],w0*pos[a*3+1]+w1*pos[b*3+1]+w2*pos[c*3+1],w0*pos[a*3+2]+w1*pos[b*3+2]+w2*pos[c*3+2]);
+        /*
+         * Im Gesichtsfeld der Textur liegen auch Stirnrahmen und Kinnschutz (seit 0.58.1): gesperrt ist nur der
+         * Visier-Umriss aus dem Grundgesicht (LearnVisor), der Rahmen daneben wird wie überall eingeteilt.
+         */
+        if(inBox){
+          if(visor==null){byte[] idle;if(patches.TryGetValue("idle",out idle)&&idle.Length==box.Width*2*box.Height*3)LearnVisor(idle,box.Width,box.Height);}
+          if(visor==null){int r0=texels[o],g0=texels[o+1],b0=texels[o+2];map[q]=(byte)(r0>g0+15&&g0>b0+6&&r0>95?10:0);continue;}
+          if(visor[(y-box.Top)*box.Width+x-box.Left]){map[q]=0;continue;}
+        }
+        /* Goldgelbe Stellen im Leuchtbild sind eingebackener Glanz auf Gold (etwa vorn auf der Finne), keine LED. */
+        int er0=texels[o+3],eg0=texels[o+4],eb0=texels[o+5];bool shine=er0>eb0+25&&eg0>eb0+25;shineMap[q]=shine;
+        map[q]=Classify(texels[o],texels[o+1],texels[o+2],shine?0:er0+eg0+eb0,w0*pos[a*3]+w1*pos[b*3]+w2*pos[c*3],w0*pos[a*3+1]+w1*pos[b*3+1]+w2*pos[c*3+1],w0*pos[a*3+2]+w1*pos[b*3+2]+w2*pos[c*3+2]);
       }
     }
     /* Dunkle Schattenflecken mitten im Gold (gebackenes Licht) zählen zum Gold, sonst entstehen Inseln beim Einfärben. */
@@ -1150,6 +1159,14 @@ sealed class FigureModel : IDisposable {
     for(int y=3;y<tex-3;y++)for(int x=3;x<tex-3;x++){int q=y*tex+x;if(map[q]!=8&&map[q]!=7&&map[q]!=2)continue;int gold=0,all=0,g9=0,g10=0,g19=0;
       for(int j=-3;j<=3;j++)for(int i=-3;i<=3;i++){int k=map[q+j*tex+i];if(k==0)continue;all++;if(PartMatches(1,k)){gold++;if(k==9)g9++;else if(k==10)g10++;else g19++;}}
       if(all>0&&gold*10>=all*6)fixedMap[q]=(byte)(g9>=g10&&g9>=g19?9:g10>=g19?10:19);}
+    map=fixedMap;
+    /* Ränder der Glanzstellen (schwächeres, rötliches Leuchten) gehören zur Fläche drumherum, nicht zu den Lichtern. */
+    fixedMap=(byte[])map.Clone();
+    for(int y=2;y<tex-2;y++)for(int x=2;x<tex-2;x++){int q=y*tex+x;if(!PartMatches(PartGlow,map[q]))continue;bool near=false;
+      for(int j=-2;j<=2&&!near;j++)for(int i=-2;i<=2;i++)if(shineMap[q+j*tex+i]){near=true;break;}
+      if(!near)continue;var votes=new int[PartNames.Length];int best=0;
+      for(int j=-3;j<=3;j++)for(int i=-3;i<=3;i++){int yy=y+j,xx=x+i;if(yy<0||xx<0||yy>=tex||xx>=tex)continue;int k=map[yy*tex+xx];if(k>0&&!PartMatches(PartGlow,k)){votes[k]++;if(votes[k]>votes[best])best=k;}}
+      if(best>0)fixedMap[q]=(byte)best;}
     map=fixedMap;
     var lum=new double[PartNames.Length];var em=new double[PartNames.Length];var count=new int[PartNames.Length];var L=Linear;
     for(int q=0;q<map.Length;q++){int k=map[q];if(k==0)continue;int o=q*6;lum[k]+=L[texels[o]]*0.2126+L[texels[o+1]]*0.7152+L[texels[o+2]]*0.0722;em[k]+=L[texels[o+3]]*0.2126+L[texels[o+4]]*0.7152+L[texels[o+5]]*0.0722;count[k]++;}
@@ -1327,6 +1344,8 @@ sealed class FigureModel : IDisposable {
         if(part>0){
           var st=EffectiveStyle(part);
           if(st!=null){
+            /* Eingebackener Glanz im Leuchtbild gehört zur alten Oberfläche: mit neuer Gestaltung verschwindet er. */
+            if(!PartMatches(PartGlow,part)&&(HasAtlas(st.Atlas)||st.Pattern>=0||st.Tinted)){mr=0;mg=0;mb=0;}
             float baseLum=dr*0.2126f+dg*0.7152f+db*0.0722f,k=partLum[part]>1e-4f?Math.Min(2.2f,baseLum/partLum[part]):1f;
             if(HasAtlas(st.Atlas)){
               SampleAtlas(st.Atlas,u,v,out dr,out dg,out db);
@@ -1356,8 +1375,10 @@ sealed class FigureModel : IDisposable {
               case 7:m=0.02f;specK=0.65f;break;
             }
           }
+          bool lamp=PartMatches(PartGlow,part);
           float before=mr*0.2126f+mg*0.7152f+mb*0.0722f;
           float paintCover=PaintBlend(u,v,part,ref dr,ref dg,ref db);
+          if(!lamp&&paintCover>0){mr*=1-paintCover;mg*=1-paintCover;mb*=1-paintCover;}
           /* Bemalte Leuchtteile leuchten in der Malfarbe. */
           if(paintCover>0&&PartMatches(PartGlow,part)&&before>0.01f){float pl=dr*0.2126f+dg*0.7152f+db*0.0722f,gk=pl>1e-4f?before/pl:0;mr=mr*(1-paintCover)+dr*gk*paintCover;mg=mg*(1-paintCover)+dg*gk*paintCover;mb=mb*(1-paintCover)+db*gk*paintCover;}
         }
