@@ -2,6 +2,13 @@
 
 ## 2D-Malansichten und Studio-Lebensdauer (29.11.2026, ab 0.60.0)
 
+- Seit Hotfix 0.60.1: Desktopfigur niemals mit `ShowDialog()` starten. `Hide()` beendet dessen
+  modale Schleife und führte beim Öffnen des Studios zur Entsorgung der Figur samt Tray und Studio.
+  `SplashWindow.ShowUntilClosed()` zeigt sie nichtmodal und wartet ausschließlich auf `FormClosed`.
+  Der native Studiotest muss den tatsächlichen Starthelfer und `OpenPaintStudio()` zusammen prüfen:
+  öffnen, erneut öffnen, schließen, erneut öffnen und normales Verbergen lassen den Companion leben;
+  erst Schließen der Desktopfigur beendet seine Lebensdauer. Keine lokalen Nutzerdaten im Test verwenden.
+
 - Im vorhandenen Malstudio sechs exakt orthogonale Malansichten (vorn, links, hinten, rechts, oben, unten)
   zusätzlich zur UV-Abwicklung und zur frei drehbaren 3D-Vorschau. Achsen wie `paint_sheet.py`.
   Screen→UV-Zuordnung einmal je Ansicht mit Tiefenpuffer berechnen; nur die sichtbare Fläche bemalen.
