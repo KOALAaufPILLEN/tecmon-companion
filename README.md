@@ -2,7 +2,9 @@
 
 ## Neu in 0.58.0 · Imagegen-UV-Designs und aufklappbare Teilgruppen (28.11.2026)
 
-Stand: Arbeitsbranch `codex/companion-imagegen-designs`, noch nicht gemergt oder veröffentlicht.
+Stand: [#147](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/147) ist gemergt (`1ca9752`),
+GitHub-Prüfungen unter Windows und Ubuntu einschließlich nativem Update-Test erfolgreich.
+Release-Build, Update-Auslieferung und installierte Version sind separat zu prüfen.
 Unter echtem Windows kompiliert; native Modell-/Malstudio- und Overlay-Selbsttests erfolgreich. `npm test`: 276 bestanden,
 2 umgebungsbedingt übersprungen, keine Fehler. Release-Build und Installation sind separat zu prüfen.
 Der isolierte native Update-Test erhält Nutzerdaten und bestehende Einstellungen; kompakte JPEG-Laufzeitkopien
