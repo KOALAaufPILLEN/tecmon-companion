@@ -3158,6 +3158,16 @@ sealed class FigurePaintStudio : Form {
     }
   }
   public static void SelfTest(string dir){
+    // The CLI self-test also needs normal WinForms/OLE teardown after native menu tests.
+    if(!Application.MessageLoop){
+      Exception failure=null;
+      using(var context=new ApplicationContext()){
+        EventHandler run=null;run=(sender,e)=>{Application.Idle-=run;try{SelfTest(dir);}catch(Exception error){failure=error;}finally{context.ExitThread();}};
+        Application.Idle+=run;Application.Run(context);
+      }
+      if(failure!=null)throw new InvalidOperationException("Malstudio-Selbsttest fehlgeschlagen.",failure);
+      return;
+    }
     Directory.CreateDirectory(dir);
     SideSelfTest(dir);
     byte[] data;

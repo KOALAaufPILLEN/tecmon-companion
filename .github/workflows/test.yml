@@ -72,9 +72,14 @@ jobs:
           $paintOutput=Join-Path $env:RUNNER_TEMP 'paint-studio-test'
           $paintLog=Join-Path $env:RUNNER_TEMP 'paint-studio-test.log'
           $paintError=Join-Path $env:RUNNER_TEMP 'paint-studio-test-error.log'
-          $paint=Start-Process -FilePath $paintTest -ArgumentList $paintOutput -WindowStyle Hidden -RedirectStandardOutput $paintLog -RedirectStandardError $paintError -Wait -PassThru
+          $paint=Start-Process -FilePath $paintTest -ArgumentList $paintOutput -WindowStyle Hidden -RedirectStandardOutput $paintLog -RedirectStandardError $paintError -PassThru
+          # Retain the process handle before exit so PowerShell can read its exit code reliably.
+          $paintHandle=$paint.Handle
+          if(-not $paint.WaitForExit(120000)){$paint.Kill();throw 'Paint studio test exceeded 120 seconds'}
+          $paint.WaitForExit()
           Get-Content -LiteralPath $paintLog
           Get-Content -LiteralPath $paintError
+          Write-Host "Paint studio test exit code: $($paint.ExitCode)"
           if($paint.ExitCode -ne 0){throw 'Paint views/material menu/history/save test failed'}
           Get-Content -LiteralPath (Join-Path $paintOutput 'side-timing.txt')
           # Echtzeit-3D-Figur: Modell laden, einige Bilder zeichnen und die Zeit je Bild ausgeben.
