@@ -2,7 +2,7 @@
 
 ## Neu in 0.59.0 · 26 Skins als nachladbare Pakete (29.11.2026)
 
-Für den freigegebenen Merge auf `codex/companion-skin-packs` vorbereitet. Merge, Release-Auslieferung und Installation werden separat geprüft.
+Stand: über [#151](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/151) gemergt (d24b628), GitHub-Prüfungen unter Windows und Ubuntu grün. Release-Auslieferung und Installation separat prüfen.
 
 Fortsetzung am 29.11.2026: Alle 26 Bildquellen sind vorhanden und die Pakete vollständig neu gebacken.
 `npm test`: 280 bestanden, 2 umgebungsbedingt übersprungen, keine Fehler (282 insgesamt).
@@ -17,7 +17,7 @@ Prüfbögen stehen in [`review.json`](scripts/figure-3d/skin-packs-v2/review.jso
 PNG-Transparenz für alle vier nativen Modellwinkel automatisch geprüft. Die Galerie beginnt direkt
 mit den Skin-Karten; „Original wiederherstellen“ bleibt rechts erreichbar.
 Zwei lokale ZIP-Sammlungen sind unter `output/skin-packs-v2/TecMon-Klassiker-v2.zip` (15) und
-`TecMon-Entdecker-v2.zip` (11 einschließlich Knochenkrone) vorbereitet. Noch kein Release/Update ausgerollt.
+`TecMon-Entdecker-v2.zip` (11 einschließlich Knochenkrone) vorbereitet. Release-Auslieferung und Installation separat prüfen.
 
 - Die bisherigen 15 Themen werden anhand des neuen sechsseitigen Bemal-Bogens neu erstellt. Dazu kommen
   Tiefsee, Wüstenrelikt, Kobaltporzellan, Kupferwerk, Neonwelle, Reaktorkern, Smaragdkäfer, Gewitter, Nachtgold und Opaltraum.
@@ -42,7 +42,7 @@ Zwei lokale ZIP-Sammlungen sind unter `output/skin-packs-v2/TecMon-Klassiker-v2.
   nativen Renderer, nicht aus den KI-Bögen. Front, Seite, Rückseite, flache Ansicht, Ohren und Transparenz prüfen.
   Prüfstand in `scripts/figure-3d/skin-packs-v2/review.json`; automatische Ergebnisse ersetzen keine Sichtprüfung.
 - Downloadquelle nach Veröffentlichung: feste Dateien unter `assets/figure-skins-v2/` im Companion-Repository.
-  Solange der Arbeitsbranch nicht veröffentlicht ist, sind die neuen Downloads aus `main` noch nicht verfügbar.
+  Die Dateien stehen seit Merge #151 auf main; die Anwendung benötigt Companion 0.59.0.
   Die vorbereiteten ZIP-Sammlungen sind zum Weitergeben/Sichern; ein ZIP-Import ins Malstudio wird nicht behauptet.
 
 ## Neu in 0.58.1 · Designs passen auf das 3D-Modell (29.11.2026)

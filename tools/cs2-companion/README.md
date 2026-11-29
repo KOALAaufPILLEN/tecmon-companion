@@ -1,6 +1,8 @@
 # TecMon Companion · Anleitung
 
-**Stand 0.50.2:** Hersteller-Updater ist mit Companion #129 gemergt. Installer-Veröffentlichung und tatsächliche Installation separat prüfen. Keine neue Bridge-Capability.
+**Stand 0.59.0, 29. November 2026:** [#151](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/151) gemergt, Windows-/Ubuntu-Prüfungen grün. Im Malstudio stehen 26 nachladbare Skin-Pakete bereit: Vorschau, Download, Auswahl als Entwurf und Entfernen; erst Speichern übernimmt den Entwurf. Eigene Bemalung, Augen, Striche und andere Materialien bleiben beim Entfernen erhalten. Neue Atlanten sind separat vom Updatepaket verfügbar. Keine neue Bridge-Capability. Release-Auslieferung und Installation separat prüfen.
+
+**Stand 0.50.2 (historisch):** Hersteller-Updater ist mit Companion #129 gemergt. Installer-Veröffentlichung und tatsächliche Installation separat prüfen. Keine neue Bridge-Capability.
 
 Integration mit Einrichtung 0.50.0: Die Auswahl „Nur Stats und Tipps“ bleibt erhalten.
 Fehlende Video-Werkzeuge werden nicht automatisch nachinstalliert. Erst nach der

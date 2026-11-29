@@ -1,6 +1,6 @@
 # Regeln für den TecMon Companion
 
-## Nachladbare Companion-Skins (Nutzerwunsch 29.11.2026, Arbeitsbranch)
+## Nachladbare Companion-Skins (Nutzerwunsch 29.11.2026, ab 0.59.0)
 
 - 15 bisherige Themen neu auf dem sechsseitigen Bemal-Bogen plus zehn neue Themen. Quellen unverändert unter
   `scripts/figure-3d/skin-packs-v2/sources/`, Referenz und vollständige Prompts/Hashes daneben erhalten.
