@@ -2,7 +2,8 @@
 
 ## Neu in 0.60.0 · Direkt in sechs 2D-Ansichten malen (29.11.2026)
 
-Stand: lokal implementiert und nativ unter Windows geprüft; noch nicht gemergt oder veröffentlicht.
+Stand: [#152](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/152) ist offen; lokal nativ unter Windows
+geprüft, GitHub-Prüfungen laufen. Noch nicht gemergt oder veröffentlicht.
 Validierung: 280 Node-Tests bestanden, 2 umgebungsbedingt übersprungen; C#5-Build, nativer Malstudio-
 und Desktop-Interaction-Test sowie isolierter Update-Test erfolgreich. Update bleibt unter dem 20-MB-Limit.
 
