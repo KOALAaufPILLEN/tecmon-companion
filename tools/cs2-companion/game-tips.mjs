@@ -606,7 +606,15 @@ export function createGameTips({
     }
     const hot = data[side] || [];
     const image = radarPath(mapName);
-    push(`${data.name} als ${side}: Die wichtigsten Spots sind ${list(hot)}.${extra}`, {
+    // Ohne festgelegte Schwerpunkte nur die Callouts zeigen, nichts als „wichtig“ ausgeben.
+    const intro = hot.length
+      ? `${data.name} als ${side}: Die wichtigsten Spots sind ${list(hot)}.`
+      : `${data.name} als ${side}: Auf der Karte stehen die Callouts.`;
+    if (!hot.length && !image) {
+      if (extra) push(extra.trim(), { priority: 2, category: "map", round });
+      return true;
+    }
+    push(`${intro}${extra}`, {
       priority: 3,
       category: "map",
       round,
@@ -616,7 +624,7 @@ export function createGameTips({
             map: mapName,
             image,
             side,
-            spots: data.spots.map((spot) => ({ ...spot, hot: hot.includes(spot.label) })),
+            spots: data.spots.filter((spot) => !spot.lower).map((spot) => ({ ...spot, hot: hot.includes(spot.label) })),
           }
         : null,
     });

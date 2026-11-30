@@ -2,6 +2,30 @@
 
 Neueste Version zuerst. Die aktuelle Version steht oben im [README](README.md).
 
+## Neu in 0.62.0 · Schlanke Update-Datei, 3D-Modell nur bei Bedarf (30.11.2026)
+
+Stand: [#154](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/154) ist gemergt (`3cc9838`). GitHub-Prüfungen unter
+Windows und Ubuntu grün, einschließlich des nativen Update-Tests, der die Übernahme des Modells aus einer alten EXE prüft.
+Release-Build startet automatisch; Veröffentlichung, tatsächliche Update-Größe und Installation auf einem echten PC separat
+prüfen. Keine neue Bridge-Capability.
+
+- **Update-EXE von 20,7 MB auf voraussichtlich rund 7 MB:** Die alte Datei lag nur noch 260 KB unter der 20-MB-Grenze
+  älterer Companions; die nächste Änderung hätte den Release-Build gebrochen.
+- **3D-Modell als eigenes Paket (`figure-model/desktop-bot-model.zip`, 9,2 MB):** Das Setup legt es bei. Beim Update
+  übernimmt der Updater es aus der bisherigen Companion-EXE, ohne Download. Fehlt es trotzdem, lädt der Companion es nur,
+  wenn „High process“ gewählt ist, eine Bemalung aktiv ist oder das Malstudio geöffnet wird, vom festen Release-Asset
+  `TecMon-Figure-Model.zip` mit fester Größe und SHA-256 (`figure-model.json`). Bis dahin zeigt die Figur das Sprite-Sheet;
+  „Low process“ lädt nie etwas nach. `GET /api/figure-model` zeigt den Zustand.
+- **Keine doppelten Bilder mehr:** `desktop-bot.png`, `desktop-bot-3d.png` und `splash-logo.png` stecken nur noch als
+  Ressourcen in der EXE, nicht zusätzlich als Dateien im Update (4,3 MB weniger).
+- Schon vorher nur bei Bedarf geladen: Video-Werkzeuge (HLAE/FFmpeg), Übersetzungsmodelle, Skin-Pakete und Branding.
+- **Versionsverlauf ausgelagert:** Ältere „Neu in“-Abschnitte stehen jetzt in [CHANGELOG.md](CHANGELOG.md).
+- Website [#232](https://github.com/KOALAaufPILLEN/tecmon/pull/232) (gemergt, `b194137`) entfernt die alte Companion-Kopie
+  aus dem Website-Repo.
+- Geprüft hier: 286 Node-Tests, C#-5-Build mit Mono, Laden/Ablehnen/Übernahme des Modells mit einem Mono-Probelauf,
+  auch die Übernahme aus der echten 0.61.0-EXE. Windows-Update-Test (`test-companion-update.ps1`) in der CI grün.
+  Release 0.62.0 ist erschienen (Update-EXE 7,2 MB, Asset `TecMon-Figure-Model.zip` 9,2 MB). Offen: Update auf einem echten PC.
+
 ## Neu in 0.61.0 · Mehr Spielraum im Malstudio und Startfix (30.11.2026)
 
 Stand: [#153](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/153) ist gemergt (`22de3bf`).
