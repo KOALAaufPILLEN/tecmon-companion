@@ -1,26 +1,23 @@
 # TecMon Companion
 
-## Neu in 0.63.0 · Skin-Vorschau, erneuerte Klassiker und Ansichten (30.11.2026)
+## Neu in 0.63.1 · Callout-Positionen aus PR #156 korrigiert (30.11.2026)
 
-Arbeitsstand: Änderungen vorbereitet, noch nicht gemergt oder veröffentlicht. Keine neue Bridge-Capability.
+Arbeitsstand: Korrektur vorbereitet, noch nicht gemergt oder veröffentlicht. Baut auf dem Skin-/Studio-Stand
+0.63.0 in [#158](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/158) auf. Keine neue Bridge-Capability.
 
-- **Gleicher Skin nach dem Laden:** Beim parallelen Start kann das Modell vor den Pakettexturen fertig sein.
-  Das abschließende Anwenden setzt deshalb auch die inzwischen verfügbaren Atlanten. Native Tests simulieren
-  diese Reihenfolge und vergleichen Desktop-/Studio-Neuladen mit der Vorschau.
-- **15 alte Skins erneuert**, einschließlich Kaiju: Die bestehenden Laufzeit-Slots nutzen die detaillierten,
-  bereits geprüften Sechs-Seiten-Texturen. Originalbilder, historisches Baking, Mesh und Kennungen bleiben erhalten.
-  Materialien/Effekte der Klassiker und entsprechenden Pakete kommen aus demselben Profil.
-  Eigene gespeicherte Materialien/Effekte bleiben bestehen; neue Vorgaben gelten nach erneuter Auswahl.
-- **26 Galeriebilder erneuert:** Native Renderbilder mit den tatsächlich gespeicherten Material- und Helligkeitswerten.
-  Ein Test bindet die Bilder an Renderer, Modell und Paket-Hashes, damit sie nach Änderungen nicht unbemerkt veralten.
-- **Ansichten:** 3D-Modell → 2D-Seitenansichten → UV-Abwicklung → 3D-Striche. Start in 3D, nach Skin-Auswahl
-  dieselbe Kamera wie in der Galerie. 2D zeigt unbeleuchtete Malfarben; Materialglanz und Helligkeit in 3D prüfen.
-  Auswahl bleibt ein Entwurf bis Speichern.
-- **Tiger:** Schnurrhaar-Vorlage unabhängig von vorherigen Strichen und bereits vor der Vorschau mit derselben
-  Koordinatengenauigkeit wie beim Speichern.
-- Lokal geprüft: 291 Node-Tests (289 bestanden, zwei übersprungen), nativer Studio-Test einschließlich
-  Materialmenü/Undo/Redo/Speichern und Desktop-Lebensdauer, alle 26 Design-Rundwege und pixelgleiche gespeicherte
-  Profile, 15 Klassiker/Paket-Vergleiche, sechs Prüfbögen visuell. Update-Test separat protokolliert.
+- **Sechs Karten neu berechnet:** Nuke, Overpass, Train, Vertigo, Anubis und Cache. Die Entity-Ursprünge
+  aus #156 waren keine verlässlichen Bereichsmittelpunkte. Jetzt kommen die Anker aus den tatsächlichen
+  PHYS-Kollisionshüllen, mit Skalierung und Drehung in Weltkoordinaten übertragen.
+- **Deutliche Korrekturen:** Overpass A von (347,201) nach (508,220), Cache B von (352,675) nach (355,831)
+  und Train B von (676,825) nach (556,826), jeweils im 1024er-Radar. Auch normale Callouts lagen zum Teil
+  über 200 Pixel neben ihrem Bereich.
+- **Cache:** Cubby, A Stairs, CT Lane und Connector wieder enthalten. Gemeinsame Entity-Ursprünge,
+  unterschiedliche lokale Hüllen. **Vertigo:** T-Spawn als untere Etage markiert und auf dem Hauptradar verborgen.
+- Ein Anker bleibt auf einem echten konvexen Bereich; kein Mittelwert zwischen getrennten Bereichen oder Etagen.
+  Valve-Ortsnamen bleiben erhalten, etwa Anubis „Water“ hinter CT und „Canal“ in der Mitte.
+- Geprüft: alle sechs Karten auf lokalen Radarbildern, acht Callout-Tests, vier Python-Geometrietests und
+  295 Node-Tests (293 bestanden, zwei übersprungen). Extraktion und Herkunft je Punkt in
+  [docs/map-callouts.md](docs/map-callouts.md). Kein Radarbild oder Spielarchiv wird mitgeliefert.
 
 ## Versionsverlauf
 

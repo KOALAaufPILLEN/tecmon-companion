@@ -6,7 +6,6 @@ Run with --audit <audit.json> --before <MAP_SPOTS JSON> [--output-root <repo>].
 """
 import argparse
 import collections
-import hashlib
 import json
 from pathlib import Path
 import re
@@ -41,6 +40,8 @@ def main():
     before = json.loads(args.before.read_text(encoding='utf-8'))
     file = args.output_root/'tools/cs2-companion/map-spots.mjs'
     code = file.read_text(encoding='utf-8')
+    target = args.output_root/'docs/map-callouts-review.json'
+    previous_report = json.loads(target.read_text(encoding='utf-8')) if target.exists() else {'maps': {}}
     report = {'date': '2026-11-30', 'method': audit['method'],
               'anchor': 'Centroid of an actual convex hull nearest the volume-weighted centre on the displayed floor.',
               'scope': 'Valve place names, not an assertion that every name is the competitive community synonym.', 'maps': {}}
@@ -54,7 +55,8 @@ def main():
                 groups[item['name'].lower()].append(item)
         spots = metadata['spots'][:]
         if name == 'de_cache':
-            spots += [{'label': label, 'kind': 'spot'} for raw, label in EXTRA.items()]
+            present = {spot['label'] for spot in spots}
+            spots += [{'label': label, 'kind': 'spot'} for raw, label in EXTRA.items() if label not in present]
         changes = []
         lines = []
         for spot in spots:
@@ -87,6 +89,11 @@ def main():
             record = {'label': label, 'kind': kind, 'world': [round(v,5) for v in world], 'radar': [x,y], 'lower': lower}
             if 'x' in spot:
                 record['previousRadar'] = [round(spot['x']*1024), round(spot['y']*1024)]
+            historical = next((p for p in previous_report['maps'].get(name, {}).get('spots', []) if p['label'] == label), None)
+            if historical:
+                record.pop('previousRadar', None)
+                if 'previousRadar' in historical:
+                    record['previousRadar'] = historical['previousRadar']
             if selected:
                 record.update({k:selected[k] for k in ['entity','model','modelSha256','origin','localCenter']})
             changes.append(record)
@@ -96,7 +103,6 @@ def main():
             raise ValueError('Map section missing: '+name)
         report['maps'][name] = {'entitiesSha256': source['entitiesSha256'], 'radar': metadata['radar'], 'spots': changes}
     file.write_text(code, encoding='utf-8')
-    target = args.output_root/'docs/map-callouts-review.json'
     target.write_text(json.dumps(report, indent=2)+'\n', encoding='utf-8')
     print('Six maps rebuilt from transformed collision geometry; four Cache locations restored.')
 
