@@ -2,8 +2,10 @@
 
 ## Neu in 0.62.0 · Schlanke Update-Datei, 3D-Modell nur bei Bedarf (30.11.2026)
 
-Stand: Pull Request offen, noch nicht gemergt und nicht veröffentlicht. Unter Windows noch nicht geprüft
-(GitHub-Prüfungen laufen nach dem Push). Keine neue Bridge-Capability.
+Stand: [#154](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/154) ist gemergt (`3cc9838`). GitHub-Prüfungen unter
+Windows und Ubuntu grün, einschließlich des nativen Update-Tests, der die Übernahme des Modells aus einer alten EXE prüft.
+Release-Build startet automatisch; Veröffentlichung, tatsächliche Update-Größe und Installation auf einem echten PC separat
+prüfen. Keine neue Bridge-Capability.
 
 - **Update-EXE von 20,7 MB auf voraussichtlich rund 7 MB:** Die alte Datei lag nur noch 260 KB unter der 20-MB-Grenze
   älterer Companions; die nächste Änderung hätte den Release-Build gebrochen.
@@ -16,9 +18,11 @@ Stand: Pull Request offen, noch nicht gemergt und nicht veröffentlicht. Unter W
   Ressourcen in der EXE, nicht zusätzlich als Dateien im Update (4,3 MB weniger).
 - Schon vorher nur bei Bedarf geladen: Video-Werkzeuge (HLAE/FFmpeg), Übersetzungsmodelle, Skin-Pakete und Branding.
 - **Versionsverlauf ausgelagert:** Ältere „Neu in“-Abschnitte stehen jetzt in [CHANGELOG.md](CHANGELOG.md).
+- Website [#232](https://github.com/KOALAaufPILLEN/tecmon/pull/232) (gemergt, `b194137`) entfernt die alte Companion-Kopie
+  aus dem Website-Repo.
 - Geprüft hier: 286 Node-Tests, C#-5-Build mit Mono, Laden/Ablehnen/Übernahme des Modells mit einem Mono-Probelauf,
-  auch die Übernahme aus der echten 0.61.0-EXE. Offen: Windows-Update-Test (`test-companion-update.ps1` prüft jetzt die
-  Übernahme), echter Release mit dem neuen Asset.
+  auch die Übernahme aus der echten 0.61.0-EXE. Windows-Update-Test (`test-companion-update.ps1`) in der CI grün.
+  Offen: echter Release mit dem neuen Asset und ein Update auf einem echten PC.
 
 ## Versionsverlauf
 
