@@ -21,7 +21,10 @@ $timestamp=(Get-Item -LiteralPath (Join-Path $target 'server.mjs')).LastWriteTim
 $version=(Get-Content -LiteralPath (Join-Path $repo 'package.json') -Raw|ConvertFrom-Json).version
 $updater=Join-Path $workspace ('out/TecMon-Companion-Update-'+$version+'.exe')
 $lockedFile=Join-Path $target 'TecMon Companion.exe'
-[IO.File]::WriteAllText($lockedFile,'previous desktop host')
+# Bisherige EXE mit eingebettetem 3D-Modell (bis 0.61.0): das Update muss es als Datei übernehmen (FigureModelSource.Migrate).
+$compiler=Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+& $compiler /nologo /target:winexe /platform:x64 /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Web.Extensions.dll /r:Microsoft.CSharp.dll ('/resource:'+(Join-Path $repo 'tools/cs2-companion/windows/desktop-bot-model.zip')+',TecMonModel') ('/out:'+$lockedFile) (Join-Path $repo 'tools/cs2-companion/windows/TecMon.cs') | Out-Null
+if($LASTEXITCODE -ne 0){throw 'Previous desktop host build failed'}
 $held=[IO.File]::Open($lockedFile,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
 $elapsed=[Diagnostics.Stopwatch]::StartNew()
 $process=Start-Process -FilePath $updater -ArgumentList @('--apply-update-test',('"'+$target+'"')) -WindowStyle Hidden -PassThru
@@ -38,4 +41,8 @@ if((Get-Content -LiteralPath (Join-Path $target 'runtime/sentinel.txt') -Raw).Tr
 if((Get-Item -LiteralPath (Join-Path $target 'server.mjs')).LastWriteTimeUtc -ne $timestamp){throw 'Identical file was replaced'}
 if(-not(Test-Path -LiteralPath (Join-Path $target 'updater.mjs'))){throw 'New module missing'}
 if((Test-Path -LiteralPath (Join-Path $repo 'tools/cs2-companion/tecmon-demo-rewriter.exe')) -and -not(Test-Path -LiteralPath (Join-Path $target 'tecmon-demo-rewriter.exe'))){throw 'Demo rewriter missing after update'}
+$modelInfo=Get-Content -LiteralPath (Join-Path $repo 'tools/cs2-companion/figure-model.json') -Raw|ConvertFrom-Json
+$modelFile=Join-Path $target 'figure-model/desktop-bot-model.zip'
+if(-not(Test-Path -LiteralPath (Join-Path $target 'figure-model.json'))){throw 'figure-model.json missing after update'}
+if(-not(Test-Path -LiteralPath $modelFile) -or (Get-FileHash -LiteralPath $modelFile).Hash -ine $modelInfo.sha256){throw '3D model was not taken over from the previous EXE'}
 Write-Output 'PASS: native update adds program files, preserves configuration/data/runtime and skips identical files. No real database or user installation touched.'

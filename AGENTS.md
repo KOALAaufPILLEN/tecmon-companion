@@ -1,5 +1,21 @@
 # Regeln für den TecMon Companion
 
+## Nachladbares 3D-Modell und schlanke Update-EXE (Nutzerwunsch 30.11.2026, ab 0.62.0)
+
+- Release-Builds betten das 3D-Modell nicht mehr ein (die Update-EXE lag mit 20,71 MB nur noch 260 KB unter der
+  20-MB-Grenze älterer Companions). Es liegt als `figure-model/desktop-bot-model.zip` im Programmordner, Größe und SHA-256
+  in `figure-model.json` (Test prüft, dass beides zu `windows/desktop-bot-model.zip` passt; nach `model.py` neu eintragen).
+- Wege, in dieser Reihenfolge: Setup legt die Datei bei; das Update übernimmt sie aus der bisherigen EXE
+  (`FigureModelSource.Migrate()`, nur aus Bytes gelesen, gleicher Hash); sonst lädt der Dienst sie nur auf Anfrage der Figur
+  (`POST /api/figure-model/install`, wenn „High process“ gewählt ist, eine Bemalung aktiv ist oder das Malstudio öffnet)
+  vom festen Release-Asset `TecMon-Figure-Model.zip` dieser Version. Keine freien URLs/Pfade, keine Archivextraktion,
+  atomar schreiben, höchstens ein Download gleichzeitig, Fehlversuche frühestens nach einer Minute erneut.
+- Ohne gültiges Modell bleibt das Sprite-Sheet; „Low process“ lädt nie etwas nach. Eingebettete Ressource `TecMonModel`
+  bleibt als erster Weg erhalten (Selbsttests, CI). Nur `FigureModelSource` liest das Modell.
+- Bilder, die nur als EXE-Ressource gebraucht werden (`desktop-bot.png`, `desktop-bot-3d.png`, `splash-logo.png`), nicht
+  zusätzlich als Dateien in Update oder Setup packen. Große neue Inhalte für optionale Funktionen nach demselben Muster
+  (fester Katalog/Hash, Laden erst bei Auswahl) statt in die Update-EXE; die 20-MB-Prüfung bleibt verbindlich.
+
 ## 2D-Malansichten und Studio-Lebensdauer (29.11.2026, ab 0.60.0)
 
 - Seit 0.61.0: Desktopfigur niemals mit `ShowDialog()` starten. `Hide()` beendet dessen
@@ -368,7 +384,7 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 - Die Sprechblase nimmt CS2 nie den Fokus.
 - Die 3D-Figur hat zwei Darstellungen (Einstellung `quality` in `desktop.json`):
   „High process“ (`high`, Standard) zeichnet das Modell live mit dem eigenen
-  Software-Renderer `FigureModel` in `TecMon.cs` (Ressource `TecMonModel` =
+  Software-Renderer `FigureModel` in `TecMon.cs` (seit 0.62.0 Datei `figure-model/desktop-bot-model.zip` über `FigureModelSource`, siehe „Nachladbares 3D-Modell“; Quelle =
   `windows/desktop-bot-model.zip`, erzeugt mit `scripts/figure-3d/model.py` aus `base.glb`).
   „Low process“ (`low`) nutzt das vorab gerenderte Sprite-Sheet
   (`public/desktop-bot-3d.png`, Ressource `TecMonBot3D`). Kein 3D-Framework, kein
@@ -831,7 +847,8 @@ eingebaut wurde, steht im Update-Protokoll dort.
   Merge auf `main` mit neuer Version veröffentlicht automatisch ein Release
   (siehe [BUILDING.md](BUILDING.md)); installierte Companions bekommen es als
   Update. Darum nur mit Freigabe mergen.
-- Neue Funktionen im README unter „Neu in X.Y.Z“ beschreiben.
+- Neue Funktionen im README unter „Neu in X.Y.Z“ beschreiben. Seit 30.11.2026 bleibt dort nur die aktuelle Version;
+  ältere Abschnitte wandern beim nächsten Versionssprung nach oben in `CHANGELOG.md` (neueste zuerst).
 - Nach jedem Merge die betroffenen README-Dateien beider Repositories (`tecmon-companion`
   und `tecmon`) auf den neuen Stand bringen, samt Stand-Zeile oben im README und der
   Capability-Tabelle. Neue Regeln schriftlich im Repo festhalten (AGENTS.md), nicht nur im Chat.

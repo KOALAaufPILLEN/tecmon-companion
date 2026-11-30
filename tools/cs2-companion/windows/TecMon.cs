@@ -96,7 +96,7 @@ static class TecMon {
       if(!child.WaitForExit(40000) || child.ExitCode!=0) throw new Exception("Alte private TecMon-Datenbank konnte nicht sauber beendet werden. Companion schließen und erneut versuchen.");
     }
   }
-  static readonly string[] UpdateFiles={"TecMon Companion.exe","tecmon-demo-rewriter.exe","README.md","dependency-manifest.json","THIRD-PARTY-NOTICES.txt","unpack-tools.ps1","Microsoft.Web.WebView2.Core.dll","Microsoft.Web.WebView2.WinForms.dll","WebView2Loader.dll","WebView2-LICENSE.txt","WebView2-NOTICE.txt"};
+  static readonly string[] UpdateFiles={"TecMon Companion.exe","figure-model.json","tecmon-demo-rewriter.exe","README.md","dependency-manifest.json","THIRD-PARTY-NOTICES.txt","unpack-tools.ps1","Microsoft.Web.WebView2.Core.dll","Microsoft.Web.WebView2.WinForms.dll","WebView2Loader.dll","WebView2-LICENSE.txt","WebView2-NOTICE.txt"};
   static string UpdatePath(string target, string name) {
     string relative=name.Replace('\\','/');
     bool allowed=relative.StartsWith("public/",StringComparison.Ordinal) || (!relative.Contains("/") &&
@@ -126,6 +126,8 @@ static class TecMon {
         if(zip.Entries.Count>200 || zip.Entries.Sum(e=>e.Length)>60L*1024*1024) throw new Exception("Update-Paket zu groß.");
         // Erst alle Pfade prüfen, dann schreiben: ein abgelehnter Eintrag darf kein halbes Update hinterlassen.
         foreach(var entry in zip.Entries) UpdatePath(target,entry.FullName);
+        var modelInfo=zip.GetEntry("figure-model.json");
+        if(modelInfo!=null) using(var reader=new StreamReader(modelInfo.Open())) FigureModelSource.Migrate(target,reader.ReadToEnd());
         foreach(var entry in zip.Entries) {
           string relative=entry.FullName.Replace('\\','/');
           string full=UpdatePath(target,entry.FullName);
@@ -154,12 +156,12 @@ static class TecMon {
     if(launch) Process.Start(new ProcessStartInfo(Path.Combine(target,"TecMon Companion.exe")){WorkingDirectory=target,UseShellExecute=false});
   }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.61.0",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.62.0",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.61.0");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.62.0");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -174,7 +176,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.61.0"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.62.0"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -320,7 +322,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.61.0 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.62.0 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }
@@ -746,6 +748,67 @@ static class Layered {
     IntPtr screen=GetDC(IntPtr.Zero),memory=CreateCompatibleDC(screen),image=bitmap.GetHbitmap(Color.FromArgb(0)),previous=SelectObject(memory,image);
     try{Point origin=Point.Empty;Size size=bitmap.Size;var blend=new Blend{alpha=255,format=1};UpdateLayeredWindow(form.Handle,screen,ref position,ref size,memory,ref origin,0,ref blend,2);}
     finally{SelectObject(memory,previous);DeleteObject(image);DeleteDC(memory);ReleaseDC(IntPtr.Zero,screen);}
+  }
+}
+
+/*
+ * Quelle des 3D-Modells (seit 0.62.0): eingebettet (Selbsttests, ältere Builds) oder als Datei
+ * figure-model\desktop-bot-model.zip im Programmordner. Release-Builds betten es nicht mehr ein, damit die
+ * Update-EXE unter der 20-MB-Grenze älterer Companions bleibt. Setup legt die Datei bei, das Update übernimmt sie
+ * aus der bisherigen EXE (Migrate), sonst lädt der lokale Dienst sie nur bei Bedarf (High process oder Malstudio,
+ * POST /api/figure-model/install). Größe und SHA-256 aus figure-model.json; ohne gültiges Modell bleibt das Sprite-Sheet.
+ */
+static class FigureModelSource {
+  static byte[] bytes;static string checkedKey="";static readonly object gate=new object();
+  public static string ModelPath(string root){return Path.Combine(root,"figure-model","desktop-bot-model.zip");}
+  static bool Embedded(){using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("TecMonModel"))return s!=null;}
+  public static bool Available{get{return Embedded()||Bytes()!=null;}}
+  static string Hash(byte[] data){using(var sha=System.Security.Cryptography.SHA256.Create())return BitConverter.ToString(sha.ComputeHash(data)).Replace("-","").ToLowerInvariant();}
+  /* Erwartete Werte aus figure-model.json (Text), null bei Fehler. */
+  public static Dictionary<string,object> Expected(string json){
+    try{var info=TecMon.Json.Deserialize<Dictionary<string,object>>(json);string hash=Convert.ToString(info["sha256"]);
+      if(hash.Length!=64||Convert.ToInt64(info["size"])<1)return null;return info;}catch(Exception){return null;}
+  }
+  public static bool Matches(byte[] data,Dictionary<string,object> expected){
+    return data!=null&&expected!=null&&data.LongLength==Convert.ToInt64(expected["size"])&&Hash(data)==Convert.ToString(expected["sha256"]).ToLowerInvariant();
+  }
+  static byte[] Bytes(){
+    lock(gate){
+      if(bytes!=null)return bytes;
+      try{
+        var path=ModelPath(TecMon.Root);if(!File.Exists(path))return null;
+        var info=new FileInfo(path);string key=info.Length+":"+info.LastWriteTimeUtc.Ticks;
+        if(key==checkedKey)return null; /* gleiche, schon abgelehnte Datei nicht bei jedem Aufruf neu prüfen */
+        checkedKey=key;
+        var expected=Expected(File.ReadAllText(Path.Combine(TecMon.Root,"figure-model.json")));
+        var data=File.ReadAllBytes(path);if(!Matches(data,expected))return null;
+        bytes=data;return bytes;
+      }catch(Exception){return null;}
+    }
+  }
+  /* Neu prüfen, nachdem der Dienst das Modell geladen hat. */
+  public static void Reset(){lock(gate){checkedKey="";}}
+  public static Stream Open(){
+    var embedded=Assembly.GetExecutingAssembly().GetManifestResourceStream("TecMonModel");
+    if(embedded!=null)return embedded;
+    var data=Bytes();return data==null?null:new MemoryStream(data,false);
+  }
+  /* Update: das Modell der bisherigen EXE als Datei übernehmen, bevor sie ersetzt wird, damit nichts geladen werden muss.
+     Die EXE wird nur aus Bytes gelesen (keine Sperre, kein Code ausgeführt); fehlende oder fremde Modelle ignorieren. */
+  public static void Migrate(string target,string expectedJson){
+    try{
+      var expected=Expected(expectedJson);if(expected==null)return;
+      var path=ModelPath(target);
+      if(File.Exists(path)&&Matches(File.ReadAllBytes(path),expected))return;
+      var exe=Path.Combine(target,"TecMon Companion.exe");if(!File.Exists(exe))return;
+      var assembly=Assembly.ReflectionOnlyLoad(File.ReadAllBytes(exe));
+      using(var stream=assembly.GetManifestResourceStream("TecMonModel")){
+        if(stream==null)return;
+        using(var copy=new MemoryStream()){stream.CopyTo(copy);var data=copy.ToArray();if(!Matches(data,expected))return;
+          Directory.CreateDirectory(Path.GetDirectoryName(path));var temp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
+          try{File.WriteAllBytes(temp,data);if(File.Exists(path))File.Delete(path);File.Move(temp,path);}finally{if(File.Exists(temp))File.Delete(temp);}}
+      }
+    }catch(Exception){}
   }
 }
 
@@ -2343,19 +2406,35 @@ class DesktopPet : Form {
   FigureModel figure;Bitmap figureFrame;string frameKey="";bool simpleUi,highQuality=true,figureLoading,figureFailed,applying,autostart,desktopKnown;Dictionary<string,object> startSettings;ToolStripMenuItem motionItem,highItem,lowItem,autostartItem;string desktopSignature="";
   /* Modell aus der Ressource im Hintergrund laden; fehlt es oder ist es kaputt, bleibt die Bild-Figur. */
   void LoadFigure(){
-    if((!highQuality&&!paintActive)||figure!=null||figureLoading||figureFailed||cells==null)return;figureLoading=true;
-    Task.Run(()=>{using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("TecMonModel")){if(stream==null)return (FigureModel)null;return FigureModel.Load(stream);}}).ContinueWith(t=>{
+    if((!highQuality&&!paintActive)||figure!=null||figureLoading||figureFailed||cells==null)return;
+    if(!FigureModelSource.Available){FetchModel(false);return;}
+    figureLoading=true;
+    Task.Run(()=>{using(var stream=FigureModelSource.Open()){if(stream==null)return (FigureModel)null;return FigureModel.Load(stream);}}).ContinueWith(t=>{
       figureLoading=false;if(t.IsFaulted||t.Result==null){figureFailed=true;return;}
       if(IsDisposed){t.Result.Dispose();return;}figure=t.Result;ApplyLook(figure);frameKey="";Render();
     },TaskScheduler.FromCurrentSynchronizationContext());
   }
+  /* Fehlt das Modell (nach einem Update ohne Übernahme), lädt der lokale Dienst es einmal nach; bis dahin bleibt
+     das Sprite-Sheet. Fehlschläge frühestens nach einer Minute erneut versuchen, nie in einer Schleife. */
+  bool modelFetching;double modelRetryAt;
+  async Task<bool> FetchModel(bool studio){
+    if(FigureModelSource.Available)return true;
+    if(modelFetching||(!studio&&clock.Elapsed.TotalSeconds<modelRetryAt))return false;
+    modelFetching=true;
+    try{await Request("/api/figure-model/install",true);FigureModelSource.Reset();}
+    catch(Exception error){modelRetryAt=clock.Elapsed.TotalSeconds+60;if(studio)throw new Exception("3D-Modell konnte nicht geladen werden: "+error.Message);return false;}
+    finally{modelFetching=false;}
+    if(!FigureModelSource.Available){modelRetryAt=clock.Elapsed.TotalSeconds+60;return false;}
+    if(!IsDisposed){LoadFigure();}
+    return true;
+  }
   /* Für Vorschau und Tests: Modell sofort laden. */
   public static void ExportSheet(string file){
-    using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("TecMonModel"))using(var f=FigureModel.Load(stream))using(var sheet=new Bitmap(Cols*CellW,((Faces+Cols-1)/Cols)*CellH,System.Drawing.Imaging.PixelFormat.Format32bppArgb)){
+    using(var stream=FigureModelSource.Open())using(var f=FigureModel.Load(stream))using(var sheet=new Bitmap(Cols*CellW,((Faces+Cols-1)/Cols)*CellH,System.Drawing.Imaging.PixelFormat.Format32bppArgb)){
       using(var g=Graphics.FromImage(sheet)){g.Clear(Color.Transparent);for(int i=0;i<Faces;i++){string name=i<Turns?"idle":FaceList[i-Turns];f.SetFace(name);using(var frame=f.Render(i<Turns?i*Step:0,0)){g.DrawImageUnscaled(frame,(i%Cols)*CellW,(i/Cols)*CellH);var extra=f.Extra(name);if(extra!=null)g.DrawImageUnscaled(extra,(i%Cols)*CellW,(i/Cols)*CellH);}}}sheet.Save(file,System.Drawing.Imaging.ImageFormat.Png);
     }
   }
-  public bool LoadFigureNow(){using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("TecMonModel")){if(stream==null)return false;figure=FigureModel.Load(stream);highQuality=true;return true;}}
+  public bool LoadFigureNow(){using(var stream=FigureModelSource.Open()){if(stream==null)return false;figure=FigureModel.Load(stream);highQuality=true;return true;}}
   void SetQuality(bool high){highQuality=high;SyncDesktopMenu();if(high)LoadFigure();frameKey="";Render();SaveDesktop();}
   void SyncDesktopMenu(){
     applying=true;
@@ -2503,6 +2582,7 @@ class DesktopPet : Form {
   int paintRevision=-1,paintOpen=-1;FigurePaintStudio paintStudio;
   void ClearPaintFrames(){foreach(var item in paintFrames.Values)item.Dispose();paintFrames.Clear();}
   async void ShowFigurePaint(Dictionary<string,object> state){
+    if(highQuality&&figure==null&&!figureLoading&&!figureFailed&&!FigureModelSource.Available)LoadFigure();
     object raw;var info=state.TryGetValue("figurePaint",out raw)?raw as Dictionary<string,object>:null;if(info==null||paintLoading)return;
     int revision=Convert.ToInt32(info["revision"]),open=Convert.ToInt32(info["open"]);
     if(revision==paintRevision&&open==paintOpen)return;
@@ -2512,8 +2592,15 @@ class DesktopPet : Form {
       if(open!=paintOpen){bool first=paintOpen<0;paintOpen=open;/* Beim ersten Abgleich nur merken: ein Neustart der Figur öffnet das Studio nicht erneut. */if(!first&&open>0)OpenPaintStudio();}
     }catch(Exception error){if(tray!=null)tray.ShowBalloonTip(4000,"TecMon gestalten",error.Message,ToolTipIcon.Warning);}finally{paintLoading=false;}
   }
-  void OpenPaintStudio(){
+  async void OpenPaintStudio(){
     if(paintStudio!=null&&!paintStudio.IsDisposed){paintStudio.Show();paintStudio.Activate();return;}
+    if(!FigureModelSource.Available){
+      if(modelFetching)return;
+      if(tray!=null)tray.ShowBalloonTip(4000,"TecMon gestalten","3D-Modell wird einmalig geladen (ca. 9 MB) …",ToolTipIcon.Info);
+      try{if(!await FetchModel(true))throw new Exception("3D-Modell fehlt.");}
+      catch(Exception error){if(tray!=null)tray.ShowBalloonTip(4000,"TecMon gestalten",error.Message,ToolTipIcon.Warning);return;}
+      if(IsDisposed||(paintStudio!=null&&!paintStudio.IsDisposed))return;
+    }
     try{paintStudio=new FigurePaintStudio(paintLook,async look=>{await Request("/api/figure-paint",true,TecMon.Json.Serialize(look));});paintStudio.PackRequest=async(route,post,body)=>await Request(route,post,body);paintStudio.FormClosed+=(s,e)=>{SuspendForStudio(false);};if(preview){paintStudio.StartPosition=FormStartPosition.Manual;paintStudio.ShowInTaskbar=false;paintStudio.Location=new Point(-30000,-30000);}SuspendForStudio(true);paintStudio.Show();}
     catch(Exception error){SuspendForStudio(false);if(tray!=null)tray.ShowBalloonTip(4000,"TecMon gestalten",error.Message,ToolTipIcon.Warning);}
   }
@@ -3116,7 +3203,7 @@ sealed class FigurePaintStudio : Form {
   }
   public static void DesignPreview(string dir,string name){
     Directory.CreateDirectory(dir);
-    using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("TecMonModel"))using(var model=FigureModel.Load(stream,RenderScale)){
+    using(var stream=FigureModelSource.Open())using(var model=FigureModel.Load(stream,RenderScale)){
       var design=FigureDesigns.All.First(x=>string.Equals(x.Name,name,StringComparison.OrdinalIgnoreCase));var look=design.Build(model);look.ApplyTo(model);model.SetFace("idle",0,0);
       foreach(int angle in new[]{0,35,90,180})using(var b=model.Render(angle,0))b.Save(Path.Combine(dir,"view-"+angle+".png"));
       using(var b=model.Flat(1024))b.Save(Path.Combine(dir,"uv.png"));
@@ -3128,7 +3215,7 @@ sealed class FigurePaintStudio : Form {
   public static void PackPreview(string dir,string assets){
     Directory.CreateDirectory(dir);
     string catalogPath=Path.Combine(assets,"catalog.json");var catalog=TecMon.Json.Deserialize<System.Collections.ArrayList>(File.ReadAllText(catalogPath));
-    using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("TecMonModel"))using(var model=FigureModel.Load(stream,RenderScale)){
+    using(var stream=FigureModelSource.Open())using(var model=FigureModel.Load(stream,RenderScale)){
       foreach(Dictionary<string,object> spec in catalog){
         string id=Convert.ToString(spec["id"]),name=Convert.ToString(spec["name"]);object raw;string legacy=spec.TryGetValue("legacy",out raw)?Convert.ToString(raw):"";
         byte[] bytes=File.ReadAllBytes(Path.Combine(assets,id+".jpg"));FigureSkinPackages.Set(id,bytes);model.SetPackAtlas(id,bytes);
@@ -3187,7 +3274,7 @@ sealed class FigurePaintStudio : Form {
     SideSelfTest(dir);
     EffectsSelfTest(dir);
     byte[] data;
-    using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("TecMonModel"))using(var model=FigureModel.Load(stream,RenderScale)){
+    using(var stream=FigureModelSource.Open())using(var model=FigureModel.Load(stream,RenderScale)){
       using(var before=model.Render(0,0))before.Save(Path.Combine(dir,"before.png"));
       model.BeginStroke();int hits=0;for(int y=40*RenderScale;y<110*RenderScale;y+=8*RenderScale)for(int x=60*RenderScale;x<140*RenderScale;x+=8*RenderScale)hits+=model.PaintAt(x,y,3*RenderScale,Color.FromArgb(210,45,170),false);
       if(hits==0)throw new Exception("Keine bemalbare Fläche getroffen.");data=model.PaintData;
@@ -3273,7 +3360,7 @@ sealed class FigurePaintStudio : Form {
   }
   public static void SideSelfTest(string dir){
     Directory.CreateDirectory(dir);var timing=new StringBuilder();
-    using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("TecMonModel"))using(var m=FigureModel.Load(stream,RenderScale)){
+    using(var stream=FigureModelSource.Open())using(var m=FigureModel.Load(stream,RenderScale)){
       for(int side=0;side<6;side++){
         m.SetPaint(new byte[256*256*4]);using(var image=m.SideImage(side,FlatSize,0))image.Save(Path.Combine(dir,"side-"+side+".png"));
         m.BeginStroke();int hits=0;for(int y=10;y<FlatSize;y+=18)for(int x=10;x<FlatSize;x+=18)hits+=m.PaintSide(side,FlatSize,x,y,4,Color.Magenta,false,0,0.5f);
@@ -3326,7 +3413,7 @@ sealed class FigurePaintStudio : Form {
   }
   static byte[] ImageBytes(Bitmap image){using(var stream=new MemoryStream()){image.Save(stream,System.Drawing.Imaging.ImageFormat.Png);return stream.ToArray();}}
   static void EffectsSelfTest(string dir){
-    using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("TecMonModel"))using(var m=FigureModel.Load(stream,RenderScale)){
+    using(var stream=FigureModelSource.Open())using(var m=FigureModel.Load(stream,RenderScale)){
       byte[] originalSide,originalFlat;using(var image=m.SideImage(0,FlatSize,0))originalSide=ImageBytes(image);using(var image=m.Flat(FlatSize))originalFlat=ImageBytes(image);
       for(int pattern=0;pattern<FigureModel.PatternIds.Length;pattern++){
         m.SetStyle(new FigureModel.PartStyle{Pattern=pattern,Scale=1});byte[] small,large;
@@ -3406,7 +3493,7 @@ sealed class FigurePaintStudio : Form {
   FigureModel.Stroke3D current;List<FigureModel.Stroke3D> committed;float strokeDepth;
   bool eraser{get{return tool==Tool.Eraser;}}
   public FigurePaintStudio(FigureLook look,Func<Dictionary<string,object>,Task> saveAction){
-    save=saveAction;using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("TecMonModel")){if(stream==null)throw new Exception("3D-Modell fehlt.");model=FigureModel.Load(stream,RenderScale);}
+    save=saveAction;using(var stream=FigureModelSource.Open()){if(stream==null)throw new Exception("3D-Modell fehlt.");model=FigureModel.Load(stream,RenderScale);}
     look=look==null?new FigureLook():look.Clone();look.ApplyTo(model);if(look.Face!=null&&look.Face.Length==face.Length)face=(byte[])look.Face.Clone();model.SetCustomFace(face);model.SetFace("idle",0,0);designName.Text=look.Name;
     Text="TecMon · Malstudio";BackColor=TecMon.Background;ForeColor=Color.White;Font=new Font("Segoe UI",10);ClientSize=new Size(1220,820);MinimumSize=new Size(1040,720);StartPosition=FormStartPosition.CenterScreen;KeyPreview=true;
     int W=ClientSize.Width,H=ClientSize.Height,sx=W-18-SideW,centerW=W-36-SideW-18;
@@ -3774,7 +3861,7 @@ sealed class FigurePaintStudio : Form {
   void BuildLegacyGallery(){
     if(galleryBuilt)return;galleryBuilt=true;Cursor=Cursors.WaitCursor;
     try{
-      using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("TecMonModel"))using(var thumb=FigureModel.Load(stream,2)){
+      using(var stream=FigureModelSource.Open())using(var thumb=FigureModel.Load(stream,2)){
         foreach(var design in FigureDesigns.All){
           var look=design.Build(thumb);look.ApplyTo(thumb);thumb.SetFace("",0,0);thumb.SetFace("idle",0,0);thumb.Time=0.4;
           var card=new Panel{Size=new Size(212,196),Margin=new Padding(8),BackColor=Raised,Cursor=Cursors.Hand};CutCorners(card,12);
