@@ -2,7 +2,8 @@
 
 ## Neu in 0.62.1 · Callouts für Nuke, Overpass, Train, Vertigo, Anubis, Cache und Ancient Night (30.11.2026)
 
-Stand: Pull Request offen, noch nicht gemergt. Keine neue Bridge-Capability.
+Stand: [#156](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/156) ist gemergt (`5d4727c`), GitHub-Prüfungen unter Windows und
+Ubuntu grün. Der Release-Build startet automatisch; ein Merge ist noch kein installiertes Update. Keine neue Bridge-Capability.
 
 - **Callouts direkt aus den Kartendateien:** Für Nuke, Overpass, Train, Vertigo, Anubis und Cache hat der Companion jetzt
   Callouts, Bombenplätze und Spawns. Ausgelesen am 30.11.2026 aus der installierten CS2-Version vom 23.11.2026: die
