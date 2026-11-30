@@ -4,6 +4,8 @@ Run from any directory: python scripts/figure-3d/pack_designs.py
 Art sources are the 1024x1024 PNGs in designs/. Generation prompts are kept alongside them.
 Since 0.58.1 the runtime atlases come from designs-fit/ (fit_designs.py bakes them onto the real UV
 layout). The generated PNGs stay the colour source and provenance; they are not packed 1:1 any more.
+Since 0.63 the reviewed six-view copies replace those runtime slots; legacy-refresh.json
+selects refresh_legacy_designs.py while the historical baking below stays preserved.
 """
 from pathlib import Path
 from PIL import Image
@@ -21,6 +23,12 @@ IDS = ['cyber', 'kaiju', 'shadow', 'anime', 'sakura', 'tone', 'lava', 'dragon',
 
 
 def main():
+    # Current runtime classics use the reviewed six-view art. Keep the historical
+    # baking code below reproducible without silently restoring it over the refresh.
+    from refresh_legacy_designs import RECORD, main as refresh
+    if RECORD.exists():
+        refresh()
+        return
     manifest = json.loads((ART / 'prompts.json').read_text(encoding='utf-8'))
     records = {item['id']: item for item in manifest['assets']}
     if set(records) != set(IDS):

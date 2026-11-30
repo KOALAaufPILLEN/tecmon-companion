@@ -7,6 +7,7 @@ from pathlib import Path
 import hashlib
 import json
 import zipfile
+import argparse
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -18,12 +19,25 @@ ART = ROOT / 'scripts/figure-3d/skin-packs-v2'
 
 
 def main():
+    global WORK, RENDERS
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--work', type=Path, default=WORK)
+    args = parser.parse_args()
+    WORK = args.work.resolve()
+    RENDERS = WORK / 'renders'
     catalog = json.loads((PUBLIC / 'catalog.json').read_text(encoding='utf-8'))
     native = json.loads((RENDERS / 'result.json').read_text(encoding='utf-8'))
     if native.get('rendered') != len(catalog) or not native.get('roundtrip') or not native.get('galleryControls'):
         raise ValueError('Vollständige native Render- und Galerieprüfung fehlt.')
     if native.get('catalogSha256') != hashlib.sha256((PUBLIC / 'catalog.json').read_bytes()).hexdigest():
         raise ValueError('Native Prüfung gehört nicht zum aktuellen Paketkatalog.')
+    model_hash = hashlib.sha256((ROOT / 'tools/cs2-companion/windows/desktop-bot-model.zip').read_bytes()).hexdigest()
+    if native.get('modelSha256') != model_hash or not native.get('pixelParity') or native.get('classicParity') != 15:
+        raise ValueError('Native Modell-/Pixelprüfung gehört nicht zu diesem Modell.')
+    source = (ROOT / 'tools/cs2-companion/windows/TecMon.cs').read_text(encoding='utf-8-sig')
+    renderer = source[source.index('sealed class FigureModel :'):source.index('\n/*\n * Fadenkreuz-Overlay:')]
+    profiles = source[source.index('sealed class FigureEffects {'):source.index('\nsealed class FigurePaintStudio :')]
+    renderer_hash = hashlib.sha256((renderer + '\n' + profiles).encode('utf-8')).hexdigest()
     font_path = 'C:/Windows/Fonts/arial.ttf' if Path('C:/Windows/Fonts/arial.ttf').exists() else '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
     font = ImageFont.truetype(font_path, 18)
     report = []
@@ -60,6 +74,12 @@ def main():
         contact.save(WORK / f'pruefbogen-{page+1}.jpg', quality=94)
     (ASSETS / 'catalog.json').write_text(json.dumps(catalog, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
     (WORK / 'automated-qa.json').write_text(json.dumps(report, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
+    previews = {'modelSha256': model_hash, 'rendererSha256': renderer_hash,
+                'camera': {'yaw': 35, 'pitch': 0}, 'pixelParity': True, 'classicParity': 15,
+                'items': [{'id': item['id'], 'packageSha256': item['sha256'],
+                           'previewSha256': hashlib.sha256((PUBLIC / (item['id'] + '.jpg')).read_bytes()).hexdigest()}
+                          for item in catalog]}
+    (PUBLIC / 'previews.json').write_text(json.dumps(previews, indent=2)+'\n', encoding='utf-8')
     for key, group in [('Klassiker', catalog[:15]), ('Entdecker', catalog[15:])]:
         if not group:
             continue

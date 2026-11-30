@@ -10,6 +10,26 @@ import {createCompanion} from '../server.mjs';
 import {createFigureSkinPacks, SKIN_PACK_ROOT} from '../figure-skin-packs.mjs';
 import {createFigurePaint, PACK_ATLAS_IDS} from '../figure-paint.mjs';
 
+test('Gallery previews belong to the current renderer, model and pinned skin bytes', async () => {
+  const root = new URL('../', import.meta.url);
+  const read = file => readFile(new URL(file, root));
+  const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+  const previews = JSON.parse(await read('public/figure-skins/previews.json'));
+  const catalog = JSON.parse(await read('public/figure-skins/catalog.json'));
+  const source = (await read('windows/TecMon.cs')).toString('utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
+  const renderer = source.slice(source.indexOf('sealed class FigureModel :'), source.indexOf('\n/*\n * Fadenkreuz-Overlay:'));
+  const profiles = source.slice(source.indexOf('sealed class FigureEffects {'), source.indexOf('\nsealed class FigurePaintStudio :'));
+  assert.equal(previews.modelSha256, sha(await read('windows/desktop-bot-model.zip')));
+  assert.equal(previews.rendererSha256, sha(renderer + '\n' + profiles), 'Renderer changed: regenerate native previews and review them');
+  assert.deepEqual(previews.camera, {yaw:35,pitch:0});
+  assert.equal(previews.pixelParity, true);assert.equal(previews.classicParity, 15);
+  assert.deepEqual(previews.items.map(x => x.id), PACK_ATLAS_IDS);
+  for (const [i, item] of previews.items.entries()) {
+    assert.equal(item.packageSha256, catalog[i].sha256);
+    assert.equal(item.previewSha256, sha(await read(`public/figure-skins/${item.id}.jpg`)));
+  }
+});
+
 async function fixture(request) {
   const dir = await mkdtemp(path.join(tmpdir(), 'tecmon-skin-packs-'));
   const bytes = Buffer.from([255, 216, 10, 20, 30, 255, 217]);
