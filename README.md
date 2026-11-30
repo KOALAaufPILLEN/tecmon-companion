@@ -1,28 +1,24 @@
 # TecMon Companion
 
-## Neu in 0.62.0 · Schlanke Update-Datei, 3D-Modell nur bei Bedarf (30.11.2026)
+## Neu in 0.62.1 · Callouts für Nuke, Overpass, Train, Vertigo, Anubis, Cache und Ancient Night (30.11.2026)
 
-Stand: [#154](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/154) ist gemergt (`3cc9838`). GitHub-Prüfungen unter
-Windows und Ubuntu grün, einschließlich des nativen Update-Tests, der die Übernahme des Modells aus einer alten EXE prüft.
-Release-Build startet automatisch; Veröffentlichung, tatsächliche Update-Größe und Installation auf einem echten PC separat
-prüfen. Keine neue Bridge-Capability.
+Stand: Pull Request offen, noch nicht gemergt. Keine neue Bridge-Capability.
 
-- **Update-EXE von 20,7 MB auf voraussichtlich rund 7 MB:** Die alte Datei lag nur noch 260 KB unter der 20-MB-Grenze
-  älterer Companions; die nächste Änderung hätte den Release-Build gebrochen.
-- **3D-Modell als eigenes Paket (`figure-model/desktop-bot-model.zip`, 9,2 MB):** Das Setup legt es bei. Beim Update
-  übernimmt der Updater es aus der bisherigen Companion-EXE, ohne Download. Fehlt es trotzdem, lädt der Companion es nur,
-  wenn „High process“ gewählt ist, eine Bemalung aktiv ist oder das Malstudio geöffnet wird, vom festen Release-Asset
-  `TecMon-Figure-Model.zip` mit fester Größe und SHA-256 (`figure-model.json`). Bis dahin zeigt die Figur das Sprite-Sheet;
-  „Low process“ lädt nie etwas nach. `GET /api/figure-model` zeigt den Zustand.
-- **Keine doppelten Bilder mehr:** `desktop-bot.png`, `desktop-bot-3d.png` und `splash-logo.png` stecken nur noch als
-  Ressourcen in der EXE, nicht zusätzlich als Dateien im Update (4,3 MB weniger).
-- Schon vorher nur bei Bedarf geladen: Video-Werkzeuge (HLAE/FFmpeg), Übersetzungsmodelle, Skin-Pakete und Branding.
-- **Versionsverlauf ausgelagert:** Ältere „Neu in“-Abschnitte stehen jetzt in [CHANGELOG.md](CHANGELOG.md).
-- Website [#232](https://github.com/KOALAaufPILLEN/tecmon/pull/232) (gemergt, `b194137`) entfernt die alte Companion-Kopie
-  aus dem Website-Repo.
-- Geprüft hier: 286 Node-Tests, C#-5-Build mit Mono, Laden/Ablehnen/Übernahme des Modells mit einem Mono-Probelauf,
-  auch die Übernahme aus der echten 0.61.0-EXE. Windows-Update-Test (`test-companion-update.ps1`) in der CI grün.
-  Offen: echter Release mit dem neuen Asset und ein Update auf einem echten PC.
+- **Callouts direkt aus den Kartendateien:** Für Nuke, Overpass, Train, Vertigo, Anubis und Cache hat der Companion jetzt
+  Callouts, Bombenplätze und Spawns. Ausgelesen am 30.11.2026 aus der installierten CS2-Version vom 23.11.2026: die
+  Ortsbereiche der Karte (`env_cs_place`, dieselben Namen wie in Demos), die Spawn-Punkte und die Radar-Werte der Overview.
+  Ein Callout liegt am Mittelpunkt seines Bereichs. Ancient Night nutzt die Callouts von Ancient (gleiche Ortsbereiche).
+- Damit funktionieren auf diesen Karten die Todeszonen aus „Meine Stats“, die Radarkarte zur Halbzeit (wenn das Radarbild
+  lokal vorliegt) und das Callout-Quiz.
+- **Untere Ebene:** Auf Nuke und Vertigo liegen einige Spots auf der unteren Ebene (eigenes Radarbild). Sie werden auf der
+  Karte nicht gezeigt und zählen nicht für Todeszonen, weil Todespunkte keine Höhe haben.
+- **Keine erfundenen Schwerpunkte:** Für die neuen Karten gibt es keine „wichtigsten Spots“ je Seite; die Karte zeigt nur
+  die Callouts.
+- **Nicht möglich:** Dust II, Mirage, Inferno, Ancient und Cobblestone behalten ihre bisherigen Callouts. Debris, Poseidon
+  und Eldorado haben Ortsnamen, aber keine Radar-Werte in den Spieldateien; Eldorado, rush_001, cs_office, cs_italy und die
+  Arms-Race-Karten haben keine Ortsbereiche. Bei Cache fehlen Cubby, A Stairs, CT Lane und Connector, weil ihre Bereiche
+  denselben Ursprung haben und die Lage damit nicht belegt ist.
+- Geprüft: neue Tests in `test/map-spots.test.mjs`, alle Node-Tests.
 
 ## Versionsverlauf
 
@@ -151,9 +147,8 @@ Die Webseite prüft vor jeder Funktion, was der Companion unter `/bridge/state` 
 | zusätzlich mit mitgeliefertem Rewriter (`tecmon-demo-rewriter.exe`) | `agent-swap-v1`, `chicken-v1`, `chicken-breed-v1` |
 | zusätzlich mit eingeschaltetem Skin-Tausch und mitgeliefertem Rewriter | `skin-swap-v1`, `skin-swap-v2`, `skin-side-v1`, `skin-legacy-v1`, `skin-stickers-v1` |
 
-Stand 30.11.2026 · 0.61.0 / #153 gemergt: Capability-Tabelle unverändert.
-Startfix, Effekt-Werkzeuge, größere Pinsel und passende 2D-/UV-Muster betreffen
-nur die lokale Windows-Figur, ohne neue Website-Schnittstelle.
+Stand 30.11.2026 · 0.62.1: Capability-Tabelle unverändert. Die neuen Callouts liegen nur lokal
+im Companion, ohne neue Website-Schnittstelle.
 
 ### Tests
 
