@@ -2,6 +2,24 @@
 
 ## 2D-Malansichten und Studio-Lebensdauer (29.11.2026, ab 0.60.0)
 
+- Seit 0.61.0: Desktopfigur niemals mit `ShowDialog()` starten. `Hide()` beendet dessen
+  modale Schleife und führte beim Öffnen des Studios zur Entsorgung der Figur samt Tray und Studio.
+  `SplashWindow.ShowUntilClosed()` zeigt sie nichtmodal und wartet ausschließlich auf `FormClosed`.
+  Der native Studiotest muss den tatsächlichen Starthelfer und `OpenPaintStudio()` zusammen prüfen:
+  öffnen, erneut öffnen, schließen, erneut öffnen und normales Verbergen lassen den Companion leben;
+  erst Schließen der Desktopfigur beendet seine Lebensdauer. Keine lokalen Nutzerdaten im Test verwenden.
+
+- Effekt-Werkzeuge seit 0.61.0 (30.11.2026): Modell-Vorlagen/Zufall verändern ausschließlich vorhandene
+  `FigureEffects`, keine Bemalung oder Teilstile. Undo/Redo speichert das Ergebnis, würfelt nicht erneut.
+  Strich-Vorlagen dürfen auf letzten/alle Striche angewendet werden; Punkte/Geometrie dabei unverändert.
+  Vorschau-Pause ist lokaler Studiozustand, kein gespeichertes Modellfeld. Hüllen-/Augenpinsel 1–48,
+  3D-Strichbreite weiterhin 1–12. Keine neuen Effekt-, Material-IDs oder Bridge-Capabilities dafür.
+- `SurfaceColor()` ist der gemeinsame Farbpfad für Atlas, Tint und Muster in 3D/2D/UV. UV-/Seitenansichten
+  halten Dreieck und baryzentrische Gewichte im Cache, damit triplanare Muster exakt am Modell haften.
+  Keine Musterberechnung beim Pinselzug; Cache nach Stilen/Atlanten invalidieren. Lokale Materialien
+  bestimmen auch die Rauheit der Vertex-Beleuchtung; Stilwechsel invalidieren deshalb den 3D-Cache.
+  Globale Material-/Rauheitsregler behalten Vorrang. Materialglanz/Beleuchtung weiterhin nur in 3D.
+
 - Im vorhandenen Malstudio sechs exakt orthogonale Malansichten (vorn, links, hinten, rechts, oben, unten)
   zusätzlich zur UV-Abwicklung und zur frei drehbaren 3D-Vorschau. Achsen wie `paint_sheet.py`.
   Screen→UV-Zuordnung einmal je Ansicht mit Tiefenpuffer berechnen; nur die sichtbare Fläche bemalen.
