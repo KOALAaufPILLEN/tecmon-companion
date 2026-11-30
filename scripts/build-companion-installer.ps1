@@ -29,6 +29,12 @@ Copy-Item -LiteralPath (Join-Path $source 'unpack-tools.ps1') -Destination $stag
 $rewriter=Join-Path $source 'tecmon-demo-rewriter.exe'
 if(Test-Path -LiteralPath $rewriter) { Copy-Item -LiteralPath $rewriter -Destination $stage -Force } else { Write-Warning 'tecmon-demo-rewriter.exe fehlt: Agenten-Tausch ist in diesem Paket nicht verfügbar.' }
 Copy-Item -LiteralPath (Join-Path $source 'public') -Destination $stage -Recurse -Force
+# Nur als Ressourcen der EXE gebraucht, nicht als Dateien.
+foreach($name in @('desktop-bot.png','desktop-bot-3d.png','splash-logo.png')) {Remove-Item -LiteralPath (Join-Path $stage ('public/'+$name))}
+# 3D-Modell als Datei (seit 0.62.0 nicht mehr in der EXE); figure-model.json nennt Größe und SHA-256.
+New-Item -ItemType Directory -Path (Join-Path $stage 'figure-model') -Force | Out-Null
+Copy-Item -LiteralPath (Join-Path $source 'windows/desktop-bot-model.zip') -Destination (Join-Path $stage 'figure-model/desktop-bot-model.zip') -Force
+Copy-Item -LiteralPath (Join-Path $source 'figure-model.json') -Destination $stage -Force
 Copy-Item -LiteralPath (Join-Path $source 'README.md'),(Join-Path $source 'windows/dependency-manifest.json'),(Join-Path $source 'windows/THIRD-PARTY-NOTICES.txt') -Destination $stage -Force
 Copy-Item -LiteralPath (Join-Path $DependenciesCache 'vc_redist.x64.exe') -Destination (Join-Path $stage 'tools/vc_redist.x64.exe') -Force
 New-Item -ItemType Directory -Path (Join-Path $stage 'runtime') -Force | Out-Null
@@ -53,8 +59,7 @@ $refs+=('/win32icon:'+(Join-Path $source 'windows/tecmon.ico'))
 $refs+=('/resource:'+(Join-Path $source 'public/splash-logo.png')+',TecMonLogo')
 $refs+=('/resource:'+(Join-Path $source 'public/desktop-bot.png')+',TecMonBot')
 $refs+=('/resource:'+(Join-Path $source 'public/desktop-bot-3d.png')+',TecMonBot3D')
-# Echtzeit-3D-Figur (High process), erzeugt mit scripts/figure-3d/model.py
-$refs+=('/resource:'+(Join-Path $source 'windows/desktop-bot-model.zip')+',TecMonModel')
+# Echtzeit-3D-Figur (High process): liegt seit 0.62.0 als Datei figure-model/desktop-bot-model.zip im Programmordner.
 & $compiler @refs ('/out:'+(Join-Path $stage 'TecMon Companion.exe')) $native
 if($LASTEXITCODE -ne 0) { throw 'Native launcher build failed.' }
 Set-Content -LiteralPath (Join-Path $stage 'tecmon-app.marker') -Value 'TecMon Companion 0.3' -Encoding utf8

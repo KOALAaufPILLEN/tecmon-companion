@@ -33,6 +33,7 @@ import { createScoreboard, SCOREBOARD_CAPABILITY, summary as scoreboardSummary }
 import { createStatsProgress, STATS_PROGRESS_CAPABILITY } from "./stats-progress.mjs";
 import { createFigurePaint } from "./figure-paint.mjs";
 import { createFigureSkinPacks } from "./figure-skin-packs.mjs";
+import { createFigureModel } from "./figure-model.mjs";
 import { workState } from "./work-status.mjs";
 import { createSkinSwap, hasSkins, SKIN_CAPABILITY, SKIN_KNIFE_CAPABILITY, SKIN_SETUP_CAPABILITY, SKIN_SIDE_CAPABILITY, SKIN_LEGACY_CAPABILITY, SKIN_STICKER_CAPABILITY } from "./skin-swap.mjs";
 import { AGENT_CAPABILITY, CHICKEN_BREED_CAPABILITY, CHICKEN_CAPABILITY, createAgentSwap, hasAgents } from "./agent-swap.mjs";
@@ -144,6 +145,8 @@ export async function createCompanion({
   engineSystem = {},
   /** Feste Skin-Pakete; Download/Dateisystem in isolierten Tests ersetzbar. Keine HTTP-Option. */
   skinPackOptions = {},
+  /** 3D-Modell der Figur: Programmordner und Download in Tests ersetzbar. Keine freie URL aus Anfragen. */
+  figureModelOptions = {},
   /** Automatische Updates: Wartezeit bis zur ersten Prüfung und Abstand danach (ms); 0 = aus (Tests). */
   autoUpdate = { first: 0, every: 0 },
   externalUpdate = { first: 0, every: 0 },
@@ -286,6 +289,7 @@ export async function createCompanion({
   const desktop = await createDesktopSettings(installation?.profileDir || dataDir);
   const figurePaint = await createFigurePaint(installation?.profileDir || dataDir);
   const figureSkinPacks = await createFigureSkinPacks(installation?.profileDir || dataDir, {...skinPackOptions, paint: figurePaint});
+  const figureModel = await createFigureModel(figureModelOptions.root || root, figureModelOptions);
   const statsProgress = createStatsProgress();
   const cfgs = await createCfgLibrary(installation?.profileDir || dataDir);
   const cs2Crosshair = await createCrosshairSettings(path.join(installation?.profileDir || dataDir, "cs2-crosshair"), crosshair.get());
@@ -1155,6 +1159,7 @@ export async function createCompanion({
           work: workState(jobs),
           statsActivity: statsProgress.state(),
           figurePaint: figurePaint.state(),
+          figureModel: figureModel.state(),
           bridge: bridge.state(),
           gsi: gsiState(),
           auto: auto.state(),
@@ -1179,6 +1184,8 @@ export async function createCompanion({
       if (req.method === "GET" && url.pathname === "/api/figure-packs") return json(res, 200, await figureSkinPacks.list());
       if (req.method === "GET" && url.pathname === "/api/figure-packs/atlas") return json(res, 200, figureSkinPacks.atlas(url.searchParams.get("id")));
       if (req.method === "POST" && url.pathname === "/api/figure-packs/install") return json(res, 200, await figureSkinPacks.install((await readInput(req, 100)).id));
+      if (req.method === "GET" && url.pathname === "/api/figure-model") return json(res, 200, figureModel.state());
+      if (req.method === "POST" && url.pathname === "/api/figure-model/install") { await readInput(req, 100); return json(res, 200, await figureModel.install()); }
       if (req.method === "POST" && url.pathname === "/api/figure-packs/remove") return json(res, 200, await figureSkinPacks.remove((await readInput(req, 100)).id));
       if (req.method === "POST" && url.pathname === "/api/figure-paint") return json(res, 200, await figureSkinPacks.save(await readInput(req, 700000)));
       if (req.method === "GET" && url.pathname === "/api/pet/quiz") return json(res, 200, quizQuestion());
