@@ -1,8 +1,9 @@
 # TecMon Companion
 
-## Neu in 0.64.0 · Malstudio nach dem Modell-Nachladen, sechs neue Materialien (01.12.2026)
+## Neu in 0.64.0 · Malstudio nach dem Modell-Nachladen, Skin-Farben, sechs neue Materialien (01.12.2026)
 
-Arbeitsstand: Änderungen in einem offenen PR, noch nicht gemergt oder veröffentlicht. Keine neue Bridge-Capability,
+Stand: gemergt in `main` mit PR #160 (`aaa8eca`, 01.12.2026). Der Merge startet die Release-Pipeline für v0.64.0;
+ein Merge ist kein Nachweis, dass das Release-Paket schon veröffentlicht oder installiert ist. Keine neue Bridge-Capability,
 keine neuen Dateien im Update (Vorschaukugeln werden im Programm gezeichnet).
 
 - **Malstudio öffnet wieder zuverlässig, wenn das 3D-Modell fehlt:** Seit 0.62 lädt der Companion das Modell (ca. 10 MB)
@@ -159,8 +160,8 @@ Die Webseite prüft vor jeder Funktion, was der Companion unter `/bridge/state` 
 | zusätzlich mit mitgeliefertem Rewriter (`tecmon-demo-rewriter.exe`) | `agent-swap-v1`, `chicken-v1`, `chicken-breed-v1` |
 | zusätzlich mit eingeschaltetem Skin-Tausch und mitgeliefertem Rewriter | `skin-swap-v1`, `skin-swap-v2`, `skin-side-v1`, `skin-legacy-v1`, `skin-stickers-v1` |
 
-Stand 01.12.2026 · 0.64.0 (offener PR): Capability-Tabelle unverändert. Neue Materialien und das reparierte
-Modell-Nachladen betreffen nur die lokale Figur, ohne neue Website-Schnittstelle.
+Stand 01.12.2026 · 0.64.0 (gemergt, PR #160 `aaa8eca`): Capability-Tabelle unverändert. Neue Materialien, Skin-Farben
+(Lichter, 2D-Ansichten, pinker Visier-Punkt) und das reparierte Modell-Nachladen betreffen nur die lokale Figur.
 
 ### Tests
 
