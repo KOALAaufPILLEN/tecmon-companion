@@ -156,12 +156,12 @@ static class TecMon {
     if(launch) Process.Start(new ProcessStartInfo(Path.Combine(target,"TecMon Companion.exe")){WorkingDirectory=target,UseShellExecute=false});
   }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.63.0",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.64.0",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.63.0");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.64.0");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -176,7 +176,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.63.0"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.64.0"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -322,7 +322,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.63.0 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.64.0 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }
@@ -826,7 +826,7 @@ sealed class FigureModel : IDisposable {
   readonly Dictionary<string,byte[]> patches=new Dictionary<string,byte[]>();readonly Dictionary<string,Bitmap> extras=new Dictionary<string,Bitmap>();
   /* Arbeitsspeicher je Bild, einmal angelegt. */
   readonly float[] depth,cr,cg,cb,bw0,bw1;readonly bool[] covered;readonly int[] tri;
-  float[] sx,sy,sz,er,eg,eb,qr,qg,qb,vm,edgeLight;readonly int[] output;
+  float[] sx,sy,sz,er,eg,eb,qr,qg,qb,vm,edgeLight,facing;readonly int[] output;
   bool geometryReady,paintChanged;double cachedYaw=double.NaN,cachedPitch=double.NaN;int surfaceVersion,cachedSurface=-1,cachedEffects;
   readonly bool[] dirtyPaint=new bool[256*256];int[] paintSample;
   public void InvalidateRender(){geometryReady=false;surfaceVersion++;}
@@ -869,7 +869,7 @@ sealed class FigureModel : IDisposable {
       uv[i*2]=BitConverter.ToSingle(data,o+24);uv[i*2+1]=BitConverter.ToSingle(data,o+28);metal[i]=BitConverter.ToSingle(data,o+32);rough[i]=BitConverter.ToSingle(data,o+36);}
     int start=12+vertices*40;
     for(int i=0;i<count;i++){int v=BitConverter.ToInt32(data,start+i*4);if(v<0||v>=vertices)throw new InvalidDataException("3D-Modell: falscher Index");index[i]=v;}
-    sx=new float[vertices];sy=new float[vertices];sz=new float[vertices];er=new float[vertices];eg=new float[vertices];eb=new float[vertices];qr=new float[vertices];qg=new float[vertices];qb=new float[vertices];vm=new float[vertices];edgeLight=new float[vertices];
+    sx=new float[vertices];sy=new float[vertices];sz=new float[vertices];er=new float[vertices];eg=new float[vertices];eb=new float[vertices];qr=new float[vertices];qg=new float[vertices];qb=new float[vertices];vm=new float[vertices];edgeLight=new float[vertices];facing=new float[vertices];
   }
   static byte[] Rgb(Stream stream){
     using(var image=Image.FromStream(stream))using(var bitmap=new Bitmap(image.Width,image.Height,System.Drawing.Imaging.PixelFormat.Format32bppArgb)){
@@ -992,9 +992,9 @@ sealed class FigureModel : IDisposable {
       double r=Math.Max(0.24,Math.Min(0.42,rough[i]*0.5));
       int material=Effects.Finish;int vertexPart=FinePart(uv[i*2],uv[i*2+1]);var vertexStyle=vertexPart>0?EffectiveStyle(vertexPart):null;
       if(material==0&&vertexStyle!=null)material=vertexStyle.Finish;
-      if(material>0)r=material==2?0.8:material==4?0.13:material==6?0.3:material==7?0.38:0.24;
+      if(material>0&&material<FinishRough.Length)r=FinishRough[material];
       if(Effects.Roughness>=0)r=0.1+Effects.Roughness*0.0085;
-      double a2=r*r*r*r;edgeLight[i]=(float)Math.Pow(1-Math.Max(0,Math.Min(1,nx1*vx+ny2*vy+nz2*vz)),3);float sr=0,sg=0,sb=0;
+      double a2=r*r*r*r;float facingNow=(float)Math.Max(0,Math.Min(1,nx1*vx+ny2*vy+nz2*vz));facing[i]=facingNow;edgeLight[i]=(float)Math.Pow(1-facingNow,3);float sr=0,sg=0,sb=0;
       foreach(var l in Lights){
         double nl=nx1*l[0]+ny2*l[1]+nz2*l[2];if(nl<=0)continue;
         hr+=(float)(l[3]*nl);hg+=(float)(l[4]*nl);hb+=(float)(l[5]*nl);
@@ -1313,7 +1313,52 @@ sealed class FigureModel : IDisposable {
   }
 
   /* Aussehen je Teil (seit 0.57): Grundfarbe, Oberfläche, Muster, Mustergröße und Leuchtstärke. Nur Zahlen und Kennungen. */
-  public static readonly string[] Finishes={"Original","Metall","Matt","Glanz","Chrom","Comic","Kunststoff","Keramik"};
+  /* Materialien: Nummern stehen in gespeicherten Dateien (Teilfeld f, Modellfeld finish); nur anhängen. 8–13 seit 0.64. */
+  public static readonly string[] Finishes={"Original","Metall","Matt","Glanz","Chrom","Comic","Kunststoff","Keramik","Holo","Neon","Gold","Satin","Lack","Perlmutt"};
+  public static readonly string[] FinishHints={
+    "Behält die Oberfläche der einzelnen Teile.","Gebürstetes Metall mit weichem Glanz.","Stumpf, kaum Spiegelung.","Glatter Glanz, kräftige Lichter.",
+    "Spiegelnder Chrom, scharfe Reflexe.","Licht in harten Stufen wie im Comic.","Weicher Kunststoff wie ein Spielzeug.","Glasierte Keramik, sanfter Schimmer.",
+    "Schillert je nach Blickwinkel in Regenbogenfarben.","Leuchtet selbst in der eigenen Farbe, Kanten glühen.","Poliertes Gold, warme Reflexe.","Seidenmatt, wie lackiertes Alu.",
+    "Satte Farbe unter glänzendem Klarlack.","Perlmutt-Schimmer mit zarten Farben."};
+  static readonly float[] FinishRough={0.24f,0.24f,0.8f,0.24f,0.13f,0.24f,0.3f,0.38f,0.2f,0.45f,0.16f,0.5f,0.1f,0.26f};
+  /* Metallanteil und Glanz je Material (wie bisher für 1–7, die Teil-Oberflächen 2–4 bleiben eigene Werte). */
+  static void FinishBase(int finish,ref float m,ref float specK,ref bool toon){
+    switch(finish){case 1:m=0.92f;specK=1;break;case 2:m=0.02f;specK=0.15f;break;case 3:m=0.35f;specK=1.35f;break;case 4:m=1;specK=1.6f;break;case 5:m=0.15f;specK=1;toon=true;break;case 6:m=0.02f;specK=1.05f;break;case 7:m=0.02f;specK=0.65f;break;
+      case 8:m=0.6f;specK=1.3f;break;case 9:m=0.04f;specK=0.45f;break;case 10:m=1;specK=1.5f;break;case 11:m=0.55f;specK=0.6f;break;case 12:m=0.06f;specK=2.2f;break;case 13:m=0.15f;specK=1.1f;break;}
+  }
+  static void Rainbow(float t,out float r,out float g,out float b){double a=t*Math.PI*2;r=(float)(0.5+0.5*Math.Cos(a));g=(float)(0.5+0.5*Math.Cos(a-2.0944));b=(float)(0.5+0.5*Math.Cos(a-4.18879));}
+  /* Farbe der Materialien ab 8 je Bildpunkt (linear). facing = Blick auf die Fläche (1 frontal, 0 Kante).
+     plain = ungestaltete Fläche: Gold färbt sie ganz, gestaltete Flächen behalten Muster und Farbe. Reine Darstellung. */
+  static void Special(int finish,float facing,float u,float v,bool plain,ref float dr,ref float dg,ref float db,ref float mr,ref float mg,ref float mb){
+    float lum=dr*0.2126f+dg*0.7152f+db*0.0722f,edge=1-facing;
+    switch(finish){
+      case 8:{float hr,hg,hb;Rainbow(edge*1.8f+(u+v)*1.5f,out hr,out hg,out hb);float k=0.3f+Math.Min(1.2f,lum)*0.9f;dr=dr*0.25f+hr*k*0.75f;dg=dg*0.25f+hg*k*0.75f;db=db*0.25f+hb*k*0.75f;break;}
+      case 9:{float mx=Math.Max(dr,Math.Max(dg,db)),hr=0.38f,hg=0.18f,hb=0.95f;if(mx>0.04f&&mx-Math.Min(dr,Math.Min(dg,db))>0.02f){hr=dr/mx;hg=dg/mx;hb=db/mx;}float e=0.12f+edge*edge*1.5f;mr+=hr*e*0.4f+dr*0.35f;mg+=hg*e*0.4f+dg*0.35f;mb+=hb*e*0.4f+db*0.35f;dr*=0.6f;dg*=0.6f;db*=0.6f;break;}
+      case 10:if(plain){float g=0.28f+Math.Min(1f,lum)*0.8f;dr=g;dg=g*0.6f;db=g*0.16f;}else{dg*=0.82f;db*=0.5f;}break;
+      case 11:{float sheen=1+edge*0.7f;dr*=sheen;dg*=sheen;db*=sheen;break;}
+      case 12:dr=Math.Max(0,lum+(dr-lum)*1.4f);dg=Math.Max(0,lum+(dg-lum)*1.4f);db=Math.Max(0,lum+(db-lum)*1.4f);break;
+      case 13:{float hr,hg,hb;Rainbow(edge*1.2f+u*0.8f,out hr,out hg,out hb);float w=Math.Max(0.6f,lum);dr=dr*0.4f+w*(0.5f+0.16f*hr);dg=dg*0.4f+w*(0.48f+0.16f*hg);db=db*0.4f+w*(0.52f+0.16f*hb);break;}
+    }
+  }
+  /* Kleine Kugel als Materialvorschau für die Kacheln im Studio: gleiche Materialwerte, vereinfachtes Licht, nichts geladen. */
+  public static Bitmap MaterialSwatch(int finish,int size){
+    var bmp=new Bitmap(size,size,System.Drawing.Imaging.PixelFormat.Format32bppArgb);float R=size*0.42f,cx=size/2f,cy=size*0.47f;
+    double lx=0.45,ly=-0.55,lz=0.7,ll=Math.Sqrt(lx*lx+ly*ly+lz*lz);lx/=ll;ly/=ll;lz/=ll;
+    float br=0.33f,bg=0.2f,bb=0.72f;if(finish==4){br=0.6f;bg=0.62f;bb=0.68f;}
+    for(int y=0;y<size;y++)for(int x=0;x<size;x++){
+      double nx=(x+0.5-cx)/R,ny=(y+0.5-cy)/R,d=nx*nx+ny*ny;if(d>1){bmp.SetPixel(x,y,Color.FromArgb(0,0,0,0));continue;}double nz=Math.Sqrt(1-d);
+      float dr=br,dg=bg,db=bb,mr=0,mg=0,mb=0,m=0.82f,specK=1;bool toon=false;FinishBase(finish,ref m,ref specK,ref toon);
+      if(finish>=8)Special(finish,(float)nz,(float)(x/(double)size),(float)(y/(double)size),true,ref dr,ref dg,ref db,ref mr,ref mg,ref mb);
+      double nl=Math.Max(0,nx*lx+ny*ly+nz*lz),hx=lx,hy=ly,hz=lz+1,hl=Math.Sqrt(hx*hx+hy*hy+hz*hz),nh=Math.Max(0,(nx*hx+ny*hy+nz*hz)/hl);
+      double rough=finish>0?FinishRough[finish]:0.3,power=Math.Max(4,2/Math.Pow(rough,4)*0.08),spec=Math.Pow(nh,power)*specK*(0.6+power/400);
+      double diff=0.18+0.9*nl,env=0.12+0.25*Math.Pow(1-nz,2);
+      if(toon){diff=diff<0.45?0.3:diff<0.85?0.75:1.1;spec=spec>0.45?1.4:0;}
+      double r=dr*(1-m)*diff+(0.04*(1-m)+dr*m)*(spec+env)+mr*1.8,g=dg*(1-m)*diff+(0.04*(1-m)+dg*m)*(spec+env)+mg*1.8,b=db*(1-m)*diff+(0.04*(1-m)+db*m)*(spec+env)+mb*1.8;
+      Func<double,int> to=c=>(int)Math.Max(0,Math.Min(255,Math.Pow(c*1.3/(1+c*1.3),1/2.2)*255));
+      int alpha=(int)Math.Max(0,Math.Min(255,(1-Math.Sqrt(d))*R*255));bmp.SetPixel(x,y,Color.FromArgb(alpha,to(r),to(g),to(b)));
+    }
+    return bmp;
+  }
   public sealed class PartStyle{
     public int Part,Finish,Pattern=-1,Atlas=-1,Scale=4,Glow=5;public bool Tinted;public Color Color;
     public PartStyle Clone(){return (PartStyle)MemberwiseClone();}
@@ -1508,6 +1553,7 @@ sealed class FigureModel : IDisposable {
               case 5:m=0.25f;toon=true;break;
               case 6:m=0.02f;specK=1.05f;break;
               case 7:m=0.02f;specK=0.65f;break;
+              default:if(st.Finish>=8){FinishBase(st.Finish,ref m,ref specK,ref toon);Special(st.Finish,w0*facing[a]+w1*facing[b]+w2*facing[c],u,v,!st.Tinted&&st.Pattern<0&&st.Atlas<0,ref dr,ref dg,ref db,ref mr,ref mg,ref mb);}break;
             }
           }
           bool lamp=PartMatches(PartGlow,part);
@@ -1517,7 +1563,7 @@ sealed class FigureModel : IDisposable {
           /* Bemalte Leuchtteile leuchten in der Malfarbe. */
           if(paintCover>0&&PartMatches(PartGlow,part)&&before>0.01f){float pl=dr*0.2126f+dg*0.7152f+db*0.0722f,gk=pl>1e-4f?before/pl:0;mr=mr*(1-paintCover)+dr*gk*paintCover;mg=mg*(1-paintCover)+dg*gk*paintCover;mb=mb*(1-paintCover)+db*gk*paintCover;}
         }
-        if(Effects.Finish>0){toon=false;switch(Effects.Finish){case 1:m=0.92f;specK=1;break;case 2:m=0.02f;specK=0.15f;break;case 3:m=0.35f;specK=1.35f;break;case 4:m=1;specK=1.6f;break;case 5:m=0.15f;specK=1;toon=true;break;case 6:m=0.02f;specK=1.05f;break;case 7:m=0.02f;specK=0.65f;break;}}
+        if(Effects.Finish>0){toon=false;FinishBase(Effects.Finish,ref m,ref specK,ref toon);if(Effects.Finish>=8&&part!=0&&part!=8)Special(Effects.Finish,w0*facing[a]+w1*facing[b]+w2*facing[c],u,v,true,ref dr,ref dg,ref db,ref mr,ref mg,ref mb);}
         if(Effects.Metal>=0)m=Effects.Metal/100f;
         if(toon){
           /* Comic: Licht in drei Stufen, Glanz als harter Fleck. */
@@ -2416,15 +2462,24 @@ class DesktopPet : Form {
   }
   /* Fehlt das Modell (nach einem Update ohne Übernahme), lädt der lokale Dienst es einmal nach; bis dahin bleibt
      das Sprite-Sheet. Fehlschläge frühestens nach einer Minute erneut versuchen, nie in einer Schleife. */
-  bool modelFetching;double modelRetryAt;
+  /* Ein gemeinsamer Ladevorgang: Figur (High process) und Malstudio warten auf denselben, statt still abzubrechen.
+     Der Dienst lädt bis zu 3 Minuten (figure-model.mjs); die Anfrage hat deshalb eine eigene, längere Wartezeit. */
+  Task<bool> modelFetch;double modelRetryAt;string modelError="";
+  bool modelFetching{get{return modelFetch!=null&&!modelFetch.IsCompleted;}}
   async Task<bool> FetchModel(bool studio){
     if(FigureModelSource.Available)return true;
-    if(modelFetching||(!studio&&clock.Elapsed.TotalSeconds<modelRetryAt))return false;
-    modelFetching=true;
+    if(!modelFetching){
+      if(!studio&&clock.Elapsed.TotalSeconds<modelRetryAt)return false;
+      modelFetch=DownloadModel();
+    }
+    bool ok=await modelFetch;
+    if(!ok&&studio)throw new Exception("3D-Modell konnte nicht geladen werden: "+modelError);
+    return ok;
+  }
+  async Task<bool> DownloadModel(){
     try{await Request("/api/figure-model/install",true);FigureModelSource.Reset();}
-    catch(Exception error){modelRetryAt=clock.Elapsed.TotalSeconds+60;if(studio)throw new Exception("3D-Modell konnte nicht geladen werden: "+error.Message);return false;}
-    finally{modelFetching=false;}
-    if(!FigureModelSource.Available){modelRetryAt=clock.Elapsed.TotalSeconds+60;return false;}
+    catch(Exception error){modelError=error.Message;modelRetryAt=clock.Elapsed.TotalSeconds+60;return false;}
+    if(!FigureModelSource.Available){modelError="Prüfsumme stimmt nicht.";modelRetryAt=clock.Elapsed.TotalSeconds+60;return false;}
     if(!IsDisposed){LoadFigure();}
     return true;
   }
@@ -2595,8 +2650,7 @@ class DesktopPet : Form {
   async void OpenPaintStudio(){
     if(paintStudio!=null&&!paintStudio.IsDisposed){paintStudio.Show();paintStudio.Activate();return;}
     if(!FigureModelSource.Available){
-      if(modelFetching)return;
-      if(tray!=null)tray.ShowBalloonTip(4000,"TecMon gestalten","3D-Modell wird einmalig geladen (ca. 9 MB) …",ToolTipIcon.Info);
+      if(tray!=null&&!modelFetching)tray.ShowBalloonTip(4000,"TecMon gestalten","3D-Modell wird einmalig geladen (ca. 10 MB), das Malstudio öffnet danach von selbst …",ToolTipIcon.Info);
       try{if(!await FetchModel(true))throw new Exception("3D-Modell fehlt.");}
       catch(Exception error){if(tray!=null)tray.ShowBalloonTip(4000,"TecMon gestalten",error.Message,ToolTipIcon.Warning);return;}
       if(IsDisposed||(paintStudio!=null&&!paintStudio.IsDisposed))return;
@@ -2921,7 +2975,7 @@ class DesktopPet : Form {
     }catch{}
     return error;
   }
-  async Task<string> RawRequest(string route,bool post,string body){var request=(System.Net.HttpWebRequest)System.Net.WebRequest.Create("http://127.0.0.1:31977"+route);request.Proxy=null;int timeout=route.StartsWith("/api/figure-packs/")?130000:route=="/api/update/install"?240000:route=="/api/update/check"||route.StartsWith("/api/clips/")?45000:route=="/api/wardogs/capture"?90000:8000;request.Timeout=timeout;request.ReadWriteTimeout=timeout;if(token!="")request.Headers["x-tecmon-token"]=token;if(post){request.Method="POST";request.ContentType="application/json";byte[] bytes=Encoding.UTF8.GetBytes(body);using(var stream=await request.GetRequestStreamAsync())await stream.WriteAsync(bytes,0,bytes.Length);}var pending=request.GetResponseAsync();if(await Task.WhenAny(pending,Task.Delay(timeout))!=pending){request.Abort();throw new TimeoutException("Lokaler Dienst antwortet nicht.");}using(var response=await pending)using(var reader=new StreamReader(response.GetResponseStream()))return await reader.ReadToEndAsync();}
+  async Task<string> RawRequest(string route,bool post,string body){var request=(System.Net.HttpWebRequest)System.Net.WebRequest.Create("http://127.0.0.1:31977"+route);request.Proxy=null;int timeout=route.StartsWith("/api/figure-packs/")?130000:route=="/api/figure-model/install"?200000:route=="/api/update/install"?240000:route=="/api/update/check"||route.StartsWith("/api/clips/")?45000:route=="/api/wardogs/capture"?90000:8000;request.Timeout=timeout;request.ReadWriteTimeout=timeout;if(token!="")request.Headers["x-tecmon-token"]=token;if(post){request.Method="POST";request.ContentType="application/json";byte[] bytes=Encoding.UTF8.GetBytes(body);using(var stream=await request.GetRequestStreamAsync())await stream.WriteAsync(bytes,0,bytes.Length);}var pending=request.GetResponseAsync();if(await Task.WhenAny(pending,Task.Delay(timeout))!=pending){request.Abort();throw new TimeoutException("Lokaler Dienst antwortet nicht.");}using(var response=await pending)using(var reader=new StreamReader(response.GetResponseStream()))return await reader.ReadToEndAsync();}
   static int Count(Dictionary<string,object> parent,string key){object value;return parent!=null&&parent.TryGetValue(key,out value)&&value is System.Collections.ICollection?((System.Collections.ICollection)value).Count:0;}
   // active reserves the tools for all jobs; only media work should hide the menu.
   void ApplyBusyState(Dictionary<string,object> state){
@@ -3016,7 +3070,7 @@ sealed class FigureEffects {
   public Dictionary<string,object> ToJson(){var d=new Dictionary<string,object>();if(Brightness!=100)d["brightness"]=Brightness;if(Contrast!=100)d["contrast"]=Contrast;if(Saturation!=100)d["saturation"]=Saturation;if(Glow!=100)d["glow"]=Glow;if(Finish!=0)d["finish"]=Finish;if(Roughness!=-1)d["roughness"]=Roughness;if(Metal!=-1)d["metal"]=Metal;if(Rim!=0)d["rim"]=Rim;return d;}
   public bool Plain{get{return ToJson().Count==0;}}
   static int Number(object value,int min,int max){if(value==null||value is string||value is bool)throw new InvalidDataException("Ungültiger Modelleffekt.");double d=Convert.ToDouble(value);if(double.IsNaN(d)||double.IsInfinity(d)||d<min||d>max||d!=Math.Floor(d))throw new InvalidDataException("Ungültiger Modelleffekt.");return (int)d;}
-  public static FigureEffects Parse(object raw){var fx=new FigureEffects();if(raw==null)return fx;var d=raw as Dictionary<string,object>;if(d==null)throw new InvalidDataException("Ungültige Modelleffekte.");foreach(var item in d){switch(item.Key){case "brightness":fx.Brightness=Number(item.Value,0,250);break;case "contrast":fx.Contrast=Number(item.Value,0,200);break;case "saturation":fx.Saturation=Number(item.Value,0,200);break;case "glow":fx.Glow=Number(item.Value,0,300);break;case "finish":fx.Finish=Number(item.Value,0,7);break;case "roughness":fx.Roughness=Number(item.Value,-1,100);break;case "metal":fx.Metal=Number(item.Value,-1,100);break;case "rim":fx.Rim=Number(item.Value,0,100);break;default:throw new InvalidDataException("Unbekannter Modelleffekt.");}}return fx;}
+  public static FigureEffects Parse(object raw){var fx=new FigureEffects();if(raw==null)return fx;var d=raw as Dictionary<string,object>;if(d==null)throw new InvalidDataException("Ungültige Modelleffekte.");foreach(var item in d){switch(item.Key){case "brightness":fx.Brightness=Number(item.Value,0,250);break;case "contrast":fx.Contrast=Number(item.Value,0,200);break;case "saturation":fx.Saturation=Number(item.Value,0,200);break;case "glow":fx.Glow=Number(item.Value,0,300);break;case "finish":fx.Finish=Number(item.Value,0,FigureModel.Finishes.Length-1);break;case "roughness":fx.Roughness=Number(item.Value,-1,100);break;case "metal":fx.Metal=Number(item.Value,-1,100);break;case "rim":fx.Rim=Number(item.Value,0,100);break;default:throw new InvalidDataException("Unbekannter Modelleffekt.");}}return fx;}
 }
 
 sealed class FigureLook {
@@ -3383,7 +3437,10 @@ sealed class FigurePaintStudio : Form {
       model.Effects.Brightness=35;double dark=0,light=0;using(var b=model.Render(0,0)){b.Save(Path.Combine(dir,"effect-dark.png"));for(int y=0;y<b.Height;y+=3)for(int x=0;x<b.Width;x+=3){var c=b.GetPixel(x,y);dark+=c.R+c.G+c.B;}}
       model.Effects.Brightness=200;using(var b=model.Render(0,0)){b.Save(Path.Combine(dir,"effect-bright.png"));for(int y=0;y<b.Height;y+=3)for(int x=0;x<b.Width;x+=3){var c=b.GetPixel(x,y);light+=c.R+c.G+c.B;}}
       if(light<=dark*1.2)throw new Exception("Globale Helligkeit wirkt nicht.");
-      for(int finish=0;finish<FigureModel.Finishes.Length;finish++){model.Effects=new FigureEffects{Finish=finish};using(var b=model.Render(20,0))b.Save(Path.Combine(dir,"effect-material-"+finish+".png"));}
+      var materialSums=new long[FigureModel.Finishes.Length];
+      for(int finish=0;finish<FigureModel.Finishes.Length;finish++){model.Effects=new FigureEffects{Finish=finish};using(var b=model.Render(20,0)){b.Save(Path.Combine(dir,"effect-material-"+finish+".png"));for(int y=0;y<b.Height;y+=2)for(int x=0;x<b.Width;x+=2){var c=b.GetPixel(x,y);materialSums[finish]+=c.R*3+c.G*5+c.B*7;}}
+        if(finish>0&&Math.Abs(materialSums[finish]-materialSums[0])<materialSums[0]/200)throw new Exception("Material wirkt nicht sichtbar: "+FigureModel.Finishes[finish]);
+        using(var swatch=FigureModel.MaterialSwatch(finish,48))swatch.Save(Path.Combine(dir,"material-swatch-"+finish+".png"));}
       model.Effects=new FigureEffects{Brightness=135,Contrast=115,Saturation=70,Glow=80,Finish=6,Roughness=35,Metal=12,Rim=50};
       using(var b=model.Render(20,0))b.Save(Path.Combine(dir,"effect-combined.png"));
       var fxLook=FigureLook.From(model,null);string fxFile=Path.Combine(dir,"effects"+FigureLook.DesignExtension);fxLook.WriteDesign(fxFile);var fxBack=FigureLook.ReadDesign(fxFile);
@@ -3402,7 +3459,7 @@ sealed class FigurePaintStudio : Form {
       foreach(int tab in new[]{0,1,2,3}){studio.SetTab(tab);if(tab==1)studio.SetMode(Mode.Model);Application.DoEvents();studio.DrawModel();Application.DoEvents();Shot(studio,Path.Combine(dir,"studio-"+tab+".png"));}
       studio.SetMode(Mode.Strokes);Application.DoEvents();Shot(studio,Path.Combine(dir,"studio-strokes.png"));
       int designBrightness=studio.model.Effects.Brightness;studio.SetTab(3);studio.modelFxSliders["brightness"].Value=145;studio.modelFinish.SelectedIndex=6;
-      if(studio.Snapshot().Effects.Brightness!=145||studio.Snapshot().Effects.Finish!=6||!studio.modelFinishButton.Text.Contains("Kunststoff"))throw new Exception("Effekte-Regler verändern den Entwurf nicht.");
+      if(studio.Snapshot().Effects.Brightness!=145||studio.Snapshot().Effects.Finish!=6||!studio.materialHint.Text.StartsWith("Kunststoff")||studio.modelFinishButtons[6].FlatAppearance.BorderColor!=TecMon.Gold)throw new Exception("Effekte-Regler verändern den Entwurf nicht.");
       studio.DrawModel();Shot(studio,Path.Combine(dir,"studio-effects-custom.png"));
       studio.Undo();if(studio.model.Effects.Finish!=0||studio.model.Effects.Brightness!=145)throw new Exception("Material-Rückgängig fehlerhaft.");
       studio.Undo();if(studio.model.Effects.Brightness!=designBrightness)throw new Exception("Helligkeit-Rückgängig fehlerhaft.");
@@ -3442,15 +3499,13 @@ sealed class FigurePaintStudio : Form {
       studio.SetMode(Mode.Model);studio.DrawModel();Shot(studio,Path.Combine(dir,"studio-side-transfer.png"));
       studio.SetTab(3);var materialWatch=Stopwatch.StartNew();
       for(int pass=0;pass<2;pass++)for(int finish=0;finish<FigureModel.Finishes.Length;finish++){
-        studio.modelFinishButton.PerformClick();studio.modelMaterialMenu.Location=new Point(-30000,-30000);
-        studio.modelMaterialMenu.Close(ToolStripDropDownCloseReason.ItemClicked);
-        if(studio.modelMaterialMenu.IsDisposed)throw new Exception("Materialmenü wird während Closed entsorgt.");
-        ((ToolStripMenuItem)studio.modelMaterialMenu.Items[finish]).PerformClick();Application.DoEvents();studio.DrawModel();
-        if(studio.Snapshot().Effects.Finish!=finish)throw new Exception("Materialmenü übernimmt die Auswahl nicht.");
+        studio.modelFinishButtons[finish].PerformClick();Application.DoEvents();studio.DrawModel();
+        if(studio.Snapshot().Effects.Finish!=finish)throw new Exception("Materialkachel übernimmt die Auswahl nicht.");
+        for(int i=0;i<studio.modelFinishButtons.Count;i++)if((studio.modelFinishButtons[i].FlatAppearance.BorderColor==TecMon.Gold)!=(i==finish))throw new Exception("Materialkachel zeigt die Auswahl nicht.");
       }
-      timing.AppendLine("Material menu: "+(materialWatch.Elapsed.TotalMilliseconds/16).ToString("F2",System.Globalization.CultureInfo.InvariantCulture)+" ms / open + close + select + image");
-      studio.modelFinishButton.PerformClick();studio.modelMaterialMenu.Location=new Point(-30000,-30000);studio.modelMaterialMenu.Close(ToolStripDropDownCloseReason.Keyboard);
-      studio.Undo();if(studio.Snapshot().Effects.Finish!=6)throw new Exception("Material Undo fehlerhaft.");studio.Redo();if(studio.Snapshot().Effects.Finish!=7)throw new Exception("Material Redo fehlerhaft.");
+      timing.AppendLine("Material tiles: "+(materialWatch.Elapsed.TotalMilliseconds/(2*FigureModel.Finishes.Length)).ToString("F2",System.Globalization.CultureInfo.InvariantCulture)+" ms / select + image");
+      int lastFinish=FigureModel.Finishes.Length-1;
+      studio.Undo();if(studio.Snapshot().Effects.Finish!=lastFinish-1)throw new Exception("Material Undo fehlerhaft.");studio.Redo();if(studio.Snapshot().Effects.Finish!=lastFinish)throw new Exception("Material Redo fehlerhaft.");
       if(saveCalls!=0)throw new Exception("Entwurf wird ohne Speichern übernommen.");studio.saveButton.PerformClick();if(saveCalls!=1||saved==null||studio.dirty)throw new Exception("Speicherknopf übernimmt den Entwurf nicht.");
       if(!FigureLook.Parse(saved,true).Paint.SequenceEqual(after.Paint))throw new Exception("2D-Bemalung fehlt beim Speichern.");
       Shot(studio,Path.Combine(dir,"studio-material-fixed.png"));studio.Close();
@@ -3532,13 +3587,13 @@ sealed class FigurePaintStudio : Form {
   readonly List<Button> tabButtons=new List<Button>(),modeButtons=new List<Button>(),toolButtons=new List<Button>(),effectButtons=new List<Button>(),partButtons=new List<Button>(),finishButtons=new List<Button>(),patternButtons=new List<Button>(),shapeButtons=new List<Button>();
   readonly Stopwatch clock=Stopwatch.StartNew();
   readonly Random experiment=new Random();readonly List<Button> animationButtons=new List<Button>();bool animatePreview=true;double pausedTime,previewOffset;
-  static readonly string[] FxPresets={"Matt","Chrom","Neon","Keramik","Comic","Pastell","Dunkel","Keine Effekte"};
+  static readonly string[] FxPresets={"Matt","Chrom","Neon","Keramik","Comic","Pastell","Dunkel","Holo-Folie","Gold","Candy-Lack","Perlmutt","Keine Effekte"};
   readonly System.Windows.Forms.Timer renderTimer=new System.Windows.Forms.Timer{Interval=33};
   readonly CheckBox mirror=new CheckBox();
   readonly List<Control> modelFxRows=new List<Control>();readonly Dictionary<string,TrackBar> modelFxSliders=new Dictionary<string,TrackBar>();readonly Dictionary<string,Label> modelFxLabels=new Dictionary<string,Label>();
   readonly List<Button> sideButtons=new List<Button>();int sideIndex,renderedSide=-1;
   bool Is2D{get{return mode==Mode.Flat||mode==Mode.Sides;}}
-  readonly ComboBox modelFinish=new ComboBox();readonly ContextMenuStrip modelMaterialMenu=new ContextMenuStrip();Button modelFinishButton;
+  readonly ComboBox modelFinish=new ComboBox();readonly List<Button> modelFinishButtons=new List<Button>();readonly Label materialHint=new Label();readonly ToolTip tips=new ToolTip();
   Button saveButton,undoButton,redoButton;byte[] face=new byte[FigureModel.FaceW*FigureModel.FaceH*4];
   Color color=TecMon.Gold,color2=Color.Empty;bool drawing,rotating,dirty,saving,needRender,changedInGesture,galleryBuilt;Mode mode=Mode.Model;Tool tool=Tool.Brush;
   int tab=1,part,effect,shape,hoverPart;
@@ -3626,26 +3681,44 @@ sealed class FigurePaintStudio : Form {
     var row=Row(50,modelFxRows);var bar=new TrackBar();var text=new Label();Slider(row,bar,text,label,min,max,value,0);bar.AccessibleName=label;modelFxSliders[key]=bar;modelFxLabels[key]=text;
     bar.ValueChanged+=(s,e)=>{text.Text=(key=="roughness"||key=="metal"?(bar.Value==0?"Original":(bar.Value-1)+" %"):bar.Value+" %");if(syncing)return;UpdateModelEffects(fx=>{switch(key){case "brightness":fx.Brightness=bar.Value;break;case "contrast":fx.Contrast=bar.Value;break;case "saturation":fx.Saturation=bar.Value;break;case "glow":fx.Glow=bar.Value;break;case "roughness":fx.Roughness=bar.Value-1;break;case "metal":fx.Metal=bar.Value-1;break;case "rim":fx.Rim=bar.Value;break;}});};
   }
+  /* Materialkacheln (seit 0.64): Kugelvorschau je Material, Name darunter, Erklärung als Tooltip und unter dem Raster.
+     Ersetzt das frühere Ausklappmenü; Gold = gewählt. Dieselben Kacheln gibt es je Teil unter „Hülle bemalen“. */
+  const int TileCols=4,TileH=66;
+  static int TileRows(){return (FigureModel.Finishes.Length+TileCols-1)/TileCols;}
+  Button MaterialTile(Control host,int k,Action pick,string prefix){
+    int cell=RowW/TileCols,w=cell-4,h=TileH-4;
+    var b=new Button{Location=new Point((k%TileCols)*cell,(k/TileCols)*TileH),Size=new Size(w,h),FlatStyle=FlatStyle.Flat,BackColor=Raised,ForeColor=Color.White,Cursor=Cursors.Hand,Font=new Font("Segoe UI",7.5f,FontStyle.Bold),Text="",Tag=FigureModel.Finishes[k],AccessibleName=prefix+FigureModel.Finishes[k],AccessibleDescription=FigureModel.FinishHints[k]};
+    b.FlatAppearance.BorderColor=TecMon.Violet;b.FlatAppearance.BorderSize=2;
+    var image=new Bitmap(w,h,System.Drawing.Imaging.PixelFormat.Format32bppArgb);int ball=h-18;
+    using(var g=Graphics.FromImage(image))using(var sphere=FigureModel.MaterialSwatch(k,ball)){g.Clear(Raised);g.DrawImageUnscaled(sphere,(w-ball)/2,2);}
+    b.BackgroundImage=image;b.BackgroundImageLayout=ImageLayout.None;
+    /* Name in einem Streifen unten; gewählte Kachel bekommt zusätzlich einen goldenen Rahmen (auch wo FlatStyle ihn nicht zeichnet). */
+    b.Paint+=(s,e)=>{var me=(Button)s;bool on=me.FlatAppearance.BorderColor==TecMon.Gold;var r=new Rectangle(0,me.Height-16,me.Width,16);using(var shade=new SolidBrush(on?Color.FromArgb(220,232,190,92):Color.FromArgb(170,10,8,18)))e.Graphics.FillRectangle(shade,r);TextRenderer.DrawText(e.Graphics,Convert.ToString(me.Tag),me.Font,r,on?Color.FromArgb(20,16,30):Color.White,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);if(on)using(var pen=new Pen(TecMon.Gold,3))e.Graphics.DrawRectangle(pen,1,1,me.Width-3,me.Height-3);};
+    CutCorners(b,6);b.Click+=(s,e)=>pick();tips.SetToolTip(b,FigureModel.Finishes[k]+": "+FigureModel.FinishHints[k]);host.Controls.Add(b);return b;
+  }
+  void ShowModelFinish(){
+    int k=Math.Max(0,Math.Min(FigureModel.Finishes.Length-1,model.Effects.Finish));
+    for(int i=0;i<modelFinishButtons.Count;i++)Mark(modelFinishButtons[i],i==k);
+    materialHint.Text=FigureModel.Finishes[k]+": "+FigureModel.FinishHints[k]+(k==0?"":" Gilt für alle Teile.");
+  }
   void BuildModelEffects(){
-    Header("GESAMTES MODELL",modelFxRows);var info=Row(52,modelFxRows);info.Controls.Add(new Label{Text="Wirkt auf alle Teile. Material „Original“ erhält die Oberflächen der einzelnen Teile.",Size=new Size(RowW,52),ForeColor=Muted,Font=new Font("Segoe UI",9)});
-    Header("AUSPROBIEREN",modelFxRows);var presets=Row(4*44,modelFxRows);
+    Header("MATERIAL FÜR DAS GANZE MODELL",modelFxRows);
+    modelFinish.Items.AddRange(FigureModel.Finishes);
+    var grid=Row(TileRows()*TileH,modelFxRows);
+    for(int i=0;i<FigureModel.Finishes.Length;i++){int k=i;modelFinishButtons.Add(MaterialTile(grid,k,()=>modelFinish.SelectedIndex=k,"Material für das ganze Modell: "));}
+    var hintRow=Row(54,modelFxRows);materialHint.Location=new Point(0,0);materialHint.Size=new Size(RowW,54);materialHint.ForeColor=Muted;materialHint.Font=new Font("Segoe UI",9);hintRow.Controls.Add(materialHint);
+    modelFinish.SelectedIndexChanged+=(sender,args)=>{if(!syncing)UpdateModelEffects(fx=>fx.Finish=modelFinish.SelectedIndex);ShowModelFinish();};
+    Header("FERTIGE LOOKS",modelFxRows);var presets=Row(((FxPresets.Length+1)/2)*44,modelFxRows);
     for(int i=0;i<FxPresets.Length;i++){int k=i;var b=Chip(presets,FxPresets[i],(i%2)*128,(i/2)*44,122,40,()=>ApplyFxPreset(k));b.AccessibleName="Effektvorlage "+FxPresets[i];}
     var play=Row(44,modelFxRows);ToolButton(play,"Zufälliger Effektmix",0,0,RowW,RandomEffects).Height=40;AnimationButton(modelFxRows);
-    ModelFxSlider("brightness","HELLIGKEIT",0,250,100);
-    Header("MATERIAL",modelFxRows);var row=Row(40,modelFxRows);
-    modelFinish.Items.AddRange(FigureModel.Finishes);
-    // Keep the menu until the studio is disposed. Closed fires before WinForms finishes
-    // reparenting its native handle; disposing there caused ObjectDisposedException.
-    for(int i=0;i<FigureModel.Finishes.Length;i++){int selected=i;var item=new ToolStripMenuItem(FigureModel.Finishes[i]);item.Click+=(sender,args)=>modelFinish.SelectedIndex=selected;modelMaterialMenu.Items.Add(item);}TecMonMenu.Apply(modelMaterialMenu);
-    modelFinishButton=ToolButton(row,"Original  ▾",0,0,RowW,()=>{for(int i=0;i<modelMaterialMenu.Items.Count;i++)((ToolStripMenuItem)modelMaterialMenu.Items[i]).Checked=i==modelFinish.SelectedIndex;modelMaterialMenu.Show(modelFinishButton,new Point(0,modelFinishButton.Height));});
-    modelFinishButton.AccessibleName="Material für das ganze Modell";
-    modelFinish.SelectedIndexChanged+=(sender,args)=>{modelFinishButton.Text=FigureModel.Finishes[modelFinish.SelectedIndex]+"  ▾";if(!syncing)UpdateModelEffects(fx=>fx.Finish=modelFinish.SelectedIndex);};
-    ModelFxSlider("contrast","KONTRAST",0,200,100);ModelFxSlider("saturation","FARBSÄTTIGUNG",0,200,100);ModelFxSlider("glow","LEUCHTSTÄRKE",0,300,100);
+    Header("LICHT UND FARBE",modelFxRows);
+    ModelFxSlider("brightness","HELLIGKEIT",0,250,100);ModelFxSlider("glow","LEUCHTSTÄRKE",0,300,100);ModelFxSlider("saturation","FARBSÄTTIGUNG",0,200,100);ModelFxSlider("contrast","KONTRAST",0,200,100);
     var more=Row(42,modelFxRows);var extra=new List<Control>();
     int first=modelFxRows.Count;ModelFxSlider("roughness","RAUHEIT",0,101,0);ModelFxSlider("metal","METALLANTEIL",0,101,0);ModelFxSlider("rim","KANTENLICHT",0,100,0);
     extra.AddRange(modelFxRows.Skip(first));foreach(var c in extra){c.Tag="fx-details";c.AccessibleDescription="closed";c.Visible=false;}
-    Button toggle=null;toggle=ToolButton(more,"Mehr Material und Licht  +",0,0,RowW,()=>{bool open=extra[0].AccessibleDescription!="open";foreach(var c in extra){c.AccessibleDescription=open?"open":"closed";c.Visible=open;}toggle.Text=open?"Weniger Material und Licht  −":"Mehr Material und Licht  +";});
-    row=Row(42,modelFxRows);ToolButton(row,"Modelleffekte zurücksetzen",0,0,RowW,()=>{Remember();model.Effects=new FigureEffects();SyncModelEffects();Changed();});
+    Button toggle=null;toggle=ToolButton(more,"Feinabstimmung  +",0,0,RowW,()=>{bool open=extra[0].AccessibleDescription!="open";foreach(var c in extra){c.AccessibleDescription=open?"open":"closed";c.Visible=open;}toggle.Text=open?"Feinabstimmung  −":"Feinabstimmung  +";});
+    tips.SetToolTip(toggle,"Rauheit, Metallanteil und violettes Kantenlicht unabhängig vom Material einstellen.");
+    var row=Row(42,modelFxRows);ToolButton(row,"Modelleffekte zurücksetzen",0,0,RowW,()=>{Remember();model.Effects=new FigureEffects();SyncModelEffects();Changed();});
   }
   void UpdateModelEffects(Action<FigureEffects> change){Remember();var fx=model.Effects.Clone();change(fx);model.Effects=fx;Changed();}
   void AnimationButton(List<Control> rows){var row=Row(44,rows);var b=ToolButton(row,"Vorschau pausieren",0,0,RowW,ToggleAnimation);b.Height=40;animationButtons.Add(b);}
@@ -3658,16 +3731,20 @@ sealed class FigurePaintStudio : Form {
     switch(k){
       case 0:fx.Finish=2;fx.Roughness=85;fx.Metal=5;fx.Glow=80;break;
       case 1:fx.Finish=4;fx.Roughness=8;fx.Metal=100;fx.Contrast=115;break;
-      case 2:fx.Glow=220;fx.Saturation=140;fx.Rim=65;fx.Contrast=110;break;
+      case 2:fx.Finish=9;fx.Glow=200;fx.Saturation=140;fx.Rim=65;fx.Contrast=110;break;
       case 3:fx.Finish=7;fx.Roughness=38;fx.Metal=0;fx.Brightness=115;break;
       case 4:fx.Finish=5;fx.Saturation=145;fx.Contrast=125;fx.Rim=25;break;
       case 5:fx.Finish=6;fx.Roughness=60;fx.Metal=0;fx.Saturation=55;fx.Brightness=130;break;
       case 6:fx.Brightness=65;fx.Contrast=140;fx.Glow=150;fx.Rim=40;break;
+      case 7:fx.Finish=8;fx.Saturation=130;fx.Rim=30;break;
+      case 8:fx.Finish=10;fx.Contrast=110;fx.Brightness=105;break;
+      case 9:fx.Finish=12;fx.Saturation=150;fx.Contrast=110;break;
+      case 10:fx.Finish=13;fx.Brightness=115;fx.Saturation=85;break;
     }
     model.Effects=fx;SyncModelEffects();Changed();note.Text="Effektmix „"+FxPresets[k]+"“ · alle Regler bleiben anpassbar · Rückgängig bringt den vorherigen Mix zurück.";
   }
   void RandomEffects(){
-    Remember();model.Effects=new FigureEffects{Finish=experiment.Next(8),Brightness=experiment.Next(70,151),Contrast=experiment.Next(80,146),Saturation=experiment.Next(45,171),Glow=experiment.Next(60,241),Roughness=experiment.Next(5,91),Metal=experiment.Next(101),Rim=experiment.Next(76)};
+    Remember();model.Effects=new FigureEffects{Finish=experiment.Next(FigureModel.Finishes.Length),Brightness=experiment.Next(70,151),Contrast=experiment.Next(80,146),Saturation=experiment.Next(45,171),Glow=experiment.Next(60,241),Roughness=experiment.Next(5,91),Metal=experiment.Next(101),Rim=experiment.Next(76)};
     SyncModelEffects();Changed();note.Text="Neuer Effektmix · feinjustieren oder mit Rückgängig den vorherigen Mix zurückholen.";
   }
   void ApplyStrokePreset(int k){
@@ -3684,7 +3761,7 @@ sealed class FigurePaintStudio : Form {
   void SyncModelEffects(){
     if(modelFxSliders.Count==0)return;syncing=true;var fx=model.Effects;
     var values=new Dictionary<string,int>{{"brightness",fx.Brightness},{"contrast",fx.Contrast},{"saturation",fx.Saturation},{"glow",fx.Glow},{"roughness",fx.Roughness+1},{"metal",fx.Metal+1},{"rim",fx.Rim}};
-    foreach(var pair in values){var bar=modelFxSliders[pair.Key];bar.Value=pair.Value;string label=bar.AccessibleName;modelFxLabels[pair.Key].Text=(pair.Key=="roughness"||pair.Key=="metal"?(bar.Value==0?"Original":(bar.Value-1)+" %"):bar.Value+" %");}modelFinish.SelectedIndex=fx.Finish;syncing=false;
+    foreach(var pair in values){var bar=modelFxSliders[pair.Key];bar.Value=pair.Value;string label=bar.AccessibleName;modelFxLabels[pair.Key].Text=(pair.Key=="roughness"||pair.Key=="metal"?(bar.Value==0?"Original":(bar.Value-1)+" %"):bar.Value+" %");}modelFinish.SelectedIndex=fx.Finish;syncing=false;ShowModelFinish();
   }
   void BuildTools(){
     Header("WERKZEUG",hullRows);
@@ -3706,8 +3783,8 @@ sealed class FigurePaintStudio : Form {
     ToolButton(row,"Teil einfärben",0,0,RowW/2-2,TintPart).Height=34;
     ToolButton(row,"Pinselfarbe drauf",RowW/2+2,0,RowW/2-2,FillPart).Height=34;
     Header("OBERFLÄCHE",paintRows);
-    row=Row(((FigureModel.Finishes.Length+2)/3)*42,paintRows);
-    for(int i=0;i<FigureModel.Finishes.Length;i++){int k=i;var b=Chip(row,FigureModel.Finishes[i],(i%3)*(RowW/3+1),(i/3)*42,RowW/3-2,40,()=>SetFinish(k));b.Font=new Font("Segoe UI",8.5f);finishButtons.Add(b);}
+    row=Row(TileRows()*TileH,paintRows);
+    for(int i=0;i<FigureModel.Finishes.Length;i++){int k=i;finishButtons.Add(MaterialTile(row,k,()=>SetFinish(k),"Oberfläche: "));}
     Header("MUSTER",paintRows);
     int count=FigureModel.PatternIds.Length+1,cols=4,cell=RowW/cols;row=Row(((count+cols-1)/cols)*(cell-4)+4,paintRows);
     for(int i=0;i<count;i++){int k=i-1;var b=new Button{Location=new Point((i%cols)*cell,(i/cols)*(cell-4)),Size=new Size(cell-4,cell-8),FlatStyle=FlatStyle.Flat,BackColor=Raised,ForeColor=Color.White,Cursor=Cursors.Hand,Font=new Font("Segoe UI",7.5f,FontStyle.Bold),TextAlign=ContentAlignment.BottomCenter,AccessibleName=k<0?"Kein Muster":"Muster "+FigureModel.PatternNames[k]};
@@ -3781,7 +3858,7 @@ sealed class FigurePaintStudio : Form {
     b.FlatAppearance.BorderColor=TecMon.Violet;b.FlatAppearance.MouseOverBackColor=Color.FromArgb(52,40,78);b.SizeChanged+=(s,e)=>CutCorners(b,7);CutCorners(b,7);b.Click+=(s,e)=>action();host.Controls.Add(b);return b;}
   /* Auswahl: aktive Wahl gold gefüllt, sonst lila Rahmen. */
   Button Chip(Control host,string text,int x,int y,int width,int height,Action action){var b=ToolButton(host,text,x,y,width,action);b.Height=height;return b;}
-  static void Mark(Button b,bool on){if(b.BackgroundImage!=null){b.FlatAppearance.BorderColor=on?TecMon.Gold:TecMon.Violet;b.FlatAppearance.BorderSize=on?3:2;return;}b.BackColor=on?TecMon.Gold:Raised;b.ForeColor=on?Color.FromArgb(20,16,30):TecMon.Gold;b.FlatAppearance.BorderColor=on?TecMon.Gold:TecMon.Violet;b.FlatAppearance.MouseOverBackColor=on?Color.FromArgb(244,214,140):Color.FromArgb(52,40,78);b.Font=new Font(b.Font.FontFamily,b.Font.Size,on?FontStyle.Bold:FontStyle.Regular);}
+  static void Mark(Button b,bool on){if(b.BackgroundImage!=null){b.FlatAppearance.BorderColor=on?TecMon.Gold:TecMon.Violet;b.FlatAppearance.BorderSize=on?3:2;b.Invalidate();return;}b.BackColor=on?TecMon.Gold:Raised;b.ForeColor=on?Color.FromArgb(20,16,30):TecMon.Gold;b.FlatAppearance.BorderColor=on?TecMon.Gold:TecMon.Violet;b.FlatAppearance.MouseOverBackColor=on?Color.FromArgb(244,214,140):Color.FromArgb(52,40,78);b.Font=new Font(b.Font.FontFamily,b.Font.Size,on?FontStyle.Bold:FontStyle.Regular);}
   Button ColorButton(Control host,Color c,int x,int y,string name){
     var b=new Button{Location=new Point(x,y),Size=new Size(38,32),BackColor=c,FlatStyle=FlatStyle.Flat,AccessibleName=name,Cursor=Cursors.Hand};
     b.FlatAppearance.BorderSize=0;b.FlatAppearance.MouseOverBackColor=c;b.FlatAppearance.MouseDownBackColor=c;CutCorners(b,6);
@@ -3820,7 +3897,7 @@ sealed class FigurePaintStudio : Form {
     for(int k=1;k<FigureModel.PartNames.Length;k++){if(!FigureModel.IsSurface(k)||!FigureModel.PartMatches(part,k))continue;var st=model.Style(k);change(st);model.SetStyle(st);}
     Remember(before);Changed();SyncStyle();
   }
-  void SetFinish(int k){UpdateStyle(x=>x.Finish=k);note.Text="Oberfläche „"+FigureModel.Finishes[k]+"“ für "+PartLabel()+(Is2D?" · Glanz unter „3D-Modell“ prüfen.":".");}
+  void SetFinish(int k){UpdateStyle(x=>x.Finish=k);note.Text="Oberfläche „"+FigureModel.Finishes[k]+"“ für "+PartLabel()+": "+FigureModel.FinishHints[k]+(Is2D?" Glanz und Leuchten unter „3D-Modell“ prüfen.":"");}
   void SetPattern(int k){UpdateStyle(x=>{x.Pattern=k;x.Atlas=-1;});note.Text=k<0?"Muster entfernt ("+PartLabel()+").":"Muster „"+FigureModel.PatternNames[k]+"“ auf "+PartLabel()+" · Mustergröße und Farbe passen es an.";}
   void TintPart(){UseColor();var c=color;UpdateStyle(x=>{x.Tinted=true;x.Color=c;});note.Text=PartLabel()+" eingefärbt · Kanten und Schattierung bleiben erhalten.";}
   void ResetPart(){UpdateStyle(x=>{x.Tinted=false;x.Finish=0;x.Pattern=-1;x.Atlas=-1;x.Scale=4;x.Glow=5;});note.Text=PartLabel()+" zurückgesetzt (Pinselfarbe bleibt, dafür den Radierer nehmen).";}
@@ -4054,5 +4131,5 @@ sealed class FigurePaintStudio : Form {
     if(tab==2){var front=model.Render(0,0);var oldPreview=eyePreview.Image;eyePreview.Image=front;if(oldPreview!=null)oldPreview.Dispose();return;}
     Bitmap image=mode==Mode.Flat?model.Flat(FlatSize,part):mode==Mode.Sides?model.SideImage(sideIndex,FlatSize,part):model.Render(turn.Value,tilt.Value);var old=view.Image;view.Image=image;if(old!=null)old.Dispose();
   }
-  protected override void Dispose(bool disposing){if(disposing){renderTimer.Stop();renderTimer.Dispose();modelMaterialMenu.Dispose();modelFinish.Dispose();if(brand.Image!=null)brand.Image.Dispose();if(view.Image!=null)view.Image.Dispose();if(eyePreview.Image!=null)eyePreview.Image.Dispose();foreach(var b in patternButtons)if(b.BackgroundImage!=null)b.BackgroundImage.Dispose();model.Dispose();}base.Dispose(disposing);}
+  protected override void Dispose(bool disposing){if(disposing){renderTimer.Stop();renderTimer.Dispose();tips.Dispose();modelFinish.Dispose();foreach(var b in finishButtons.Concat(modelFinishButtons))if(b.BackgroundImage!=null)b.BackgroundImage.Dispose();if(brand.Image!=null)brand.Image.Dispose();if(view.Image!=null)view.Image.Dispose();if(eyePreview.Image!=null)eyePreview.Image.Dispose();foreach(var b in patternButtons)if(b.BackgroundImage!=null)b.BackgroundImage.Dispose();model.Dispose();}base.Dispose(disposing);}
 }

@@ -16,7 +16,7 @@ const inRange = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const rgb = (c) => Array.isArray(c) && c.length === 3 && c.every((v) => inRange(v, 0, 255));
 /* Teile der Figur (seit 0.57, Nummern wie PartNames in TecMon.cs, nur anhängen): 1 Gold, 2 Platten, 3 Ohren, 4 Kamm,
    5 Seitenringe, 6 Leuchten, 7 Fugen, 8 Visierglas. 0 = ganze Figur in der Teilmaske. */
-export const PART_COUNT = 21, FINISHES = 8;
+export const PART_COUNT = 21, FINISHES = 14; // Materialien 8–13 (Holo, Neon, Gold, Satin, Lack, Perlmutt) seit 0.64
 /* Muster stecken nur im Modellpaket der Figur; hier stehen nur ihre festen Kennungen (nur anhängen). */
 export const PATTERN_IDS = ['carbon','hex','cyber','kaiju','lava','dragon','shadow','anime','sakura','tone','camo','galaxy','holo','ice','tiger','brushed'];
 const PART_CHARS = Math.ceil(PAINT_SIZE * PAINT_SIZE / 3) * 4;
@@ -75,7 +75,7 @@ const visible = (data) => data.some((v, i) => i % 4 === 3 && v > 0);
 export function cleanModelEffects(input) {
  if(input===undefined||input===null)return {};
  if(typeof input!=='object'||Array.isArray(input))throw new Error('Ungültige Modelleffekte.');
- const limits={brightness:[0,250,100],contrast:[0,200,100],saturation:[0,200,100],glow:[0,300,100],finish:[0,7,0],roughness:[-1,100,-1],metal:[-1,100,-1],rim:[0,100,0]},out={};
+ const limits={brightness:[0,250,100],contrast:[0,200,100],saturation:[0,200,100],glow:[0,300,100],finish:[0,FINISHES-1,0],roughness:[-1,100,-1],metal:[-1,100,-1],rim:[0,100,0]},out={};
  for(const [key,value] of Object.entries(input)){const bounds=limits[key];if(!Object.hasOwn(limits,key)||!inRange(value,bounds[0],bounds[1]))throw new Error('Ungültiger Modelleffekt.');if(value!==bounds[2])out[key]=value;}
  return out;
 }

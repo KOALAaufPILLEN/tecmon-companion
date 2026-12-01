@@ -1,5 +1,22 @@
 # Regeln für den TecMon Companion
 
+## Materialien und Modell-Nachladen im Malstudio (Nutzerwunsch 01.12.2026, ab 0.64.0)
+
+- Materialien (`Finishes`, `FinishHints` in `TecMon.cs`, `FINISHES` in `figure-paint.mjs`) nur anhängen, nie umnummerieren:
+  0–7 wie bisher, 8 Holo, 9 Neon, 10 Gold, 11 Satin, 12 Lack, 13 Perlmutt. Glanzwerte in `FinishBase()`/`FinishRough`,
+  Farbwirkung ab 8 in `Special()`; Teil-Oberflächen und Modell-Material nutzen denselben Weg. Beim Modell-Material
+  bleiben Visier (Teil 8) und Gesicht (0) unverändert. Reine Darstellung, keine Bilder oder Assets nachladen.
+- Auswahl als Kacheln mit gezeichneter Vorschaukugel (`MaterialSwatch()`, `MaterialTile()`), gleiches Bauteil für Modell und
+  Teile, Gold = gewählt, Erklärung als Tooltip und Text. Kein Ausklappmenü für Materialien mehr (das alte `ContextMenuStrip`
+  ist entfernt; die Regel, Menüs nicht im `Closed`-Handler zu entsorgen, gilt weiter für andere Menüs).
+- Der native Selbsttest rendert jedes Material, verlangt einen sichtbaren Unterschied zum Original und prüft Kacheln mit
+  Undo/Redo/Speichern. Ändert sich der Renderer, aber nachweislich kein Galeriebild (alte und neue `--figure-pack-preview`-
+  Renderbilder pixelgleich), darf `rendererSha256` in `previews.json` mit diesem Nachweis im PR nachgezogen werden;
+  sonst Galerie wie unten beschrieben neu erzeugen.
+- Modell-Nachladen: `POST /api/figure-model/install` braucht eine eigene, längere Wartezeit als der Standard (8 s), weil der
+  Dienst bis zu 180 s lädt. Figur und Studio teilen einen Ladevorgang (`modelFetch`); das Studio wartet darauf statt still
+  abzubrechen. Jede neue Modellversion lädt bei bestehenden Installationen einmal nach; das in Release-Hinweisen nennen.
+
 ## Skin-Vorschauen und erneuerte Klassiker (Nutzerwunsch 30.11.2026, ab 0.63.0)
 
 - Die 15 alten Laufzeit-Slots verwenden nun die bereits geprüften Sechs-Seiten-Atlanten der entsprechenden
@@ -75,7 +92,7 @@
   Niemals im `Closed`-Handler entsorgen: WinForms greift beim anschließenden Reparenting noch darauf zu
   (`ObjectDisposedException`, Nutzerbild vom 29.11.). Originales TecMon-Logo und App-Icon im Studiokopf verwenden.
 - `PaintStudioSelfTest.cs` prüft nativ alle sechs Ansichten, UV-Übertragung, Teile, Undo/Redo, Speichern,
-  echtes Materialmenü mit wiederholtem Schließen/Öffnen und bestehende Designs/Effekte. Nur eigene Offscreen-
+  Materialkacheln (seit 0.64 statt Menü) und bestehende Designs/Effekte. Nur eigene Offscreen-
   Fenster aufnehmen. `DesktopInteractionSelfTest.cs` prüft Pause, Show-Sperre und Wiederherstellung der Figur.
 
 ## Nachladbare Companion-Skins (Nutzerwunsch 29.11.2026, ab 0.59.0)

@@ -1,26 +1,29 @@
 # TecMon Companion
 
-## Neu in 0.63.0 · Skin-Vorschau, erneuerte Klassiker und Ansichten (30.11.2026)
+## Neu in 0.64.0 · Malstudio nach dem Modell-Nachladen, sechs neue Materialien (01.12.2026)
 
-Arbeitsstand: Änderungen vorbereitet, noch nicht gemergt oder veröffentlicht. Keine neue Bridge-Capability.
+Arbeitsstand: Änderungen in einem offenen PR, noch nicht gemergt oder veröffentlicht. Keine neue Bridge-Capability,
+keine neuen Dateien im Update (Vorschaukugeln werden im Programm gezeichnet).
 
-- **Gleicher Skin nach dem Laden:** Beim parallelen Start kann das Modell vor den Pakettexturen fertig sein.
-  Das abschließende Anwenden setzt deshalb auch die inzwischen verfügbaren Atlanten. Native Tests simulieren
-  diese Reihenfolge und vergleichen Desktop-/Studio-Neuladen mit der Vorschau.
-- **15 alte Skins erneuert**, einschließlich Kaiju: Die bestehenden Laufzeit-Slots nutzen die detaillierten,
-  bereits geprüften Sechs-Seiten-Texturen. Originalbilder, historisches Baking, Mesh und Kennungen bleiben erhalten.
-  Materialien/Effekte der Klassiker und entsprechenden Pakete kommen aus demselben Profil.
-  Eigene gespeicherte Materialien/Effekte bleiben bestehen; neue Vorgaben gelten nach erneuter Auswahl.
-- **26 Galeriebilder erneuert:** Native Renderbilder mit den tatsächlich gespeicherten Material- und Helligkeitswerten.
-  Ein Test bindet die Bilder an Renderer, Modell und Paket-Hashes, damit sie nach Änderungen nicht unbemerkt veralten.
-- **Ansichten:** 3D-Modell → 2D-Seitenansichten → UV-Abwicklung → 3D-Striche. Start in 3D, nach Skin-Auswahl
-  dieselbe Kamera wie in der Galerie. 2D zeigt unbeleuchtete Malfarben; Materialglanz und Helligkeit in 3D prüfen.
-  Auswahl bleibt ein Entwurf bis Speichern.
-- **Tiger:** Schnurrhaar-Vorlage unabhängig von vorherigen Strichen und bereits vor der Vorschau mit derselben
-  Koordinatengenauigkeit wie beim Speichern.
-- Lokal geprüft: 291 Node-Tests (289 bestanden, zwei übersprungen), nativer Studio-Test einschließlich
-  Materialmenü/Undo/Redo/Speichern und Desktop-Lebensdauer, alle 26 Design-Rundwege und pixelgleiche gespeicherte
-  Profile, 15 Klassiker/Paket-Vergleiche, sechs Prüfbögen visuell. Update-Test separat protokolliert.
+- **Malstudio öffnet wieder zuverlässig, wenn das 3D-Modell fehlt:** Seit 0.62 lädt der Companion das Modell (ca. 10 MB)
+  bei Bedarf nach; mit 0.63 hat es sich geändert, also lädt jede aktualisierte Installation es einmal neu. Die Figur
+  wartete dabei nur 8 Sekunden auf den lokalen Dienst, das Studio meldete dann „Lokaler Dienst antwortet nicht“.
+  Jetzt bis zu 200 Sekunden (der Dienst selbst bricht nach 180 Sekunden ab).
+- **Kein stiller Abbruch mehr:** Lief der Download schon (High process), passierte beim Klick auf „Bemalen“ nichts.
+  Figur und Studio warten jetzt auf denselben Ladevorgang; das Studio öffnet danach von selbst.
+- **Sechs neue Materialien** (Nummern 8–13, nur angehängt): Holo (schillert je nach Blickwinkel), Neon (leuchtet in der
+  eigenen Farbe, Kanten glühen), Gold, Satin, Lack (satte Farbe unter Klarlack) und Perlmutt. Für das ganze Modell und
+  je Teil wählbar. Visier und Gesicht bleiben beim Modell-Material dunkel und lesbar. Reine Darstellung.
+- **Materialien als Kacheln mit Vorschaukugel** statt Ausklappmenü, im Reiter „Modell-Effekte“ und unter „Hülle bemalen
+  → Oberfläche“. Gewählte Kachel gold, Erklärung als Tooltip und darunter. „Modell-Effekte“ beginnt mit dem Material,
+  dann „Fertige Looks“ (neu: Holo-Folie, Gold, Candy-Lack, Perlmutt; Neon nutzt das neue Material), dann Licht und
+  Farbe; Rauheit, Metallanteil und Kantenlicht unter „Feinabstimmung“.
+- **Grenzen:** Ältere Companions lehnen Design-Dateien oder Bemalungen mit den neuen Modell-Materialien ab (je Teil
+  fallen sie auf „Original“ zurück). Glanz und Leuchten der neuen Materialien sieht man nur in 3D, nicht in den
+  2D-Malansichten.
+- Lokal geprüft: 292 Node-Tests bestanden, nativer Studio-Selbsttest unter Mono/Xvfb (alle Ansichten, Materialkacheln
+  mit Undo/Redo/Speichern, jedes Material sichtbar verschieden vom Original). Die 130 Galerie-Renderbilder sind mit
+  altem und neuem Renderer pixelgleich, die Galerie-Vorschaubilder bleiben deshalb gültig. Der Windows-Test läuft im PR.
 
 ## Versionsverlauf
 
@@ -149,8 +152,8 @@ Die Webseite prüft vor jeder Funktion, was der Companion unter `/bridge/state` 
 | zusätzlich mit mitgeliefertem Rewriter (`tecmon-demo-rewriter.exe`) | `agent-swap-v1`, `chicken-v1`, `chicken-breed-v1` |
 | zusätzlich mit eingeschaltetem Skin-Tausch und mitgeliefertem Rewriter | `skin-swap-v1`, `skin-swap-v2`, `skin-side-v1`, `skin-legacy-v1`, `skin-stickers-v1` |
 
-Stand 30.11.2026 · 0.62.1: Capability-Tabelle unverändert. Die neuen Callouts liegen nur lokal
-im Companion, ohne neue Website-Schnittstelle.
+Stand 01.12.2026 · 0.64.0 (offener PR): Capability-Tabelle unverändert. Neue Materialien und das reparierte
+Modell-Nachladen betreffen nur die lokale Figur, ohne neue Website-Schnittstelle.
 
 ### Tests
 
