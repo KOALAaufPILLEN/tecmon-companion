@@ -18,9 +18,16 @@ keine neuen Dateien im Update (Vorschaukugeln werden im Programm gezeichnet).
   → Oberfläche“. Gewählte Kachel gold, Erklärung als Tooltip und darunter. „Modell-Effekte“ beginnt mit dem Material,
   dann „Fertige Looks“ (neu: Holo-Folie, Gold, Candy-Lack, Perlmutt; Neon nutzt das neue Material), dann Licht und
   Farbe; Rauheit, Metallanteil und Kantenlicht unter „Feinabstimmung“.
+- **Skins sehen im Studio und auf dem Desktop gleich aus:** Die drei Lichter der 3D-Figur waren durch einen
+  Initialisierungsfehler immer aus; die Figur bekam nur schwaches Umgebungslicht, Skins wirkten auf dem Desktop deutlich
+  dunkler und grauer als im Malstudio. Jetzt beleuchten die Lichter die Farben (Glanz bleibt wie bisher), und die
+  2D-Ansichten und die UV-Abwicklung zeigen dieselben Endfarben: Helligkeit, Kontrast, Sättigung und Leuchtstärke wirken
+  dort mit. Nur Schatten und Glanz gibt es weiterhin allein im 3D-Bild.
+- **Pinker Punkt rechts unten am Visier entfernt:** Ein winziges Teil des 3D-Modells unter dem Visier holte seine Farbe
+  aus der Lampen-Textur. Solche Splitter übernehmen jetzt beim Laden die Farbe der Fläche darunter.
 - **Grenzen:** Ältere Companions lehnen Design-Dateien oder Bemalungen mit den neuen Modell-Materialien ab (je Teil
-  fallen sie auf „Original“ zurück). Glanz und Leuchten der neuen Materialien sieht man nur in 3D, nicht in den
-  2D-Malansichten.
+  fallen sie auf „Original“ zurück). Glanz der neuen Materialien sieht man nur in 3D, nicht in den 2D-Malansichten.
+  Das Original-Gold wirkt etwas heller als bisher, weil die Lichter jetzt ankommen.
 - Lokal geprüft: 292 Node-Tests bestanden, nativer Studio-Selbsttest unter Mono/Xvfb (alle Ansichten, Materialkacheln
   mit Undo/Redo/Speichern, jedes Material sichtbar verschieden vom Original). Die 130 Galerie-Renderbilder sind mit
   altem und neuem Renderer pixelgleich, die Galerie-Vorschaubilder bleiben deshalb gültig. Der Windows-Test läuft im PR.
