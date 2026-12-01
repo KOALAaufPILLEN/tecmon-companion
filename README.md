@@ -28,9 +28,9 @@ keine neuen Dateien im Update (Vorschaukugeln werden im Programm gezeichnet).
 - **Grenzen:** Ältere Companions lehnen Design-Dateien oder Bemalungen mit den neuen Modell-Materialien ab (je Teil
   fallen sie auf „Original“ zurück). Glanz der neuen Materialien sieht man nur in 3D, nicht in den 2D-Malansichten.
   Das Original-Gold wirkt etwas heller als bisher, weil die Lichter jetzt ankommen.
-- Lokal geprüft: 292 Node-Tests bestanden, nativer Studio-Selbsttest unter Mono/Xvfb (alle Ansichten, Materialkacheln
-  mit Undo/Redo/Speichern, jedes Material sichtbar verschieden vom Original). Die 130 Galerie-Renderbilder sind mit
-  altem und neuem Renderer pixelgleich, die Galerie-Vorschaubilder bleiben deshalb gültig. Der Windows-Test läuft im PR.
+- Geprüft: 292 Node-Tests, nativer Studio-Selbsttest unter Mono/Xvfb (jetzt auch: Lichter an, Splitter repariert,
+  Helligkeit wirkt in 2D). Die 26 Galerie-Vorschaubilder sind neu, aus echten Windows-Renderbildern der CI (Schritt
+  „Render skin gallery natively“) und von Hand auf Ohren, Hintergrund und Visier geprüft.
 
 ## Versionsverlauf
 
