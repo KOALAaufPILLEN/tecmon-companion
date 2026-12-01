@@ -110,6 +110,11 @@ jobs:
           $gallery.WaitForExit()
           if($gallery.ExitCode -ne 0 -or -not (Test-Path -LiteralPath (Join-Path $renders 'result.json'))) { throw 'Native gallery render failed' }
           Get-Content -LiteralPath (Join-Path $renders 'result.json')
+          # Vorschaubilder gleich hier fertigstellen und als Text ins Log schreiben (Artefakt-Downloads sind nicht überall erreichbar).
+          python -m pip install --quiet pillow
+          python scripts/figure-3d/finalize_skin_packs.py --work (Join-Path $env:RUNNER_TEMP 'skin-gallery')
+          if($LASTEXITCODE -ne 0) { throw 'finalize_skin_packs.py failed' }
+          python -c "import base64,io,sys,tarfile,glob,os;b=io.BytesIO();t=tarfile.open(fileobj=b,mode='w:gz');[t.add(f) for f in sorted(glob.glob('tools/cs2-companion/public/figure-skins/*.jpg'))+['tools/cs2-companion/public/figure-skins/previews.json','assets/figure-skins-v2/catalog.json']];[t.add(f,arcname='pruefbogen/'+os.path.basename(f)) for f in sorted(glob.glob(os.path.join(sys.argv[1],'pruefbogen-*.jpg')))];t.close();d=base64.b64encode(b.getvalue()).decode();[print('GALLERY64:'+d[i:i+3000]) for i in range(0,len(d),3000)]" (Join-Path $env:RUNNER_TEMP 'skin-gallery')
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && runner.os == 'Windows' }}
         with:
