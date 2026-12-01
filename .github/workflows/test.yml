@@ -21,6 +21,8 @@ jobs:
           node-version: '24'
       - run: npm ci --ignore-scripts
       - run: npm test
+      - name: Verify callout brush geometry
+        run: python scripts/test-map-callouts.py
       - name: Verify unchanged skin source restoration
         run: |
           python -m unittest discover -s scripts/figure-3d -p test_restore_skin_sources.py
