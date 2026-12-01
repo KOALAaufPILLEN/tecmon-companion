@@ -2,8 +2,10 @@
 
 ## Neu in 0.64.1 · Callout-Korrekturen auf main übernommen (01.12.2026)
 
-Stand: für main vorbereitet. #158 ist bereits gemergt; #159 wurde anschließend nur in den früheren Skin-Branch
-gemergt. Diese Übernahme bringt die Callout-Korrekturen auf den aktuellen 0.64.0-Stand. Keine neue Bridge-Capability.
+Stand: [#163](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/163) ist am 01.12.2026 auf `main` gemergt (`95d2c80`).
+Windows- und Ubuntu-Prüfungen vollständig grün, einschließlich nativer Studio-, Galerie- und Update-Tests.
+#159 war nur in den früheren Skin-Branch gemergt; diese Übernahme schließt die Lücke auf dem aktuellen 0.64.0-Stand.
+Der Merge startet den Release-Build; Veröffentlichung und Installation sind separat zu prüfen. Keine neue Bridge-Capability.
 
 - Nuke, Overpass, Train, Vertigo, Anubis und Cache verwenden die transformierten PHYS-Hüllenschwerpunkte
   statt der frei platzierbaren Entity-Ursprünge. Overpass A und Cache B lagen zuvor über 150 Radarpixel daneben.
@@ -139,7 +141,7 @@ Die Webseite prüft vor jeder Funktion, was der Companion unter `/bridge/state` 
 | zusätzlich mit mitgeliefertem Rewriter (`tecmon-demo-rewriter.exe`) | `agent-swap-v1`, `chicken-v1`, `chicken-breed-v1` |
 | zusätzlich mit eingeschaltetem Skin-Tausch und mitgeliefertem Rewriter | `skin-swap-v1`, `skin-swap-v2`, `skin-side-v1`, `skin-legacy-v1`, `skin-stickers-v1` |
 
-Stand 01.12.2026 · 0.64.0 (gemergt, PR #160 `aaa8eca`): Capability-Tabelle unverändert. Neue Materialien, Skin-Farben
+Stand 01.12.2026 · 0.64.1 (gemergt, PR #163 `95d2c80`): Capability-Tabelle unverändert. Callout-Korrekturen sind lokale Kartendaten. Neue Materialien, Skin-Farben
 (Lichter, 2D-Ansichten, pinker Visier-Punkt) und das reparierte Modell-Nachladen betreffen nur die lokale Figur.
 
 ### Tests
