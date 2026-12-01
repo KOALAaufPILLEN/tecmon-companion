@@ -7,6 +7,8 @@ permissions:
 jobs:
   tests:
     strategy:
+      # Windows weiterlaufen lassen, damit die nativen Galerie-Renderbilder auch bei Testfehlern entstehen.
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
