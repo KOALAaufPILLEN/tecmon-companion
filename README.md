@@ -7,6 +7,9 @@ Windows- und Ubuntu-Prüfungen vollständig grün, einschließlich nativer Studi
 #159 war nur in den früheren Skin-Branch gemergt; diese Übernahme schließt die Lücke auf dem aktuellen 0.64.0-Stand.
 Der Merge startet den Release-Build; Veröffentlichung und Installation sind separat zu prüfen. Keine neue Bridge-Capability.
 
+Website-Stand 01.12.2026: Website [#231](https://github.com/KOALAaufPILLEN/tecmon/pull/231) ist gemergt (`38a0892`):
+Singapur-Bracket mit allen Stage-II-Ergebnissen der Runden 1–3. Keine Companion-Änderung, keine neue Capability.
+
 - Nuke, Overpass, Train, Vertigo, Anubis und Cache verwenden die transformierten PHYS-Hüllenschwerpunkte
   statt der frei platzierbaren Entity-Ursprünge. Overpass A und Cache B lagen zuvor über 150 Radarpixel daneben.
 - Cache: Cubby, A Stairs, CT Lane und Connector wieder enthalten. Vertigo-T-Spawn auf der unteren Etage.
