@@ -6,6 +6,9 @@ Stand: gemergt in `main` mit PR #160 (`aaa8eca`, 01.12.2026). Der Merge startet 
 ein Merge ist kein Nachweis, dass das Release-Paket schon veröffentlicht oder installiert ist. Keine neue Bridge-Capability,
 keine neuen Dateien im Update (Vorschaukugeln werden im Programm gezeichnet).
 
+Website-Stand 01.12.2026: Website [#231](https://github.com/KOALAaufPILLEN/tecmon/pull/231) ist gemergt (`38a0892`):
+Singapur-Bracket mit allen Stage-II-Ergebnissen der Runden 1–3. Keine Companion-Änderung, keine neue Capability.
+
 - **Malstudio öffnet wieder zuverlässig, wenn das 3D-Modell fehlt:** Seit 0.62 lädt der Companion das Modell (ca. 10 MB)
   bei Bedarf nach; mit 0.63 hat es sich geändert, also lädt jede aktualisierte Installation es einmal neu. Die Figur
   wartete dabei nur 8 Sekunden auf den lokalen Dienst, das Studio meldete dann „Lokaler Dienst antwortet nicht“.
