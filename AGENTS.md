@@ -1,5 +1,38 @@
 # Regeln für den TecMon Companion
 
+## Skin-Farben wie auf dem Desktop (Nutzerwunsch 01.12.2026, ab 0.64.0)
+
+- Studio und Desktop zeigen einen Skin in denselben Farben. 2D-Seitenansichten und UV-Abwicklung laufen durch dieselbe
+  Farbkette wie das 3D-Bild (`Grade()`: Helligkeit, ACES-Tonemapping, Sättigung, Kontrast; Leuchten mit `EmissiveI` und
+  Leuchtstärke), nur mit gleichmäßigem Frontlicht `FlatLight` statt Schatten. Gestaltung je Fläche nur über
+  `StyleSurface()` (gemeinsam für 3D und 2D); Pinselfarbe in 2D linear mischen wie `PaintBlend()`.
+- `Linear` wird per Feld-Initialisierer vor `Sky`/`Ground`/`Lights` gefüllt. Statische Felder, die `Lin()` nutzen, nie
+  vor die Tabelle stellen (früher waren alle drei Lichter 0, die Figur nur von 0,18 Umgebungslicht beleuchtet, Skins
+  dunkel und grau). `LightsReady` prüft das im Selbsttest. Die Lichter beleuchten nur die Grundfarbe; Glanz kommt
+  weiter allein aus der Umgebungsspiegelung, Punktlicht-Spiegelungen gaben rosa Flecken auf dem Gold.
+- Das Modell hat winzige UV-Inseln (≤ 16 Ecken) am Texturrand, die auf großen Flächen liegen; eine holte Lampenfarbe als
+  pinken Punkt rechts unten ins Visier. `MendSlivers()` gibt ihnen beim Laden die UV der darunterliegenden großen
+  Insel. Ändert sich das Modell, Selbsttest (`MendedSlivers`) und die Frontansicht des Visiers erneut prüfen.
+- Galerie-Vorschauen nur aus Windows-Renderbildern: Mono/Linux rendert nicht pixelgleich. Die CI (`Render skin gallery
+  natively`) erzeugt sie bei jedem Lauf als Artefakt `skin-gallery-renders`; daraus `finalize_skin_packs.py --work`.
+
+## Materialien und Modell-Nachladen im Malstudio (Nutzerwunsch 01.12.2026, ab 0.64.0)
+
+- Materialien (`Finishes`, `FinishHints` in `TecMon.cs`, `FINISHES` in `figure-paint.mjs`) nur anhängen, nie umnummerieren:
+  0–7 wie bisher, 8 Holo, 9 Neon, 10 Gold, 11 Satin, 12 Lack, 13 Perlmutt. Glanzwerte in `FinishBase()`/`FinishRough`,
+  Farbwirkung ab 8 in `Special()`; Teil-Oberflächen und Modell-Material nutzen denselben Weg. Beim Modell-Material
+  bleiben Visier (Teil 8) und Gesicht (0) unverändert. Reine Darstellung, keine Bilder oder Assets nachladen.
+- Auswahl als Kacheln mit gezeichneter Vorschaukugel (`MaterialSwatch()`, `MaterialTile()`), gleiches Bauteil für Modell und
+  Teile, Gold = gewählt, Erklärung als Tooltip und Text. Kein Ausklappmenü für Materialien mehr (das alte `ContextMenuStrip`
+  ist entfernt; die Regel, Menüs nicht im `Closed`-Handler zu entsorgen, gilt weiter für andere Menüs).
+- Der native Selbsttest rendert jedes Material, verlangt einen sichtbaren Unterschied zum Original und prüft Kacheln mit
+  Undo/Redo/Speichern. Ändert sich der Renderer, aber nachweislich kein Galeriebild (alte und neue `--figure-pack-preview`-
+  Renderbilder pixelgleich), darf `rendererSha256` in `previews.json` mit diesem Nachweis im PR nachgezogen werden;
+  sonst Galerie wie unten beschrieben neu erzeugen.
+- Modell-Nachladen: `POST /api/figure-model/install` braucht eine eigene, längere Wartezeit als der Standard (8 s), weil der
+  Dienst bis zu 180 s lädt. Figur und Studio teilen einen Ladevorgang (`modelFetch`); das Studio wartet darauf statt still
+  abzubrechen. Jede neue Modellversion lädt bei bestehenden Installationen einmal nach; das in Release-Hinweisen nennen.
+
 ## Skin-Vorschauen und erneuerte Klassiker (Nutzerwunsch 30.11.2026, ab 0.63.0)
 
 - Die 15 alten Laufzeit-Slots verwenden nun die bereits geprüften Sechs-Seiten-Atlanten der entsprechenden
@@ -11,8 +44,8 @@
 - `FigureDesigns.SkinSurface()` hält Materialien/Effekte der alten und nachladbaren Varianten gleich.
   Kaiju bleibt matt mit Metallohren und organischen Zähnen; seine Helligkeit/Sättigung gelten für beide Wege.
   Bereits gespeicherte eigene Teilmaterialien/Effekte nicht automatisch überschreiben; neue Vorgaben erst bei Auswahl.
-- Nach Auswahl zuerst beleuchtete 3D-Vorschau bei 35°/0° zeigen. 2D-Malansichten bleiben unbeleuchtet und nennen
-  den Unterschied im Hilfetext. Auswahl bleibt Entwurf bis Speichern.
+- Nach Auswahl zuerst beleuchtete 3D-Vorschau bei 35°/0° zeigen. 2D-Malansichten zeigen seit 0.64 dieselben
+  Farben mit gleichmäßigem Licht und nennen den Unterschied (Schatten, Glanz) im Hilfetext. Auswahl bleibt Entwurf bis Speichern.
 - Ansichten seit Nutzerwunsch 30.11.: 3D-Modell → 2D-Seitenansichten → UV-Abwicklung → 3D-Striche.
   Studio startet direkt in 3D. Modusnummern sind nur lokaler UI-Zustand, kein gespeichertes Dateifeld.
 - Asynchroner Desktopstart: Beim abschließenden Anwenden auch `FigureSkinPackages.Apply()` aufrufen;
@@ -58,7 +91,7 @@
   halten Dreieck und baryzentrische Gewichte im Cache, damit triplanare Muster exakt am Modell haften.
   Keine Musterberechnung beim Pinselzug; Cache nach Stilen/Atlanten invalidieren. Lokale Materialien
   bestimmen auch die Rauheit der Vertex-Beleuchtung; Stilwechsel invalidieren deshalb den 3D-Cache.
-  Globale Material-/Rauheitsregler behalten Vorrang. Materialglanz/Beleuchtung weiterhin nur in 3D.
+  Globale Material-/Rauheitsregler behalten Vorrang. Materialglanz und Schatten weiterhin nur in 3D.
 
 - Im vorhandenen Malstudio sechs exakt orthogonale Malansichten (vorn, links, hinten, rechts, oben, unten)
   zusätzlich zur UV-Abwicklung und zur frei drehbaren 3D-Vorschau. Achsen wie `paint_sheet.py`.
@@ -67,7 +100,7 @@
   Teilfilter, geschütztes Visier, Deckkraft, Radierer, Undo/Redo und Speichern bleiben dieselben Wege.
 - Seit 0.63 startet das Studio auf Nutzerwunsch in 3D (vorher 2D). Geometrie und Grundfarben der 2D-Ansichten zwischenspeichern, Grundfarben nach
   Stil-/Atlas-/Texturwechsel erneuern; beim Pinselzug keine Geometrie oder Beleuchtung berechnen.
-  2D-Vorlagen zeigen die Oberflächenfarben; Glanz, Rauheit und Modell-Effekte in 3D prüfen.
+  2D-Vorlagen zeigen die Oberflächenfarben mit Helligkeit/Kontrast/Sättigung/Leuchten; Glanz und Rauheit in 3D prüfen.
 - Solange das Studio offen ist, Desktopfigur samt Bewegung, Rendering und eigenen Sprechblasen pausieren.
   Auch Tray-/Hotkey-Show darf die Figur nicht vorzeitig zurückholen. Beim Schließen vorherigen sichtbaren
   Zustand wiederherstellen. Lokaler Dienst, Aufträge und Spiel-Overlays laufen weiter; Entwurf erst bei Speichern.
@@ -75,7 +108,7 @@
   Niemals im `Closed`-Handler entsorgen: WinForms greift beim anschließenden Reparenting noch darauf zu
   (`ObjectDisposedException`, Nutzerbild vom 29.11.). Originales TecMon-Logo und App-Icon im Studiokopf verwenden.
 - `PaintStudioSelfTest.cs` prüft nativ alle sechs Ansichten, UV-Übertragung, Teile, Undo/Redo, Speichern,
-  echtes Materialmenü mit wiederholtem Schließen/Öffnen und bestehende Designs/Effekte. Nur eigene Offscreen-
+  Materialkacheln (seit 0.64 statt Menü) und bestehende Designs/Effekte. Nur eigene Offscreen-
   Fenster aufnehmen. `DesktopInteractionSelfTest.cs` prüft Pause, Show-Sperre und Wiederherstellung der Figur.
 
 ## Nachladbare Companion-Skins (Nutzerwunsch 29.11.2026, ab 0.59.0)
