@@ -381,6 +381,20 @@ unbedenklich bleiben. Diese Grenzen sind verbindlich:
 
 ### Karten und Bilder
 
+- PR #156 korrigiert ab 0.64.1: Entity-Ursprung ist kein Mittelpunkt eines Ortsbereichs.
+  `extract-map-callouts.py` liest die PHYS-Kollisionshüllen der referenzierten Bereichsmodelle;
+  lokale Schwerpunkte mit Scale und Source-Pitch/Yaw/Roll in Weltkoordinaten transformieren.
+  `build-map-callouts.py` wählt einen tatsächlichen Hüllenschwerpunkt nahe dem volumengewichteten
+  Zentrum auf der vorgesehenen Etage; nicht zwischen getrennte Bereiche mitteln.
+  Gleicher Entity-Ursprung kann verschiedene Bereiche bedeuten (Cache: Cubby/A Stairs, CT Lane/Connector).
+  Herkunft je Anker und Modell-/Entity-Hashes in `docs/map-callouts-review.json`.
+  Originale Radarbilder bleiben nur lokal; keine Spielarchive/Bilddateien committen.
+  `test-map-callouts.py` prüft Transformation/mehrere Hüllen/Ankerwahl ohne Spielinstallation.
+  Sechs neue Kartensätze nach Änderungen auf lokalen Radarbildern tatsächlich visuell prüfen.
+  Vertigo-T-Spawn liegt unten; auf dem Hauptradar nicht einblenden. Valve-Ortsnamen sind
+  keine Garantie für identische Community-Synonyme (Anubis „Water“ bezeichnet das Wasser hinter CT).
+
+
 - Radarbilder werden nie mitgeliefert oder heruntergeladen. `copyRadars()`
   (`radars.mjs`) kopiert sie beim Start nur aus einem schon vorhandenen
   CS-Demo-Manager-Ordner (alte verwaltete Installation oder eigenes Programm,
