@@ -1,37 +1,16 @@
 # TecMon Companion
 
-## Neu in 0.64.0 · Malstudio nach dem Modell-Nachladen, Skin-Farben, sechs neue Materialien (01.12.2026)
+## Neu in 0.64.1 · Callout-Korrekturen auf main übernommen (01.12.2026)
 
-Stand: gemergt in `main` mit PR #160 (`aaa8eca`, 01.12.2026). Der Merge startet die Release-Pipeline für v0.64.0;
-ein Merge ist kein Nachweis, dass das Release-Paket schon veröffentlicht oder installiert ist. Keine neue Bridge-Capability,
-keine neuen Dateien im Update (Vorschaukugeln werden im Programm gezeichnet).
+Stand: für main vorbereitet. #158 ist bereits gemergt; #159 wurde anschließend nur in den früheren Skin-Branch
+gemergt. Diese Übernahme bringt die Callout-Korrekturen auf den aktuellen 0.64.0-Stand. Keine neue Bridge-Capability.
 
-- **Malstudio öffnet wieder zuverlässig, wenn das 3D-Modell fehlt:** Seit 0.62 lädt der Companion das Modell (ca. 10 MB)
-  bei Bedarf nach; mit 0.63 hat es sich geändert, also lädt jede aktualisierte Installation es einmal neu. Die Figur
-  wartete dabei nur 8 Sekunden auf den lokalen Dienst, das Studio meldete dann „Lokaler Dienst antwortet nicht“.
-  Jetzt bis zu 200 Sekunden (der Dienst selbst bricht nach 180 Sekunden ab).
-- **Kein stiller Abbruch mehr:** Lief der Download schon (High process), passierte beim Klick auf „Bemalen“ nichts.
-  Figur und Studio warten jetzt auf denselben Ladevorgang; das Studio öffnet danach von selbst.
-- **Sechs neue Materialien** (Nummern 8–13, nur angehängt): Holo (schillert je nach Blickwinkel), Neon (leuchtet in der
-  eigenen Farbe, Kanten glühen), Gold, Satin, Lack (satte Farbe unter Klarlack) und Perlmutt. Für das ganze Modell und
-  je Teil wählbar. Visier und Gesicht bleiben beim Modell-Material dunkel und lesbar. Reine Darstellung.
-- **Materialien als Kacheln mit Vorschaukugel** statt Ausklappmenü, im Reiter „Modell-Effekte“ und unter „Hülle bemalen
-  → Oberfläche“. Gewählte Kachel gold, Erklärung als Tooltip und darunter. „Modell-Effekte“ beginnt mit dem Material,
-  dann „Fertige Looks“ (neu: Holo-Folie, Gold, Candy-Lack, Perlmutt; Neon nutzt das neue Material), dann Licht und
-  Farbe; Rauheit, Metallanteil und Kantenlicht unter „Feinabstimmung“.
-- **Skins sehen im Studio und auf dem Desktop gleich aus:** Die drei Lichter der 3D-Figur waren durch einen
-  Initialisierungsfehler immer aus; die Figur bekam nur schwaches Umgebungslicht, Skins wirkten auf dem Desktop deutlich
-  dunkler und grauer als im Malstudio. Jetzt beleuchten die Lichter die Farben (Glanz bleibt wie bisher), und die
-  2D-Ansichten und die UV-Abwicklung zeigen dieselben Endfarben: Helligkeit, Kontrast, Sättigung und Leuchtstärke wirken
-  dort mit. Nur Schatten und Glanz gibt es weiterhin allein im 3D-Bild.
-- **Pinker Punkt rechts unten am Visier entfernt:** Ein winziges Teil des 3D-Modells unter dem Visier holte seine Farbe
-  aus der Lampen-Textur. Solche Splitter übernehmen jetzt beim Laden die Farbe der Fläche darunter.
-- **Grenzen:** Ältere Companions lehnen Design-Dateien oder Bemalungen mit den neuen Modell-Materialien ab (je Teil
-  fallen sie auf „Original“ zurück). Glanz der neuen Materialien sieht man nur in 3D, nicht in den 2D-Malansichten.
-  Das Original-Gold wirkt etwas heller als bisher, weil die Lichter jetzt ankommen.
-- Geprüft: 292 Node-Tests, nativer Studio-Selbsttest unter Mono/Xvfb (jetzt auch: Lichter an, Splitter repariert,
-  Helligkeit wirkt in 2D). Die 26 Galerie-Vorschaubilder sind neu, aus echten Windows-Renderbildern der CI (Schritt
-  „Render skin gallery natively“) und von Hand auf Ohren, Hintergrund und Visier geprüft.
+- Nuke, Overpass, Train, Vertigo, Anubis und Cache verwenden die transformierten PHYS-Hüllenschwerpunkte
+  statt der frei platzierbaren Entity-Ursprünge. Overpass A und Cache B lagen zuvor über 150 Radarpixel daneben.
+- Cache: Cubby, A Stairs, CT Lane und Connector wieder enthalten. Vertigo-T-Spawn auf der unteren Etage.
+- Herkunft je Anker und reproduzierbare Entwicklungswerkzeuge in [docs/map-callouts.md](docs/map-callouts.md).
+  Alle sechs Radarvergleiche visuell geprüft. Keine Spielarchive oder Radarbilder im Repo.
+- Die neueren Studio-/Materialkorrekturen von 0.64.0 bleiben Bestandteil dieses Standes.
 
 ## Versionsverlauf
 

@@ -1,0 +1,5166 @@
+{
+  "date": "2026-11-30",
+  "method": "World-space PHYS convex-hull centroids, entity scale and Source pitch/yaw/roll; never entity origins alone.",
+  "anchor": "Centroid of an actual convex hull nearest the volume-weighted centre on the displayed floor.",
+  "scope": "Valve place names, not an assertion that every name is the competitive community synonym.",
+  "maps": {
+    "de_nuke": {
+      "entitiesSha256": "a2e3c74d1fdd9f2429b70904ec308d3537ee538128f6b285085099d2b1f9937d",
+      "radar": {
+        "minX": -3453,
+        "maxY": 2887,
+        "unitsPerPx": 7
+      },
+      "spots": [
+        {
+          "label": "A",
+          "kind": "site",
+          "world": [
+            688.0,
+            -719.99994,
+            -368.0
+          ],
+          "radar": [
+            592,
+            515
+          ],
+          "lower": false,
+          "previousRadar": [
+            550,
+            561
+          ],
+          "entity": "2:47639",
+          "model": "maps/de_nuke/entities/a_2_47639.vmdl",
+          "modelSha256": "e4ec84ca941e261fad5342da197c754ec21a9145636bff78d335c7e889982b4c",
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "localCenter": [
+            688.0,
+            -719.999939,
+            -368.0
+          ]
+        },
+        {
+          "label": "B",
+          "kind": "site",
+          "world": [
+            640.0,
+            -1136.0,
+            -748.0
+          ],
+          "radar": [
+            585,
+            575
+          ],
+          "lower": true,
+          "previousRadar": [
+            609,
+            462
+          ],
+          "entity": "2:61725",
+          "model": "maps/de_nuke/entities/b_2_61725.vmdl",
+          "modelSha256": "b0939a6c1a6e809591467eab2011bbd0df5ab1440daeb46d298a306659436e59",
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "localCenter": [
+            640.0,
+            -1136.0,
+            -748.0
+          ]
+        },
+        {
+          "label": "T",
+          "kind": "spawn",
+          "world": [
+            -1273.5066,
+            -1265.75096,
+            -443.7072
+          ],
+          "radar": [
+            311,
+            593
+          ],
+          "lower": false,
+          "previousRadar": [
+            311,
+            593
+          ]
+        },
+        {
+          "label": "CT",
+          "kind": "spawn",
+          "world": [
+            2136.40447,
+            -318.28015,
+            -348.8
+          ],
+          "radar": [
+            798,
+            458
+          ],
+          "lower": false,
+          "previousRadar": [
+            798,
+            458
+          ]
+        },
+        {
+          "label": "Control",
+          "kind": "spot",
+          "world": [
+            163.99999,
+            -52.0,
+            -362.71899
+          ],
+          "radar": [
+            517,
+            420
+          ],
+          "lower": false,
+          "previousRadar": [
+            518,
+            421
+          ],
+          "entity": "2:61817:2277",
+          "model": "maps/de_nuke/entities/unnamed_2_61817_2277.vmdl",
+          "modelSha256": "f983496655aed79eff540beb45b48264ac5b03ce35b35a5cb8babc67e9e0fa4e",
+          "origin": [
+            175.0,
+            -62.5,
+            -362.718994
+          ],
+          "localCenter": [
+            -11.000015,
+            10.5,
+            0.0
+          ]
+        },
+        {
+          "label": "Admin",
+          "kind": "spot",
+          "world": [
+            1124.5,
+            -56.0,
+            -362.71899
+          ],
+          "radar": [
+            654,
+            420
+          ],
+          "lower": false,
+          "previousRadar": [
+            643,
+            425
+          ],
+          "entity": "2:61817:2461",
+          "model": "maps/de_nuke/entities/unnamed_2_61817_2461.vmdl",
+          "modelSha256": "68df66382e8d1cbb7cc28e34b44c7a8eff195e305ffee5a1bd5a5560cfadb39b",
+          "origin": [
+            1050.0,
+            -87.5,
+            -362.718994
+          ],
+          "localCenter": [
+            74.5,
+            31.5,
+            0.0
+          ]
+        },
+        {
+          "label": "Ramp",
+          "kind": "spot",
+          "world": [
+            636.0,
+            456.0,
+            -464.0
+          ],
+          "radar": [
+            584,
+            347
+          ],
+          "lower": false,
+          "previousRadar": [
+            585,
+            437
+          ],
+          "entity": "2:61817:2438",
+          "model": "maps/de_nuke/entities/unnamed_2_61817_2438.vmdl",
+          "modelSha256": "6500229d25427290b432697e919c832f48d1a895dfdc899f419048c557c3a0d6",
+          "origin": [
+            650.0,
+            -212.5,
+            -362.718994
+          ],
+          "localCenter": [
+            -14.0,
+            668.5,
+            -101.281006
+          ]
+        },
+        {
+          "label": "Heaven",
+          "kind": "spot",
+          "world": [
+            1137.5,
+            -400.0,
+            -74.71891
+          ],
+          "radar": [
+            656,
+            470
+          ],
+          "lower": false,
+          "previousRadar": [
+            670,
+            470
+          ],
+          "entity": "2:61817:2419",
+          "model": "maps/de_nuke/entities/unnamed_2_61817_2419.vmdl",
+          "modelSha256": "d94d06d3ea52b7e569e57dea15d76d155c3cd516de395e68feba25e85359ef15",
+          "origin": [
+            1237.5,
+            -400.0,
+            -74.718903
+          ],
+          "localCenter": [
+            -100.0,
+            0.0,
+            -4e-06
+          ]
+        },
+        {
+          "label": "Trophy",
+          "kind": "spot",
+          "world": [
+            124.0,
+            -470.0,
+            -362.71899
+          ],
+          "radar": [
+            511,
+            480
+          ],
+          "lower": false,
+          "previousRadar": [
+            502,
+            471
+          ],
+          "entity": "2:61817:2029",
+          "model": "maps/de_nuke/entities/unnamed_2_61817_2029.vmdl",
+          "modelSha256": "c19f2874c7e8d033fdac966a6091e0060d3af168d0f80751fcddf1ba7ac7399b",
+          "origin": [
+            62.5,
+            -412.5,
+            -362.718994
+          ],
+          "localCenter": [
+            61.5,
+            -57.5,
+            0.0
+          ]
+        },
+        {
+          "label": "Catwalk",
+          "kind": "spot",
+          "world": [
+            1325.0,
+            -432.0,
+            -74.71891
+          ],
+          "radar": [
+            683,
+            474
+          ],
+          "lower": false,
+          "previousRadar": [
+            683,
+            471
+          ],
+          "entity": "2:61817:1519",
+          "model": "maps/de_nuke/entities/unnamed_2_61817_1519.vmdl",
+          "modelSha256": "bffa0c8348e6da312679ac1e355056b2855f987b5721b5caec64b11567ac7d44",
+          "origin": [
+            1325.0,
+            -412.5,
+            -74.718903
+          ],
+          "localCenter": [
+            0.0,
+            -19.5,
+            -4e-06
+          ]
+        },
+        {
+          "label": "Hell",
+          "kind": "spot",
+          "world": [
+            1203.5,
+            -425.0,
+            -362.71899
+          ],
+          "radar": [
+            665,
+            473
+          ],
+          "lower": false,
+          "previousRadar": [
+            686,
+            473
+          ],
+          "entity": "2:61817:2444",
+          "model": "maps/de_nuke/entities/unnamed_2_61817_2444.vmdl",
+          "modelSha256": "732b01ffe623b8fe07b50373a334377287d3a7ca140790f26fabdf3e5a2ccdbc",
+          "origin": [
+            1350.0,
+            -425.0,
+            -362.718994
+          ],
+          "localCenter": [
+            -146.5,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "label": "Observation",
+          "kind": "spot",
+          "world": [
+            1236.0,
+            -511.5,
+            -586.71899
+          ],
+          "radar": [
+            670,
+            486
+          ],
+          "lower": true,
+          "previousRadar": [
+            666,
+            484
+          ],
+          "entity": "2:61817:2442",
+          "model": "maps/de_nuke/entities/unnamed_2_61817_2442.vmdl",
+          "modelSha256": "22942bf9c2567b9b67f7bc0a0a9fd234c962cbd152dc31c3a758dfa68968f9cf",
+          "origin": [
+            1212.5,
+            -500.0,
+            -586.718994
+          ],
+          "localCenter": [
+            23.5,
+            -11.5,
+            0.0
+          ]
+        },
+        {
+          "label": "Vending",
+          "kind": "spot",
+          "world": [
+            -124.0,
+            -500.99994,
+            -362.71899
+          ],
+          "radar": [
+            476,
+            484
+          ],
+          "lower": false,
+          "previousRadar": [
+            475,
+            493
+          ],
+          "entity": "2:61817:49",
+          "model": "maps/de_nuke/entities/unnamed_2_61817_49.vmdl",
+          "modelSha256": "1813e108a43c9c0add4e487af2cf516152e448a10b1b6188c5bf778a94e32ea0",
+          "origin": [
+            -125.0,
+            -562.5,
+            -362.718994
+          ],
+          "localCenter": [
+            1.0,
+            61.500061,
+            0.0
+          ]
+        },
+        {
+          "label": "Locker Room",
+          "kind": "spot",
+          "world": [
+            1199.99988,
+            -687.5,
+            -362.71899
+          ],
+          "radar": [
+            665,
+            511
+          ],
+          "lower": false,
+          "previousRadar": [
+            654,
+            512
+          ],
+          "entity": "2:61817:2463",
+          "model": "maps/de_nuke/entities/unnamed_2_61817_2463.vmdl",
+          "modelSha256": "b96fad1d5b571e1901c8d319638b7c55101f0f686c92646d668d6ba2b2242b2b",
+          "origin": [
+            1125.0,
+            -700.0,
+            -362.718994
+          ],
+          "localCenter": [
+            74.999878,
+            12.5,
+            0.0
+          ]
+        },
+        {
+          "label": "Rafters",
+          "kind": "spot",
+          "world": [
+            644.0,
+            -497.39032,
+            -71.2189
+          ],
+          "radar": [
+            585,
+            483
+          ],
+          "lower": false,
+          "previousRadar": [
+            634,
+            514
+          ],
+          "entity": "2:61817:2421",
+          "model": "maps/de_nuke/entities/unnamed_2_61817_2421.vmdl",
+          "modelSha256": "ccd457cc12e170242c7ffdae7029568b0a5cd40d19c42f67e376fbad8aaaae85",
+          "origin": [
+            987.5,
+            -712.5,
+            -71.218903
+          ],
+          "localCenter": [
+            -343.5,
+            215.10968,
+            -1e-06
+          ]
+        },
+        {
+          "label": "Crane",
+          "kind": "spot",
+          "world": [
+            312.5,
+            -850.5,
+            -67.71891
+          ],
+          "radar": [
+            538,
+            534
+          ],
+          "lower": false,
+          "previousRadar": [
+            584,
+            529
+          ],
+          "entity": "2:61817:1589",
+          "model": "maps/de_nuke/entities/unnamed_2_61817_1589.vmdl",
+          "modelSha256": "b660d500a1a22f4d7aa7809f501f5a1ddde3687dc9c8ef7d947535b2010f7caa",
+          "origin": [
+            312.5,
+            -812.5,
+            -67.718903
+          ],
+          "localCenter": [
+            0.0,
+            -38.0,
+            -4e-06
+          ]
+        },
+        {
+          "label": "Lobby",
+          "kind": "spot",
+          "world": [
+            -8.0,
+            -916.0,
+            -359.9845
+          ],
+          "radar": [
+            492,
+            543
+          ],
+          "lower": false,
+          "previousRadar": [
+            462,
+            530
+          ],
+          "entity": "2:61817:2436",
+          "model": "maps/de_nuke/entities/unnamed_2_61817_2436.vmdl",
+          "modelSha256": "170f2052028979dc206c27b7d6569be62e6adbdc02aa965474fe247bc9cc186d",
+          "origin": [
+            -450.0,
+            -812.5,
+            -362.718994
+          ],
+          "localCenter": [
+            442.0,
+            -103.5,
+            2.734497
+          ]
+        },
+        {
+          "label": "Hut",
+          "kind": "spot",
+          "world": [
+            364.0,
+            -971.5,
+            -338.71899
+          ],
+          "radar": [
+            545,
+            551
+          ],
+          "lower": false,
+          "previousRadar": [
+            556,
+            530
+          ],
+          "entity": "2:61817:2019",
+          "model": "maps/de_nuke/entities/unnamed_2_61817_2019.vmdl",
+          "modelSha256": "d3fcaa937880c64e142ee81e074db29e5308ac041026ae7a5953733cfef3cb41",
+          "origin": [
+            437.5,
+            -825.0,
+            -338.718994
+          ],
+          "localCenter": [
+            -73.5,
+            -146.5,
+            0.0
+          ]
+        },
+        {
+          "label": "Roof",
+          "kind": "spot",
+          "world": [
+            39.0,
+            -899.0,
+            -35.9844
+          ],
+          "radar": [
+            499,
+            541
+          ],
+          "lower": false,
+          "previousRadar": [
+            503,
+            531
+          ],
+          "entity": "2:61817:2454",
+          "model": "maps/de_nuke/entities/unnamed_2_61817_2454.vmdl",
+          "modelSha256": "142bae462d88f1186acb7543d62b0e77f0952a02bc36e93ab3d56af200c26b1c",
+          "origin": [
+            162.5,
+            -775.0,
+            -41.940601
+          ],
+          "localCenter": [
+            -123.5,
+            -124.0,
+            5.9562
+          ]
+        },
+        {
+          "label": "Hut Roof",
+          "kind": "spot",
+          "world": [
+            413.5,
+            -1052.0,
+            -197.502
+          ],
+          "radar": [
+            552,
+            563
+          ],
+          "lower": false,
+          "previousRadar": [
+            559,
+            580
+          ],
+          "entity": "2:61817:2423",
+          "model": "maps/de_nuke/entities/unnamed_2_61817_2423.vmdl",
+          "modelSha256": "87997d318fc8f7c92c128f52eaa5ba3331654311864c187f0051aa5cbd543534",
+          "origin": [
+            462.5,
+            -1175.0,
+            -197.501999
+          ],
+          "localCenter": [
+            -49.0,
+            123.0,
+            0.0
+          ]
+        },
+        {
+          "label": "Squeaky",
+          "kind": "spot",
+          "world": [
+            -7.5,
+            -1284.00012,
+            -362.71899
+          ],
+          "radar": [
+            492,
+            596
+          ],
+          "lower": false,
+          "previousRadar": [
+            516,
+            591
+          ],
+          "entity": "2:61817:2377",
+          "model": "maps/de_nuke/entities/unnamed_2_61817_2377.vmdl",
+          "modelSha256": "223b4c15d9c822f079434c50d16a0312e65a4c8f118b4fdabd73573e29fa651a",
+          "origin": [
+            162.5,
+            -1250.0,
+            -362.718994
+          ],
+          "localCenter": [
+            -170.0,
+            -34.000122,
+            0.0
+          ]
+        },
+        {
+          "label": "Decon",
+          "kind": "spot",
+          "world": [
+            206.5,
+            -1401.5,
+            -722.71899
+          ],
+          "radar": [
+            523,
+            613
+          ],
+          "lower": true,
+          "previousRadar": [
+            520,
+            611
+          ],
+          "entity": "2:61817:2440",
+          "model": "maps/de_nuke/entities/unnamed_2_61817_2440.vmdl",
+          "modelSha256": "beb7fc41cf5d13d894236d4ef3e77e4b5e51ddc8cf1ede0e1c1e0c77e7bdb4b8",
+          "origin": [
+            187.5,
+            -1387.5,
+            -722.718994
+          ],
+          "localCenter": [
+            19.0,
+            -14.0,
+            0.0
+          ]
+        },
+        {
+          "label": "Outside",
+          "kind": "spot",
+          "world": [
+            347.99994,
+            -1692.0,
+            -348.0
+          ],
+          "radar": [
+            543,
+            654
+          ],
+          "lower": false,
+          "previousRadar": [
+            549,
+            614
+          ],
+          "entity": "2:61817:2505",
+          "model": "maps/de_nuke/entities/unnamed_2_61817_2505.vmdl",
+          "modelSha256": "354c2d31b266c475ae15c00c57b88872609255604d1f69a80028e3485ed9abac",
+          "origin": [
+            348.0,
+            -1692.0,
+            -348.0
+          ],
+          "localCenter": [
+            -6.1e-05,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "label": "Vents",
+          "kind": "spot",
+          "world": [
+            670.25,
+            -1425.0625,
+            -545.48643
+          ],
+          "radar": [
+            589,
+            616
+          ],
+          "lower": true,
+          "previousRadar": [
+            568,
+            618
+          ],
+          "entity": "2:61817:2425",
+          "model": "maps/de_nuke/entities/unnamed_2_61817_2425.vmdl",
+          "modelSha256": "99dca5bc23d5dd47db5500b304df28a83aac17dbc343b7f8874aaee20cf47dbb",
+          "origin": [
+            525.0,
+            -1437.5,
+            -554.718994
+          ],
+          "localCenter": [
+            145.25,
+            12.4375,
+            9.232559
+          ]
+        },
+        {
+          "label": "Silo",
+          "kind": "spot",
+          "world": [
+            82.0,
+            -1656.0,
+            25.49275
+          ],
+          "radar": [
+            505,
+            649
+          ],
+          "lower": false,
+          "previousRadar": [
+            515,
+            630
+          ],
+          "entity": "2:61817:2430",
+          "model": "maps/de_nuke/entities/unnamed_2_61817_2430.vmdl",
+          "modelSha256": "dcb8b9c32b8ffb1e18ca3f423b8891123412931c4b9986d1c4062cfb1db5f5ba",
+          "origin": [
+            150.0,
+            -1525.0,
+            16.758402
+          ],
+          "localCenter": [
+            -68.0,
+            -131.0,
+            8.734346
+          ]
+        },
+        {
+          "label": "Tunnels",
+          "kind": "spot",
+          "world": [
+            1140.5,
+            -1532.0,
+            -579.9845
+          ],
+          "radar": [
+            656,
+            631
+          ],
+          "lower": true,
+          "previousRadar": [
+            642,
+            630
+          ],
+          "entity": "2:61817:2450",
+          "model": "maps/de_nuke/entities/unnamed_2_61817_2450.vmdl",
+          "modelSha256": "3f6b257b75e911f330e109de6104ed495d9b53d9c964e38ebf9e19a77c2d6286",
+          "origin": [
+            1375.0,
+            -1925.0,
+            -586.718994
+          ],
+          "localCenter": [
+            -234.5,
+            393.0,
+            6.734497
+          ]
+        },
+        {
+          "label": "Mini",
+          "kind": "spot",
+          "world": [
+            668.5,
+            -1663.0,
+            -362.71899
+          ],
+          "radar": [
+            589,
+            650
+          ],
+          "lower": false,
+          "previousRadar": [
+            604,
+            648
+          ],
+          "entity": "2:61817:2428",
+          "model": "maps/de_nuke/entities/unnamed_2_61817_2428.vmdl",
+          "modelSha256": "93804915b76b0a48aff5c319991d6d78d288c05eb4856ee191bc41650bc5d781",
+          "origin": [
+            775.0,
+            -1650.0,
+            -362.718994
+          ],
+          "localCenter": [
+            -106.5,
+            -13.0,
+            0.0
+          ]
+        },
+        {
+          "label": "Garage",
+          "kind": "spot",
+          "world": [
+            1820.0,
+            -1972.0,
+            -351.9845
+          ],
+          "radar": [
+            753,
+            694
+          ],
+          "lower": false,
+          "previousRadar": [
+            693,
+            688
+          ],
+          "entity": "2:61817:2417",
+          "model": "maps/de_nuke/entities/unnamed_2_61817_2417.vmdl",
+          "modelSha256": "dc1d05e8176d9a6ae0fdfd132e3f1fe60b7b6db37d895fad78a99fb514d7681f",
+          "origin": [
+            1325.0,
+            -1950.0,
+            -362.718994
+          ],
+          "localCenter": [
+            495.0,
+            -22.0,
+            10.734497
+          ]
+        },
+        {
+          "label": "Secret",
+          "kind": "spot",
+          "world": [
+            1372.0,
+            -2316.0,
+            -361.76898
+          ],
+          "radar": [
+            689,
+            743
+          ],
+          "lower": false,
+          "previousRadar": [
+            698,
+            728
+          ],
+          "entity": "2:61817:2085",
+          "model": "maps/de_nuke/entities/unnamed_2_61817_2085.vmdl",
+          "modelSha256": "6b41ceb719c2eef9d7a90a42a83faa6196c9b4f8509295b61effaa566456d469",
+          "origin": [
+            1350.0,
+            -2300.0,
+            -361.768982
+          ],
+          "localCenter": [
+            22.0,
+            -16.0,
+            0.0
+          ]
+        }
+      ]
+    },
+    "de_overpass": {
+      "entitiesSha256": "912faa5fd21fa805e460bcaafc5b834230744d2af3c086f912259891c930cece",
+      "radar": {
+        "minX": -4831,
+        "maxY": 1781,
+        "unitsPerPx": 5.2
+      },
+      "spots": [
+        {
+          "label": "A",
+          "kind": "site",
+          "world": [
+            -2190.0,
+            635.0,
+            506.0
+          ],
+          "radar": [
+            508,
+            220
+          ],
+          "lower": false,
+          "previousRadar": [
+            347,
+            201
+          ],
+          "entity": "2:59265",
+          "model": "maps/de_overpass/entities/unnamed_2_59265.vmdl",
+          "modelSha256": "12799d29f8149536ea27aef05d0ecbe3b72ddab2f7765ef345d3ac4fe1302d04",
+          "origin": [
+            0.0,
+            0.0,
+            4.0
+          ],
+          "localCenter": [
+            -2190.0,
+            635.0,
+            502.0
+          ]
+        },
+        {
+          "label": "B",
+          "kind": "site",
+          "world": [
+            -1104.0,
+            64.0,
+            108.0
+          ],
+          "radar": [
+            717,
+            330
+          ],
+          "lower": false,
+          "previousRadar": [
+            787,
+            328
+          ],
+          "entity": "2:61770",
+          "model": "maps/de_overpass/entities/unnamed_2_61770.vmdl",
+          "modelSha256": "56f14ad576e976099a0f2c502f83f8da54c8be42473c36b3ba7b015e64b34959",
+          "origin": [
+            0.0,
+            0.0,
+            4.0
+          ],
+          "localCenter": [
+            -1104.0,
+            64.0,
+            104.0
+          ]
+        },
+        {
+          "label": "T",
+          "kind": "spawn",
+          "world": [
+            -1323.56238,
+            -3105.33754,
+            268.47739
+          ],
+          "radar": [
+            675,
+            940
+          ],
+          "lower": false,
+          "previousRadar": [
+            674,
+            940
+          ]
+        },
+        {
+          "label": "CT",
+          "kind": "spawn",
+          "world": [
+            -2177.80801,
+            797.9392,
+            424.0
+          ],
+          "radar": [
+            510,
+            189
+          ],
+          "lower": false,
+          "previousRadar": [
+            510,
+            189
+          ]
+        },
+        {
+          "label": "Back of A",
+          "kind": "spot",
+          "world": [
+            -1950.0,
+            1174.8,
+            468.0155
+          ],
+          "radar": [
+            554,
+            117
+          ],
+          "lower": false,
+          "previousRadar": [
+            583,
+            100
+          ],
+          "entity": "2:62091:3781",
+          "model": "maps/de_overpass/entities/unnamed_2_62091_3781.vmdl",
+          "modelSha256": "ed91fa1348b419fb0e4a99f50360ab5fa5d86cd7746b8bc141d338d9988073e9",
+          "origin": [
+            -1800.0,
+            1262.5,
+            407.281006
+          ],
+          "localCenter": [
+            -150.0,
+            -87.700005,
+            60.734497
+          ]
+        },
+        {
+          "label": "Lobby",
+          "kind": "spot",
+          "world": [
+            -2468.59024,
+            1229.52312,
+            548.0155
+          ],
+          "radar": [
+            454,
+            106
+          ],
+          "lower": false,
+          "previousRadar": [
+            453,
+            121
+          ],
+          "entity": "2:62091:3783",
+          "model": "maps/de_overpass/entities/unnamed_2_62091_3783.vmdl",
+          "modelSha256": "98b7a6cd394cfd033a6e3eeb2efcc44e322b2c47daca2cb759060a5303c36228",
+          "origin": [
+            -2475.0,
+            1150.0,
+            537.281006
+          ],
+          "localCenter": [
+            6.40976,
+            79.523117,
+            10.734498
+          ]
+        },
+        {
+          "label": "Stairs",
+          "kind": "spot",
+          "world": [
+            -1787.5,
+            1040.0,
+            301.41901
+          ],
+          "radar": [
+            585,
+            142
+          ],
+          "lower": false,
+          "previousRadar": [
+            585,
+            126
+          ],
+          "entity": "2:62091:3809",
+          "model": "maps/de_overpass/entities/unnamed_2_62091_3809.vmdl",
+          "modelSha256": "702a852ebb9a6ea9f12051418c03e40745e2562d3df69e4fabb0c2d56ecb1bad",
+          "origin": [
+            -1787.5,
+            1125.0,
+            351.588013
+          ],
+          "localCenter": [
+            0.0,
+            -85.0,
+            -50.169006
+          ]
+        },
+        {
+          "label": "Storage Room",
+          "kind": "spot",
+          "world": [
+            -2444.57143,
+            1366.0,
+            416.0155
+          ],
+          "radar": [
+            459,
+            80
+          ],
+          "lower": false,
+          "previousRadar": [
+            470,
+            143
+          ],
+          "entity": "2:62091:3785",
+          "model": "maps/de_overpass/entities/unnamed_2_62091_3785.vmdl",
+          "modelSha256": "040deb8e48e969b3eaf9116866ba830daf9bb86c637938407ac8d9217c863ad3",
+          "origin": [
+            -2387.5,
+            1037.5,
+            409.281006
+          ],
+          "localCenter": [
+            -57.07143,
+            328.5,
+            6.734498
+          ]
+        },
+        {
+          "label": "Snipers Nest",
+          "kind": "spot",
+          "world": [
+            -1947.35709,
+            611.42859,
+            320.0155
+          ],
+          "radar": [
+            555,
+            225
+          ],
+          "lower": false,
+          "previousRadar": [
+            595,
+            268
+          ],
+          "entity": "2:62091:3815",
+          "model": "maps/de_overpass/entities/unnamed_2_62091_3815.vmdl",
+          "modelSha256": "cc5b82038c5effbeaf39c7ac5a1afd87c17feee43872a9fdf92ca85598c559f4",
+          "origin": [
+            -1737.5,
+            387.5,
+            313.281006
+          ],
+          "localCenter": [
+            -209.857086,
+            223.928589,
+            6.734498
+          ]
+        },
+        {
+          "label": "Under A",
+          "kind": "spot",
+          "world": [
+            -1940.75,
+            543.83334,
+            188.0
+          ],
+          "radar": [
+            556,
+            238
+          ],
+          "lower": false,
+          "previousRadar": [
+            506,
+            304
+          ],
+          "entity": "2:62091:3807",
+          "model": "maps/de_overpass/entities/unnamed_2_62091_3807.vmdl",
+          "modelSha256": "279bd066c09712091a1482785a1c195af44a435a6b6906f55b5c60cf9c5728ee",
+          "origin": [
+            -2200.0,
+            200.0,
+            185.281006
+          ],
+          "localCenter": [
+            259.25,
+            343.833344,
+            2.718994
+          ]
+        },
+        {
+          "label": "Restroom",
+          "kind": "spot",
+          "world": [
+            -2857.69447,
+            -621.66025,
+            522.45578
+          ],
+          "radar": [
+            379,
+            462
+          ],
+          "lower": false,
+          "previousRadar": [
+            415,
+            371
+          ],
+          "entity": "2:62091:3813",
+          "model": "maps/de_overpass/entities/unnamed_2_62091_3813.vmdl",
+          "modelSha256": "9496c193f87d77a11584af7f5f505f69e168e57f80dee7aaf15063f17e3c481c",
+          "origin": [
+            -2675.0,
+            -150.0,
+            488.745483
+          ],
+          "localCenter": [
+            -182.694473,
+            -471.660248,
+            33.710293
+          ]
+        },
+        {
+          "label": "Bridge",
+          "kind": "spot",
+          "world": [
+            -1256.00006,
+            -231.5,
+            172.7775
+          ],
+          "radar": [
+            687,
+            387
+          ],
+          "lower": false,
+          "previousRadar": [
+            665,
+            386
+          ],
+          "entity": "2:62091:3801",
+          "model": "maps/de_overpass/entities/unnamed_2_62091_3801.vmdl",
+          "modelSha256": "97ea20c8a9297cfd528c1287b6cdcba4d7547bde550037deb9e40a8820731af1",
+          "origin": [
+            -1375.0,
+            -225.0,
+            172.777496
+          ],
+          "localCenter": [
+            118.999939,
+            -6.5,
+            0.0
+          ]
+        },
+        {
+          "label": "Construction",
+          "kind": "spot",
+          "world": [
+            -1054.40001,
+            -483.2,
+            124.00001
+          ],
+          "radar": [
+            726,
+            435
+          ],
+          "lower": false,
+          "previousRadar": [
+            751,
+            410
+          ],
+          "entity": "2:62091:3803",
+          "model": "maps/de_overpass/entities/unnamed_2_62091_3803.vmdl",
+          "modelSha256": "52c7893fc87921dd6d773747b264d3e5c0b53d27fd5aba39ee7a1c754d421599",
+          "origin": [
+            -925.0,
+            -350.0,
+            153.281158
+          ],
+          "localCenter": [
+            -129.400009,
+            -133.199997,
+            -29.281153
+          ]
+        },
+        {
+          "label": "Water",
+          "kind": "spot",
+          "world": [
+            -1470.0,
+            -738.28571,
+            128.0
+          ],
+          "radar": [
+            646,
+            484
+          ],
+          "lower": false,
+          "previousRadar": [
+            612,
+            431
+          ],
+          "entity": "2:62091:3793",
+          "model": "maps/de_overpass/entities/unnamed_2_62091_3793.vmdl",
+          "modelSha256": "9f36c107d931f2a839b8a19b13fb605438a0601be7fa93529b53abc8f532c8dc",
+          "origin": [
+            -1625.0,
+            -1037.5,
+            153.281158
+          ],
+          "localCenter": [
+            155.0,
+            299.214294,
+            -25.28116
+          ]
+        },
+        {
+          "label": "Walkway",
+          "kind": "spot",
+          "world": [
+            -1791.50163,
+            -206.24576,
+            196.01552
+          ],
+          "radar": [
+            585,
+            382
+          ],
+          "lower": false,
+          "previousRadar": [
+            568,
+            451
+          ],
+          "entity": "2:62091:3805",
+          "model": "maps/de_overpass/entities/unnamed_2_62091_3805.vmdl",
+          "modelSha256": "c7edcdcf7a3bbd01796844acf03cf185d951ff62a6a3aa2eacd970dba7f9e899",
+          "origin": [
+            -1875.0,
+            -562.5,
+            185.281006
+          ],
+          "localCenter": [
+            83.498367,
+            356.254242,
+            10.73451
+          ]
+        },
+        {
+          "label": "Pipe",
+          "kind": "spot",
+          "world": [
+            -921.0,
+            -950.0,
+            77.84849
+          ],
+          "radar": [
+            752,
+            525
+          ],
+          "lower": false,
+          "previousRadar": [
+            792,
+            525
+          ],
+          "entity": "2:62091:3819",
+          "model": "maps/de_overpass/entities/unnamed_2_62091_3819.vmdl",
+          "modelSha256": "c94821c89816163defe63523c4d432c224d42cdea3af20e4e2f2ea34f3641776",
+          "origin": [
+            -712.5,
+            -950.0,
+            77.848495
+          ],
+          "localCenter": [
+            -208.5,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "label": "Connector",
+          "kind": "spot",
+          "world": [
+            -1983.11111,
+            -1075.0,
+            231.1233
+          ],
+          "radar": [
+            548,
+            549
+          ],
+          "lower": false,
+          "previousRadar": [
+            588,
+            556
+          ],
+          "entity": "2:62091:3817",
+          "model": "maps/de_overpass/entities/unnamed_2_62091_3817.vmdl",
+          "modelSha256": "b8082c8e2ceafa145f422450779b2dc931d2b7af390cdb33579f03b3808bff3a",
+          "origin": [
+            -1775.0,
+            -1112.5,
+            153.281158
+          ],
+          "localCenter": [
+            -208.111115,
+            37.5,
+            77.84214
+          ]
+        },
+        {
+          "label": "Canal",
+          "kind": "spot",
+          "world": [
+            -380.8,
+            -711.20001,
+            132.16165
+          ],
+          "radar": [
+            856,
+            479
+          ],
+          "lower": false,
+          "previousRadar": [
+            900,
+            624
+          ],
+          "entity": "2:62091:3787",
+          "model": "maps/de_overpass/entities/unnamed_2_62091_3787.vmdl",
+          "modelSha256": "db16cfca54ec787d3372398a0bdd80686802f19eefd2ede00300e21af0ea6ac7",
+          "origin": [
+            -150.0,
+            -1462.5,
+            86.667641
+          ],
+          "localCenter": [
+            -230.800003,
+            751.299988,
+            45.494007
+          ]
+        },
+        {
+          "label": "Lower Park",
+          "kind": "spot",
+          "world": [
+            -2430.11112,
+            -637.55554,
+            496.0
+          ],
+          "radar": [
+            462,
+            465
+          ],
+          "lower": false,
+          "previousRadar": [
+            429,
+            669
+          ],
+          "entity": "2:62091:3811",
+          "model": "maps/de_overpass/entities/unnamed_2_62091_3811.vmdl",
+          "modelSha256": "d7cd0470fe3890d74770fd946185822b83626bd0619f5902468c39aa44c2c4cf",
+          "origin": [
+            -2600.0,
+            -1700.0,
+            528.372009
+          ],
+          "localCenter": [
+            169.888885,
+            1062.444458,
+            -32.372009
+          ]
+        },
+        {
+          "label": "Side Alley",
+          "kind": "spot",
+          "world": [
+            -203.0,
+            -1997.0,
+            203.12202
+          ],
+          "radar": [
+            890,
+            727
+          ],
+          "lower": false,
+          "previousRadar": [
+            867,
+            720
+          ],
+          "entity": "2:62091:3791",
+          "model": "maps/de_overpass/entities/unnamed_2_62091_3791.vmdl",
+          "modelSha256": "1c342e1a73e9d17e182220797ded7a3f67b7489cd726b90b3c77f1728aebe067",
+          "origin": [
+            -325.0,
+            -1962.5,
+            203.122009
+          ],
+          "localCenter": [
+            122.0,
+            -34.5,
+            8e-06
+          ]
+        },
+        {
+          "label": "Alley",
+          "kind": "spot",
+          "world": [
+            -652.04233,
+            -1742.93045,
+            212.5155
+          ],
+          "radar": [
+            804,
+            678
+          ],
+          "lower": false,
+          "previousRadar": [
+            854,
+            751
+          ],
+          "entity": "2:62091:3789",
+          "model": "maps/de_overpass/entities/unnamed_2_62091_3789.vmdl",
+          "modelSha256": "ac66d0a74af0933741fcd2f06e237e44c8a062c63a7bc3934108ed05e5efa3d8",
+          "origin": [
+            -387.5,
+            -2125.0,
+            202.964005
+          ],
+          "localCenter": [
+            -264.542328,
+            382.06955,
+            9.551491
+          ]
+        },
+        {
+          "label": "Tunnels",
+          "kind": "spot",
+          "world": [
+            -1590.60001,
+            -1956.59999,
+            308.8062
+          ],
+          "radar": [
+            623,
+            719
+          ],
+          "lower": false,
+          "previousRadar": [
+            715,
+            754
+          ],
+          "entity": "2:62091:3769",
+          "model": "maps/de_overpass/entities/unnamed_2_62091_3769.vmdl",
+          "modelSha256": "54092c8f0bc226ae61c3f4a6b3eb49fefaf948fe5d96579ee73dd507e480f2b4",
+          "origin": [
+            -1112.5,
+            -2137.5,
+            393.281006
+          ],
+          "localCenter": [
+            -478.100006,
+            180.900009,
+            -84.474808
+          ]
+        },
+        {
+          "label": "T Stairs",
+          "kind": "spot",
+          "world": [
+            -861.4,
+            -2219.2,
+            320.29
+          ],
+          "radar": [
+            763,
+            769
+          ],
+          "lower": false,
+          "previousRadar": [
+            780,
+            782
+          ],
+          "entity": "2:62091:3767",
+          "model": "maps/de_overpass/entities/unnamed_2_62091_3767.vmdl",
+          "modelSha256": "4cf28b5b59d6b12812fecd4dc8035313b824f95a09e96196f8fa1f89af80e394",
+          "origin": [
+            -775.0,
+            -2287.5,
+            269.555511
+          ],
+          "localCenter": [
+            -86.400002,
+            68.300003,
+            50.734493
+          ]
+        },
+        {
+          "label": "Upper Park",
+          "kind": "spot",
+          "world": [
+            -3461.56219,
+            -926.91382,
+            575.93158
+          ],
+          "radar": [
+            263,
+            521
+          ],
+          "lower": false,
+          "previousRadar": [
+            282,
+            785
+          ],
+          "entity": "2:62091:3776",
+          "model": "maps/de_overpass/entities/unnamed_2_62091_3776.vmdl",
+          "modelSha256": "077445786efc11acaa75d73e7d563de0826c7bee97377fb3d83d7babc045b6a0",
+          "origin": [
+            -3362.5,
+            -2300.0,
+            529.755493
+          ],
+          "localCenter": [
+            -99.062195,
+            1373.086182,
+            46.176083
+          ]
+        },
+        {
+          "label": "Playground",
+          "kind": "spot",
+          "world": [
+            -2644.79999,
+            -2516.8,
+            548.01298
+          ],
+          "radar": [
+            420,
+            827
+          ],
+          "lower": false,
+          "previousRadar": [
+            340,
+            799
+          ],
+          "entity": "2:62091:3771",
+          "model": "maps/de_overpass/entities/unnamed_2_62091_3771.vmdl",
+          "modelSha256": "88831fce0bd0954b8ef3c32a86cd36c7fbcf713fbb492076f34cf05c08fb7c4e",
+          "origin": [
+            -3062.5,
+            -2375.0,
+            530.43396
+          ],
+          "localCenter": [
+            417.700012,
+            -141.800003,
+            17.579025
+          ]
+        },
+        {
+          "label": "Fountain",
+          "kind": "spot",
+          "world": [
+            -2482.49182,
+            -2170.60403,
+            520.75446
+          ],
+          "radar": [
+            452,
+            760
+          ],
+          "lower": false,
+          "previousRadar": [
+            556,
+            831
+          ],
+          "entity": "2:62091:3773",
+          "model": "maps/de_overpass/entities/unnamed_2_62091_3773.vmdl",
+          "modelSha256": "770395a7e0587cff896a83297a9e207080a3e51453fb3abb71c2587e3f0187c7",
+          "origin": [
+            -1937.5,
+            -2537.5,
+            485.602478
+          ],
+          "localCenter": [
+            -544.991821,
+            366.895966,
+            35.151978
+          ]
+        }
+      ]
+    },
+    "de_train": {
+      "entitiesSha256": "f0c7287d88abbc526b91b1b2a59431d5e92d9cb8f0f8ddf3cc24b951a2b18135",
+      "radar": {
+        "minX": -2308,
+        "maxY": 2078,
+        "unitsPerPx": 4.082077
+      },
+      "spots": [
+        {
+          "label": "A",
+          "kind": "site",
+          "world": [
+            392.0,
+            -107.99999,
+            -174.0
+          ],
+          "radar": [
+            661,
+            536
+          ],
+          "lower": false,
+          "previousRadar": [
+            585,
+            507
+          ],
+          "entity": "2:67269",
+          "model": "maps/de_train/entities/unnamed_2_67269.vmdl",
+          "modelSha256": "cd3f98acf75d8d0698de7f980dc804f80f88d2809db489fa958f73eefd6a035f",
+          "origin": [
+            400.0,
+            -120.0,
+            -176.0
+          ],
+          "localCenter": [
+            -8.0,
+            12.000008,
+            2.0
+          ]
+        },
+        {
+          "label": "B",
+          "kind": "site",
+          "world": [
+            -40.0,
+            -1292.0,
+            -308.0
+          ],
+          "radar": [
+            556,
+            826
+          ],
+          "lower": false,
+          "previousRadar": [
+            676,
+            825
+          ],
+          "entity": "2:67268",
+          "model": "maps/de_train/entities/unnamed_2_67268.vmdl",
+          "modelSha256": "ebc1e1c23680960aa2dbd9c3f44f0faef0836a71b9ab6d090e2e007c97ff08b5",
+          "origin": [
+            -30.0,
+            -1296.0,
+            -310.0
+          ],
+          "localCenter": [
+            -10.0,
+            4.0,
+            2.0
+          ]
+        },
+        {
+          "label": "T",
+          "kind": "spawn",
+          "world": [
+            -1863.83054,
+            1343.72613,
+            -160.45929
+          ],
+          "radar": [
+            109,
+            180
+          ],
+          "lower": false,
+          "previousRadar": [
+            109,
+            180
+          ]
+        },
+        {
+          "label": "CT",
+          "kind": "spawn",
+          "world": [
+            1461.64286,
+            -1336.78571,
+            -307.14286
+          ],
+          "radar": [
+            923,
+            837
+          ],
+          "lower": false,
+          "previousRadar": [
+            924,
+            837
+          ]
+        },
+        {
+          "label": "Ivy",
+          "kind": "spot",
+          "world": [
+            1004.0,
+            1200.00049,
+            -128.0
+          ],
+          "radar": [
+            811,
+            215
+          ],
+          "lower": false,
+          "previousRadar": [
+            777,
+            117
+          ],
+          "entity": "2:67266:1644",
+          "model": "maps/de_train/entities/unnamed_2_67266_1644.vmdl",
+          "modelSha256": "b317113d4407a69742802c911600842a1e029c027d0db632325504e72fc4142f",
+          "origin": [
+            864.0,
+            1600.0,
+            -128.0
+          ],
+          "localCenter": [
+            140.0,
+            -399.999512,
+            0.0
+          ]
+        },
+        {
+          "label": "Dumpster",
+          "kind": "spot",
+          "world": [
+            -449.5,
+            1438.0,
+            -128.599
+          ],
+          "radar": [
+            455,
+            157
+          ],
+          "lower": false,
+          "previousRadar": [
+            434,
+            148
+          ],
+          "entity": "2:67266:1604",
+          "model": "maps/de_train/entities/unnamed_2_67266_1604.vmdl",
+          "modelSha256": "66f656c054c597d1cd6daf33dfa647091d1048b588d0be875ab0ebe1b51d5577",
+          "origin": [
+            -537.5,
+            1475.0,
+            -165.821503
+          ],
+          "localCenter": [
+            88.0,
+            -37.0,
+            37.222504
+          ]
+        },
+        {
+          "label": "Alley",
+          "kind": "spot",
+          "world": [
+            144.0,
+            1504.0,
+            -128.0
+          ],
+          "radar": [
+            601,
+            141
+          ],
+          "lower": false,
+          "previousRadar": [
+            589,
+            148
+          ],
+          "entity": "2:67266:1638",
+          "model": "maps/de_train/entities/unnamed_2_67266_1638.vmdl",
+          "modelSha256": "07f0aacc890870afe2c5ddfc97520784ba9d747121788f2791ab831991fd12dd",
+          "origin": [
+            96.0,
+            1472.0,
+            -128.0
+          ],
+          "localCenter": [
+            48.0,
+            32.0,
+            0.0
+          ]
+        },
+        {
+          "label": "T Stairs",
+          "kind": "spot",
+          "world": [
+            -936.0,
+            1036.0,
+            -107.99999
+          ],
+          "radar": [
+            336,
+            255
+          ],
+          "lower": false,
+          "previousRadar": [
+            336,
+            223
+          ],
+          "entity": "2:67266:1699",
+          "model": "maps/de_train/entities/unnamed_2_67266_1699.vmdl",
+          "modelSha256": "29819865213d30ddef6abdaf248b76621aed3507348d81f673eca5991c436352",
+          "origin": [
+            -936.0,
+            1168.0,
+            -152.0
+          ],
+          "localCenter": [
+            0.0,
+            -132.0,
+            44.000015
+          ]
+        },
+        {
+          "label": "T Main",
+          "kind": "spot",
+          "world": [
+            -760.0,
+            508.0,
+            -136.0
+          ],
+          "radar": [
+            379,
+            385
+          ],
+          "lower": false,
+          "previousRadar": [
+            393,
+            311
+          ],
+          "entity": "2:67266:1694",
+          "model": "maps/de_train/entities/unnamed_2_67266_1694.vmdl",
+          "modelSha256": "322d8cf69ffa60981c0d853af9e67e93c8964928c407a486f127c12921cb2656",
+          "origin": [
+            -704.0,
+            608.0,
+            -128.0
+          ],
+          "localCenter": [
+            -56.0,
+            -100.0,
+            -8.0
+          ]
+        },
+        {
+          "label": "T Side Upper",
+          "kind": "spot",
+          "world": [
+            -792.0,
+            236.00006,
+            72.0
+          ],
+          "radar": [
+            371,
+            451
+          ],
+          "lower": false,
+          "previousRadar": [
+            330,
+            495
+          ],
+          "entity": "2:67266:1663",
+          "model": "maps/de_train/entities/unnamed_2_67266_1663.vmdl",
+          "modelSha256": "747a72e33161e5cabff513f13b8357a8afcc9a43c0775e81f37d0a2b85ee6fa0",
+          "origin": [
+            -960.0,
+            56.0,
+            72.0
+          ],
+          "localCenter": [
+            168.0,
+            180.000061,
+            0.0
+          ]
+        },
+        {
+          "label": "Electrical Box",
+          "kind": "spot",
+          "world": [
+            -174.5,
+            25.0,
+            -149.9845
+          ],
+          "radar": [
+            523,
+            503
+          ],
+          "lower": false,
+          "previousRadar": [
+            504,
+            503
+          ],
+          "entity": "2:67266:1614",
+          "model": "maps/de_train/entities/unnamed_2_67266_1614.vmdl",
+          "modelSha256": "818db4ab7cbff6f5f71bd742a7ca8f0780f82859844a2731656a79a8701d33e4",
+          "origin": [
+            -250.0,
+            25.0,
+            -162.718994
+          ],
+          "localCenter": [
+            75.5,
+            0.0,
+            12.734497
+          ]
+        },
+        {
+          "label": "Tunnels",
+          "kind": "spot",
+          "world": [
+            1256.00012,
+            59.75,
+            -136.0
+          ],
+          "radar": [
+            873,
+            494
+          ],
+          "lower": false,
+          "previousRadar": [
+            979,
+            536
+          ],
+          "entity": "2:67266:1680",
+          "model": "maps/de_train/entities/unnamed_2_67266_1680.vmdl",
+          "modelSha256": "1335e1d32e7bd02ba3da753cc291213c78ffadc46593ce7b5fcd1415eb87753c",
+          "origin": [
+            1688.0,
+            -112.0,
+            -160.0
+          ],
+          "localCenter": [
+            -431.999878,
+            171.75,
+            24.0
+          ]
+        },
+        {
+          "label": "Long Dog",
+          "kind": "spot",
+          "world": [
+            -823.0,
+            -352.0,
+            -144.0
+          ],
+          "radar": [
+            364,
+            595
+          ],
+          "lower": false,
+          "previousRadar": [
+            433,
+            582
+          ],
+          "entity": "2:67266:1660",
+          "model": "maps/de_train/entities/unnamed_2_67266_1660.vmdl",
+          "modelSha256": "0f10897918866cde898dc9bd9d6006b5cef28fb9398e0adaff7647251d76d037",
+          "origin": [
+            -560.0,
+            -296.0,
+            -144.0
+          ],
+          "localCenter": [
+            -263.0,
+            -56.0,
+            0.0
+          ]
+        },
+        {
+          "label": "Connector",
+          "kind": "spot",
+          "world": [
+            447.99994,
+            -640.0,
+            -144.0
+          ],
+          "radar": [
+            675,
+            666
+          ],
+          "lower": false,
+          "previousRadar": [
+            652,
+            656
+          ],
+          "entity": "2:67266:1687",
+          "model": "maps/de_train/entities/unnamed_2_67266_1687.vmdl",
+          "modelSha256": "4a4a4aaa1b21475bee2f4a12eaae29b5183f4b1c0db6e152c8aae72e447914ba",
+          "origin": [
+            352.0,
+            -624.0,
+            -144.0
+          ],
+          "localCenter": [
+            95.999939,
+            -16.0,
+            0.0
+          ]
+        },
+        {
+          "label": "Back of B",
+          "kind": "spot",
+          "world": [
+            -856.0,
+            -1144.0,
+            -148.0
+          ],
+          "radar": [
+            356,
+            789
+          ],
+          "lower": false,
+          "previousRadar": [
+            305,
+            789
+          ],
+          "entity": "2:67266:1673",
+          "model": "maps/de_train/entities/unnamed_2_67266_1673.vmdl",
+          "modelSha256": "71d1fb03178583efb2a5f52c13ade2d407b3d2ba712770719f8327e617dcb65a",
+          "origin": [
+            -1064.0,
+            -1144.0,
+            -16.0
+          ],
+          "localCenter": [
+            208.0,
+            0.0,
+            -132.0
+          ]
+        },
+        {
+          "label": "Entrance",
+          "kind": "spot",
+          "world": [
+            1456.0,
+            -1720.0,
+            -266.71899
+          ],
+          "radar": [
+            922,
+            930
+          ],
+          "lower": false,
+          "previousRadar": [
+            985,
+            828
+          ],
+          "entity": "2:67266:1628",
+          "model": "maps/de_train/entities/unnamed_2_67266_1628.vmdl",
+          "modelSha256": "576f34102db57089d6f5b3ec4421e38993924dd77795a1710852b189d55690fc",
+          "origin": [
+            1950.0,
+            -1737.5,
+            -266.718994
+          ],
+          "localCenter": [
+            -494.0,
+            17.5,
+            0.0
+          ]
+        }
+      ]
+    },
+    "de_vertigo": {
+      "entitiesSha256": "008043b4db040403698f25a4eeb251a5d478d2159b0797569c2e7fdf6f8d5a37",
+      "radar": {
+        "minX": -3168,
+        "maxY": 1762,
+        "unitsPerPx": 4
+      },
+      "spots": [
+        {
+          "label": "A",
+          "kind": "site",
+          "world": [
+            -277.50003,
+            -621.0,
+            11791.5
+          ],
+          "radar": [
+            723,
+            596
+          ],
+          "lower": false,
+          "previousRadar": [
+            696,
+            631
+          ],
+          "entity": "2:31106",
+          "model": "maps/de_vertigo/entities/unnamed_2_31106.vmdl",
+          "modelSha256": "078b2dda02029327397e7a1f809973777360c81bff1e19c912f4dc400bb1a4ab",
+          "origin": [
+            -293.5,
+            -621.0,
+            11791.5
+          ],
+          "localCenter": [
+            15.999969,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "label": "B",
+          "kind": "site",
+          "world": [
+            -2268.40001,
+            772.0,
+            11758.0
+          ],
+          "radar": [
+            225,
+            248
+          ],
+          "lower": false,
+          "previousRadar": [
+            226,
+            298
+          ],
+          "entity": "2:31107",
+          "model": "maps/de_vertigo/entities/unnamed_2_31107.vmdl",
+          "modelSha256": "c8986a90cef9710392fed08a975acd7f770889581654625bf2a549cd74ae5bd0",
+          "origin": [
+            -2248.0,
+            797.5,
+            11758.0
+          ],
+          "localCenter": [
+            -20.400007,
+            -25.5,
+            0.0
+          ]
+        },
+        {
+          "label": "T",
+          "kind": "spawn",
+          "world": [
+            -1396.94692,
+            -1308.80924,
+            11505.0
+          ],
+          "radar": [
+            443,
+            768
+          ],
+          "lower": true,
+          "previousRadar": [
+            443,
+            768
+          ]
+        },
+        {
+          "label": "CT",
+          "kind": "spawn",
+          "world": [
+            -980.59367,
+            838.22239,
+            11789.0
+          ],
+          "radar": [
+            547,
+            231
+          ],
+          "lower": false,
+          "previousRadar": [
+            547,
+            231
+          ]
+        },
+        {
+          "label": "Back of B",
+          "kind": "spot",
+          "world": [
+            -1491.5,
+            844.0,
+            11829.25
+          ],
+          "radar": [
+            419,
+            230
+          ],
+          "lower": false,
+          "previousRadar": [
+            417,
+            209
+          ],
+          "entity": "2:31020:1663",
+          "model": "maps/de_vertigo/entities/unnamed_2_31020_1663.vmdl",
+          "modelSha256": "cee8cbc24b8b5257f3cf441418346691e36415bc0329f5ac12c6039185b8eec3",
+          "origin": [
+            -1500.0,
+            925.0,
+            11829.25
+          ],
+          "localCenter": [
+            8.5,
+            -81.0,
+            0.0
+          ]
+        },
+        {
+          "label": "B Platform",
+          "kind": "spot",
+          "world": [
+            -1479.0,
+            548.0,
+            11917.75
+          ],
+          "radar": [
+            422,
+            304
+          ],
+          "lower": false,
+          "previousRadar": [
+            420,
+            297
+          ],
+          "entity": "2:31020:1665",
+          "model": "maps/de_vertigo/entities/unnamed_2_31020_1665.vmdl",
+          "modelSha256": "65aa0e9ad53e67149ad3cb1602ffccaf535c4d57577513e6ccab69bde6f3d099",
+          "origin": [
+            -1487.5,
+            575.0,
+            11923.75
+          ],
+          "localCenter": [
+            8.5,
+            -27.0,
+            -6.0
+          ]
+        },
+        {
+          "label": "Back of A",
+          "kind": "spot",
+          "world": [
+            -298.0,
+            156.0,
+            11868.0
+          ],
+          "radar": [
+            718,
+            402
+          ],
+          "lower": false,
+          "previousRadar": [
+            673,
+            394
+          ],
+          "entity": "2:31020:1681",
+          "model": "maps/de_vertigo/entities/unnamed_2_31020_1681.vmdl",
+          "modelSha256": "16785cc3f42606228aacf2227dbbbe56cea083c0a5c739d836e8eacef5c8f713",
+          "origin": [
+            -475.0,
+            187.5,
+            11829.25
+          ],
+          "localCenter": [
+            177.0,
+            -31.5,
+            38.75
+          ]
+        },
+        {
+          "label": "Back Door",
+          "kind": "spot",
+          "world": [
+            -696.0,
+            192.0,
+            11840.0
+          ],
+          "radar": [
+            618,
+            392
+          ],
+          "lower": false,
+          "previousRadar": [
+            599,
+            403
+          ],
+          "entity": "2:31020:1741",
+          "model": "maps/de_vertigo/entities/unnamed_2_31020_1741.vmdl",
+          "modelSha256": "287023079d3a19b540347b2e12d2fd9606ab116067e3287997860fde3f14f3bd",
+          "origin": [
+            -832.0,
+            80.0,
+            11840.0
+          ],
+          "localCenter": [
+            136.0,
+            112.0,
+            0.0
+          ]
+        },
+        {
+          "label": "Top of Mid",
+          "kind": "spot",
+          "world": [
+            -1086.0,
+            209.5,
+            11829.25
+          ],
+          "radar": [
+            520,
+            388
+          ],
+          "lower": false,
+          "previousRadar": [
+            564,
+            412
+          ],
+          "entity": "2:31020:1683",
+          "model": "maps/de_vertigo/entities/unnamed_2_31020_1683.vmdl",
+          "modelSha256": "ee1df2bda47bb4cdff7c6185318657b0875a92ec69ff19f1d73bce1dbdd17a5b",
+          "origin": [
+            -912.5,
+            112.5,
+            11829.25
+          ],
+          "localCenter": [
+            -173.5,
+            97.0,
+            0.0
+          ]
+        },
+        {
+          "label": "Pit",
+          "kind": "spot",
+          "world": [
+            -2347.0,
+            -85.5,
+            11700.0
+          ],
+          "radar": [
+            205,
+            462
+          ],
+          "lower": true,
+          "previousRadar": [
+            161,
+            425
+          ],
+          "entity": "2:31020:1637",
+          "model": "maps/de_vertigo/entities/unnamed_2_31020_1637.vmdl",
+          "modelSha256": "a89e9628768508c1e1769c8b40733ea313644bb2b83ed49df39e4b7b632b3b62",
+          "origin": [
+            -2525.0,
+            62.5,
+            11605.25
+          ],
+          "localCenter": [
+            178.0,
+            -148.0,
+            94.75
+          ]
+        },
+        {
+          "label": "Bridge",
+          "kind": "spot",
+          "world": [
+            -824.0,
+            -224.0,
+            11560.0
+          ],
+          "radar": [
+            586,
+            496
+          ],
+          "lower": true,
+          "previousRadar": [
+            491,
+            460
+          ],
+          "entity": "2:31020:1723",
+          "model": "maps/de_vertigo/entities/unnamed_2_31020_1723.vmdl",
+          "modelSha256": "017e29852995ec82c9874582bd9e61e96273eb828b976634acb51849479d84de",
+          "origin": [
+            -992.0,
+            -80.0,
+            11576.0
+          ],
+          "localCenter": [
+            168.0,
+            -144.0,
+            -16.0
+          ]
+        },
+        {
+          "label": "Mid",
+          "kind": "spot",
+          "world": [
+            -1856.00012,
+            72.0,
+            11864.0
+          ],
+          "radar": [
+            328,
+            422
+          ],
+          "lower": false,
+          "previousRadar": [
+            340,
+            496
+          ],
+          "entity": "2:31020:1763",
+          "model": "maps/de_vertigo/entities/unnamed_2_31020_1763.vmdl",
+          "modelSha256": "c3e727eab83aa1bd56058da66c57e757014c41d7ae64ce0b88507e7df809791c",
+          "origin": [
+            -2000.0,
+            -224.0,
+            11864.0
+          ],
+          "localCenter": [
+            143.999878,
+            296.0,
+            0.0
+          ]
+        },
+        {
+          "label": "Elevator",
+          "kind": "spot",
+          "world": [
+            -768.0,
+            -224.0,
+            11848.0
+          ],
+          "radar": [
+            600,
+            496
+          ],
+          "lower": false,
+          "previousRadar": [
+            518,
+            503
+          ],
+          "entity": "2:31020:1733",
+          "model": "maps/de_vertigo/entities/unnamed_2_31020_1733.vmdl",
+          "modelSha256": "3b5d51c7e2331cb07875a32b49e56b81414130f4c3e88603b22add6639e32234",
+          "origin": [
+            -1096.0,
+            -208.0,
+            11840.0
+          ],
+          "localCenter": [
+            328.0,
+            -16.0,
+            8.0
+          ]
+        },
+        {
+          "label": "Tunnels",
+          "kind": "spot",
+          "world": [
+            -1920.0,
+            -176.0,
+            11576.0
+          ],
+          "radar": [
+            312,
+            484
+          ],
+          "lower": true,
+          "previousRadar": [
+            310,
+            533
+          ],
+          "entity": "2:31020:1705",
+          "model": "maps/de_vertigo/entities/unnamed_2_31020_1705.vmdl",
+          "modelSha256": "11156c998164a07db7151e95246922e3ae1f0bffcd460d54bbe2ecc9b3db1118",
+          "origin": [
+            -2392.0,
+            336.0,
+            11584.0
+          ],
+          "localCenter": [
+            472.0,
+            -512.0,
+            -8.0
+          ]
+        },
+        {
+          "label": "T Corridor Up",
+          "kind": "spot",
+          "world": [
+            -1496.0,
+            -264.0,
+            11864.0
+          ],
+          "radar": [
+            418,
+            506
+          ],
+          "lower": false,
+          "previousRadar": [
+            309,
+            564
+          ],
+          "entity": "2:31020:1761",
+          "model": "maps/de_vertigo/entities/unnamed_2_31020_1761.vmdl",
+          "modelSha256": "45ca3f72263810948036d35e6d668d14034764f38e416e9e6cc8611383a9291d",
+          "origin": [
+            -1616.0,
+            -496.0,
+            11864.0
+          ],
+          "localCenter": [
+            120.0,
+            232.0,
+            0.0
+          ]
+        },
+        {
+          "label": "Connector",
+          "kind": "spot",
+          "world": [
+            -1700.0,
+            -384.0,
+            11573.25
+          ],
+          "radar": [
+            367,
+            536
+          ],
+          "lower": true,
+          "previousRadar": [
+            361,
+            584
+          ],
+          "entity": "2:31020:1679",
+          "model": "maps/de_vertigo/entities/unnamed_2_31020_1679.vmdl",
+          "modelSha256": "31028262830ddf4ea3edc7cacadd6fab40342f4fcb1b83b885eeaae9bb68410a",
+          "origin": [
+            -1725.0,
+            -575.0,
+            11605.25
+          ],
+          "localCenter": [
+            25.0,
+            191.0,
+            -32.0
+          ]
+        },
+        {
+          "label": "Ladder Bottom",
+          "kind": "spot",
+          "world": [
+            -1328.5,
+            -676.00006,
+            11541.25
+          ],
+          "radar": [
+            460,
+            610
+          ],
+          "lower": true,
+          "previousRadar": [
+            439,
+            588
+          ],
+          "entity": "2:31020:1671",
+          "model": "maps/de_vertigo/entities/unnamed_2_31020_1671.vmdl",
+          "modelSha256": "0368732601545380cb36af7695583e8792f3d882580556fcf234accb5c430913",
+          "origin": [
+            -1412.5,
+            -587.5,
+            11541.25
+          ],
+          "localCenter": [
+            84.0,
+            -88.500061,
+            0.0
+          ]
+        },
+        {
+          "label": "Ladder Top",
+          "kind": "spot",
+          "world": [
+            -1403.5,
+            -699.5,
+            11829.25
+          ],
+          "radar": [
+            441,
+            615
+          ],
+          "lower": false,
+          "previousRadar": [
+            402,
+            597
+          ],
+          "entity": "2:31020:1643",
+          "model": "maps/de_vertigo/entities/unnamed_2_31020_1643.vmdl",
+          "modelSha256": "f9fe09ce57d38980dd1b856fa94937f6e2336423f305a42e172ef4e97fdb195f",
+          "origin": [
+            -1562.5,
+            -625.0,
+            11829.25
+          ],
+          "localCenter": [
+            159.0,
+            -74.5,
+            0.0
+          ]
+        },
+        {
+          "label": "Side",
+          "kind": "spot",
+          "world": [
+            -968.0,
+            -616.0,
+            11848.0
+          ],
+          "radar": [
+            550,
+            594
+          ],
+          "lower": false,
+          "previousRadar": [
+            518,
+            648
+          ],
+          "entity": "2:31020:1731",
+          "model": "maps/de_vertigo/entities/unnamed_2_31020_1731.vmdl",
+          "modelSha256": "10b00199e9db3f348d09750eb5a3a06a50bafb4e9dfb1362385e4cc1d517e412",
+          "origin": [
+            -1096.0,
+            -576.0,
+            11840.0
+          ],
+          "localCenter": [
+            128.0,
+            -40.0,
+            8.0
+          ]
+        },
+        {
+          "label": "Scaffolding",
+          "kind": "spot",
+          "world": [
+            -968.0,
+            -744.00006,
+            11664.0
+          ],
+          "radar": [
+            550,
+            627
+          ],
+          "lower": true,
+          "previousRadar": [
+            544,
+            656
+          ],
+          "entity": "2:31020:1725",
+          "model": "maps/de_vertigo/entities/unnamed_2_31020_1725.vmdl",
+          "modelSha256": "e5c58e1b5c8a434bdaadbdf0dd6256e10f79a1d911f7a38d34b55e7f210578b1",
+          "origin": [
+            -992.0,
+            -640.0,
+            11576.0
+          ],
+          "localCenter": [
+            24.0,
+            -104.000061,
+            88.0
+          ]
+        },
+        {
+          "label": "Crane",
+          "kind": "spot",
+          "world": [
+            -464.0,
+            -1075.0,
+            11830.40039
+          ],
+          "radar": [
+            676,
+            709
+          ],
+          "lower": false,
+          "previousRadar": [
+            680,
+            709
+          ],
+          "entity": "2:31020:1647",
+          "model": "maps/de_vertigo/entities/unnamed_2_31020_1647.vmdl",
+          "modelSha256": "f0687a3003d8e362701069dff94dee4624b5a2176a559d3a9fd137ab3dd0e399",
+          "origin": [
+            -450.0,
+            -1075.0,
+            11830.400391
+          ],
+          "localCenter": [
+            -14.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "label": "A Ramp",
+          "kind": "spot",
+          "world": [
+            -472.0,
+            -1264.0,
+            11712.0
+          ],
+          "radar": [
+            674,
+            756
+          ],
+          "lower": false,
+          "previousRadar": [
+            627,
+            756
+          ],
+          "entity": "2:31020:1686",
+          "model": "maps/de_vertigo/entities/unnamed_2_31020_1686.vmdl",
+          "modelSha256": "64e4c5d7ead3d4acc1f1923545ec1cb443e57295aa2f08ec9b80aa49e51aff97",
+          "origin": [
+            -472.0,
+            -1264.0,
+            11712.0
+          ],
+          "localCenter": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "label": "A Platform",
+          "kind": "spot",
+          "world": [
+            -640.5,
+            -1462.5,
+            11829.25
+          ],
+          "radar": [
+            632,
+            806
+          ],
+          "lower": false,
+          "previousRadar": [
+            552,
+            806
+          ],
+          "entity": "2:31020:1651",
+          "model": "maps/de_vertigo/entities/unnamed_2_31020_1651.vmdl",
+          "modelSha256": "3e3d0b6af5e85e67ce2db9ee8a0e7e9b8dd7c24c641abd8b05c78cc60470d201",
+          "origin": [
+            -962.5,
+            -1462.5,
+            11829.25
+          ],
+          "localCenter": [
+            322.0,
+            0.0,
+            0.0
+          ]
+        }
+      ]
+    },
+    "de_anubis": {
+      "entitiesSha256": "0bec69113fd5ca9a7366f0ebd05523d4c0ffebcaf759cd52fdd010e222352f66",
+      "radar": {
+        "minX": -2796,
+        "maxY": 3328,
+        "unitsPerPx": 5.22
+      },
+      "spots": [
+        {
+          "label": "A",
+          "kind": "site",
+          "world": [
+            1121.67825,
+            1927.60899,
+            -181.5
+          ],
+          "radar": [
+            751,
+            268
+          ],
+          "lower": false,
+          "previousRadar": [
+            734,
+            307
+          ],
+          "entity": "2:31184",
+          "model": "maps/de_anubis/entities/unnamed_2_31184.vmdl",
+          "modelSha256": "4ad510a2595a7c5991224f15925dbd1ac3b20e047282a2a62f856cbe951646b1",
+          "origin": [
+            1238.0,
+            1953.5,
+            -186.0
+          ],
+          "localCenter": [
+            -116.321754,
+            -25.891008,
+            4.5
+          ]
+        },
+        {
+          "label": "B",
+          "kind": "site",
+          "world": [
+            -1030.8,
+            701.2,
+            -2.0
+          ],
+          "radar": [
+            338,
+            503
+          ],
+          "lower": false,
+          "previousRadar": [
+            311,
+            531
+          ],
+          "entity": "2:31187",
+          "model": "maps/de_anubis/entities/unnamed_2_31187.vmdl",
+          "modelSha256": "91cce48d529daacb8315525105752bc1b49bb66e1a72f0782e8bdf8e71aa7411",
+          "origin": [
+            -1040.0,
+            694.0,
+            -2.0
+          ],
+          "localCenter": [
+            9.199996,
+            7.199998,
+            0.0
+          ]
+        },
+        {
+          "label": "T",
+          "kind": "spawn",
+          "world": [
+            -270.75025,
+            -1607.88499,
+            16.0
+          ],
+          "radar": [
+            484,
+            946
+          ],
+          "lower": false,
+          "previousRadar": [
+            484,
+            946
+          ]
+        },
+        {
+          "label": "CT",
+          "kind": "spawn",
+          "world": [
+            -414.5,
+            2219.75,
+            32.00001
+          ],
+          "radar": [
+            456,
+            212
+          ],
+          "lower": false,
+          "previousRadar": [
+            456,
+            212
+          ]
+        },
+        {
+          "label": "Water",
+          "kind": "spot",
+          "world": [
+            -168.00012,
+            3008.00003,
+            -152.0
+          ],
+          "radar": [
+            503,
+            61
+          ],
+          "lower": false,
+          "previousRadar": [
+            588,
+            95
+          ],
+          "entity": "2:31046:64",
+          "model": "maps/de_anubis/entities/unnamed_2_31046_64.vmdl",
+          "modelSha256": "45c3639d99b72ff4b15c5537b1f9789639e69916d00130c48b07a9dcab60cb49",
+          "origin": [
+            272.0,
+            2832.0,
+            8.0
+          ],
+          "localCenter": [
+            -440.000122,
+            176.000031,
+            -160.0
+          ]
+        },
+        {
+          "label": "CT Side Upper",
+          "kind": "spot",
+          "world": [
+            -511.99994,
+            2088.00005,
+            56.0
+          ],
+          "radar": [
+            438,
+            238
+          ],
+          "lower": false,
+          "previousRadar": [
+            438,
+            182
+          ],
+          "entity": "2:31046:62",
+          "model": "maps/de_anubis/entities/unnamed_2_31046_62.vmdl",
+          "modelSha256": "751661451149a1bc3e89a0271d9ca4e667aa8479807b2edf033d20173628f69b",
+          "origin": [
+            -512.0,
+            2200.0,
+            -8.0
+          ],
+          "localCenter": [
+            6.1e-05,
+            -111.999954,
+            64.0
+          ]
+        },
+        {
+          "label": "Snipers Nest",
+          "kind": "spot",
+          "world": [
+            -1223.99998,
+            1824.00003,
+            96.0
+          ],
+          "radar": [
+            301,
+            288
+          ],
+          "lower": false,
+          "previousRadar": [
+            298,
+            216
+          ],
+          "entity": "2:31046:66",
+          "model": "maps/de_anubis/entities/unnamed_2_31046_66.vmdl",
+          "modelSha256": "1a951552e0f4a0a6d6f3b40ac69082ecc5474c16fb4a2e12f1f6927b395f24b1",
+          "origin": [
+            -1344.0,
+            2200.0,
+            -8.0
+          ],
+          "localCenter": [
+            120.000015,
+            -375.999969,
+            104.0
+          ]
+        },
+        {
+          "label": "Tunnel",
+          "kind": "spot",
+          "world": [
+            327.99998,
+            2232.00003,
+            -56.0
+          ],
+          "radar": [
+            598,
+            210
+          ],
+          "lower": false,
+          "previousRadar": [
+            600,
+            242
+          ],
+          "entity": "2:31046:58",
+          "model": "maps/de_anubis/entities/unnamed_2_31046_58.vmdl",
+          "modelSha256": "7cf66d7e098ef81823bc3be6157fcf3fa5dd21c2308b6fa832b0650de65a76ad",
+          "origin": [
+            336.0,
+            2064.0,
+            8.0
+          ],
+          "localCenter": [
+            -8.000015,
+            168.000031,
+            -64.0
+          ]
+        },
+        {
+          "label": "Heaven",
+          "kind": "spot",
+          "world": [
+            792.00002,
+            1960.00003,
+            8.0
+          ],
+          "radar": [
+            687,
+            262
+          ],
+          "lower": false,
+          "previousRadar": [
+            721,
+            253
+          ],
+          "entity": "2:31046:48",
+          "model": "maps/de_anubis/entities/unnamed_2_31046_48.vmdl",
+          "modelSha256": "1024a85e958b7ee69d6b967ba4bee632d018b2cdb2b2ff8292d2538996838997",
+          "origin": [
+            840.0,
+            1712.0,
+            -64.0
+          ],
+          "localCenter": [
+            -47.999977,
+            248.000031,
+            72.0
+          ]
+        },
+        {
+          "label": "Tunnel Stairs",
+          "kind": "spot",
+          "world": [
+            575.99997,
+            1928.00002,
+            8.0
+          ],
+          "radar": [
+            646,
+            268
+          ],
+          "lower": false,
+          "previousRadar": [
+            629,
+            296
+          ],
+          "entity": "2:31046:54",
+          "model": "maps/de_anubis/entities/unnamed_2_31046_54.vmdl",
+          "modelSha256": "1cbb8faf6a9c4754e6452442f6f99b96a39204c83184f8f50210aef6e4e50853",
+          "origin": [
+            640.0,
+            1712.0,
+            -64.0
+          ],
+          "localCenter": [
+            -64.000031,
+            216.000015,
+            72.0
+          ]
+        },
+        {
+          "label": "Fountain",
+          "kind": "spot",
+          "world": [
+            1704.00006,
+            1896.00003,
+            -64.0
+          ],
+          "radar": [
+            862,
+            274
+          ],
+          "lower": false,
+          "previousRadar": [
+            856,
+            307
+          ],
+          "entity": "2:31046:26",
+          "model": "maps/de_anubis/entities/unnamed_2_31046_26.vmdl",
+          "modelSha256": "616297e4c858fb65eee7896e0b4c9fda85d58b676b159dea4cab9fc68a9afad2",
+          "origin": [
+            1672.0,
+            1728.0,
+            -80.0
+          ],
+          "localCenter": [
+            32.000061,
+            168.000031,
+            16.0
+          ]
+        },
+        {
+          "label": "Palace Interior",
+          "kind": "spot",
+          "world": [
+            -280.0,
+            1168.00003,
+            112.0
+          ],
+          "radar": [
+            482,
+            414
+          ],
+          "lower": false,
+          "previousRadar": [
+            439,
+            331
+          ],
+          "entity": "2:31046:78",
+          "model": "maps/de_anubis/entities/unnamed_2_31046_78.vmdl",
+          "modelSha256": "bb178307db4341e4af6abe50d36c93e6fde39f6dac6b3aae368237f8ec355ad5",
+          "origin": [
+            -512.0,
+            1328.0,
+            -8.0
+          ],
+          "localCenter": [
+            232.0,
+            -159.999969,
+            120.0
+          ]
+        },
+        {
+          "label": "Walkway",
+          "kind": "spot",
+          "world": [
+            864.00006,
+            1400.00003,
+            -64.0
+          ],
+          "radar": [
+            701,
+            369
+          ],
+          "lower": false,
+          "previousRadar": [
+            714,
+            333
+          ],
+          "entity": "2:31046:40",
+          "model": "maps/de_anubis/entities/unnamed_2_31046_40.vmdl",
+          "modelSha256": "5814c42a65075b5dc55d5b552d9cd2df825ff9d8909ad3c1a12fae42727dfd9a",
+          "origin": [
+            992.0,
+            1552.0,
+            -64.0
+          ],
+          "localCenter": [
+            -127.999939,
+            -151.999969,
+            0.0
+          ]
+        },
+        {
+          "label": "Lower Tunnel",
+          "kind": "spot",
+          "world": [
+            -832.00009,
+            1552.00003,
+            72.0
+          ],
+          "radar": [
+            376,
+            340
+          ],
+          "lower": false,
+          "previousRadar": [
+            398,
+            352
+          ],
+          "entity": "2:31046:92",
+          "model": "maps/de_anubis/entities/unnamed_2_31046_92.vmdl",
+          "modelSha256": "221a334bdd2712f2d8455fdab93389546d4ab3f999fa6a3529aafa7e9e0c2fb3",
+          "origin": [
+            -720.0,
+            1392.0,
+            96.0
+          ],
+          "localCenter": [
+            -112.000092,
+            160.000031,
+            -24.0
+          ]
+        },
+        {
+          "label": "Alley",
+          "kind": "spot",
+          "world": [
+            -1231.99998,
+            1288.0,
+            72.0
+          ],
+          "radar": [
+            300,
+            391
+          ],
+          "lower": false,
+          "previousRadar": [
+            346,
+            371
+          ],
+          "entity": "2:31046:90",
+          "model": "maps/de_anubis/entities/unnamed_2_31046_90.vmdl",
+          "modelSha256": "f4b942416badaf9a4fb3eaf3e40af01060ded4cbc5a75adcb21b69f9bd3e1506",
+          "origin": [
+            -992.0,
+            1392.0,
+            96.0
+          ],
+          "localCenter": [
+            -239.999985,
+            -104.0,
+            -24.0
+          ]
+        },
+        {
+          "label": "Main",
+          "kind": "spot",
+          "world": [
+            1672.00012,
+            968.00001,
+            -80.0
+          ],
+          "radar": [
+            856,
+            452
+          ],
+          "lower": false,
+          "previousRadar": [
+            856,
+            410
+          ],
+          "entity": "2:31046:22",
+          "model": "maps/de_anubis/entities/unnamed_2_31046_22.vmdl",
+          "modelSha256": "801f8392b5006823cd90e6239bccf9f81be1638995828ee2dfe2448d1f86a2c2",
+          "origin": [
+            1672.0,
+            968.0,
+            -80.0
+          ],
+          "localCenter": [
+            0.000122,
+            1.5e-05,
+            0.0
+          ]
+        },
+        {
+          "label": "Bricks",
+          "kind": "spot",
+          "world": [
+            -935.99999,
+            1103.99991,
+            95.99999
+          ],
+          "radar": [
+            356,
+            426
+          ],
+          "lower": false,
+          "previousRadar": [
+            356,
+            426
+          ],
+          "entity": "2:31046:82",
+          "model": "maps/de_anubis/entities/unnamed_2_31046_82.vmdl",
+          "modelSha256": "9e2f037b040df0b5b9768e441ed545a4dc28ab6469bacb2c4c14b6f005e7406c",
+          "origin": [
+            -936.0,
+            1104.0,
+            96.0
+          ],
+          "localCenter": [
+            1.5e-05,
+            -9.2e-05,
+            -8e-06
+          ]
+        },
+        {
+          "label": "Back of B",
+          "kind": "spot",
+          "world": [
+            -687.99997,
+            727.99991,
+            95.99999
+          ],
+          "radar": [
+            404,
+            498
+          ],
+          "lower": false,
+          "previousRadar": [
+            398,
+            472
+          ],
+          "entity": "2:31046:84",
+          "model": "maps/de_anubis/entities/unnamed_2_31046_84.vmdl",
+          "modelSha256": "6a7bb36021bd960681dd8bac51d8831360ed9c1bece3f4ae13b22a5ba6042112",
+          "origin": [
+            -720.0,
+            864.0,
+            96.0
+          ],
+          "localCenter": [
+            32.000031,
+            -136.000092,
+            -8e-06
+          ]
+        },
+        {
+          "label": "Middle",
+          "kind": "spot",
+          "world": [
+            224.0,
+            1167.99994,
+            56.0
+          ],
+          "radar": [
+            579,
+            414
+          ],
+          "lower": false,
+          "previousRadar": [
+            546,
+            481
+          ],
+          "entity": "2:31046:124",
+          "model": "maps/de_anubis/entities/unnamed_2_31046_124.vmdl",
+          "modelSha256": "0168c021f9c930b6d8b04dfd11121a627f090814d1c633eccb2640b8fcda78f3",
+          "origin": [
+            176.0,
+            816.0,
+            72.0
+          ],
+          "localCenter": [
+            48.0,
+            351.999939,
+            -16.0
+          ]
+        },
+        {
+          "label": "Canal",
+          "kind": "spot",
+          "world": [
+            991.99994,
+            480.0,
+            -80.0
+          ],
+          "radar": [
+            726,
+            546
+          ],
+          "lower": false,
+          "previousRadar": [
+            650,
+            598
+          ],
+          "entity": "2:31046:20",
+          "model": "maps/de_anubis/entities/unnamed_2_31046_20.vmdl",
+          "modelSha256": "379570ce0a9410ea46db176530b8184e5c185d63fc28b55241072f07f131727e",
+          "origin": [
+            1072.0,
+            224.0,
+            96.0
+          ],
+          "localCenter": [
+            -80.000061,
+            256.0,
+            -176.0
+          ]
+        },
+        {
+          "label": "Connector",
+          "kind": "spot",
+          "world": [
+            -696.0,
+            240.0,
+            -56.0
+          ],
+          "radar": [
+            402,
+            592
+          ],
+          "lower": false,
+          "previousRadar": [
+            520,
+            601
+          ],
+          "entity": "2:31046:126",
+          "model": "maps/de_anubis/entities/unnamed_2_31046_126.vmdl",
+          "modelSha256": "802e7b4c84a3f6f0a11164443d04a68d2b2714fc64f147dfa968fd6e85ed39fa",
+          "origin": [
+            -80.0,
+            192.0,
+            -88.0
+          ],
+          "localCenter": [
+            -616.0,
+            48.0,
+            32.0
+          ]
+        },
+        {
+          "label": "Outside Long",
+          "kind": "spot",
+          "world": [
+            -1768.00006,
+            39.99999,
+            55.99999
+          ],
+          "radar": [
+            197,
+            630
+          ],
+          "lower": false,
+          "previousRadar": [
+            251,
+            602
+          ],
+          "entity": "2:31046:100",
+          "model": "maps/de_anubis/entities/unnamed_2_31046_100.vmdl",
+          "modelSha256": "446f4988d8ff087aa0af3c17ab20edd8c574b429b2d1e161a08b8e30d0863614",
+          "origin": [
+            -1744.0,
+            224.0,
+            96.0
+          ],
+          "localCenter": [
+            -24.000061,
+            -184.000015,
+            -40.000015
+          ]
+        },
+        {
+          "label": "T Side Upper",
+          "kind": "spot",
+          "world": [
+            1408.0,
+            184.0,
+            96.0
+          ],
+          "radar": [
+            805,
+            602
+          ],
+          "lower": false,
+          "previousRadar": [
+            805,
+            602
+          ],
+          "entity": "2:31046:6",
+          "model": "maps/de_anubis/entities/unnamed_2_31046_6.vmdl",
+          "modelSha256": "34ff5c8e3832d11eea1e1ad15c4aeaffc1a0243c0b057c3e7534535929df2062",
+          "origin": [
+            1408.0,
+            184.0,
+            96.0
+          ],
+          "localCenter": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "label": "Mid Doors",
+          "kind": "spot",
+          "world": [
+            232.00001,
+            559.99994,
+            95.99998
+          ],
+          "radar": [
+            580,
+            530
+          ],
+          "lower": false,
+          "previousRadar": [
+            548,
+            628
+          ],
+          "entity": "2:31046:120",
+          "model": "maps/de_anubis/entities/unnamed_2_31046_120.vmdl",
+          "modelSha256": "127a58048fcc3d0ca10086c4d25cc81e526dd52ae7a9d9e88c251dc63e7eecc9",
+          "origin": [
+            64.0,
+            48.0,
+            96.0
+          ],
+          "localCenter": [
+            168.000015,
+            511.999939,
+            -1.5e-05
+          ]
+        },
+        {
+          "label": "T Stairs",
+          "kind": "spot",
+          "world": [
+            816.0,
+            -168.0,
+            32.0
+          ],
+          "radar": [
+            692,
+            670
+          ],
+          "lower": false,
+          "previousRadar": [
+            680,
+            656
+          ],
+          "entity": "2:31046:16",
+          "model": "maps/de_anubis/entities/unnamed_2_31046_16.vmdl",
+          "modelSha256": "a0be746015dcf5aed253fb0717bc522bc9be2d8cbd0ad8a133c8ed2c26f6070e",
+          "origin": [
+            752.0,
+            -96.0,
+            96.0
+          ],
+          "localCenter": [
+            64.0,
+            -72.0,
+            -64.0
+          ]
+        },
+        {
+          "label": "Bridge",
+          "kind": "spot",
+          "world": [
+            -208.00006,
+            -272.00001,
+            120.0
+          ],
+          "radar": [
+            496,
+            690
+          ],
+          "lower": false,
+          "previousRadar": [
+            499,
+            674
+          ],
+          "entity": "2:31046:116",
+          "model": "maps/de_anubis/entities/unnamed_2_31046_116.vmdl",
+          "modelSha256": "24615e7e39b7a1a1b5a6270e5bc4e4c632305279cd7b25dcd6d76a46de659bd5",
+          "origin": [
+            -192.0,
+            -432.0,
+            96.0
+          ],
+          "localCenter": [
+            -16.000061,
+            159.999985,
+            24.0
+          ]
+        },
+        {
+          "label": "Ruins",
+          "kind": "spot",
+          "world": [
+            -896.00006,
+            -671.99999,
+            144.0
+          ],
+          "radar": [
+            364,
+            766
+          ],
+          "lower": false,
+          "previousRadar": [
+            324,
+            743
+          ],
+          "entity": "2:31046:110",
+          "model": "maps/de_anubis/entities/unnamed_2_31046_110.vmdl",
+          "modelSha256": "270670987efb14e10389918b8923fddccd469ffc39c0aab875d74845eabb8a32",
+          "origin": [
+            -896.0,
+            -672.0,
+            144.0
+          ],
+          "localCenter": [
+            -6.1e-05,
+            1.5e-05,
+            0.0
+          ]
+        },
+        {
+          "label": "Street",
+          "kind": "spot",
+          "world": [
+            824.0,
+            -560.0,
+            96.0
+          ],
+          "radar": [
+            693,
+            745
+          ],
+          "lower": false,
+          "previousRadar": [
+            666,
+            757
+          ],
+          "entity": "2:31046:10",
+          "model": "maps/de_anubis/entities/unnamed_2_31046_10.vmdl",
+          "modelSha256": "f8e1fd556e6858cd7a04270be20b6f0567b97fd218ebb34a0b27327099b05c8c",
+          "origin": [
+            752.0,
+            -688.0,
+            96.0
+          ],
+          "localCenter": [
+            72.0,
+            128.0,
+            0.0
+          ]
+        }
+      ]
+    },
+    "de_cache": {
+      "entitiesSha256": "8897fd26831d4c1e0b7eff7f9916a165d524d073fad1a2e7d214984bbbc3dae8",
+      "radar": {
+        "minX": -2000,
+        "maxY": 3250,
+        "unitsPerPx": 5.5
+      },
+      "spots": [
+        {
+          "label": "A",
+          "kind": "site",
+          "world": [
+            -220.0,
+            1753.625,
+            1703.5
+          ],
+          "radar": [
+            324,
+            272
+          ],
+          "lower": false,
+          "previousRadar": [
+            364,
+            294
+          ],
+          "entity": "106210:634:23",
+          "model": "maps/de_cache/entities/unnamed_106210_634_23.vmdl",
+          "modelSha256": "81dbb782108e7f592457e9bb06d2cfd1073ebaf55e124c4878471072e35d715f",
+          "origin": [
+            -412.768799,
+            2070.5,
+            1703.5
+          ],
+          "localCenter": [
+            192.768799,
+            -316.875,
+            0.0
+          ]
+        },
+        {
+          "label": "B",
+          "kind": "site",
+          "world": [
+            -48.25,
+            -1322.8125,
+            1677.0
+          ],
+          "radar": [
+            355,
+            831
+          ],
+          "lower": false,
+          "previousRadar": [
+            352,
+            675
+          ],
+          "entity": "106210:634:20",
+          "model": "maps/de_cache/entities/unnamed_106210_634_20.vmdl",
+          "modelSha256": "43e689ecbda64598b9fbe27fe89e5143648eaf50e7a27018a3aa43457462923f",
+          "origin": [
+            -90.098267,
+            -1071.212891,
+            1677.0
+          ],
+          "localCenter": [
+            41.848267,
+            -251.599609,
+            0.0
+          ]
+        },
+        {
+          "label": "T",
+          "kind": "spawn",
+          "world": [
+            3080.70606,
+            59.2274,
+            1628.0
+          ],
+          "radar": [
+            924,
+            580
+          ],
+          "lower": false,
+          "previousRadar": [
+            924,
+            580
+          ]
+        },
+        {
+          "label": "CT",
+          "kind": "spawn",
+          "world": [
+            -1524.2832,
+            801.81934,
+            1615.77673
+          ],
+          "radar": [
+            86,
+            445
+          ],
+          "lower": false,
+          "previousRadar": [
+            87,
+            445
+          ]
+        },
+        {
+          "label": "Quad",
+          "kind": "spot",
+          "world": [
+            -282.0,
+            2214.0625,
+            1788.1875
+          ],
+          "radar": [
+            312,
+            188
+          ],
+          "lower": false,
+          "previousRadar": [
+            274,
+            188
+          ],
+          "entity": "106210:82:113",
+          "model": "maps/de_cache/entities/106210_82_quad_106210_82_113.vmdl",
+          "modelSha256": "c2e8d789f950a6694ae423125990d29cd7a6b5817e816ea40fe3d2823f00cd2d",
+          "origin": [
+            -491.0,
+            2214.125,
+            1788.25
+          ],
+          "localCenter": [
+            209.0,
+            -0.0625,
+            -0.0625
+          ]
+        },
+        {
+          "label": "Corner",
+          "kind": "spot",
+          "world": [
+            -2.5,
+            2214.0625,
+            1788.1875
+          ],
+          "radar": [
+            363,
+            188
+          ],
+          "lower": false,
+          "previousRadar": [
+            337,
+            188
+          ],
+          "entity": "106210:82:198",
+          "model": "maps/de_cache/entities/106210_82_corner_106210_82_198.vmdl",
+          "modelSha256": "e5d6d3df347a69f35f98a1db7b2601385a333642dd97f7236dcdd8c8dbb1fe1a",
+          "origin": [
+            -144.0,
+            2214.125,
+            1788.25
+          ],
+          "localCenter": [
+            141.5,
+            -0.0625,
+            -0.0625
+          ]
+        },
+        {
+          "label": "A Halls",
+          "kind": "spot",
+          "world": [
+            1049.49994,
+            2214.0625,
+            1788.1875
+          ],
+          "radar": [
+            554,
+            188
+          ],
+          "lower": false,
+          "previousRadar": [
+            612,
+            215
+          ],
+          "entity": "106210:82:103",
+          "model": "maps/de_cache/entities/106210_82_ahalls_106210_82_103.vmdl",
+          "modelSha256": "7f3b60316d3d49693532d1440d826f71d1c8ea410069e0f8f30f29db9092183b",
+          "origin": [
+            1368.0,
+            2064.75,
+            1788.25
+          ],
+          "localCenter": [
+            -318.500061,
+            149.3125,
+            -0.0625
+          ]
+        },
+        {
+          "label": "Squeaky",
+          "kind": "spot",
+          "world": [
+            191.99999,
+            2114.99988,
+            1787.93762
+          ],
+          "radar": [
+            399,
+            206
+          ],
+          "lower": false,
+          "previousRadar": [
+            410,
+            236
+          ],
+          "entity": "106210:82:194",
+          "model": "maps/de_cache/entities/106210_82_squeaky_106210_82_194.vmdl",
+          "modelSha256": "4c03e6dd56ef3b10111754a21460bedb2c94c0468a5aae881e4418bd5d17bd72",
+          "origin": [
+            184.0,
+            1952.0,
+            1788.0
+          ],
+          "localCenter": [
+            7.999992,
+            162.999878,
+            -0.062378
+          ]
+        },
+        {
+          "label": "A Boost",
+          "kind": "spot",
+          "world": [
+            375.99998,
+            1951.99994,
+            1787.93762
+          ],
+          "radar": [
+            432,
+            236
+          ],
+          "lower": false,
+          "previousRadar": [
+            432,
+            236
+          ],
+          "entity": "106210:82:192",
+          "model": "maps/de_cache/entities/106210_82_aboost_106210_82_192.vmdl",
+          "modelSha256": "fd32582bafe216c244822c71cb137f469c98b68111a62650221aaa6791cf97b5",
+          "origin": [
+            376.0,
+            1952.0,
+            1788.0
+          ],
+          "localCenter": [
+            -1.5e-05,
+            -6.1e-05,
+            -0.062378
+          ]
+        },
+        {
+          "label": "A Main",
+          "kind": "spot",
+          "world": [
+            688.5625,
+            1433.0,
+            1788.1875
+          ],
+          "radar": [
+            489,
+            330
+          ],
+          "lower": false,
+          "previousRadar": [
+            489,
+            330
+          ],
+          "entity": "106210:82:115",
+          "model": "maps/de_cache/entities/106210_82_amain_106210_82_115.vmdl",
+          "modelSha256": "aebb462314dd008ca0abf6997a78f1fb430cb105a8aad1a1011250edbf094343",
+          "origin": [
+            688.625,
+            1433.0,
+            1788.25
+          ],
+          "localCenter": [
+            -0.0625,
+            0.0,
+            -0.0625
+          ]
+        },
+        {
+          "label": "Fork Lift",
+          "kind": "spot",
+          "world": [
+            288.00002,
+            1380.00006,
+            1730.9375
+          ],
+          "radar": [
+            416,
+            340
+          ],
+          "lower": false,
+          "previousRadar": [
+            372,
+            350
+          ],
+          "entity": "106210:82:176",
+          "model": "maps/de_cache/entities/106210_82_forklift_106210_82_176.vmdl",
+          "modelSha256": "3a959ad04c39216fa642467232d003fb88d2f98a5db82e3778a9d9e382f2a900",
+          "origin": [
+            184.0,
+            1304.0,
+            1788.25
+          ],
+          "localCenter": [
+            104.000015,
+            76.000061,
+            -57.3125
+          ]
+        },
+        {
+          "label": "Catwalk",
+          "kind": "spot",
+          "world": [
+            164.0,
+            1316.0,
+            1965.6875
+          ],
+          "radar": [
+            393,
+            352
+          ],
+          "lower": false,
+          "previousRadar": [
+            372,
+            366
+          ],
+          "entity": "106210:82:178",
+          "model": "maps/de_cache/entities/106210_82_catwalk_106210_82_178.vmdl",
+          "modelSha256": "47173b1a76b6210c31532f1f8cd353c994dd9a22708408b11a1992864484ec17",
+          "origin": [
+            184.0,
+            1304.0,
+            2024.0
+          ],
+          "localCenter": [
+            -20.0,
+            12.0,
+            -58.3125
+          ]
+        },
+        {
+          "label": "Lockers",
+          "kind": "spot",
+          "world": [
+            919.4375,
+            1500.00006,
+            1788.1875
+          ],
+          "radar": [
+            531,
+            318
+          ],
+          "lower": false,
+          "previousRadar": [
+            531,
+            368
+          ],
+          "entity": "106210:82:117",
+          "model": "maps/de_cache/entities/106210_82_lockers_106210_82_117.vmdl",
+          "modelSha256": "318f57679f0a11963e4fb43bf2d5f05eb73f65d5941c5ee131d97bc167d92425",
+          "origin": [
+            919.5,
+            1226.875,
+            1788.25
+          ],
+          "localCenter": [
+            -0.0625,
+            273.125061,
+            -0.0625
+          ]
+        },
+        {
+          "label": "Long A",
+          "kind": "spot",
+          "world": [
+            1191.5,
+            1312.0,
+            1788.1875
+          ],
+          "radar": [
+            580,
+            352
+          ],
+          "lower": false,
+          "previousRadar": [
+            612,
+            370
+          ],
+          "entity": "106210:82:99",
+          "model": "maps/de_cache/entities/106210_82_longa_106210_82_99.vmdl",
+          "modelSha256": "779b074de5d446750198bf0b43fd67b1bb7ed471ac287bce4a6f215acaec3cd0",
+          "origin": [
+            1368.0,
+            1213.0,
+            1788.25
+          ],
+          "localCenter": [
+            -176.5,
+            99.0,
+            -0.0625
+          ]
+        },
+        {
+          "label": "Toxic",
+          "kind": "spot",
+          "world": [
+            -92.00002,
+            1238.0,
+            1729.9375
+          ],
+          "radar": [
+            347,
+            366
+          ],
+          "lower": false,
+          "previousRadar": [
+            347,
+            379
+          ],
+          "entity": "106210:82:184",
+          "model": "maps/de_cache/entities/106210_82_toxic_106210_82_184.vmdl",
+          "modelSha256": "a23afb05a68123b7b06a8fb5955e7fddcf1d78e1593d542218d31fd64f11f779",
+          "origin": [
+            -92.0,
+            1168.0,
+            1730.0
+          ],
+          "localCenter": [
+            -1.9e-05,
+            70.0,
+            -0.0625
+          ]
+        },
+        {
+          "label": "Ladder",
+          "kind": "spot",
+          "world": [
+            -95.00002,
+            1044.0,
+            1879.87494
+          ],
+          "radar": [
+            346,
+            401
+          ],
+          "lower": false,
+          "previousRadar": [
+            367,
+            386
+          ],
+          "entity": "106210:82:182",
+          "model": "maps/de_cache/entities/106210_82_ladder_106210_82_182.vmdl",
+          "modelSha256": "817a9323b693d41bbbf0e4e4468d5c2d257b9c38d2bf456f09eb67040e8fd5b5",
+          "origin": [
+            16.0,
+            1128.0,
+            2024.0
+          ],
+          "localCenter": [
+            -111.000023,
+            -84.0,
+            -144.125061
+          ]
+        },
+        {
+          "label": "Electrical Box",
+          "kind": "spot",
+          "world": [
+            -443.0,
+            1097.18753,
+            1788.1875
+          ],
+          "radar": [
+            283,
+            391
+          ],
+          "lower": false,
+          "previousRadar": [
+            272,
+            403
+          ],
+          "entity": "106210:82:220",
+          "model": "maps/de_cache/entities/106210_82_electricalbox_106210_82_220.vmdl",
+          "modelSha256": "f9f19682685a39bff510687b18e152199b2b56bc9e37860a9792b7125b2e9e1c",
+          "origin": [
+            -506.0,
+            1032.0,
+            1788.25
+          ],
+          "localCenter": [
+            63.0,
+            65.187531,
+            -0.0625
+          ]
+        },
+        {
+          "label": "T Truck",
+          "kind": "spot",
+          "world": [
+            2022.25,
+            754.25006,
+            1788.1875
+          ],
+          "radar": [
+            731,
+            454
+          ],
+          "lower": false,
+          "previousRadar": [
+            731,
+            412
+          ],
+          "entity": "106210:82:172",
+          "model": "maps/de_cache/entities/106210_82_ttruck_106210_82_172.vmdl",
+          "modelSha256": "787f6e0a231d4131511d3fc860fbb346ab142580cc4d42537df933ae9e322d72",
+          "origin": [
+            2022.25,
+            984.0,
+            1788.25
+          ],
+          "localCenter": [
+            0.0,
+            -229.749939,
+            -0.0625
+          ]
+        },
+        {
+          "label": "Truck",
+          "kind": "spot",
+          "world": [
+            -817.0,
+            1089.0,
+            1788.1875
+          ],
+          "radar": [
+            215,
+            393
+          ],
+          "lower": false,
+          "previousRadar": [
+            194,
+            455
+          ],
+          "entity": "106210:82:123",
+          "model": "maps/de_cache/entities/106210_82_truck_106210_82_123.vmdl",
+          "modelSha256": "7690635ae5a6aab5f438268cf4cd3a384672f3cd0a0e53f48f5d1ee61b065272",
+          "origin": [
+            -932.125,
+            747.625,
+            1788.25
+          ],
+          "localCenter": [
+            115.125,
+            341.375,
+            -0.0625
+          ]
+        },
+        {
+          "label": "Highway",
+          "kind": "spot",
+          "world": [
+            -193.18755,
+            747.62506,
+            1788.1875
+          ],
+          "radar": [
+            329,
+            455
+          ],
+          "lower": false,
+          "previousRadar": [
+            329,
+            455
+          ],
+          "entity": "106210:82:119",
+          "model": "maps/de_cache/entities/106210_82_highway_106210_82_119.vmdl",
+          "modelSha256": "2429ba2bf205633972d6c41b7b56d95447cfb7633c439f007aa458e976bef0c0",
+          "origin": [
+            -193.25,
+            747.625,
+            1788.25
+          ],
+          "localCenter": [
+            0.062454,
+            6.1e-05,
+            -0.0625
+          ]
+        },
+        {
+          "label": "Middle",
+          "kind": "spot",
+          "world": [
+            534.1875,
+            652.4375,
+            1885.43744
+          ],
+          "radar": [
+            461,
+            472
+          ],
+          "lower": false,
+          "previousRadar": [
+            492,
+            472
+          ],
+          "entity": "106210:82:167",
+          "model": "maps/de_cache/entities/106210_82_middle_106210_82_167.vmdl",
+          "modelSha256": "92cf8ad4d90e5eab0e837609266c8756dc2cbba978309d162df44917b8152eb3",
+          "origin": [
+            534.25,
+            652.5,
+            1885.5
+          ],
+          "localCenter": [
+            -0.0625,
+            -0.0625,
+            -0.062561
+          ]
+        },
+        {
+          "label": "Outside A",
+          "kind": "spot",
+          "world": [
+            1349.93756,
+            740.18745,
+            1788.1875
+          ],
+          "radar": [
+            609,
+            456
+          ],
+          "lower": false,
+          "previousRadar": [
+            609,
+            473
+          ],
+          "entity": "106210:82:97",
+          "model": "maps/de_cache/entities/106210_82_outsidea_106210_82_97.vmdl",
+          "modelSha256": "9bb0987bb26db932183f4d02a43174b86173530c6a683521466f6afa5f9054b8",
+          "origin": [
+            1350.0,
+            650.25,
+            1788.25
+          ],
+          "localCenter": [
+            -0.062439,
+            89.937454,
+            -0.0625
+          ]
+        },
+        {
+          "label": "Mid",
+          "kind": "spot",
+          "world": [
+            203.0,
+            272.625,
+            1788.1875
+          ],
+          "radar": [
+            401,
+            541
+          ],
+          "lower": false,
+          "previousRadar": [
+            407,
+            539
+          ],
+          "entity": "106210:82:224",
+          "model": "maps/de_cache/entities/106210_82_mid_106210_82_224.vmdl",
+          "modelSha256": "cea2c802f0fa5c3dd06bfaf5e5fa144cad8a6f47ab0ae2222ae4113c8a024de1",
+          "origin": [
+            280.0,
+            165.5,
+            1788.25
+          ],
+          "localCenter": [
+            -77.0,
+            107.125,
+            -0.0625
+          ]
+        },
+        {
+          "label": "T Yard",
+          "kind": "spot",
+          "world": [
+            2022.25,
+            196.50006,
+            1788.1875
+          ],
+          "radar": [
+            731,
+            555
+          ],
+          "lower": false,
+          "previousRadar": [
+            731,
+            555
+          ],
+          "entity": "106210:82:95",
+          "model": "maps/de_cache/entities/106210_82_tyard_106210_82_95.vmdl",
+          "modelSha256": "218449c5b51d710c453c537ddbb05a708c99b8b68b7298cd038f670053986bb0",
+          "origin": [
+            2022.25,
+            196.5,
+            1788.25
+          ],
+          "localCenter": [
+            0.0,
+            6.1e-05,
+            -0.0625
+          ]
+        },
+        {
+          "label": "Boost",
+          "kind": "spot",
+          "world": [
+            777.0,
+            652.4375,
+            1885.43756
+          ],
+          "radar": [
+            505,
+            472
+          ],
+          "lower": false,
+          "previousRadar": [
+            410,
+            560
+          ],
+          "entity": "106210:82:161",
+          "model": "maps/de_cache/entities/106210_82_boost_106210_82_161.vmdl",
+          "modelSha256": "ebcc891c4c2bc43b08b80304fedf4487161b819425690accc44bba6a4914661d",
+          "origin": [
+            255.5,
+            168.125,
+            1788.25
+          ],
+          "localCenter": [
+            521.5,
+            484.3125,
+            97.187561
+          ]
+        },
+        {
+          "label": "Red",
+          "kind": "spot",
+          "world": [
+            1167.0,
+            304.18758,
+            1728.9375
+          ],
+          "radar": [
+            576,
+            536
+          ],
+          "lower": false,
+          "previousRadar": [
+            595,
+            560
+          ],
+          "entity": "106210:82:196",
+          "model": "maps/de_cache/entities/106210_82_red_106210_82_196.vmdl",
+          "modelSha256": "763834a165ebf39d392290c71d7724ffd6bea34bf9a97bc853f94b715d5c7ee5",
+          "origin": [
+            1273.0,
+            168.125,
+            1788.25
+          ],
+          "localCenter": [
+            -106.0,
+            136.062576,
+            -59.3125
+          ]
+        },
+        {
+          "label": "Garage",
+          "kind": "spot",
+          "world": [
+            1490.0,
+            168.12503,
+            1788.1875
+          ],
+          "radar": [
+            635,
+            560
+          ],
+          "lower": false,
+          "previousRadar": [
+            629,
+            560
+          ],
+          "entity": "106210:82:216",
+          "model": "maps/de_cache/entities/106210_82_garage_106210_82_216.vmdl",
+          "modelSha256": "1341532015e02297312516c3a6a308d95c9674012b985caef3ff3d4a5a2f7ea5",
+          "origin": [
+            1706.0,
+            168.125,
+            1788.25
+          ],
+          "localCenter": [
+            -216.0,
+            3.1e-05,
+            -0.0625
+          ]
+        },
+        {
+          "label": "Bus Stop",
+          "kind": "spot",
+          "world": [
+            -1478.62476,
+            4.00006,
+            1788.1875
+          ],
+          "radar": [
+            95,
+            590
+          ],
+          "lower": false,
+          "previousRadar": [
+            55,
+            577
+          ],
+          "entity": "106210:82:139",
+          "model": "maps/de_cache/entities/106210_82_busstop_106210_82_139.vmdl",
+          "modelSha256": "8cc15fa31b50a08601df4d0dded9c518df964e88b900705e2d880a171bd95cfb",
+          "origin": [
+            -1697.375,
+            73.75,
+            1788.25
+          ],
+          "localCenter": [
+            218.750244,
+            -69.749939,
+            -0.0625
+          ]
+        },
+        {
+          "label": "Sandbags",
+          "kind": "spot",
+          "world": [
+            9.99997,
+            -61.06252,
+            1688.93756
+          ],
+          "radar": [
+            365,
+            602
+          ],
+          "lower": false,
+          "previousRadar": [
+            351,
+            602
+          ],
+          "entity": "106210:82:204",
+          "model": "maps/de_cache/entities/106210_82_sandbags_106210_82_204.vmdl",
+          "modelSha256": "ec03782ba6e1d35d785cce2de91b4af8009ec406b7f2d7c08f9ba57ab292c685",
+          "origin": [
+            -72.0,
+            -61.125,
+            1788.25
+          ],
+          "localCenter": [
+            81.999969,
+            0.062477,
+            -99.312439
+          ]
+        },
+        {
+          "label": "Mid Roof",
+          "kind": "spot",
+          "world": [
+            311.99997,
+            -61.06252,
+            1788.1875
+          ],
+          "radar": [
+            420,
+            602
+          ],
+          "lower": false,
+          "previousRadar": [
+            420,
+            602
+          ],
+          "entity": "106210:82:202",
+          "model": "maps/de_cache/entities/106210_82_midroof_106210_82_202.vmdl",
+          "modelSha256": "62033eaed2885c42f097d745ba454675c4dcf27187d9c7577785522860e9424b",
+          "origin": [
+            312.0,
+            -61.125,
+            1788.25
+          ],
+          "localCenter": [
+            -3.1e-05,
+            0.062477,
+            -0.0625
+          ]
+        },
+        {
+          "label": "Useless",
+          "kind": "spot",
+          "world": [
+            1273.00012,
+            -310.125,
+            1788.1875
+          ],
+          "radar": [
+            595,
+            647
+          ],
+          "lower": false,
+          "previousRadar": [
+            595,
+            603
+          ],
+          "entity": "106210:82:149",
+          "model": "maps/de_cache/entities/106210_82_useless_106210_82_149.vmdl",
+          "modelSha256": "f5650b47c2c585d0a723585dadd5d7d7fadd54e7165a44cd89608e0ed03061f7",
+          "origin": [
+            1273.0,
+            -65.5,
+            1788.25
+          ],
+          "localCenter": [
+            0.000122,
+            -244.625,
+            -0.0625
+          ]
+        },
+        {
+          "label": "Vents",
+          "kind": "spot",
+          "world": [
+            480.56253,
+            -242.62501,
+            1890.68738
+          ],
+          "radar": [
+            451,
+            635
+          ],
+          "lower": false,
+          "previousRadar": [
+            443,
+            634
+          ],
+          "entity": "106210:82:159",
+          "model": "maps/de_cache/entities/106210_82_vents_106210_82_159.vmdl",
+          "modelSha256": "b63220f6d1c7febac9f5dc2102ef23178887bec00e2234688a99945297c43d0c",
+          "origin": [
+            439.0,
+            -239.25,
+            1890.625
+          ],
+          "localCenter": [
+            41.562531,
+            -3.375015,
+            0.062378
+          ]
+        },
+        {
+          "label": "Bear",
+          "kind": "spot",
+          "world": [
+            -582.25003,
+            -271.49995,
+            1788.1875
+          ],
+          "radar": [
+            258,
+            640
+          ],
+          "lower": false,
+          "previousRadar": [
+            258,
+            640
+          ],
+          "entity": "106210:82:129",
+          "model": "maps/de_cache/entities/106210_82_bear_106210_82_129.vmdl",
+          "modelSha256": "25b22b7dd050d9164cc2f88d9cae8c9821d686cdfd7490b9c805d1629876c4ad",
+          "origin": [
+            -582.25,
+            -271.5,
+            1788.25
+          ],
+          "localCenter": [
+            -3.1e-05,
+            4.6e-05,
+            -0.0625
+          ]
+        },
+        {
+          "label": "Back Hall",
+          "kind": "spot",
+          "world": [
+            -394.5,
+            -295.56245,
+            1788.1875
+          ],
+          "radar": [
+            292,
+            645
+          ],
+          "lower": false,
+          "previousRadar": [
+            292,
+            645
+          ],
+          "entity": "106210:82:151",
+          "model": "maps/de_cache/entities/106210_82_backhall_106210_82_151.vmdl",
+          "modelSha256": "3f617ee522a131cb17655cc6bcc3a9cbe4f2030dbd109df3b550948e0e370863",
+          "origin": [
+            -394.5,
+            -295.5,
+            1788.25
+          ],
+          "localCenter": [
+            0.0,
+            -0.062454,
+            -0.0625
+          ]
+        },
+        {
+          "label": "Checkers",
+          "kind": "spot",
+          "world": [
+            76.24991,
+            -310.125,
+            1677.87506
+          ],
+          "radar": [
+            377,
+            647
+          ],
+          "lower": false,
+          "previousRadar": [
+            377,
+            651
+          ],
+          "entity": "106210:82:153",
+          "model": "maps/de_cache/entities/106210_82_checkers_106210_82_153.vmdl",
+          "modelSha256": "ca90678f66470c2a7c0610c3da4f250541e4b4d34342f40fdfd74363b379730e",
+          "origin": [
+            76.25,
+            -310.125,
+            1677.875
+          ],
+          "localCenter": [
+            -9.2e-05,
+            0.0,
+            6.1e-05
+          ]
+        },
+        {
+          "label": "Rafters",
+          "kind": "spot",
+          "world": [
+            -287.75011,
+            -618.0,
+            1863.0
+          ],
+          "radar": [
+            311,
+            703
+          ],
+          "lower": false,
+          "previousRadar": [
+            311,
+            722
+          ],
+          "entity": "106210:82:206",
+          "model": "maps/de_cache/entities/106210_82_rafters_106210_82_206.vmdl",
+          "modelSha256": "f665a4ffa668bf2f318dcbae3a083fe1065b2477776511cb5f562b524578fd80",
+          "origin": [
+            -287.75,
+            -618.0,
+            1856.0
+          ],
+          "localCenter": [
+            -0.000107,
+            0.0,
+            7.0
+          ]
+        },
+        {
+          "label": "Tree Room",
+          "kind": "spot",
+          "world": [
+            -920.25006,
+            -754.9375,
+            1788.1875
+          ],
+          "radar": [
+            196,
+            728
+          ],
+          "lower": false,
+          "previousRadar": [
+            196,
+            728
+          ],
+          "entity": "106210:82:131",
+          "model": "maps/de_cache/entities/106210_82_treeroom_106210_82_131.vmdl",
+          "modelSha256": "c4ba1782dc46f3842ac45b189fb45214d34c3655b75b1e2fa22d40a9ac6229db",
+          "origin": [
+            -920.25,
+            -754.875,
+            1788.25
+          ],
+          "localCenter": [
+            -6.1e-05,
+            -0.0625,
+            -0.0625
+          ]
+        },
+        {
+          "label": "Heaven",
+          "kind": "spot",
+          "world": [
+            -535.68751,
+            -598.3125,
+            1788.1875
+          ],
+          "radar": [
+            266,
+            700
+          ],
+          "lower": false,
+          "previousRadar": [
+            287,
+            728
+          ],
+          "entity": "106210:82:133",
+          "model": "maps/de_cache/entities/106210_82_heaven_106210_82_133.vmdl",
+          "modelSha256": "b9d44aff219e1e1e75364dc6ab0d7134f79bc312932d40a0943675bef8df0c22",
+          "origin": [
+            -419.125,
+            -754.875,
+            1788.25
+          ],
+          "localCenter": [
+            -116.562515,
+            156.5625,
+            -0.0625
+          ]
+        },
+        {
+          "label": "Playground",
+          "kind": "spot",
+          "world": [
+            281.375,
+            -1388.56256,
+            1788.1875
+          ],
+          "radar": [
+            415,
+            843
+          ],
+          "lower": false,
+          "previousRadar": [
+            517,
+            728
+          ],
+          "entity": "106210:82:145",
+          "model": "maps/de_cache/entities/106210_82_playground_106210_82_145.vmdl",
+          "modelSha256": "999f5debc03cf48ea3f0206cc76e763e684ff931bc2168bdf0a0307c9d19f6d8",
+          "origin": [
+            845.625,
+            -754.875,
+            1788.25
+          ],
+          "localCenter": [
+            -564.25,
+            -633.687561,
+            -0.0625
+          ]
+        },
+        {
+          "label": "Outside B",
+          "kind": "spot",
+          "world": [
+            2008.5,
+            -857.9375,
+            1788.1875
+          ],
+          "radar": [
+            729,
+            747
+          ],
+          "lower": false,
+          "previousRadar": [
+            737,
+            730
+          ],
+          "entity": "106210:82:93",
+          "model": "maps/de_cache/entities/106210_82_outsideb_106210_82_93.vmdl",
+          "modelSha256": "a0bf3f16e89326ac1c41846b21a5737867fe5216edb33ba5d0b59f81300319af",
+          "origin": [
+            2055.375,
+            -766.0,
+            1788.25
+          ],
+          "localCenter": [
+            -46.875,
+            -91.9375,
+            -0.0625
+          ]
+        },
+        {
+          "label": "B Main",
+          "kind": "spot",
+          "world": [
+            412.0,
+            -824.81262,
+            1788.1875
+          ],
+          "radar": [
+            439,
+            741
+          ],
+          "lower": false,
+          "previousRadar": [
+            339,
+            749
+          ],
+          "entity": "106210:82:174",
+          "model": "maps/de_cache/entities/106210_82_bmain_106210_82_174.vmdl",
+          "modelSha256": "da8640914e7f2053d09843eac730f38e6355294866d1ab85d358fce5195c4f38",
+          "origin": [
+            -136.0,
+            -869.375,
+            1788.25
+          ],
+          "localCenter": [
+            548.0,
+            44.562378,
+            -0.0625
+          ]
+        },
+        {
+          "label": "B Halls",
+          "kind": "spot",
+          "world": [
+            1036.5,
+            -824.81262,
+            1788.1875
+          ],
+          "radar": [
+            552,
+            741
+          ],
+          "lower": false,
+          "previousRadar": [
+            504,
+            749
+          ],
+          "entity": "106210:82:147",
+          "model": "maps/de_cache/entities/106210_82_bhalls_106210_82_147.vmdl",
+          "modelSha256": "4f86ee18bd138d24cdecaf4e74a8ecb916a7df3a82615d1b87a77c9f414d30a6",
+          "origin": [
+            772.125,
+            -869.375,
+            1788.25
+          ],
+          "localCenter": [
+            264.375,
+            44.562378,
+            -0.0625
+          ]
+        },
+        {
+          "label": "Headshot",
+          "kind": "spot",
+          "world": [
+            -390.0,
+            -1284.0,
+            1754.00012
+          ],
+          "radar": [
+            293,
+            824
+          ],
+          "lower": false,
+          "previousRadar": [
+            291,
+            811
+          ],
+          "entity": "106210:82:210",
+          "model": "maps/de_cache/entities/106210_82_headshot_106210_82_210.vmdl",
+          "modelSha256": "b1e4677c63de4c3d8272c4fc0c4065884d93e009944db01fdc44c12b8e0b5db3",
+          "origin": [
+            -402.0,
+            -1208.0,
+            1682.0
+          ],
+          "localCenter": [
+            12.0,
+            -76.0,
+            72.000122
+          ]
+        },
+        {
+          "label": "Sun Room",
+          "kind": "spot",
+          "world": [
+            772.125,
+            -1388.56256,
+            1788.1875
+          ],
+          "radar": [
+            504,
+            843
+          ],
+          "lower": false,
+          "previousRadar": [
+            504,
+            843
+          ],
+          "entity": "106210:82:143",
+          "model": "maps/de_cache/entities/106210_82_sunroom_106210_82_143.vmdl",
+          "modelSha256": "1b204c5bbc58210304d56983b793ea25a0170ca692cafb2a35bb7e927c9c27e2",
+          "origin": [
+            772.125,
+            -1388.5,
+            1788.25
+          ],
+          "localCenter": [
+            0.0,
+            -0.062561,
+            -0.0625
+          ]
+        },
+        {
+          "label": "Cubby",
+          "kind": "spot",
+          "world": [
+            539.75,
+            652.4375,
+            1709.12506
+          ],
+          "radar": [
+            462,
+            472
+          ],
+          "lower": false,
+          "entity": "106210:82:121",
+          "model": "maps/de_cache/entities/106210_82_cubby_106210_82_121.vmdl",
+          "modelSha256": "3794b65d19ca04c1b8e5ecfc6ec8b2182b04c2f5cd6d1ac366dccbfe668983c5",
+          "origin": [
+            635.125,
+            652.5,
+            1709.125
+          ],
+          "localCenter": [
+            -95.375,
+            -0.0625,
+            6.1e-05
+          ]
+        },
+        {
+          "label": "A Stairs",
+          "kind": "spot",
+          "world": [
+            782.56241,
+            701.37494,
+            1709.12506
+          ],
+          "radar": [
+            506,
+            463
+          ],
+          "lower": false,
+          "entity": "106210:82:163",
+          "model": "maps/de_cache/entities/106210_82_astairs_106210_82_163.vmdl",
+          "modelSha256": "1537e0039feb43e857310a464a40d6077c362f7391550376fa71fc00adb43c1d",
+          "origin": [
+            635.125,
+            652.5,
+            1709.125
+          ],
+          "localCenter": [
+            147.437408,
+            48.874939,
+            6.1e-05
+          ]
+        },
+        {
+          "label": "CT Lane",
+          "kind": "spot",
+          "world": [
+            -911.50006,
+            150.0,
+            1788.1875
+          ],
+          "radar": [
+            198,
+            564
+          ],
+          "lower": false,
+          "entity": "106210:82:125",
+          "model": "maps/de_cache/entities/106210_82_ctlane_106210_82_125.vmdl",
+          "modelSha256": "0602ae7ba9dd057f67127bf32eda1bad95eef5082fb26ac82d84d530243cfc66",
+          "origin": [
+            -932.125,
+            73.75,
+            1788.25
+          ],
+          "localCenter": [
+            20.624939,
+            76.25,
+            -0.0625
+          ]
+        },
+        {
+          "label": "Connector",
+          "kind": "spot",
+          "world": [
+            -539.25,
+            154.50006,
+            1788.1875
+          ],
+          "radar": [
+            266,
+            563
+          ],
+          "lower": false,
+          "entity": "106210:82:127",
+          "model": "maps/de_cache/entities/106210_82_connector_106210_82_127.vmdl",
+          "modelSha256": "e37d58c2a4548252ba28fd9b322eda721c430dbddbe266987e02ccf206868bd0",
+          "origin": [
+            -932.125,
+            73.75,
+            1788.25
+          ],
+          "localCenter": [
+            392.875,
+            80.750061,
+            -0.0625
+          ]
+        }
+      ]
+    }
+  }
+}
