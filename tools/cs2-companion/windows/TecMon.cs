@@ -831,9 +831,14 @@ sealed class FigureModel : IDisposable {
   readonly bool[] dirtyPaint=new bool[256*256];int[] paintSample;
   public void InvalidateRender(){geometryReady=false;surfaceVersion++;}
   FigureModel(int scale){scale=Math.Max(1,Math.Min(4,scale));OutW=BaseW*scale;OutH=BaseH*scale;W=OutW*SS;H=OutH*SS;int n=W*H;depth=new float[n];cr=new float[n];cg=new float[n];cb=new float[n];bw0=new float[n];bw1=new float[n];covered=new bool[n];tri=new int[n];output=new int[OutW*OutH];}
-  static readonly float[] Linear=new float[256];static readonly byte[] Encode=new byte[4097];
+  /*
+   * Vor allen anderen statischen Feldern füllen: Sky, Ground und Lights rechnen mit Lin(). Früher lief die Tabelle erst im
+   * statischen Konstruktor, nach den Feld-Initialisierern; alle Lichter waren dadurch 0 und die Figur nur vom Umgebungslicht
+   * beleuchtet (Skins dunkel und grau statt in ihren Farben).
+   */
+  static readonly float[] Linear=LinearTable();static readonly byte[] Encode=new byte[4097];
+  static float[] LinearTable(){var table=new float[256];for(int i=0;i<256;i++){double c=i/255.0;table[i]=(float)(c<=0.04045?c/12.92:Math.Pow((c+0.055)/1.055,2.4));}return table;}
   static FigureModel(){
-    for(int i=0;i<256;i++){double c=i/255.0;Linear[i]=(float)(c<=0.04045?c/12.92:Math.Pow((c+0.055)/1.055,2.4));}
     for(int i=0;i<=4096;i++){double c=i/4096.0;c=c<=0.0031308?c*12.92:1.055*Math.Pow(c,1/2.4)-0.055;Encode[i]=(byte)Math.Max(0,Math.Min(255,Math.Round(c*255)));}
   }
   public static FigureModel Load(Stream stream){return Load(stream,1);}
@@ -855,9 +860,37 @@ sealed class FigureModel : IDisposable {
       }
     }
     if(model.index==null||model.diffuse==null||model.emissive==null||model.tex<=0||model.diffuse.Length!=model.tex*model.tex*3)throw new InvalidDataException("3D-Modell unvollständig");
+    model.MendSlivers();
     model.texels=new byte[model.tex*model.tex*6];
     for(int i=0;i<model.tex*model.tex;i++){Buffer.BlockCopy(model.diffuse,i*3,model.texels,i*6,3);Buffer.BlockCopy(model.emissive,i*3,model.texels,i*6+3,3);}
     model.diffuse=null;model.emissive=null;model.face="idle";FigureSkinPackages.Apply(model);return model;
+  }
+  /*
+   * Das Modell enthält winzige UV-Inseln (höchstens 16 Ecken) am Rand der Textur, die genau auf großen Flächen liegen.
+   * Eine davon sitzt unter dem Visier und holte Lampenfarbe als pinken Punkt rechts unten neben das Gesicht.
+   * Solche Splitter übernehmen die UV der nächstgelegenen Ecke der großen Insel, auf der sie liegen. Nur beim Laden.
+   */
+  const int SliverVertices=16;const float SliverDistance=0.02f;public int MendedSlivers;
+  public static bool LightsReady{get{return Sky[0]>0&&Lights[0][3]>0;}}
+  void MendSlivers(){
+    var root=new int[vertices];for(int i=0;i<vertices;i++)root[i]=i;
+    Func<int,int> find=x=>{while(root[x]!=x){root[x]=root[root[x]];x=root[x];}return x;};
+    for(int t=0;t<index.Length;t+=3){int a=find(index[t]),b=find(index[t+1]),c=find(index[t+2]);root[b]=a;root[find(c)]=a;}
+    var size=new int[vertices];for(int i=0;i<vertices;i++)size[find(i)]++;
+    var groups=new Dictionary<int,List<int>>();
+    for(int i=0;i<vertices;i++){int r=find(i);if(size[r]>SliverVertices)continue;List<int> list;if(!groups.TryGetValue(r,out list))groups[r]=list=new List<int>();list.Add(i);}
+    foreach(var sliver in groups.Values){
+      var near=new int[sliver.Count];var votes=new Dictionary<int,int>();
+      for(int n=0;n<sliver.Count;n++){int i=sliver[n],best=-1;float bestD=SliverDistance*SliverDistance;
+        for(int j=0;j<vertices;j++){if(size[find(j)]<=SliverVertices)continue;float dx=pos[j*3]-pos[i*3],dy=pos[j*3+1]-pos[i*3+1],dz=pos[j*3+2]-pos[i*3+2],d=dx*dx+dy*dy+dz*dz;if(d<bestD){bestD=d;best=j;}}
+        near[n]=best;if(best>=0){int r=find(best),c;votes.TryGetValue(r,out c);votes[r]=c+1;}}
+      if(votes.Count==0||near.Contains(-1))continue;
+      int island=votes.OrderByDescending(v=>v.Value).ThenBy(v=>v.Key).First().Key;
+      for(int n=0;n<sliver.Count;n++){int i=sliver[n],best=-1;float bestD=float.MaxValue;
+        for(int j=0;j<vertices;j++){if(find(j)!=island)continue;float dx=pos[j*3]-pos[i*3],dy=pos[j*3+1]-pos[i*3+1],dz=pos[j*3+2]-pos[i*3+2],d=dx*dx+dy*dy+dz*dz;if(d<bestD){bestD=d;best=j;}}
+        uv[i*2]=uv[best*2];uv[i*2+1]=uv[best*2+1];}
+      MendedSlivers++;
+    }
   }
   void ReadMesh(byte[] data){
     if(data.Length<12||Encoding.ASCII.GetString(data,0,4)!="TMB1")throw new InvalidDataException("3D-Modell: falsches Format");
@@ -994,22 +1027,19 @@ sealed class FigureModel : IDisposable {
       if(material==0&&vertexStyle!=null)material=vertexStyle.Finish;
       if(material>0&&material<FinishRough.Length)r=FinishRough[material];
       if(Effects.Roughness>=0)r=0.1+Effects.Roughness*0.0085;
-      double a2=r*r*r*r;float facingNow=(float)Math.Max(0,Math.Min(1,nx1*vx+ny2*vy+nz2*vz));facing[i]=facingNow;edgeLight[i]=(float)Math.Pow(1-facingNow,3);float sr=0,sg=0,sb=0;
-      foreach(var l in Lights){
-        double nl=nx1*l[0]+ny2*l[1]+nz2*l[2];if(nl<=0)continue;
-        hr+=(float)(l[3]*nl);hg+=(float)(l[4]*nl);hb+=(float)(l[5]*nl);
-        double hx=l[0]+vx,hy=l[1]+vy,hz=l[2]+vz,hl=Math.Sqrt(hx*hx+hy*hy+hz*hz);hx/=hl;hy/=hl;hz/=hl;
-        double nh=Math.Max(0,nx1*hx+ny2*hy+nz2*hz),nv=Math.Max(1e-3,nx1*vx+ny2*vy+nz2*vz),d=nh*nh*(a2-1)+1;
-        double D=a2/(Math.PI*d*d),k=a2/2,V=0.25/((nl*(1-k)+k)*(nv*(1-k)+k));double s=D*V*nl;
-        sr+=(float)(l[3]*s);sg+=(float)(l[4]*s);sb+=(float)(l[5]*s);
-      }
+      float facingNow=(float)Math.Max(0,Math.Min(1,nx1*vx+ny2*vy+nz2*vz));facing[i]=facingNow;edgeLight[i]=(float)Math.Pow(1-facingNow,3);
+      /*
+       * Die drei Lichter beleuchten nur die Grundfarbe. Glanz kommt allein aus der Umgebung (wie bisher abgestimmt):
+       * Spiegelungen der Punktlichter gaben auf dem goldenen Original rosa Flecken, die die Vorlage nicht hat.
+       */
+      foreach(var l in Lights){double nl=nx1*l[0]+ny2*l[1]+nz2*l[2];if(nl<=0)continue;hr+=(float)(l[3]*nl);hg+=(float)(l[4]*nl);hb+=(float)(l[5]*nl);}
       float m=Math.Max(0.82f,metal[i]);vm[i]=m;
       er[i]=(float)(hr/Math.PI)+Ambient;eg[i]=(float)(hg/Math.PI)+Ambient;eb[i]=(float)(hb/Math.PI)+Ambient;
       double nvEnv=Math.Max(0,nx1*vx+ny2*vy+nz2*vz),rx=2*nvEnv*nx1-vx,ry=2*nvEnv*ny2-vy,rz=2*nvEnv*nz2-vz;
       double strip=Math.Exp(-Math.Pow((rx-0.32)/0.22,2))*0.9+Math.Exp(-Math.Pow((rx+0.72)/0.13,2))*0.6;
       double top=Math.Max(0,ry)*0.28,fresnel=Math.Pow(1-nvEnv,5)*0.32;
       float env=(float)(EnvSpec*(0.13+strip+top+fresnel)*(1-r*0.45));
-      qr[i]=sr+env*0.91f;qg[i]=sg+env*0.94f;qb[i]=sb+env*(float)(1.02+Math.Max(0,-rz)*0.08);
+      qr[i]=env*0.91f;qg[i]=env*0.94f;qb[i]=env*(float)(1.02+Math.Max(0,-rz)*0.08);
     }
     /* Bild in waagerechte Streifen teilen; jeder Kern zeichnet seinen Streifen. */
     int bands=Math.Max(1,Math.Min(4,Environment.ProcessorCount-1));
@@ -1027,9 +1057,7 @@ sealed class FigureModel : IDisposable {
       for(int j=0;j<SS;j++)for(int i=0;i<SS;i++){int p=(y*SS+j)*W+x*SS+i;if(!covered[p])continue;n++;r+=cr[p];g+=cg[p];b+=cb[p];}
       int o=y*OutW+x;if(n==0){output[o]=0;continue;}
       /* Tonemapping erst nach dem Mitteln: ein Viertel der Rechenarbeit, an Kanten kaum ein Unterschied. */
-      float k=Effects.Brightness/(100f*n);r*=k;g*=k;b*=k;Aces(ref r,ref g,ref b);
-      float lum=r*0.2126f+g*0.7152f+b*0.0722f,sat=Effects.Saturation/100f,contrast=Effects.Contrast/100f;
-      r=(lum+(r-lum)*sat-0.18f)*contrast+0.18f;g=(lum+(g-lum)*sat-0.18f)*contrast+0.18f;b=(lum+(b-lum)*sat-0.18f)*contrast+0.18f;int al=n*255/(SS*SS);
+      float k=Effects.Brightness/(100f*n);r*=k;g*=k;b*=k;Grade(ref r,ref g,ref b);int al=n*255/(SS*SS);
       output[o]=(int)((uint)al<<24)|((Encode[Tone(r)]*al/255)<<16)|((Encode[Tone(g)]*al/255)<<8)|(Encode[Tone(b)]*al/255);
     }
     geometryReady=strokes.Count==0;cachedYaw=yawDeg;cachedPitch=pitchDeg;cachedSurface=surfaceVersion;cachedEffects=effectKey;paintChanged=false;Array.Clear(dirtyPaint,0,dirtyPaint.Length);
@@ -1038,6 +1066,14 @@ sealed class FigureModel : IDisposable {
     System.Runtime.InteropServices.Marshal.Copy(output,0,data.Scan0,output.Length);bitmap.UnlockBits(data);
     return bitmap;
   }
+  /* Tonemapping, Sättigung und Kontrast der Modell-Effekte: gleiche Rechnung für 3D und 2D. */
+  void Grade(ref float r,ref float g,ref float b){
+    Aces(ref r,ref g,ref b);
+    float lum=r*0.2126f+g*0.7152f+b*0.0722f,sat=Effects.Saturation/100f,contrast=Effects.Contrast/100f;
+    r=(lum+(r-lum)*sat-0.18f)*contrast+0.18f;g=(lum+(g-lum)*sat-0.18f)*contrast+0.18f;b=(lum+(b-lum)*sat-0.18f)*contrast+0.18f;
+  }
+  /* 2D-Ansichten: gleichmäßiges Licht von vorn, etwa so hell wie eine zur Kamera gedrehte matte Fläche im 3D-Bild. */
+  const float FlatLight=1f;
   /* Farbwerte sind schon tonemapped und linear; hier nur in den LUT-Bereich. */
   static int Tone(float v){return v<=0?0:v>=1?4096:(int)(v*4096);}
   /* Rückseiten auslassen: die Hülle ist geschlossen, verdeckte Innenflächen sieht man nie. */
@@ -1444,8 +1480,8 @@ sealed class FigureModel : IDisposable {
   /* Vorlage zum flachen Malen: Originaltextur, gewähltes Teil hell, Rest abgedunkelt, Bemalung darüber. */
   // Orthographic screen-to-UV maps are built once. Brush movement never rasterizes the mesh.
   sealed class PaintView {
-    public int Version=-1;public int[] Fine,Base,Pixels,Triangle;public float[] U,V,W0,W1;
-    public PaintView(int size){Fine=Enumerable.Repeat(-1,size*size).ToArray();Triangle=Enumerable.Repeat(-1,size*size).ToArray();Base=new int[size*size];Pixels=new int[size*size];U=new float[size*size];V=new float[size*size];W0=new float[size*size];W1=new float[size*size];}
+    public int Version=-1;public int[] Fine,Pixels,Triangle;public float[] U,V,W0,W1,Surface;
+    public PaintView(int size){Fine=Enumerable.Repeat(-1,size*size).ToArray();Triangle=Enumerable.Repeat(-1,size*size).ToArray();Surface=new float[size*size*6];Pixels=new int[size*size];U=new float[size*size];V=new float[size*size];W0=new float[size*size];W1=new float[size*size];}
   }
   readonly Dictionary<int,PaintView> paintViews=new Dictionary<int,PaintView>();
   PaintView GetPaintView(int side,int size){
@@ -1485,19 +1521,25 @@ sealed class FigureModel : IDisposable {
   public Bitmap Flat(int size,int part){return SideImage(-1,size,part);}
   public Bitmap SideImage(int side,int size,int part){
     var view=GetPaintView(side,size);
+    // Lineare Grundfarbe und Leuchten je Pixel; Pinsel, Licht und Effekte wirken erst beim Zeichnen.
     if(view.Version!=surfaceVersion){
-      for(int q=0;q<view.Base.Length;q++){int k=view.Fine[q];if(k<0)continue;float u=view.U[q],v=view.V[q];int t=(Math.Max(0,Math.Min(tex-1,(int)(v*tex)))*tex+Math.Max(0,Math.Min(tex-1,(int)(u*tex))))*6;
-        float r=texels[t],g=texels[t+1],b=texels[t+2];var st=k>0?EffectiveStyle(k):null;
-        if(st!=null){float dr=Linear[(int)r],dg=Linear[(int)g],db=Linear[(int)b],mr=0,mg=0,mb=0;int triangle=view.Triangle[q];
-          SurfaceColor(st,k,u,v,triangle<0?-1:index[triangle],triangle<0?-1:index[triangle+1],triangle<0?-1:index[triangle+2],view.W0[q],view.W1[q],1-view.W0[q]-view.W1[q],ref dr,ref dg,ref db,ref mr,ref mg,ref mb);
-          r=Encode[Tone(dr)];g=Encode[Tone(dg)];b=Encode[Tone(db)];}
-        view.Base[q]=((int)r<<16)|((int)g<<8)|(int)b;
+      for(int q=0;q<view.Pixels.Length;q++){int k=view.Fine[q];if(k<0)continue;float u=view.U[q],v=view.V[q];int t=(Math.Max(0,Math.Min(tex-1,(int)(v*tex)))*tex+Math.Max(0,Math.Min(tex-1,(int)(u*tex))))*6;
+        float dr=Linear[texels[t]],dg=Linear[texels[t+1]],db=Linear[texels[t+2]],mr=Linear[texels[t+3]],mg=Linear[texels[t+4]],mb=Linear[texels[t+5]];var st=k>0?EffectiveStyle(k):null;
+        if(st!=null){int triangle=view.Triangle[q];StyleSurface(st,k,u,v,triangle<0?-1:index[triangle],triangle<0?-1:index[triangle+1],triangle<0?-1:index[triangle+2],view.W0[q],view.W1[q],1-view.W0[q]-view.W1[q],ref dr,ref dg,ref db,ref mr,ref mg,ref mb);}
+        int o=q*6;view.Surface[o]=dr;view.Surface[o+1]=dg;view.Surface[o+2]=db;view.Surface[o+3]=mr;view.Surface[o+4]=mg;view.Surface[o+5]=mb;
       }view.Version=surfaceVersion;
     }
-    for(int q=0;q<view.Pixels.Length;q++){int k=view.Fine[q];if(k<0){view.Pixels[q]=0;continue;}int c=view.Base[q];float r=c>>16&255,g=c>>8&255,b=c&255;bool on=PartMatches(part,k);
+    /* Gleiche Farbkette wie das 3D-Bild (Helligkeit, Tonemapping, Sättigung, Kontrast, Leuchtstärke), nur mit gleichmäßigem Frontlicht. */
+    float bright=Effects.Brightness/100f,glow=Effects.Glow/100f*EmissiveI;
+    for(int q=0;q<view.Pixels.Length;q++){int k=view.Fine[q];if(k<0){view.Pixels[q]=0;continue;}int s=q*6;float dr=view.Surface[s],dg=view.Surface[s+1],db=view.Surface[s+2],mr=view.Surface[s+3],mg=view.Surface[s+4],mb=view.Surface[s+5];bool on=PartMatches(part,k);
       int tx=Math.Max(0,Math.Min(255,(int)(view.U[q]*256))),ty=Math.Max(0,Math.Min(255,(int)(view.V[q]*256))),p=ty*256+tx,o=p*4;
-      if(on&&paint[o+3]>0&&PartMatches(paintPart[p],k)){float al=paint[o+3]/255f;r=r*(1-al)+paint[o]*al;g=g*(1-al)+paint[o+1]*al;b=b*(1-al)+paint[o+2]*al;}
-      if(!on){r=r*0.22f+8;g=g*0.22f+6;b=b*0.22f+14;}view.Pixels[q]=unchecked((int)0xFF000000)|((int)r<<16)|((int)g<<8)|(int)b;
+      if(on&&k>0&&paint[o+3]>0&&PartMatches(paintPart[p],k)){float al=paint[o+3]/255f,before=mr*0.2126f+mg*0.7152f+mb*0.0722f;
+        dr=dr*(1-al)+Linear[paint[o]]*al;dg=dg*(1-al)+Linear[paint[o+1]]*al;db=db*(1-al)+Linear[paint[o+2]]*al;
+        if(!PartMatches(PartGlow,k)){mr*=1-al;mg*=1-al;mb*=1-al;}
+        else if(before>0.01f){float pl=dr*0.2126f+dg*0.7152f+db*0.0722f,gk=pl>1e-4f?before/pl:0;mr=mr*(1-al)+dr*gk*al;mg=mg*(1-al)+dg*gk*al;mb=mb*(1-al)+db*gk*al;}}
+      float r=(dr*FlatLight+mr*glow)*bright,g=(dg*FlatLight+mg*glow)*bright,b=(db*FlatLight+mb*glow)*bright;Grade(ref r,ref g,ref b);
+      int R=Encode[Tone(r)],G=Encode[Tone(g)],B=Encode[Tone(b)];
+      if(!on){R=(int)(R*0.22f+8);G=(int)(G*0.22f+6);B=(int)(B*0.22f+14);}view.Pixels[q]=unchecked((int)0xFF000000)|(R<<16)|(G<<8)|B;
     }
     var bitmap=new Bitmap(size,size,System.Drawing.Imaging.PixelFormat.Format32bppArgb);var data=bitmap.LockBits(new Rectangle(0,0,size,size),System.Drawing.Imaging.ImageLockMode.WriteOnly,System.Drawing.Imaging.PixelFormat.Format32bppArgb);
     System.Runtime.InteropServices.Marshal.Copy(view.Pixels,0,data.Scan0,view.Pixels.Length);bitmap.UnlockBits(data);return bitmap;
@@ -1519,6 +1561,18 @@ sealed class FigureModel : IDisposable {
             }
             else if(st.Tinted){dr=L[st.Color.R]*k;dg=L[st.Color.G]*k;db=L[st.Color.B]*k;}
   }
+  // Gestaltung einer Fläche (Atlas, Muster, Farbe, Leuchten): gemeinsam für 3D und die 2D-Ansichten.
+  void StyleSurface(PartStyle st,int part,float u,float v,int a,int b,int c,float w0,float w1,float w2,ref float dr,ref float dg,ref float db,ref float mr,ref float mg,ref float mb){
+    var L=Linear;
+    /* Eingebackener Glanz im Leuchtbild gehört zur alten Oberfläche: mit neuer Gestaltung verschwindet er. */
+    if(!PartMatches(PartGlow,part)&&(HasAtlas(st.Atlas)||st.Pattern>=0||st.Tinted)){mr=0;mg=0;mb=0;}
+    SurfaceColor(st,part,u,v,a,b,c,w0,w1,w2,ref dr,ref dg,ref db,ref mr,ref mg,ref mb);
+    if(PartMatches(PartGlow,part)){
+      float gs=st.Glow/5f;
+      if(st.Tinted){float el=mr*0.2126f+mg*0.7152f+mb*0.0722f,ek=partEm[part]>1e-4f?Math.Min(2.5f,el/partEm[part]):1f;mr=L[st.Color.R]*ek*gs*1.4f;mg=L[st.Color.G]*ek*gs*1.4f;mb=L[st.Color.B]*ek*gs*1.4f;}
+      else{mr*=gs;mg*=gs;mb*=gs;}
+    }
+  }
   void Shade(int p,int a,int b,int c,float w0,float w1){
         float w2=1-w0-w1;
         float u=w0*uv[a*2]+w1*uv[b*2]+w2*uv[c*2],v=w0*uv[a*2+1]+w1*uv[b*2+1]+w2*uv[c*2+1];
@@ -1536,15 +1590,8 @@ sealed class FigureModel : IDisposable {
         if(part>0){
           var st=EffectiveStyle(part);
           if(st!=null){
-            /* Eingebackener Glanz im Leuchtbild gehört zur alten Oberfläche: mit neuer Gestaltung verschwindet er. */
-            if(!PartMatches(PartGlow,part)&&(HasAtlas(st.Atlas)||st.Pattern>=0||st.Tinted)){mr=0;mg=0;mb=0;}
             float baseLum=dr*0.2126f+dg*0.7152f+db*0.0722f,k=partLum[part]>1e-4f?Math.Min(2.2f,baseLum/partLum[part]):1f;
-            SurfaceColor(st,part,u,v,a,b,c,w0,w1,w2,ref dr,ref dg,ref db,ref mr,ref mg,ref mb);
-            if(PartMatches(PartGlow,part)){
-              float gs=st.Glow/5f;
-              if(st.Tinted){float el=mr*0.2126f+mg*0.7152f+mb*0.0722f,ek=partEm[part]>1e-4f?Math.Min(2.5f,el/partEm[part]):1f;mr=L[st.Color.R]*ek*gs*1.4f;mg=L[st.Color.G]*ek*gs*1.4f;mb=L[st.Color.B]*ek*gs*1.4f;}
-              else{mr*=gs;mg*=gs;mb*=gs;}
-            }
+            StyleSurface(st,part,u,v,a,b,c,w0,w1,w2,ref dr,ref dg,ref db,ref mr,ref mg,ref mb);
             switch(st.Finish){
               case 1:m=0.92f;break;
               case 2:m=0.12f;specK=0.28f;break;
@@ -3437,6 +3484,11 @@ sealed class FigurePaintStudio : Form {
       model.Effects.Brightness=35;double dark=0,light=0;using(var b=model.Render(0,0)){b.Save(Path.Combine(dir,"effect-dark.png"));for(int y=0;y<b.Height;y+=3)for(int x=0;x<b.Width;x+=3){var c=b.GetPixel(x,y);dark+=c.R+c.G+c.B;}}
       model.Effects.Brightness=200;using(var b=model.Render(0,0)){b.Save(Path.Combine(dir,"effect-bright.png"));for(int y=0;y<b.Height;y+=3)for(int x=0;x<b.Width;x+=3){var c=b.GetPixel(x,y);light+=c.R+c.G+c.B;}}
       if(light<=dark*1.2)throw new Exception("Globale Helligkeit wirkt nicht.");
+      if(!FigureModel.LightsReady)throw new Exception("3D-Lichter sind aus (Farbtabelle zu spät gefüllt).");
+      if(model.MendedSlivers<1)throw new Exception("Splitter unter dem Visier nicht repariert (pinker Punkt).");
+      double sideDark=0,sideLight=0;model.Effects.Brightness=35;using(var b=model.SideImage(0,256,0)){b.Save(Path.Combine(dir,"effect-dark-2d.png"));for(int y=0;y<b.Height;y+=3)for(int x=0;x<b.Width;x+=3){var c=b.GetPixel(x,y);sideDark+=c.R+c.G+c.B;}}
+      model.Effects.Brightness=200;using(var b=model.SideImage(0,256,0)){b.Save(Path.Combine(dir,"effect-bright-2d.png"));for(int y=0;y<b.Height;y+=3)for(int x=0;x<b.Width;x+=3){var c=b.GetPixel(x,y);sideLight+=c.R+c.G+c.B;}}
+      if(sideLight<=sideDark*1.2)throw new Exception("Helligkeit wirkt nicht in der 2D-Ansicht.");
       var materialSums=new long[FigureModel.Finishes.Length];
       for(int finish=0;finish<FigureModel.Finishes.Length;finish++){model.Effects=new FigureEffects{Finish=finish};using(var b=model.Render(20,0)){b.Save(Path.Combine(dir,"effect-material-"+finish+".png"));for(int y=0;y<b.Height;y+=2)for(int x=0;x<b.Width;x+=2){var c=b.GetPixel(x,y);materialSums[finish]+=c.R*3+c.G*5+c.B*7;}}
         if(finish>0&&Math.Abs(materialSums[finish]-materialSums[0])<materialSums[0]/200)throw new Exception("Material wirkt nicht sichtbar: "+FigureModel.Finishes[finish]);
@@ -3906,8 +3958,8 @@ sealed class FigurePaintStudio : Form {
   void UpdateHelp(){
     string common="\nMausrad: Pinselgröße · E: Radierer · I: Pipette\nStrg+Z / Strg+Y · Strg+S: speichern";
     if(mode==Mode.Model)toolHelp.Text="Links malen, rechts ziehen zum Drehen. Wähle ein Teil, dann färbt der Pinsel nur dort, mit sauberer Kante. „Teil einfärben“ behält Plattenkanten und Glanz."+common;
-    else if(mode==Mode.Sides)toolHelp.Text="Feste 2D-Ansicht ohne Beleuchtung. Direkt bemalen; die Farbe haftet am Modell. Glanz, Material und Helligkeit unter „3D-Modell“ prüfen. Visier bleibt geschützt; Augen separat entwerfen."+common;
-    else if(mode==Mode.Flat)toolHelp.Text="Die ausgebreitete Hülle ohne Beleuchtung: das gewählte Teil ist hell. Gut für Linien und Muster. Material und Helligkeit unter „3D-Modell“ prüfen."+common;
+    else if(mode==Mode.Sides)toolHelp.Text="Feste 2D-Ansicht mit gleichmäßigem Licht von vorn, in denselben Farben wie die Figur (Helligkeit, Kontrast, Sättigung und Leuchten wirken mit). Direkt bemalen; die Farbe haftet am Modell. Schatten, Glanz und Material unter „3D-Modell“ prüfen. Visier bleibt geschützt; Augen separat entwerfen."+common;
+    else if(mode==Mode.Flat)toolHelp.Text="Die ausgebreitete Hülle mit gleichmäßigem Licht und denselben Farben wie die Figur: das gewählte Teil ist hell. Gut für Linien und Muster. Schatten, Glanz und Material unter „3D-Modell“ prüfen."+common;
     else toolHelp.Text=eraser?"Radierer: Klick auf einen Strich entfernt ihn ganz."+common:"Linien haften als 3D-Röhren an TecMon, z. B. Schnurrhaare oder Hörner. Effekt, Form, Stärke, Tempo und zweite Farbe gelten für neue Striche; Strg+Klick überträgt sie auf einen vorhandenen."+common;
   }
   static void PaintSwatch(Graphics g,Control host,Color c,bool empty){

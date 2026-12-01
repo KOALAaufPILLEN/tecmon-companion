@@ -89,6 +89,32 @@ jobs:
           if($model.ExitCode -ne 0) { throw '3D-Figur konnte nicht gezeichnet werden' }
           Get-Content -LiteralPath (Join-Path $preview 'timing.txt')
           if((Get-ChildItem -LiteralPath $preview -Filter 'model-*.png').Count -ne 9) { throw '3D-Vorschaubilder fehlen' }
+      # Galerie-Vorschauen nur aus echten Windows-Renderbildern: Ergebnis als Artefakt für finalize_skin_packs.py.
+      # Läuft auch, wenn ein früherer Schritt (etwa veraltete previews.json) scheitert.
+      - name: Render skin gallery natively
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        shell: pwsh
+        run: |
+          $compiler=Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+          $output=Join-Path $env:RUNNER_TEMP 'TecMon Gallery.exe'
+          $native=(Resolve-Path -LiteralPath 'tools/cs2-companion/windows/TecMon.cs').Path
+          & $compiler /nologo /target:winexe /platform:x64 /optimize+ /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Web.Extensions.dll /r:Microsoft.CSharp.dll ("/resource:"+(Resolve-Path -LiteralPath 'tools/cs2-companion/windows/desktop-bot-model.zip').Path+",TecMonModel") ("/resource:"+(Resolve-Path -LiteralPath 'tools/cs2-companion/public/desktop-bot-3d.png').Path+",TecMonBot3D") ("/resource:"+(Resolve-Path -LiteralPath 'tools/cs2-companion/public/splash-logo.png').Path+",TecMonLogo") "/out:$output" $native
+          if($LASTEXITCODE -ne 0) { throw 'Compilation failed' }
+          $renders=Join-Path $env:RUNNER_TEMP 'skin-gallery/renders'
+          New-Item -ItemType Directory -Path $renders -Force | Out-Null
+          $gallery=Start-Process -FilePath $output -ArgumentList '--figure-pack-preview',$renders,(Resolve-Path -LiteralPath 'assets/figure-skins-v2').Path -WindowStyle Hidden -PassThru
+          $galleryHandle=$gallery.Handle
+          if(-not $gallery.WaitForExit(900000)){$gallery.Kill();throw 'Gallery render exceeded 15 minutes'}
+          $gallery.WaitForExit()
+          if($gallery.ExitCode -ne 0 -or -not (Test-Path -LiteralPath (Join-Path $renders 'result.json'))) { throw 'Native gallery render failed' }
+          Get-Content -LiteralPath (Join-Path $renders 'result.json')
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        with:
+          name: skin-gallery-renders
+          path: ${{ runner.temp }}/skin-gallery/renders
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Verify native file update preserves user data
         if: runner.os == 'Windows'
         shell: pwsh
