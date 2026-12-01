@@ -1,5 +1,29 @@
 # Regeln für den TecMon Companion
 
+## Skin-Vorschauen und erneuerte Klassiker (Nutzerwunsch 30.11.2026, ab 0.63.0)
+
+- Die 15 alten Laufzeit-Slots verwenden nun die bereits geprüften Sechs-Seiten-Atlanten der entsprechenden
+  v2-Pakete. Explizit vom Nutzer gewünschte Überarbeitung alter schwacher Skins einschließlich Kaiju;
+  Originale unter `designs/`, das historische Baking und v2-Quellen unverändert erhalten.
+  `refresh_legacy_designs.py` ersetzt nur die vorhandenen `design-*.jpg` im Modell, prüft Paket-Hashes,
+  erhält alle übrigen ZIP-Einträge bytegenau und aktualisiert `figure-model.json`. Herkunft in `legacy-refresh.json`.
+  `pack_designs.py` erhält diesen Stand bei erneutem Packen. Keine neuen IDs oder zusätzlichen Texturen im Update.
+- `FigureDesigns.SkinSurface()` hält Materialien/Effekte der alten und nachladbaren Varianten gleich.
+  Kaiju bleibt matt mit Metallohren und organischen Zähnen; seine Helligkeit/Sättigung gelten für beide Wege.
+  Bereits gespeicherte eigene Teilmaterialien/Effekte nicht automatisch überschreiben; neue Vorgaben erst bei Auswahl.
+- Nach Auswahl zuerst beleuchtete 3D-Vorschau bei 35°/0° zeigen. 2D-Malansichten bleiben unbeleuchtet und nennen
+  den Unterschied im Hilfetext. Auswahl bleibt Entwurf bis Speichern.
+- Ansichten seit Nutzerwunsch 30.11.: 3D-Modell → 2D-Seitenansichten → UV-Abwicklung → 3D-Striche.
+  Studio startet direkt in 3D. Modusnummern sind nur lokaler UI-Zustand, kein gespeichertes Dateifeld.
+- Asynchroner Desktopstart: Beim abschließenden Anwenden auch `FigureSkinPackages.Apply()` aufrufen;
+  das Modell kann vor dem Paketcache fertig werden. Nativer Test simuliert ausdrücklich diese Reihenfolge.
+- `--figure-pack-preview` prüft alle 26 gespeicherten Profile pixelgenau bei Desktop-Auflösung sowie die
+  15 Klassiker gegen ihre Paketvarianten. Tiger-Schnurrhaare unabhängig von vorhandenen Strichen abtasten
+  und schon vor der Vorschau auf dieselben drei Nachkommastellen wie beim Speichern runden.
+- Galerie nach Renderer-/Profil-/Modelländerungen nativ neu erzeugen und tatsächlich visuell prüfen.
+  `finalize_skin_packs.py --work <Ordner>` erwartet darunter `renders/`; `previews.json` bindet Bilder an
+  Renderer/Profil-Code, Modell und Paket-Hashes. Node-Test verhindert erneut veraltete Vorschaubilder.
+
 ## Nachladbares 3D-Modell und schlanke Update-EXE (Nutzerwunsch 30.11.2026, ab 0.62.0)
 
 - Release-Builds betten das 3D-Modell nicht mehr ein (die Update-EXE lag mit 20,71 MB nur noch 260 KB unter der
@@ -41,7 +65,7 @@
   Screen→UV-Zuordnung einmal je Ansicht mit Tiefenpuffer berechnen; nur die sichtbare Fläche bemalen.
   Pinsel verändert den bestehenden 256²-RGBA-Entwurf samt Teilmaske, kein neues Speicherformat.
   Teilfilter, geschütztes Visier, Deckkraft, Radierer, Undo/Redo und Speichern bleiben dieselben Wege.
-- 2D-Ansichten sind der Startmodus. Geometrie und Grundfarben zwischenspeichern, Grundfarben nach
+- Seit 0.63 startet das Studio auf Nutzerwunsch in 3D (vorher 2D). Geometrie und Grundfarben der 2D-Ansichten zwischenspeichern, Grundfarben nach
   Stil-/Atlas-/Texturwechsel erneuern; beim Pinselzug keine Geometrie oder Beleuchtung berechnen.
   2D-Vorlagen zeigen die Oberflächenfarben; Glanz, Rauheit und Modell-Effekte in 3D prüfen.
 - Solange das Studio offen ist, Desktopfigur samt Bewegung, Rendering und eigenen Sprechblasen pausieren.

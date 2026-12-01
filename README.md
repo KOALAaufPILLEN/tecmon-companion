@@ -1,25 +1,26 @@
 # TecMon Companion
 
-## Neu in 0.62.1 · Callouts für Nuke, Overpass, Train, Vertigo, Anubis, Cache und Ancient Night (30.11.2026)
+## Neu in 0.63.0 · Skin-Vorschau, erneuerte Klassiker und Ansichten (30.11.2026)
 
-Stand: [#156](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/156) ist gemergt (`5d4727c`), GitHub-Prüfungen unter Windows und
-Ubuntu grün. Der Release-Build startet automatisch; ein Merge ist noch kein installiertes Update. Keine neue Bridge-Capability.
+Arbeitsstand: Änderungen vorbereitet, noch nicht gemergt oder veröffentlicht. Keine neue Bridge-Capability.
 
-- **Callouts direkt aus den Kartendateien:** Für Nuke, Overpass, Train, Vertigo, Anubis und Cache hat der Companion jetzt
-  Callouts, Bombenplätze und Spawns. Ausgelesen am 30.11.2026 aus der installierten CS2-Version vom 23.11.2026: die
-  Ortsbereiche der Karte (`env_cs_place`, dieselben Namen wie in Demos), die Spawn-Punkte und die Radar-Werte der Overview.
-  Ein Callout liegt am Mittelpunkt seines Bereichs. Ancient Night nutzt die Callouts von Ancient (gleiche Ortsbereiche).
-- Damit funktionieren auf diesen Karten die Todeszonen aus „Meine Stats“, die Radarkarte zur Halbzeit (wenn das Radarbild
-  lokal vorliegt) und das Callout-Quiz.
-- **Untere Ebene:** Auf Nuke und Vertigo liegen einige Spots auf der unteren Ebene (eigenes Radarbild). Sie werden auf der
-  Karte nicht gezeigt und zählen nicht für Todeszonen, weil Todespunkte keine Höhe haben.
-- **Keine erfundenen Schwerpunkte:** Für die neuen Karten gibt es keine „wichtigsten Spots“ je Seite; die Karte zeigt nur
-  die Callouts.
-- **Nicht möglich:** Dust II, Mirage, Inferno, Ancient und Cobblestone behalten ihre bisherigen Callouts. Debris, Poseidon
-  und Eldorado haben Ortsnamen, aber keine Radar-Werte in den Spieldateien; Eldorado, rush_001, cs_office, cs_italy und die
-  Arms-Race-Karten haben keine Ortsbereiche. Bei Cache fehlen Cubby, A Stairs, CT Lane und Connector, weil ihre Bereiche
-  denselben Ursprung haben und die Lage damit nicht belegt ist.
-- Geprüft: neue Tests in `test/map-spots.test.mjs`, alle Node-Tests.
+- **Gleicher Skin nach dem Laden:** Beim parallelen Start kann das Modell vor den Pakettexturen fertig sein.
+  Das abschließende Anwenden setzt deshalb auch die inzwischen verfügbaren Atlanten. Native Tests simulieren
+  diese Reihenfolge und vergleichen Desktop-/Studio-Neuladen mit der Vorschau.
+- **15 alte Skins erneuert**, einschließlich Kaiju: Die bestehenden Laufzeit-Slots nutzen die detaillierten,
+  bereits geprüften Sechs-Seiten-Texturen. Originalbilder, historisches Baking, Mesh und Kennungen bleiben erhalten.
+  Materialien/Effekte der Klassiker und entsprechenden Pakete kommen aus demselben Profil.
+  Eigene gespeicherte Materialien/Effekte bleiben bestehen; neue Vorgaben gelten nach erneuter Auswahl.
+- **26 Galeriebilder erneuert:** Native Renderbilder mit den tatsächlich gespeicherten Material- und Helligkeitswerten.
+  Ein Test bindet die Bilder an Renderer, Modell und Paket-Hashes, damit sie nach Änderungen nicht unbemerkt veralten.
+- **Ansichten:** 3D-Modell → 2D-Seitenansichten → UV-Abwicklung → 3D-Striche. Start in 3D, nach Skin-Auswahl
+  dieselbe Kamera wie in der Galerie. 2D zeigt unbeleuchtete Malfarben; Materialglanz und Helligkeit in 3D prüfen.
+  Auswahl bleibt ein Entwurf bis Speichern.
+- **Tiger:** Schnurrhaar-Vorlage unabhängig von vorherigen Strichen und bereits vor der Vorschau mit derselben
+  Koordinatengenauigkeit wie beim Speichern.
+- Lokal geprüft: 291 Node-Tests (289 bestanden, zwei übersprungen), nativer Studio-Test einschließlich
+  Materialmenü/Undo/Redo/Speichern und Desktop-Lebensdauer, alle 26 Design-Rundwege und pixelgleiche gespeicherte
+  Profile, 15 Klassiker/Paket-Vergleiche, sechs Prüfbögen visuell. Update-Test separat protokolliert.
 
 ## Versionsverlauf
 

@@ -156,12 +156,12 @@ static class TecMon {
     if(launch) Process.Start(new ProcessStartInfo(Path.Combine(target,"TecMon Companion.exe")){WorkingDirectory=target,UseShellExecute=false});
   }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.62.1",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.63.0",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.62.1");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.63.0");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -176,7 +176,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.62.1"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.63.0"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -322,7 +322,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.62.1 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.63.0 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }
@@ -2575,7 +2575,7 @@ class DesktopPet : Form {
   readonly Dictionary<string,Bitmap> paintFrames=new Dictionary<string,Bitmap>();
   FigureLook paintLook=new FigureLook();
   /* Bemalung, eigene Augen und 3D-Striche gehören zusammen an jede Darstellung der Figur. */
-  void ApplyLook(FigureModel m){paintLook.ApplyTo(m);}
+  internal void ApplyLook(FigureModel m){FigureSkinPackages.Apply(m);paintLook.ApplyTo(m);}
   bool paintActive,paintLoading,studioSuspended,studioRestoreVisible;
   protected override void SetVisibleCore(bool value){base.SetVisibleCore(value&&!studioSuspended);}
   void SuspendForStudio(bool active){if(active==studioSuspended)return;if(active){studioRestoreVisible=Visible;studioSuspended=true;ReleaseDrag();Hide();pendingTip=null;if(tip!=null)tip.Quiet();if(chatTip!=null)chatTip.Quiet();if(quick!=null&&!quick.IsDisposed)quick.Close();}else{studioSuspended=false;if(studioRestoreVisible&&!Disposing&&!IsDisposed){Show();frameKey="";Render();}}}
@@ -2588,7 +2588,7 @@ class DesktopPet : Form {
     if(revision==paintRevision&&open==paintOpen)return;
     paintLoading=true;
     try{
-      if(revision!=paintRevision){var data=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/figure-paint",false));var next=FigureLook.Parse(data,true);await FigureSkinPackages.Ensure(next,async route=>await Request(route,false));paintLook=next;paintActive=Convert.ToBoolean(info["active"]);paintRevision=revision;ClearPaintFrames();if(figure!=null){FigureSkinPackages.Apply(figure);ApplyLook(figure);}frameKey="";LoadFigure();Render();}
+      if(revision!=paintRevision){var data=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/figure-paint",false));var next=FigureLook.Parse(data,true);await FigureSkinPackages.Ensure(next,async route=>await Request(route,false));paintLook=next;paintActive=Convert.ToBoolean(info["active"]);paintRevision=revision;ClearPaintFrames();if(figure!=null)ApplyLook(figure);frameKey="";LoadFigure();Render();}
       if(open!=paintOpen){bool first=paintOpen<0;paintOpen=open;/* Beim ersten Abgleich nur merken: ein Neustart der Figur öffnet das Studio nicht erneut. */if(!first&&open>0)OpenPaintStudio();}
     }catch(Exception error){if(tray!=null)tray.ShowBalloonTip(4000,"TecMon gestalten",error.Message,ToolTipIcon.Warning);}finally{paintLoading=false;}
   }
@@ -3117,13 +3117,19 @@ static class FigureSkinPackages {
 }
 
 static class FigureDesigns {
+  public const int PreviewYaw=35,PreviewPitch=0;
+  static readonly int[] ClassicFinishes={3,2,2,5,7,5,2,2,3,3,3,2,3,2,1};
   public sealed class Design{public string Name,Hint;public Func<FigureModel,FigureLook> Build;}
   public static FigureLook PackLook(FigureModel model,string id,string name,string legacy,int finish){
     int atlas=Array.IndexOf(FigureModel.AtlasIds,id);if(atlas<15||!model.HasAtlas(atlas))throw new InvalidDataException("Skin-Paket zuerst herunterladen.");
     var source=All.FirstOrDefault(d=>d.Name==legacy);var look=source==null?new FigureLook{Name=name}:source.Build(model);look.Name=name;
+    SkinSurface(look,id,atlas,finish);
+    return look;
+  }
+  // One profile for embedded classics, downloaded skins and native gallery renders.
+  static void SkinSurface(FigureLook look,string id,int atlas,int finish){
     for(int part=1;part<FigureModel.PartNames.Length;part++){if(!FigureModel.IsSurface(part)||FigureModel.PartMatches(FigureModel.PartGlow,part))continue;var style=look.Styles.FirstOrDefault(s=>s.Part==part);if(style==null){style=new FigureModel.PartStyle{Part=part,Finish=(part==11||part==12)?1:finish};look.Styles.Add(style);}if(part==2||part==13)style.Finish=finish;if((part==11||part==12)&&(id=="sakura-v2"||id=="porcelain-v2"||id=="opal-v2"))style.Finish=7;style.Atlas=atlas;style.Pattern=-1;style.Tinted=false;}
     if(id=="kaiju-v2"){look.Effects.Brightness=125;look.Effects.Saturation=115;}
-    return look;
   }
   static FigureModel.PartStyle P(int part,int r,int g,int b,int finish){return new FigureModel.PartStyle{Part=part,Tinted=r>=0,Color=r>=0?Color.FromArgb(255,r,g,b):Color.Empty,Finish=finish};}
   static FigureModel.PartStyle T(int part,string pattern,int scale,int glow,int finish){return new FigureModel.PartStyle{Part=part,Pattern=Array.IndexOf(FigureModel.PatternIds,pattern),Scale=scale,Glow=glow,Finish=finish};}
@@ -3133,16 +3139,18 @@ static class FigureDesigns {
     int atlas=Array.IndexOf(names,name);var all=new List<FigureModel.PartStyle>();
     for(int k=1;k<FigureModel.PartNames.Length;k++){if(!FigureModel.IsSurface(k))continue;var source=styles.LastOrDefault(x=>FigureModel.PartMatches(x.Part,k));var st=source==null?new FigureModel.PartStyle{Finish=styles.First(x=>x.Part==2).Finish}:source.Clone();st.Part=k;
       if(!FigureModel.PartMatches(FigureModel.PartGlow,k)){st.Atlas=atlas;st.Pattern=-1;st.Tinted=false;}all.Add(st);}
-    return new FigureLook{Name=name,Face=FigurePaintStudio.Template(eyes,eyeColor),Styles=all};
+    var look=new FigureLook{Name=name,Face=FigurePaintStudio.Template(eyes,eyeColor),Styles=all};
+    SkinSurface(look,FigureModel.AtlasIds[atlas]+"-v2",atlas,ClassicFinishes[atlas]);return look;
   }
   /* Schnurrhaare wie im Selbsttest: in der Frontansicht abgetastet, dann im Modellraum gespeichert. */
   public static List<FigureModel.Stroke3D> Whiskers(FigureModel m,Color color,int effect){
-    var list=new List<FigureModel.Stroke3D>();m.Render(0,0).Dispose();float s=m.OutW/(float)FigureModel.BaseW;
+    var list=new List<FigureModel.Stroke3D>();var previous=m.Strokes;m.SetStrokes(null);
+    try{m.Render(0,0).Dispose();float s=m.OutW/(float)FigureModel.BaseW;
     foreach(int side in new[]{-1,1})for(int k=0;k<3;k++){
       float d=m.SurfaceDepth(100*s+side*25*s,74*s);if(float.IsNaN(d))d=5.2f;
       var w=new FigureModel.Stroke3D{Color=color,Width=2,Effect=effect,Shape=1};
-      for(int i=0;i<=10;i++)w.Points.AddRange(m.Unproject(100*s+side*(25+i*7)*s,(70+k*5+i*(k-1)*0.8f)*s,d));list.Add(w);}
-    return list;
+      for(int i=0;i<=10;i++)w.Points.AddRange(m.Unproject(100*s+side*(25+i*7)*s,(70+k*5+i*(k-1)*0.8f)*s,d).Select(x=>(float)Math.Round(x,3)));list.Add(w);}
+    return list;}finally{m.SetStrokes(previous);}
   }
   public static readonly Design[] All={
     new Design{Name="Original",Hint="Zurück zum Auslieferungszustand.",Build=m=>new FigureLook{Name="Original"}},
@@ -3213,6 +3221,12 @@ sealed class FigurePaintStudio : Form {
     File.WriteAllText(Path.Combine(dir,"result.json"),"{\"rendered\":true}");
   }
   public static void PackPreview(string dir,string assets){
+    if(!Application.MessageLoop){
+      Exception failure=null;using(var context=new ApplicationContext()){
+        EventHandler run=null;run=(sender,e)=>{Application.Idle-=run;try{PackPreview(dir,assets);}catch(Exception error){failure=error;}finally{context.ExitThread();}};
+        Application.Idle+=run;Application.Run(context);
+      }if(failure!=null)throw failure;return;
+    }
     Directory.CreateDirectory(dir);
     string catalogPath=Path.Combine(assets,"catalog.json");var catalog=TecMon.Json.Deserialize<System.Collections.ArrayList>(File.ReadAllText(catalogPath));
     using(var stream=FigureModelSource.Open())using(var model=FigureModel.Load(stream,RenderScale)){
@@ -3224,12 +3238,49 @@ sealed class FigurePaintStudio : Form {
         using(var image=model.Flat(1024))image.Save(Path.Combine(dir,id+"-uv.png"));
         string design=Path.Combine(dir,id+FigureLook.DesignExtension);look.WriteDesign(design);var restored=FigureLook.ReadDesign(design);
         if(TecMon.Json.Serialize(restored.ToDesign())!=TecMon.Json.Serialize(look.ToDesign()))throw new Exception("Paket-Design verliert Daten: "+id);
+        // A fresh instance, at the desktop's actual scale, must render the saved
+        // profile exactly like the gallery profile (not merely retain its JSON).
+        using(var desktopStream=FigureModelSource.Open())using(var desktop=FigureModel.Load(desktopStream,1)){
+          desktop.SetPackAtlas(id,bytes);look.ApplyTo(desktop);desktop.SetFace("idle",0,0);
+          using(var expected=desktop.Render(FigureDesigns.PreviewYaw,FigureDesigns.PreviewPitch)){
+            FigureLook.Parse(restored.ToJson(),true).ApplyTo(desktop);desktop.SetFace("idle",0,0);
+            using(var actual=desktop.Render(FigureDesigns.PreviewYaw,FigureDesigns.PreviewPitch))if(!ImageBytes(expected).SequenceEqual(ImageBytes(actual)))throw new Exception("Gespeicherter Skin sieht anders aus: "+id);
+          }
+        }
+        if(!string.IsNullOrEmpty(legacy)){
+          using(var expected=model.Render(35,0)){
+            FigureDesigns.All.First(x=>x.Name==legacy).Build(model).ApplyTo(model);model.SetFace("idle",0,0);
+            using(var actual=model.Render(35,0))if(!ImageBytes(expected).SequenceEqual(ImageBytes(actual)))throw new Exception("Klassiker und Paket weichen ab: "+id);
+          }look.ApplyTo(model);
+        }
         if(id=="kaiju-v2"&&(model.Style(9).Finish!=2||model.Style(11).Finish!=1||model.Style(12).Finish!=1))throw new Exception("Kaiju-Materialien falsch.");
+        if(id=="cyber-v2"||id=="kaiju-v2")PackageReloadSelfTest(model,restored,id,bytes);
       }
     }
     if(catalog.Count==26)PackUiSelfTest(dir,assets,catalog);
     string catalogHash;using(var hash=System.Security.Cryptography.SHA256.Create())catalogHash=BitConverter.ToString(hash.ComputeHash(File.ReadAllBytes(catalogPath))).Replace("-","").ToLowerInvariant();
-    File.WriteAllText(Path.Combine(dir,"result.json"),"{\"rendered\":"+catalog.Count+",\"roundtrip\":true,\"galleryControls\":"+(catalog.Count==26?"true":"false")+",\"catalogSha256\":\""+catalogHash+"\"}");
+    string modelHash;using(var input=FigureModelSource.Open())using(var hash=System.Security.Cryptography.SHA256.Create())modelHash=BitConverter.ToString(hash.ComputeHash(input)).Replace("-","").ToLowerInvariant();
+    File.WriteAllText(Path.Combine(dir,"result.json"),"{\"rendered\":"+catalog.Count+",\"roundtrip\":true,\"pixelParity\":true,\"classicParity\":15,\"galleryControls\":"+(catalog.Count==26?"true":"false")+",\"modelSha256\":\""+modelHash+"\",\"catalogSha256\":\""+catalogHash+"\"}");
+  }
+  static void PackageReloadSelfTest(FigureModel expectedModel,FigureLook look,string id,byte[] bytes){
+    int atlas=Array.IndexOf(FigureModel.AtlasIds,id);
+    // Simulate the asynchronous startup race: model loading finishes before
+    // Ensure has supplied the skin bytes, then the saved look is applied.
+    FigureSkinPackages.Set(id,null);
+    using(var pet=new DesktopPet(true))using(var stream=FigureModelSource.Open())using(var desktop=FigureModel.Load(stream,RenderScale)){
+      if(desktop.HasAtlas(atlas))throw new Exception("Ladetest braucht ein frisches Modell.");
+      FigureSkinPackages.Set(id,bytes);
+      typeof(DesktopPet).GetField("paintLook",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(pet,look);
+      pet.ApplyLook(desktop);desktop.SetFace("idle",0,0);
+      if(!desktop.HasAtlas(atlas))throw new Exception("Desktop-Neuladen verliert die Pakettextur: "+id);
+      using(var expected=expectedModel.Render(35,0))using(var actual=desktop.Render(35,0))
+        if(!ImageBytes(expected).SequenceEqual(ImageBytes(actual)))throw new Exception("Desktop-Neuladen ändert den Skin: "+id);
+    }
+    using(var studio=new FigurePaintStudio(look,value=>Task.FromResult(0))){
+      if(!studio.model.HasAtlas(atlas))throw new Exception("Studio-Neuladen verliert die Pakettextur: "+id);
+      using(var expected=expectedModel.Render(35,0))using(var actual=studio.model.Render(35,0))
+        if(!ImageBytes(expected).SequenceEqual(ImageBytes(actual)))throw new Exception("Studio-Neuladen ändert den Skin: "+id);
+    }
   }
   static void PackUiSelfTest(string dir,string assets,System.Collections.ArrayList catalog){
     var installed=new HashSet<string>(catalog.Cast<Dictionary<string,object>>().Select(x=>Convert.ToString(x["id"])));string first=Convert.ToString(((Dictionary<string,object>)catalog[0])["id"]);installed.Remove(first);int downloads=0;Dictionary<string,object> saved=null;
@@ -3251,6 +3302,7 @@ sealed class FigurePaintStudio : Form {
       if(downloads!=1||studio.Snapshot().Styles.Any())throw new Exception("Download ändert den Entwurf.");
       Shot(studio,Path.Combine(dir,"studio-pack-gallery.png"));
       card().Controls.OfType<Button>().First(b=>b.Text=="Auswählen").PerformClick();Application.DoEvents();
+      if(studio.tab!=1||studio.mode!=Mode.Model||studio.turn.Value!=FigureDesigns.PreviewYaw||studio.tilt.Value!=FigureDesigns.PreviewPitch)throw new Exception("Skin-Auswahl zeigt keine passende beleuchtete 3D-Vorschau.");
       int atlas=Array.IndexOf(FigureModel.AtlasIds,first);if(!studio.Snapshot().Styles.Any(s=>s.Atlas==atlas))throw new Exception("Paket wird nicht ausgewählt.");
       studio.Undo();if(studio.Snapshot().Styles.Any(s=>s.Atlas==atlas))throw new Exception("Paket-Undo falsch.");studio.Redo();studio.SaveNow();Application.DoEvents();
       if(saved==null||!FigureLook.Parse(saved,true).Styles.Any(s=>s.Atlas==atlas))throw new Exception("Paket wird nicht gespeichert.");
@@ -3349,11 +3401,11 @@ sealed class FigurePaintStudio : Form {
       expand.PerformClick();studio.SetPart(0);
       foreach(int tab in new[]{0,1,2,3}){studio.SetTab(tab);if(tab==1)studio.SetMode(Mode.Model);Application.DoEvents();studio.DrawModel();Application.DoEvents();Shot(studio,Path.Combine(dir,"studio-"+tab+".png"));}
       studio.SetMode(Mode.Strokes);Application.DoEvents();Shot(studio,Path.Combine(dir,"studio-strokes.png"));
-      studio.SetTab(3);studio.modelFxSliders["brightness"].Value=145;studio.modelFinish.SelectedIndex=6;
+      int designBrightness=studio.model.Effects.Brightness;studio.SetTab(3);studio.modelFxSliders["brightness"].Value=145;studio.modelFinish.SelectedIndex=6;
       if(studio.Snapshot().Effects.Brightness!=145||studio.Snapshot().Effects.Finish!=6||!studio.modelFinishButton.Text.Contains("Kunststoff"))throw new Exception("Effekte-Regler verändern den Entwurf nicht.");
       studio.DrawModel();Shot(studio,Path.Combine(dir,"studio-effects-custom.png"));
       studio.Undo();if(studio.model.Effects.Finish!=0||studio.model.Effects.Brightness!=145)throw new Exception("Material-Rückgängig fehlerhaft.");
-      studio.Undo();if(studio.model.Effects.Brightness!=100)throw new Exception("Helligkeit-Rückgängig fehlerhaft.");
+      studio.Undo();if(studio.model.Effects.Brightness!=designBrightness)throw new Exception("Helligkeit-Rückgängig fehlerhaft.");
       studio.Redo();studio.Redo();if(studio.model.Effects.Finish!=6||studio.model.Effects.Brightness!=145)throw new Exception("Modelleffekte wiederholen fehlerhaft.");
       studio.dirty=false;studio.Hide();}
     File.WriteAllText(Path.Combine(dir,"result.json"),"{\"paintHit\":true,\"parts\":true,\"designs\":"+FigureDesigns.All.Length+",\"patterns\":"+FigureModel.PatternIds.Length+",\"rgbaBytes\":"+data.Length+"}");
@@ -3383,7 +3435,8 @@ sealed class FigurePaintStudio : Form {
     }
     Dictionary<string,object> saved=null;int saveCalls=0;
     using(var studio=new FigurePaintStudio(new FigureLook(),d=>{saved=d;saveCalls++;return Task.FromResult(0);})){studio.StartPosition=FormStartPosition.Manual;studio.ShowInTaskbar=false;studio.Location=new Point(-30000,-30000);studio.Show();Application.DoEvents();
-      studio.modeButtons[3].PerformClick();for(int side=0;side<6;side++){studio.sideButtons[side].PerformClick();studio.DrawModel();Shot(studio,Path.Combine(dir,"studio-side-"+side+".png"));}
+      if(studio.mode!=Mode.Model||studio.modeButtons[0].Text!="3D-Modell"||studio.modeButtons[1].Text!="2D-Seitenansichten"||studio.modeButtons[2].Text!="UV-Abwicklung"||studio.modeButtons[3].Text!="3D-Striche")throw new Exception("Ansichten sind nicht von 3D bis zu den Profi-Werkzeugen sortiert.");
+      studio.modeButtons[1].PerformClick();for(int side=0;side<6;side++){studio.sideButtons[side].PerformClick();studio.DrawModel();Shot(studio,Path.Combine(dir,"studio-side-"+side+".png"));}
       var before=studio.Snapshot();studio.BeginGesture();studio.Stroke(new PointF(80,256),new PointF(430,256));studio.EndGesture();var after=studio.Snapshot();
       if(before.Paint.SequenceEqual(after.Paint))throw new Exception("2D-Studio-Pinsel verändert keinen Entwurf.");studio.Undo();if(!studio.Snapshot().Paint.SequenceEqual(before.Paint))throw new Exception("2D Undo fehlerhaft.");studio.Redo();if(!studio.Snapshot().Paint.SequenceEqual(after.Paint))throw new Exception("2D Redo fehlerhaft.");
       studio.SetMode(Mode.Model);studio.DrawModel();Shot(studio,Path.Combine(dir,"studio-side-transfer.png"));
@@ -3464,7 +3517,7 @@ sealed class FigurePaintStudio : Form {
   /* Feste Palette: TecMon-Farben zuerst, dann kräftige Grundtöne. */
   static readonly Color[] Palette={TecMon.Gold,TecMon.Violet,Color.FromArgb(124,58,237),Color.FromArgb(236,72,153),Color.FromArgb(239,68,68),Color.FromArgb(249,115,22),Color.FromArgb(250,204,21),Color.FromArgb(34,197,94),Color.FromArgb(20,184,166),Color.FromArgb(59,130,246),Color.FromArgb(243,241,247),Color.FromArgb(24,22,32)};
   static readonly Color Surface=Color.FromArgb(21,19,34),Raised=Color.FromArgb(35,27,53),Muted=Color.FromArgb(160,150,190);
-  public enum Mode{Model,Flat,Strokes,Sides}
+  public enum Mode{Model,Sides,Flat,Strokes}
   enum Tool{Brush,Eraser,Picker}
   const int SideW=272,RowW=250;
   readonly FigureModel model;readonly Func<Dictionary<string,object>,Task> save;
@@ -3507,7 +3560,7 @@ sealed class FigurePaintStudio : Form {
     var tabs=new[]{"Designs","Hülle bemalen","Augen entwerfen","Modell-Effekte"};
     for(int i=0;i<tabs.Length;i++){int k=i;var b=Chip(this,tabs[i],200+i*158,12,150,36,()=>SetTab(k));tabButtons.Add(b);}
     /* Malweg der Hülle. */
-    var modes=new[]{"Auf dem Modell","Flach (UV)","3D-Striche","2D-Ansichten"};
+    var modes=new[]{"3D-Modell","2D-Seitenansichten","UV-Abwicklung","3D-Striche"};
     for(int i=0;i<modes.Length;i++){int k=i;var b=Chip(this,modes[i],18+i*150,58,142,32,()=>SetMode((Mode)k));modeButtons.Add(b);modeOnly.Add(b);}
     view.Location=new Point(18,100);view.Size=new Size(centerW,H-100-176);view.Anchor=AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Bottom;view.BackColor=Surface;view.SizeMode=PictureBoxSizeMode.Zoom;view.Cursor=Cursors.Cross;Controls.Add(view);
     var directions=new[]{"Vorn","Links","Hinten","Rechts","Oben","Unten"};for(int i=0;i<directions.Length;i++){int k=i;var b=Chip(this,directions[i],18+i*106,H-160,100,40,()=>SetSide(k));b.Anchor=AnchorStyles.Bottom|AnchorStyles.Left;b.AccessibleName="2D-Ansicht "+directions[i];sideButtons.Add(b);}SetSide(0);
@@ -3547,7 +3600,7 @@ sealed class FigurePaintStudio : Form {
     int animTick=0;renderTimer.Tick+=(s,e)=>{bool anim=animatePreview&&model.Animated&&tab!=0&&!Is2D&&!drawing&&!rotating&&WindowState!=FormWindowState.Minimized;if(needRender||(anim&&++animTick%2==0))DrawModel();};renderTimer.Start();
     KeyDown+=(s,e)=>Shortcut(e);
     FormClosing+=(s,e)=>{if(saving){e.Cancel=true;return;}if(dirty&&MessageBox.Show(this,"Ungespeicherte Änderungen verwerfen?","TecMon",MessageBoxButtons.YesNo)!=DialogResult.Yes)e.Cancel=true;};
-    SetColor(color,false);ShowSliders();SetEffect(0);SetShape(0);SetTool(Tool.Brush);SetPart(0);SetMode(Mode.Sides);SetTab(1);UpdateHistory();DrawModel();
+    SetColor(color,false);ShowSliders();SetEffect(0);SetShape(0);SetTool(Tool.Brush);SetPart(0);SetMode(Mode.Model);SetTab(1);UpdateHistory();DrawModel();
   }
   /* ---------- Aufbau der rechten Spalte ---------- */
   Panel Row(int height,List<Control> group){var row=new Panel{Size=new Size(RowW,height),Margin=new Padding(0,0,0,6),BackColor=TecMon.Background};side.Controls.Add(row);if(group!=null)group.Add(row);return row;}
@@ -3767,7 +3820,7 @@ sealed class FigurePaintStudio : Form {
     for(int k=1;k<FigureModel.PartNames.Length;k++){if(!FigureModel.IsSurface(k)||!FigureModel.PartMatches(part,k))continue;var st=model.Style(k);change(st);model.SetStyle(st);}
     Remember(before);Changed();SyncStyle();
   }
-  void SetFinish(int k){UpdateStyle(x=>x.Finish=k);note.Text="Oberfläche „"+FigureModel.Finishes[k]+"“ für "+PartLabel()+(Is2D?" · Glanz in „Auf dem Modell“ prüfen.":".");}
+  void SetFinish(int k){UpdateStyle(x=>x.Finish=k);note.Text="Oberfläche „"+FigureModel.Finishes[k]+"“ für "+PartLabel()+(Is2D?" · Glanz unter „3D-Modell“ prüfen.":".");}
   void SetPattern(int k){UpdateStyle(x=>{x.Pattern=k;x.Atlas=-1;});note.Text=k<0?"Muster entfernt ("+PartLabel()+").":"Muster „"+FigureModel.PatternNames[k]+"“ auf "+PartLabel()+" · Mustergröße und Farbe passen es an.";}
   void TintPart(){UseColor();var c=color;UpdateStyle(x=>{x.Tinted=true;x.Color=c;});note.Text=PartLabel()+" eingefärbt · Kanten und Schattierung bleiben erhalten.";}
   void ResetPart(){UpdateStyle(x=>{x.Tinted=false;x.Finish=0;x.Pattern=-1;x.Atlas=-1;x.Scale=4;x.Glow=5;});note.Text=PartLabel()+" zurückgesetzt (Pinselfarbe bleibt, dafür den Radierer nehmen).";}
@@ -3776,8 +3829,8 @@ sealed class FigurePaintStudio : Form {
   void UpdateHelp(){
     string common="\nMausrad: Pinselgröße · E: Radierer · I: Pipette\nStrg+Z / Strg+Y · Strg+S: speichern";
     if(mode==Mode.Model)toolHelp.Text="Links malen, rechts ziehen zum Drehen. Wähle ein Teil, dann färbt der Pinsel nur dort, mit sauberer Kante. „Teil einfärben“ behält Plattenkanten und Glanz."+common;
-    else if(mode==Mode.Sides)toolHelp.Text="Feste 2D-Ansicht wählen und direkt bemalen. Die Farbe haftet an derselben Stelle auf dem Modell. Visier bleibt geschützt; Augen separat entwerfen. Erst Speichern übernimmt den Entwurf."+common;
-    else if(mode==Mode.Flat)toolHelp.Text="Die ausgebreitete Hülle: das gewählte Teil ist hell. Gut für Linien und Muster."+common;
+    else if(mode==Mode.Sides)toolHelp.Text="Feste 2D-Ansicht ohne Beleuchtung. Direkt bemalen; die Farbe haftet am Modell. Glanz, Material und Helligkeit unter „3D-Modell“ prüfen. Visier bleibt geschützt; Augen separat entwerfen."+common;
+    else if(mode==Mode.Flat)toolHelp.Text="Die ausgebreitete Hülle ohne Beleuchtung: das gewählte Teil ist hell. Gut für Linien und Muster. Material und Helligkeit unter „3D-Modell“ prüfen."+common;
     else toolHelp.Text=eraser?"Radierer: Klick auf einen Strich entfernt ihn ganz."+common:"Linien haften als 3D-Röhren an TecMon, z. B. Schnurrhaare oder Hörner. Effekt, Form, Stärke, Tempo und zweite Farbe gelten für neue Striche; Strg+Klick überträgt sie auf einen vorhandenen."+common;
   }
   static void PaintSwatch(Graphics g,Control host,Color c,bool empty){
@@ -3817,6 +3870,9 @@ sealed class FigurePaintStudio : Form {
   void ApplyLook(FigureLook look,string message){
     Remember();EndGesture();var l=look.Clone();l.ApplyTo(model);face=l.Face==null?new byte[face.Length]:(byte[])l.Face.Clone();if(!string.IsNullOrEmpty(l.Name))designName.Text=l.Name;FaceChanged(false);SyncStyle();SyncModelEffects();Changed();note.Text=message;
   }
+  void PreviewSkin(FigureLook look,string message){
+    ApplyLook(look,message);turn.Value=FigureDesigns.PreviewYaw;tilt.Value=FigureDesigns.PreviewPitch;SetMode(Mode.Model);note.Text=message;
+  }
   async void BuildGallery(){
     if(PackRequest==null){BuildLegacyGallery();return;}
     if(galleryBuilt||packsBusy)return;galleryBuilt=true;Cursor=Cursors.WaitCursor;
@@ -3851,7 +3907,7 @@ sealed class FigurePaintStudio : Form {
         if(action=="install")await PackRequest("/api/figure-packs/install",true,TecMon.Json.Serialize(new Dictionary<string,object>{{"id",id}}));
         var data=TecMon.Json.Deserialize<Dictionary<string,object>>(await PackRequest("/api/figure-packs/atlas?id="+id,false,"{}"));if(IsDisposed)return;
         var bytes=Convert.FromBase64String(Convert.ToString(data["image"]));FigureSkinPackages.Set(id,bytes);model.SetPackAtlas(id,bytes);
-        if(action=="choose")ApplyLook(FigureDesigns.PackLook(model,id,name,legacy,finish),"Skin „"+name+"“ als Entwurf gewählt · anpassen und speichern.");
+        if(action=="choose")PreviewSkin(FigureDesigns.PackLook(model,id,name,legacy,finish),"Skin „"+name+"“ als Entwurf gewählt · 3D zeigt Material und Helligkeit · Speichern übernimmt ihn.");
         else note.Text="„"+name+"“ heruntergeladen. Mit Auswählen als Entwurf öffnen.";
       }
       galleryBuilt=false;
@@ -3865,10 +3921,10 @@ sealed class FigurePaintStudio : Form {
         foreach(var design in FigureDesigns.All){
           var look=design.Build(thumb);look.ApplyTo(thumb);thumb.SetFace("",0,0);thumb.SetFace("idle",0,0);thumb.Time=0.4;
           var card=new Panel{Size=new Size(212,196),Margin=new Padding(8),BackColor=Raised,Cursor=Cursors.Hand};CutCorners(card,12);
-          var image=new PictureBox{Image=thumb.Render(20,-4),SizeMode=PictureBoxSizeMode.Zoom,Location=new Point(6,6),Size=new Size(200,130),BackColor=Surface,Cursor=Cursors.Hand};
+          var image=new PictureBox{Image=thumb.Render(FigureDesigns.PreviewYaw,FigureDesigns.PreviewPitch),SizeMode=PictureBoxSizeMode.Zoom,Location=new Point(6,6),Size=new Size(200,130),BackColor=Surface,Cursor=Cursors.Hand};
           var title=new Label{Text=design.Name,Location=new Point(10,140),Size=new Size(196,22),ForeColor=TecMon.Gold,Font=new Font("Segoe UI",10.5f,FontStyle.Bold),Cursor=Cursors.Hand};
           var hint=new Label{Text=design.Hint,Location=new Point(10,162),Size=new Size(196,30),ForeColor=Muted,Font=new Font("Segoe UI",8.5f),Cursor=Cursors.Hand};
-          var chosen=design;EventHandler pick=(s,e)=>ApplyLook(chosen.Build(model),"Design „"+chosen.Name+"“ übernommen · im Reiter „Hülle bemalen“ weiter anpassen, dann speichern.");
+          var chosen=design;EventHandler pick=(s,e)=>PreviewSkin(chosen.Build(model),"Design „"+chosen.Name+"“ als Entwurf · 3D zeigt Material und Helligkeit · Speichern übernimmt es.");
           card.Click+=pick;image.Click+=pick;title.Click+=pick;hint.Click+=pick;
           card.Controls.Add(image);card.Controls.Add(title);card.Controls.Add(hint);gallery.Controls.Add(card);
         }

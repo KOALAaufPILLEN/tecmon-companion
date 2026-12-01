@@ -1,0 +1,142 @@
+{
+  "modelSha256": "20a33ffba639fdce51fd336f0b3a8ce5d63ae0b0e222914477b1e18414f63ae3",
+  "rendererSha256": "b895e87e3c498ca09d29282945dea14ae7990731970b31d8866b80362c2a93b3",
+  "camera": {
+    "yaw": 35,
+    "pitch": 0
+  },
+  "pixelParity": true,
+  "classicParity": 15,
+  "items": [
+    {
+      "id": "cyber-v2",
+      "packageSha256": "f7e30b717b5f43a76af85aa67508bc480262868fbd4f33b27e5be0149afa4bf4",
+      "previewSha256": "f170a97726c2b5fb80b23a11afb670eb885cd0e7abf05ae132c19fae16ccac95"
+    },
+    {
+      "id": "kaiju-v2",
+      "packageSha256": "9277faba075ae8278261c34813aef94e68444c6592d21babdf4b822446ec8926",
+      "previewSha256": "8e020713d2bd3ee63706ddd6049addf93f8940a7912378cd6b12a18f4b3398be"
+    },
+    {
+      "id": "shadow-v2",
+      "packageSha256": "dfec69896327e44a7a7bdcc2f751bedb5f30542e319fe62ba27aaaa73f4c922a",
+      "previewSha256": "60a4eb8aab49def5ba764e54f444800aa55a925a5217dd466b8a4fb1711b6d6f"
+    },
+    {
+      "id": "anime-v2",
+      "packageSha256": "7daa0728bb3b5071cccdb4a8793d8fcc082cdf5747d18bc819dde324a8eb31b6",
+      "previewSha256": "ae1e9192d06dca5c2335275d668352995017a2266403dbb3ad75c12951286201"
+    },
+    {
+      "id": "sakura-v2",
+      "packageSha256": "657f99b3210ba3c124321a3e9f5c3cbf8bd5e5fee4c9155c1d90334bf873a6b4",
+      "previewSha256": "ff3b80e152feb8fe59a5146250490f6de8bef6079eded02dd9b5200887fb7bc6"
+    },
+    {
+      "id": "tone-v2",
+      "packageSha256": "5a7ac505b1eb2c19d8fc049368406a57b799c79ce86ce083d1dc1a01c9222bb2",
+      "previewSha256": "183bf49db2d9f6660260ecd7af38df4cad6a0e946be317b75816ec35173a22ff"
+    },
+    {
+      "id": "lava-v2",
+      "packageSha256": "1427975a3c17c07b950c1f388cc2aabce8432acf4b35a3043f93dd9abf096c22",
+      "previewSha256": "52b0fd8a3162a410f11882161447780674470c018b97a3d65cd32bdd4199731c"
+    },
+    {
+      "id": "dragon-v2",
+      "packageSha256": "16575f7f74b3233a978a2f167e5ac1adf456b43b11d1e27df92f28e16b77df1c",
+      "previewSha256": "689cb983ceecff4f43f4b6673543b760a75c5389908cc72af6456a435302d8b4"
+    },
+    {
+      "id": "ice-v2",
+      "packageSha256": "b2691d1eb527cccbf75d4a91acc227c88d6068c12e52bcf586503a54d70f22bf",
+      "previewSha256": "6608b2bbdea9c7640f510a2926a6fabacd8b7035e62dea320f20a4f53ebf945c"
+    },
+    {
+      "id": "galaxy-v2",
+      "packageSha256": "e84c381a768a01ee23bedfd5593a01641dfb124d77e6256b1d816d2b9f1a3168",
+      "previewSha256": "3a9839b989405bbd28e3aee631fdfc9e93e3d3c8f3ffcf4ad9f87dee18eea65f"
+    },
+    {
+      "id": "holo-v2",
+      "packageSha256": "2be85870b4b6d5c7bb9cc3cfef63bcc330cfae10cda9fbd0cf0dab730cb55dcb",
+      "previewSha256": "084e32e171dec942b583ffa6e41ef2659017320b4570bc131e05ac38d5c57e65"
+    },
+    {
+      "id": "tiger-v2",
+      "packageSha256": "3f710e140c4b840c81e94c767c51317dfcccbe893996c41a5656088f3269d76c",
+      "previewSha256": "0d248fe07e2d88acb42b06a6eefff46ee15529700a70e859744927b83298f49f"
+    },
+    {
+      "id": "carbon-v2",
+      "packageSha256": "4cb01f6d5fce68f1627b46dc86a0977dd62f07df9ce797acccebb3403d922ad1",
+      "previewSha256": "0fae0b8e51ebe67c71ae5c07509a3fc10fa9a1b61a9b86418a7522e51232f3d9"
+    },
+    {
+      "id": "camo-v2",
+      "packageSha256": "614fd325a11e3eabbb851b109b77deecd557d817e3cb3d21faef29c7c429c2bb",
+      "previewSha256": "04c68cca5fb5d5f2fac837a6d5c800ec1ff086bf7128a0700a92931bcd6c10c8"
+    },
+    {
+      "id": "hex-v2",
+      "packageSha256": "e767cbe0083a948d26b334fd90e16ec740e67644efc5bd6680934a866655f5bc",
+      "previewSha256": "14d3eda7d8c784af7619e70d21f6dc66d9ee2c6f9f847b48fafd80dd5b25e38a"
+    },
+    {
+      "id": "abyss-v2",
+      "packageSha256": "daf0a5903ea0735c2048787be0db4f6baf07c45b46ff76f3bf0b89a5994b4dab",
+      "previewSha256": "7046fa5b0e2d8509d943fa41571bcb1e4bc7d1f283fa88cb59758a4e24e6f0cb"
+    },
+    {
+      "id": "relic-v2",
+      "packageSha256": "b6c2b6faf22e11a2c04dec46ea2a260a42abbc3f3562280516aaf34c86327b32",
+      "previewSha256": "b5c1bd244a1348155681853433d1a424e17a9d3bd9655b44a536e8f8236fc942"
+    },
+    {
+      "id": "porcelain-v2",
+      "packageSha256": "d8a732a55fdda08c0978d3cbd23a234ee6a9dd8be12c3b69f586dd13f39043e5",
+      "previewSha256": "30413f6db55bb8709bb9fb27cd3cf59838eefb2cc5c64cdf57ceabda3c464c67"
+    },
+    {
+      "id": "copper-v2",
+      "packageSha256": "a6f01a639b8e2fc2cd0b7e76638010f73807355975cea244bc9355b0e3383682",
+      "previewSha256": "e84db0d0591cb96cbbeb8f9a977b27e0dfff5dcf4dbd04d1f64acb4607726589"
+    },
+    {
+      "id": "synth-v2",
+      "packageSha256": "d417cbd4ab0fe8b8030df279ec5c1f894cba1e9de21027fc2394c8984c605cc8",
+      "previewSha256": "ecf09d1901f63c2de33b2d7091e7412ede6891eedb53d0cfb369e5f2295f1978"
+    },
+    {
+      "id": "toxic-v2",
+      "packageSha256": "fdf0e8165e5b1d429926c1594aac387ec10e88e1ce27028fccfb616dec20c0cd",
+      "previewSha256": "97865e049ddce73c6e97092288d5a2411d775035fd414b8f5167b92d3cb72f27"
+    },
+    {
+      "id": "scarab-v2",
+      "packageSha256": "0853977485355f1ae21c946b404d311953d719d4ed184f6943da8efe496408a3",
+      "previewSha256": "e9f12c63be0f2897a3a67be66345026f8c5e5254d78a42c96c6e6a740c12628b"
+    },
+    {
+      "id": "storm-v2",
+      "packageSha256": "077c209d03dc4ee39ac80f4d2cd9b618e3da3e3a2ae776da3a4d6596cc9898fa",
+      "previewSha256": "f8b3e93f0c41980ed2b82a46c168334c8b5bd5d728d420b6b7f076202b503ef5"
+    },
+    {
+      "id": "obsidian-v2",
+      "packageSha256": "01a5138b13a7be13ed44509da73cdbad94bee9f8255c192bba5dab653ef58d55",
+      "previewSha256": "dd5bb6498ced57378cd9b84fe928d625077edd6e43a15e53a8e62bb51f22e7ff"
+    },
+    {
+      "id": "opal-v2",
+      "packageSha256": "a9a2fd8f5d2a36c06e1197a48c44c47c0e3183e483f2baaee805c9edf465e9ff",
+      "previewSha256": "070f79ec265afe12df464c03319d28843811092e99ac08ee796a29d384c56529"
+    },
+    {
+      "id": "skull-v2",
+      "packageSha256": "cc651a13f615ef1116cd1a349d925c189e496b38a7a55fd430b6512bb66a357c",
+      "previewSha256": "97c893d9c318ce7c5719027fab4f8aff548f7aa23610133bbf438508193d9c80"
+    }
+  ]
+}

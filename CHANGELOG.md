@@ -2,6 +2,27 @@
 
 Neueste Version zuerst. Die aktuelle Version steht oben im [README](README.md).
 
+## Neu in 0.62.1 · Callouts für Nuke, Overpass, Train, Vertigo, Anubis, Cache und Ancient Night (30.11.2026)
+
+Stand: [#156](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/156) ist gemergt (`5d4727c`), GitHub-Prüfungen unter Windows und
+Ubuntu grün. Der Release-Build startet automatisch; ein Merge ist noch kein installiertes Update. Keine neue Bridge-Capability.
+
+- **Callouts direkt aus den Kartendateien:** Für Nuke, Overpass, Train, Vertigo, Anubis und Cache hat der Companion jetzt
+  Callouts, Bombenplätze und Spawns. Ausgelesen am 30.11.2026 aus der installierten CS2-Version vom 23.11.2026: die
+  Ortsbereiche der Karte (`env_cs_place`, dieselben Namen wie in Demos), die Spawn-Punkte und die Radar-Werte der Overview.
+  Ein Callout liegt am Mittelpunkt seines Bereichs. Ancient Night nutzt die Callouts von Ancient (gleiche Ortsbereiche).
+- Damit funktionieren auf diesen Karten die Todeszonen aus „Meine Stats“, die Radarkarte zur Halbzeit (wenn das Radarbild
+  lokal vorliegt) und das Callout-Quiz.
+- **Untere Ebene:** Auf Nuke und Vertigo liegen einige Spots auf der unteren Ebene (eigenes Radarbild). Sie werden auf der
+  Karte nicht gezeigt und zählen nicht für Todeszonen, weil Todespunkte keine Höhe haben.
+- **Keine erfundenen Schwerpunkte:** Für die neuen Karten gibt es keine „wichtigsten Spots“ je Seite; die Karte zeigt nur
+  die Callouts.
+- **Nicht möglich:** Dust II, Mirage, Inferno, Ancient und Cobblestone behalten ihre bisherigen Callouts. Debris, Poseidon
+  und Eldorado haben Ortsnamen, aber keine Radar-Werte in den Spieldateien; Eldorado, rush_001, cs_office, cs_italy und die
+  Arms-Race-Karten haben keine Ortsbereiche. Bei Cache fehlen Cubby, A Stairs, CT Lane und Connector, weil ihre Bereiche
+  denselben Ursprung haben und die Lage damit nicht belegt ist.
+- Geprüft: neue Tests in `test/map-spots.test.mjs`, alle Node-Tests.
+
 ## Neu in 0.62.0 · Schlanke Update-Datei, 3D-Modell nur bei Bedarf (30.11.2026)
 
 Stand: [#154](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/154) ist gemergt (`3cc9838`). GitHub-Prüfungen unter

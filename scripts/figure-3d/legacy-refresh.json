@@ -1,0 +1,97 @@
+{
+  "date": "2026-11-30",
+  "reason": "Nutzerwunsch: alte schwache Skins einschließlich Kaiju überarbeiten; vorhandene geprüfte Sechs-Seiten-Kunst ersetzt nur die Laufzeitkopien.",
+  "originals": "designs/ und designs-fit/ unverändert; keine Geometrie- oder ID-Änderung.",
+  "items": [
+    {
+      "id": "cyber",
+      "package": "cyber-v2",
+      "previousSha256": "0cf1c70164e995aadeeb5f6e9cf9c0f800463dc93ee266f4065bc79908d42228",
+      "sha256": "f7e30b717b5f43a76af85aa67508bc480262868fbd4f33b27e5be0149afa4bf4"
+    },
+    {
+      "id": "kaiju",
+      "package": "kaiju-v2",
+      "previousSha256": "6981832cc7564fd49e60ac7aac5f44f823ee9e9a7ade694b29d18f44bfbcfb85",
+      "sha256": "9277faba075ae8278261c34813aef94e68444c6592d21babdf4b822446ec8926"
+    },
+    {
+      "id": "shadow",
+      "package": "shadow-v2",
+      "previousSha256": "d3ad6bd246c5df5dfccc3f778218e7a82ac62a63153f792d6364e46b62b89465",
+      "sha256": "dfec69896327e44a7a7bdcc2f751bedb5f30542e319fe62ba27aaaa73f4c922a"
+    },
+    {
+      "id": "anime",
+      "package": "anime-v2",
+      "previousSha256": "c648b87b8e6fc93ed996335cdba6857f0d53fb2e8da3282ce140ba3d78fa2edd",
+      "sha256": "7daa0728bb3b5071cccdb4a8793d8fcc082cdf5747d18bc819dde324a8eb31b6"
+    },
+    {
+      "id": "sakura",
+      "package": "sakura-v2",
+      "previousSha256": "bfb4cb073c565dcdde7c0ca7d0348a5e358f22f62255204144f947313fc52156",
+      "sha256": "657f99b3210ba3c124321a3e9f5c3cbf8bd5e5fee4c9155c1d90334bf873a6b4"
+    },
+    {
+      "id": "tone",
+      "package": "tone-v2",
+      "previousSha256": "cdcadb41d19377a84423f919035c65108641ef979fabfa91fdae8aa9c72c940e",
+      "sha256": "5a7ac505b1eb2c19d8fc049368406a57b799c79ce86ce083d1dc1a01c9222bb2"
+    },
+    {
+      "id": "lava",
+      "package": "lava-v2",
+      "previousSha256": "3cd7824b417a4fb5eabc4c9ea3b1bfa1b532e8e337427a04eab5bb9574d4dfe5",
+      "sha256": "1427975a3c17c07b950c1f388cc2aabce8432acf4b35a3043f93dd9abf096c22"
+    },
+    {
+      "id": "dragon",
+      "package": "dragon-v2",
+      "previousSha256": "63a543bc092f93b227534c435d2039478ebbfa3a361d1169cd6e1be82b7c91eb",
+      "sha256": "16575f7f74b3233a978a2f167e5ac1adf456b43b11d1e27df92f28e16b77df1c"
+    },
+    {
+      "id": "ice",
+      "package": "ice-v2",
+      "previousSha256": "d11ab46a00cf1c8907a8f4ce8fcd2d9ec828641b0c63a0cc725ba9fcfce6d3d8",
+      "sha256": "b2691d1eb527cccbf75d4a91acc227c88d6068c12e52bcf586503a54d70f22bf"
+    },
+    {
+      "id": "galaxy",
+      "package": "galaxy-v2",
+      "previousSha256": "89d95d902bbd8a87eeb873f826f3a9a8d1213bec2ba38df61a730dd74dae4ec8",
+      "sha256": "e84c381a768a01ee23bedfd5593a01641dfb124d77e6256b1d816d2b9f1a3168"
+    },
+    {
+      "id": "holo",
+      "package": "holo-v2",
+      "previousSha256": "95cad3af0754f0700e04848456f9b4ddbc5e052dbd5bcb786f3eef211208edc9",
+      "sha256": "2be85870b4b6d5c7bb9cc3cfef63bcc330cfae10cda9fbd0cf0dab730cb55dcb"
+    },
+    {
+      "id": "tiger",
+      "package": "tiger-v2",
+      "previousSha256": "f9724a0ed7d89afc4c2cbf6c3c246afea22cc16aed8e42d1b2db948e179cc0a5",
+      "sha256": "3f710e140c4b840c81e94c767c51317dfcccbe893996c41a5656088f3269d76c"
+    },
+    {
+      "id": "carbon",
+      "package": "carbon-v2",
+      "previousSha256": "df733e1e8df23bfac09200cfa5340e47f5fb8c54b8a659835a39f3c30988170e",
+      "sha256": "4cb01f6d5fce68f1627b46dc86a0977dd62f07df9ce797acccebb3403d922ad1"
+    },
+    {
+      "id": "camo",
+      "package": "camo-v2",
+      "previousSha256": "0761d98304f35eaad1736a10cdbab1f771895a9495a7a92b97d4fec09c75a980",
+      "sha256": "614fd325a11e3eabbb851b109b77deecd557d817e3cb3d21faef29c7c429c2bb"
+    },
+    {
+      "id": "hex",
+      "package": "hex-v2",
+      "previousSha256": "ffb11a26d9aeccd7b903461acf965314edb2828f5dcdd7d4a177c34639883ea5",
+      "sha256": "e767cbe0083a948d26b334fd90e16ec740e67644efc5bd6680934a866655f5bc"
+    }
+  ]
+}
