@@ -20,6 +20,10 @@ test("alle Karten haben gültige Radarwerte, Spots im Radar und eindeutige Namen
 test("Karten aus den CS2-Dateien sind vorhanden", () => {
   for (const id of ["de_nuke", "de_overpass", "de_train", "de_vertigo", "de_anubis", "de_cache", "de_ancient_night"])
     assert.ok(MAP_SPOTS[id]?.spots.some((s) => s.kind === "site"), id);
+  for (const id of ["cs_office", "cs_italy", "ar_baggage", "ar_shoots", "ar_shoots_night"]) {
+    assert.ok(MAP_SPOTS[id]?.spots.filter((s) => s.kind === "spawn").length === 2, id);
+    assert.ok(MAP_SPOTS[id].spots.filter((s) => s.kind === "spot").length >= 5, id);
+  }
 });
 
 test("Spots der unteren Ebene zählen nicht für Todeszonen", () => {

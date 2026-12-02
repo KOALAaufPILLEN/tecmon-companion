@@ -359,10 +359,107 @@ export const MAP_SPOTS = {
     T: [],
     CT: [],
   },
+  // Geiselkarten und Arms Race (ab 0.64.2): gleiches Verfahren wie oben (PHYS-Hüllen der Ortsbereiche);
+  // die Entity-Ursprünge stehen dort als Text, darum fehlten die Karten in 0.62.1. Keine Bombenplätze.
+  // Baggage: Upper Catwalk und Upper Conveyor liegen über Mid Carousel (gleiche Radarstelle).
+  // Aus env_cs_place, Spawn-Entities und der Overview der Karte (CS2-Stand 23.11.2026,
+  // pos_x -1838, pos_y 1858, scale 4.1).
+  cs_office: {
+    radar: { minX: -1838, maxY: 1858, unitsPerPx: 4.1 },
+    name: "Office",
+    spots: [
+      p("T", 819, 309, "spawn"),
+      p("CT", 184, 875, "spawn"),
+      p("Side Yard", 156, 246),
+      p("Side Hall", 604, 352),
+      p("Side Alley", 253, 391),
+      p("Office", 331, 402),
+      p("Conference Room", 939, 491),
+      p("Bathroom", 611, 502),
+      p("Storage Room", 759, 503),
+      p("Front Courtyard", 152, 555),
+      p("Kitchen", 814, 575),
+      p("Snipers Nest", 58, 577),
+      p("Main Hall", 522, 578),
+      p("Back Way", 647, 652),
+      p("Stairwell", 419, 672),
+      p("Garage", 244, 797),
+      p("Back Courtyard", 710, 830),
+    ],
+    T: [],
+    CT: [],
+  },
+  // Aus env_cs_place, Spawn-Entities und der Overview der Karte (CS2-Stand 23.11.2026,
+  // pos_x -2647, pos_y 2592, scale 4.6).
+  cs_italy: {
+    radar: { minX: -2647, maxY: 2592, unitsPerPx: 4.6 },
+    name: "Italy",
+    spots: [
+      p("T", 631, 108, "spawn"),
+      p("CT", 432, 941, "spawn"),
+      p("Upstairs", 746, 35),
+      p("Downstairs", 743, 37),
+      p("Stairs", 577, 57),
+      p("Window", 731, 86),
+      p("Front Door", 767, 112),
+      p("Balcony", 784, 115),
+      p("Wine Cellar", 476, 238),
+      p("Connector", 639, 256),
+      p("Middle", 603, 344),
+      p("Long Hall", 747, 372),
+      p("Apartment", 434, 473),
+      p("Tunnel", 641, 539),
+      p("Left Alley", 326, 562),
+      p("Market", 707, 658),
+      p("Right Alley", 513, 715),
+    ],
+    T: [],
+    CT: [],
+  },
+  // Aus env_cs_place, Spawn-Entities und der Overview der Karte (CS2-Stand 23.11.2026,
+  // pos_x -1316, pos_y 1288, scale 2.539062). Keine untere Ebene.
+  ar_baggage: {
+    radar: { minX: -1316, maxY: 1288, unitsPerPx: 2.53906 },
+    name: "Baggage",
+    spots: [
+      p("T", 520, 73, "spawn"),
+      p("CT", 520, 947, "spawn"),
+      p("T Corridor Down", 777, 363),
+      p("T Corridor Up", 277, 364),
+      p("Upper Conveyor", 511, 492),
+      p("Mid Carousel", 511, 504),
+      p("Upper Catwalk", 511, 507),
+      p("CT Corridor Down", 246, 649),
+      p("CT Corridor Up", 746, 656),
+    ],
+    T: [],
+    CT: [],
+  },
+  // Aus env_cs_place, Spawn-Entities und der Overview der Karte (CS2-Stand 23.11.2026,
+  // pos_x -1368, pos_y 1952, scale 2.687500).
+  ar_shoots: {
+    radar: { minX: -1368, maxY: 1952, unitsPerPx: 2.6875 },
+    name: "Shoots",
+    spots: [
+      p("T", 476, 154, "spawn"),
+      p("CT", 543, 870, "spawn"),
+      p("Hut", 813, 268),
+      p("T Side Lower", 461, 403),
+      p("T Side Upper", 442, 406),
+      p("Mid", 509, 512),
+      p("CT Side Upper", 576, 618),
+      p("CT Side Lower", 557, 621),
+      p("Ruins", 205, 756),
+    ],
+    T: [],
+    CT: [],
+  },
 };
 
 // Ancient Night ist dieselbe Karte wie Ancient (gleiche Ortsbereiche und Overview, geprüft 30.11.2026).
 MAP_SPOTS.de_ancient_night = { ...MAP_SPOTS.de_ancient, name: "Ancient Night" };
+// Shoots Night ist dieselbe Karte wie Shoots (gleiche Ortsbereiche und Overview, geprüft 02.12.2026).
+MAP_SPOTS.ar_shoots_night = { ...MAP_SPOTS.ar_shoots, name: "Shoots Night" };
 
 /** Spielkoordinaten (x, y) als Anteil des 1024er-Radars, oder null außerhalb. */
 export function radarPoint(radar, x, y) {
