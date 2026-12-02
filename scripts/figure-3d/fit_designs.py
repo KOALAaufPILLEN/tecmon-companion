@@ -116,7 +116,10 @@ def rasterize(pos, nrm, uv, idx, diffuse, emissive, box):
         # Im Gesichtsfeld ist nur der Visier-Umriss gesperrt; Rahmen daneben wird normal eingeteilt (seit 0.58.1)
         vis = np.zeros(len(xs), bool)
         vis[inbox] = visor[ys[inbox] - by0, xs[inbox] - bx0]
-        part[ys, xs] = np.where(vis, 0, k)
+        # The patch rectangle includes unrelated ear UVs; only the real front
+        # surface may be protected as LED face (same as native FaceGeometry).
+        front = (np.abs(p[:, 0]) < 0.48) & (p[:, 1] > 0.3) & (p[:, 1] < 0.9) & (p[:, 2] > 0.3)
+        part[ys, xs] = np.where(vis & front, 0, k)
     # Wie Parts(): dunkle Schattenflecken mitten im Gold (7×7, mindestens 60 % Gold) zählen zum Gold
     known = (part > 0).astype(np.float32)
     k7 = np.ones((7, 7), np.float32)

@@ -1,5 +1,26 @@
 # Regeln für den TecMon Companion
 
+## Texturübertragung und LED-Zähne (Nutzerwunsch 01.12.2026, ab 0.65.0)
+
+- Skin-Baking nutzt pro Texel die stärkste sichtbare orthogonale Ansicht statt Farben verschiedener Ansichten zu mitteln.
+  Tiefenprüfung und Übereinstimmung des sichtbaren Modellteils verhindern Übertragung von Ohren auf Gehäuseflächen.
+  Fehlstellen nur aus demselben Teil auffüllen. `test_paint_sheet.py` prüft Motive ohne Mischfarben, Verdeckung,
+  Teilgrenzen, geschützte Lichter und Ohr-UVs im Gesichtsrechteck.
+- Das Gesichtsrechteck enthält auch fremde Ohr-UVs. `FaceGeometry()` beschränkt `LearnVisor()` und die LED-Ausdehnung
+  auf die wirkliche vordere Gesichtsfläche; dieselbe Ortsregel in `fit_designs.rasterize()` erhalten.
+  `FaceIsolationSelfTest` prüft die Rückansicht pixelgleich mit/ohne LED-Zähne sowie bei Blinzeln und Seitenblick.
+- Kaiju erhält bearbeitbare LED-Zähne als Augen-Vorlage „Kaiju“. Normales Blinzeln schließt die ganze LED-Mimik;
+  eigene Gesichter nicht beim Laden ersetzen. Bemalte Kieferzähne nur auf tatsächlichen vorderen Kieferteilen übertragen;
+  verrutschte Visier-Innenflächen dürfen keine schwarzen Löcher hinter dem Ohr ergeben (`mouth_mask`).
+- Veröffentlichte Paket-IDs/Hashes bleiben unverändert. Kaiju/Knochenkrone haben neue Bake-Revisionen `kaiju-v3`/
+  `skull-v3`; neue Motive `koi-v2`/`aurora-v2`. IDs nur angehängt, insgesamt 30 Pakete. Alter Kaiju als Archiv erhalten;
+  genau ein Paket deklariert `legacy: Kaiju`, dieses speist den alten Laufzeit-Slot. Benutzerentwürfe nicht migrieren.
+- Originale und Layout des Modells bleiben erhalten. Neue PNGs mit `archive_skin_sources.py` verlustfrei archivieren;
+  identische Quellen verschiedener Bake-Revisionen teilen dieselben Archivteile. `build_skin_packs.py` prüft/verwendet
+  bereits veröffentlichte Bytes wieder. Galeriezahl dynamisch; native UI-Prüfung bei jedem vollständigen Katalog.
+- Das Modellpaket ändert sich durch den erneuerten Kaiju-Slot: Metadaten aktualisieren; bestehende Installationen
+  laden das Modell einmal neu. Version, Paket- und Vorschau-Hashes sowie tatsächliche Sichtprüfung zusammen aktualisieren.
+
 ## Skin-Farben wie auf dem Desktop (Nutzerwunsch 01.12.2026, ab 0.64.0)
 
 - Studio und Desktop zeigen einen Skin in denselben Farben. 2D-Seitenansichten und UV-Abwicklung laufen durch dieselbe

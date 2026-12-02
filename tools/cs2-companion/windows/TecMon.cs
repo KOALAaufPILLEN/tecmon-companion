@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -156,12 +156,12 @@ static class TecMon {
     if(launch) Process.Start(new ProcessStartInfo(Path.Combine(target,"TecMon Companion.exe")){WorkingDirectory=target,UseShellExecute=false});
   }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.64.1",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.65.0",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.64.1");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.65.0");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -176,7 +176,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.64.1"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.65.0"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -322,7 +322,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.64.1 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.65.0 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }
@@ -924,10 +924,30 @@ sealed class FigureModel : IDisposable {
   int gazeX,gazeY;bool[] visor;byte vr=16,vg=10,vb=26;
   public int GazeRangeX{get{return Math.Max(1,box.Height/7);}}
   public int GazeRangeY{get{return Math.Max(1,box.Width/9);}}
+  static bool FacePosition(float x,float y,float z){return Math.Abs(x)<0.48f&&y>0.3f&&y<0.9f&&z>0.3f;}
+  bool[] FaceGeometry(int w,int h){
+    // The rectangular patch also contains UV islands belonging to an ear. Dark
+    // colour alone cannot identify the face: clip it to its real 3D surface.
+    var mask=new bool[w*h];
+    for(int t=0;t<index.Length;t+=3){
+      int a=index[t],b=index[t+1],c=index[t+2];
+      if(pos[a*3+2]<=0.3f&&pos[b*3+2]<=0.3f&&pos[c*3+2]<=0.3f)continue;
+      float ax=uv[a*2]*tex-box.Left,ay=uv[a*2+1]*tex-box.Top,bx=uv[b*2]*tex-box.Left,by=uv[b*2+1]*tex-box.Top,cx=uv[c*2]*tex-box.Left,cy=uv[c*2+1]*tex-box.Top;
+      float area=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);if(Math.Abs(area)<1e-6f)continue;
+      int x0=Math.Max(0,(int)Math.Floor(Math.Min(ax,Math.Min(bx,cx)))),x1=Math.Min(w-1,(int)Math.Ceiling(Math.Max(ax,Math.Max(bx,cx))));
+      int y0=Math.Max(0,(int)Math.Floor(Math.Min(ay,Math.Min(by,cy)))),y1=Math.Min(h-1,(int)Math.Ceiling(Math.Max(ay,Math.Max(by,cy))));
+      for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){
+        float px=x+0.5f,py=y+0.5f,w0=((bx-px)*(cy-py)-(by-py)*(cx-px))/area,w1=((cx-px)*(ay-py)-(cy-py)*(ax-px))/area,w2=1-w0-w1;
+        if(w0<-0.02f||w1<-0.02f||w2<-0.02f)continue;
+        if(FacePosition(w0*pos[a*3]+w1*pos[b*3]+w2*pos[c*3],w0*pos[a*3+1]+w1*pos[b*3+1]+w2*pos[c*3+1],w0*pos[a*3+2]+w1*pos[b*3+2]+w2*pos[c*3+2]))mask[y*w+x]=true;
+      }
+    }return mask;
+  }
   void LearnVisor(byte[] patch,int w,int h){
-    visor=new bool[w*h];long r=0,g=0,b=0,n=0;
+    var geometry=FaceGeometry(w,h);visor=new bool[w*h];long r=0,g=0,b=0,n=0;
     for(int y=0;y<h;y++)for(int x=0;x<w;x++){int d=(y*w*2+x)*3,e=d+w*3;bool dark=patch[d]+patch[d+1]+patch[d+2]<170;visor[y*w+x]=dark||(patch[e]+patch[e+1]+patch[e+2]>90&&patch[e+2]>patch[e+1]);
-      if(dark&&patch[e]+patch[e+1]+patch[e+2]<12){r+=patch[d];g+=patch[d+1];b+=patch[d+2];n++;}}
+      visor[y*w+x]&=geometry[y*w+x];
+      if(visor[y*w+x]&&dark&&patch[e]+patch[e+1]+patch[e+2]<12){r+=patch[d];g+=patch[d+1];b+=patch[d+2];n++;}}
     if(n>0){vr=(byte)(r/n);vg=(byte)(g/n);vb=(byte)(b/n);}
   }
   public void SetFace(string name,int sx,int sy){
@@ -981,7 +1001,7 @@ sealed class FigureModel : IDisposable {
   void LearnFaceArea(){
     int w=box.Width,h=box.Height;vx0=w;vy0=h;vx1=0;vy1=0;
     foreach(var patch in patches.Values){if(patch.Length!=w*2*h*3)continue;
-      for(int y=0;y<h;y++)for(int x=0;x<w;x++){int e=(y*w*2+x)*3+w*3;if(patch[e]+patch[e+1]+patch[e+2]>90&&patch[e+2]>patch[e+1]){vx0=Math.Min(vx0,x);vx1=Math.Max(vx1,x);vy0=Math.Min(vy0,y);vy1=Math.Max(vy1,y);}}}
+      for(int y=0;y<h;y++)for(int x=0;x<w;x++){int e=(y*w*2+x)*3+w*3;if(visor[y*w+x]&&patch[e]+patch[e+1]+patch[e+2]>90&&patch[e+2]>patch[e+1]){vx0=Math.Min(vx0,x);vx1=Math.Max(vx1,x);vy0=Math.Min(vy0,y);vy1=Math.Max(vy1,y);}}}
     if(vx1<=vx0||vy1<=vy0){vx0=w/5;vx1=w*4/5;vy0=h/5;vy1=h*4/5;}
     int mx=Math.Max(2,(vx1-vx0)/8),my=Math.Max(2,(vy1-vy0)/14);vx0=Math.Max(0,vx0-mx);vx1=Math.Min(w-1,vx1+mx);vy0=Math.Max(0,vy0-my);vy1=Math.Min(h-1,vy1+my);
   }
@@ -1309,7 +1329,7 @@ sealed class FigureModel : IDisposable {
   public static readonly string[] PatternIds={"carbon","hex","cyber","kaiju","lava","dragon","shadow","anime","sakura","tone","camo","galaxy","holo","ice","tiger","brushed"};
   public static readonly string[] PatternNames={"Carbon","Waben","Cyber","Kaiju","Lava","Drache","Schatten","Anime","Sakura","Manga","Tarnung","Galaxie","Holo","Eis","Tiger","Gebürstet"};
   static readonly bool[] PatternGlows={false,false,true,true,true,false,true,false,false,false,false,true,false,false,false,false};
-  public static readonly string[] AtlasIds={"cyber","kaiju","shadow","anime","sakura","tone","lava","dragon","ice","galaxy","holo","tiger","carbon","camo","hex","cyber-v2","kaiju-v2","shadow-v2","anime-v2","sakura-v2","tone-v2","lava-v2","dragon-v2","ice-v2","galaxy-v2","holo-v2","tiger-v2","carbon-v2","camo-v2","hex-v2","abyss-v2","relic-v2","porcelain-v2","copper-v2","synth-v2","toxic-v2","scarab-v2","storm-v2","obsidian-v2","opal-v2","skull-v2"};
+  public static readonly string[] AtlasIds={"cyber","kaiju","shadow","anime","sakura","tone","lava","dragon","ice","galaxy","holo","tiger","carbon","camo","hex","cyber-v2","kaiju-v2","shadow-v2","anime-v2","sakura-v2","tone-v2","lava-v2","dragon-v2","ice-v2","galaxy-v2","holo-v2","tiger-v2","carbon-v2","camo-v2","hex-v2","abyss-v2","relic-v2","porcelain-v2","copper-v2","synth-v2","toxic-v2","scarab-v2","storm-v2","obsidian-v2","opal-v2","skull-v2","kaiju-v3","skull-v3","koi-v2","aurora-v2"};
   const int AtlasSize=1024;readonly byte[][] atlases=new byte[AtlasIds.Length][],atlasFiles=new byte[AtlasIds.Length][];
   void LoadAtlas(string id,Stream stream){int k=Array.IndexOf(AtlasIds,id);if(k<0)return;using(var memory=new MemoryStream()){stream.CopyTo(memory);byte[] bytes=memory.ToArray();using(var input=new MemoryStream(bytes))using(var image=Image.FromStream(input))if(image.Width!=AtlasSize||image.Height!=AtlasSize)throw new InvalidDataException("Ungültiger Design-Atlas: "+id);atlasFiles[k]=bytes;}}
   public bool HasAtlas(int k){return k>=0&&k<atlases.Length&&atlasFiles[k]!=null;}
@@ -3230,7 +3250,7 @@ static class FigureDesigns {
   // One profile for embedded classics, downloaded skins and native gallery renders.
   static void SkinSurface(FigureLook look,string id,int atlas,int finish){
     for(int part=1;part<FigureModel.PartNames.Length;part++){if(!FigureModel.IsSurface(part)||FigureModel.PartMatches(FigureModel.PartGlow,part))continue;var style=look.Styles.FirstOrDefault(s=>s.Part==part);if(style==null){style=new FigureModel.PartStyle{Part=part,Finish=(part==11||part==12)?1:finish};look.Styles.Add(style);}if(part==2||part==13)style.Finish=finish;if((part==11||part==12)&&(id=="sakura-v2"||id=="porcelain-v2"||id=="opal-v2"))style.Finish=7;style.Atlas=atlas;style.Pattern=-1;style.Tinted=false;}
-    if(id=="kaiju-v2"){look.Effects.Brightness=125;look.Effects.Saturation=115;}
+    if(id=="kaiju-v2"||id=="kaiju-v3"){look.Effects.Brightness=125;look.Effects.Saturation=115;}
   }
   static FigureModel.PartStyle P(int part,int r,int g,int b,int finish){return new FigureModel.PartStyle{Part=part,Tinted=r>=0,Color=r>=0?Color.FromArgb(255,r,g,b):Color.Empty,Finish=finish};}
   static FigureModel.PartStyle T(int part,string pattern,int scale,int glow,int finish){return new FigureModel.PartStyle{Part=part,Pattern=Array.IndexOf(FigureModel.PatternIds,pattern),Scale=scale,Glow=glow,Finish=finish};}
@@ -3256,7 +3276,7 @@ static class FigureDesigns {
   public static readonly Design[] All={
     new Design{Name="Original",Hint="Zurück zum Auslieferungszustand.",Build=m=>new FigureLook{Name="Original"}},
     new Design{Name="Cyberpunk",Hint="Neon-Schaltkreise, Chrom und Cyan.",Build=m=>Look("Cyberpunk","Cyber",Color.FromArgb(34,211,238),T(2,"cyber",2,3,3),P(1,236,72,153,4),P(3,34,211,238,3),P(4,34,211,238,4),T(5,"carbon",5,5,3),G(34,211,238,9),P(7,236,72,153,3),P(8,16,8,34,3))},
-    new Design{Name="Kaiju",Hint="Monsterkiefer, matte Schuppen und Metallohren.",Build=m=>{var l=Look("Kaiju","Cyber",Color.FromArgb(20,220,230),T(2,"kaiju",2,4,2),T(1,"kaiju",2,3,2),P(3,74,89,77,1),P(4,66,98,78,2),P(5,30,41,37,2),G(45,135,150,4),P(7,12,22,18,2),P(8,14,24,19,2));l.Face=null;return l;}},
+    new Design{Name="Kaiju",Hint="Monsterkiefer und LED-Zähne, matte Schuppen und Metallohren.",Build=m=>{var l=Look("Kaiju","Kaiju",Color.FromArgb(20,220,230),T(2,"kaiju",2,4,2),T(1,"kaiju",2,3,2),P(3,74,89,77,1),P(4,66,98,78,2),P(5,30,41,37,2),G(45,135,150,4),P(7,12,22,18,2),P(8,14,24,19,2));return l;}},
     new Design{Name="Schattenjäger",Hint="Dunkle Aura, blaue Flammen, kalter Blick.",Build=m=>{var l=Look("Schattenjäger","Schatten",Color.FromArgb(110,160,255),T(2,"shadow",2,3,2),P(1,26,26,38,4),P(3,20,20,30,3),P(4,80,120,255,3),T(5,"shadow",3,3,2),G(70,110,255,10),P(7,60,80,200,3),P(8,6,6,14,3));return l;}},
     new Design{Name="Anime",Hint="Pastell, Glitzer und Comic-Licht.",Build=m=>Look("Anime","Anime",Color.FromArgb(110,190,255),T(2,"anime",3,5,5),P(1,255,182,213,5),P(3,255,255,255,5),P(4,180,140,255,5),P(5,190,170,255,5),G(255,120,200,7),P(7,120,90,170,5),P(8,40,30,70,5))},
     new Design{Name="Sakura",Hint="Kirschblüten auf Creme, Gold bleibt.",Build=m=>Look("Sakura","Herz",Color.FromArgb(255,130,190),T(2,"sakura",3,5,5),P(1,255,214,120,4),P(3,255,160,200,5),G(255,140,200,8),P(7,200,120,160,5))},
@@ -3278,7 +3298,7 @@ sealed class FigurePaintStudio : Form {
   bool packsBusy;
   public const int RenderScale=3,FlatSize=512;
   /* Augen-Vorlagen: einfache Formen, gespiegelt für beide Augen. Mund nur bei freundlichen Formen. */
-  public static readonly string[] Templates={"Rund","Herz","Stern","Pixel","Katze","Anime","Cyber","Schlitz","Böse","Kristall","Flamme","Schatten"};
+  public static readonly string[] Templates={"Rund","Herz","Stern","Pixel","Katze","Anime","Cyber","Schlitz","Böse","Kristall","Flamme","Schatten","Kaiju"};
   public static byte[] Template(string name,Color color){
     var face=new byte[FigureModel.FaceW*FigureModel.FaceH*4];int W=FigureModel.FaceW,H=FigureModel.FaceH;
     Action<int,int,Color,int> set=(x,y,c,a)=>{if(x<0||y<0||x>=W/2||y>=H)return;foreach(int xx in new[]{x,W-1-x}){int o=(y*W+xx)*4;face[o]=c.R;face[o+1]=c.G;face[o+2]=c.B;face[o+3]=(byte)a;}};
@@ -3298,6 +3318,7 @@ sealed class FigurePaintStudio : Form {
           set(x,y,dy<-4.5f?darker(color,0.45f):p<=1?darker(color,0.35f):dy>2?lighter(color,60):color,255);}break;
         case "Cyber":if(Math.Abs(dy)<=1.6f&&dx>=-8&&dx<=8)set(x,y,dx>6?hi:color,255);else if(Math.Abs(dy)<=0.6f&&dx>8&&dx<=10)set(x,y,color,150);break;
         case "Schlitz":{float e=(dx/5.5f)*(dx/5.5f)+(dy/6.5f)*(dy/6.5f);if(e<=1&&Math.Abs(dx)>1.1f)set(x,y,e<0.45f?lighter(color,40):color,255);}break;
+        case "Kaiju":
         case "Böse":if(Math.Abs(dx)<=6&&dy<=2.5f&&dy>=-3.5f+(dx+6)*0.45f)set(x,y,color,255);break;
         case "Kristall":if(Math.Abs(dx)+Math.Abs(dy)*0.8f<=6)set(x,y,Math.Abs(dx)+Math.Abs(dy)*0.8f<=2.5f?hi:color,255);break;
         case "Flamme":{bool on=dy>=-1?(dx/4.5f)*(dx/4.5f)+((dy-1.5f)/4.5f)*((dy-1.5f)/4.5f)<=1:dy>=-9&&Math.Abs(dx)<=(dy+9)*0.55f;if(on)set(x,y,dy>2?lighter(color,70):color,255);}break;
@@ -3308,6 +3329,13 @@ sealed class FigurePaintStudio : Form {
     /* Kleiner Mund in der Mitte, wie beim Original. */
     if(new[]{"Rund","Herz","Stern","Pixel","Anime","Kristall"}.Contains(name))for(int x=21;x<=26;x++){int y=x==21||x==26?23:24;int o=(y*W+x)*4;face[o]=color.R;face[o+1]=color.G;face[o+2]=color.B;face[o+3]=255;}
     if(name=="Katze"){for(int x=19;x<=28;x++){int y=24-(x==23||x==24?0:1);int o=(y*W+x)*4;face[o]=color.R;face[o+1]=color.G;face[o+2]=color.B;face[o+3]=255;}}
+    // LED fangs stay inside the face canvas: no shell/back projection, and a clear eye band.
+    if(name=="Kaiju")foreach(int centre in new[]{7,18})for(int x=centre-4;x<=centre+4;x++){
+      int length=centre==7?7:5;
+      for(int y=0;y<length;y++)if(Math.Abs(x-centre)<=4*(length-1-y)/(float)(length-1)){
+        var ivory=Color.FromArgb(240,230,190);set(x,2+y,ivory,255);set(x,H-3-y,ivory,255);
+      }
+    }
     return face;
   }
   public static void DesignPreview(string dir,string name){
@@ -3356,12 +3384,26 @@ sealed class FigurePaintStudio : Form {
         }
         if(id=="kaiju-v2"&&(model.Style(9).Finish!=2||model.Style(11).Finish!=1||model.Style(12).Finish!=1))throw new Exception("Kaiju-Materialien falsch.");
         if(id=="cyber-v2"||id=="kaiju-v2")PackageReloadSelfTest(model,restored,id,bytes);
+        if(id=="kaiju-v3")FaceIsolationSelfTest(model,look,dir);
       }
     }
-    if(catalog.Count==26)PackUiSelfTest(dir,assets,catalog);
+    if(catalog.Count>0)PackUiSelfTest(dir,assets,catalog);
     string catalogHash;using(var hash=System.Security.Cryptography.SHA256.Create())catalogHash=BitConverter.ToString(hash.ComputeHash(File.ReadAllBytes(catalogPath))).Replace("-","").ToLowerInvariant();
     string modelHash;using(var input=FigureModelSource.Open())using(var hash=System.Security.Cryptography.SHA256.Create())modelHash=BitConverter.ToString(hash.ComputeHash(input)).Replace("-","").ToLowerInvariant();
-    File.WriteAllText(Path.Combine(dir,"result.json"),"{\"rendered\":"+catalog.Count+",\"roundtrip\":true,\"pixelParity\":true,\"classicParity\":15,\"galleryControls\":"+(catalog.Count==26?"true":"false")+",\"modelSha256\":\""+modelHash+"\",\"catalogSha256\":\""+catalogHash+"\"}");
+    File.WriteAllText(Path.Combine(dir,"result.json"),"{\"rendered\":"+catalog.Count+",\"roundtrip\":true,\"pixelParity\":true,\"classicParity\":15,\"galleryControls\":"+(catalog.Count>0?"true":"false")+",\"modelSha256\":\""+modelHash+"\",\"catalogSha256\":\""+catalogHash+"\"}");
+  }
+  static void FaceIsolationSelfTest(FigureModel model,FigureLook look,string dir){
+    look.ApplyTo(model);model.SetFace("idle",0,0);byte[] back;
+    using(var image=model.Render(180,0))back=ImageBytes(image);
+    foreach(var expression in new[]{"idle","blink","lookL","lookR"}){
+      model.SetFace(expression,expression=="lookL"?-4:expression=="lookR"?4:0,0);
+      using(var image=model.Render(0,0))image.Save(Path.Combine(dir,"kaiju-led-"+expression+".png"));
+      using(var image=model.Render(180,0))if(!back.SequenceEqual(ImageBytes(image)))throw new Exception("LED-Ausdruck verändert Ohr oder Rückseite: "+expression);
+    }
+    model.SetCustomFace(null);model.SetFace("idle",0,0);
+    using(var image=model.Render(180,0))if(!back.SequenceEqual(ImageBytes(image)))throw new Exception("LED-Gesicht verändert Ohr oder Rückseite.");
+    look.ApplyTo(model);model.SetFace("idle",0,0);
+    foreach(int angle in new[]{45,135,225,270,315})using(var image=model.Render(angle,0))image.Save(Path.Combine(dir,"kaiju-detail-"+angle+".png"));
   }
   static void PackageReloadSelfTest(FigureModel expectedModel,FigureLook look,string id,byte[] bytes){
     int atlas=Array.IndexOf(FigureModel.AtlasIds,id);
@@ -4020,7 +4062,7 @@ sealed class FigurePaintStudio : Form {
         if(installed){var remove=ToolButton(card,"Entfernen",140,214,88,()=>PackAction(id,name,legacy,finish,"remove"));remove.Height=40;}
         gallery.Controls.Add(card);
       }
-      note.Text="26 Skins als einzelne Pakete · Vorschau ansehen, herunterladen und auswählen. Entfernen gibt den Speicher wieder frei. Erst Speichern ändert deine Figur.";
+      note.Text=gallery.Controls.Count+" Skins als einzelne Pakete · Vorschau ansehen, herunterladen und auswählen. Entfernen gibt den Speicher wieder frei. Erst Speichern ändert deine Figur.";
     }catch(Exception error){galleryBuilt=false;note.Text="Skin-Katalog nicht verfügbar: "+error.Message;}
     finally{Cursor=Cursors.Default;}
   }

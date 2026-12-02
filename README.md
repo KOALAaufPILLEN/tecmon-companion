@@ -1,5 +1,18 @@
 # TecMon Companion
 
+## Neu in 0.65.0 · Texturübertragung, Kaiju-LED und neue Skins (01.12.2026)
+
+Entwicklungsstand zur Prüfung, noch nicht gemergt oder veröffentlicht.
+
+- Texturen werden beim Baking aus einer sichtbaren Ansicht pro Texel auf das passende Modellteil übertragen.
+  Keine Farbmischung mehr zwischen verschiedenen Ansichten; Fehlstellen werden innerhalb desselben Teils gefüllt.
+- Die Gesichtsmaske berücksichtigt die 3D-Fläche: Ohr-UVs im selben Texturrechteck gehören nicht mehr zum LED.
+  Kaiju erhält Kieferzähne nur vorn und zusätzliche bearbeitbare LED-Zähne mit freien Augen in der Mitte.
+- Kaiju und Knochenkrone neu gebacken; Koi-Garten und Polarlicht ergänzt. Insgesamt 30 Pakete, alte Paketdateien
+  bleiben kompatibel verfügbar. Für die neue Gestaltung Kaiju erneut in der Galerie auswählen und speichern.
+- Das geänderte Modellpaket wird bei vorhandenen Installationen einmal neu geladen. Eigene Bemalungen und Augen
+  werden beim Start nicht überschrieben; keine neue Bridge-Capability.
+
 ## Neu in 0.64.1 · Callout-Korrekturen auf main übernommen (01.12.2026)
 
 Stand: [#163](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/163) ist am 01.12.2026 auf `main` gemergt (`95d2c80`).

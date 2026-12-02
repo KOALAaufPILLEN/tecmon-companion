@@ -2,6 +2,15 @@
 
 Neueste Version zuerst. Die aktuelle Version steht oben im [README](README.md).
 
+## 0.65.0 · Skin-Baking und LED-Flächen (01.12.2026, Entwicklungsstand)
+
+Texturen aus der jeweils stärksten sichtbaren Ansicht statt einer Mischung mehrerer Ansichten backen; sichtbare
+Modellteile abgleichen und Lücken nur innerhalb desselben Teils auffüllen. Ohr-UVs im Gesichtsrechteck werden anhand
+der 3D-Position vom LED ausgeschlossen. Kaiju mit vorderen Kieferzähnen und einer editierbaren LED-Zahnvorlage,
+neu gebackene Knochenkrone sowie neue Motive Koi-Garten und Polarlicht. Bisherige Paket-IDs und Dateien erhalten;
+vier neue IDs nur angehängt. Modellpaket aktualisiert, einmaliges Nachladen bei bestehenden Installationen.
+Eigene Bemalung/Augen werden nicht automatisch ersetzt. Neue Gestaltung erst nach Auswahl und Speichern aktiv.
+
 ## Neu in 0.64.0 · Malstudio nach dem Modell-Nachladen, Skin-Farben, sechs neue Materialien (01.12.2026)
 
 Stand: gemergt in `main` mit PR #160 (`aaa8eca`, 01.12.2026). Der Merge startet die Release-Pipeline für v0.64.0;

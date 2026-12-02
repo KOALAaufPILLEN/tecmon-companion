@@ -27,6 +27,10 @@ jobs:
         run: |
           python -m unittest discover -s scripts/figure-3d -p test_restore_skin_sources.py
           python scripts/figure-3d/restore_skin_sources.py
+      - name: Verify skin projection and face isolation rules
+        run: |
+          python -m pip install --quiet numpy pillow opencv-python-headless
+          python scripts/figure-3d/test_paint_sheet.py
       - name: Test TecMon demo rewriter
         if: runner.os == 'Linux'
         run: |

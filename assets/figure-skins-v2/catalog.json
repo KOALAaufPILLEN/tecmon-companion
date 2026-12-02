@@ -9,8 +9,7 @@
   },
   {
     "id": "kaiju-v2",
-    "name": "Kaiju",
-    "legacy": "Kaiju",
+    "name": "Kaiju (Archiv)",
     "finish": 2,
     "size": 390704,
     "sha256": "9277faba075ae8278261c34813aef94e68444c6592d21babdf4b822446ec8926"
@@ -195,5 +194,34 @@
     "finish": 2,
     "size": 436673,
     "sha256": "cc651a13f615ef1116cd1a349d925c189e496b38a7a55fd430b6512bb66a357c"
+  },
+  {
+    "id": "kaiju-v3",
+    "name": "Kaiju",
+    "legacy": "Kaiju",
+    "finish": 2,
+    "size": 423360,
+    "sha256": "21a6bb4c4ea2c40e12dd86732aed8fd43125895fd4d51f49b5b3af4aafbba3d7"
+  },
+  {
+    "id": "skull-v3",
+    "name": "Knochenkrone · Präzision",
+    "finish": 2,
+    "size": 464195,
+    "sha256": "d32b4b5a2369af88447e5d81e4673e43d47b34b5420897bab0eeb1b003bb6163"
+  },
+  {
+    "id": "koi-v2",
+    "name": "Koi-Garten",
+    "finish": 7,
+    "size": 613403,
+    "sha256": "744f01a6739a0ed4d248fe46c111ce71786d1ebc584919ee88ab9a55f93b414e"
+  },
+  {
+    "id": "aurora-v2",
+    "name": "Polarlicht",
+    "finish": 11,
+    "size": 440112,
+    "sha256": "ea1c504c9c0e9718853e2be5228516dde214d40f94746cedcaac5b9ccd446a15"
   }
 ]

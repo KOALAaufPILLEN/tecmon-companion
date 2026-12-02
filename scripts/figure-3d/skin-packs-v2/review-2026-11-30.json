@@ -1,0 +1,633 @@
+{
+  "date": "2026-11-30",
+  "reviewer": "Codex: actual visual inspection of all six native Windows contact sheets",
+  "scope": "Front, Seite, Rückseite, UV, Ohrspitzen/-ansatz und Silhouetten geprüft. Dunkle Themen bleiben bewusst dunkel. Native Pixelgleichheit nach Speichern und Klassiker/Paket separat geprüft; kein Test einer echten Nutzerinstallation.",
+  "catalogSha256": "ccdffd79bd619a961fea94d3a03c22e1faad8c541c99953356a35376c4cc4993",
+  "items": [
+    {
+      "id": "cyber-v2",
+      "name": "Cyberpunk",
+      "sha256": "f7e30b717b5f43a76af85aa67508bc480262868fbd4f33b27e5be0149afa4bf4",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-1.jpg",
+      "observations": "Graphit, Cyan-Leiterbahnen und Magenta verteilt; silberne Ohren bis zu den Spitzen gestaltet.",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "443717868ab5e53065b6a1fdb7795b36c1f42f90615c2fd9f75b322655e855cd",
+        "35": "35c33b3a61090957101c50fa8e1d6137ba54448f9cfd5ba4ff881c362e5b0656",
+        "90": "8437d22c49e994005b4de48d8e99f5ad35fe3086c6db22e874c3f1791d81dc33",
+        "180": "3468401b4e596fb064ed869974a1d8807373d4366b4b7e9451f9d6335a68b287",
+        "uv": "ee20ec7e345a8b0ed348389670e5a8012536629a9dfe96a15ee3e6521fc67486"
+      },
+      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+    },
+    {
+      "id": "kaiju-v2",
+      "name": "Kaiju",
+      "sha256": "9277faba075ae8278261c34813aef94e68444c6592d21babdf4b822446ec8926",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-1.jpg",
+      "observations": "Große Zähne oben und unten um die Visieröffnung; grüne Schuppen auch hinten, dunkle Metallohren.",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "b8fad7049fc408cd475d40ca62b5adacb22b8170bb769cf42983086a8b74e638",
+        "35": "2271a1621e5caeb16d7cd2bb56516dd97984d5bdc1e13af8a9bd2472d6b07859",
+        "90": "7251346db2f34993efbe490c58bc06ea9cca03a5e6c8c32affe403b43a991c16",
+        "180": "338bb8efa0dc14bf9c7c33ad0b69af99ba868173e006a83e3bbf5d20b95959fd",
+        "uv": "8faa9cf801bf2f3d14971f8d1789839b9337fd2bf6d5ea01e2067ca629a1970f"
+      },
+      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+    },
+    {
+      "id": "shadow-v2",
+      "name": "Schattenjäger",
+      "sha256": "dfec69896327e44a7a7bdcc2f751bedb5f30542e319fe62ba27aaaa73f4c922a",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-1.jpg",
+      "observations": "Blaue Flammen auf dunkler Hülle; silberner Rahmen und Ohrflächen bleiben erkennbar.",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "6e39a5a31162a2e82548d61d6ce63fbb2c40bd1762a349d838fe48260a9e778d",
+        "35": "7e561804cc5f8a9ec4f59a13335e49edd748bc6fbca413b7a327d5e7ef5f2626",
+        "90": "89bc8a9b20901c896e2317f74b5a32680f017f740a2d5d806a1a544ab0f4b341",
+        "180": "44fd4aa71b162f81e2c6cf97aad7453ffc786805819f452d52fca187b02dc24b",
+        "uv": "cedf9bf118e736252d65bffd096791c400a80f9a8c4d98fd69978363093adedb"
+      },
+      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+    },
+    {
+      "id": "anime-v2",
+      "name": "Anime",
+      "sha256": "7daa0728bb3b5071cccdb4a8793d8fcc082cdf5747d18bc819dde324a8eb31b6",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-1.jpg",
+      "observations": "Pastellflächen mit pinken Akzenten; Comic-Oberfläche auf Vorder- und Rückseite.",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "30f0c8c1e9c491eddb123ac135316691b5fe67ce60021b9db0029c1b4d69f605",
+        "35": "6079e78253ec2854983badf3f3ad2b6f0bc08f9355378ef19181073a9b491f99",
+        "90": "bddd452e4360339d877e158dd0c7353b4ce0b4c93ea6efc876d7a7fa109661f1",
+        "180": "5e8ff7f141323bdd037b2901f7556bc08c2882712bb9bc932063353eef7eef14",
+        "uv": "83ddd841587c2ad9f9a008cccd1c5e3870f9bcb6c50586fac5b9c51cbca30198"
+      },
+      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+    },
+    {
+      "id": "sakura-v2",
+      "name": "Sakura",
+      "sha256": "657f99b3210ba3c124321a3e9f5c3cbf8bd5e5fee4c9155c1d90334bf873a6b4",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-1.jpg",
+      "observations": "Cremefarbene Blütenflächen, Goldrahmen und rosa Keramikohren zusammenhängend.",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "7a49a8d3f2746f79bfd37451fabd9124820a13f7f95debc952687b2df028c79d",
+        "35": "05bd66e31deb3df15cf34cf701d394365983a3ab2cc2022210d621b73b53c4ac",
+        "90": "ab07477667a233f08965e4224fde95c2fdf6bc174c0e31b2752151646e93f006",
+        "180": "611d96f1c450f350e5aa84b6fac87a9c46a97fd7e9ab0e85f3f329455e988cd6",
+        "uv": "789c6b80d3f2485f7144d6ae18051b1b1aef00d811e67abfa442d727ea5fe9de"
+      },
+      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+    },
+    {
+      "id": "tone-v2",
+      "name": "Manga",
+      "sha256": "5a7ac505b1eb2c19d8fc049368406a57b799c79ce86ce083d1dc1a01c9222bb2",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-2.jpg",
+      "observations": "Tuscheraster, dunkle Ohren und rote Akzente auf allen sichtbaren Hüllenteilen.",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "fe6ac65c0dfefba5de879ed6db5d6dbfc455125c0ce8fa0f7605d2b9cde9c245",
+        "35": "f526ffb2cb9053b7d7df6f4ca3d6b3ca0cda3ae125849485ba8ee828025b959c",
+        "90": "f09d38bab66b8cc31e10c012bc84b7232687eb3356583c25f2472b6d5d56150d",
+        "180": "c999280c38a28ac77c81878289214f149c3b7a3ced6f889de92f5ae6255f5524",
+        "uv": "008d7ce148b4ab650010dff3169e850c8344a742c203fc9c8a25114c30d17587"
+      },
+      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+    },
+    {
+      "id": "lava-v2",
+      "name": "Vulkan",
+      "sha256": "1427975a3c17c07b950c1f388cc2aabce8432acf4b35a3043f93dd9abf096c22",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-2.jpg",
+      "observations": "Lavarisse auf dunklem Gestein, bemalte Ohren ohne flächige Hintergrundreste.",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "119406cb038bbc0ee7d2dd3765cb319ff9a03918f315ab3a5824743407a26082",
+        "35": "802fa5ebcd92a6915034f297ff5aba0b0e207b1347b86a46f2b6b3cc07799790",
+        "90": "6e62310e82a76762f751ea46b5317c8beb02c1976230f1656f3840726be25fb4",
+        "180": "d1a7ac9c8a532d16ba50e9f0b6fb0b55dd6f5080c95fb69e4671c35fbc7cb3c3",
+        "uv": "f89e42a86dd7333535821e8a2c152b14df2188b35b4b115fd313cbe7bf2ce852"
+      },
+      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+    },
+    {
+      "id": "dragon-v2",
+      "name": "Drache",
+      "sha256": "16575f7f74b3233a978a2f167e5ac1adf456b43b11d1e27df92f28e16b77df1c",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-2.jpg",
+      "observations": "Rote Schuppen und Goldornamente; bronzene Ohren mit passenden Rahmen.",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "bcc12e01224ee536cc17c390414e09867963adca58111ae086a50e9ac9529390",
+        "35": "7f2b28e3e2ee5f614aee70912d8963485193eff6dd8c0b54e5e63fd36f2b9742",
+        "90": "810631507857a79b0efd9f42cd6b7e8f1895252592eaa1e5421e87f78fbf93e6",
+        "180": "75c38fde5e068a77dee52a570539d42ce4db76a6769004b0e387473d21260a14",
+        "uv": "437eafece11f8a863613e4fa35798544afb26d2166d40a74593e61a1c64ac535"
+      },
+      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+    },
+    {
+      "id": "ice-v2",
+      "name": "Frost",
+      "sha256": "b2691d1eb527cccbf75d4a91acc227c88d6068c12e52bcf586503a54d70f22bf",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-2.jpg",
+      "observations": "Weiße Eisflächen und blaue Risse; silberne Ohren, Hinterseite vollständig.",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "3a9a498af47f074771ca848e1bbb767a64fd649c6cf68ff1e3581ba21f059403",
+        "35": "bc3c8bc05796f90e813fdba38f6a9e9e6d4aa0becff39769fa16290cbde19553",
+        "90": "9f1ff938f13d9c2abeb48832533160c69933ef3947502d786350b11ce8530816",
+        "180": "4b79a1595604327d7b60c75c992f2f798e55a3a18dcfe7275e2f891f81f9ce53",
+        "uv": "8559e34b8102de53bbbc65234de69dd49672dbc1783cbe54ca834393686a5e98"
+      },
+      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+    },
+    {
+      "id": "galaxy-v2",
+      "name": "Galaxie",
+      "sha256": "e84c381a768a01ee23bedfd5593a01641dfb124d77e6256b1d816d2b9f1a3168",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-2.jpg",
+      "observations": "Violetter Sternennebel auf Hülle, silberne Rahmen und violette Ohrflächen.",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "fc475eaa35eaa9d10e1a12a32098a3c194a912b89c3bd066b422dc2b9fd3c9ff",
+        "35": "9991ea44d4f6fadc8930254ee9047c9b2a9503b815f4eef5aca509fbddda2b6c",
+        "90": "32f20fa9dbea42169212ebd47b4c83122113a2be2256e3c19896a734a0c2afa1",
+        "180": "e7599abe02bc7eb3ac1df1e3a5f9fc6b905cc440e7fbabc3fb04781acb0a3f75",
+        "uv": "18f072355732bed114ec1054d250586514c5c20d61405d09172900ac65e0a627"
+      },
+      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+    },
+    {
+      "id": "holo-v2",
+      "name": "Holo",
+      "sha256": "2be85870b4b6d5c7bb9cc3cfef63bcc330cfae10cda9fbd0cf0dab730cb55dcb",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-3.jpg",
+      "observations": "Pastellschimmer auf der Hülle, silberne Ohren und Rahmen.",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "691af819369a2b9f6328202c4eca977cd0db9ff4e43d8a61279235b1b96baf80",
+        "35": "67dce338886c2357e10afd9cf136a95823618e1a1873b438e9311cb7041db33d",
+        "90": "163fa680aca8515d5d383afaaada4f74dcc4a2e9fe5d424340638f5be23f7920",
+        "180": "a4d96e7ecf18760494658e1843d54441d74134ae1cde7c489545362f26db2389",
+        "uv": "bd3a48059701a5d657d6087fc49421f59315ffcd6fc5c98f83320245bd820077"
+      },
+      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+    },
+    {
+      "id": "tiger-v2",
+      "name": "Tiger",
+      "sha256": "3f710e140c4b840c81e94c767c51317dfcccbe893996c41a5656088f3269d76c",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-3.jpg",
+      "observations": "Orange-schwarze Streifen auch hinten; vorhandene 3D-Schnurrhaare bleiben sichtbar.",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "d8bff81ac6ca26d3ab12fd42f7c8a7f7b14d67a10caea43cf5c180a27ab89d50",
+        "35": "6e8b9ca744f614e85cf6b7b0722a36d7dc6e7dc144f2b108c438c0d9051d01c8",
+        "90": "0e47e25b996169007cecbf486ff832d46d398ea848e6d95da8df0838e0a0e210",
+        "180": "203cb7a32310e991fecdb289eaeadcd1ff1461c6af7a4a7a45e48db549bdcefd",
+        "uv": "d33f9429b4388b545969ab7c564663aa6a6ba964a0cb03fdebce5a9529d651b9"
+      },
+      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+    },
+    {
+      "id": "carbon-v2",
+      "name": "Carbon Racer",
+      "sha256": "4cb01f6d5fce68f1627b46dc86a0977dd62f07df9ce797acccebb3403d922ad1",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-3.jpg",
+      "observations": "Carbonstruktur, rote Rennlinie und rote Ohren; Rahmen silbern.",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "652dbbb96a8a43c2b8da416adca0a5e81b8ed691556489f6c423e4daf96250be",
+        "35": "fafaf2032fc9444c6a6f0bfb1927b70ccfb8e2420bc1d31a39462e01ef41e956",
+        "90": "491503b39611e440c02244554d4f5c4cdba6ae75e17c8bebce02a333e9fa42d3",
+        "180": "5a8578028e78b160e843fa12b70e4c7ade1e44bca0e910c90a3dc634f92ccd58",
+        "uv": "daf9d97d8d4f0cdb7c391ef91e3ae21dee27f3c871c9df6395e1311cdfab2661"
+      },
+      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+    },
+    {
+      "id": "camo-v2",
+      "name": "Tarnung",
+      "sha256": "614fd325a11e3eabbb851b109b77deecd557d817e3cb3d21faef29c7c429c2bb",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-3.jpg",
+      "observations": "Olivfarbene Tarnflächen, dunkle matte Hülle und gestaltete Ohransätze.",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "b5bcd4821674b2711811317ab33f7737de8f3765c4c7ecaea6f6d2f04443bb34",
+        "35": "90246a9d2828344e1dfc7b86d2a2ebd4b023c508d6e4660eed33989d4fc96b50",
+        "90": "f908ffbafea504cc0994d6da4a0ad13f5b55277b5800e16776c0049472e6dc01",
+        "180": "294d568f6aa8698fdb5bd8bd81c4019c37c11d73ea2d9e27161df1041d178116",
+        "uv": "b7db20eee230c0051236e1ec96d3a7c8c393120169680e34767e20c63e1a281a"
+      },
+      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+    },
+    {
+      "id": "hex-v2",
+      "name": "Waben-Mech",
+      "sha256": "e767cbe0083a948d26b334fd90e16ec740e67644efc5bd6680934a866655f5bc",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-3.jpg",
+      "observations": "Violette Waben und goldene Panzerflächen; Ohren vollständig gestaltet.",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "15f4ffb6a5a21bfde8b6613be15c889dd42d9c3e9d1a8dc334c26ae4f8ecc83b",
+        "35": "2aa83ea7b38f43cd7d74a7a93a1425dbcc1211f99854052a089bdb612f505a10",
+        "90": "37c306c9d4e320ed2397f2fc35ab453dfaa3a1d126605600e831c5942d8dadca",
+        "180": "862080d19d38f6f0eee53f0c74c3e0aa3a786e18e1ebfe256148fc4f23aef375",
+        "uv": "f1ba4370beaebcf37e9df69d63e4fd24e5beeb391baeaa7c2ae2619c31bab1fc"
+      },
+      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+    },
+    {
+      "id": "abyss-v2",
+      "name": "Tiefsee",
+      "sha256": "daf0a5903ea0735c2048787be0db4f6baf07c45b46ff76f3bf0b89a5994b4dab",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-4.jpg",
+      "observations": "Türkise Tiefsee-Ornamente mit Bronze an Rahmen und Ohren; dunkle Flächen sind Gestaltung.",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "9cc4a89a29788a41d3fea40e041eca961800d8015747642f0ae3bd3920fb002c",
+        "35": "0d12aa61572afb2751405d674f085f7eedbc4b7d328a64a0cb0b94032cdc078f",
+        "90": "d412f8ee866ffe63076615f054d524786d6d441e400a2940f8e7c75e5e6502c2",
+        "180": "eb722fb66b2323e3338f1d6a4b4b8a8826b53f255c876ceb76543e86ba0df6cc",
+        "uv": "ee624564d97dcabb219e4ae0a923d396294f5087692c48a53ba0df7acc58607e"
+      },
+      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+    },
+    {
+      "id": "relic-v2",
+      "name": "Wüstenrelikt",
+      "sha256": "b6c2b6faf22e11a2c04dec46ea2a260a42abbc3f3562280516aaf34c86327b32",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-4.jpg",
+      "observations": "Sandsteinflächen mit goldenen Gravuren, bronzene Ohren und blaue Einlagen.",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "e33dbe71f77239e564327e858fec252cb29291d798b098ec829229fc21eaf25f",
+        "35": "0a41b5ab69f98d85ad29c4f1c66aa00fbade5be787652ed5c11ead57603818ed",
+        "90": "d8e025f6c13e53f3f97ad4247c41bf2c36fec374dbf82ecf58c499f332f70f10",
+        "180": "f52e3099b51f3c1d9cf4abd6c6a869a4c137f58b0be7a4af5da4371f6bb3a9d3",
+        "uv": "718a6e30be6e4d023bb74a360a8e94737d0cda8c92215b68b9996d248a7b47ef"
+      },
+      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+    },
+    {
+      "id": "porcelain-v2",
+      "name": "Kobaltporzellan",
+      "sha256": "d8a732a55fdda08c0978d3cbd23a234ee6a9dd8be12c3b69f586dd13f39043e5",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-4.jpg",
+      "observations": "Blaue Porzellanblüten auf heller Keramik; dunkle floral gestaltete Ohren.",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "f27e04d8a2180ec7640cdc561f9adaf92cdba41c29c94de0905d57d6bd3e2993",
+        "35": "9200292596fc3be9190dd415472ac5feb0963b6f73b7003497789d935fc24dcc",
+        "90": "36a0de340544169681ddd5893377680fbcba77eaa350405b8881a66f89511dca",
+        "180": "e3bb8b530662a4a799d252d5ff18d6d88ad6abab13efd1dd12dd37258068ab56",
+        "uv": "6bbb4e42a795b6f837c0b92ca7cffad664932e5efd70bd0cbc45a36aed4d08c5"
+      },
+      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+    },
+    {
+      "id": "copper-v2",
+      "name": "Kupferwerk",
+      "sha256": "a6f01a639b8e2fc2cd0b7e76638010f73807355975cea244bc9355b0e3383682",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-4.jpg",
+      "observations": "Kupferplatten, Zahnräder und Patina auf Vorder-/Rückseite, Kupferohren.",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "f7fe821eb6c3aa1da4617a863612f2a8283b1056606a75208e1195f445be2d22",
+        "35": "16eccfcae09d340195e2022dd526e04e159ab5cdc407e051956e8effed36e043",
+        "90": "e2f22d63888ab3b7a700d6179ac4bdf4f4f3f4478987f2252bfb1ea55918176a",
+        "180": "784b871db9988436581e570d38bfbbea0cdc97cab39ee25e4a66f2cd5900b9cf",
+        "uv": "04c5a14a2cd0a2615dc934ddc1203a521cb6d3cf30d615448669feeb526e177c"
+      },
+      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+    },
+    {
+      "id": "synth-v2",
+      "name": "Neonwelle",
+      "sha256": "d417cbd4ab0fe8b8030df279ec5c1f894cba1e9de21027fc2394c8984c605cc8",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-4.jpg",
+      "observations": "Neonraster in Violett, Cyan und Orange, silberne Rahmen und violette Ohren.",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "9b8eb9f9547cb57dc86892bdf0aebc45fbf81676f15e04ecd38f33df08fc55a2",
+        "35": "93ca89ec27e633bb1138b77258248f7cb4e4f5eddd9ab80896d1bf699880444a",
+        "90": "e86236d13c3d4309ae1ad53d416494cc98068541fa56a0663b4ce6a7506d6546",
+        "180": "325a77a2db434bee8085821b9a9e506e9faef3ae5dc75c09352986576d5f1409",
+        "uv": "305df1fa0e849a5fdf665c5eb1d5c32febabc6a1661c0e5d16c472f387f7133a"
+      },
+      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+    },
+    {
+      "id": "toxic-v2",
+      "name": "Reaktorkern",
+      "sha256": "fdf0e8165e5b1d429926c1594aac387ec10e88e1ce27028fccfb616dec20c0cd",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-5.jpg",
+      "observations": "Gelbgrüne Warnstreifen auf dunklen Platten; schwarze metallische Ohren.",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "6f83bb6f5e5629eb631616f1463913b89650c44d7b486056ca38d7b46f70f68d",
+        "35": "588e6dff3427850146fa10da4f2a95baa6982e6c96f9b89d0d383ec5c834d508",
+        "90": "52c347f4d6225c4cb27e39fb1d8ef5ea610c17bc11a62a3648ef63cb30b3428c",
+        "180": "b62e33ae7ec5bd659c7bb6f4e10900b34102ef8baaa11a8af38aa35edf37e2cd",
+        "uv": "06893bb4cdd0afd9c62213381850b4dfd3575a5cdf2121bbf98f861d54f63bfc"
+      },
+      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+    },
+    {
+      "id": "scarab-v2",
+      "name": "Smaragdkäfer",
+      "sha256": "0853977485355f1ae21c946b404d311953d719d4ed184f6943da8efe496408a3",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-5.jpg",
+      "observations": "Grün-blaue Käfersegmente mit Goldadern, passende Goldohren und Rahmen.",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "72d53909e2a93ee85344e159cf97b5acc0392dc4457d7eddda8f8a43cf91177c",
+        "35": "c6a4403416a4de9b1e59feb99cbc92c22ab9f942ccb59116526966e7a8ab9747",
+        "90": "3882d2a73b35c844eb8635c5093ac9f21f8fe13bdb7f8fe9750f86d0ad7b6d1d",
+        "180": "1c34eaf3610c519cc366e3b32b1b8c03ca584e5b1346c6c9543711b2093a37e0",
+        "uv": "d79802b2d1ad8fd0bd22340ba620566388cd8586600cecf694c24fb863354286"
+      },
+      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+    },
+    {
+      "id": "storm-v2",
+      "name": "Gewitter",
+      "sha256": "077c209d03dc4ee39ac80f4d2cd9b618e3da3e3a2ae776da3a4d6596cc9898fa",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-5.jpg",
+      "observations": "Blaue Blitzadern auf dunkler Hülle; silberne Ohrgrafiken erkennbar.",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "c709d97e6b2865714d675a523951688cf4a78ab30e6c489328b84e9b9c28f92d",
+        "35": "99eba43319f8cad77256951184cf607913fc5b639f86029d23d8d263b08a7fa9",
+        "90": "097ad6016d84169c6fb0841a4b6f4bc46e7f28e67d2383e9bb2455266603815c",
+        "180": "a406427a373c5137e40f4166969cea4b397d37cc0e5282713784800f3de25085",
+        "uv": "b8b618b9e6b3ebe0e108348d86183528274ffcad4ef08cb4ffcdda304ebc16ed"
+      },
+      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+    },
+    {
+      "id": "obsidian-v2",
+      "name": "Nachtgold",
+      "sha256": "01a5138b13a7be13ed44509da73cdbad94bee9f8255c192bba5dab653ef58d55",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-5.jpg",
+      "observations": "Schwarze Hülle mit feinen Goldadern; goldene Rahmen und Ohrflächen.",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "eec70af30a95d0b8b00128f163b281de4b07f05f665040f26dd1a05894961623",
+        "35": "f4016968bb9c80ef45740b315f2c2051092b1fe750779ff916de318281c384cb",
+        "90": "8a0f934fec3f590e4bd7f6d1402322116edd1ce0a0fde898a6c894a6af62c764",
+        "180": "362c26c4264efea0da13cca5b51b14266de2d0cdea9ac151270c55088521b08d",
+        "uv": "1ab8b91e94b328b697b6f248cd627beb7f469987a95ba75be4c333f9a7ab433e"
+      },
+      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+    },
+    {
+      "id": "opal-v2",
+      "name": "Opaltraum",
+      "sha256": "a9a2fd8f5d2a36c06e1197a48c44c47c0e3183e483f2baaee805c9edf465e9ff",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-5.jpg",
+      "observations": "Helle Opalkeramik mit farbigen Einschlüssen, Roségoldlinien und hellen Ohren.",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "5284f208c3d5a38466c80a172b90db34738c6c902c25ba26271a1a9a20365741",
+        "35": "7a4c1ab54a9088fe8971a5fd6bef59257dd7ae06c65d2b060af32ba60cb6967f",
+        "90": "9ecd685f1a1a75ba32200a7ed5a32d25b6135da2d93fbeed51e9dc406249c65f",
+        "180": "1f2d5e7b69fc8835fe55bd921d5bee1683113ca5f9b6a89229fb4ceebb1f4574",
+        "uv": "8a87304d8dbbec790115874fd5d84eb7b470a35a830422c3a638143296c19316"
+      },
+      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+    },
+    {
+      "id": "skull-v2",
+      "name": "Knochenkrone",
+      "sha256": "cc651a13f615ef1116cd1a349d925c189e496b38a7a55fd430b6512bb66a357c",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-6.jpg",
+      "observations": "Silberne Schädelbrauen und großer Zahnkranz um das Visier; rote/lila Graffiti-Akzente, Knochenstreifen auf den Ohren.",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "15fc3431a8f3ec3762b8f54c7b5796abdee327d133487d4cc172eb89295734b8",
+        "35": "eeea3df9ecb9f326ac77b2533c1886310eaec6f537c9d14c661c6e10e71e9fdc",
+        "90": "d5b2ce0b9f427c4325800402c270f96492b8d0b564c7e98a14fde87b9c3f5dc7",
+        "180": "63053b4319924124b864969afddaeff97cb6ffbffb1811bf6e6f469902046db4",
+        "uv": "b5f2eae430d96bfe8b5591dd2d654adf3172af567c8d95a963314a3e1564c9f8"
+      },
+      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+    }
+  ],
+  "modelSha256": "20a33ffba639fdce51fd336f0b3a8ce5d63ae0b0e222914477b1e18414f63ae3"
+}

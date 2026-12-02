@@ -1,7 +1,7 @@
 import path from 'node:path';
 import {readFile, mkdir, writeFile, rename, unlink} from 'node:fs/promises';
 import {createHash, randomUUID} from 'node:crypto';
-import {cleanFigurePaint, PACK_ATLAS_IDS} from './figure-paint.mjs';
+import {cleanFigurePaint, PACK_ATLAS_IDS, FINISHES} from './figure-paint.mjs';
 
 export const SKIN_PACK_ROOT = 'https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/main/assets/figure-skins-v2/';
 export const MAX_SKIN_PACK = 1500000;
@@ -17,7 +17,7 @@ export async function createFigureSkinPacks(profile, {catalog, request = fetch, 
     if (!PACK_ATLAS_IDS.includes(item.id) || entries.has(item.id) || !/^[a-f0-9]{64}$/.test(item.sha256) ||
         !Number.isSafeInteger(item.size) || item.size < 1 || item.size > MAX_SKIN_PACK ||
         typeof item.name !== 'string' || item.name.length > 40 || !Number.isInteger(item.finish) ||
-        item.finish < 0 || item.finish > 7) throw new Error('Ungültiger Skin-Katalog.');
+        item.finish < 0 || item.finish >= FINISHES) throw new Error('Ungültiger Skin-Katalog.');
     entries.set(item.id, Object.freeze({...item}));
   }
   const directory = path.join(profile, 'figure-skins');

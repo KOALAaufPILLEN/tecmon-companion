@@ -1189,6 +1189,178 @@
           "sha256": "93ecbd07d35b9d4659c6b5af6a0df3609fc1be69e419992b424e87aaa7ed86ad"
         }
       ]
+    },
+    {
+      "path": "sources/kaiju-v3.png",
+      "size": 2210304,
+      "sha256": "a7dc46e57a823c7df2d435a95037cd6c7b6cfa908c7f5d973a36495461527978",
+      "parts": [
+        {
+          "file": "kaiju-v2.000.part",
+          "sha256": "dccacc1ad04f740e4fe761eacb75704d7b4ba8bd8a066820f311d59dfa6bd6fe"
+        },
+        {
+          "file": "kaiju-v2.001.part",
+          "sha256": "8b2528dffb46b57707e04c6d9abc2b6cc49412396519199883d7220a473c223b"
+        },
+        {
+          "file": "kaiju-v2.002.part",
+          "sha256": "9a3de51278d6956f412c08485b539d30f568e915228474c6e8fd64b8f1e1042a"
+        },
+        {
+          "file": "kaiju-v2.003.part",
+          "sha256": "a77e555e1022b906c881325464e47c9e003757b1d4f845550277b847c3b6edee"
+        },
+        {
+          "file": "kaiju-v2.004.part",
+          "sha256": "7dc0e5d1315552a42a07c9f93976708e3217ec6424e0c5f891db1f915cfb4d14"
+        },
+        {
+          "file": "kaiju-v2.005.part",
+          "sha256": "0a9b633e49bbeb0797b8b77384f16c503621752beed43353ae785bab20b04b76"
+        },
+        {
+          "file": "kaiju-v2.006.part",
+          "sha256": "5bf7ecb01642bfdec65c47994e4457e86edebaffb87a81286ac542702dff14e6"
+        },
+        {
+          "file": "kaiju-v2.007.part",
+          "sha256": "fd6247ca242009181b0ccd4079c3cc737164961069ec23ff04b7e733c5f64daf"
+        },
+        {
+          "file": "kaiju-v2.008.part",
+          "sha256": "dbfa217765aa334f1aec654b9ba8c32d7ace19a349d3510b5bae5e007c5f42f5"
+        }
+      ]
+    },
+    {
+      "path": "sources/skull-v3.png",
+      "size": 2278590,
+      "sha256": "ead85bad2a7f17424b27bf416655816dfdf4422e09814d49bb9c890da1a301e6",
+      "parts": [
+        {
+          "file": "skull-v2.000.part",
+          "sha256": "a2f06a03589025565ca96f60f5d9db37975070bea826d95cfb7aedd2cb9ac69b"
+        },
+        {
+          "file": "skull-v2.001.part",
+          "sha256": "d1e40f8fe0f2b5a767b9fd222a040c1548004b5fb95fc13b00b4a545f97a8195"
+        },
+        {
+          "file": "skull-v2.002.part",
+          "sha256": "65456486ca840830242bf46a722695fa0455f860f4f2b4c40dfc56a3b3a77bde"
+        },
+        {
+          "file": "skull-v2.003.part",
+          "sha256": "d96ce2d05238997ec2e97998b4f44bcc3500b141cecb0bd6686f5645732a9794"
+        },
+        {
+          "file": "skull-v2.004.part",
+          "sha256": "a678de2941db17f2f35c34948fd5632b8f78efb69ad6e24a2ad3a6efce11a374"
+        },
+        {
+          "file": "skull-v2.005.part",
+          "sha256": "0f9e77e0c28fa64c03cbc2b0f25de6e92cd53371078e17a86b8fe30646836689"
+        },
+        {
+          "file": "skull-v2.006.part",
+          "sha256": "9b5009d1f9f67c0606a0177a42b74106cb35f56c1fd1fd82a57504a80a236157"
+        },
+        {
+          "file": "skull-v2.007.part",
+          "sha256": "17b7d4e001481771c2aae3c1a87f96157d1756f2c36350d7d2f6020a084c7358"
+        },
+        {
+          "file": "skull-v2.008.part",
+          "sha256": "9e40ad8a467485a7eb44f3bd58720a796d4942ffb9a1e1a59dc2dab6f9de2e4d"
+        }
+      ]
+    },
+    {
+      "path": "sources/koi-v2.png",
+      "size": 2436907,
+      "sha256": "8f8e347256f16874f2db4dd3d306d106babae1bae175d44f006b9a994771c025",
+      "parts": [
+        {
+          "file": "koi-v2.000.part",
+          "sha256": "8d11e65b2ae7f228f1aa7182fdb0071162006e523abe3f86277d439e6f20a38b"
+        },
+        {
+          "file": "koi-v2.001.part",
+          "sha256": "91d126e6a291baec19dfcc7d57a587c155beb0735e351ea6e013001d304d857d"
+        },
+        {
+          "file": "koi-v2.002.part",
+          "sha256": "189d621df17bf304c2e04295ddfe5258b366a996e30138f61ef370b89a751775"
+        },
+        {
+          "file": "koi-v2.003.part",
+          "sha256": "7b0aa3184a6f751d1a6f0245c6d5be08255e4b4299b6b9d37bc80a4596741554"
+        },
+        {
+          "file": "koi-v2.004.part",
+          "sha256": "f40affb16b6c8f0961ada72baed94816b3a543e3126f6ab6e16a16f083315047"
+        },
+        {
+          "file": "koi-v2.005.part",
+          "sha256": "c760f3b17319209282b3003303ceb8c0ecc34eac2f0004217bd23f2e3aff3fb3"
+        },
+        {
+          "file": "koi-v2.006.part",
+          "sha256": "2ba54f48b694a610415032a66d87c516576d36008de3374f8ac7fd3a3dc74ee6"
+        },
+        {
+          "file": "koi-v2.007.part",
+          "sha256": "a29ae77e1bdad2c5fb8f8e3c1c49587a6a8cf46e2f8e8f20da28b2d0812dddda"
+        },
+        {
+          "file": "koi-v2.008.part",
+          "sha256": "28307a9c1d4f82ad41a9d58d1f2d6514ba1f9d6ab6e9f75decb20cbf1228bdbe"
+        },
+        {
+          "file": "koi-v2.009.part",
+          "sha256": "67b5451c726a5c54db40d628624601d0929e5277cac6d1a12ba402db8237e4f7"
+        }
+      ]
+    },
+    {
+      "path": "sources/aurora-v2.png",
+      "size": 2089094,
+      "sha256": "7977e6094f9952ea6187e2c498ee30a5ee331c9bbacef2e2813e3727d748e8dd",
+      "parts": [
+        {
+          "file": "aurora-v2.000.part",
+          "sha256": "ae32ce1fa59a5c76ad876449d7f050660d74c88510a15facf2faef2e86ca5223"
+        },
+        {
+          "file": "aurora-v2.001.part",
+          "sha256": "385a26070aa305740ac725940057a24a4fc6cb0aec2fdf90d15b5c00089a282c"
+        },
+        {
+          "file": "aurora-v2.002.part",
+          "sha256": "e6b8343f9d62957e02e9a1593884c7e5238130e143ff94d48636c48a79755cce"
+        },
+        {
+          "file": "aurora-v2.003.part",
+          "sha256": "8b098c3e3640bda7149a9b17d3f6d26211efed24fd1eb819b9200b5e14102c02"
+        },
+        {
+          "file": "aurora-v2.004.part",
+          "sha256": "ce20815450777df6ed6e630a6fb683bda98538bb860530e19a0b11f42cd857fe"
+        },
+        {
+          "file": "aurora-v2.005.part",
+          "sha256": "2d67bda7c8b6703246463d58157fa634e071efe7f48b85f68e14a0a5b7042faa"
+        },
+        {
+          "file": "aurora-v2.006.part",
+          "sha256": "299ca5aaa583a845a1d6f543100ea8a2f8ea76bd6606e06f7acb8603053085ee"
+        },
+        {
+          "file": "aurora-v2.007.part",
+          "sha256": "e235aa2166bd2b54c3de9d5f9f8dd46b34ab5e2bc26840e977be04234f5c06eb"
+        }
+      ]
     }
   ]
 }

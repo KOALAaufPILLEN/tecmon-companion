@@ -29,8 +29,15 @@ def main():
     previous = json.loads(RECORD.read_text(encoding='utf-8')) if RECORD.exists() else None
     records = []
     for name in IDS:
-        item = packages[name + '-v2']
-        data = (ASSETS / (name + '-v2.jpg')).read_bytes()
+        # A revision keeps its published predecessor available for older clients.
+        # Exactly one catalog entry declares each classic's current profile.
+        original = next(x for x in packages.values() if x['id'] == name + '-v2')
+        legacy = original.get('legacy', 'Kaiju' if name == 'kaiju' else None)
+        candidates = [x for x in packages.values() if legacy and x.get('legacy') == legacy]
+        if len(candidates) != 1:
+            raise ValueError('Klassiker braucht genau ein aktuelles Paket: ' + name)
+        item = candidates[0]
+        data = (ASSETS / (item['id'] + '.jpg')).read_bytes()
         if len(data) != item['size'] or sha(data) != item['sha256']:
             raise ValueError('Ungeprüfter Paketinhalt: ' + name)
         entry = 'design-' + name + '.jpg'
@@ -52,7 +59,7 @@ def main():
         temp.replace(MODEL)
     finally:
         temp.unlink(missing_ok=True)
-    RECORD.write_text(json.dumps({'date': '2026-11-30',
+    RECORD.write_text(json.dumps({'date': '2026-12-01',
         'reason': 'Nutzerwunsch: alte schwache Skins einschließlich Kaiju überarbeiten; vorhandene geprüfte Sechs-Seiten-Kunst ersetzt nur die Laufzeitkopien.',
         'originals': 'designs/ und designs-fit/ unverändert; keine Geometrie- oder ID-Änderung.',
         'items': records}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
