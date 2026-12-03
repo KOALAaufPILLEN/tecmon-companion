@@ -195,6 +195,18 @@
       "name": "Polarlicht",
       "finish": 11,
       "theme": "Midnight teal satin, turquoise emerald and violet aurora ribbons, brushed titanium."
+    },
+    {
+      "id": "candy-v2",
+      "name": "Zuckerrausch",
+      "finish": 6,
+      "theme": "Cream candy enamel, pink/mint ribbons, sugar sprinkles and strawberry striped ears."
+    },
+    {
+      "id": "reef-v2",
+      "name": "Korallenriff",
+      "finish": 7,
+      "theme": "Turquoise and warm coral ceramic with stylized reef paintings and pale bronze ears."
     }
   ]
 }

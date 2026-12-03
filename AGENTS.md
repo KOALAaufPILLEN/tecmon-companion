@@ -1,5 +1,16 @@
 # Regeln für den TecMon Companion
 
+## Augen-Downloads und Darstellung (Nutzerwunsch, ab 0.65.0)
+
+- Augen-Pakete verwenden feste IDs/URLs, SHA-256 und begrenzte Dateigrößen. Neue Varianten mit neuer ID anhängen.
+  Auswahl kopiert Pixel ins bestehende editierbare Gesicht, ohne Hülle/Effekte zu ändern. Erst Speichern übernimmt.
+  Entfernen eines Downloads erhält gewählte/selbst bearbeitete Augen. Native `EyeUiSelfTest` prüft den ganzen Ablauf.
+- Darstellungswerte liegen in `desktop-settings.mjs`: Figur 50–200 %, Blase/Chat 75–175 %, jeweils unabhängig.
+  Gleichzeitiges Speichern serialisieren. High-/Low-Figur und Spiegelblase berücksichtigen Werte und Monitorgrenzen.
+  `AppearanceSelfTest.cs` prüft native Größen, Formen/Farben und Augen-Galerie; in Windows-CI mit ausführen.
+- Quellen für Augen aus `--figure-eye-preview` exportieren, mit `build_eye_packs.py --work` katalogisieren.
+  Veröffentlichte Paketbytes nicht ersetzen. Portable und Installer müssen neue Module und Vorschauen enthalten.
+
 ## Texturübertragung und LED-Zähne (Nutzerwunsch 01.12.2026, ab 0.65.0)
 
 - Skin-Baking nutzt pro Texel die stärkste sichtbare orthogonale Ansicht statt Farben verschiedener Ansichten zu mitteln.
@@ -13,7 +24,7 @@
   eigene Gesichter nicht beim Laden ersetzen. Bemalte Kieferzähne nur auf tatsächlichen vorderen Kieferteilen übertragen;
   verrutschte Visier-Innenflächen dürfen keine schwarzen Löcher hinter dem Ohr ergeben (`mouth_mask`).
 - Veröffentlichte Paket-IDs/Hashes bleiben unverändert. Kaiju/Knochenkrone haben neue Bake-Revisionen `kaiju-v3`/
-  `skull-v3`; neue Motive `koi-v2`/`aurora-v2`. IDs nur angehängt, insgesamt 30 Pakete. Alter Kaiju als Archiv erhalten;
+  `skull-v3`; neue Motive `koi-v2`/`aurora-v2`/`candy-v2`/`reef-v2`. IDs nur angehängt, insgesamt 32 Pakete. Alter Kaiju als Archiv erhalten;
   genau ein Paket deklariert `legacy: Kaiju`, dieses speist den alten Laufzeit-Slot. Benutzerentwürfe nicht migrieren.
 - Originale und Layout des Modells bleiben erhalten. Neue PNGs mit `archive_skin_sources.py` verlustfrei archivieren;
   identische Quellen verschiedener Bake-Revisionen teilen dieselben Archivteile. `build_skin_packs.py` prüft/verwendet

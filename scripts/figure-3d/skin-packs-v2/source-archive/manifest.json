@@ -1361,6 +1361,88 @@
           "sha256": "e235aa2166bd2b54c3de9d5f9f8dd46b34ab5e2bc26840e977be04234f5c06eb"
         }
       ]
+    },
+    {
+      "path": "sources/candy-v2.png",
+      "size": 1914872,
+      "sha256": "89c4f5a1a27b8ea9ff109840667743d670a3a089cd784606bd168472ca3cb536",
+      "parts": [
+        {
+          "file": "candy-v2.000.part",
+          "sha256": "67c3f4600c2e5682a9e63b64b06543f5ea0e11e0415ec393ce11be15c456b4de"
+        },
+        {
+          "file": "candy-v2.001.part",
+          "sha256": "e4e45de159e68e7c567f2d9be2e2bf8020510915e4d0e5a83d268c26b38cce80"
+        },
+        {
+          "file": "candy-v2.002.part",
+          "sha256": "4f704e9df68d8681267ad34f6782c359a8327cb0101d5d4adfce170d9dbe54c0"
+        },
+        {
+          "file": "candy-v2.003.part",
+          "sha256": "6de4208cc77690112743ea93c469efc746af95188346a31d880fd53091ca6d48"
+        },
+        {
+          "file": "candy-v2.004.part",
+          "sha256": "814a9458d417dff025e44d7f86cb9d2087bab4c8ff6e5d209f317210be373c0a"
+        },
+        {
+          "file": "candy-v2.005.part",
+          "sha256": "e31d3dba39e2b4124a225bdc0fe7038f4ff39c43dc8289bff2c29557d7e14e78"
+        },
+        {
+          "file": "candy-v2.006.part",
+          "sha256": "68c78dff8107939ede5dc3765cfd48c20cedc0f05083a8b2ee5397f2a85a3446"
+        },
+        {
+          "file": "candy-v2.007.part",
+          "sha256": "665d21d9712faba37349b6ae4e3d6e0a0e8a8c32f53496581b1bf17008f7595f"
+        }
+      ]
+    },
+    {
+      "path": "sources/reef-v2.png",
+      "size": 2258445,
+      "sha256": "6640f95c36c9a2f8b97bb2e19296378f765b2890ea69b1959c7dffec42334469",
+      "parts": [
+        {
+          "file": "reef-v2.000.part",
+          "sha256": "526c2c1d52416277480878da54ab260d6fcd4566f76bed98b18998c18116cec7"
+        },
+        {
+          "file": "reef-v2.001.part",
+          "sha256": "37ba9e9b98f9ac8e264ecbd4adafa0476978fbacbe0672c14a8f4ff5695b7c76"
+        },
+        {
+          "file": "reef-v2.002.part",
+          "sha256": "ea07a85fa7f26552bd47277b1fb42dd47e28f083f25a8d1d0d39a3bb9aef0eed"
+        },
+        {
+          "file": "reef-v2.003.part",
+          "sha256": "a8f25e58a6edd96a892eecd023256dec0bf0f76641cabbc3b30a16dd995ad95a"
+        },
+        {
+          "file": "reef-v2.004.part",
+          "sha256": "037855915cb3999a357beaf0957402293e56b7acd6879e2f30250afeeda36577"
+        },
+        {
+          "file": "reef-v2.005.part",
+          "sha256": "668cf72e02f38f2dcb2e9972ce661ec770f8bce5a7a783e186c0ea2fadb95185"
+        },
+        {
+          "file": "reef-v2.006.part",
+          "sha256": "a1ced00a084aed173faeb6a11def35a6dee498acc47c0ac46ab1771925a6ea4d"
+        },
+        {
+          "file": "reef-v2.007.part",
+          "sha256": "ab9a911c7d5b0db7b601a2de143f20fec21116ee570cfd1d29844001685e5ac8"
+        },
+        {
+          "file": "reef-v2.008.part",
+          "sha256": "d17a9cb916f306d2bdd6aabf00768debf9a29b6039685d89528d356e3544c920"
+        }
+      ]
     }
   ]
 }

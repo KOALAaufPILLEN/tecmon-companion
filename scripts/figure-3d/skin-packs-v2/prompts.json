@@ -450,6 +450,36 @@
       "atlasSha256": "ea1c504c9c0e9718853e2be5228516dde214d40f94746cedcaac5b9ccd446a15",
       "method": "paint_sheet.to_atlas; depth-buffer + same-part visibility + dominant view; same-part fill; 12px padding",
       "nativeReview": "pending"
+    },
+    {
+      "id": "candy-v2",
+      "source": "sources/candy-v2.png",
+      "sha256": "89c4f5a1a27b8ea9ff109840667743d670a3a089cd784606bd168472ca3cb536",
+      "tool": "internal-imagegen",
+      "theme": "Cream candy enamel, pink/mint ribbons, sugar sprinkles and strawberry striped ears.",
+      "coverage": 0.9310736826664892,
+      "prompt": "Edit the attached TecMon six-view orthographic painting template. Preserve exact original mesh silhouettes, panels, ear geometry and layout (three columns, two rows: VORN LINKS HINTEN / RECHTS OBEN UNTEN), gold labels and dark navy background. Only surface painting, flat albedo, no new geometry, no perspective, no shadows outside. Keep original black visor with purple eyes and every purple LED aperture unchanged. No branding or text on the robot. Skin ZUCKERRAUSCH: playful premium candy enamel, warm cream panels with broad pastel pink and mint ribbons, tiny colorful sugar sprinkles scattered sparingly, strawberry red ear fins with cream candy stripes and champagne silver forehead/chin trim. Coherent flowing candy ribbons around back and sides. Crisp large shapes legible on a desktop mascot. No sweets floating outside robot.",
+      "reference": "reference.png",
+      "modelHash": "49408d59fbc092944db5380af11b786186d66fe6d3c9ba9d5d44da8d111d93d2",
+      "referenceSha256": "3a0540d169bd32bc8b8a0e420378168638af1748f3ca4fcec65d41e66eed4f50",
+      "atlasSha256": "ce9d0da89ce276d2418499992556c482b15203a78be9a56a81e40bfeb368a20f",
+      "method": "paint_sheet.to_atlas; depth-buffer + same-part visibility + dominant view; same-part fill; 12px padding",
+      "nativeReview": "pending"
+    },
+    {
+      "id": "reef-v2",
+      "source": "sources/reef-v2.png",
+      "sha256": "6640f95c36c9a2f8b97bb2e19296378f765b2890ea69b1959c7dffec42334469",
+      "tool": "internal-imagegen",
+      "theme": "Turquoise and warm coral ceramic with stylized reef paintings and pale bronze ears.",
+      "coverage": 0.9309365064058598,
+      "prompt": "Edit the attached TecMon six-view orthographic painting template. Preserve exact original mesh silhouettes, panels, ear geometry and layout (three columns, two rows: VORN LINKS HINTEN / RECHTS OBEN UNTEN), gold labels and dark navy background. Only surface painting, flat albedo, no new geometry, no perspective, no shadows outside. Keep original black visor with purple eyes and every purple LED aperture unchanged. No branding or text on the robot. Skin KORALLENRIFF: vivid warm coral orange and turquoise ceramic armor, painted stylized branching coral and delicate sea fans flowing around shell, small cream/peach reef details and turquoise water swirl engravings; brushed pale bronze ear fins with orange inset paint and warm ivory forehead/chin frames. Distinct from dark abyss theme: bright, warm tropical color with readable broad coral silhouettes. No protruding coral or fish outside model.",
+      "reference": "reference.png",
+      "modelHash": "49408d59fbc092944db5380af11b786186d66fe6d3c9ba9d5d44da8d111d93d2",
+      "referenceSha256": "3a0540d169bd32bc8b8a0e420378168638af1748f3ca4fcec65d41e66eed4f50",
+      "atlasSha256": "3ed26794366e38f1fe40e7c45fde474b3ee6c516b2cfe59b14e0b59bfbd1ba30",
+      "method": "paint_sheet.to_atlas; depth-buffer + same-part visibility + dominant view; same-part fill; 12px padding",
+      "nativeReview": "pending"
     }
   ]
 }

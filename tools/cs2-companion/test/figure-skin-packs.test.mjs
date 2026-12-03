@@ -20,7 +20,8 @@ test('Gallery previews belong to the current renderer, model and pinned skin byt
   const renderer = source.slice(source.indexOf('sealed class FigureModel :'), source.indexOf('\n/*\n * Fadenkreuz-Overlay:'));
   const profiles = source.slice(source.indexOf('sealed class FigureEffects {'), source.indexOf('\nsealed class FigurePaintStudio :'));
   assert.equal(previews.modelSha256, sha(await read('windows/desktop-bot-model.zip')));
-  assert.equal(previews.rendererSha256, sha(renderer + '\n' + profiles), 'Renderer changed: regenerate native previews and review them');
+  const faces = source.slice(source.indexOf('  public static byte[] Template('),source.indexOf('  public static void ExportEyePacks('));
+  assert.equal(previews.rendererSha256, sha(renderer + '\n' + profiles + '\n' + faces), 'Renderer changed: regenerate native previews and review them');
   assert.deepEqual(previews.camera, {yaw:35,pitch:0});
   assert.equal(previews.pixelParity, true);assert.equal(previews.classicParity, 15);
   assert.deepEqual(previews.items.map(x => x.id), PACK_ATLAS_IDS);

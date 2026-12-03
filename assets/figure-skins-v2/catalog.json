@@ -223,5 +223,19 @@
     "finish": 11,
     "size": 440112,
     "sha256": "ea1c504c9c0e9718853e2be5228516dde214d40f94746cedcaac5b9ccd446a15"
+  },
+  {
+    "id": "candy-v2",
+    "name": "Zuckerrausch",
+    "finish": 6,
+    "size": 471654,
+    "sha256": "ce9d0da89ce276d2418499992556c482b15203a78be9a56a81e40bfeb368a20f"
+  },
+  {
+    "id": "reef-v2",
+    "name": "Korallenriff",
+    "finish": 7,
+    "size": 585585,
+    "sha256": "3ed26794366e38f1fe40e7c45fde474b3ee6c516b2cfe59b14e0b59bfbd1ba30"
   }
 ]

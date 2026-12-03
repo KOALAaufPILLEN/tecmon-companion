@@ -1,10 +1,12 @@
 # TecMon Companion · Anleitung
 
-**Entwicklungsstand 0.65.0, 1. Dezember 2026 (noch nicht veröffentlicht):** UV-Übertragung mit Sichtbarkeits-/Teilprüfung
-und einer Ansicht pro Texturpunkt. Das LED-Gesicht ist auf seine tatsächliche vordere Modellfläche begrenzt, auch wenn
-Ohr-UVs im selben Texturrechteck liegen. Kaiju und Knochenkrone neu gebacken; Kaiju mit bearbeitbaren LED-Zähnen;
-neu Koi-Garten und Polarlicht. 30 kompatible Pakete einschließlich der bisherigen Varianten. Im Malstudio das neue
-Kaiju auswählen und speichern; bestehende eigene Augen bleiben beim Start erhalten. Das Modell lädt einmal neu.
+**Entwicklungsstand 0.65.0, 3. Dezember 2026 (noch nicht veröffentlicht):** 32 Skin-Pakete einschließlich
+überarbeitetem Kaiju und Knochenkrone sowie Koi-Garten, Polarlicht, Zuckerrausch und Korallenriff. Die Texturübertragung
+berücksichtigt Sichtbarkeit und Modellteile; LED-Zähne bleiben vorn. Neue Skins auswählen und speichern, eigene Entwürfe
+bleiben beim Start erhalten. Das Modell lädt einmal neu. Im Malstudio unter „Augen-Designs“ zehn Designs herunterladen,
+auswählen, bearbeiten und speichern. Entfernen des Downloads erhält ausgewählte Augen.
+Unter Einstellungen → Figur, Ansicht und Autostart: Figur, Sprechblase und Chat unabhängig skalieren; Sprechblasenform,
+Farben und Leuchten anpassen oder eine der vier Farbvorlagen wählen. Keine neue Bridge-Capability.
 
 **Stand 0.64.1, 1. Dezember 2026:** [#163](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/163) auf main gemergt (`95d2c80`), Windows-/Ubuntu-Prüfungen grün. Callout-Positionen für Nuke, Overpass, Train, Vertigo, Anubis und Cache aus der tatsächlichen Bereichsgeometrie korrigiert; vier Cache-Callouts wieder enthalten, Vertigo-T-Spawn auf der unteren Etage. Studio-/Materialkorrekturen aus 0.64.0 bleiben enthalten. Keine neue Bridge-Capability. Release-Veröffentlichung und Installation separat prüfen.
 

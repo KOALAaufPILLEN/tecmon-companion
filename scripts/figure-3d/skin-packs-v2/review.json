@@ -1,8 +1,8 @@
 {
-  "date": "2026-12-02",
-  "reviewer": "Codex: actual visual inspection of six native Windows contact sheets; Kaiju oblique views and LED expressions separately",
-  "scope": "Alle 30 Pakete vorn/seitlich/hinten/UV, Ohrspitzen und Ansätze geprüft. Kein Test einer echten Nutzerinstallation. Blick-/Blinktest verlangt unveränderte Rückansicht mit/ohne LED; keine Garantie pixelgenauer Übereinstimmung mit KI-Quellbogen.",
-  "catalogSha256": "49985c53e8443f16d6487fc12f5efa169dd4efc73cc2244bea5896e88d71aefd",
+  "date": "2026-12-03",
+  "reviewer": "Codex: actual visual inspection of seven native Windows contact sheets; Kaiju oblique views and LED expressions separately",
+  "scope": "Alle 32 Pakete vorn/seitlich/hinten/UV, Ohrspitzen und Ansätze geprüft. Kein Test einer echten Nutzerinstallation. Blick-/Blinktest verlangt unveränderte Rückansicht mit/ohne LED; keine Garantie pixelgenauer Übereinstimmung mit KI-Quellbogen.",
+  "catalogSha256": "edc3ec3ce58bed84c51c12adb02e8ac2eba860662c64ca9767a25362c4049cea",
   "items": [
     {
       "id": "cyber-v2",
@@ -723,6 +723,54 @@
       },
       "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft.",
       "observations": "Türkis/violette Polarlicht-Bänder auf dunklem Petrol, silberne Rahmen und gebürstete Ohren. Motive an allen Sichtseiten erkennbar."
+    },
+    {
+      "id": "candy-v2",
+      "name": "Zuckerrausch",
+      "sha256": "ce9d0da89ce276d2418499992556c482b15203a78be9a56a81e40bfeb368a20f",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-7.jpg",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "63434620b788f97b02336d964e3cd367c97cfe84340ad1822ed2dc768bf28907",
+        "35": "a719a7f15dc298d0771347dd127f4a03744c15064d06cec663e995802b0439e5",
+        "90": "5be5c6dcf870a088522365a19cf36b0f45422e8fb2bfcd003c181af6fe6c4f2d",
+        "180": "72e193d3e7494c92b21fd91e9c90763e07f60efd49faebcf1e94b8dbb49a59f2",
+        "uv": "45c3d94185e0e790ec94d000ea96d0171d2dacf48510e796117b53f16f070f24"
+      },
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft.",
+      "observations": "Cremefarbene Hülle mit rosa/mintfarbenen Bändern und Streuseln; rote gestreifte Ohren. Vorn, seitlich, hinten, Ohrwurzeln und UV geprüft."
+    },
+    {
+      "id": "reef-v2",
+      "name": "Korallenriff",
+      "sha256": "3ed26794366e38f1fe40e7c45fde474b3ee6c516b2cfe59b14e0b59bfbd1ba30",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-7.jpg",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "ce8b54f7883850c942474c1f0b085e3df6a8e6d8151aecabcb805dcc128782ed",
+        "35": "a937d48be98d005f30aa7ec5dee36ecb26b2454732362deb2a37e720f7324d7a",
+        "90": "d050f9cf8030ba31e7722119ecccbc4f5f1c76383dfa8fc6620d7486b9711790",
+        "180": "abfb14a2ee02d1bc7d79cbd5709b83a15c82993c8124e8cabcbe8bb2c668114f",
+        "uv": "d989983d81edf59eb32db71b9abc1a98fb6fb00067092c772e951dc7c72d3e22"
+      },
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft.",
+      "observations": "Türkis und Korallorange mit flächigen Korallenmotiven. Bronzohrflächen und Spitzen sauber, Visier und Lichter frei."
     }
   ]
 }

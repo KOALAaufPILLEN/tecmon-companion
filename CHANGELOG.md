@@ -2,14 +2,18 @@
 
 Neueste Version zuerst. Die aktuelle Version steht oben im [README](README.md).
 
-## 0.65.0 · Skin-Baking und LED-Flächen (01.12.2026, Entwicklungsstand)
+## 0.65.0 · Skins, Augen und persönliche Darstellung (03.12.2026, Entwicklungsstand)
 
-Texturen aus der jeweils stärksten sichtbaren Ansicht statt einer Mischung mehrerer Ansichten backen; sichtbare
-Modellteile abgleichen und Lücken nur innerhalb desselben Teils auffüllen. Ohr-UVs im Gesichtsrechteck werden anhand
-der 3D-Position vom LED ausgeschlossen. Kaiju mit vorderen Kieferzähnen und einer editierbaren LED-Zahnvorlage,
-neu gebackene Knochenkrone sowie neue Motive Koi-Garten und Polarlicht. Bisherige Paket-IDs und Dateien erhalten;
-vier neue IDs nur angehängt. Modellpaket aktualisiert, einmaliges Nachladen bei bestehenden Installationen.
-Eigene Bemalung/Augen werden nicht automatisch ersetzt. Neue Gestaltung erst nach Auswahl und Speichern aktiv.
+Texturen aus der jeweils stärksten sichtbaren Ansicht backen, Modellteile abgleichen und Lücken nur innerhalb
+desselben Teils auffüllen. Ohr-UVs vom LED ausschließen. Kaiju mit vorderen Kieferzähnen und editierbaren LED-Zähnen;
+Knochenkrone neu gebacken. Koi-Garten, Polarlicht, Zuckerrausch und Korallenriff ergänzen die Galerie auf 32 Pakete.
+Sechs neue Skin-IDs angehängt, bestehende Dateien unverändert. Modellpaket aktualisiert, einmaliges Nachladen.
+Eigene Bemalung/Augen werden nicht automatisch ersetzt; neue Gestaltung erst nach Auswahl und Speichern aktiv.
+
+Zehn Augen-Downloads mit Vorschau, Auswahl als bearbeitbarer Entwurf und Entfernen ergänzt. Feste URLs und SHA-256;
+Entfernen erhält bereits gewählte Augen. Unabhängige Größen für Figur, Sprechblase und Chat; drei Sprechblasenformen,
+drei eigene Farben, Leuchten und vier Farbvorlagen. Einstellungen werden auch bei gleichzeitigen Änderungen erhalten.
+Native Tests prüfen Augen-Auswahl, Rückgängig, Speichern, Entfernen, Größen und Darstellung; keine neue Capability.
 
 ## Neu in 0.64.0 · Malstudio nach dem Modell-Nachladen, Skin-Farben, sechs neue Materialien (01.12.2026)
 

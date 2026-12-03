@@ -1,0 +1,62 @@
+[
+  {
+    "id": "fuchs-v1",
+    "name": "Fuchsblick",
+    "size": 8240,
+    "sha256": "0e130299ee962728f76671e993f86d1c26ed620275778748e84b14abaf6b1b6c"
+  },
+  {
+    "id": "alien-v1",
+    "name": "Alien",
+    "size": 8240,
+    "sha256": "89ed54eae76a82314ebd420a65ef1b5fc7344269054d66680df3597bb8cf14b3"
+  },
+  {
+    "id": "roboter-v1",
+    "name": "Scanner",
+    "size": 8240,
+    "sha256": "d392ccaf0b79441edc89be76043195042669cf131e5027c869e1d82454b7f0c0"
+  },
+  {
+    "id": "schlafend-v1",
+    "name": "Traumzeit",
+    "size": 8240,
+    "sha256": "352e8276bc8f1d808961e2f1f51904c2b02fad4de56523398bbb6553e6030710"
+  },
+  {
+    "id": "regenbogen-v1",
+    "name": "Regenbogen",
+    "size": 8240,
+    "sha256": "4294f97e834ad95837552e486404d54562f3bf2bd69fc07f5e9020df05d49527"
+  },
+  {
+    "id": "totenkopf-v1",
+    "name": "Knochenblick",
+    "size": 8240,
+    "sha256": "6d44a3bdb5d25f5b7dce2e823f78d2e26d518cc2cbd6d7362a1c24e3a8c3dc15"
+  },
+  {
+    "id": "herz-v1",
+    "name": "Herzchen",
+    "size": 8240,
+    "sha256": "cc469ecc047e6d9e93116dbcfee44d9a2c1065f1315dfca397f1665c62160560"
+  },
+  {
+    "id": "stern-v1",
+    "name": "Sternenblick",
+    "size": 8240,
+    "sha256": "1484ce8e90982b12f394e6b30ccc0b5ed2364ad774de8ca97c4d40920ca2acdc"
+  },
+  {
+    "id": "kaiju-v1",
+    "name": "Kaiju-LED",
+    "size": 8240,
+    "sha256": "159c3f8d8fb3b06704b568f72755b70b93ad2b706f045575572dcd36e42db8b7"
+  },
+  {
+    "id": "anime-v1",
+    "name": "Anime",
+    "size": 8240,
+    "sha256": "5a0b3a40a9dd865e956beea3371bf38283e85a5ff179b8946f4b55c282f188e5"
+  }
+]

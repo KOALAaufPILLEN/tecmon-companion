@@ -23,7 +23,8 @@ export const MENU_KEYS = ["none", ...Array.from({length:12},(_,i)=>`F${i+1}`), .
  * Dateien ohne passendes `lookDefaults` bekommen den neuen Standard einmal; danach gilt nur, was man selbst schaltet.
  */
 export const LOOK_DEFAULTS = 1;
-export const DESKTOP_DEFAULTS = Object.freeze({ followMouse: true, lookDefaults: LOOK_DEFAULTS, quality: "high", motion: "chill", gameEconomy: true, wander: true, animate: true, foreground: true, autostart: false, chatPos: null, ui: "advanced", tutorial: TUTORIAL_VERSION, bubblePlacement: "both", menuKey: "none", menuModifier: "none" });
+export const APPEARANCE_DEFAULTS=Object.freeze({figureSize:100,bubbleSize:100,chatSize:100,bubbleStyle:'classic',bubbleBackground:'1B1626',bubbleAccent:'E8C573',bubbleText:'F3F1F7',bubbleGlow:true});
+export const DESKTOP_DEFAULTS = Object.freeze({ ...APPEARANCE_DEFAULTS, followMouse: true, lookDefaults: LOOK_DEFAULTS, quality: "high", motion: "chill", gameEconomy: true, wander: true, animate: true, foreground: true, autostart: false, chatPos: null, ui: "advanced", tutorial: TUTORIAL_VERSION, bubblePlacement: "both", menuKey: "none", menuModifier: "none" });
 const FLAGS = ["followMouse", "animate", "foreground", "autostart", "gameEconomy"];
 
 const LIMIT = 100000;
@@ -37,6 +38,11 @@ export function cleanDesktopSettings(input, previous = DESKTOP_DEFAULTS) {
   const next = { ...DESKTOP_DEFAULTS, ...previous };
   if (!input || typeof input !== "object" || Array.isArray(input)) return next;
   if (DESKTOP_QUALITIES.includes(input.quality)) next.quality = input.quality;
+  for(const [key,min,max] of [['figureSize',50,200],['bubbleSize',75,175],['chatSize',75,175]])
+    if(Number.isInteger(input[key])&&input[key]>=min&&input[key]<=max)next[key]=input[key];
+  if(['classic','round','flat'].includes(input.bubbleStyle))next.bubbleStyle=input.bubbleStyle;
+  for(const key of ['bubbleBackground','bubbleAccent','bubbleText'])if(typeof input[key]==='string'&&/^[a-f0-9]{6}$/i.test(input[key]))next[key]=input[key].toUpperCase();
+  if(typeof input.bubbleGlow==='boolean')next.bubbleGlow=input.bubbleGlow;
   // Alte Clients behalten ihren Schalter; neue Clients wählen einen Bewegungsmodus.
   // Explizite Modi haben Vorrang. wander bleibt nur als kompatibles abgeleitetes Feld.
   if (MOTION_MODES.includes(input.motion)) next.motion = input.motion;
@@ -56,15 +62,16 @@ export function cleanDesktopSettings(input, previous = DESKTOP_DEFAULTS) {
 
 export async function createDesktopSettings(dir) {
   const file = path.join(dir, "desktop.json");
-  let current = { ...DESKTOP_DEFAULTS };
+  let current = cleanDesktopSettings(null);
   try {
     const raw = JSON.parse(await readFile(file, "utf8"));
     current = cleanDesktopSettings(raw);
     if (raw?.lookDefaults !== LOOK_DEFAULTS) current.followMouse = true;
   } catch { /* noch nichts gespeichert */ }
+  let queue=Promise.resolve();
   return {
     get: () => ({ ...current }),
-    async set(input) {
+    set(input) {const operation=queue.catch(()=>{}).then(async()=>{
       const next = cleanDesktopSettings(input, current);
       if (JSON.stringify(next) === JSON.stringify(current)) return { ...current };
       await mkdir(dir, { recursive: true });
@@ -73,6 +80,6 @@ export async function createDesktopSettings(dir) {
       await rename(temporary, file);
       current = next;
       return { ...current };
-    },
+    });queue=operation;return operation;},
   };
 }

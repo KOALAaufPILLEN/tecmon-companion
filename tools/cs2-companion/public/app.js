@@ -81,6 +81,13 @@ $('tips-toggle').addEventListener('click',async()=>{const button=$('tips-toggle'
 let figureState;
 function showFigure(desktop){
   figureState=desktop;
+  for(const control of document.querySelectorAll('[data-appearance]')){
+    if(control.disabled||document.activeElement===control)continue;
+    const value=desktop[control.dataset.appearance];
+    if(control.type==='checkbox')control.checked=value!==false;
+    else control.value=control.type==='color'?'#'+value:value;
+  }
+  updateAppearancePreview();
   for(const [id,key,fallback] of [['figure-menu-key','menuKey','none'],['figure-menu-modifier','menuModifier','none'],['figure-bubble-placement','bubblePlacement','both']])if($(id)&&!$(id).disabled)$(id).value=desktop[key]??fallback;
   if($('figure-motion'))$('figure-motion').value=desktop.motion||(desktop.wander===false?'still':'chill');
   for(const b of document.querySelectorAll('#figure-quality [data-quality]'))b.setAttribute('aria-checked',String(b.dataset.quality===desktop.quality));
@@ -100,6 +107,36 @@ if($('figure-menu-key'))for(const key of [...Array.from({length:12},(_,i)=>`F${i
 for(const [id,key] of [['figure-menu-key','menuKey'],['figure-menu-modifier','menuModifier'],['figure-bubble-placement','bubblePlacement']])$(id)?.addEventListener('change',e=>figureSettings({[key]:e.target.value},e.target));
 for(const b of document.querySelectorAll('#figure-quality [data-quality]'))b.addEventListener('click',()=>figureSettings({quality:b.dataset.quality}));
 for(const box of document.querySelectorAll('.figure-flags [data-flag]'))box.addEventListener('change',()=>figureSettings({[box.dataset.flag]:box.checked},box));
+
+const appearanceDefaults={figureSize:100,bubbleSize:100,chatSize:100,bubbleStyle:'classic',bubbleBackground:'1B1626',bubbleAccent:'E8C573',bubbleText:'F3F1F7',bubbleGlow:true};
+const appearanceBlock=document.createElement('div');appearanceBlock.className='setting-block';appearanceBlock.id='appearance-settings';
+appearanceBlock.innerHTML=`<h3>Größe &amp; Sprechblasen-Design</h3><p>Figur, Sprechblase und Chat lassen sich unabhängig vergrößern. Die Figurgröße gilt für 3D und die sparsame Darstellung.</p><div class="clip-settings">
+<label>TecMon-Größe <output id="figure-size-value">100 %</output><input type="range" data-appearance="figureSize" min="50" max="200" step="5" value="100"></label>
+<label>Sprechblasen-Größe <output id="bubble-size-value">100 %</output><input type="range" data-appearance="bubbleSize" min="75" max="175" step="5" value="100"></label>
+<label>Chat-Größe <output id="chat-size-value">100 %</output><input type="range" data-appearance="chatSize" min="75" max="175" step="5" value="100"></label></div>
+<div class="actions" id="bubble-presets"><button type="button" class="subtle" data-bubble-preset="classic">TecMon</button><button type="button" class="subtle" data-bubble-preset="neon">Neon</button><button type="button" class="subtle" data-bubble-preset="paper">Papier</button><button type="button" class="subtle" data-bubble-preset="minimal">Minimal</button></div>
+<div class="clip-settings"><label>Form<select data-appearance="bubbleStyle"><option value="classic">Abgeschrägt</option><option value="round">Rund</option><option value="flat">Eckig &amp; schlicht</option></select></label>
+<label>Hintergrund<input type="color" data-appearance="bubbleBackground" value="#1b1626"></label><label>Rahmen &amp; Akzent<input type="color" data-appearance="bubbleAccent" value="#e8c573"></label><label>Text<input type="color" data-appearance="bubbleText" value="#f3f1f7"></label><label><input type="checkbox" data-appearance="bubbleGlow" checked> Leuchten &amp; Lauflicht</label></div>
+<div class="bubble-appearance-preview" id="bubble-appearance-preview"><b>TecMon</b><p>Deine Sprechblase, deine Farben.</p><small>Beispielansicht</small></div><div class="actions"><button type="button" class="subtle" id="appearance-reset">Größen und Farben zurücksetzen</button></div><small>Änderungen werden sofort gespeichert. Große Sprechblasen passen sich an den verfügbaren Bildschirmplatz an. Schrift, Breite und Hintergrund des übersetzten Chats stellst du zusätzlich unter Chat ein.</small>`;
+$('figur')?.append(appearanceBlock);
+function updateAppearancePreview(){
+  if(!$('bubble-appearance-preview'))return;
+  const field=key=>appearanceBlock.querySelector(`[data-appearance="${key}"]`);
+  for(const [key,id] of [['figureSize','figure-size-value'],['bubbleSize','bubble-size-value'],['chatSize','chat-size-value']])$(id).textContent=field(key).value+' %';
+  const demo=$('bubble-appearance-preview'),accent=field('bubbleAccent').value;
+  demo.style.background=field('bubbleBackground').value;demo.style.color=field('bubbleText').value;demo.style.borderColor=accent;demo.querySelector('b').style.color=accent;
+  const shape=field('bubbleStyle').value;demo.style.borderRadius=shape==='round'?'24px':shape==='flat'?'0':'8px';demo.style.boxShadow=field('bubbleGlow').checked&&shape!=='flat'?`0 0 18px ${accent}55`:'none';
+}
+for(const control of appearanceBlock.querySelectorAll('[data-appearance]')){
+  if(control.type==='range')control.setAttribute('aria-label',({figureSize:'TecMon-Größe',bubbleSize:'Sprechblasen-Größe',chatSize:'Chat-Größe'})[control.dataset.appearance]);
+  control.addEventListener('input',updateAppearancePreview);
+  control.addEventListener('change',()=>figureSettings({[control.dataset.appearance]:control.type==='checkbox'?control.checked:control.type==='range'?Number(control.value):control.type==='color'?control.value.slice(1).toUpperCase():control.value},control));
+}
+$('appearance-reset').addEventListener('click',()=>figureSettings(appearanceDefaults));
+for(const button of appearanceBlock.querySelectorAll('[data-bubble-preset]'))button.addEventListener('click',()=>{
+  const presets={classic:{bubbleStyle:'classic',bubbleBackground:'1B1626',bubbleAccent:'E8C573',bubbleText:'F3F1F7',bubbleGlow:true},neon:{bubbleStyle:'round',bubbleBackground:'091D28',bubbleAccent:'52E5FF',bubbleText:'E7FCFF',bubbleGlow:true},paper:{bubbleStyle:'round',bubbleBackground:'FFF5DE',bubbleAccent:'9B542E',bubbleText:'241B16',bubbleGlow:false},minimal:{bubbleStyle:'flat',bubbleBackground:'16181E',bubbleAccent:'9CA6B7',bubbleText:'F3F5F7',bubbleGlow:false}};
+  figureSettings(presets[button.dataset.bubblePreset],button);
+});
 async function refresh() {
   if(restarting)return;
   const state = await api('/api/state');

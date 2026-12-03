@@ -1,17 +1,18 @@
 # TecMon Companion
 
-## Neu in 0.65.0 · Texturübertragung, Kaiju-LED und neue Skins (01.12.2026)
+## Neu in 0.65.0 · Skins, Augen und persönliche Darstellung (03.12.2026)
 
 Entwicklungsstand zur Prüfung, noch nicht gemergt oder veröffentlicht.
 
-- Texturen werden beim Baking aus einer sichtbaren Ansicht pro Texel auf das passende Modellteil übertragen.
-  Keine Farbmischung mehr zwischen verschiedenen Ansichten; Fehlstellen werden innerhalb desselben Teils gefüllt.
-- Die Gesichtsmaske berücksichtigt die 3D-Fläche: Ohr-UVs im selben Texturrechteck gehören nicht mehr zum LED.
-  Kaiju erhält Kieferzähne nur vorn und zusätzliche bearbeitbare LED-Zähne mit freien Augen in der Mitte.
-- Kaiju und Knochenkrone neu gebacken; Koi-Garten und Polarlicht ergänzt. Insgesamt 30 Pakete, alte Paketdateien
-  bleiben kompatibel verfügbar. Für die neue Gestaltung Kaiju erneut in der Galerie auswählen und speichern.
-- Das geänderte Modellpaket wird bei vorhandenen Installationen einmal neu geladen. Eigene Bemalungen und Augen
-  werden beim Start nicht überschrieben; keine neue Bridge-Capability.
+- 32 Skin-Pakete: Kaiju und Knochenkrone neu gebacken; neu Koi-Garten, Polarlicht, Zuckerrausch und Korallenriff.
+  Die Texturübertragung prüft Sichtbarkeit und Modellteile. Kaiju-Zähne sitzen vorn; Ohrflächen gehören nicht mehr zum LED.
+  Kaiju bietet zusätzlich bearbeitbare LED-Zähne. Für die neue Gestaltung den Skin auswählen und speichern.
+- Zehn nachladbare Augen-Designs im Malstudio: Vorschau, Download, Auswahl, Bearbeiten und Entfernen wie bei Skins.
+  Die Auswahl bleibt ein Entwurf bis zum Speichern. Entfernen eines Downloads erhält die bereits ausgewählten Augen.
+- Unter Einstellungen → Figur, Ansicht und Autostart lassen sich Sprechblasen gestalten: drei Formen, eigene Farben,
+  Leuchten und vier Farbvorlagen. Figur (50–200 %), Sprechblase und Chat (je 75–175 %) sind unabhängig skalierbar.
+- Alte Skin-Paketdateien bleiben verfügbar. Das geänderte Modellpaket wird einmal neu geladen; eigene Bemalungen
+  und Augen bleiben erhalten. Keine neue Bridge-Capability. [Entwicklung und Prüfung](docs/companion-appearance.md).
 
 ## Neu in 0.64.1 · Callout-Korrekturen auf main übernommen (01.12.2026)
 
