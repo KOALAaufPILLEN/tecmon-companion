@@ -2,7 +2,9 @@
 
 ## Neu in 0.65.0 · Skins, Augen und persönliche Darstellung (03.12.2026)
 
-Entwicklungsstand zur Prüfung, noch nicht gemergt oder veröffentlicht.
+Stand 04.12.2026: [PR #166](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/166) ist auf `main` gemergt
+(`d4ce3c1`). Windows-/Ubuntu-CI vollständig grün, einschließlich nativer Studio-, Augen-, Galerie- und Update-Tests.
+Der Merge startet den Release-Build für 0.65.0; Veröffentlichung und Installation sind separat zu prüfen.
 
 - 32 Skin-Pakete: Kaiju und Knochenkrone neu gebacken; neu Koi-Garten, Polarlicht, Zuckerrausch und Korallenriff.
   Die Texturübertragung prüft Sichtbarkeit und Modellteile. Kaiju-Zähne sitzen vorn; Ohrflächen gehören nicht mehr zum LED.
@@ -14,21 +16,6 @@ Entwicklungsstand zur Prüfung, noch nicht gemergt oder veröffentlicht.
 - Alte Skin-Paketdateien bleiben verfügbar. Das geänderte Modellpaket wird einmal neu geladen; eigene Bemalungen
   und Augen bleiben erhalten. Keine neue Bridge-Capability. [Entwicklung und Prüfung](docs/companion-appearance.md).
 
-## Neu in 0.64.2 · Callouts für Office, Italy und Arms Race (02.12.2026)
-
-Stand: [#164](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/164) ist am 02.12.2026 auf `main` gemergt (`9e14aae`),
-Windows- und Ubuntu-Prüfungen grün. Der Merge startet den Release-Build; Veröffentlichung und Installation separat prüfen.
-Keine neue Bridge-Capability; nur lokale Kartendaten.
-
-- **Neue Karten mit Callouts:** Office und Italy (Geiselkarten) sowie die Arms-Race-Karten Baggage, Shoots und
-  Shoots Night. Rundentipps und Todespunkt-Übersicht nennen dort jetzt Ortsnamen wie „Main Hall“ oder „Wine Cellar“.
-- **Korrektur:** In 0.62.1 hieß es, diese Karten hätten keine Ortsnamen. Sie haben welche; die Positionen stehen in
-  diesen Karten nur als Text statt als Zahlenliste und wurden beim ersten Auslesen übersehen.
-- Anker nach demselben Verfahren wie die Korrektur aus 0.64.1 (transformierte PHYS-Hüllen der Ortsbereiche), mit einem
-  eigenen KV3-/PHYS-Leser berechnet. Probe: Er liefert für Cache exakt die Anker von `main`. Die neuen fünf Karten sind
-  noch nicht auf Radarbildern visuell geprüft. Auf Baggage liegen Upper Catwalk und Upper Conveyor über Mid Carousel.
-- Weiter ohne Callouts: Eldorado, `rush_001` und Pool Day (keine Ortsbereiche in der Karte), Debris und Poseidon (keine
-  Radar-Overview). Keine Spielarchive oder Radarbilder im Repo.
 
 ## Versionsverlauf
 
@@ -157,7 +144,7 @@ Die Webseite prüft vor jeder Funktion, was der Companion unter `/bridge/state` 
 | zusätzlich mit mitgeliefertem Rewriter (`tecmon-demo-rewriter.exe`) | `agent-swap-v1`, `chicken-v1`, `chicken-breed-v1` |
 | zusätzlich mit eingeschaltetem Skin-Tausch und mitgeliefertem Rewriter | `skin-swap-v1`, `skin-swap-v2`, `skin-side-v1`, `skin-legacy-v1`, `skin-stickers-v1` |
 
-Stand 02.12.2026 · 0.64.2 (gemergt, PR #164 `9e14aae`): Capability-Tabelle unverändert. Callouts für Office, Italy und Arms Race sind lokale Kartendaten. Davor 0.64.1 (gemergt, PR #163 `95d2c80`): Callout-Korrekturen. Neue Materialien, Skin-Farben
+Stand 04.12.2026 · 0.65.0 (gemergt, PR #166 `d4ce3c1`): keine neue Capability durch Skins, Augen-Downloads, Sprechblasen oder Größenregler. Davor 02.12.2026 · 0.64.2 (gemergt, PR #164 `9e14aae`): Capability-Tabelle unverändert. Callouts für Office, Italy und Arms Race sind lokale Kartendaten. Davor 0.64.1 (gemergt, PR #163 `95d2c80`): Callout-Korrekturen. Neue Materialien, Skin-Farben
 (Lichter, 2D-Ansichten, pinker Visier-Punkt) und das reparierte Modell-Nachladen betreffen nur die lokale Figur.
 
 ### Tests

@@ -1,6 +1,8 @@
 # TecMon Companion · Anleitung
 
-**Entwicklungsstand 0.65.0, 3. Dezember 2026 (noch nicht veröffentlicht):** 32 Skin-Pakete einschließlich
+**Stand 0.65.0, 4. Dezember 2026:** [PR #166](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/166)
+ist auf main gemergt (`d4ce3c1`), Windows-/Ubuntu-CI vollständig grün. Release-Build durch Merge gestartet;
+Veröffentlichung und Installation separat prüfen. 32 Skin-Pakete einschließlich
 überarbeitetem Kaiju und Knochenkrone sowie Koi-Garten, Polarlicht, Zuckerrausch und Korallenriff. Die Texturübertragung
 berücksichtigt Sichtbarkeit und Modellteile; LED-Zähne bleiben vorn. Neue Skins auswählen und speichern, eigene Entwürfe
 bleiben beim Start erhalten. Das Modell lädt einmal neu. Im Malstudio unter „Augen-Designs“ zehn Designs herunterladen,

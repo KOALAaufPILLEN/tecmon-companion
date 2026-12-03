@@ -1,6 +1,6 @@
 # Skins, Augen und Darstellung · 0.65.0
 
-Entwicklungsstand 03.12.2026, noch nicht veröffentlicht.
+Stand 04.12.2026: PR #166 auf main gemergt (`d4ce3c1`), Windows-/Ubuntu-CI grün. Release-Veröffentlichung und Installation separat prüfen.
 
 ## Texturen
 

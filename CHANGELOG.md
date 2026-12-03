@@ -2,7 +2,7 @@
 
 Neueste Version zuerst. Die aktuelle Version steht oben im [README](README.md).
 
-## 0.65.0 · Skins, Augen und persönliche Darstellung (03.12.2026, Entwicklungsstand)
+## 0.65.0 · Skins, Augen und persönliche Darstellung (04.12.2026, gemergt mit PR #166 `d4ce3c1`)
 
 Texturen aus der jeweils stärksten sichtbaren Ansicht backen, Modellteile abgleichen und Lücken nur innerhalb
 desselben Teils auffüllen. Ohr-UVs vom LED ausschließen. Kaiju mit vorderen Kieferzähnen und editierbaren LED-Zähnen;
@@ -14,6 +14,25 @@ Zehn Augen-Downloads mit Vorschau, Auswahl als bearbeitbarer Entwurf und Entfern
 Entfernen erhält bereits gewählte Augen. Unabhängige Größen für Figur, Sprechblase und Chat; drei Sprechblasenformen,
 drei eigene Farben, Leuchten und vier Farbvorlagen. Einstellungen werden auch bei gleichzeitigen Änderungen erhalten.
 Native Tests prüfen Augen-Auswahl, Rückgängig, Speichern, Entfernen, Größen und Darstellung; keine neue Capability.
+Review-Korrekturen: Galerie nach Tabwechsel bei laufendem Augen-Download aktualisieren, passende Download-Wartezeit
+und atomare Herkunftsdaten vor dem Paketkatalog. Windows-/Ubuntu-CI grün; Release-Veröffentlichung separat prüfen.
+
+## Neu in 0.64.2 · Callouts für Office, Italy und Arms Race (02.12.2026)
+
+Stand: [#164](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/164) ist am 02.12.2026 auf `main` gemergt (`9e14aae`),
+Windows- und Ubuntu-Prüfungen grün. Der Merge startet den Release-Build; Veröffentlichung und Installation separat prüfen.
+Keine neue Bridge-Capability; nur lokale Kartendaten.
+
+- **Neue Karten mit Callouts:** Office und Italy (Geiselkarten) sowie die Arms-Race-Karten Baggage, Shoots und
+  Shoots Night. Rundentipps und Todespunkt-Übersicht nennen dort jetzt Ortsnamen wie „Main Hall“ oder „Wine Cellar“.
+- **Korrektur:** In 0.62.1 hieß es, diese Karten hätten keine Ortsnamen. Sie haben welche; die Positionen stehen in
+  diesen Karten nur als Text statt als Zahlenliste und wurden beim ersten Auslesen übersehen.
+- Anker nach demselben Verfahren wie die Korrektur aus 0.64.1 (transformierte PHYS-Hüllen der Ortsbereiche), mit einem
+  eigenen KV3-/PHYS-Leser berechnet. Probe: Er liefert für Cache exakt die Anker von `main`. Die neuen fünf Karten sind
+  noch nicht auf Radarbildern visuell geprüft. Auf Baggage liegen Upper Catwalk und Upper Conveyor über Mid Carousel.
+- Weiter ohne Callouts: Eldorado, `rush_001` und Pool Day (keine Ortsbereiche in der Karte), Debris und Poseidon (keine
+  Radar-Overview). Keine Spielarchive oder Radarbilder im Repo.
+
 
 ## Neu in 0.64.1 · Callout-Korrekturen auf main übernommen (01.12.2026)
 

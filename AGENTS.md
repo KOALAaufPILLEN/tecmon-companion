@@ -11,6 +11,10 @@
 - Quellen für Augen aus `--figure-eye-preview` exportieren, mit `build_eye_packs.py --work` katalogisieren.
   Veröffentlichte Paketbytes nicht ersetzen. Portable und Installer müssen neue Module und Vorschauen enthalten.
 
+- Bei Abschluss eines Augen-Downloads nach Tabwechsel die aktive Galerie (Skins oder Augen) neu laden.
+  Augen-Downloads verwenden wie Skin-Downloads die längere native Wartezeit. Herkunftsdaten beim Baking
+  atomar vor den Katalogen veröffentlichen und nach ID aktualisieren; Wiederholung nach Teilfehler muss möglich sein.
+
 ## Texturübertragung und LED-Zähne (Nutzerwunsch 01.12.2026, ab 0.65.0)
 
 - Skin-Baking nutzt pro Texel die stärkste sichtbare orthogonale Ansicht statt Farben verschiedener Ansichten zu mitteln.
