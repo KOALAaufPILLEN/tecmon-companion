@@ -33,6 +33,7 @@ import { createScoreboard, SCOREBOARD_CAPABILITY, summary as scoreboardSummary }
 import { createStatsProgress, STATS_PROGRESS_CAPABILITY } from "./stats-progress.mjs";
 import { createFigurePaint } from "./figure-paint.mjs";
 import { createFigureSkinPacks } from "./figure-skin-packs.mjs";
+import { createFigureEyePacks } from "./figure-eye-packs.mjs";
 import { createFigureModel } from "./figure-model.mjs";
 import { workState } from "./work-status.mjs";
 import { createSkinSwap, hasSkins, SKIN_CAPABILITY, SKIN_KNIFE_CAPABILITY, SKIN_SETUP_CAPABILITY, SKIN_SIDE_CAPABILITY, SKIN_LEGACY_CAPABILITY, SKIN_STICKER_CAPABILITY } from "./skin-swap.mjs";
@@ -145,6 +146,7 @@ export async function createCompanion({
   engineSystem = {},
   /** Feste Skin-Pakete; Download/Dateisystem in isolierten Tests ersetzbar. Keine HTTP-Option. */
   skinPackOptions = {},
+  eyePackOptions = {},
   /** 3D-Modell der Figur: Programmordner und Download in Tests ersetzbar. Keine freie URL aus Anfragen. */
   figureModelOptions = {},
   /** Automatische Updates: Wartezeit bis zur ersten Prüfung und Abstand danach (ms); 0 = aus (Tests). */
@@ -289,6 +291,7 @@ export async function createCompanion({
   const desktop = await createDesktopSettings(installation?.profileDir || dataDir);
   const figurePaint = await createFigurePaint(installation?.profileDir || dataDir);
   const figureSkinPacks = await createFigureSkinPacks(installation?.profileDir || dataDir, {...skinPackOptions, paint: figurePaint});
+  const figureEyePacks = await createFigureEyePacks(installation?.profileDir || dataDir, eyePackOptions);
   const figureModel = await createFigureModel(figureModelOptions.root || root, figureModelOptions);
   const statsProgress = createStatsProgress();
   const cfgs = await createCfgLibrary(installation?.profileDir || dataDir);
@@ -1182,6 +1185,10 @@ export async function createCompanion({
         });
       if (req.method === "GET" && url.pathname === "/api/figure-paint") return json(res, 200, figurePaint.get());
       if (req.method === "GET" && url.pathname === "/api/figure-packs") return json(res, 200, await figureSkinPacks.list());
+      if (req.method === "GET" && url.pathname === "/api/figure-eyes") return json(res, 200, await figureEyePacks.list());
+      if (req.method === "GET" && url.pathname === "/api/figure-eyes/face") return json(res, 200, figureEyePacks.face(url.searchParams.get("id")));
+      if (req.method === "POST" && url.pathname === "/api/figure-eyes/install") return json(res, 200, await figureEyePacks.install((await readInput(req, 100)).id));
+      if (req.method === "POST" && url.pathname === "/api/figure-eyes/remove") return json(res, 200, await figureEyePacks.remove((await readInput(req, 100)).id));
       if (req.method === "GET" && url.pathname === "/api/figure-packs/atlas") return json(res, 200, figureSkinPacks.atlas(url.searchParams.get("id")));
       if (req.method === "POST" && url.pathname === "/api/figure-packs/install") return json(res, 200, await figureSkinPacks.install((await readInput(req, 100)).id));
       if (req.method === "GET" && url.pathname === "/api/figure-model") return json(res, 200, figureModel.state());

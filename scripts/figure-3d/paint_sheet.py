@@ -177,7 +177,9 @@ def to_atlas(m, sheet, surface_mask=None):
     sheet = np.asarray(Image.fromarray(sheet).convert('RGB').resize(SHEET, Image.LANCZOS), np.float32)
     part, P, N = m['part'], m['P'], m['N']
     covered = part >= 0
-    acc = np.zeros(P.shape, np.float32); wsum = np.zeros(part.shape, np.float32)
+    # Pick one actual visible view per texel. Averaging front/side/top photos ghosts
+    # discrete artwork (teeth, eyes, koi) over adjacent panels instead of baking it.
+    selected = np.zeros(P.shape, np.float32); best = np.zeros(part.shape, np.float32)
     n = N / np.maximum(np.linalg.norm(N, axis=-1, keepdims=True), 1e-6)
     for i, (fr, (U, depth)) in enumerate(zip(m['views'], m['rendered'])):
         _, f, u, r = fr
@@ -185,7 +187,9 @@ def to_atlas(m, sheet, surface_mask=None):
         x = x.reshape(part.shape); y = y.reshape(part.shape); z = z.reshape(part.shape)
         xi = np.clip(x.astype(int), 0, VW - 1); yi = np.clip(y.astype(int), 0, VH - 1)
         tol = 2.5 / m['scale']
-        seen = covered & (z <= depth[yi, xi] + tol)
+        # A nearby foreground ear/frame must not donate its paint to the shell.
+        visible_part = sample_atlas(part, U)
+        seen = covered & (U[yi, xi, 0] >= 0) & (visible_part[yi, xi] == part) & (np.abs(z - depth[yi, xi]) <= tol)
         facing = np.clip(-(n @ f.astype(np.float32)), 0, 1)
         w = np.where(seen, facing ** 4, 0).astype(np.float32)
         ox, oy = origin(i)
@@ -197,10 +201,11 @@ def to_atlas(m, sheet, surface_mask=None):
                               borderMode=cv2.BORDER_CONSTANT) > 0.99
             w *= valid
         col = cv2.remap(sheet, mapx, mapy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-        acc += col * w[..., None]; wsum += w
-    seen = wsum > 1e-3
+        take = (w > best) & (w > 1e-3)
+        selected[take] = col[take]; best[take] = w[take]
+    seen = best > 1e-3
     out = m['diffuse'].astype(np.float32).copy()
-    out[seen] = acc[seen] / wsum[seen][:, None]
+    out[seen] = selected[seen]
     keep = covered & ((part == 0) | np.isin(part, list(GLOW)))
     out[keep] = m['diffuse'][keep]
     # Nicht sichtbare Texel (Spalten, Unterseiten von Kanten) aus der Nachbarschaft derselben Insel auffüllen
@@ -212,23 +217,21 @@ def to_atlas(m, sheet, surface_mask=None):
         acc2 = np.zeros_like(cur); cnt = np.zeros(filled.shape, np.float32)
         for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
             mm = np.roll(filled & covered, (dy, dx), (0, 1))
-            if surface_mask is not None:
-                mm &= np.roll(part, (dy, dx), (0, 1)) == part
+            mm &= np.roll(part, (dy, dx), (0, 1)) == part
             acc2 += np.roll(cur, (dy, dx), (0, 1)) * mm[..., None]; cnt += mm
         grow = ~filled & (cnt > 0)
         cur[grow] = acc2[grow] / cnt[grow][:, None]; filled |= grow
-    if surface_mask is not None:
-        for k in np.unique(part[covered & ~filled]):
-            target = (part == k) & ~filled
-            known_part = (part == k) & filled
-            if not known_part.any():
-                raise ValueError('Auf dem Bogen fehlt die Oberfläche für Teil %d' % k)
-            _, nearest = cv2.distanceTransformWithLabels((~known_part).astype(np.uint8), cv2.DIST_L2, 5,
-                                                        labelType=cv2.DIST_LABEL_PIXEL)
-            yy, xx = np.nonzero(known_part)
-            index = nearest[target] - 1
-            cur[target] = cur[yy[index], xx[index]]
-            filled[target] = True
+    for k in np.unique(part[covered & ~filled]):
+        target = (part == k) & ~filled
+        known_part = (part == k) & filled
+        if not known_part.any():
+            raise ValueError('Auf dem Bogen fehlt die Oberfläche für Teil %d' % k)
+        _, nearest = cv2.distanceTransformWithLabels((~known_part).astype(np.uint8), cv2.DIST_L2, 5,
+                                                    labelType=cv2.DIST_LABEL_PIXEL)
+        yy, xx = np.nonzero(known_part)
+        index = nearest[target] - 1
+        cur[target] = cur[yy[index], xx[index]]
+        filled[target] = True
     return np.clip(cur + 0.5, 0, 255).astype(np.uint8), float((seen | keep)[covered].mean())
 
 

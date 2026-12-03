@@ -1,5 +1,19 @@
 # TecMon Companion
 
+## Neu in 0.65.0 · Skins, Augen und persönliche Darstellung (03.12.2026)
+
+Entwicklungsstand zur Prüfung, noch nicht gemergt oder veröffentlicht.
+
+- 32 Skin-Pakete: Kaiju und Knochenkrone neu gebacken; neu Koi-Garten, Polarlicht, Zuckerrausch und Korallenriff.
+  Die Texturübertragung prüft Sichtbarkeit und Modellteile. Kaiju-Zähne sitzen vorn; Ohrflächen gehören nicht mehr zum LED.
+  Kaiju bietet zusätzlich bearbeitbare LED-Zähne. Für die neue Gestaltung den Skin auswählen und speichern.
+- Zehn nachladbare Augen-Designs im Malstudio: Vorschau, Download, Auswahl, Bearbeiten und Entfernen wie bei Skins.
+  Die Auswahl bleibt ein Entwurf bis zum Speichern. Entfernen eines Downloads erhält die bereits ausgewählten Augen.
+- Unter Einstellungen → Figur, Ansicht und Autostart lassen sich Sprechblasen gestalten: drei Formen, eigene Farben,
+  Leuchten und vier Farbvorlagen. Figur (50–200 %), Sprechblase und Chat (je 75–175 %) sind unabhängig skalierbar.
+- Alte Skin-Paketdateien bleiben verfügbar. Das geänderte Modellpaket wird einmal neu geladen; eigene Bemalungen
+  und Augen bleiben erhalten. Keine neue Bridge-Capability. [Entwicklung und Prüfung](docs/companion-appearance.md).
+
 ## Neu in 0.64.2 · Callouts für Office, Italy und Arms Race (02.12.2026)
 
 Stand: [#164](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/164) ist am 02.12.2026 auf `main` gemergt (`9e14aae`),

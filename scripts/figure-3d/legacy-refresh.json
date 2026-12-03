@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-30",
+  "date": "2026-12-01",
   "reason": "Nutzerwunsch: alte schwache Skins einschließlich Kaiju überarbeiten; vorhandene geprüfte Sechs-Seiten-Kunst ersetzt nur die Laufzeitkopien.",
   "originals": "designs/ und designs-fit/ unverändert; keine Geometrie- oder ID-Änderung.",
   "items": [
@@ -11,9 +11,9 @@
     },
     {
       "id": "kaiju",
-      "package": "kaiju-v2",
+      "package": "kaiju-v3",
       "previousSha256": "6981832cc7564fd49e60ac7aac5f44f823ee9e9a7ade694b29d18f44bfbcfb85",
-      "sha256": "9277faba075ae8278261c34813aef94e68444c6592d21babdf4b822446ec8926"
+      "sha256": "21a6bb4c4ea2c40e12dd86732aed8fd43125895fd4d51f49b5b3af4aafbba3d7"
     },
     {
       "id": "shadow",

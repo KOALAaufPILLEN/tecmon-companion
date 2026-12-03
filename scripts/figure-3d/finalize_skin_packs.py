@@ -37,7 +37,8 @@ def main():
     source = (ROOT / 'tools/cs2-companion/windows/TecMon.cs').read_text(encoding='utf-8-sig')
     renderer = source[source.index('sealed class FigureModel :'):source.index('\n/*\n * Fadenkreuz-Overlay:')]
     profiles = source[source.index('sealed class FigureEffects {'):source.index('\nsealed class FigurePaintStudio :')]
-    renderer_hash = hashlib.sha256((renderer + '\n' + profiles).encode('utf-8')).hexdigest()
+    faces = source[source.index('  public static byte[] Template('):source.index('  public static void ExportEyePacks(')]
+    renderer_hash = hashlib.sha256((renderer + '\n' + profiles + '\n' + faces).encode('utf-8')).hexdigest()
     font_path = 'C:/Windows/Fonts/arial.ttf' if Path('C:/Windows/Fonts/arial.ttf').exists() else '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
     font = ImageFont.truetype(font_path, 18)
     report = []

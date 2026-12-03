@@ -1,8 +1,8 @@
 {
-  "date": "2026-11-30",
-  "reviewer": "Codex: actual visual inspection of all six native Windows contact sheets",
-  "scope": "Front, Seite, Rückseite, UV, Ohrspitzen/-ansatz und Silhouetten geprüft. Dunkle Themen bleiben bewusst dunkel. Native Pixelgleichheit nach Speichern und Klassiker/Paket separat geprüft; kein Test einer echten Nutzerinstallation.",
-  "catalogSha256": "ccdffd79bd619a961fea94d3a03c22e1faad8c541c99953356a35376c4cc4993",
+  "date": "2026-12-03",
+  "reviewer": "Codex: actual visual inspection of seven native Windows contact sheets; Kaiju oblique views and LED expressions separately",
+  "scope": "Alle 32 Pakete vorn/seitlich/hinten/UV, Ohrspitzen und Ansätze geprüft. Kein Test einer echten Nutzerinstallation. Blick-/Blinktest verlangt unveränderte Rückansicht mit/ohne LED; keine Garantie pixelgenauer Übereinstimmung mit KI-Quellbogen.",
+  "catalogSha256": "edc3ec3ce58bed84c51c12adb02e8ac2eba860662c64ca9767a25362c4049cea",
   "items": [
     {
       "id": "cyber-v2",
@@ -20,17 +20,17 @@
       "earsAndBackground": "reviewed",
       "transparency": "automated-pass",
       "nativeImages": {
-        "0": "443717868ab5e53065b6a1fdb7795b36c1f42f90615c2fd9f75b322655e855cd",
-        "35": "35c33b3a61090957101c50fa8e1d6137ba54448f9cfd5ba4ff881c362e5b0656",
-        "90": "8437d22c49e994005b4de48d8e99f5ad35fe3086c6db22e874c3f1791d81dc33",
-        "180": "3468401b4e596fb064ed869974a1d8807373d4366b4b7e9451f9d6335a68b287",
-        "uv": "ee20ec7e345a8b0ed348389670e5a8012536629a9dfe96a15ee3e6521fc67486"
+        "0": "2538d361140c3f70b69354f5bce8a80ee2ca44b4b969d7ace9cae36937427648",
+        "35": "723c4be28aa9b9ec62ed8a0a0b22a9b78cf144007255174da5fc6f9dbfb7fcb3",
+        "90": "b1e738d816c364e947bed963abd00955e3f918804ff035855b533fe9b60d3be7",
+        "180": "b52e458a4fb523161663af35c0a3f4f07d5751d7ab0fc751a41fede961900699",
+        "uv": "c682995ac8f9b3dd4b71f8fbc6ac7702bf8bdb0b341e8862d5a2681bb5396fbe"
       },
-      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft."
     },
     {
       "id": "kaiju-v2",
-      "name": "Kaiju",
+      "name": "Kaiju (Archiv)",
       "sha256": "9277faba075ae8278261c34813aef94e68444c6592d21babdf4b822446ec8926",
       "status": "reviewed",
       "views": [
@@ -40,17 +40,17 @@
         "uv"
       ],
       "reviewSheet": "review/pruefbogen-1.jpg",
-      "observations": "Große Zähne oben und unten um die Visieröffnung; grüne Schuppen auch hinten, dunkle Metallohren.",
+      "observations": "Unveränderte Archivtextur; aktuelle Gesichts-/Ohrmaske geprüft. Verbesserte Übertragung und LED-Zähne im separaten kaiju-v3.",
       "earsAndBackground": "reviewed",
       "transparency": "automated-pass",
       "nativeImages": {
-        "0": "b8fad7049fc408cd475d40ca62b5adacb22b8170bb769cf42983086a8b74e638",
-        "35": "2271a1621e5caeb16d7cd2bb56516dd97984d5bdc1e13af8a9bd2472d6b07859",
-        "90": "7251346db2f34993efbe490c58bc06ea9cca03a5e6c8c32affe403b43a991c16",
-        "180": "338bb8efa0dc14bf9c7c33ad0b69af99ba868173e006a83e3bbf5d20b95959fd",
-        "uv": "8faa9cf801bf2f3d14971f8d1789839b9337fd2bf6d5ea01e2067ca629a1970f"
+        "0": "8649ecf8d8a0762eccd735adc030beb6567de4afbb4a362cc16786375a036426",
+        "35": "bc256ba185ebecf4051e1c1eb7a6d70729a9ed22b448e3e22bd9ee77a289e4c2",
+        "90": "2e74ad371145aaad827738c898e40f1581e3eee40f5950c69e983ba8acf0b9f3",
+        "180": "c00e4b745327272b1b9485f7af42916da9e59a2578d8c0f109f3627f3bbc0111",
+        "uv": "1bf4daa97641ccbb2607fff4391bd7a8f1484a6cf7125e20d5dc30706b7156ac"
       },
-      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft."
     },
     {
       "id": "shadow-v2",
@@ -68,13 +68,13 @@
       "earsAndBackground": "reviewed",
       "transparency": "automated-pass",
       "nativeImages": {
-        "0": "6e39a5a31162a2e82548d61d6ce63fbb2c40bd1762a349d838fe48260a9e778d",
-        "35": "7e561804cc5f8a9ec4f59a13335e49edd748bc6fbca413b7a327d5e7ef5f2626",
-        "90": "89bc8a9b20901c896e2317f74b5a32680f017f740a2d5d806a1a544ab0f4b341",
-        "180": "44fd4aa71b162f81e2c6cf97aad7453ffc786805819f452d52fca187b02dc24b",
-        "uv": "cedf9bf118e736252d65bffd096791c400a80f9a8c4d98fd69978363093adedb"
+        "0": "942277119a283e345981d1bea1ffad2a99839be5cdc01f460423520cbede270b",
+        "35": "aa93f185267593817f16cf1c4fb373e3e42394046fec4fefad9af65822659c4c",
+        "90": "775543035bc4df5f44573115bb33718172d8c41f84a7346064fa1dcce1165f30",
+        "180": "6ace8033450973c2adb4fb465444dabdfd180631851d5bec61c8f620c1cc6cf8",
+        "uv": "3d700bd97e1eb3d563233812c6a9e9f0589976718519b3fe4f544af2423144a8"
       },
-      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft."
     },
     {
       "id": "anime-v2",
@@ -92,13 +92,13 @@
       "earsAndBackground": "reviewed",
       "transparency": "automated-pass",
       "nativeImages": {
-        "0": "30f0c8c1e9c491eddb123ac135316691b5fe67ce60021b9db0029c1b4d69f605",
-        "35": "6079e78253ec2854983badf3f3ad2b6f0bc08f9355378ef19181073a9b491f99",
-        "90": "bddd452e4360339d877e158dd0c7353b4ce0b4c93ea6efc876d7a7fa109661f1",
-        "180": "5e8ff7f141323bdd037b2901f7556bc08c2882712bb9bc932063353eef7eef14",
-        "uv": "83ddd841587c2ad9f9a008cccd1c5e3870f9bcb6c50586fac5b9c51cbca30198"
+        "0": "53fdb22f2a67fa9a3fe57d5243b7d6beebbe3d1060a2100000ed4856f9d66868",
+        "35": "28e055d8cbeb3179024fe726b4b91ef7f905c12e5d3fd1b22b7dce8dcbe13da7",
+        "90": "4762ccd70d4a2a9bec96da20eaa1945455c835d3823b50c2c2eba60eb2d4574a",
+        "180": "133ae6d8c9d0c122e8885fdc926d8251022b2aad37b167e02bb5d3eeebf9c90c",
+        "uv": "7ee6bf184cb344fb7b414d04ab9c1393c3f7f0dae5c542514eaf9a1b766dd062"
       },
-      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft."
     },
     {
       "id": "sakura-v2",
@@ -116,13 +116,13 @@
       "earsAndBackground": "reviewed",
       "transparency": "automated-pass",
       "nativeImages": {
-        "0": "7a49a8d3f2746f79bfd37451fabd9124820a13f7f95debc952687b2df028c79d",
-        "35": "05bd66e31deb3df15cf34cf701d394365983a3ab2cc2022210d621b73b53c4ac",
-        "90": "ab07477667a233f08965e4224fde95c2fdf6bc174c0e31b2752151646e93f006",
-        "180": "611d96f1c450f350e5aa84b6fac87a9c46a97fd7e9ab0e85f3f329455e988cd6",
-        "uv": "789c6b80d3f2485f7144d6ae18051b1b1aef00d811e67abfa442d727ea5fe9de"
+        "0": "ea4971f127555ba9d4171d9be8a950cc0b8d965f704cd8fc8714d8e760ed6046",
+        "35": "17302c3cab6aea8c1eacbe49f791e1ae05ab2a7f2c401ac1cfd847f198681c2f",
+        "90": "7133184559f80f3a6604a9d496105001028db97d9c27caaff52916e3f4a4af3d",
+        "180": "ae71bcbb5d55b0a132690c770a5c030b91204bec5a03b8b51b03f3824d94fb27",
+        "uv": "c1118cff9a6efc7f1e1ec4759f9b92cbc6de002ff0bd0bbbc142449b554ae420"
       },
-      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft."
     },
     {
       "id": "tone-v2",
@@ -140,13 +140,13 @@
       "earsAndBackground": "reviewed",
       "transparency": "automated-pass",
       "nativeImages": {
-        "0": "fe6ac65c0dfefba5de879ed6db5d6dbfc455125c0ce8fa0f7605d2b9cde9c245",
-        "35": "f526ffb2cb9053b7d7df6f4ca3d6b3ca0cda3ae125849485ba8ee828025b959c",
-        "90": "f09d38bab66b8cc31e10c012bc84b7232687eb3356583c25f2472b6d5d56150d",
-        "180": "c999280c38a28ac77c81878289214f149c3b7a3ced6f889de92f5ae6255f5524",
-        "uv": "008d7ce148b4ab650010dff3169e850c8344a742c203fc9c8a25114c30d17587"
+        "0": "705572fe45e082f439128a5902545dcc9d59a3f824ef0c13594d4fd8afdf0440",
+        "35": "c353cc9faddf57d993eba288843ad9640d0d481b076e9fd70b808318c8ba0c9b",
+        "90": "d54c4fd022832768909ce1f0697cedd65f4e3d2430771a23c5983e1d3ac8695b",
+        "180": "94fbb2f8b1e70d9ea0cc6efddd9c023a0a6fcaf6217cf12959564734ade3b07c",
+        "uv": "be7ab89743c15542bd35360f9084a7b06e0476105ae7581c5210ed10d932ffb3"
       },
-      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft."
     },
     {
       "id": "lava-v2",
@@ -164,13 +164,13 @@
       "earsAndBackground": "reviewed",
       "transparency": "automated-pass",
       "nativeImages": {
-        "0": "119406cb038bbc0ee7d2dd3765cb319ff9a03918f315ab3a5824743407a26082",
-        "35": "802fa5ebcd92a6915034f297ff5aba0b0e207b1347b86a46f2b6b3cc07799790",
-        "90": "6e62310e82a76762f751ea46b5317c8beb02c1976230f1656f3840726be25fb4",
-        "180": "d1a7ac9c8a532d16ba50e9f0b6fb0b55dd6f5080c95fb69e4671c35fbc7cb3c3",
-        "uv": "f89e42a86dd7333535821e8a2c152b14df2188b35b4b115fd313cbe7bf2ce852"
+        "0": "3bb7e81fc2bf14dd725f6e7e18ca2cb3634f2e182e67e599535c06938f9e2207",
+        "35": "8f1174b4a6d192fe9eeec497b18ee26888eec05b8778621ece67434871125d01",
+        "90": "86f721c7016984334e0bdc1962a5bee4523dc26c0ffcdf90660802e2bb184851",
+        "180": "69be5054e9c35894e39731ac7bb4ec36ca673c145a4a84d8319b88342290de59",
+        "uv": "626657e1cf8070d7d5c08c393a6baee06ef16acfb71735c3a2d5fd5205f7ce9b"
       },
-      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft."
     },
     {
       "id": "dragon-v2",
@@ -188,13 +188,13 @@
       "earsAndBackground": "reviewed",
       "transparency": "automated-pass",
       "nativeImages": {
-        "0": "bcc12e01224ee536cc17c390414e09867963adca58111ae086a50e9ac9529390",
-        "35": "7f2b28e3e2ee5f614aee70912d8963485193eff6dd8c0b54e5e63fd36f2b9742",
-        "90": "810631507857a79b0efd9f42cd6b7e8f1895252592eaa1e5421e87f78fbf93e6",
-        "180": "75c38fde5e068a77dee52a570539d42ce4db76a6769004b0e387473d21260a14",
-        "uv": "437eafece11f8a863613e4fa35798544afb26d2166d40a74593e61a1c64ac535"
+        "0": "fa097ffbb2091a75fda108bb58ebfb19ca39bf0c57a9f46eccd06a6f86c46fb1",
+        "35": "01aa496988b8a7fb6bdcb40cc323b2b64e7c9d32f79a44dfb878208fdc2e5a6d",
+        "90": "fe55d0d3d0447c49cb5754c9ad8beb2e5f45e403549c84ab40c694cfa7bc49b2",
+        "180": "0542a4a0653119d56658220c6994027ec94f5319640c64ea690430bff0b89875",
+        "uv": "db576ce6c7deda2ee08d4d9ca8a6f70418e8431d8eca88e06124abcf5d4781d8"
       },
-      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft."
     },
     {
       "id": "ice-v2",
@@ -212,13 +212,13 @@
       "earsAndBackground": "reviewed",
       "transparency": "automated-pass",
       "nativeImages": {
-        "0": "3a9a498af47f074771ca848e1bbb767a64fd649c6cf68ff1e3581ba21f059403",
-        "35": "bc3c8bc05796f90e813fdba38f6a9e9e6d4aa0becff39769fa16290cbde19553",
-        "90": "9f1ff938f13d9c2abeb48832533160c69933ef3947502d786350b11ce8530816",
-        "180": "4b79a1595604327d7b60c75c992f2f798e55a3a18dcfe7275e2f891f81f9ce53",
-        "uv": "8559e34b8102de53bbbc65234de69dd49672dbc1783cbe54ca834393686a5e98"
+        "0": "4c9016f41bd093ffdcf9dbcb814b0ff21dc4990dd97a841e7cada687f7e26134",
+        "35": "ee7cd4bb67a8b1a331fe276a52321373ad5d4eafba25c3f81620eea3a44f53d7",
+        "90": "60d19af9eebbd460b927e57c940b3634ae56b2bf9d4c7bbf54672f481c1c7aef",
+        "180": "226eebdf2081235c549ffd788de7a6aef3e6f0213baf454597fb7cc3293794f7",
+        "uv": "660cd0c0b2a4650ec2f27596c0a91611b14c4e825a5add660591078e885ac67d"
       },
-      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft."
     },
     {
       "id": "galaxy-v2",
@@ -236,13 +236,13 @@
       "earsAndBackground": "reviewed",
       "transparency": "automated-pass",
       "nativeImages": {
-        "0": "fc475eaa35eaa9d10e1a12a32098a3c194a912b89c3bd066b422dc2b9fd3c9ff",
-        "35": "9991ea44d4f6fadc8930254ee9047c9b2a9503b815f4eef5aca509fbddda2b6c",
-        "90": "32f20fa9dbea42169212ebd47b4c83122113a2be2256e3c19896a734a0c2afa1",
-        "180": "e7599abe02bc7eb3ac1df1e3a5f9fc6b905cc440e7fbabc3fb04781acb0a3f75",
-        "uv": "18f072355732bed114ec1054d250586514c5c20d61405d09172900ac65e0a627"
+        "0": "948fc4008f18f9c6570fadafa12283e76bbdd06ba3f328d42645340a57026806",
+        "35": "36dc2e7db26da80811ac5df54ff860be9bbd5a6feb8527b654e95d4985c1cec9",
+        "90": "3146359731dfe8194e27b4a5e5488293eb4543c63bc0d30588e810dfe77e80ed",
+        "180": "c18da6643752bfbdfdf90d718c97a527018b57539302a2db39ba29400f52fff4",
+        "uv": "125e01eb22fb130861b4de80ae334c8fa1e0e018a3909ca99091ef135827c9d7"
       },
-      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft."
     },
     {
       "id": "holo-v2",
@@ -260,13 +260,13 @@
       "earsAndBackground": "reviewed",
       "transparency": "automated-pass",
       "nativeImages": {
-        "0": "691af819369a2b9f6328202c4eca977cd0db9ff4e43d8a61279235b1b96baf80",
-        "35": "67dce338886c2357e10afd9cf136a95823618e1a1873b438e9311cb7041db33d",
-        "90": "163fa680aca8515d5d383afaaada4f74dcc4a2e9fe5d424340638f5be23f7920",
-        "180": "a4d96e7ecf18760494658e1843d54441d74134ae1cde7c489545362f26db2389",
-        "uv": "bd3a48059701a5d657d6087fc49421f59315ffcd6fc5c98f83320245bd820077"
+        "0": "78e0d66926ac080705d65ad9c4714c19a602c8da47461e0b4316549b41f7fc22",
+        "35": "9b3864e046db0f4cf683f86fd371ebcaf20396929715f62539c29959e63459d2",
+        "90": "62b9a9c37e8292a805fd2996e546f6922081d99e765716e14f119d0574f21f1f",
+        "180": "cb0688dad21bb12aea2e25e9889994f8226345e1a99811b76858d3eedb31a1a9",
+        "uv": "0ba2db86d72d6ef751f911103d1d94fa6f1210cc71f320cebab7287243643cb9"
       },
-      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft."
     },
     {
       "id": "tiger-v2",
@@ -284,13 +284,13 @@
       "earsAndBackground": "reviewed",
       "transparency": "automated-pass",
       "nativeImages": {
-        "0": "d8bff81ac6ca26d3ab12fd42f7c8a7f7b14d67a10caea43cf5c180a27ab89d50",
-        "35": "6e8b9ca744f614e85cf6b7b0722a36d7dc6e7dc144f2b108c438c0d9051d01c8",
-        "90": "0e47e25b996169007cecbf486ff832d46d398ea848e6d95da8df0838e0a0e210",
-        "180": "203cb7a32310e991fecdb289eaeadcd1ff1461c6af7a4a7a45e48db549bdcefd",
-        "uv": "d33f9429b4388b545969ab7c564663aa6a6ba964a0cb03fdebce5a9529d651b9"
+        "0": "cd672179c271d853915cbe5b42fba7e326805dc63c4dbbe331a5d2fa1295126a",
+        "35": "658d430fc8ed0b1db00128ff697785b32685925748a2af30f77e4b127afdf7ee",
+        "90": "2c49bb4247ff7eae00a65f6af66cbb86c48d0159dc6787419adb4fb5c6eabbd2",
+        "180": "8810d647c2aaa8ff1e70d25bca0c28f9f37b57bce0eab9251a896751f9659589",
+        "uv": "ebe0b73e68f05de538e474eb656230b6097a9fc5a63449aee094a738558a8bd7"
       },
-      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft."
     },
     {
       "id": "carbon-v2",
@@ -308,13 +308,13 @@
       "earsAndBackground": "reviewed",
       "transparency": "automated-pass",
       "nativeImages": {
-        "0": "652dbbb96a8a43c2b8da416adca0a5e81b8ed691556489f6c423e4daf96250be",
-        "35": "fafaf2032fc9444c6a6f0bfb1927b70ccfb8e2420bc1d31a39462e01ef41e956",
-        "90": "491503b39611e440c02244554d4f5c4cdba6ae75e17c8bebce02a333e9fa42d3",
-        "180": "5a8578028e78b160e843fa12b70e4c7ade1e44bca0e910c90a3dc634f92ccd58",
-        "uv": "daf9d97d8d4f0cdb7c391ef91e3ae21dee27f3c871c9df6395e1311cdfab2661"
+        "0": "b5fd7fa7dc733842d59cc82bf7423935c143e99e88f7ad4eb827fd8cd1f54ebd",
+        "35": "8a8b7f404931ea408badc827dd29d1b8ee32f6852016187aca807fb4f7ace335",
+        "90": "4d0675cfb580b069319ebc9f6aac8624b60d9f06c7c8d4b1688a7b8e9e04366b",
+        "180": "7e265f1216105f3892e0656372d509c4c6eb740f2c2d268600222e88a594c1c2",
+        "uv": "f7573888ea1a76e350a53d87c4da0bd1618ec79c21a9af5ad7a5ffe70bac9e1d"
       },
-      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft."
     },
     {
       "id": "camo-v2",
@@ -332,13 +332,13 @@
       "earsAndBackground": "reviewed",
       "transparency": "automated-pass",
       "nativeImages": {
-        "0": "b5bcd4821674b2711811317ab33f7737de8f3765c4c7ecaea6f6d2f04443bb34",
-        "35": "90246a9d2828344e1dfc7b86d2a2ebd4b023c508d6e4660eed33989d4fc96b50",
-        "90": "f908ffbafea504cc0994d6da4a0ad13f5b55277b5800e16776c0049472e6dc01",
-        "180": "294d568f6aa8698fdb5bd8bd81c4019c37c11d73ea2d9e27161df1041d178116",
-        "uv": "b7db20eee230c0051236e1ec96d3a7c8c393120169680e34767e20c63e1a281a"
+        "0": "ff2f22a91922bb88bb2d4d04f016e8cc6486eea93aa73315c7793cb16566e46b",
+        "35": "126809ea4186bf74581cf428dee8fc4a383852a0fa1494af5a408b7ea25762cf",
+        "90": "1d9bbea5d7ccefbcd0d9ca0f9359b847ede1e4e54ec56bdb2671107f0852bcdb",
+        "180": "2a90f604efce47f11d8c33ea08b8d465a2606d333eafc191b81d6f23bae759b3",
+        "uv": "0679771c27594bc9b799c4b4337c2dc09042048ecf00008303d7e947024ae2c9"
       },
-      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft."
     },
     {
       "id": "hex-v2",
@@ -356,13 +356,13 @@
       "earsAndBackground": "reviewed",
       "transparency": "automated-pass",
       "nativeImages": {
-        "0": "15f4ffb6a5a21bfde8b6613be15c889dd42d9c3e9d1a8dc334c26ae4f8ecc83b",
-        "35": "2aa83ea7b38f43cd7d74a7a93a1425dbcc1211f99854052a089bdb612f505a10",
-        "90": "37c306c9d4e320ed2397f2fc35ab453dfaa3a1d126605600e831c5942d8dadca",
-        "180": "862080d19d38f6f0eee53f0c74c3e0aa3a786e18e1ebfe256148fc4f23aef375",
-        "uv": "f1ba4370beaebcf37e9df69d63e4fd24e5beeb391baeaa7c2ae2619c31bab1fc"
+        "0": "365c866036a827a9e8823957e5fa70aa4fbe322da794af0b02943a05bc175728",
+        "35": "5b9bcb33a22667c3bbcc2854429b554e3cd7546786d2657df4a4c95ad0d477a9",
+        "90": "7ce20a063d44d113d7197f92d8eaaada832ce7f29b4d75a7b1e4f5f83a897782",
+        "180": "c9916adc2baff00102a7a3812e16b490195db079739adfb59a16709e61ec4e1c",
+        "uv": "9bf59e6ed663c0dfcce52e48bf584b429df93c9d67d902d7fff880e6d3994010"
       },
-      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft."
     },
     {
       "id": "abyss-v2",
@@ -380,13 +380,13 @@
       "earsAndBackground": "reviewed",
       "transparency": "automated-pass",
       "nativeImages": {
-        "0": "9cc4a89a29788a41d3fea40e041eca961800d8015747642f0ae3bd3920fb002c",
-        "35": "0d12aa61572afb2751405d674f085f7eedbc4b7d328a64a0cb0b94032cdc078f",
-        "90": "d412f8ee866ffe63076615f054d524786d6d441e400a2940f8e7c75e5e6502c2",
-        "180": "eb722fb66b2323e3338f1d6a4b4b8a8826b53f255c876ceb76543e86ba0df6cc",
-        "uv": "ee624564d97dcabb219e4ae0a923d396294f5087692c48a53ba0df7acc58607e"
+        "0": "2b7f119d96be02944466c07a0df08cf6e0746be1bc6132471072ca1922abcf52",
+        "35": "61ca5b5bdbe91176a74d2d18951218e1c4a0344268ed5548f538d5677e88d301",
+        "90": "d92fd151178787166c2694711f17337e84993366cfd8985a3ba64ff4042f0393",
+        "180": "2a8a223386ee689116a830f0185504a1979113516bf40142c807baf61774b786",
+        "uv": "4b7c27153689580445124ed894c6e499a788cc55a57f20ba1ee3941f0b0b63b3"
       },
-      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft."
     },
     {
       "id": "relic-v2",
@@ -404,13 +404,13 @@
       "earsAndBackground": "reviewed",
       "transparency": "automated-pass",
       "nativeImages": {
-        "0": "e33dbe71f77239e564327e858fec252cb29291d798b098ec829229fc21eaf25f",
-        "35": "0a41b5ab69f98d85ad29c4f1c66aa00fbade5be787652ed5c11ead57603818ed",
-        "90": "d8e025f6c13e53f3f97ad4247c41bf2c36fec374dbf82ecf58c499f332f70f10",
-        "180": "f52e3099b51f3c1d9cf4abd6c6a869a4c137f58b0be7a4af5da4371f6bb3a9d3",
-        "uv": "718a6e30be6e4d023bb74a360a8e94737d0cda8c92215b68b9996d248a7b47ef"
+        "0": "81ece5c0ea16c2205310f44c0a36897c9ba3a4e8d86b61171f2ad0aad6c8630a",
+        "35": "8bcec41be277eeaf4b539251d737fac40b217baa7948091426d9daf8d5d18be4",
+        "90": "599d991b784ca115f203fde0d213a96688275a57c22308a4e78dd46b3e252033",
+        "180": "a72a5983dd7546b394ae9dda0dcdee2c1fb0cfcbedbf53d1cf2ab86859ef3ac6",
+        "uv": "622fb3f87e961f4fc48f42559966991b33e91d5cd189bacaa4771ced656ed2c3"
       },
-      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft."
     },
     {
       "id": "porcelain-v2",
@@ -428,13 +428,13 @@
       "earsAndBackground": "reviewed",
       "transparency": "automated-pass",
       "nativeImages": {
-        "0": "f27e04d8a2180ec7640cdc561f9adaf92cdba41c29c94de0905d57d6bd3e2993",
-        "35": "9200292596fc3be9190dd415472ac5feb0963b6f73b7003497789d935fc24dcc",
-        "90": "36a0de340544169681ddd5893377680fbcba77eaa350405b8881a66f89511dca",
-        "180": "e3bb8b530662a4a799d252d5ff18d6d88ad6abab13efd1dd12dd37258068ab56",
-        "uv": "6bbb4e42a795b6f837c0b92ca7cffad664932e5efd70bd0cbc45a36aed4d08c5"
+        "0": "d5617aa120e404de7c3dd032d8b05461a572495e87f47d9dd6e7ab3601a15d6f",
+        "35": "5b459c669384b03327a1b8a7e3444a7892b38ebeca4e91be19e1ac53d06219f1",
+        "90": "c8382d21d1323d6915b1aa70dab5fe39f30fd536a6de15b635c587528c32b5f3",
+        "180": "349f2a44976f62bc9b57e402c6690ba62e4ac218f7a56e8a7d568c67fd2bb172",
+        "uv": "4de878fe456f5c13c7aa82a5d16777f48e8f67e4663016250c55a37244c2054f"
       },
-      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft."
     },
     {
       "id": "copper-v2",
@@ -452,13 +452,13 @@
       "earsAndBackground": "reviewed",
       "transparency": "automated-pass",
       "nativeImages": {
-        "0": "f7fe821eb6c3aa1da4617a863612f2a8283b1056606a75208e1195f445be2d22",
-        "35": "16eccfcae09d340195e2022dd526e04e159ab5cdc407e051956e8effed36e043",
-        "90": "e2f22d63888ab3b7a700d6179ac4bdf4f4f3f4478987f2252bfb1ea55918176a",
-        "180": "784b871db9988436581e570d38bfbbea0cdc97cab39ee25e4a66f2cd5900b9cf",
-        "uv": "04c5a14a2cd0a2615dc934ddc1203a521cb6d3cf30d615448669feeb526e177c"
+        "0": "262ec1a0a1a05ab43cadc3f7dc6c7c87c285c85c641a4ee2eb546d717483e6ff",
+        "35": "c13872661e3dccb9b7929392df6452c1ce635a34648e27c12534e81f1e1be438",
+        "90": "d22732896105af603a150346a49cee8bed417223e556b46d59319bd53794a64b",
+        "180": "fbbd7e8cca9b0b7826b7427aa5be219bb5e92f6cd5ea8010fa4c1939bd3856f8",
+        "uv": "ff4ea2110cf06f37a5efdc8f423624ffec1edd441944b63f3149c67b097313aa"
       },
-      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft."
     },
     {
       "id": "synth-v2",
@@ -476,13 +476,13 @@
       "earsAndBackground": "reviewed",
       "transparency": "automated-pass",
       "nativeImages": {
-        "0": "9b8eb9f9547cb57dc86892bdf0aebc45fbf81676f15e04ecd38f33df08fc55a2",
-        "35": "93ca89ec27e633bb1138b77258248f7cb4e4f5eddd9ab80896d1bf699880444a",
-        "90": "e86236d13c3d4309ae1ad53d416494cc98068541fa56a0663b4ce6a7506d6546",
-        "180": "325a77a2db434bee8085821b9a9e506e9faef3ae5dc75c09352986576d5f1409",
-        "uv": "305df1fa0e849a5fdf665c5eb1d5c32febabc6a1661c0e5d16c472f387f7133a"
+        "0": "ca0999d64e28358a8c4d63c54326ed90f42cf4d697b4cc5759c20aada175fe9a",
+        "35": "0d5e10c113595d94b4973d4fb55434d99f48b91315b543079fc92f62a88a1bba",
+        "90": "63da6ab2ef51dff47662b36efcda55f312ab1988fed937c176c43af1ec37d4b1",
+        "180": "50e28c690010d4872982edfac8b2aafe9cf414194d6d4969c89893c139883473",
+        "uv": "6035264ecf1ede7f67953dd9afb8b8c69f2f7b1229f5708617b2cc8577f17d26"
       },
-      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft."
     },
     {
       "id": "toxic-v2",
@@ -500,13 +500,13 @@
       "earsAndBackground": "reviewed",
       "transparency": "automated-pass",
       "nativeImages": {
-        "0": "6f83bb6f5e5629eb631616f1463913b89650c44d7b486056ca38d7b46f70f68d",
-        "35": "588e6dff3427850146fa10da4f2a95baa6982e6c96f9b89d0d383ec5c834d508",
-        "90": "52c347f4d6225c4cb27e39fb1d8ef5ea610c17bc11a62a3648ef63cb30b3428c",
-        "180": "b62e33ae7ec5bd659c7bb6f4e10900b34102ef8baaa11a8af38aa35edf37e2cd",
-        "uv": "06893bb4cdd0afd9c62213381850b4dfd3575a5cdf2121bbf98f861d54f63bfc"
+        "0": "b2f487f31901400dbc496127c1fe637ac30b62813455355190ee7f7a5a842492",
+        "35": "c4262c208e3f49a8f614257556e7e0ba52fd7ef0751245084e0e80668048a7d2",
+        "90": "2bde26a758637f7d0ee57fd47726e16bf78297b264f8061f43b7764af99c828d",
+        "180": "631b5d6275898efdecfd2701da457ebbe5f6e090af3bfd18eeb70841b9388711",
+        "uv": "976f4dac3a953ce9cf87cf00daebe65b9718a57133b4bb29642b05f06c59e910"
       },
-      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft."
     },
     {
       "id": "scarab-v2",
@@ -524,13 +524,13 @@
       "earsAndBackground": "reviewed",
       "transparency": "automated-pass",
       "nativeImages": {
-        "0": "72d53909e2a93ee85344e159cf97b5acc0392dc4457d7eddda8f8a43cf91177c",
-        "35": "c6a4403416a4de9b1e59feb99cbc92c22ab9f942ccb59116526966e7a8ab9747",
-        "90": "3882d2a73b35c844eb8635c5093ac9f21f8fe13bdb7f8fe9750f86d0ad7b6d1d",
-        "180": "1c34eaf3610c519cc366e3b32b1b8c03ca584e5b1346c6c9543711b2093a37e0",
-        "uv": "d79802b2d1ad8fd0bd22340ba620566388cd8586600cecf694c24fb863354286"
+        "0": "99fe91c63120a7c9cd17953ef6b1df1983f1252167a750647e75dad13786f9b1",
+        "35": "cdbcdb5c73314a1f439bae47d57f9f7a90789c292e60fd99378523c7c44a6daa",
+        "90": "5c44afdd2cecc2cf6c7346a2074c077a90f3520e69bc96fc06a9d7e3fb86216b",
+        "180": "c43d8702362a198c6d9e5290a636c4750e51e7206c462aa559413328765f3991",
+        "uv": "74b1856bd32f6cc3f3798b54b943d7155dc390c67c2fff2214f9c7dba60d3099"
       },
-      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft."
     },
     {
       "id": "storm-v2",
@@ -548,13 +548,13 @@
       "earsAndBackground": "reviewed",
       "transparency": "automated-pass",
       "nativeImages": {
-        "0": "c709d97e6b2865714d675a523951688cf4a78ab30e6c489328b84e9b9c28f92d",
-        "35": "99eba43319f8cad77256951184cf607913fc5b639f86029d23d8d263b08a7fa9",
-        "90": "097ad6016d84169c6fb0841a4b6f4bc46e7f28e67d2383e9bb2455266603815c",
-        "180": "a406427a373c5137e40f4166969cea4b397d37cc0e5282713784800f3de25085",
-        "uv": "b8b618b9e6b3ebe0e108348d86183528274ffcad4ef08cb4ffcdda304ebc16ed"
+        "0": "e13b45947f1219126d61920bfff94598523dc008d03bad12ebb94f2e39a3d53a",
+        "35": "a66af1c91bfb6864dbdde3b438f7fd68e9b372651030617f7a24810d64011c4f",
+        "90": "3a37ca0c8859a5dc25c500dfbabf9f0635c26a78c4341f5f8629e65c567a113c",
+        "180": "15a895bfcae318a9247fecfd303b647d2cd257dfce81a7a720358783f3e8a15f",
+        "uv": "d2cfa4d9ca3be8ef963de958cdee6183a53c5931401ce795ce2b1b032e3e55f0"
       },
-      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft."
     },
     {
       "id": "obsidian-v2",
@@ -572,13 +572,13 @@
       "earsAndBackground": "reviewed",
       "transparency": "automated-pass",
       "nativeImages": {
-        "0": "eec70af30a95d0b8b00128f163b281de4b07f05f665040f26dd1a05894961623",
-        "35": "f4016968bb9c80ef45740b315f2c2051092b1fe750779ff916de318281c384cb",
-        "90": "8a0f934fec3f590e4bd7f6d1402322116edd1ce0a0fde898a6c894a6af62c764",
-        "180": "362c26c4264efea0da13cca5b51b14266de2d0cdea9ac151270c55088521b08d",
-        "uv": "1ab8b91e94b328b697b6f248cd627beb7f469987a95ba75be4c333f9a7ab433e"
+        "0": "f754a5c95e164f9a4670aa2c8899579c6aa98a65f805ce1ced72c855e260babc",
+        "35": "da043b16152fa2237fdbcee27939a2872cbfc6fe7fb007909ae751051bc7372e",
+        "90": "f49ef5eb7fbdd61a9e2617c500f64b943d4a24d6c4f24388cdfe96244970792e",
+        "180": "ce83e0d947511dc368d8aedb050b9c272ae9e7f3fece580b451212c05ae28702",
+        "uv": "5cb34278a1bc4915fb782bebcd0b8844b8730baf08a6ded9e1c0d4a5ff10df47"
       },
-      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft."
     },
     {
       "id": "opal-v2",
@@ -596,13 +596,13 @@
       "earsAndBackground": "reviewed",
       "transparency": "automated-pass",
       "nativeImages": {
-        "0": "5284f208c3d5a38466c80a172b90db34738c6c902c25ba26271a1a9a20365741",
-        "35": "7a4c1ab54a9088fe8971a5fd6bef59257dd7ae06c65d2b060af32ba60cb6967f",
-        "90": "9ecd685f1a1a75ba32200a7ed5a32d25b6135da2d93fbeed51e9dc406249c65f",
-        "180": "1f2d5e7b69fc8835fe55bd921d5bee1683113ca5f9b6a89229fb4ceebb1f4574",
-        "uv": "8a87304d8dbbec790115874fd5d84eb7b470a35a830422c3a638143296c19316"
+        "0": "8228690b196230d76f52174783f7be378f7c15c643fe880c2792647b8ce4c402",
+        "35": "9442ccc281a6c4c08e01bffe7d80463e51858e5a321ba773ab776a4ea159a4c9",
+        "90": "883a6afe888eaf40bbb6c834503144361743707e0e360ed4498c4815c81bd6cd",
+        "180": "e42cb7e089ed8a244d53c96868520e51d6ee1cf1c806f3284c616c5d2efb83ab",
+        "uv": "5015c31353d2ffe776c6baac33f53e39eb7b5fd75fb7c926b634abedbcab7ba9"
       },
-      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft."
     },
     {
       "id": "skull-v2",
@@ -620,14 +620,157 @@
       "earsAndBackground": "reviewed",
       "transparency": "automated-pass",
       "nativeImages": {
-        "0": "15fc3431a8f3ec3762b8f54c7b5796abdee327d133487d4cc172eb89295734b8",
-        "35": "eeea3df9ecb9f326ac77b2533c1886310eaec6f537c9d14c661c6e10e71e9fdc",
-        "90": "d5b2ce0b9f427c4325800402c270f96492b8d0b564c7e98a14fde87b9c3f5dc7",
-        "180": "63053b4319924124b864969afddaeff97cb6ffbffb1811bf6e6f469902046db4",
-        "uv": "b5f2eae430d96bfe8b5591dd2d654adf3172af567c8d95a963314a3e1564c9f8"
+        "0": "1595df958d6b69717292a8d4bd8f1fe60b25bc8f0c823b7be3be6ce7217a9ea4",
+        "35": "0d2561e603c8b67a516f242484ee888984c4e24bc9b81164f276333ac0caf030",
+        "90": "8b783a946d24b90b39925a4621d11a408deefe85fdc1f77ffa6823a785bf8802",
+        "180": "18221b4e67416678a97835e946bbbd7b2775d31d75e723916033241828463890",
+        "uv": "db2e79d29310762f4ed4cf476504331991a27c476904c2d45118d766adce797c"
       },
-      "materialReview": "Materialtrennung und Bildhelligkeit im aktuellen Renderer geprüft; Bilder entsprechen dem gespeicherten Profil."
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft."
+    },
+    {
+      "id": "kaiju-v3",
+      "name": "Kaiju",
+      "sha256": "21a6bb4c4ea2c40e12dd86732aed8fd43125895fd4d51f49b5b3af4aafbba3d7",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-6.jpg",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "c62943edb1ddc5a9be3985c544ec1f4aeccef120da8c578e047425d446d7748a",
+        "35": "087b310c0ec34cdf153490960b577f36f8bf22cd341b4326f61f48ae0495d79b",
+        "90": "1ecffc0eeaf918efbc3dd0fbb087c99df726e6abb1fa628a09d47645070c62f7",
+        "180": "3561db8a37d576a3938dc9f4079eec6c4e20df18bb8cfd2bb8fada87058c4702",
+        "uv": "07e59699b95f630a116d020260616dd4de3dd86c6fd7997bc82e7f7e18ce9403"
+      },
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft.",
+      "observations": "Vordere Kieferzähne und LED-Fangzähne, cyanfarbene Augen; Rücken mit Schuppen. Auch 45/135/225/270/315 Grad geprüft. Schwarze Visier-Fremdübertragung hinter Ohr ausgeschlossen; matte Hülle und Metallohren erhalten."
+    },
+    {
+      "id": "skull-v3",
+      "name": "Knochenkrone · Präzision",
+      "sha256": "d32b4b5a2369af88447e5d81e4673e43d47b34b5420897bab0eeb1b003bb6163",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-6.jpg",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "ce52e5bb5c8100e1d6ad08b9400d265bb4e8536b8e994a646f9b787b5cc823fa",
+        "35": "d1bedde4a956b76ab99ea00dc94b3631b0c0328f3f2ec32f921d4e4808e57e8b",
+        "90": "ea230b2028c124fb9bd3d4da518da1464d65728ac121b1ebb4384b8173fd21b2",
+        "180": "398e3b9a011aa31c24e94d2ec65e572ee2237699636b5cd74adbea2d727b4fd1",
+        "uv": "81f5b751e1332c67964eb90f6b09fe9dc9b18a3ba42f46d2eaa9e7e96bbc8c12"
+      },
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft.",
+      "observations": "Schädelmaske vorn, Spraymotive auf Seiten/Rücken. Präzisere einzelne Ansichten statt Farbmischung; Ohrspitzen und Ansätze ohne Hintergrund."
+    },
+    {
+      "id": "koi-v2",
+      "name": "Koi-Garten",
+      "sha256": "744f01a6739a0ed4d248fe46c111ce71786d1ebc584919ee88ab9a55f93b414e",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-6.jpg",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "6781870a35be21b43457ac70dcb177c71e5a37589baa2effca77252b3659af15",
+        "35": "ea74ce289a58f5e91b1ccfedf0853fccfb1c5a73749de2ed3dd84a78f618b03c",
+        "90": "084733b83998c9959f4d5667e50354a85f3e4dd6486bd040d61aa05e3305c5c3",
+        "180": "b91ece25d00717443e77bcdab93f6a8c4beeae4784500f77205e4be84a832bfc",
+        "uv": "6ff2cdeb6efe97c36467b041d2fc9e88b56cecc056f4b57f4e578e2d03ce2452"
+      },
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft.",
+      "observations": "Cremefarbene Keramik, blaue Wellen; orange/schwarze Koi seitlich und hinten erkennbar. Ohrspitzen orange, Visier und Lichter frei."
+    },
+    {
+      "id": "aurora-v2",
+      "name": "Polarlicht",
+      "sha256": "ea1c504c9c0e9718853e2be5228516dde214d40f94746cedcaac5b9ccd446a15",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-6.jpg",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "11edd33306efaf4a73d0d74c094fd05d2202511f04323cd2e4ec5855d03d4346",
+        "35": "abc630e1be6993e4c50dd735089873f3219cc3c95d3dffee49277f2ee6a67d2f",
+        "90": "5cb17f0ae9854e47e4d24214512d3085fdbc2a55a1b2cf0e611ac00f01c8289f",
+        "180": "71081e85fe80549fdbae4c40ce38ae8f0c2b470cf7c26da5db104fedd2e2f968",
+        "uv": "878be5c43deb9c11fbcce4b1e26afd0b50b9be97654087e568563192931cf1f4"
+      },
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft.",
+      "observations": "Türkis/violette Polarlicht-Bänder auf dunklem Petrol, silberne Rahmen und gebürstete Ohren. Motive an allen Sichtseiten erkennbar."
+    },
+    {
+      "id": "candy-v2",
+      "name": "Zuckerrausch",
+      "sha256": "ce9d0da89ce276d2418499992556c482b15203a78be9a56a81e40bfeb368a20f",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-7.jpg",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "63434620b788f97b02336d964e3cd367c97cfe84340ad1822ed2dc768bf28907",
+        "35": "a719a7f15dc298d0771347dd127f4a03744c15064d06cec663e995802b0439e5",
+        "90": "5be5c6dcf870a088522365a19cf36b0f45422e8fb2bfcd003c181af6fe6c4f2d",
+        "180": "72e193d3e7494c92b21fd91e9c90763e07f60efd49faebcf1e94b8dbb49a59f2",
+        "uv": "45c3d94185e0e790ec94d000ea96d0171d2dacf48510e796117b53f16f070f24"
+      },
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft.",
+      "observations": "Cremefarbene Hülle mit rosa/mintfarbenen Bändern und Streuseln; rote gestreifte Ohren. Vorn, seitlich, hinten, Ohrwurzeln und UV geprüft."
+    },
+    {
+      "id": "reef-v2",
+      "name": "Korallenriff",
+      "sha256": "3ed26794366e38f1fe40e7c45fde474b3ee6c516b2cfe59b14e0b59bfbd1ba30",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-7.jpg",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "nativeImages": {
+        "0": "ce8b54f7883850c942474c1f0b085e3df6a8e6d8151aecabcb805dcc128782ed",
+        "35": "a937d48be98d005f30aa7ec5dee36ecb26b2454732362deb2a37e720f7324d7a",
+        "90": "d050f9cf8030ba31e7722119ecccbc4f5f1c76383dfa8fc6620d7486b9711790",
+        "180": "abfb14a2ee02d1bc7d79cbd5709b83a15c82993c8124e8cabcbe8bb2c668114f",
+        "uv": "d989983d81edf59eb32db71b9abc1a98fb6fb00067092c772e951dc7c72d3e22"
+      },
+      "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft.",
+      "observations": "Türkis und Korallorange mit flächigen Korallenmotiven. Bronzohrflächen und Spitzen sauber, Visier und Lichter frei."
     }
-  ],
-  "modelSha256": "20a33ffba639fdce51fd336f0b3a8ce5d63ae0b0e222914477b1e18414f63ae3"
+  ]
 }

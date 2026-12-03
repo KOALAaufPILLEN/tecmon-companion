@@ -20,7 +20,7 @@ def restore_sources():
     count = 0
     for item in manifest['images']:
         name = item['path']
-        if not re.fullmatch(r'(reference|sources/[a-z]+-v2)\.png', name):
+        if not re.fullmatch(r'(reference|sources/[a-z]+-v[2-9][0-9]*)\.png', name):
             raise ValueError('Ungültiger Quellenname.')
         target = ART / name
         if target.exists():

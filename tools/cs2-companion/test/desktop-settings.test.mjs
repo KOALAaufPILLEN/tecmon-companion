@@ -3,10 +3,17 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { cleanDesktopSettings, createDesktopSettings, DESKTOP_DEFAULTS, LOOK_DEFAULTS, TUTORIAL_VERSION } from "../desktop-settings.mjs";
+import { cleanDesktopSettings, createDesktopSettings, DESKTOP_DEFAULTS, APPEARANCE_DEFAULTS, LOOK_DEFAULTS, TUTORIAL_VERSION } from "../desktop-settings.mjs";
+
+test('independent sizes and bubble colours survive concurrent saves and restart',async()=>{
+  const dir=await mkdtemp(path.join(tmpdir(),'tecmon-appearance-'));const settings=await createDesktopSettings(dir);
+  await Promise.all([settings.set({figureSize:200,bubbleSize:150,bubbleStyle:'round'}),settings.set({chatSize:75,bubbleBackground:'fff5de',bubbleAccent:'9b542e',bubbleText:'241b16',bubbleGlow:false})]);
+  const saved=(await createDesktopSettings(dir)).get();assert.equal(saved.figureSize,200);assert.equal(saved.bubbleSize,150);assert.equal(saved.chatSize,75);assert.equal(saved.bubbleStyle,'round');assert.equal(saved.bubbleBackground,'FFF5DE');assert.equal(saved.bubbleGlow,false);
+  assert.deepEqual(cleanDesktopSettings({figureSize:999,bubbleSize:0,chatSize:1.5,bubbleStyle:'url(x)',bubbleText:'red',bubbleGlow:'yes'},saved),saved);
+});
 
 test("Desktop-Einstellungen: Standard ist 3D, Umherfliegen an, Autostart aus", () => {
-  assert.deepEqual(cleanDesktopSettings(null), { followMouse: true, lookDefaults: LOOK_DEFAULTS, quality: "high", motion: "chill", gameEconomy: true, wander: true, animate: true, foreground: true, autostart: false, chatPos: null, ui: "advanced", tutorial: TUTORIAL_VERSION, bubblePlacement: "both", menuKey: "none", menuModifier: "none" });
+  assert.deepEqual(cleanDesktopSettings(null), { ...APPEARANCE_DEFAULTS, followMouse: true, lookDefaults: LOOK_DEFAULTS, quality: "high", motion: "chill", gameEconomy: true, wander: true, animate: true, foreground: true, autostart: false, chatPos: null, ui: "advanced", tutorial: TUTORIAL_VERSION, bubblePlacement: "both", menuKey: "none", menuModifier: "none" });
 });
 
 test("Popup-Taste und Anzeigeorte validieren und Neustarts überstehen",async()=>{

@@ -2,6 +2,19 @@
 
 Neueste Version zuerst. Die aktuelle Version steht oben im [README](README.md).
 
+## 0.65.0 · Skins, Augen und persönliche Darstellung (03.12.2026, Entwicklungsstand)
+
+Texturen aus der jeweils stärksten sichtbaren Ansicht backen, Modellteile abgleichen und Lücken nur innerhalb
+desselben Teils auffüllen. Ohr-UVs vom LED ausschließen. Kaiju mit vorderen Kieferzähnen und editierbaren LED-Zähnen;
+Knochenkrone neu gebacken. Koi-Garten, Polarlicht, Zuckerrausch und Korallenriff ergänzen die Galerie auf 32 Pakete.
+Sechs neue Skin-IDs angehängt, bestehende Dateien unverändert. Modellpaket aktualisiert, einmaliges Nachladen.
+Eigene Bemalung/Augen werden nicht automatisch ersetzt; neue Gestaltung erst nach Auswahl und Speichern aktiv.
+
+Zehn Augen-Downloads mit Vorschau, Auswahl als bearbeitbarer Entwurf und Entfernen ergänzt. Feste URLs und SHA-256;
+Entfernen erhält bereits gewählte Augen. Unabhängige Größen für Figur, Sprechblase und Chat; drei Sprechblasenformen,
+drei eigene Farben, Leuchten und vier Farbvorlagen. Einstellungen werden auch bei gleichzeitigen Änderungen erhalten.
+Native Tests prüfen Augen-Auswahl, Rückgängig, Speichern, Entfernen, Größen und Darstellung; keine neue Capability.
+
 ## Neu in 0.64.1 · Callout-Korrekturen auf main übernommen (01.12.2026)
 
 Stand: [#163](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/163) ist am 01.12.2026 auf `main` gemergt (`95d2c80`).
