@@ -2166,9 +2166,13 @@ class TipBubble : Form {
     var f=Frame();float l=f.Left-grow,t=f.Top-grow,r=f.Right-1+grow,b=f.Bottom-1+grow,c=Cut+grow*0.42f,tip=Tail-2+grow,half=12+grow;var p=new List<PointF>();
     if(bubbleStyle=="flat")c=0;
     if(bubbleStyle=="round"){
-      var rounded=new System.Drawing.Drawing2D.GraphicsPath();rounded.FillMode=System.Drawing.Drawing2D.FillMode.Winding;float arc=28;
-      rounded.AddArc(l,t,arc,arc,180,90);rounded.AddArc(r-arc,t,arc,arc,270,90);rounded.AddArc(r-arc,b-arc,arc,arc,0,90);rounded.AddArc(l,b-arc,arc,arc,90,90);rounded.CloseFigure();
-      float edge=tailLeft?l:r;rounded.AddPolygon(new[]{new PointF(edge,tailY-half),new PointF(edge+(tailLeft?-tip:tip),tailY),new PointF(edge,tailY+half)});return rounded;
+      var rounded=new System.Drawing.Drawing2D.GraphicsPath();float arc=28;
+      // A single continuous contour: the runner must follow the tail, never cross the bubble.
+      rounded.AddArc(l,t,arc,arc,180,90);rounded.AddArc(r-arc,t,arc,arc,270,90);
+      if(!tailLeft){rounded.AddLine(r,t+arc/2,r,tailY-half);rounded.AddLine(r,tailY-half,r+tip,tailY);rounded.AddLine(r+tip,tailY,r,tailY+half);}
+      rounded.AddArc(r-arc,b-arc,arc,arc,0,90);rounded.AddArc(l,b-arc,arc,arc,90,90);
+      if(tailLeft){rounded.AddLine(l,b-arc/2,l,tailY+half);rounded.AddLine(l,tailY+half,l-tip,tailY);rounded.AddLine(l-tip,tailY,l,tailY-half);}
+      rounded.CloseFigure();return rounded;
     }
     p.Add(new PointF(l+c,t));p.Add(new PointF(r-c,t));p.Add(new PointF(r,t+c));
     if(!tailLeft){p.Add(new PointF(r,tailY-half));p.Add(new PointF(r+tip,tailY));p.Add(new PointF(r,tailY+half));}
@@ -2187,7 +2191,7 @@ class TipBubble : Form {
     Runner(g,outline,phase,Violet);
   }
   static void Runner(Graphics g,System.Drawing.Drawing2D.GraphicsPath outline,float phase,Color accent){
-    var raw=outline.PathPoints;if(raw.Length<2)return;var pts=new PointF[raw.Length+1];Array.Copy(raw,pts,raw.Length);pts[raw.Length]=raw[0];
+    PointF[] raw;using(var contour=(System.Drawing.Drawing2D.GraphicsPath)outline.Clone()){contour.Flatten(null,0.5f);raw=contour.PathPoints;}if(raw.Length<2)return;var pts=new PointF[raw.Length+1];Array.Copy(raw,pts,raw.Length);pts[raw.Length]=raw[0];
     var at=new float[pts.Length];for(int i=1;i<pts.Length;i++){float dx=pts[i].X-pts[i-1].X,dy=pts[i].Y-pts[i-1].Y;at[i]=at[i-1]+(float)Math.Sqrt(dx*dx+dy*dy);}
     float total=at[at.Length-1];if(total<=0)return;float head=phase*total,length=Math.Min(260f,total*0.3f);const int steps=60;
     for(int k=steps;k>=1;k--){
