@@ -3082,7 +3082,7 @@ class DesktopPet : Form {
     }catch{}
     return error;
   }
-  async Task<string> RawRequest(string route,bool post,string body){var request=(System.Net.HttpWebRequest)System.Net.WebRequest.Create("http://127.0.0.1:31977"+route);request.Proxy=null;int timeout=route.StartsWith("/api/figure-packs/")?130000:route=="/api/figure-model/install"?200000:route=="/api/update/install"?240000:route=="/api/update/check"||route.StartsWith("/api/clips/")?45000:route=="/api/wardogs/capture"?90000:8000;request.Timeout=timeout;request.ReadWriteTimeout=timeout;if(token!="")request.Headers["x-tecmon-token"]=token;if(post){request.Method="POST";request.ContentType="application/json";byte[] bytes=Encoding.UTF8.GetBytes(body);using(var stream=await request.GetRequestStreamAsync())await stream.WriteAsync(bytes,0,bytes.Length);}var pending=request.GetResponseAsync();if(await Task.WhenAny(pending,Task.Delay(timeout))!=pending){request.Abort();throw new TimeoutException("Lokaler Dienst antwortet nicht.");}using(var response=await pending)using(var reader=new StreamReader(response.GetResponseStream()))return await reader.ReadToEndAsync();}
+  async Task<string> RawRequest(string route,bool post,string body){var request=(System.Net.HttpWebRequest)System.Net.WebRequest.Create("http://127.0.0.1:31977"+route);request.Proxy=null;int timeout=(route.StartsWith("/api/figure-packs/")||route.StartsWith("/api/figure-eyes/"))?130000:route=="/api/figure-model/install"?200000:route=="/api/update/install"?240000:route=="/api/update/check"||route.StartsWith("/api/clips/")?45000:route=="/api/wardogs/capture"?90000:8000;request.Timeout=timeout;request.ReadWriteTimeout=timeout;if(token!="")request.Headers["x-tecmon-token"]=token;if(post){request.Method="POST";request.ContentType="application/json";byte[] bytes=Encoding.UTF8.GetBytes(body);using(var stream=await request.GetRequestStreamAsync())await stream.WriteAsync(bytes,0,bytes.Length);}var pending=request.GetResponseAsync();if(await Task.WhenAny(pending,Task.Delay(timeout))!=pending){request.Abort();throw new TimeoutException("Lokaler Dienst antwortet nicht.");}using(var response=await pending)using(var reader=new StreamReader(response.GetResponseStream()))return await reader.ReadToEndAsync();}
   static int Count(Dictionary<string,object> parent,string key){object value;return parent!=null&&parent.TryGetValue(key,out value)&&value is System.Collections.ICollection?((System.Collections.ICollection)value).Count:0;}
   // active reserves the tools for all jobs; only media work should hide the menu.
   void ApplyBusyState(Dictionary<string,object> state){
@@ -3424,6 +3424,17 @@ sealed class FigurePaintStudio : Form {
       studio.Undo();if(TecMon.Json.Serialize(studio.Snapshot().ToJson())!=TecMon.Json.Serialize(before.ToJson()))throw new Exception("Augen-Undo fehlt.");studio.Redo();
       studio.saveButton.PerformClick();Application.DoEvents();if(saves!=1||Convert.ToString(saved["face"])!=pixels)throw new Exception("Augen-Speichern fehlt.");
       studio.SetTab(4);click("Entfernen");if(installed||!studio.Snapshot().Face.SequenceEqual(selected.Face))throw new Exception("Entfernen löscht aktive Augen.");
+      // Switching galleries while a mutation is pending must rebuild the active tab on completion.
+      var normalRequest=studio.PackRequest;var pendingDownload=new TaskCompletionSource<string>();int skinLists=0;
+      studio.PackRequest=(route,post,body)=>{
+        if(route=="/api/figure-eyes/install")return pendingDownload.Task;
+        if(route=="/api/figure-packs"){skinLists++;return Task.FromResult("{\"items\":[]}");}
+        return normalRequest(route,post,body);
+      };
+      click("Download");studio.SetTab(0);if(!studio.packsBusy||skinLists!=0)throw new Exception("Download did not stay pending.");
+      pendingDownload.SetResult("{}");Application.DoEvents();
+      if(studio.packsBusy||skinLists!=1||studio.gallery.Controls.Count!=0)throw new Exception("Skin tab retained eye cards after download.");
+      studio.PackRequest=normalRequest;
       studio.SetTab(2);studio.DrawModel();Shot(studio,Path.Combine(dir,"eye-gallery-selected.png"));
       foreach(Dictionary<string,object> spec in catalog){
         string key=Convert.ToString(spec["id"]);var pack=TecMon.Json.Deserialize<Dictionary<string,object>>(File.ReadAllText(Path.Combine(root,"assets/figure-eyes-v1/"+key+".json")));
@@ -4202,7 +4213,7 @@ sealed class FigurePaintStudio : Form {
       }
       galleryBuilt=false;
     }catch(Exception error){if(!IsDisposed)note.Text=error.Message;}
-    finally{packsBusy=false;if(!IsDisposed){gallery.Enabled=true;if(tab==4&&!galleryBuilt)BuildEyeGallery();}}
+    finally{packsBusy=false;if(!IsDisposed){gallery.Enabled=true;if((tab==0||tab==4)&&!galleryBuilt)BuildGallery();}}
   }
   async void PackAction(string id,string name,string legacy,int finish,string action){
     if(packsBusy)return;packsBusy=true;gallery.Enabled=false;note.Text=action=="remove"?"Skin-Paket entfernen …":action=="install"?"Skin-Paket herunterladen und prüfen …":"Skin laden …";

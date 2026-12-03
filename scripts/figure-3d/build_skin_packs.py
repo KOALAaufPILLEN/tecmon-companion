@@ -1,4 +1,4 @@
-"""Bake the 26 internally generated six-view sheets onto the real model and build pinned download assets.
+"""Bake the internally generated six-view sheets onto the real model and build pinned download assets.
 
 python scripts/figure-3d/build_skin_packs.py [--cache-model]
 Original Imagegen output stays untouched in skin-packs-v2/sources/. Only derived atlases are resized.
@@ -116,7 +116,7 @@ def main():
     # Published IDs are immutable: old companions pin their hashes and fetch the
     # same URL. Re-baking requires a new ID, even when reusing the original PNG.
     previous = {x['id']: x for x in json.loads((PUBLIC / 'catalog.json').read_text(encoding='utf-8'))}
-    provenance = json.loads((ART / 'prompts.json').read_text(encoding='utf-8'))['assets']
+    provenance = {item['id']: item for item in json.loads((ART / 'prompts.json').read_text(encoding='utf-8'))['assets']}
     result = []
     for spec in CATALOG:
         name = spec['id']
@@ -149,18 +149,27 @@ def main():
             'size': package.stat().st_size, 'sha256': sha(package)})
         record = SOURCES / (name + '.json')
         prompt_record = json.loads(record.read_text(encoding='utf-8-sig')) if record.exists() else {}
-        provenance.append({'id': name, 'source': 'sources/' + name + '.png', 'sha256': sha(source),
+        provenance[name] = {'id': name, 'source': 'sources/' + name + '.png', 'sha256': sha(source),
                            'tool': 'internal-imagegen', 'theme': spec['theme'], 'coverage': coverage,
                            'prompt': prompt_record.get('prompt', ''), 'reference': 'reference.png', 'modelHash': stamp,
                            'referenceSha256': sha(ART / 'reference.png'),
                            'atlasSha256': sha(package), 'method': 'paint_sheet.to_atlas; depth-buffer + same-part visibility + dominant view; same-part fill; 12px padding',
-                           'nativeReview': 'pending'})
+                           'nativeReview': 'pending'}
         print('gebacken:', name, 'Abdeckung %.1f %%' % (coverage * 100), flush=True)
+    publish(result, provenance)
+
+
+def publish(result, provenance):
+    # Provenance is durable before a catalog makes new IDs visible. Retry by ID,
+    # including after a partially published catalog, without duplicate records.
+    provenance_temp = ART / 'prompts.json.tmp'
+    provenance_temp.write_text(json.dumps({'version': 2, 'assets': list(provenance.values())}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    provenance_temp.replace(ART / 'prompts.json')
     for folder in (PUBLIC, OUT):
         catalog_temp = folder / 'catalog.json.tmp'
         catalog_temp.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         catalog_temp.replace(folder / 'catalog.json')
-    (ART / 'prompts.json').write_text(json.dumps({'version': 2, 'assets': provenance}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+
 
 
 if __name__ == '__main__':

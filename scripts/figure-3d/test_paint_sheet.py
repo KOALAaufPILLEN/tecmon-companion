@@ -61,5 +61,34 @@ class ProjectionTest(unittest.TestCase):
         self.assertEqual(face[0, 0], 0)
 
 
+class PublicationTest(unittest.TestCase):
+    def test_provenance_survives_partial_catalog_publication_and_retry(self):
+        import tempfile, json
+        from pathlib import Path
+        import build_skin_packs as build
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            art, public, assets = [root / name for name in ('art', 'public', 'assets')]
+            for folder in (art, public, assets):
+                folder.mkdir()
+            provenance = {'new-v2': {'id': 'new-v2', 'prompt': 'original'}}
+            catalog = [{'id': 'new-v2'}]
+            original = Path.replace
+            def interrupted(source, target):
+                if target == assets / 'catalog.json':
+                    raise OSError('simulated publication failure')
+                return original(source, target)
+            with patch.multiple(build, ART=art, PUBLIC=public, OUT=assets):
+                with patch.object(Path, 'replace', interrupted):
+                    with self.assertRaises(OSError):
+                        build.publish(catalog, provenance)
+                saved = json.loads((art / 'prompts.json').read_text())['assets']
+                self.assertEqual(saved, list(provenance.values()))
+                self.assertTrue((public / 'catalog.json').exists())
+                build.publish(catalog, {item['id']: item for item in saved})
+                self.assertEqual(json.loads((art / 'prompts.json').read_text())['assets'], saved)
+                self.assertEqual(json.loads((assets / 'catalog.json').read_text()), catalog)
+
+
 if __name__ == '__main__':
     unittest.main()
