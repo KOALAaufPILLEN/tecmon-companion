@@ -15,6 +15,23 @@ Entfernen erhält bereits gewählte Augen. Unabhängige Größen für Figur, Spr
 drei eigene Farben, Leuchten und vier Farbvorlagen. Einstellungen werden auch bei gleichzeitigen Änderungen erhalten.
 Native Tests prüfen Augen-Auswahl, Rückgängig, Speichern, Entfernen, Größen und Darstellung; keine neue Capability.
 
+## Neu in 0.64.1 · Callout-Korrekturen auf main übernommen (01.12.2026)
+
+Stand: [#163](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/163) ist am 01.12.2026 auf `main` gemergt (`95d2c80`).
+Windows- und Ubuntu-Prüfungen vollständig grün, einschließlich nativer Studio-, Galerie- und Update-Tests.
+#159 war nur in den früheren Skin-Branch gemergt; diese Übernahme schließt die Lücke auf dem aktuellen 0.64.0-Stand.
+Der Merge startet den Release-Build; Veröffentlichung und Installation sind separat zu prüfen. Keine neue Bridge-Capability.
+
+Website-Stand 01.12.2026: Website [#231](https://github.com/KOALAaufPILLEN/tecmon/pull/231) ist gemergt (`38a0892`):
+Singapur-Bracket mit allen Stage-II-Ergebnissen der Runden 1–3. Keine Companion-Änderung, keine neue Capability.
+
+- Nuke, Overpass, Train, Vertigo, Anubis und Cache verwenden die transformierten PHYS-Hüllenschwerpunkte
+  statt der frei platzierbaren Entity-Ursprünge. Overpass A und Cache B lagen zuvor über 150 Radarpixel daneben.
+- Cache: Cubby, A Stairs, CT Lane und Connector wieder enthalten. Vertigo-T-Spawn auf der unteren Etage.
+- Herkunft je Anker und reproduzierbare Entwicklungswerkzeuge in [docs/map-callouts.md](docs/map-callouts.md).
+  Alle sechs Radarvergleiche visuell geprüft. Keine Spielarchive oder Radarbilder im Repo.
+- Die neueren Studio-/Materialkorrekturen von 0.64.0 bleiben Bestandteil dieses Standes.
+
 ## Neu in 0.64.0 · Malstudio nach dem Modell-Nachladen, Skin-Farben, sechs neue Materialien (01.12.2026)
 
 Stand: gemergt in `main` mit PR #160 (`aaa8eca`, 01.12.2026). Der Merge startet die Release-Pipeline für v0.64.0;
