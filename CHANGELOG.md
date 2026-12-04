@@ -5,8 +5,9 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.66.0 · Freie Sprechblase, Overlay-Feld, neue Designs, Auswertungsanzeige (04.12.2026, PR #168)
 
-Stand: PR #168, mit Freigabe des Nutzers vom 04.12.2026 auf `main` gemergt (nach 0.65.1, PR #167). Ein Merge ist kein
-Nachweis, dass Release und Update schon ausgeliefert sind.
+Stand: PR #168, mit Freigabe des Nutzers vom 04.12.2026 auf `main` gemergt (Squash-Commit `9300ea5`, nach 0.65.1, PR #167;
+CI auf Ubuntu und Windows grün, inklusive AppearanceSelfTest). Ein Merge ist kein Nachweis, dass Release und Update schon
+ausgeliefert sind.
 Keine neue Bridge-Capability. Nutzerwunsch vom 04.12.2026.
 
 - **Sprechblase lag hinter TecMon:** Am Bildschirmrand wählte die Platzsuche die Stelle nur nach Nähe zur Figur und
