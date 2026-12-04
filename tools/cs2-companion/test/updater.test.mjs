@@ -25,3 +25,14 @@ test('updater verifies size and SHA256 before saving any executable',async(t)=>{
   assert.deepEqual(await readFile(file),contents);
   assert.ok(file.startsWith(path.join(root,'updates')));
 });
+test('updater aborts a stalled download instead of hanging, but tolerates slow steady ones',async(t)=>{
+  const root=await mkdtemp(path.join(os.tmpdir(),'tecmon-update-'));t.after(()=>rm(root,{recursive:true,force:true}));
+  const update=await checkUpdate('0.4.0',request);
+  // Erster Teil kommt, danach nichts mehr: der Abbruch muss am Signal hängen, nicht an einer festen Gesamtzeit.
+  const stalled=async(url,{signal})=>new Response(new ReadableStream({start(c){c.enqueue(contents.subarray(0,4));signal.addEventListener('abort',()=>c.error(signal.reason));}}));
+  await assert.rejects(downloadUpdate(root,update,stalled,{idle:50,total:5000}),/steht/);
+  // Langsam, aber stetig: jede Lieferung setzt die Wartezeit zurück, auch wenn die Summe länger dauert.
+  const slow=async()=>new Response(new ReadableStream({async start(c){for(let i=0;i<contents.length;i+=4){await new Promise(r=>setTimeout(r,20));c.enqueue(contents.subarray(i,i+4));}c.close();}}));
+  const file=await downloadUpdate(root,update,slow,{idle:60,total:5000});
+  assert.deepEqual(await readFile(file),contents);
+});

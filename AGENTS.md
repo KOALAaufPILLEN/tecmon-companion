@@ -943,7 +943,14 @@ eingebaut wurde, steht im Update-Protokoll dort.
 
 ## Prüfen und veröffentlichen
 
-- Nutzerentscheid 18.11.2026: Alle Änderungen eines Arbeitstags in den bestehenden README-Dateien dokumentieren, bei gemeinsamen Änderungen in beiden Repositories. Datum und relevante Grenzen nennen; gemergten Stand, offene PRs und lokale Arbeit unterscheiden. Ein Merge ist kein Nachweis des Produktions-Deployments.
+- **Changelog nur in `CHANGELOG.md`, README bleibt sauber (Nutzerentscheid 04.12.2026, ersetzt die README-Regeln vom
+  18.11. und 30.11.2026):** Alle Änderungen eines Arbeitstags, Versionsabschnitte, „Neu in X.Y.Z“, Stand-Zeilen
+  (gemergt/offener PR/lokal, Commit, CI) und Capability-Historie stehen ausschließlich in `CHANGELOG.md`, neueste zuerst,
+  bei gemeinsamen Änderungen in den CHANGELOGs beider Repositories. Datum und relevante Grenzen nennen; gemergten Stand,
+  offene PRs und lokale Arbeit unterscheiden. Ein Merge ist kein Nachweis des Produktions-Deployments.
+  `README.md` und die Anleitung `tools/cs2-companion/README.md` beschreiben nur den aktuellen Funktionsumfang (Features,
+  Möglichkeiten, Grenzen, Capability-Tabelle) ohne Versionsgeschichte; oben steht nur die aktuelle Versionsnummer mit
+  Verweis auf `CHANGELOG.md`. Neue oder geänderte Funktionen dort einarbeiten, nicht als Versionsabschnitt anhängen.
 - Neue dauerhaft geltende Regeln in diese vorhandene `AGENTS.md` aufnehmen und mit den README-Änderungen committen und auf GitHub hochladen. Nicht nur im Chat oder in einer zweiten Agentendatei festhalten.
 - Für Website-Demo-Downloads gilt: Datei-Bytes ausschließlich lokal über Browser-Erweiterung oder Companion übertragen, nie über TecMon/Vercel. Der eigene angemeldete Steam-Browser-Verlauf soll als Alternative zum Bot dienen, ohne Export von Passwörtern oder Cookies und mit SteamID-Prüfung. Keine Match-Zuordnung anhand bloßer Datums- oder Dateinamenähnlichkeit erfinden.
 - Nutzerentscheid für vorübergehende Bot-Fehler: sichtbarer 10-Sekunden-Countdown, begrenzte Wiederholungen und Abbruch statt globaler Warteschlange; dauerhafte Zugangsdatenfehler nicht automatisch wiederholen. Hinweis „Wartezeit umgehen? Nutze das Browser-Add-on.“ nicht als Garantie gegen Valve-Ausfälle darstellen.
@@ -954,15 +961,25 @@ eingebaut wurde, steht im Update-Protokoll dort.
   Merge auf `main` mit neuer Version veröffentlicht automatisch ein Release
   (siehe [BUILDING.md](BUILDING.md)); installierte Companions bekommen es als
   Update. Darum nur mit Freigabe mergen.
-- Neue Funktionen im README unter „Neu in X.Y.Z“ beschreiben. Seit 30.11.2026 bleibt dort nur die aktuelle Version;
-  ältere Abschnitte wandern beim nächsten Versionssprung nach oben in `CHANGELOG.md` (neueste zuerst).
-- Nach jedem Merge die betroffenen README-Dateien beider Repositories (`tecmon-companion`
-  und `tecmon`) auf den neuen Stand bringen, samt Stand-Zeile oben im README und der
-  Capability-Tabelle. Neue Regeln schriftlich im Repo festhalten (AGENTS.md), nicht nur im Chat.
+- Neue Versionen in `CHANGELOG.md` beschreiben (siehe oben), nicht im README.
+- Nach jedem Merge die betroffenen README- und CHANGELOG-Dateien beider Repositories (`tecmon-companion` und `tecmon`)
+  auf den neuen Stand bringen: README mit Versionsnummer, Funktionsbeschreibung und Capability-Tabelle, CHANGELOG mit
+  Stand (gemergt, Commit) und Änderungen. Neue Regeln schriftlich im Repo festhalten (AGENTS.md), nicht nur im Chat.
 - Automatische Updates (`autoUpdateTick()` in `server.mjs`) nutzen dieselbe
   Prüfung wie der Knopf (`checkUpdate()`/`downloadUpdate()`), laufen nie bei
   aktivem Download oder aktiver Aufnahme und sind über `/api/update/auto`
   abschaltbar.
+- Updater-Regeln seit 0.65.1 (Nutzermeldung 04.12.2026 „Updater hängt manchmal“): `downloadUpdate()` bricht nur bei
+  stehendem Download ab (Leerlauf-Timeout, begrenzte Gesamtzeit), nie mit fester kurzer Gesamtzeit. Während des
+  Update-Downloads meldet `/api/state` `updates.appBusy`; die Figur behandelt das als Wartung (Menü bleibt offen, Text
+  „Update wird geladen …“), nicht als Aufnahme. Automatische Updates auch ohne Hersteller-Updater nie bei laufendem CS2.
+  `ApplyUpdate()` wartet vor dem ersten Schreiben auf Dienst und Figur (Figur nach Frist schließen, dann beenden) und
+  stellt nach einem Teilfehler die Originale wieder her und startet dann die bisherige Installation neu; nur Figuren mit
+  lesbarem, passendem Pfad schließen. CS2-Prüfung: Abfragefehler = läuft; nach dem Download vor der Übergabe erneut prüfen. Ein Update darf den Nutzer nie ohne Companion zurücklassen.
+- Browser öffnen nur über `openUrl()` (`server.mjs`): ShellExecute über `url.dll,FileProtocolHandler` mit sichtbarem
+  Fenster, Explorer nur als Rückfall, Startfehler protokollieren. Nie `explorer.exe <url>` mit `windowsHide: true`
+  (Windows reicht SW_HIDE an den Browser weiter; „Auswertung öffnet den Browser nicht“, 04.12.2026). „Jetzt auswerten“
+  öffnet die Seite auch ohne bekannte offene Matches.
 
 ## Eigene TecMon-Engine (`internal-recorder.mjs`, `valve-download.mjs`)
 

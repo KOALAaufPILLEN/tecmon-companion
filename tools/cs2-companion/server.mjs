@@ -12,7 +12,7 @@ import { validateJob, recordingConfig, jobCameras } from "./job.mjs";
 import { matchDownloadRequest, shareCode } from "./share-code.mjs";
 import { recordingFailure, crashSince } from "./recording-engine.mjs";
 import { recordInternal, internalProblem, cameraSession, jobSlots, SLOTS_MISSING, ENGINE_CAPABILITY } from "./internal-recorder.mjs";
-import { downloadValveDemo, decodeShareCode, downloadLatestDemo, listRecentMatches, isProcessRunning } from "./valve-download.mjs";
+import { downloadValveDemo, decodeShareCode, downloadLatestDemo, listRecentMatches, isProcessRunning, processQuery } from "./valve-download.mjs";
 import { createStatsBacklog, BACKLOG_CAPABILITY } from "./stats-backlog.mjs";
 import { createAutoHighlights, AUTO_CAPABILITY } from "./auto-highlights.mjs";
 import { ANGLE_CAPABILITY, SCRIPT_CAPABILITY, SESSION_CAPABILITY } from "./camera-script.mjs";
@@ -120,6 +120,27 @@ function openInExplorer(target, select = false) {
   child.unref();
 }
 
+/**
+ * Adresse im Standardbrowser öffnen (nur Windows). Früher `explorer.exe <url>` mit
+ * `windowsHide: true`: Windows reicht SW_HIDE an den gestarteten Browser weiter, der dann
+ * unsichtbar oder ohne Fenster startete („Auswertung öffnet den Browser nicht“). Jetzt
+ * direkt über ShellExecute (`url.dll,FileProtocolHandler`) mit sichtbarem Fenster,
+ * Explorer nur als Rückfall. Startfehler werden protokolliert und beenden den Dienst nie.
+ */
+export function openUrl(url, run = spawn) {
+  if (process.platform !== "win32" && run === spawn) return false;
+  const launch = (exe, args, fallback) => {
+    const child = run(exe, args, { windowsHide: false, stdio: "ignore", detached: true });
+    child.on("error", (error) => {
+      console.error(`Browser öffnen (${exe}):`, error.message);
+      if (fallback) fallback();
+    });
+    child.unref();
+  };
+  launch("rundll32.exe", ["url.dll,FileProtocolHandler", url], () => launch("explorer.exe", [url]));
+  return true;
+}
+
 const JOB_DIR = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
@@ -168,6 +189,8 @@ export async function createCompanion({
   const browserFiles=browserDemos(path.join(dataDir,"Browser-Demos"));
   let active = false;
   let externalBusy = false;
+  /** Companion-Update wird geladen: reserviert wie `active`, ist aber keine Aufnahme (Figur schließt das Menü nicht). */
+  let appUpdating = false;
   /** Neueste fertige Videos aller Aufträge im Datenordner, auch aus früheren Sitzungen. */
   async function recentVideos(limit = 3) {
     const list = [];
@@ -248,6 +271,8 @@ export async function createCompanion({
     if (externalBusy) throw new Error("Externe Komponenten werden aktualisiert. Kurz warten.");
     if (!installation) throw new Error("Das Clip-Branding braucht den installierten Windows-Companion.");
     if (clipBranding) throw new Error("Ein Clip wird gerade bearbeitet. Kurz warten.");
+    // Während eines Updates (Prüfung bis Übergabe) keine neue Bearbeitung starten: der Dienst endet gleich.
+    if (appUpdating) throw new Error("Companion-Update läuft. Danach erneut versuchen.");
     const source = clips.clipPath(id);
     if (!existsSync(source)) throw new Error("Clip nicht gefunden.");
     const labels = clipLabels({ game, title });
@@ -390,7 +415,8 @@ export async function createCompanion({
       const device = bridge.state().devices.at(-1);
       const page = `${device?.origin || "https://tecmon.online"}/games/cs2/replay?companion-auto=${id}#replay-load`;
       if (engineSystem.auto?.openPage) return engineSystem.auto.openPage(page);
-      if (process.platform === "win32") spawn("explorer.exe", [page], { windowsHide: true, stdio: "ignore" }).unref();
+      console.log("Browser öffnen:", page.replace(/\?.*$/, ""));
+      openUrl(page);
     },
   });
   /* Noch nicht ausgewertete Matches: beim Schließen von CS2 „Stats hochladen?“ fragen (recent-matches-v1). */
@@ -416,7 +442,8 @@ export async function createCompanion({
       const device = bridge.state().devices.at(-1);
       const page = `${device?.origin || "https://tecmon.online"}/games/cs2/replay?companion-stats=1#replay-stats`;
       if (engineSystem.backlog?.openPage) return engineSystem.backlog.openPage(page);
-      if (process.platform === "win32") spawn("explorer.exe", [page], { windowsHide: true, stdio: "ignore" }).unref();
+      console.log("Browser öffnen:", page.replace(/\?.*$/, ""));
+      openUrl(page);
     },
   });
   const autoTimer = setInterval(() => {
@@ -539,7 +566,7 @@ export async function createCompanion({
     if (videoTools.busy) return "Video-Werkzeuge werden gerade installiert.";
     if (clips.state().recording || clipBranding || scoreboard.state().busy || demoFetch.running)
       return "Clip-Puffer, Verarbeitung oder Download läuft. Nach Abschluss erneut prüfen.";
-    for (const name of ["cs2.exe", "hlae.exe", "ffmpeg.exe", "ffprobe.exe"]) {
+    for (const name of ["hlae.exe", "ffmpeg.exe", "ffprobe.exe", "cs2.exe"]) {
       const output = await runTool("tasklist.exe", ["/fi", `imagename eq ${name}`, "/fo", "csv", "/nh"], { timeout: 15_000 });
       if (output.toLowerCase().includes(`"${name}"`)) return `${name} läuft. Update wartet auf das Programmende.`;
     }
@@ -935,6 +962,7 @@ export async function createCompanion({
     // Demo von Valve für die Webseite holen (demo-fetch-v1): spart der Webseite den Server-Umweg.
     if (req.method === "GET" && url.pathname === "/bridge/demo-fetch") {
       if (externalBusy) return json(res, 409, { error: "Externe Komponenten werden aktualisiert. Kurz warten." });
+      if (appUpdating) return json(res, 409, { error: "Companion-Update läuft. Danach erneut versuchen." });
       return demoFetch.send(res, url.searchParams.get("url"));
     }
     if (req.method === "GET" && url.pathname === "/bridge/auto/demo") {
@@ -996,6 +1024,8 @@ export async function createCompanion({
       const problem = await recordingProblem(specification);
       if (problem) throw new Error(problem);
     } else if (!ownDownload()) throw new Error("Demo-Downloads brauchen den installierten Windows-Companion.");
+    // Während der Prüfung kann ein Update `active` reserviert haben.
+    if (active) throw new Error("Auf deinem PC läuft bereits eine Aufnahme, ein Download oder ein Update.");
     active = true;
     try {
       const browserDemo = !capture || specification.shareCode ? null
@@ -1157,7 +1187,7 @@ export async function createCompanion({
           detected,
           cs2Check,
           managed: !!installation,
-          updates: { auto: autoInstall, available: !!installation, toolsBusy: externalBusy, external: external?.state() || null },
+          updates: { auto: autoInstall, available: !!installation, toolsBusy: externalBusy, appBusy: appUpdating, external: external?.state() || null },
           active,
           work: workState(jobs),
           statsActivity: statsProgress.state(),
@@ -1241,6 +1271,8 @@ export async function createCompanion({
       }
       if (url.pathname === "/api/clips/settings") {
         if (externalBusy) throw new Error("Externe Komponenten werden aktualisiert. Kurz warten.");
+        // Ausschalten bleibt immer möglich; Einschalten erst nach dem Update (der Dienst endet gleich).
+        if (appUpdating && input.enabled === true) throw new Error("Companion-Update läuft. Danach erneut versuchen.");
         const result = await clips.setSettings(input);
         return json(res, 200, { buffer: result, message: result.enabled ? `Clip-Puffer läuft. ${result.hotkey} speichert die letzten ${result.seconds} Sekunden.` : "Clip-Puffer aus. Der Zwischenspeicher wurde gelöscht." });
       }
@@ -1314,6 +1346,7 @@ export async function createCompanion({
       }
       if (url.pathname === "/api/wardogs/capture") {
         if (externalBusy) throw new Error("Externe Komponenten werden aktualisiert. Kurz warten.");
+        if (appUpdating) throw new Error("Companion-Update läuft. Danach erneut versuchen.");
         const snapshot = await scoreboard.capture();
         return json(res, 200, { snapshot, message: `Gespeichert: ${scoreboardSummary(snapshot.values)}` });
       }
@@ -1413,7 +1446,7 @@ export async function createCompanion({
       if (url.pathname === "/api/chat/launch") {
         // Steam-Link nur mit geprüften Startoptionen (cleanLaunchOptions). Steam zeigt selbst eine Rückfrage zu den Startoptionen.
         if (process.platform !== "win32") throw new Error("Nur unter Windows mit Steam möglich.");
-        spawn("explorer.exe", [chatTranslator.launchUrl()], { windowsHide: true, stdio: "ignore" }).unref();
+        openUrl(chatTranslator.launchUrl());
         return json(res, 200, { message: `Steam startet CS2 mit ${chatTranslator.state().launchOptions}. Bestätige die Rückfrage von Steam.` });
       }
       if (url.pathname === "/api/chat/overlay-move") {
@@ -1551,23 +1584,29 @@ export async function createCompanion({
         if (!installation) throw new Error("Updates benötigen eine installierte Windows-Version.");
         if (active || input.confirm !== true)
           throw new Error("Zuerst Aufnahme/Download beenden und Update bestätigen.");
-        active = true;
+        active = appUpdating = true;
         try {
           if (external && (clipBranding || clips.state().recording || scoreboard.state().busy || demoFetch.running || await externalBlocked()))
             throw new Error("Update wartet: Zuerst Spiel, Clip-Puffer oder laufende Verarbeitung beenden.");
           const update = await findUpdate(VERSION);
           if (!update.available) {
-            active = false;
+            active = appUpdating = false;
             return json(res, 200, { message: "Companion ist aktuell." });
           }
-          await startUpdate(update);
+          // Mit Hersteller-Updater nach dem (bis zu 15 min langen) Download erneut auf Spiel/Aufträge prüfen.
+          const ready = external
+            ? async () => !await externalBlocked() && !clipBranding && !clips.state().recording && !scoreboard.state().busy && !demoFetch.running
+            : undefined;
+          if (!(await startUpdate(update, ready)))
+            throw new Error("Update wartet: Zuerst Spiel, Clip-Puffer oder laufende Verarbeitung beenden.");
+          // appUpdating bleibt bis zum Ende des Dienstes gesetzt: die Figur zeigt Wartung, keine Aufnahme.
           updateHandoff(server,res,onUpdateExit);
           return json(res, 200, {
             message: "Update geprüft. Companion startet nach der Aktualisierung neu.",
             latest:update.latest,
           });
         } catch (error) {
-          active = false;
+          active = appUpdating = false;
           console.error("Update:", error instanceof Error ? error.message : error);
           throw error;
         }
@@ -1696,10 +1735,18 @@ export async function createCompanion({
   server.requestTimeout = 15000;
 
   /** Geprüftes Update herunterladen und den Updater starten; danach muss dieser Dienst enden. */
-  async function startUpdate(update) {
+  async function startUpdate(update, ready = async () => true) {
     // Jeder Schritt landet im Protokoll (companion.log), damit ein hängendes Update nachvollziehbar ist.
     console.log(`Update ${update.latest}: lade Paket (${update.size} Bytes) …`);
     const executable = await fetchUpdate(root, update);
+    // Der Download kann Minuten dauern: direkt vor der Übergabe erneut prüfen (etwa CS2 inzwischen gestartet).
+    let proceed = false;
+    try { proceed = await ready(); }
+    finally { if (!proceed) await rm(executable, { force: true }).catch(() => {}); }
+    if (!proceed) {
+      console.log(`Update ${update.latest}: verschoben, Spiel oder Auftrag läuft inzwischen.`);
+      return false;
+    }
     console.log(`Update ${update.latest}: starte Updater …`);
     const child = launchUpdate(executable);
     await new Promise((resolve, reject) => {
@@ -1709,6 +1756,7 @@ export async function createCompanion({
     });
     child.unref();
     console.log(`Update ${update.latest}: Updater läuft, Dienst beendet sich.`);
+    return true;
   }
   /**
    * Automatische Updates: gleiche Prüfung wie der Knopf (stabiles Release,
@@ -1726,6 +1774,16 @@ export async function createCompanion({
       externalTimer.unref?.();
     }
   }
+  /**
+   * Ohne Hersteller-Updater (Stats-only-Einrichtung) prüfte das automatische Update nicht,
+   * ob CS2 läuft: Der Companion verschwand dann mitten im Match für den Neustart.
+   * Prozessabfragefehler verschieben das Update (wie bei externalBlocked()).
+   */
+  async function gameRunning() {
+    const check = engineSystem.auto?.isRunning || (process.platform === "win32" ? processQuery : null);
+    if (!check) return false;
+    try { return await check("cs2.exe"); } catch { return true; }
+  }
   async function autoUpdateTick() {
     updateTimer = null;
     let restarting = false;
@@ -1733,17 +1791,20 @@ export async function createCompanion({
       if (installation && autoInstall && !active) {
         const update = pendingAppUpdate || await findUpdate(VERSION);
         pendingAppUpdate = update.available ? update : null;
-        if (update.available && !active && !clips.state().recording && !clipBranding && !scoreboard.state().busy && !demoFetch.running && (!external || !await externalBlocked()) && !active) {
-          active = true;
+        if (update.available && !active && !clips.state().recording && !clipBranding && !scoreboard.state().busy && !demoFetch.running && (external ? !await externalBlocked() : !await gameRunning()) && !active) {
+          active = appUpdating = true;
           try {
             console.log(`Automatisches Update auf ${update.latest} …`);
-            await startUpdate(update);
-            restarting = true;
-            server.closeAllConnections();
-            server.close();
-            onUpdateExit?.();
+            // Erst die asynchrone Prüfung, dann die Zustände lesen (appUpdating sperrt neues Clip-Branding).
+            const still = async () => (external ? !await externalBlocked() : !await gameRunning()) && autoInstall && !clips.state().recording && !clipBranding && !scoreboard.state().busy && !demoFetch.running;
+            if (await startUpdate(update, still)) {
+              restarting = true;
+              server.closeAllConnections();
+              server.close();
+              onUpdateExit?.();
+            }
           } finally {
-            if (!restarting) active = false;
+            if (!restarting) active = appUpdating = false;
           }
         }
       }

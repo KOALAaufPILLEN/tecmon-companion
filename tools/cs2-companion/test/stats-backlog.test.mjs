@@ -244,9 +244,12 @@ test("Bridge: Match-Liste, erledigt melden und Frage beim Schließen von CS2", a
   assert.equal((await (await local("/api/state")).json()).backlog.ask, false);
 });
 
-test("Jetzt auswerten öffnet die Seite nur mit offenen Matches", async () => {
+test("Jetzt auswerten öffnet die Seite immer, auch ohne bekannte offene Matches", async () => {
   const s = await setup();
-  await assert.rejects(s.backlog.openNow(), /Keine offenen Matches/);
+  const empty = await s.backlog.openNow();
+  assert.equal(s.opened.length, 1);
+  assert.match(empty.message, /Meine Stats/);
+  s.opened.length = 0;
   s.setRunning(false);
   await s.backlog.refresh({ force: true });
   const result = await s.backlog.openNow();

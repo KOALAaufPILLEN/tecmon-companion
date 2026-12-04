@@ -169,9 +169,13 @@ export async function createStatsBacklog({
    */
   async function openNow() {
     const count = open().length;
-    if (!count) throw new Error("Keine offenen Matches bekannt.");
     offer = null;
+    // Seit 0.65.1 auch ohne bekannte offene Matches: Die Liste kann veraltet sein (CS2 lief,
+    // Steam lieferte nichts), und „Meine Stats“ kennt zusätzlich den Steam-Verlauf. Ein Klick
+    // auf „Auswerten“ ohne Browserfenster wirkte sonst wie „nix passiert“.
     openPage();
+    if (!count)
+      return { message: "TecMon öffnet „Meine Stats“ auf tecmon.online. Der Companion kennt gerade keine offenen Matches; offene Demos aus deinem Steam-Verlauf stehen dort." };
     return { message: `TecMon öffnet tecmon.online und wertet ${count === 1 ? "dein Match" : `bis zu 10 von ${count} Matches`} im Browser aus.` };
   }
 
