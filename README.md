@@ -4,7 +4,7 @@ Lokales Windows-Programm zu [tecmon.online](https://tecmon.online): nimmt Highli
 VAC-sichere Rundentipps über die offizielle Game State Integration, übersetzt den CS2-Chat offline und bringt die
 TecMon-Figur auf den Desktop. Alles läuft auf deinem PC.
 
-**Aktuelle Version: 0.65.1.** Was sich in welcher Version geändert hat, steht ausschließlich im
+**Aktuelle Version: 0.66.0.** Was sich in welcher Version geändert hat, steht ausschließlich im
 [Versionsverlauf (CHANGELOG.md)](CHANGELOG.md). Dieses README beschreibt nur, was der Companion kann.
 
 ## Was der Companion kann
@@ -26,7 +26,7 @@ Grenzen: höchstens 40 Szenen und 20 Minuten Spielzeit pro Auftrag. Steam und CS
 ### Nach dem Match: Highlight-Video und Stats
 
 - **Highlight-Video nach dem Match** (in CS2 standardmäßig an): Nach einem fertigen Premier-, Wettkampf- oder Wingman-Match fragt TecMon im Hauptmenü „Neues Highlight-Video erstellen?“, ohne CS2 den Fokus zu nehmen. Nach „Ja“ lädt der Companion die Demo, sobald CS2 zu ist; die TecMon-Seite wählt deine besten Szenen (höchstens 3 Minuten), nimmt sie auf und lädt das Video hoch.
-- **„Stats hochladen?“** (standardmäßig an): Beim Schließen von CS2 kennt der Companion deine letzten Matches und öffnet auf Wunsch tecmon.online, wo sie im Browser ausgewertet werden. „Jetzt auswerten“ im Menü öffnet dieselbe Seite jederzeit.
+- **Stats nach dem Spielen** (standardmäßig an): Beim Schließen von CS2 kennt der Companion deine letzten Matches. Sobald Steam die Liste geliefert hat, öffnet TecMon „Meine Stats“ auf tecmon.online, wo sie im Browser ausgewertet und hochgeladen werden; auf Wunsch fragt er vorher „Stats hochladen?“. „Jetzt auswerten“ im Menü öffnet dieselbe Seite jederzeit. Den Fortschritt (Phase, Matches, Prozent) zeigt die Figur in der Sprechblase und im Overlay-Feld, damit du nicht im Browser nachsehen musst.
 
 Hochladen zu YouTube oder Discord macht nur die Webseite mit den Einstellungen in deinem Browser. Der Companion bekommt keine YouTube- oder Discord-Zugangsdaten und lädt selbst keine Stats hoch.
 
@@ -56,12 +56,17 @@ Die Rundentipps nutzen nur Valves offizielle Game State Integration und nur dein
 ### Overlays
 
 - **Fadenkreuz-Overlay** für jedes Spiel: eigenes, durchklickbares Fenster mit Formen, Spielvorlagen oder eigenem Pixel-Design, Hotkey zum Pausieren und optionaler Sniper-Automatik für CS2. Standardmäßig aus, Einschalten nach bestätigtem Hinweis. Andere Anti-Cheats können Overlays verbieten.
-- **Chat-Overlay und Chat-Fenster** für den übersetzten CS2-Chat, ebenfalls erst nach bestätigtem Hinweis.
+- **Chat-Overlay und Chat-Fenster** für den übersetzten CS2-Chat, ebenfalls erst nach bestätigtem Hinweis. Beide sind
+  getrennt gestaltbar, jeweils mit eigener Position: freie Farben für Schrift, Namen, Rahmen und Hintergrund, fünf
+  Formen (abgeschnittene Ecken, eckig, abgerundet, HUD, Pixel), Rahmen und Schriftschatten abschaltbar, Breite, Zeilen,
+  Schriftgröße, Deckkraft, Anzeigedauer und Vorlagen mit Vorschau.
 
 ### Die TecMon-Figur
 
 - **Desktopfigur:** TecMon schwebt als 3D-Figur über dem Desktop, mit Augen, die je Stimmung Farbe und Ausdruck wechseln. „High process“ zeichnet das echte 3D-Modell live, „Low process“ nutzt sparsame, vorab gerenderte Bilder. Während Spielen schaltet die Figur selbst in den Sparmodus. Bewegung still, gemütlich oder hyper.
-- **Sprechblase:** Tipps in einer goldenen Holo-Sprechblase, die CS2 nie den Fokus nimmt; wahlweise an der Figur, auf dem CS2-Bildschirm oder an beiden. Form, Farben, Leuchten und Größe sind einstellbar.
+- **Sprechblase:** Tipps in einer goldenen Holo-Sprechblase, die CS2 nie den Fokus nimmt; wahlweise an der Figur, auf dem CS2-Bildschirm oder an beiden. Sie liegt nie auf oder hinter TecMon. Ziehst du sie mit der Maus, löst sie sich von der Figur und bleibt an dieser Stelle (Figurmenü „Sprechblase“ oder Einstellungen: „hängt an TecMon“ / „eigene Position“); ein Klick blendet sie aus.
+- **Sprechblasen-Designs:** sechs Formen (abgeschrägt, rund, eckig, HUD-Visier mit Scanlines, Comic mit hartem Schatten, Retro-Pixel), neun Vorlagen (TecMon, Neon, Papier, Minimal, Terminal, Comic, Glas, Retro-Pixel, Sonnenuntergang), eigene Farben, Leuchten, Deckkraft (40–100 %) und Größe.
+- **Overlay-Feld (optional):** ein eigenes, verschiebbares Feld zeigt dauerhaft die letzten Meldungen der Sprechblase, Live-Werte und laufende Auswertungen mit Fortschrittsbalken. Standardmäßig aus; es nimmt nie den Fokus und blendet sich während einer laufenden Runde aus, solange du lebst.
 - **Malstudio:** Hülle bemalen (auf dem Modell, in sechs Seitenansichten oder flach), eigene Augen entwerfen, 3D-Striche mit Effekten, Materialien wie Gold, Holo oder Perlmutt und Modell-Effekte. 32 nachladbare Skins und zehn Augen-Designs mit Vorschau. Alles bleibt ein Entwurf bis „Speichern“. Designs lassen sich als `.tecmon-design` teilen.
 - **Ein Menü überall:** Rechtsklick auf Figur oder Tray-Symbol, Linksklick-Fenster und Companion-Seite im Browser zeigen dieselben sechs Bereiche: Start, Spiele, Videos, Overlays, TecMon, Einstellungen. Ansicht „Einfach“ oder „Erweitert“, Rundgang für Einsteiger, optionale Menütaste.
 - **Persönlichkeit:** Super nett, Normal, Nerdy oder **HUAN-Modus (ab 18)** mit derbem Trashtalk über dein eigenes Spiel, nie über Personen. HUAN muss vor dem Einschalten bestätigt werden. Der Modus ändert nur den Ton der Tipps, nicht Inhalt oder Zeitpunkt.

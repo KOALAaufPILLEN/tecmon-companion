@@ -568,24 +568,42 @@ export async function ensureModel(modelDir, key, request = fetch) {
   return { from: key.slice(0, 2), to: key.slice(2, 4), files: entry.config ? { ...files, config: entry.config } : files };
 }
 
-/* ---------- Aussehen von Overlay und Chat-Fenster (Nutzerwunsch 22.11.2026) ---------- */
+/* ---------- Aussehen von Overlay und Chat-Fenster (Nutzerwunsch 22.11.2026, getrennt und frei gestaltbar seit 04.12.2026) ---------- */
 
-/** Feste Schriftfarben; aus der Oberfläche kommt nur der Schlüssel, nie ein freier Farbwert. */
+/** Feste Schnellfarben für die Schrift (ältere Oberflächen schicken nur den Schlüssel). */
 export const CHAT_COLORS = { weiss: "F3F1F7", gold: "E8C573", lila: "C4B5FD", gruen: "86EFAC", cyan: "67E8F9", rot: "FCA5A5" };
+/** Formen der Chatzeilen; nur anhängen. Die native Anzeige (`ChatOverlay.Shapes`) kennt dieselben Namen. */
+export const CHAT_SHAPES = ["cut", "plain", "round", "hud", "pixel"];
 /** Stand der Standardwerte, siehe DEFAULTS_VERSION in gsi-config.mjs. */
 export const CHAT_DEFAULTS = 2;
-export const CHAT_LOOK_DEFAULT = { width: 30, lines: 6, font: 15, color: "weiss", background: 30, seconds: 30 };
+/* text leer = Schnellfarbe `color`. Farben nur als sechsstellige Hexwerte ohne #, nie Namen, Ausdrücke oder Schriftarten. */
+export const CHAT_LOOK_DEFAULT = { width: 30, lines: 6, font: 15, color: "weiss", background: 30, seconds: 30, text: "", fill: "0F0C16", accent: "A78BFA", name: "E8C573", shape: "cut", frame: true, shadow: true };
 const LOOK_RANGES = { width: [15, 70], lines: [1, 15], font: [10, 32], background: [0, 100], seconds: [5, 600] };
+const HEX = /^[0-9a-f]{6}$/i;
 
-/** Breite (% des Bildschirms), Zeilen, Schriftgröße (px bei 1080p), Farbe, Hintergrund (%), Anzeigedauer (s). */
+/** Breite (% des Bildschirms), Zeilen, Schriftgröße (px bei 1080p), Farben, Hintergrund (%), Anzeigedauer (s), Form, Rahmen, Schatten. */
 export function cleanLook(input = {}, base = CHAT_LOOK_DEFAULT) {
   const look = { ...CHAT_LOOK_DEFAULT, ...base };
   for (const [key, [min, max]] of Object.entries(LOOK_RANGES)) {
     const value = Number(input?.[key]);
     if (input?.[key] !== undefined && input?.[key] !== "" && Number.isFinite(value)) look[key] = Math.min(max, Math.max(min, Math.round(value)));
   }
-  if (CHAT_COLORS[input?.color]) look.color = input.color;
+  // Schnellfarbe setzt die freie Schriftfarbe zurück, damit die Auswahl sichtbar wirkt.
+  if (CHAT_COLORS[input?.color]) { look.color = input.color; if (input?.text === undefined) look.text = ""; }
+  if (input?.text === "") look.text = "";
+  for (const key of ["text", "fill", "accent", "name"]) if (typeof input?.[key] === "string" && HEX.test(input[key])) look[key] = input[key].toUpperCase();
+  if (CHAT_SHAPES.includes(input?.shape)) look.shape = input.shape;
+  for (const key of ["frame", "shadow"]) if (typeof input?.[key] === "boolean") look[key] = input[key];
+  for (const key of ["text", "fill", "accent", "name"]) if (!(key === "text" && look.text === "") && !HEX.test(String(look[key]))) look[key] = CHAT_LOOK_DEFAULT[key];
+  if (!CHAT_SHAPES.includes(look.shape)) look.shape = CHAT_LOOK_DEFAULT.shape;
+  if (!CHAT_COLORS[look.color]) look.color = CHAT_LOOK_DEFAULT.color;
   return look;
+}
+
+/** Für die Figur: nur geprüfte Zahlen, Hexfarben und eine Form aus CHAT_SHAPES. */
+export function nativeLook(look) {
+  const l = cleanLook(look, look);
+  return { width: l.width, font: l.font, background: l.background, color: l.text || CHAT_COLORS[l.color], fill: l.fill, accent: l.accent, name: l.name, shape: l.shape, frame: l.frame, shadow: l.shadow };
 }
 
 /* ---------- Gesamtfunktion ---------- */
@@ -594,7 +612,7 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
   const file = path.join(dir, "chat-translate.json");
   /* Seit 23.11.2026 standardmäßig an (Nutzerentscheid: in CS2 alles an außer Fadenkreuz-Overlay): Übersetzer und
      Sprechblase. Overlay und Chat-Fenster brauchen weiter den bestätigten Hinweis und bleiben bis dahin aus. */
-  const fresh = () => ({ defaults: CHAT_DEFAULTS, enabled: defaultEnabled, language: "de", overlay: false, bubble: defaultEnabled, window: false, look: { ...CHAT_LOOK_DEFAULT }, accepted: 0, keys: { all: "F7", team: "F8" }, assumeEnglish: true, launchOptions: CHAT_LAUNCH_OPTIONS });
+  const fresh = () => ({ defaults: CHAT_DEFAULTS, enabled: defaultEnabled, language: "de", overlay: false, bubble: defaultEnabled, window: false, look: { ...CHAT_LOOK_DEFAULT }, windowLook: { ...CHAT_LOOK_DEFAULT }, accepted: 0, keys: { all: "F7", team: "F8" }, assumeEnglish: true, launchOptions: CHAT_LAUNCH_OPTIONS });
   let settings = fresh();
   let migrate = false;
   try {
@@ -612,6 +630,8 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       bubble: upgrade && !shown ? true : saved?.bubble === true,
       window: saved?.window === true,
       look: cleanLook(saved?.look),
+      // Seit 04.12.2026 hat das Chat-Fenster eigene Gestaltung; ältere Dateien übernehmen einmal die des Overlays.
+      windowLook: cleanLook(saved?.windowLook ?? saved?.look),
       accepted: Number.isInteger(saved?.accepted) ? saved.accepted : 0,
       keys: { all: CHAT_HOTKEYS.includes(saved?.keys?.all) ? saved.keys.all : "F7", team: CHAT_HOTKEYS.includes(saved?.keys?.team) ? saved.keys.team : "F8" },
       assumeEnglish: saved?.assumeEnglish !== false,
@@ -741,7 +761,9 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       bubble: settings.bubble,
       window: settings.window,
       look: settings.look,
+      windowLook: settings.windowLook,
       colors: CHAT_COLORS,
+      shapes: CHAT_SHAPES,
       notice: CHAT_OVERLAY_NOTICE,
       noticeVersion: CHAT_OVERLAY_NOTICE_VERSION,
       condebug: settings.enabled ? condebug() : "off",
@@ -764,7 +786,9 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       return { text: `TECMON CHAT · übersetzt automatisch → ${target}`, warn: false };
     },
     /** Für das Overlay der Figur: nur frische Zeilen. */
-    overlayLines(maxAge = settings.look.seconds * 1000, limit = settings.look.lines) {
+    /** Aktive Gestaltung: Chat-Fenster und Overlay sind getrennt einstellbar. */
+    activeLook: () => (settings.window ? settings.windowLook : settings.look),
+    overlayLines(maxAge = (settings.window ? settings.windowLook : settings.look).seconds * 1000, limit = (settings.window ? settings.windowLook : settings.look).lines) {
       return messages.filter((m) => now() - m.time <= maxAge).slice(0, limit).reverse().map((m) => ({
         id: m.id, channel: m.channel, team: m.team, dead: m.dead, name: m.name, lang: m.lang,
         text: m.status === "done" ? m.translated : m.text, translated: m.status === "done",
@@ -782,7 +806,8 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       if (typeof input.assumeEnglish === "boolean") settings.assumeEnglish = input.assumeEnglish;
       if (typeof input.bubble === "boolean") settings.bubble = input.bubble;
       if (typeof input.window === "boolean") settings.window = input.window;
-      if (input.look && typeof input.look === "object") settings.look = cleanLook(input.look, settings.look);
+      if (input.look && typeof input.look === "object" && !Array.isArray(input.look)) settings.look = cleanLook(input.look, settings.look);
+      if (input.windowLook && typeof input.windowLook === "object" && !Array.isArray(input.windowLook)) settings.windowLook = cleanLook(input.windowLook, settings.windowLook);
       if (typeof input.launchOptions === "string") settings.launchOptions = cleanLaunchOptions(input.launchOptions || CHAT_LAUNCH_OPTIONS);
       if (input.keys) {
         const all = CHAT_HOTKEYS.includes(input.keys.all) ? input.keys.all : settings.keys.all;

@@ -222,7 +222,7 @@
     },
     {
       "id": "stats-backlog",
-      "title": "Beim Schließen von CS2 nach Stats fragen",
+      "title": "Stats nach dem Schließen von CS2",
       "controls": [
         {
           "id": "backlog-toggle",
@@ -234,6 +234,12 @@
           "id": "backlog-open",
           "kind": "button",
           "label": "Jetzt auswerten",
+          "options": []
+        },
+        {
+          "id": "backlog-auto",
+          "kind": "checkbox",
+          "label": "Seite direkt öffnen, wenn alles bereit ist (ohne Rückfrage)",
           "options": []
         }
       ]
@@ -389,7 +395,7 @@
         {
           "id": "chat-look-color",
           "kind": "select",
-          "label": "Schriftfarbe",
+          "label": "Schnellfarbe",
           "options": []
         },
         {
@@ -402,6 +408,114 @@
           "id": "chat-look-seconds",
           "kind": "number",
           "label": "Nachricht verschwindet nach (s)",
+          "options": []
+        },
+        {
+          "id": "chat-look-preset",
+          "kind": "select",
+          "label": "Vorlage",
+          "options": [
+            {
+              "value": "",
+              "label": "Vorlage wählen …"
+            },
+            {
+              "value": "standard",
+              "label": "TecMon (Standard)"
+            },
+            {
+              "value": "klar",
+              "label": "Klar (ohne Kasten)"
+            },
+            {
+              "value": "gold",
+              "label": "Gold"
+            },
+            {
+              "value": "neon",
+              "label": "Neon"
+            },
+            {
+              "value": "terminal",
+              "label": "Terminal"
+            },
+            {
+              "value": "kontrast",
+              "label": "Hoher Kontrast"
+            },
+            {
+              "value": "retro",
+              "label": "Retro-Pixel"
+            }
+          ]
+        },
+        {
+          "id": "chat-look-shape",
+          "kind": "select",
+          "label": "Form",
+          "options": [
+            {
+              "value": "cut",
+              "label": "Abgeschnittene Ecken"
+            },
+            {
+              "value": "plain",
+              "label": "Eckig"
+            },
+            {
+              "value": "round",
+              "label": "Abgerundet"
+            },
+            {
+              "value": "hud",
+              "label": "HUD"
+            },
+            {
+              "value": "pixel",
+              "label": "Pixel"
+            }
+          ]
+        },
+        {
+          "id": "chat-look-text",
+          "kind": "color",
+          "label": "Schrift",
+          "options": []
+        },
+        {
+          "id": "chat-look-name",
+          "kind": "color",
+          "label": "Name & Team-Chat",
+          "options": []
+        },
+        {
+          "id": "chat-look-accent",
+          "kind": "color",
+          "label": "Rahmen & Akzent",
+          "options": []
+        },
+        {
+          "id": "chat-look-fill",
+          "kind": "color",
+          "label": "Hintergrundfarbe",
+          "options": []
+        },
+        {
+          "id": "chat-look-frame",
+          "kind": "checkbox",
+          "label": "Rahmen zeigen",
+          "options": []
+        },
+        {
+          "id": "chat-look-shadow",
+          "kind": "checkbox",
+          "label": "Schriftschatten",
+          "options": []
+        },
+        {
+          "id": "chat-look-reset",
+          "kind": "button",
+          "label": "Auf Standard zurücksetzen",
           "options": []
         },
         {

@@ -7,7 +7,7 @@ import { existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import {
   parseChatLine, detectLanguage, normalizeChatText, modelsFor, keepEmotes, sameText, MAX_LOADED_MODELS, cleanSay, chatCfg, keysCfg, consoleLogPath, createTail, lineTime, sourceText,
-  ensureEngine, ensureModel, patchEngineFile, ENGINE_PATCH, cleanLook, CHAT_LOOK_DEFAULT, createChatTranslator, LANGUAGES, CHAT_OVERLAY_NOTICE_VERSION, SAY_MAX,
+  ensureEngine, ensureModel, patchEngineFile, ENGINE_PATCH, cleanLook, nativeLook, CHAT_LOOK_DEFAULT, CHAT_SHAPES, CHAT_COLORS, createChatTranslator, LANGUAGES, CHAT_OVERLAY_NOTICE_VERSION, SAY_MAX,
 } from "../chat-translate.mjs";
 import { CHAT_MODELS } from "../chat-models.mjs";
 import { CHAT_LAUNCH_URL, cleanLaunchOptions, launchUrl } from "../chat-translate.mjs";
@@ -262,9 +262,11 @@ test("Chat-Übersetzer: aus, an, Nachrichten, Antwort-cfg, Reset", async () => {
   assert.equal((await chat.setSettings({ bubble: true })).bubble, true);
   assert.equal(chat.state().window, false);
   assert.equal((await chat.setSettings({ window: true })).window, true);
+  // Chat-Fenster hat eigene Gestaltung (seit 04.12.2026): Overlay-Werte wirken erst wieder ohne Fenster.
+  await chat.setSettings({ window: false });
   // Aussehen: nur geprüfte Zahlen und feste Farben, Zeilen und Anzeigedauer gelten für das Overlay.
   const look = (await chat.setSettings({ look: { width: 50, lines: 2, font: 99, color: "lila", seconds: 1 } })).look;
-  assert.deepEqual(look, { width: 50, lines: 2, font: 32, color: "lila", background: 30, seconds: 5 });
+  assert.deepEqual(look, { ...CHAT_LOOK_DEFAULT, width: 50, lines: 2, font: 32, color: "lila", background: 30, seconds: 5 });
   assert.equal(chat.overlayLines().length, 2);
   assert.equal((await chat.setSettings({ look: { color: "#ff0000" } })).look.color, "lila");
   assert.equal(JSON.parse(await readFile(path.join(root, "profil", "chat-translate.json"), "utf8")).bubble, true);
@@ -464,8 +466,46 @@ test("Bergamot-Worker: Windows-Pfad zur .wasm wird genau an einer Stelle reparie
 test("Aussehen des Chat-Fensters wird begrenzt", () => {
   assert.deepEqual(cleanLook(), CHAT_LOOK_DEFAULT);
   assert.deepEqual(cleanLook({ width: 5, lines: 40, font: "18", background: -3, seconds: 9999, color: "x" }),
-    { width: 15, lines: 15, font: 18, color: "weiss", background: 0, seconds: 600 });
+    { ...CHAT_LOOK_DEFAULT, width: 15, lines: 15, font: 18, color: "weiss", background: 0, seconds: 600 });
   assert.equal(cleanLook({ width: "abc" }).width, 30);
+});
+
+test("Overlay und Chat-Fenster sind getrennt frei gestaltbar (Nutzerwunsch 04.12.2026)", async () => {
+  // Nur sechsstellige Hexwerte, bekannte Formen und echte Wahrheitswerte; alles andere bleibt beim alten Wert.
+  const look = cleanLook({ text: "ff00aa", fill: "#123456", accent: "url(x)", name: "abcdeg", shape: "star", frame: "nein", shadow: false });
+  assert.equal(look.text, "FF00AA");
+  assert.equal(look.fill, CHAT_LOOK_DEFAULT.fill);
+  assert.equal(look.accent, CHAT_LOOK_DEFAULT.accent);
+  assert.equal(look.name, CHAT_LOOK_DEFAULT.name);
+  assert.equal(look.shape, "cut");
+  assert.equal(look.frame, true);
+  assert.equal(look.shadow, false);
+  for (const shape of CHAT_SHAPES) assert.equal(cleanLook({ shape }).shape, shape);
+  // Schnellfarbe ersetzt eine freie Schriftfarbe, die native Anzeige bekommt immer einen Hexwert.
+  assert.equal(cleanLook({ color: "gold" }, look).text, "");
+  assert.equal(nativeLook(cleanLook({ color: "gold" }, look)).color, CHAT_COLORS.gold);
+  assert.equal(nativeLook(look).color, "FF00AA");
+  assert.deepEqual(Object.keys(nativeLook(look)).sort(), ["accent", "background", "color", "fill", "font", "frame", "name", "shadow", "shape", "width"]);
+
+  const dir = await mkdtemp(path.join(os.tmpdir(), "tecmon-chatlook-"));
+  // Ältere Datei ohne windowLook: das Chat-Fenster übernimmt einmal die Gestaltung des Overlays.
+  await writeFile(path.join(dir, "chat-translate.json"), JSON.stringify({ defaults: 2, enabled: true, look: { width: 40, color: "cyan" } }));
+  const chat = await createChatTranslator({ dir, loadEngine: async () => { throw new Error("nicht gebraucht"); } });
+  assert.equal(chat.state().windowLook.width, 40);
+  assert.equal(chat.state().windowLook.color, "cyan");
+  await chat.setSettings({ windowLook: { shape: "hud", fill: "06140C", lines: 3 } });
+  await chat.setSettings({ look: { shape: "round", lines: 9 } });
+  const state = chat.state();
+  assert.equal(state.windowLook.shape, "hud");
+  assert.equal(state.look.shape, "round");
+  assert.equal(state.look.fill, CHAT_LOOK_DEFAULT.fill);
+  assert.deepEqual(state.shapes, CHAT_SHAPES);
+  assert.equal(chat.activeLook().lines, 9);
+  await chat.setSettings({ window: true });
+  assert.equal(chat.activeLook().lines, 3);
+  const saved = JSON.parse(await readFile(path.join(dir, "chat-translate.json"), "utf8"));
+  assert.equal(saved.windowLook.shape, "hud");
+  assert.equal(saved.look.shape, "round");
 });
 
 test("Smileys bleiben, unveränderte Ausgaben gelten nicht als Übersetzung (Chat 23.11.2026)", () => {

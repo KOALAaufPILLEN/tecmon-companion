@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 using System.IO;
 using System.Drawing;
 using System.Collections.Generic;
@@ -35,9 +36,44 @@ class AppearanceSelfTest {
             Require(image.GetPixel(0,0).A==0,"Bubble loses transparency");image.Save(Path.Combine(args[0],"bubble-round-"+percent+".png"));
           }
         }
-        foreach(string style in new[]{"classic","round","flat"})using(var bubble=new TipBubble()){
+        /* Alle Formen (seit 0.66 auch HUD, Comic, Pixel) zeichnen sichtbar, mit freiem Rand und eigener Silhouette. */
+        var silhouettes=new HashSet<string>();
+        foreach(string style in TipBubble.Styles)using(var bubble=new TipBubble()){
           bubble.SetLook(new Dictionary<string,object>{{"bubbleStyle",style},{"bubbleBackground","091D28"},{"bubbleAccent","52E5FF"},{"bubbleText","E7FCFF"}});
-          using(var image=bubble.Preview("TecMon","Deine Sprechblase, deine Farben."))image.Save(Path.Combine(args[0],"bubble-"+style+".png"));
+          using(var image=bubble.Preview("TecMon","Deine Sprechblase, deine Farben.")){
+            Require(image.GetPixel(0,0).A==0,"Bubble style "+style+" loses transparency");Require(image.GetPixel(image.Width/2,image.Height/2).A>200,"Bubble style "+style+" is blank");
+            var mask=new StringBuilder();for(int yy=0;yy<image.Height;yy+=3)for(int xx=0;xx<image.Width;xx+=3)mask.Append(image.GetPixel(xx,yy).A>100?'1':'0');silhouettes.Add(mask.ToString());
+            image.Save(Path.Combine(args[0],"bubble-"+style+".png"));
+          }
+        }
+        Require(silhouettes.Count>=5,"Bubble styles are not visually distinct");
+        /* Deckkraft: Glas-Vorlage lässt den Hintergrund durchscheinen, Text bleibt deckend. */
+        using(var bubble=new TipBubble()){
+          bubble.SetLook(new Dictionary<string,object>{{"bubbleStyle","flat"},{"bubbleGlow",false},{"bubbleOpacity",50}});
+          using(var image=bubble.Preview("TecMon","Glas")){int a=image.GetPixel(image.Width/2,image.Height-40).A;Require(a>90&&a<170,"Bubble opacity not applied: "+a);image.Save(Path.Combine(args[0],"bubble-opacity-50.png"));}
+          bubble.SetLook(new Dictionary<string,object>{{"bubbleStyle","unknown"}});
+          using(var image=bubble.Preview("TecMon","Fallback"))Require(image.GetPixel(image.Width/2,image.Height-40).A==255,"Unknown style or default opacity broken");
+        }
+        /* Overlay-Feld: leer, mit Meldungen, Live-Wert und Auswertung. */
+        using(var info=new InfoOverlay()){
+          info.SetLook(new Dictionary<string,object>{{"bubbleAccent","E8C573"}});
+          using(var empty=info.Draw()){Require(empty.GetPixel(empty.Width/2,empty.Height/2).A>0,"Info panel blank");empty.Save(Path.Combine(args[0],"info-empty.png"));}
+          for(int i=0;i<6;i++)info.Note("Kauf-Check","Tipp Nummer "+i+": Kauf eine Rüstung, bevor du Granaten nimmst.",false);
+          info.Note("Kauf-Check","Tipp Nummer 5: Kauf eine Rüstung, bevor du Granaten nimmst.",false);
+          Require(info.NoteCount==6,"Duplicate note not merged");
+          info.Note("Bombe","38 s · Defuse mit Kit möglich",true);
+          info.SetActivities(new List<InfoOverlay.Activity>{new InfoOverlay.Activity{Title="CS2 · Stats",Text="Stats auswerten · 1/3 Matches",Percent=42}});
+          int h4,h8;info.Lines=4;using(var full=info.Draw()){h4=full.Height;full.Save(Path.Combine(args[0],"info-full.png"));}
+          info.Lines=8;using(var more=info.Draw())h8=more.Height;Require(h8>h4,"Info panel line count ignored");
+          /* 175 % auf kleinem Arbeitsbereich: kleiner zeichnen statt abschneiden; passt es, bleibt die Größe. */
+          info.SetLook(new Dictionary<string,object>{{"bubbleAccent","E8C573"},{"bubbleSize",175}});
+          int big;using(var free=info.Draw(0))big=free.Height;using(var same=info.Draw(big+50))Require(same.Height==big,"Info panel shrank although it fits");
+          using(var fit=info.Draw(big/2+40))Require(fit.Height<=big/2+40&&fit.Height>0,"Info panel taller than work area");
+          /* Grenzfall: acht Meldungen plus 16 Arbeiten passen auch bei 50 % nicht; Zeilen fallen weg statt über den Rand. */
+          var many=new List<InfoOverlay.Activity>();for(int k=0;k<16;k++)many.Add(new InfoOverlay.Activity{Title="CS2 · Stats "+k,Text="Stats auswerten · Match "+k,Percent=k*6});
+          info.SetActivities(many);for(int k=0;k<8;k++)info.Note("Tipp "+k,"Meldung Nummer "+k+" mit etwas Text",false);
+          using(var tight=info.Draw(440))Require(tight.Height<=440&&tight.Height>0,"Info panel exceeds 440 px work area with many rows");
+          info.SetActivities(new List<InfoOverlay.Activity>{new InfoOverlay.Activity{Title="CS2 · Stats",Text="Stats auswerten · 1/3 Matches",Percent=42}});
         }
         using(var chat=new ChatOverlay()){
           var handle=chat.Handle;int old=0;
@@ -47,7 +83,34 @@ class AppearanceSelfTest {
             Require(chat.Width>old,"Chat does not grow");old=chat.Width;Require(chat.Right<0&&chat.Bottom<0,"Test chat must stay off-screen");
           }chat.Close();
         }
-        File.WriteAllText(Path.Combine(args[0],"result.txt"),"PASS: eye gallery; figure high/low at 50/100/200%; independent bubble/chat sizes, colours, styles, alpha and working area.");
+        /* Chat-Overlay und Chat-Fenster frei gestaltbar (04.12.2026): jede Form zeichnet, Farben, Rahmen und Schatten wirken. */
+        using(var chat=new ChatOverlay()){
+          var sample=new List<object>{new Dictionary<string,object>{{"channel","all"},{"name","Anna"},{"text","Gutes Spiel, nächste Runde Rush B!"}},new Dictionary<string,object>{{"channel","team"},{"team","ct"},{"name","Ben"},{"text","Ich halte A."}}};
+          typeof(ChatOverlay).GetField("lines",flags).SetValue(chat,sample);typeof(ChatOverlay).GetField("header",flags).SetValue(chat,"TECMON CHAT · übersetzt automatisch → DE");
+          var screen=new Rectangle(0,0,1920,1080);var shapes=new HashSet<string>();float scale;
+          foreach(string shape in ChatOverlay.Shapes){
+            chat.SetLook(new Dictionary<string,object>{{"width",30},{"font",16},{"background",80},{"color","E7FCFF"},{"fill","091D28"},{"accent","52E5FF"},{"name","F472B6"},{"shape",shape},{"frame",true},{"shadow",true}});
+            Require(chat.Shape==shape,"Chat shape not applied: "+shape);
+            using(var image=chat.Paint(screen,out scale)){
+              Require(image!=null&&image.GetPixel(0,0).A==0||shape=="plain","Chat shape "+shape+" fills its corner");
+              var mask=new StringBuilder();for(int yy=0;yy<Math.Min(image.Height,40);yy++)for(int xx=0;xx<12;xx++)mask.Append(image.GetPixel(xx,yy).A>40?'1':'0');shapes.Add(mask.ToString());
+              image.Save(Path.Combine(args[0],"chat-"+shape+".png"));
+            }
+          }
+          Require(shapes.Count==ChatOverlay.Shapes.Length,"Chat shapes are not visually distinct: "+shapes.Count);
+          chat.SetLook(new Dictionary<string,object>{{"width",30},{"font",16},{"background",100},{"color","FFFFFF"},{"fill","800000"},{"accent","00FF00"},{"name","FFD60A"},{"shape","plain"},{"frame",false},{"shadow",false}});
+          using(var image=chat.Paint(screen,out scale)){
+            var inside=image.GetPixel(3,10);Require(inside.R>100&&inside.G<40&&inside.B<40,"Chat fill colour ignored: "+inside);
+            var edge=image.GetPixel(image.Width/2,0);Require(edge.G<100,"Chat frame drawn although disabled: "+edge);
+            image.Save(Path.Combine(args[0],"chat-colours.png"));
+          }
+          chat.SetLook(new Dictionary<string,object>{{"width",30},{"font",16},{"background",100},{"color","FFFFFF"},{"fill","800000"},{"accent","00FF00"},{"name","FFD60A"},{"shape","plain"},{"frame",true},{"shadow",false}});
+          using(var image=chat.Paint(screen,out scale)){var edge=image.GetPixel(image.Width/2,0);Require(edge.G>110&&edge.R<200,"Chat frame colour ignored: "+edge);}
+          Require(ChatOverlay.NameInk(Color.FromArgb(255,243,241,247),Color.FromArgb(255,243,241,247)).G==197,"Name must stand out from equal text colour");
+          Require(ChatOverlay.NameInk(Color.FromArgb(255,244,114,182),Color.White).R==244,"Chosen name colour ignored");
+          chat.Close();
+        }
+        File.WriteAllText(Path.Combine(args[0],"result.txt"),"PASS: eye gallery; figure high/low at 50/100/200%; independent bubble/chat sizes, colours, all six styles, opacity, info panel, chat overlay shapes/colours/frame, alpha and working area.");
         Console.WriteLine("PASS native appearance and eye gallery");result=0;
       }catch(Exception error){Console.Error.WriteLine(error);}finally{loop.ExitThread();}};
       Application.Idle+=run;Application.Run(loop);

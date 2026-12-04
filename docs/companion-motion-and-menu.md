@@ -91,7 +91,7 @@ Rechteck groß genug ist, wird die Überschneidung minimiert statt vollständige
 Desktop-Kategorien und Unterkarten starten geschlossen; explizite Sprünge/Hashlinks
 öffnen den gewünschten Bereich. Der Fadenkreuz-Editor ist ebenfalls anfangs
 geschlossen. Darstellungswahl auch in „Einfach“ erreichbar. Das kürzere native
-Schnellmenü bietet Witz, Trick, Bewegungsmodus und Sparmodus direkt. Alle bisherigen
+Schnellmenü bietet Witz, Trick, Bewegungsmodus, Sparmodus, Sprechblase an der Figur/frei und das Overlay-Feld direkt. Alle bisherigen
 Funktionen bleiben im vollständigen Menü bzw. Companion-Fenster erreichbar.
 
 ## Menüentwurf und Vollständigkeit

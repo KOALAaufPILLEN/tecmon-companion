@@ -78,6 +78,7 @@ async function setup(overrides = {}) {
 
 test(`${BACKLOG_CAPABILITY}: fragt erst nach dem Schließen von CS2, mit offenen Matches`, async () => {
   const s = await setup();
+  await s.backlog.setAutoOpen(false);
   await s.backlog.tick();
   assert.equal(s.backlog.state().offer, null, "CS2 läuft: keine Frage, keine Steam-Abfrage");
   assert.equal(s.calls, 0);
@@ -221,6 +222,7 @@ test("Bridge: Match-Liste, erledigt melden und Frage beim Schließen von CS2", a
   const refused = await post("/bridge/matches/refresh", {});
   assert.match((await refused.json()).error, /CS2 schließen/);
 
+  assert.equal((await (await local("/api/backlog/settings", { autoOpen: false })).json()).backlog.autoOpen, false);
   // CS2 wird geschlossen: nach kurzer Wartezeit holt TecMon die Liste und fragt.
   await new Promise((r) => setTimeout(r, 30));
   cs2 = false;
@@ -255,4 +257,162 @@ test("Jetzt auswerten öffnet die Seite immer, auch ohne bekannte offene Matches
   const result = await s.backlog.openNow();
   assert.equal(s.opened.length, 1);
   assert.match(result.message, /tecmon\.online/);
+});
+
+test("Automatisch öffnen: ist die Liste bereit, öffnet TecMon „Meine Stats“ ohne Frage", async () => {
+  const s = await setup();
+  assert.equal(s.backlog.state().autoOpen, true, "Standard an");
+  await s.backlog.tick();
+  s.setRunning(false);
+  s.advance(POLL_MS);
+  await s.backlog.tick();
+  s.advance(CLOSE_DELAY_MS);
+  await s.backlog.tick();
+  assert.equal(s.backlog.state().offer, null, "keine Frage");
+  assert.equal(s.opened.length, 1, "Seite geöffnet");
+  assert.equal(s.backlog.state().opened.count, 2);
+  s.advance(11 * 60_000);
+  assert.equal(s.backlog.state().opened, null, "Hinweis verfällt");
+  await s.backlog.setAutoOpen(false);
+  const saved = JSON.parse(await readFile(path.join(s.dir, "stats-backlog.json"), "utf8"));
+  assert.equal(saved.autoOpen, false);
+  await rm(s.dir, { recursive: true, force: true });
+});
+
+test("Automatisch öffnen nur, wenn während der Steam-Abfrage nichts dazwischenkam (Review 04.12.2026)", async () => {
+  const list = (t) => [{ matchId: "3230642215713767580", time: t / 1000 - 3600, link: LINK }];
+  const closeCs2 = async (s) => {
+    await s.backlog.tick();
+    s.setRunning(false);
+    s.advance(POLL_MS);
+    await s.backlog.tick();
+    s.advance(CLOSE_DELAY_MS);
+    await s.backlog.tick();
+  };
+  // CS2 startet neu, während Steam die Liste liefert: kein Browser.
+  let during = () => {};
+  const restart = await setup({ listMatches: async () => { during(); return list(1_800_000_000_000); } });
+  during = () => restart.setRunning(true);
+  await closeCs2(restart);
+  assert.equal(restart.opened.length, 0, "CS2 läuft wieder");
+  // Abgeschaltet während der Abfrage: kein Browser, keine Frage.
+  const off = await setup({ listMatches: async () => { await off.backlog.setAsk(false); return list(1_800_000_000_000); } });
+  await closeCs2(off);
+  assert.equal(off.opened.length, 0, "abgeschaltet");
+  assert.equal(off.backlog.state().offer, null);
+  // Steam-Fehler: nur die Frage aus der bisherigen Liste, nie automatisch öffnen.
+  let fail = false;
+  const broken = await setup({ listMatches: async () => { if (fail) throw new Error("Steam weg"); return list(1_800_000_000_000); } });
+  broken.setRunning(false);
+  await broken.backlog.refresh({ force: true });
+  broken.setRunning(true);
+  broken.advance(60_000);
+  fail = true;
+  await closeCs2(broken);
+  assert.equal(broken.opened.length, 0, "kein automatisches Öffnen nach Fehler");
+  assert.ok(broken.backlog.state().offer, "stattdessen die Frage");
+  for (const s of [restart, off, broken]) await rm(s.dir, { recursive: true, force: true });
+});
+
+test("Letzte CS2-Prüfung, Paket-Entfernen und gleichzeitiges Speichern (Review 04.12.2026)", async () => {
+  const list = (t) => [{ matchId: "3230642215713767580", time: t / 1000 - 3600, link: LINK }];
+  const closeCs2 = async (s) => {
+    await s.backlog.tick();
+    s.setRunning(false);
+    s.advance(POLL_MS);
+    await s.backlog.tick();
+    s.advance(CLOSE_DELAY_MS);
+    await s.backlog.tick();
+  };
+  // Abgeschaltet während der letzten Prozessabfrage: kein Browser.
+  let off;
+  off = await setup({
+    listMatches: async () => list(1_800_000_000_000),
+    confirmStopped: async () => { await off.backlog.setAsk(false); return false; },
+  });
+  await closeCs2(off);
+  assert.equal(off.opened.length, 0, "abgeschaltet während der Prozessabfrage");
+  assert.equal(off.backlog.state().offer, null);
+  // Abfragefehler bei der letzten Prüfung zählt als „CS2 läuft“.
+  const failing = await setup({ listMatches: async () => list(1_800_000_000_000), confirmStopped: async () => { throw new Error("tasklist"); } });
+  await closeCs2(failing);
+  assert.equal(failing.opened.length, 0, "Abfragefehler = läuft");
+  assert.equal(failing.backlog.state().offer, null);
+  // CS2-Paket entfernt, während Steam noch liefert: nichts übernehmen, nichts öffnen, keine Datei.
+  let removed;
+  removed = await setup({ listMatches: async () => { await removed.backlog.reset(); return list(1_800_000_000_000); } });
+  await closeCs2(removed);
+  assert.equal(removed.opened.length, 0, "nach Entfernen nichts öffnen");
+  assert.equal(removed.backlog.list().matches.length, 0);
+  await assert.rejects(readFile(path.join(removed.dir, "stats-backlog.json"), "utf8"));
+  // Abschalten während eine Abfrage speichert: die Datei behält „aus“.
+  let release;
+  const slow = await setup({ listMatches: () => new Promise((r) => { release = () => r(list(1_800_000_000_000)); }) });
+  slow.setRunning(false);
+  const pending = slow.backlog.refresh({ force: true });
+  await new Promise((r) => setImmediate(r));
+  const saves = [slow.backlog.setAutoOpen(false)];
+  release();
+  saves.push(pending);
+  await Promise.all(saves);
+  const saved = JSON.parse(await readFile(path.join(slow.dir, "stats-backlog.json"), "utf8"));
+  assert.equal(saved.autoOpen, false);
+  assert.equal(saved.matches.length, 1);
+  for (const s of [off, failing, removed, slow]) await rm(s.dir, { recursive: true, force: true });
+});
+
+test("Startet kein Browser, kommt statt „geöffnet“ die Frage (Review 04.12.2026)", async () => {
+  for (const failing of [async () => false, () => { throw new Error("kein Browser"); }]) {
+    const s = await setup({ openPage: failing });
+    await s.backlog.tick();
+    s.setRunning(false);
+    s.advance(POLL_MS);
+    await s.backlog.tick();
+    s.advance(CLOSE_DELAY_MS);
+    await s.backlog.tick();
+    assert.equal(s.backlog.state().opened, null, "nicht als geöffnet melden");
+    assert.ok(s.backlog.state().offer, "stattdessen fragen");
+    await rm(s.dir, { recursive: true, force: true });
+  }
+});
+
+test("Paket-Entfernen während der CS2-Prüfung vor der Steam-Abfrage legt nichts wieder an (Review 04.12.2026)", async () => {
+  let s;
+  let calls = 0;
+  s = await setup({ isRunning: async () => { await s.backlog.reset(); return false; }, listMatches: async () => { calls++; return []; } });
+  await s.backlog.refresh({ force: true });
+  assert.equal(calls, 0, "keine Steam-Abfrage nach dem Entfernen");
+  await assert.rejects(readFile(path.join(s.dir, "stats-backlog.json"), "utf8"));
+  await rm(s.dir, { recursive: true, force: true });
+});
+
+test("Meldet die Webseite während der letzten CS2-Prüfung alles erledigt, öffnet TecMon nichts (Review 04.12.2026)", async () => {
+  let s;
+  s = await setup({
+    listMatches: async () => [{ matchId: "3230642215713767580", time: 1_800_000_000 - 3600, link: LINK }],
+    confirmStopped: async () => { await s.backlog.markDone(["3230642215713767580"]); return false; },
+  });
+  await s.backlog.tick();
+  s.setRunning(false);
+  s.advance(POLL_MS);
+  await s.backlog.tick();
+  s.advance(CLOSE_DELAY_MS);
+  await s.backlog.tick();
+  assert.equal(s.opened.length, 0, "nichts mehr offen");
+  assert.equal(s.backlog.state().opened, null);
+  assert.equal(s.backlog.state().offer, null);
+  await rm(s.dir, { recursive: true, force: true });
+});
+
+test("Paket-Entfernen während der Prozessabfrage im Tick übernimmt keinen alten Zustand (Review 04.12.2026)", async () => {
+  let s;
+  let resetting = false;
+  s = await setup({ isRunning: async () => { if (resetting) { resetting = false; await s.backlog.reset(); } return true; } });
+  resetting = true;
+  await s.backlog.tick();
+  // Nach dem Entfernen läuft CS2 nicht: ohne übernommenes „lief“ gibt es kein Schließen und nichts zu öffnen.
+  s.setRunning?.(false);
+  assert.equal(s.backlog.state().offer, null);
+  assert.equal(s.opened.length, 0);
+  await rm(s.dir, { recursive: true, force: true });
 });

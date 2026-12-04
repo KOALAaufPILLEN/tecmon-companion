@@ -37,6 +37,11 @@ class DesktopMotionSelfTest {
     Require(work.Contains(bubble),"Sprechblase wird abgeschnitten");
     Require(!bubble.IntersectsWith(settings)&&!bubble.IntersectsWith(quick),"Menü verdeckt die Sprechblase");
     Require(DesktopMotion.Along(42,new Rectangle(0,0,0,0))==Point.Empty,"Kleiner Monitor");
+    /* Figur in einer Bildschirmecke: die Blase darf TecMon nicht verdecken (früher lag sie dahinter). */
+    foreach(var corner in new[]{new Rectangle(0,0,214,160),new Rectangle(1706,0,214,160),new Rectangle(0,880,214,160),new Rectangle(1706,880,214,160)}){
+      var place=new Rectangle(DesktopMotion.BubbleSpot(corner,work,bubbleSize,new Rectangle[0]),bubbleSize);
+      Require(work.Contains(place)&&!place.IntersectsWith(corner),"Sprechblase liegt auf der Figur: "+corner);
+    }
     using(var panel=new DesktopPanel()){
       panel.ToggleCockpit();var area=Screen.FromRectangle(panel.Bounds).WorkingArea;
       Require(area.Contains(panel.Bounds),"Großes Cockpit verlässt den Monitor");

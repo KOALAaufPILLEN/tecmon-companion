@@ -23,8 +23,12 @@ export const MENU_KEYS = ["none", ...Array.from({length:12},(_,i)=>`F${i+1}`), .
  * Dateien ohne passendes `lookDefaults` bekommen den neuen Standard einmal; danach gilt nur, was man selbst schaltet.
  */
 export const LOOK_DEFAULTS = 1;
-export const APPEARANCE_DEFAULTS=Object.freeze({figureSize:100,bubbleSize:100,chatSize:100,bubbleStyle:'classic',bubbleBackground:'1B1626',bubbleAccent:'E8C573',bubbleText:'F3F1F7',bubbleGlow:true});
-export const DESKTOP_DEFAULTS = Object.freeze({ ...APPEARANCE_DEFAULTS, followMouse: true, lookDefaults: LOOK_DEFAULTS, quality: "high", motion: "chill", gameEconomy: true, wander: true, animate: true, foreground: true, autostart: false, chatPos: null, ui: "advanced", tutorial: TUTORIAL_VERSION, bubblePlacement: "both", menuKey: "none", menuModifier: "none" });
+/** Formen der TecMon-Sprechblase (nur anhängen; der native Renderer kennt jede Kennung). */
+export const BUBBLE_STYLES = ["classic", "round", "flat", "hud", "comic", "pixel"];
+/** "figure" = Blase hängt an der Figur, "free" = eigene, frei verschiebbare Position (bubblePos). */
+export const BUBBLE_ANCHORS = ["figure", "free"];
+export const APPEARANCE_DEFAULTS=Object.freeze({figureSize:100,bubbleSize:100,chatSize:100,bubbleStyle:'classic',bubbleBackground:'1B1626',bubbleAccent:'E8C573',bubbleText:'F3F1F7',bubbleGlow:true,bubbleOpacity:100,bubbleAnchor:'figure',bubblePos:null,infoPanel:false,infoPanelPos:null,infoPanelLines:4});
+export const DESKTOP_DEFAULTS = Object.freeze({ ...APPEARANCE_DEFAULTS, followMouse: true, lookDefaults: LOOK_DEFAULTS, quality: "high", motion: "chill", gameEconomy: true, wander: true, animate: true, foreground: true, autostart: false, chatPos: null, chatWindowPos: null, ui: "advanced", tutorial: TUTORIAL_VERSION, bubblePlacement: "both", menuKey: "none", menuModifier: "none" });
 const FLAGS = ["followMouse", "animate", "foreground", "autostart", "gameEconomy"];
 
 const LIMIT = 100000;
@@ -40,7 +44,16 @@ export function cleanDesktopSettings(input, previous = DESKTOP_DEFAULTS) {
   if (DESKTOP_QUALITIES.includes(input.quality)) next.quality = input.quality;
   for(const [key,min,max] of [['figureSize',50,200],['bubbleSize',75,175],['chatSize',75,175]])
     if(Number.isInteger(input[key])&&input[key]>=min&&input[key]<=max)next[key]=input[key];
-  if(['classic','round','flat'].includes(input.bubbleStyle))next.bubbleStyle=input.bubbleStyle;
+  if(BUBBLE_STYLES.includes(input.bubbleStyle))next.bubbleStyle=input.bubbleStyle;
+  for(const [key,min,max] of [['bubbleOpacity',40,100],['infoPanelLines',2,8]])
+    if(Number.isInteger(input[key])&&input[key]>=min&&input[key]<=max)next[key]=input[key];
+  if(BUBBLE_ANCHORS.includes(input.bubbleAnchor))next.bubbleAnchor=input.bubbleAnchor;
+  if(typeof input.infoPanel==='boolean')next.infoPanel=input.infoPanel;
+  // Freie Positionen (linke obere Ecke in Windows-Bildschirmkoordinaten); null = Standardplatz.
+  for(const key of ['bubblePos','infoPanelPos']){
+    if(input[key]===null)next[key]=null;
+    else if(chatPosition(input[key]))next[key]={x:input[key].x,y:input[key].y};
+  }
   for(const key of ['bubbleBackground','bubbleAccent','bubbleText'])if(typeof input[key]==='string'&&/^[a-f0-9]{6}$/i.test(input[key]))next[key]=input[key].toUpperCase();
   if(typeof input.bubbleGlow==='boolean')next.bubbleGlow=input.bubbleGlow;
   // Alte Clients behalten ihren Schalter; neue Clients wählen einen Bewegungsmodus.
@@ -55,8 +68,11 @@ export function cleanDesktopSettings(input, previous = DESKTOP_DEFAULTS) {
   if (["none", "Control", "Alt", "Shift", "Win"].includes(input.menuModifier)) next.menuModifier = input.menuModifier;
   if (Number.isInteger(input.tutorial) && input.tutorial >= 0 && input.tutorial <= TUTORIAL_VERSION) next.tutorial = input.tutorial;
   // Position des Chat-Overlays (linke untere Ecke in Windows-Bildschirmkoordinaten, auch zweiter Bildschirm); null = unten mittig.
-  if (input.chatPos === null) next.chatPos = null;
-  else if (chatPosition(input.chatPos)) next.chatPos = { x: input.chatPos.x, y: input.chatPos.y };
+  // Chat-Fenster hat seit 04.12.2026 eine eigene Position (gleiches Format), damit Overlay und Fenster getrennt bleiben.
+  for (const key of ["chatPos", "chatWindowPos"]) {
+    if (input[key] === null) next[key] = null;
+    else if (chatPosition(input[key])) next[key] = { x: input[key].x, y: input[key].y };
+  }
   return next;
 }
 

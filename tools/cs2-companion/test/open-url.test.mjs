@@ -35,3 +35,22 @@ test("processQuery meldet Abfragefehler statt „läuft nicht“", async () => {
   assert.equal(await processQuery("cs2.exe", (_cmd, _args, _opts, done) => done(null, '"cs2.exe","123"')), true);
   assert.equal(await processQuery("cs2.exe", (_cmd, _args, _opts, done) => done(null, "INFO: keine Aufgaben")), false);
 });
+
+test("openUrlChecked meldet, ob ein Startweg angelaufen ist", async () => {
+  const { openUrlChecked } = await import("../server.mjs");
+  const fake = (fail) => (exe) => {
+    const child = new EventEmitter();
+    child.unref = () => {};
+    queueMicrotask(() => child.emit(fail(exe) ? "error" : "spawn", new Error("ENOENT")));
+    return child;
+  };
+  const page = "https://tecmon.online/games/cs2/replay?companion-stats=1#replay-stats";
+  assert.equal(await openUrlChecked(page, fake(() => false)), true);
+  assert.equal(await openUrlChecked(page, fake((exe) => exe === "rundll32.exe")), true, "Rückfall Explorer");
+  assert.equal(await openUrlChecked(page, fake(() => true)), false, "beide gescheitert");
+  // Gilt der Auftrag nicht mehr (abgeschaltet, Paket entfernt), startet kein zweiter Versuch über Explorer.
+  const started = [];
+  const tracking = (exe) => { started.push(exe); return fake((name) => name === "rundll32.exe")(exe); };
+  assert.equal(await openUrlChecked(page, tracking, () => false), false, "kein Rückfall nach Widerruf");
+  assert.deepEqual(started, ["rundll32.exe"]);
+});

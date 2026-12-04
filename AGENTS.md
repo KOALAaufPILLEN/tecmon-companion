@@ -1,5 +1,24 @@
 # Regeln für den TecMon Companion
 
+## Freie Sprechblase, Overlay-Feld und Auswertungsanzeige (Nutzerwunsch 04.12.2026, ab 0.66.0)
+
+- Die TecMon-Sprechblase darf nie auf oder hinter der Figur liegen: `BubbleSpot()` wertet die Figur (`anchor`) als
+  Hindernis, `Relayout()` hebt die Blase ohne Aktivierung, wenn sie Figur oder Menü überdeckt. Die Haupt-Blase meidet
+  Menüs (`MenuObstacles`). `DesktopMotionSelfTest` prüft alle vier Bildschirmecken.
+- Ziehen löst die Blase (`bubbleAnchor: "free"`, `bubblePos`), einfacher Klick blendet aus. Kopie auf dem CS2-Monitor
+  ist nicht ziehbar. Spitze nur, wenn die Blase neben der Figur steht. Positionen nur als ganze Zahlen in `desktop.json`.
+- Overlay-Feld (`InfoOverlay`, `infoPanel` standardmäßig aus, `infoPanelLines` 2–8, `infoPanelPos`): eigenes Fenster,
+  nie aktiviert, kein Spielzugriff; zeigt nur Texte, die die Figur ohnehin zeigt, plus `statsActivity`/`work`.
+  Bei GSI-quiet und im Malstudio ausblenden; neue Inhalte nicht an diesen Bedingungen vorbei einspeisen.
+  Nie über den Arbeitsbereich hinaus: erst bis 50 % verkleinern, dann älteste Zeilen weglassen und „+N weitere“ zeigen.
+- Formen nur anhängen (`BUBBLE_STYLES` in `desktop-settings.mjs` = `TipBubble.Styles`); Deckkraft `bubbleOpacity` 40–100.
+  Farben einer Blase nur aus den gewählten Farben, keine festen Gold-/Cyan-Werte in Text und Trennlinien;
+  Statuspunkte als Raute. Web-Vorschau (`data-shape`) und nativer Renderer zeigen dieselbe Form.
+  `AppearanceSelfTest` rendert jede Form, prüft Unterscheidbarkeit, Deckkraft und das Overlay-Feld.
+- Stats-Auswertung bleibt im Browser (Nutzerentscheid 04.12.2026: Website-Code und Login nicht in den Companion).
+  Der Companion zeigt `stats-progress-v1` nativ an. `autoOpen` (`stats-backlog.json`, Standard an) öffnet nach dem
+  Schließen von CS2 die feste Seite `…/games/cs2/replay?companion-stats=1` direkt, sobald die Liste da ist; aus = Frage.
+
 ## Augen-Downloads und Darstellung (Nutzerwunsch, ab 0.65.0)
 
 - Augen-Pakete verwenden feste IDs/URLs, SHA-256 und begrenzte Dateigrößen. Neue Varianten mit neuer ID anhängen.
@@ -761,6 +780,12 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Map und `done` heraus, keine Pfade. `POST /bridge/matches/done` nimmt höchstens 50 Match-IDs (Ziffern).
   Match-IDs bleiben Text. Der Sharecode entsteht nur aus Match-ID, Reservierungs-ID und TV-Port der
   Match-Infos (`encodeShareCode()`), sonst bleibt er leer. Hochladen macht nur die Webseite.
+- Seit 0.66.0 öffnet `autoOpen` die Seite ohne Frage, wenn die Liste frisch bereit ist (abschaltbar; aus = Frage wie bisher).
+  Nach der Steam-Abfrage und nach der letzten Prozessprüfung erneut `ask` prüfen; letzte Prüfung über `confirmStopped`
+  (`processQuery`, Abfragefehler = läuft). Bei Steam-Fehler nur fragen, nie automatisch öffnen. `reset()` erhöht die
+  Generation: laufende Abfragen/Ticks übernehmen danach nichts. `save()` serialisieren (Stand erst beim Schreiben bilden).
+  Automatisches Öffnen über `openUrlChecked()`: startet kein Startweg, nicht als geöffnet melden, sondern fragen.
+  Offene Matches erst nach der letzten Prozessprüfung zählen; der Explorer-Rückfall prüft vorher, ob der Auftrag noch gilt.
 - „Jetzt auswerten“ (seit 0.50.1, `openNow()`, `POST /api/backlog/open`, Knopf auf der Companion-Seite und im
   Figurmenü) öffnet nur dieselbe Seite wie „Ja“; der Companion lädt und wertet selbst keine Demos aus. Offene Matches
   nie anzeigen, ohne einen Weg zum Auswerten anzubieten.
@@ -889,8 +914,14 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   solange ein Prozess `cs2` läuft (Prozessliste höchstens alle 2 s, kein Zugriff auf den Prozess). Position wie beim Overlay in `chatPos`.
   Chatzeilen in Overlay, Fenster und Sprechblase einzeilig als „Name [CT]: Nachricht“.
 - **Aussehen** (Nutzerwunsch 22.11.2026, `look` in `chat-translate.json`, `cleanLook()`): Breite, Zeilen, Schriftgröße,
-  Hintergrund und Anzeigedauer nur als begrenzte Ganzzahlen (`LOOK_RANGES`), Farbe nur als Schlüssel aus `CHAT_COLORS`; nie freie
-  Farbwerte oder Schriftnamen aus der Oberfläche. Zeilen und Anzeigedauer begrenzen `overlayLines()`.
+  Hintergrund und Anzeigedauer nur als begrenzte Ganzzahlen (`LOOK_RANGES`); nie Schriftnamen, Ausdrücke oder Pfade aus
+  der Oberfläche. Zeilen und Anzeigedauer der aktiven Gestaltung begrenzen `overlayLines()`.
+  Seit Nutzerwunsch 04.12.2026 sind Overlay (`look`, `chatPos`) und Chat-Fenster (`windowLook`, `chatWindowPos`) getrennt:
+  eigene Gestaltung und Position, alte Dateien übernehmen einmal `look`. Farben frei, aber nur als sechsstellige Hexwerte
+  (`text`, `name`, `accent`, `fill`; leeres `text` = Schnellfarbe aus `CHAT_COLORS`), Form nur aus `CHAT_SHAPES`
+  (= `ChatOverlay.Shapes`, nur anhängen), `frame`/`shadow` nur boolesch. Die Figur bekommt nur `nativeLook()`.
+  Warnungen der Kopfzeile bleiben gold. Web-Vorschau (`data-shape`) und nativer Renderer zeigen dieselbe Form;
+  `AppearanceSelfTest` rendert jede Form und prüft Farben und Rahmen.
 - **Chat-Overlay** (`ChatOverlay` in `TecMon.cs`): gleiche Regeln wie das Fadenkreuz-Overlay
   (durchklickbar, nie aktiviert, nur im Vollbild-Fenstermodus mit CS2 vorn), eigener Hinweis
   `CHAT_OVERLAY_NOTICE` mit Version `CHAT_OVERLAY_NOTICE_VERSION`. Zeilen kommen aus `/api/state`

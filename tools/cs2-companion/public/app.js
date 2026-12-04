@@ -108,33 +108,49 @@ for(const [id,key] of [['figure-menu-key','menuKey'],['figure-menu-modifier','me
 for(const b of document.querySelectorAll('#figure-quality [data-quality]'))b.addEventListener('click',()=>figureSettings({quality:b.dataset.quality}));
 for(const box of document.querySelectorAll('.figure-flags [data-flag]'))box.addEventListener('change',()=>figureSettings({[box.dataset.flag]:box.checked},box));
 
-const appearanceDefaults={figureSize:100,bubbleSize:100,chatSize:100,bubbleStyle:'classic',bubbleBackground:'1B1626',bubbleAccent:'E8C573',bubbleText:'F3F1F7',bubbleGlow:true};
+// Zurücksetzen betrifft nur Größen und Aussehen; Position, freie Blase und Overlay-Feld bleiben.
+const appearanceDefaults={figureSize:100,bubbleSize:100,chatSize:100,bubbleStyle:'classic',bubbleBackground:'1B1626',bubbleAccent:'E8C573',bubbleText:'F3F1F7',bubbleGlow:true,bubbleOpacity:100};
 const appearanceBlock=document.createElement('div');appearanceBlock.className='setting-block';appearanceBlock.id='appearance-settings';
 appearanceBlock.innerHTML=`<h3>Größe &amp; Sprechblasen-Design</h3><p>Figur, Sprechblase und Chat lassen sich unabhängig vergrößern. Die Figurgröße gilt für 3D und die sparsame Darstellung.</p><div class="clip-settings">
 <label>TecMon-Größe <output id="figure-size-value">100 %</output><input type="range" data-appearance="figureSize" min="50" max="200" step="5" value="100"></label>
 <label>Sprechblasen-Größe <output id="bubble-size-value">100 %</output><input type="range" data-appearance="bubbleSize" min="75" max="175" step="5" value="100"></label>
 <label>Chat-Größe <output id="chat-size-value">100 %</output><input type="range" data-appearance="chatSize" min="75" max="175" step="5" value="100"></label></div>
-<div class="actions" id="bubble-presets"><button type="button" class="subtle" data-bubble-preset="classic">TecMon</button><button type="button" class="subtle" data-bubble-preset="neon">Neon</button><button type="button" class="subtle" data-bubble-preset="paper">Papier</button><button type="button" class="subtle" data-bubble-preset="minimal">Minimal</button></div>
-<div class="clip-settings"><label>Form<select data-appearance="bubbleStyle"><option value="classic">Abgeschrägt</option><option value="round">Rund</option><option value="flat">Eckig &amp; schlicht</option></select></label>
+<div class="actions" id="bubble-presets"><button type="button" class="subtle" data-bubble-preset="classic">TecMon</button><button type="button" class="subtle" data-bubble-preset="neon">Neon</button><button type="button" class="subtle" data-bubble-preset="paper">Papier</button><button type="button" class="subtle" data-bubble-preset="minimal">Minimal</button><button type="button" class="subtle" data-bubble-preset="terminal">Terminal</button><button type="button" class="subtle" data-bubble-preset="comic">Comic</button><button type="button" class="subtle" data-bubble-preset="glass">Glas</button><button type="button" class="subtle" data-bubble-preset="retro">Retro-Pixel</button><button type="button" class="subtle" data-bubble-preset="sunset">Sonnenuntergang</button></div>
+<div class="clip-settings"><label>Form<select data-appearance="bubbleStyle"><option value="classic">Abgeschrägt</option><option value="round">Rund</option><option value="flat">Eckig &amp; schlicht</option><option value="hud">HUD-Visier</option><option value="comic">Comic</option><option value="pixel">Pixel</option></select></label>
+<label>Deckkraft <output id="bubble-opacity-value">100 %</output><input type="range" data-appearance="bubbleOpacity" min="40" max="100" step="5" value="100"></label>
 <label>Hintergrund<input type="color" data-appearance="bubbleBackground" value="#1b1626"></label><label>Rahmen &amp; Akzent<input type="color" data-appearance="bubbleAccent" value="#e8c573"></label><label>Text<input type="color" data-appearance="bubbleText" value="#f3f1f7"></label><label><input type="checkbox" data-appearance="bubbleGlow" checked> Leuchten &amp; Lauflicht</label></div>
-<div class="bubble-appearance-preview" id="bubble-appearance-preview"><b>TecMon</b><p>Deine Sprechblase, deine Farben.</p><small>Beispielansicht</small></div><div class="actions"><button type="button" class="subtle" id="appearance-reset">Größen und Farben zurücksetzen</button></div><small>Änderungen werden sofort gespeichert. Große Sprechblasen passen sich an den verfügbaren Bildschirmplatz an. Schrift, Breite und Hintergrund des übersetzten Chats stellst du zusätzlich unter Chat ein.</small>`;
+<div class="bubble-appearance-preview" id="bubble-appearance-preview"><b>TecMon</b><p>Deine Sprechblase, deine Farben.</p><small>Beispielansicht</small></div>
+<h3>Sprechblase &amp; Overlay-Feld</h3><div class="clip-settings"><label>Sprechblase<select data-appearance="bubbleAnchor"><option value="figure">hängt an TecMon</option><option value="free">eigene Position (frei verschiebbar)</option></select></label>
+<label><input type="checkbox" data-appearance="infoPanel"> Overlay-Feld mit Infos anzeigen</label><label>Einträge im Overlay-Feld<select data-appearance="infoPanelLines"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></label></div>
+<div class="actions"><button type="button" class="subtle" id="bubble-place-reset">Positionen zurücksetzen</button></div>
+<small>Ziehst du die Sprechblase mit der Maus, löst sie sich von TecMon und bleibt an dieser Stelle; ein einfacher Klick blendet sie aus. Das Overlay-Feld zeigt die letzten Meldungen, Live-Werte und laufende Auswertungen dauerhaft an einer eigenen Stelle; du verschiebst es ebenfalls mit der Maus. Es nimmt nie den Fokus und blendet sich während einer laufenden Runde aus, solange du lebst.</small><div class="actions"><button type="button" class="subtle" id="appearance-reset">Größen und Farben zurücksetzen</button></div><small>Änderungen werden sofort gespeichert. Große Sprechblasen passen sich an den verfügbaren Bildschirmplatz an. Schrift, Breite und Hintergrund des übersetzten Chats stellst du zusätzlich unter Chat ein.</small>`;
 $('figur')?.append(appearanceBlock);
 function updateAppearancePreview(){
   if(!$('bubble-appearance-preview'))return;
   const field=key=>appearanceBlock.querySelector(`[data-appearance="${key}"]`);
-  for(const [key,id] of [['figureSize','figure-size-value'],['bubbleSize','bubble-size-value'],['chatSize','chat-size-value']])$(id).textContent=field(key).value+' %';
-  const demo=$('bubble-appearance-preview'),accent=field('bubbleAccent').value;
-  demo.style.background=field('bubbleBackground').value;demo.style.color=field('bubbleText').value;demo.style.borderColor=accent;demo.querySelector('b').style.color=accent;
-  const shape=field('bubbleStyle').value;demo.style.borderRadius=shape==='round'?'24px':shape==='flat'?'0':'8px';demo.style.boxShadow=field('bubbleGlow').checked&&shape!=='flat'?`0 0 18px ${accent}55`:'none';
+  for(const [key,id] of [['figureSize','figure-size-value'],['bubbleSize','bubble-size-value'],['chatSize','chat-size-value'],['bubbleOpacity','bubble-opacity-value']])$(id).textContent=field(key).value+' %';
+  const demo=$('bubble-appearance-preview'),accent=field('bubbleAccent').value,shape=field('bubbleStyle').value;
+  // Vorschau wie der native Renderer: Form per data-shape (abgeschrägt = clip-path), Deckkraft als Alpha des Hintergrunds.
+  const alpha=Math.round(Number(field('bubbleOpacity').value)*2.55).toString(16).padStart(2,'0');
+  demo.dataset.shape=shape;demo.style.background=field('bubbleBackground').value+alpha;demo.style.color=field('bubbleText').value;demo.style.borderColor=shape==='comic'?'#141018':accent;demo.style.setProperty('--bubble-accent',accent);demo.querySelector('b').style.color=accent;
+  demo.querySelector('b').textContent=shape==='hud'||shape==='pixel'?'TECMON':'TecMon';
+  const glows=field('bubbleGlow').checked&&['classic','round','hud'].includes(shape);
+  demo.style.boxShadow=shape==='comic'||shape==='pixel'?'5px 5px 0 #000c':glows?`0 0 18px ${accent}55`:'none';
 }
 for(const control of appearanceBlock.querySelectorAll('[data-appearance]')){
   if(control.type==='range')control.setAttribute('aria-label',({figureSize:'TecMon-Größe',bubbleSize:'Sprechblasen-Größe',chatSize:'Chat-Größe'})[control.dataset.appearance]);
   control.addEventListener('input',updateAppearancePreview);
-  control.addEventListener('change',()=>figureSettings({[control.dataset.appearance]:control.type==='checkbox'?control.checked:control.type==='range'?Number(control.value):control.type==='color'?control.value.slice(1).toUpperCase():control.value},control));
+  control.addEventListener('change',()=>figureSettings({[control.dataset.appearance]:control.type==='checkbox'?control.checked:control.type==='range'||control.dataset.appearance==='infoPanelLines'?Number(control.value):control.type==='color'?control.value.slice(1).toUpperCase():control.value},control));
 }
 $('appearance-reset').addEventListener('click',()=>figureSettings(appearanceDefaults));
+$('bubble-place-reset').addEventListener('click',()=>figureSettings({bubbleAnchor:'figure',bubblePos:null,infoPanelPos:null}));
 for(const button of appearanceBlock.querySelectorAll('[data-bubble-preset]'))button.addEventListener('click',()=>{
-  const presets={classic:{bubbleStyle:'classic',bubbleBackground:'1B1626',bubbleAccent:'E8C573',bubbleText:'F3F1F7',bubbleGlow:true},neon:{bubbleStyle:'round',bubbleBackground:'091D28',bubbleAccent:'52E5FF',bubbleText:'E7FCFF',bubbleGlow:true},paper:{bubbleStyle:'round',bubbleBackground:'FFF5DE',bubbleAccent:'9B542E',bubbleText:'241B16',bubbleGlow:false},minimal:{bubbleStyle:'flat',bubbleBackground:'16181E',bubbleAccent:'9CA6B7',bubbleText:'F3F5F7',bubbleGlow:false}};
+  const presets={classic:{bubbleStyle:'classic',bubbleBackground:'1B1626',bubbleAccent:'E8C573',bubbleText:'F3F1F7',bubbleGlow:true},neon:{bubbleStyle:'round',bubbleBackground:'091D28',bubbleAccent:'52E5FF',bubbleText:'E7FCFF',bubbleGlow:true},paper:{bubbleStyle:'round',bubbleBackground:'FFF5DE',bubbleAccent:'9B542E',bubbleText:'241B16',bubbleGlow:false},minimal:{bubbleStyle:'flat',bubbleBackground:'16181E',bubbleAccent:'9CA6B7',bubbleText:'F3F5F7',bubbleGlow:false},
+    terminal:{bubbleStyle:'hud',bubbleBackground:'06140C',bubbleAccent:'4ADE80',bubbleText:'D9FBE5',bubbleGlow:true,bubbleOpacity:90},comic:{bubbleStyle:'comic',bubbleBackground:'FFFFFF',bubbleAccent:'E11D48',bubbleText:'111111',bubbleGlow:false},
+    glass:{bubbleStyle:'round',bubbleBackground:'1B1626',bubbleAccent:'C4B5FD',bubbleText:'FFFFFF',bubbleGlow:true,bubbleOpacity:65},retro:{bubbleStyle:'pixel',bubbleBackground:'1E1B4B',bubbleAccent:'FACC15',bubbleText:'FEF9C3',bubbleGlow:false},
+    sunset:{bubbleStyle:'classic',bubbleBackground:'2A1022',bubbleAccent:'FB923C',bubbleText:'FFE4E6',bubbleGlow:true,bubbleOpacity:95}};
+  // Vorlagen ohne eigene Deckkraft setzen sie auf voll, damit kein Rest einer Glas-Vorlage bleibt.
+  for(const preset of Object.values(presets))preset.bubbleOpacity??=100;
   figureSettings(presets[button.dataset.bubblePreset],button);
 });
 async function refresh() {
@@ -664,8 +680,9 @@ function showBacklog(backlog){
   backlogState=backlog||null;
   $('stats-backlog').hidden=!backlog;
   if(!backlog)return;
-  $('backlog-heading').textContent=backlog.ask?'Beim Schließen von CS2 nach Stats fragen: an':'Beim Schließen von CS2 nach Stats fragen: aus';
+  $('backlog-heading').textContent=backlog.ask?'Stats nach dem Schließen von CS2: an':'Stats nach dem Schließen von CS2: aus';
   $('backlog-toggle').textContent=backlog.ask?'Ausschalten':'Einschalten';
+  $('backlog-auto').checked=backlog.autoOpen!==false;$('backlog-auto').disabled=!backlog.ask;
   const when=backlog.checkedAt?` Zuletzt bei Steam nachgesehen: ${new Date(backlog.checkedAt).toLocaleString('de-DE')}.`:'';
   $('backlog-open').hidden=!backlog.open||Boolean(backlog.offer);$('backlog-open').textContent=`Jetzt auswerten (${Math.min(backlog.open,10)})`;
   $('backlog-status').textContent=backlog.offer?'Antworte auf die Frage der Figur.':`${backlog.open?`${backlog.open} Match${backlog.open===1?'':'es'} noch nicht ausgewertet.`:'Keine offenen Matches bekannt.'}${when}${backlog.error?` ${backlog.error}`:''}`;
@@ -689,6 +706,7 @@ function autoCheck(auto){
   return `Letzte Daten von CS2 ${ago}: ${what}.${match}`;
 }
 $('backlog-open').addEventListener('click',()=>api('/api/backlog/open',{}).then(r=>{showBacklog(r.backlog);if(r.message)$('notice').textContent=r.message;}).catch(notice));
+$('backlog-auto').addEventListener('change',e=>api('/api/backlog/settings',{autoOpen:e.target.checked}).then(r=>{showBacklog(r.backlog);if(r.message)$('notice').textContent=r.message;}).catch(notice));
 $('backlog-toggle').addEventListener('click',()=>api('/api/backlog/settings',{ask:!backlogState?.ask}).then(r=>{showBacklog(r.backlog);if(r.message)$('notice').textContent=r.message;}).catch(notice));
 $('auto-toggle').addEventListener('click',()=>api('/api/auto/settings',{enabled:!autoState?.enabled}).then(r=>{showAuto(r.auto);if(r.message)$('notice').textContent=r.message;}).catch(notice));
 /*
@@ -910,11 +928,7 @@ async function loadChat(){
   $('chat-overlay-status').textContent=chat.overlay?'An':'Aus';$('chat-overlay-status').classList.toggle('on',chat.overlay);
   $('chat-notice').replaceChildren(...chat.notice.map(t=>el('li',t)));
   $('chat-overlay-toggle').textContent=chat.overlay?'Overlay ausschalten':chat.accepted?'Overlay einschalten':'Overlay einschalten …';
-  if($('chat-look')){const look=chat.look||{};$('chat-look').hidden=!(chat.enabled&&chat.overlay);
-    const sel=$('chat-look-color');const names={weiss:'Weiß',gold:'Gold',lila:'Lila',gruen:'Grün',cyan:'Cyan',rot:'Rot'};
-    if(!sel.options.length)for(const key of Object.keys(chat.colors||names)){const o=document.createElement('option');o.value=key;o.textContent=names[key]||key;sel.append(o);}
-    for(const key of ['width','lines','font','background','seconds']){const el=$('chat-look-'+key);if(el&&document.activeElement!==el&&look[key]!=null)el.value=look[key];}
-    if(document.activeElement!==sel&&look.color)sel.value=look.color;}
+  if($('chat-look')){$('chat-look').hidden=!(chat.enabled&&chat.overlay);renderChatLook(chat);}
   if($('chat-window-wrap')){$('chat-window-wrap').hidden=!(chat.enabled&&chat.overlay);$('chat-window').checked=Boolean(chat.window);}
   $('chat-overlay-move').hidden=!(chat.enabled&&chat.overlay);$('chat-overlay-reset').hidden=!(chat.enabled&&chat.overlay);
   const hint=!chat.enabled?'':!chat.overlay?'Das Overlay ist aus: Übersetzungen erscheinen dann nur hier in der Liste. Schalte es ein, um sie im Spiel über dem Chat zu sehen.':chat.windowMode==='fullscreen'?'CS2 läuft im echten Vollbild: dort kann kein Fenster darüber liegen. Stelle in CS2 unter Video den Anzeigemodus auf „Vollbild-Fenstermodus“.':chat.windowMode==='windowed'?'CS2 läuft im Fenster: das Overlay erscheint nur im Vollbild-Fenstermodus.':'';
@@ -941,7 +955,44 @@ $('chat-key-team')?.addEventListener('change',e=>chatSettings({keys:{all:$('chat
 $('chat-english')?.addEventListener('change',e=>chatSettings({assumeEnglish:e.target.checked}));
 $('chat-bubble')?.addEventListener('change',e=>chatSettings({bubble:e.target.checked}));
 $('chat-window')?.addEventListener('change',e=>chatSettings({window:e.target.checked}));
-for(const key of ['width','lines','font','background','seconds','color'])$('chat-look-'+key)?.addEventListener('change',e=>chatSettings({look:{[key]:key==='color'?e.target.value:Number(e.target.value)}}));
+/* Overlay und Chat-Fenster getrennt gestalten (Nutzerwunsch 04.12.2026): die Regler bearbeiten die gewählte Gestaltung. */
+const chatLookDefault={width:30,lines:6,font:15,color:'weiss',background:30,seconds:30,text:'',fill:'0F0C16',accent:'A78BFA',name:'E8C573',shape:'cut',frame:true,shadow:true};
+const chatLookPresets={standard:{...chatLookDefault},klar:{shape:'plain',background:0,frame:false,shadow:true,text:'FFFFFF',name:'E8C573'},gold:{shape:'cut',background:45,fill:'1B1626',accent:'E8C573',name:'FFFFFF',text:'F7E7B4',frame:true,shadow:true},neon:{shape:'round',background:40,fill:'091D28',accent:'52E5FF',name:'F472B6',text:'E7FCFF',frame:true,shadow:true},terminal:{shape:'hud',background:65,fill:'06140C',accent:'4ADE80',name:'FACC15',text:'D9FBE5',frame:true,shadow:false},kontrast:{shape:'plain',background:85,fill:'000000',accent:'FFFFFF',name:'FFD60A',text:'FFFFFF',frame:true,shadow:false},retro:{shape:'pixel',background:70,fill:'1E1B4B',accent:'FACC15',name:'F472B6',text:'FEF9C3',frame:true,shadow:false}};
+let chatLookTarget='';
+const chatLookColors={weiss:'F3F1F7',gold:'E8C573',lila:'C4B5FD',gruen:'86EFAC',cyan:'67E8F9',rot:'FCA5A5'};
+function currentChatLook(chat=chatState){const target=chatLookTarget||(chat?.window?'windowLook':'look');return {target,look:{...chatLookDefault,...(chat?.[target]||chat?.look||{})}};}
+function renderChatLook(chat){
+  const {target,look}=currentChatLook(chat);
+  for(const b of document.querySelectorAll('[data-chat-look]'))b.setAttribute('aria-pressed',String(b.dataset.chatLook===target));
+  const active=chat.window?'windowLook':'look';
+  $('chat-look-note').textContent=`Du gestaltest ${target==='look'?'das Overlay':'das Chat-Fenster'}${target===active?' (gerade aktiv)':` (gerade ist ${active==='look'?'das Overlay':'das Chat-Fenster'} aktiv)`}. Beide haben eigene Farben, Formen und Positionen.`;
+  const sel=$('chat-look-color');const names={weiss:'Weiß',gold:'Gold',lila:'Lila',gruen:'Grün',cyan:'Cyan',rot:'Rot'};
+  if(!sel.options.length){const o=document.createElement('option');o.value='';o.textContent='Eigene Farbe';sel.append(o);for(const key of Object.keys(chat.colors||names)){const x=document.createElement('option');x.value=key;x.textContent=names[key]||key;sel.append(x);}}
+  const idle=e=>document.activeElement!==e;
+  for(const key of ['width','lines','font','background','seconds']){const e=$('chat-look-'+key);if(e&&idle(e))e.value=look[key];}
+  if(idle(sel))sel.value=look.text?'':look.color;
+  const text=look.text||(chat.colors||chatLookColors)[look.color]||'F3F1F7';
+  for(const [key,value] of [['text',text],['name',look.name],['accent',look.accent],['fill',look.fill]]){const e=$('chat-look-'+key);if(e&&idle(e))e.value='#'+String(value).toLowerCase();}
+  if(idle($('chat-look-shape')))$('chat-look-shape').value=look.shape;
+  $('chat-look-frame').checked=look.frame!==false;$('chat-look-shadow').checked=look.shadow!==false;
+  paintChatLook(look,text);
+}
+function paintChatLook(look,text){
+  const p=$('chat-look-preview');if(!p)return;const hex=v=>'#'+v;
+  p.dataset.shape=look.shape;p.classList.toggle('no-frame',look.frame===false);p.classList.toggle('no-shadow',look.shadow===false);
+  p.style.setProperty('--chat-text',hex(text));p.style.setProperty('--chat-name',hex(look.name));p.style.setProperty('--chat-accent',hex(look.accent));
+  const n=parseInt(look.fill,16);p.style.setProperty('--chat-fill',`rgba(${n>>16&255},${n>>8&255},${n&255},${Math.min(235,look.background*2.35)/255})`);
+  p.style.setProperty('--chat-font',`${look.font}px`);
+}
+const chatLookSave=patch=>{const {target}=currentChatLook();return chatSettings({[target]:patch});};
+for(const b of document.querySelectorAll('[data-chat-look]'))b.addEventListener('click',()=>{chatLookTarget=b.dataset.chatLook;if(chatState)renderChatLook(chatState);});
+for(const key of ['width','lines','font','background','seconds'])$('chat-look-'+key)?.addEventListener('change',e=>chatLookSave({[key]:Number(e.target.value)}));
+$('chat-look-color')?.addEventListener('change',e=>{if(e.target.value)chatLookSave({color:e.target.value,text:''});});
+for(const key of ['text','name','accent','fill'])$('chat-look-'+key)?.addEventListener('change',e=>chatLookSave({[key]:e.target.value.slice(1).toUpperCase()}));
+$('chat-look-shape')?.addEventListener('change',e=>chatLookSave({shape:e.target.value}));
+for(const key of ['frame','shadow'])$('chat-look-'+key)?.addEventListener('change',e=>chatLookSave({[key]:e.target.checked}));
+$('chat-look-preset')?.addEventListener('change',e=>{const preset=chatLookPresets[e.target.value];e.target.value='';if(preset)chatLookSave({...preset});});
+$('chat-look-reset')?.addEventListener('click',()=>chatLookSave({...chatLookDefault}));
 $('chat-launch-save')?.addEventListener('click',()=>chatSettings({launchOptions:$('chat-launch-options').value}));
 $('chat-launch')?.addEventListener('click',()=>api('/api/chat/settings',{launchOptions:$('chat-launch-options').value}).then(()=>api('/api/chat/launch',{})).then(r=>{$('notice').textContent=r.message;}).catch(notice));
 $('chat-copy-option')?.addEventListener('click',()=>navigator.clipboard.writeText(chatState?.launchOptions||'+cl_input_enable_raw_keyboard true -condebug').then(()=>{$('notice').textContent='Startoptionen kopiert. In Steam: Rechtsklick auf CS2 → Eigenschaften → Startoptionen einfügen (nicht in die CS2-Konsole).';}).catch(notice));
@@ -956,7 +1007,7 @@ $('chat-overlay-toggle')?.addEventListener('click',async()=>{
   try{await chatSettings({overlay:!chatState.overlay,accept:chatState.noticeVersion});$('chat-consent').hidden=true;}finally{button.disabled=false;}
 });
 $('chat-overlay-move')?.addEventListener('click',()=>api('/api/chat/overlay-move',{}).then(r=>{$('notice').textContent=r.message;}).catch(notice));
-$('chat-overlay-reset')?.addEventListener('click',()=>api('/api/desktop/settings',{chatPos:null}).then(()=>{$('notice').textContent='Chat-Overlay steht wieder ganz unten mittig.';}).catch(notice));
+$('chat-overlay-reset')?.addEventListener('click',()=>{const win=Boolean(chatState?.window);api('/api/desktop/settings',win?{chatWindowPos:null}:{chatPos:null}).then(()=>{$('notice').textContent=win?'Chat-Fenster steht wieder ganz unten mittig.':'Chat-Overlay steht wieder ganz unten mittig.';}).catch(notice);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('chat-consent')&&!$('chat-consent').hidden){$('chat-consent').hidden=true;$('chat-accept').checked=false;loadChat().catch(()=>{});}});
 $('chat-reply')?.addEventListener('submit',async e=>{
   e.preventDefault();const button=$('chat-reply-send');button.disabled=true;const out=$('chat-reply-out');

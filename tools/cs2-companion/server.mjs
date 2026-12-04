@@ -28,7 +28,7 @@ import { cleanDotaPayload, dotaGsiConfigPath, installDotaGsiConfig, removeDotaGs
 import { createInsightsStore } from "./insights.mjs";
 import { createGamePackages } from "./games.mjs";
 import { createClips, CLIP_CAPABILITY } from "./clips.mjs";
-import { createChatTranslator } from "./chat-translate.mjs";
+import { createChatTranslator, nativeLook } from "./chat-translate.mjs";
 import { createScoreboard, SCOREBOARD_CAPABILITY, summary as scoreboardSummary } from "./scoreboard.mjs";
 import { createStatsProgress, STATS_PROGRESS_CAPABILITY } from "./stats-progress.mjs";
 import { createFigurePaint } from "./figure-paint.mjs";
@@ -127,18 +127,30 @@ function openInExplorer(target, select = false) {
  * direkt über ShellExecute (`url.dll,FileProtocolHandler`) mit sichtbarem Fenster,
  * Explorer nur als Rückfall. Startfehler werden protokolliert und beenden den Dienst nie.
  */
-export function openUrl(url, run = spawn) {
+export function openUrl(url, run = spawn, done = () => {}, allowed = () => true) {
   if (process.platform !== "win32" && run === spawn) return false;
   const launch = (exe, args, fallback) => {
     const child = run(exe, args, { windowsHide: false, stdio: "ignore", detached: true });
+    child.on("spawn", () => done(true));
     child.on("error", (error) => {
       console.error(`Browser öffnen (${exe}):`, error.message);
-      if (fallback) fallback();
+      // Rückfall nur, wenn der Auftrag noch gilt (z. B. nicht inzwischen abgeschaltet oder Paket entfernt).
+      if (fallback && allowed()) fallback();
+      else done(false);
     });
     child.unref();
   };
   launch("rundll32.exe", ["url.dll,FileProtocolHandler", url], () => launch("explorer.exe", [url]));
   return true;
+}
+
+/** Wie openUrl, meldet aber, ob ein Startweg angelaufen ist (false: beide gescheitert oder kein Windows). */
+export function openUrlChecked(url, run = spawn, allowed = () => true) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (ok) => { if (!settled) { settled = true; resolve(ok); } };
+    if (!openUrl(url, run, finish, allowed)) finish(false);
+  });
 }
 
 const JOB_DIR = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -348,8 +360,8 @@ export async function createCompanion({
     if (!games.has("cs2") || !c.enabled || !c.overlay) return { enabled: false };
     const header = chatTranslator.overlayHeader();
     // Chat-Fenster: frei verschiebbar auf jedem Bildschirm, die Figur zeigt es nur, solange CS2 läuft; längerer Verlauf.
-    // Aussehen (Breite, Zeilen, Schrift, Farbe, Hintergrund, Anzeigedauer) gilt für Overlay und Chat-Fenster; nur geprüfte Zahlen und feste Farben.
-    const look = { width: c.look.width, font: c.look.font, color: c.colors[c.look.color], background: c.look.background };
+    // Overlay und Chat-Fenster haben getrennte Gestaltung (seit 04.12.2026); nur geprüfte Zahlen, Hexfarben und feste Formen.
+    const look = nativeLook(c.window ? c.windowLook : c.look);
     if (c.window) return { enabled: true, window: true, look, lines: chatTranslator.overlayLines(), header: header.text, warn: header.warn, move: chatMoveRequest };
     refreshWindowMode(true);
     return { enabled: windowMode === "borderless" || windowMode === "unknown", mode: windowMode, look, lines: chatTranslator.overlayLines(), header: header.text, warn: header.warn, move: chatMoveRequest };
@@ -428,6 +440,7 @@ export async function createCompanion({
     dir: installation?.profileDir || dataDir,
     ...(now ? { now } : {}),
     isRunning: engineSystem.backlog?.isRunning || engineSystem.auto?.isRunning || (process.platform === "win32" ? isProcessRunning : async () => false),
+    confirmStopped: engineSystem.backlog?.isRunning || engineSystem.auto?.isRunning || (process.platform === "win32" ? processQuery : async () => false),
     busy: () => active,
     blocked: autoBusy,
     listMatches: () => {
@@ -438,12 +451,12 @@ export async function createCompanion({
         system: engineSystem.download,
       });
     },
-    openPage: () => {
+    openPage: (allowed) => {
       const device = bridge.state().devices.at(-1);
       const page = `${device?.origin || "https://tecmon.online"}/games/cs2/replay?companion-stats=1#replay-stats`;
       if (engineSystem.backlog?.openPage) return engineSystem.backlog.openPage(page);
       console.log("Browser öffnen:", page.replace(/\?.*$/, ""));
-      openUrl(page);
+      return openUrlChecked(page, spawn, allowed);
     },
   });
   const autoTimer = setInterval(() => {
@@ -1535,6 +1548,15 @@ export async function createCompanion({
         });
       }
       if (url.pathname === "/api/backlog/settings") {
+        if (typeof input.autoOpen === "boolean" && typeof input.ask !== "boolean") {
+          const state = await statsBacklog.setAutoOpen(input.autoOpen);
+          return json(res, 200, {
+            backlog: state,
+            message: state.autoOpen
+              ? "Sind offene Matches bereit, öffnet TecMon „Meine Stats“ auf tecmon.online direkt zum Auswerten und Hochladen."
+              : "TecMon fragt vorher „Stats hochladen?“ und öffnet die Seite erst nach „Ja“.",
+          });
+        }
         if (typeof input.ask !== "boolean") throw new Error("Ungültige Einstellung.");
         const state = await statsBacklog.setAsk(input.ask);
         return json(res, 200, {
