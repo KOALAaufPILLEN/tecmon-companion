@@ -5,7 +5,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.66.1 · Chat-Einstellungen aufgeteilt, Menü ohne Seitwärtsscrollen (04.12.2026)
 
-Stand: PR offen, noch nicht gemergt. Keine neue Bridge-Capability. Nutzerwunsch vom 04.12.2026.
+Stand: über [#171](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/171) auf main gemergt (`1ff47c8`), Windows-/Ubuntu-Prüfungen grün; Release-Auslieferung separat prüfen. Noch nicht im echten Windows-WebView angesehen. Keine neue Bridge-Capability. Nutzerwunsch vom 04.12.2026.
 
 - **Chat-Einstellungen dort, wo man sie sucht:** Die eine große Chat-Karte unter „Overlays“ ist aufgeteilt.
   Der Chat-Übersetzer (Einrichtung, Sprache, Tasten, Antworten, Verlauf) steht unter „Spiele → CS2“, das Chat-Overlay
