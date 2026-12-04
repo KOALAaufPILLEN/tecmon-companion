@@ -3,9 +3,10 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## 0.66.0 · Freie Sprechblase, Overlay-Feld, neue Designs, Auswertungsanzeige (04.12.2026, offener PR)
+## 0.66.0 · Freie Sprechblase, Overlay-Feld, neue Designs, Auswertungsanzeige (04.12.2026, PR #168)
 
-Stand: offener PR, baut auf dem ebenfalls offenen PR für 0.65.1 auf; noch nicht gemergt und nicht veröffentlicht.
+Stand: PR #168, mit Freigabe des Nutzers vom 04.12.2026 auf `main` gemergt (nach 0.65.1, PR #167). Ein Merge ist kein
+Nachweis, dass Release und Update schon ausgeliefert sind.
 Keine neue Bridge-Capability. Nutzerwunsch vom 04.12.2026.
 
 - **Sprechblase lag hinter TecMon:** Am Bildschirmrand wählte die Platzsuche die Stelle nur nach Nähe zur Figur und
@@ -37,9 +38,10 @@ Keine neue Bridge-Capability. Nutzerwunsch vom 04.12.2026.
   zum Abschalten sowie sieben Vorlagen mit Live-Vorschau. Die sechs Schnellfarben bleiben. Ältere Einstellungen
   übernimmt das Chat-Fenster einmal vom Overlay. Warnungen in der Kopfzeile bleiben gold.
 
-## 0.65.1 · Updater ohne Hänger, „Auswertung“ öffnet den Browser (04.12.2026, offener PR)
+## 0.65.1 · Updater ohne Hänger, „Auswertung“ öffnet den Browser (04.12.2026, gemergt mit PR #167 `9625a21`)
 
-Stand: offener PR, noch nicht gemergt und nicht veröffentlicht. Keine neue Bridge-Capability.
+Stand: gemergt mit PR #167 (`9625a21`), Windows-/Ubuntu-CI grün. Der Merge startet den Release-Build; Veröffentlichung
+und Installation separat prüfen. Keine neue Bridge-Capability.
 
 - **Updater hing oder ließ den Companion verschwinden:** Der Update-Prozess wartet jetzt nicht nur auf den Dienst,
   sondern auch auf die Figur (`TecMon Companion.exe`), bevor er die erste Datei schreibt; hängt sie, wird sie nach
