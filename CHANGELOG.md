@@ -12,7 +12,8 @@ Bridge-Capability. Nutzerwunsch vom 04.12.2026.
 - **Zehn neue Skins in der Design-Galerie:** Prototyp, Drachenhort, Prisma, Damaststahl, Blutmond, Neon-Schaltkreis,
   Ödland-Schrott, Kintsugi-Marmor, Nacht-Sakura und Neonbestie. Vom Nutzer als fertige 1024²-UV-Atlanten
   (Nanobanana) geliefert; die Paketbytes sind unverändert übernommen und per Größe/SHA-256 im Katalog gebunden.
-  Materialien je Skin: Matt, Gold, Glanz, Metall, Lack, Keramik, Perlmutt bzw. Comic (Perlmutt/Gold/Lack brauchen 0.64+).
+  Materialien je Skin: Matt, Gold, Glanz, Metall, Lack, Keramik bzw. Comic (Gold/Lack brauchen 0.64+). Nacht-Sakura war mit
+  Perlmutt geliefert; das hellte die dunkelblaue Hülle im nativen Render fast weiß auf, darum Lack.
 - **Neutrale Namen:** Gelieferte Kennungen mit CS2-Skinnamen (Asiimov, Dragon Lore, Fade, Hyper Beast) und „Matrix“
   wurden vor der Veröffentlichung umbenannt (`prototype-v2`, `hoard-v2`, `prism-v2`, `beast-v2`, `circuit-v2`,
   `marble-v2`); die Kennungen sind ab jetzt fest.
