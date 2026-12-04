@@ -566,7 +566,7 @@ export async function createCompanion({
     if (videoTools.busy) return "Video-Werkzeuge werden gerade installiert.";
     if (clips.state().recording || clipBranding || scoreboard.state().busy || demoFetch.running)
       return "Clip-Puffer, Verarbeitung oder Download läuft. Nach Abschluss erneut prüfen.";
-    for (const name of ["cs2.exe", "hlae.exe", "ffmpeg.exe", "ffprobe.exe"]) {
+    for (const name of ["hlae.exe", "ffmpeg.exe", "ffprobe.exe", "cs2.exe"]) {
       const output = await runTool("tasklist.exe", ["/fi", `imagename eq ${name}`, "/fo", "csv", "/nh"], { timeout: 15_000 });
       if (output.toLowerCase().includes(`"${name}"`)) return `${name} läuft. Update wartet auf das Programmende.`;
     }
@@ -1023,6 +1023,8 @@ export async function createCompanion({
       const problem = await recordingProblem(specification);
       if (problem) throw new Error(problem);
     } else if (!ownDownload()) throw new Error("Demo-Downloads brauchen den installierten Windows-Companion.");
+    // Während der Prüfung kann ein Update `active` reserviert haben.
+    if (active) throw new Error("Auf deinem PC läuft bereits eine Aufnahme, ein Download oder ein Update.");
     active = true;
     try {
       const browserDemo = !capture || specification.shareCode ? null
@@ -1728,9 +1730,11 @@ export async function createCompanion({
     console.log(`Update ${update.latest}: lade Paket (${update.size} Bytes) …`);
     const executable = await fetchUpdate(root, update);
     // Der Download kann Minuten dauern: direkt vor der Übergabe erneut prüfen (etwa CS2 inzwischen gestartet).
-    if (!(await ready())) {
+    let proceed = false;
+    try { proceed = await ready(); }
+    finally { if (!proceed) await rm(executable, { force: true }).catch(() => {}); }
+    if (!proceed) {
       console.log(`Update ${update.latest}: verschoben, Spiel oder Auftrag läuft inzwischen.`);
-      await rm(executable, { force: true }).catch(() => {});
       return false;
     }
     console.log(`Update ${update.latest}: starte Updater …`);
