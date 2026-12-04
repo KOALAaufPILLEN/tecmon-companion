@@ -403,3 +403,16 @@ test("Meldet die Webseite während der letzten CS2-Prüfung alles erledigt, öff
   assert.equal(s.backlog.state().offer, null);
   await rm(s.dir, { recursive: true, force: true });
 });
+
+test("Paket-Entfernen während der Prozessabfrage im Tick übernimmt keinen alten Zustand (Review 04.12.2026)", async () => {
+  let s;
+  let resetting = false;
+  s = await setup({ isRunning: async () => { if (resetting) { resetting = false; await s.backlog.reset(); } return true; } });
+  resetting = true;
+  await s.backlog.tick();
+  // Nach dem Entfernen läuft CS2 nicht: ohne übernommenes „lief“ gibt es kein Schließen und nichts zu öffnen.
+  s.setRunning?.(false);
+  assert.equal(s.backlog.state().offer, null);
+  assert.equal(s.opened.length, 0);
+  await rm(s.dir, { recursive: true, force: true });
+});

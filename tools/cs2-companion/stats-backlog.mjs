@@ -149,7 +149,11 @@ export async function createStatsBacklog({
     polling = true;
     polledAt = now();
     try {
-      if (await isRunning("cs2.exe")) {
+      const tickGeneration = generation;
+      const running = await isRunning("cs2.exe");
+      // Paket entfernt, während die Prozessabfrage lief: keinen alten Schließ-Zustand übernehmen.
+      if (tickGeneration !== generation) return;
+      if (running) {
         wasRunning = true;
         closedAt = 0;
         return;
