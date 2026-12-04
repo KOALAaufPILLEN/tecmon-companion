@@ -3,9 +3,34 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## 0.66.1 · Chat-Einstellungen aufgeteilt, Menü ohne Seitwärtsscrollen (04.12.2026)
+## 0.67.0 · Malstudio: Effekte färben gewählte Bereiche sofort, sechs neue Materialien (04.12.2026)
 
 Stand: über [#171](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/171) auf main gemergt (`1ff47c8`), Windows-/Ubuntu-Prüfungen grün; Release-Auslieferung separat prüfen. Noch nicht im echten Windows-WebView angesehen. Keine neue Bridge-Capability. Nutzerwunsch vom 04.12.2026.
+
+- **Mehrere Bereiche wählen:** Unter „Bereich wählen“ schaltet ein Klick einen Bereich dazu oder wieder weg (vorher
+  immer nur einer). Eine Gruppe (Gesicht, Ohren, Gehäuse) ersetzt ihre einzelnen Flächen, eine einzelne Fläche löst
+  ihre Gruppe auf; nichts gewählt = „Alles“. Pinsel, „Pinselfarbe drauf“, Oberfläche, Muster und Effekte wirken auf alle
+  gewählten Bereiche; die 2D-Ansichten heben alle hervor.
+- **Effekte-Menü statt „Teil einfärben“:** Der Knopf „Teil einfärben“ entfällt. Unter dem aufklappbaren Menü
+  „Effekte“ (standardmäßig zu) färbt ein Klick alle gewählten Bereiche sofort mit Farbe, Material und Leuchten um,
+  Plattenkanten bleiben. 24 Effekte: elf in der eigenen Pinselfarbe (Nur Farbton, Metallic, Glanzlack, Neon-Glühen,
+  Chamäleon, Glitzer, Eloxiert, Samt, Comic, Matt, Satin) und 13 fertige (Gold poliert, Chrom, Glut, Frost, Holo-Folie,
+  Perlmutt, Carbon, Galaxie, Tarnung, Drachenhaut, Eiskristall, Tiger, Cyber-Raster, Lava). „Nur Farbton“ behält das
+  Material. Jeder Klick ist ein Schritt für Rückgängig. „Oberfläche“ und „Muster“ sind ebenfalls aufklappbar und
+  standardmäßig zu.
+- **Sechs neue Materialien (14–19, nur angehängt):** Chamäleon (Farbe kippt mit dem Blickwinkel), Glitzer (funkelnde
+  Flocken), Glut (dunkle Kruste mit glühenden Rissen), Frost, Samt und Eloxiert. Gibt es für einzelne Teile und als
+  Material für das ganze Modell; reine Darstellung, nichts wird nachgeladen. `figure-paint.mjs` nimmt `f`/`finish` bis 19
+  an; ältere Companions lehnen Dateien mit diesen Materialien ab, eigene alte Dateien laden weiter.
+- **Geprüft:** Mono/Linux-Selbsttest (`--figure-paint-selftest`) mit Menü zu/auf, Mehrfachauswahl, Effekt auf zwei
+  Ohren, „Nur Farbton“, Rückgängig, Gruppenwechsel und „Pinselfarbe drauf“ nur in den gewählten Bereichen. Echtes Windows
+  nur über die CI-Selbsttests. Galeriebilder ändern sich nicht: der native Windows-Galerie-Render der CI ergab alle 32
+  Vorschaubilder bytegleich, darum ist nur `rendererSha256` in `previews.json` nachgezogen.
+
+## 0.66.1 · Chat-Einstellungen aufgeteilt, Menü ohne Seitwärtsscrollen (04.12.2026, PR #171)
+
+Stand: PR #171 auf `main` gemergt (Squash-Commit `1ff47c8`). Ein Merge ist kein Nachweis, dass Release und Update schon
+ausgeliefert sind. Keine neue Bridge-Capability. Nutzerwunsch vom 04.12.2026.
 
 - **Chat-Einstellungen dort, wo man sie sucht:** Die eine große Chat-Karte unter „Overlays“ ist aufgeteilt.
   Der Chat-Übersetzer (Einrichtung, Sprache, Tasten, Antworten, Verlauf) steht unter „Spiele → CS2“, das Chat-Overlay

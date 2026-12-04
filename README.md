@@ -4,7 +4,7 @@ Lokales Windows-Programm zu [tecmon.online](https://tecmon.online): nimmt Highli
 VAC-sichere Rundentipps über die offizielle Game State Integration, übersetzt den CS2-Chat offline und bringt die
 TecMon-Figur auf den Desktop. Alles läuft auf deinem PC.
 
-**Aktuelle Version: 0.66.1.** Was sich in welcher Version geändert hat, steht ausschließlich im
+**Aktuelle Version: 0.67.0.** Was sich in welcher Version geändert hat, steht ausschließlich im
 [Versionsverlauf (CHANGELOG.md)](CHANGELOG.md). Dieses README beschreibt nur, was der Companion kann.
 
 ## Was der Companion kann
@@ -68,7 +68,7 @@ Die Rundentipps nutzen nur Valves offizielle Game State Integration und nur dein
 - **Sprechblase:** Tipps in einer goldenen Holo-Sprechblase, die CS2 nie den Fokus nimmt; wahlweise an der Figur, auf dem CS2-Bildschirm oder an beiden. Sie liegt nie auf oder hinter TecMon. Ziehst du sie mit der Maus, löst sie sich von der Figur und bleibt an dieser Stelle (Figurmenü „Sprechblase“ oder Einstellungen: „hängt an TecMon“ / „eigene Position“); ein Klick blendet sie aus.
 - **Sprechblasen-Designs:** sechs Formen (abgeschrägt, rund, eckig, HUD-Visier mit Scanlines, Comic mit hartem Schatten, Retro-Pixel), neun Vorlagen (TecMon, Neon, Papier, Minimal, Terminal, Comic, Glas, Retro-Pixel, Sonnenuntergang), eigene Farben, Leuchten, Deckkraft (40–100 %) und Größe.
 - **Overlay-Feld (optional):** ein eigenes, verschiebbares Feld zeigt dauerhaft die letzten Meldungen der Sprechblase, Live-Werte und laufende Auswertungen mit Fortschrittsbalken. Standardmäßig aus; es nimmt nie den Fokus und blendet sich während einer laufenden Runde aus, solange du lebst. Auf kleinen Bildschirmen verkleinert es sich und lässt zuletzt die ältesten Zeilen weg.
-- **Malstudio:** Hülle bemalen (auf dem Modell, in sechs Seitenansichten oder flach), eigene Augen entwerfen, 3D-Striche mit Effekten, Materialien wie Gold, Holo oder Perlmutt und Modell-Effekte. 32 nachladbare Skins und zehn Augen-Designs mit Vorschau. Alles bleibt ein Entwurf bis „Speichern“. Designs lassen sich als `.tecmon-design` teilen.
+- **Malstudio:** Hülle bemalen (auf dem Modell, in sechs Seitenansichten oder flach), eigene Augen entwerfen, 3D-Striche mit Effekten und Modell-Effekte. Oben mehrere Bereiche wählen (z. B. beide Ohren und den Kamm); ein Klick im Menü „Effekte“ färbt sie alle sofort um, mit 24 Effekten wie Metallic, Chamäleon, Glitzer, Glut, Frost, Carbon oder Galaxie. 20 Materialien von Gold über Holo und Perlmutt bis Samt und Eloxiert. 32 nachladbare Skins und zehn Augen-Designs mit Vorschau. Alles bleibt ein Entwurf bis „Speichern“. Designs lassen sich als `.tecmon-design` teilen.
 - **Ein Menü überall:** Rechtsklick auf Figur oder Tray-Symbol, Linksklick-Fenster und Companion-Seite im Browser zeigen dieselben sechs Bereiche: Start, Spiele, Videos, Overlays, TecMon, Einstellungen. Ansicht „Einfach“ oder „Erweitert“, Rundgang für Einsteiger, optionale Menütaste.
 - **Persönlichkeit:** Super nett, Normal, Nerdy oder **HUAN-Modus (ab 18)** mit derbem Trashtalk über dein eigenes Spiel, nie über Personen. HUAN muss vor dem Einschalten bestätigt werden. Der Modus ändert nur den Ton der Tipps, nicht Inhalt oder Zeitpunkt.
 - **Mit TecMon spielen:** Level, Laune, Energie und Freundschaft (lokal in `pet.json`), Energie-Snack, dazu Minispiele wie Reaktionstest, Schere-Stein-Papier und Zahl raten.

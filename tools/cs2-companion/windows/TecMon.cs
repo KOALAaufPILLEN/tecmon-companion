@@ -207,12 +207,12 @@ static class TecMon {
     } catch {}
   }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.66.1",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.67.0",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.66.1");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.67.0");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -227,7 +227,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.66.1"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.67.0"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -374,7 +374,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.66.1 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.67.0 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }
@@ -1319,6 +1319,8 @@ sealed class FigureModel : IDisposable {
     if(selection==3&&(actual==17||actual==18))return true;
     return ParentPart(actual)==selection;
   }
+  /* Mehrfachauswahl im Malstudio (ab 0.67): ein Teil gehört dazu, wenn eine der gewählten Kennungen passt. */
+  public static bool PartMatches(int[] selection,int actual){if(selection==null||selection.Length==0)return PartMatches(0,actual);for(int i=0;i<selection.Length;i++)if(PartMatches(selection[i],actual))return true;return false;}
   public byte[] PartMap{get{return Parts();}}
   byte[] Parts(){
     if(partMap!=null)return partMap;var map=new byte[tex*tex];var shineMap=new bool[tex*tex];
@@ -1422,21 +1424,31 @@ sealed class FigureModel : IDisposable {
 
   /* Aussehen je Teil (seit 0.57): Grundfarbe, Oberfläche, Muster, Mustergröße und Leuchtstärke. Nur Zahlen und Kennungen. */
   /* Materialien: Nummern stehen in gespeicherten Dateien (Teilfeld f, Modellfeld finish); nur anhängen. 8–13 seit 0.64. */
-  public static readonly string[] Finishes={"Original","Metall","Matt","Glanz","Chrom","Comic","Kunststoff","Keramik","Holo","Neon","Gold","Satin","Lack","Perlmutt"};
+  public static readonly string[] Finishes={"Original","Metall","Matt","Glanz","Chrom","Comic","Kunststoff","Keramik","Holo","Neon","Gold","Satin","Lack","Perlmutt","Chamäleon","Glitzer","Glut","Frost","Samt","Eloxiert"};
   public static readonly string[] FinishHints={
     "Behält die Oberfläche der einzelnen Teile.","Gebürstetes Metall mit weichem Glanz.","Stumpf, kaum Spiegelung.","Glatter Glanz, kräftige Lichter.",
     "Spiegelnder Chrom, scharfe Reflexe.","Licht in harten Stufen wie im Comic.","Weicher Kunststoff wie ein Spielzeug.","Glasierte Keramik, sanfter Schimmer.",
     "Schillert je nach Blickwinkel in Regenbogenfarben.","Leuchtet selbst in der eigenen Farbe, Kanten glühen.","Poliertes Gold, warme Reflexe.","Seidenmatt, wie lackiertes Alu.",
-    "Satte Farbe unter glänzendem Klarlack.","Perlmutt-Schimmer mit zarten Farben."};
-  static readonly float[] FinishRough={0.24f,0.24f,0.8f,0.24f,0.13f,0.24f,0.3f,0.38f,0.2f,0.45f,0.16f,0.5f,0.1f,0.26f};
+    "Satte Farbe unter glänzendem Klarlack.","Perlmutt-Schimmer mit zarten Farben.",
+    "Wechselt die Farbe mit dem Blickwinkel wie Flip-Flop-Lack.","Metallic-Lack mit funkelnden Flocken.","Dunkle Kruste, darunter glühende Risse in der eigenen Farbe.",
+    "Eisig, blass und frostig glänzend, Kanten schimmern weiß.","Weicher Samt, dunkle Mitte und heller Flaum an den Kanten.","Farbiges, eloxiertes Metall wie bunte Alu-Teile."};
+  static readonly float[] FinishRough={0.24f,0.24f,0.8f,0.24f,0.13f,0.24f,0.3f,0.38f,0.2f,0.45f,0.16f,0.5f,0.1f,0.26f,0.2f,0.3f,0.7f,0.15f,0.9f,0.22f};
   /* Metallanteil und Glanz je Material (wie bisher für 1–7, die Teil-Oberflächen 2–4 bleiben eigene Werte). */
   static void FinishBase(int finish,ref float m,ref float specK,ref bool toon){
     switch(finish){case 1:m=0.92f;specK=1;break;case 2:m=0.02f;specK=0.15f;break;case 3:m=0.35f;specK=1.35f;break;case 4:m=1;specK=1.6f;break;case 5:m=0.15f;specK=1;toon=true;break;case 6:m=0.02f;specK=1.05f;break;case 7:m=0.02f;specK=0.65f;break;
-      case 8:m=0.6f;specK=1.3f;break;case 9:m=0.04f;specK=0.45f;break;case 10:m=1;specK=1.5f;break;case 11:m=0.55f;specK=0.6f;break;case 12:m=0.06f;specK=2.2f;break;case 13:m=0.15f;specK=1.1f;break;}
+      case 8:m=0.6f;specK=1.3f;break;case 9:m=0.04f;specK=0.45f;break;case 10:m=1;specK=1.5f;break;case 11:m=0.55f;specK=0.6f;break;case 12:m=0.06f;specK=2.2f;break;case 13:m=0.15f;specK=1.1f;break;
+      case 14:m=0.55f;specK=1.25f;break;case 15:m=0.5f;specK=1.45f;break;case 16:m=0.05f;specK=0.4f;break;case 17:m=0.1f;specK=1.6f;break;case 18:m=0.02f;specK=0.2f;break;case 19:m=1;specK=1.3f;break;}
   }
   static void Rainbow(float t,out float r,out float g,out float b){double a=t*Math.PI*2;r=(float)(0.5+0.5*Math.Cos(a));g=(float)(0.5+0.5*Math.Cos(a-2.0944));b=(float)(0.5+0.5*Math.Cos(a-4.18879));}
   /* Farbe der Materialien ab 8 je Bildpunkt (linear). facing = Blick auf die Fläche (1 frontal, 0 Kante).
      plain = ungestaltete Fläche: Gold färbt sie ganz, gestaltete Flächen behalten Muster und Farbe. Reine Darstellung. */
+  /* Fester Zufall je Texel (für Glitzer und Glut), ohne Zustand und ohne Bilder. */
+  static float Hash(int x,int y){unchecked{uint h=(uint)(x*374761393+y*668265263);h=(h^(h>>13))*1274126177u;return (h^(h>>16))/4294967295f;}}
+  static float Noise(float u,float v,float scale){float x=u*scale,y=v*scale;int ix=(int)Math.Floor(x),iy=(int)Math.Floor(y);float fx=x-ix,fy=y-iy;fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);
+    float a=Hash(ix,iy),b=Hash(ix+1,iy),c=Hash(ix,iy+1),d=Hash(ix+1,iy+1);return a+(b-a)*fx+(c-a)*fy+(a-b-c+d)*fx*fy;}
+  /* Farbton um die Grauachse drehen (Chamäleon). */
+  static void HueTurn(float angle,ref float r,ref float g,ref float b){float c=(float)Math.Cos(angle),s=(float)Math.Sin(angle),k=(1-c)/3,q=0.57735f*s;
+    float nr=r*(c+k)+g*(k-q)+b*(k+q),ng=r*(k+q)+g*(c+k)+b*(k-q),nb=r*(k-q)+g*(k+q)+b*(c+k);r=Math.Max(0,nr);g=Math.Max(0,ng);b=Math.Max(0,nb);}
   static void Special(int finish,float facing,float u,float v,bool plain,ref float dr,ref float dg,ref float db,ref float mr,ref float mg,ref float mb){
     float lum=dr*0.2126f+dg*0.7152f+db*0.0722f,edge=1-facing;
     switch(finish){
@@ -1446,6 +1458,16 @@ sealed class FigureModel : IDisposable {
       case 11:{float sheen=1+edge*0.7f;dr*=sheen;dg*=sheen;db*=sheen;break;}
       case 12:dr=Math.Max(0,lum+(dr-lum)*1.4f);dg=Math.Max(0,lum+(dg-lum)*1.4f);db=Math.Max(0,lum+(db-lum)*1.4f);break;
       case 13:{float hr,hg,hb;Rainbow(edge*1.2f+u*0.8f,out hr,out hg,out hb);float w=Math.Max(0.6f,lum);dr=dr*0.4f+w*(0.5f+0.16f*hr);dg=dg*0.4f+w*(0.48f+0.16f*hg);db=db*0.4f+w*(0.52f+0.16f*hb);break;}
+      /* Ab 0.67: nur angehängt. Ungefärbte Flächen bekommen eine eigene Grundfarbe, gefärbte behalten ihren Farbton. */
+      case 14:{if(plain){dr=0.42f;dg=0.12f;db=0.9f;}float sat=Math.Max(dr,Math.Max(dg,db))-Math.Min(dr,Math.Min(dg,db));if(sat<0.05f){dr=dr*0.5f+0.2f;dg*=0.5f;db=db*0.5f+0.35f;}HueTurn(edge*edge*3.4f+0.4f*edge,ref dr,ref dg,ref db);float k=1.15f;dr*=k;dg*=k;db*=k;mr+=dr*edge*0.18f;mg+=dg*edge*0.18f;mb+=db*edge*0.18f;break;}
+      case 15:{if(plain){dr=dr*0.5f+0.25f;dg=dg*0.5f+0.22f;db=db*0.5f+0.3f;}float flake=Hash((int)(u*900),(int)(v*900));if(flake>0.9f){float f=(flake-0.9f)*10f*(0.6f+facing*0.6f);float w=Math.Max(0.35f,lum);mr+=(dr*0.6f+w*0.6f)*f;mg+=(dg*0.6f+w*0.6f)*f;mb+=(db*0.6f+w*0.6f)*f;}else{dr*=0.92f;dg*=0.92f;db*=0.92f;}break;}
+      case 16:{float hr=1f,hg=0.32f,hb=0.04f;float mx=Math.Max(dr,Math.Max(dg,db));if(!plain&&mx>0.04f&&mx-Math.Min(dr,Math.Min(dg,db))>0.03f){hr=dr/mx;hg=dg/mx;hb=db/mx;}
+        float n=Noise(u,v,26f)*0.65f+Noise(u,v,61f)*0.35f,crack=Math.Max(0,1-Math.Abs(n-0.5f)*16f);crack=crack*crack;float hot=crack*1.6f+Math.Max(0,0.3f-facing)*0.25f;
+        dr=dr*0.12f+0.03f;dg=dg*0.12f+0.025f;db=db*0.12f+0.025f;mr+=hr*hot;mg+=hg*hot;mb+=hb*hot;dr+=hr*crack*0.4f;dg+=hg*crack*0.4f;db+=hb*crack*0.4f;break;}
+      case 17:{float w=Math.Max(0.45f,lum)*1.15f;if(plain){dr=0.42f;dg=0.66f;db=0.95f;}else{dr=w*0.4f+dr*0.45f;dg=w*0.58f+dg*0.38f;db=w*0.8f+db*0.28f+0.08f;}float rim=edge*edge*0.55f;dr+=rim*0.8f;dg+=rim*0.9f;db+=rim;
+        float ice=Hash((int)(u*700),(int)(v*700));if(ice>0.95f){float f=(ice-0.95f)*20f*0.5f;mr+=f*0.7f;mg+=f*0.85f;mb+=f;}break;}
+      case 18:{float sheen=edge*edge*1.4f;dr=dr*0.5f+dr*sheen+sheen*0.05f;dg=dg*0.5f+dg*sheen+sheen*0.05f;db=db*0.5f+db*sheen+sheen*0.05f;break;}
+      case 19:{if(plain){dr=0.18f;dg=0.42f;db=0.95f;}dr=Math.Max(0,lum+(dr-lum)*1.6f);dg=Math.Max(0,lum+(dg-lum)*1.6f);db=Math.Max(0,lum+(db-lum)*1.6f);float k=1.2f;dr*=k;dg*=k;db*=k;break;}
     }
   }
   /* Kleine Kugel als Materialvorschau für die Kacheln im Studio: gleiche Materialwerte, vereinfachtes Licht, nichts geladen. */
@@ -1590,8 +1612,10 @@ sealed class FigureModel : IDisposable {
     }return count;
   }
   public Bitmap Flat(int size){return Flat(size,0);}
-  public Bitmap Flat(int size,int part){return SideImage(-1,size,part);}
-  public Bitmap SideImage(int side,int size,int part){
+  public Bitmap Flat(int size,int part){return SideImage(-1,size,new[]{part});}
+  public Bitmap Flat(int size,int[] parts){return SideImage(-1,size,parts);}
+  public Bitmap SideImage(int side,int size,int part){return SideImage(side,size,new[]{part});}
+  public Bitmap SideImage(int side,int size,int[] parts){
     var view=GetPaintView(side,size);
     // Lineare Grundfarbe und Leuchten je Pixel; Pinsel, Licht und Effekte wirken erst beim Zeichnen.
     if(view.Version!=surfaceVersion){
@@ -1603,7 +1627,7 @@ sealed class FigureModel : IDisposable {
     }
     /* Gleiche Farbkette wie das 3D-Bild (Helligkeit, Tonemapping, Sättigung, Kontrast, Leuchtstärke), nur mit gleichmäßigem Frontlicht. */
     float bright=Effects.Brightness/100f,glow=Effects.Glow/100f*EmissiveI;
-    for(int q=0;q<view.Pixels.Length;q++){int k=view.Fine[q];if(k<0){view.Pixels[q]=0;continue;}int s=q*6;float dr=view.Surface[s],dg=view.Surface[s+1],db=view.Surface[s+2],mr=view.Surface[s+3],mg=view.Surface[s+4],mb=view.Surface[s+5];bool on=PartMatches(part,k);
+    for(int q=0;q<view.Pixels.Length;q++){int k=view.Fine[q];if(k<0){view.Pixels[q]=0;continue;}int s=q*6;float dr=view.Surface[s],dg=view.Surface[s+1],db=view.Surface[s+2],mr=view.Surface[s+3],mg=view.Surface[s+4],mb=view.Surface[s+5];bool on=PartMatches(parts,k);
       int tx=Math.Max(0,Math.Min(255,(int)(view.U[q]*256))),ty=Math.Max(0,Math.Min(255,(int)(view.V[q]*256))),p=ty*256+tx,o=p*4;
       if(on&&k>0&&paint[o+3]>0&&PartMatches(paintPart[p],k)){float al=paint[o+3]/255f,before=mr*0.2126f+mg*0.7152f+mb*0.0722f;
         dr=dr*(1-al)+Linear[paint[o]]*al;dg=dg*(1-al)+Linear[paint[o+1]]*al;db=db*(1-al)+Linear[paint[o+2]]*al;
@@ -4009,6 +4033,26 @@ sealed class FigurePaintStudio : Form {
       studio.SetPart(14);studio.SetFinish(2);if(studio.model.Style(9).Finish!=2||studio.model.Style(10).Finish!=2||studio.model.Style(11).Finish!=0)throw new Exception("Gesichtsmaterial verändert andere Gruppen.");
       studio.ApplyLook(FigureDesigns.All.First(x=>x.Name=="Kaiju").Build(studio.model),"Kaiju: Gesicht und Ohren getrennt gestalten.");studio.SetMode(Mode.Model);studio.SetPart(14);studio.DrawModel();Shot(studio,Path.Combine(dir,"studio-parts.png"));
       expand.PerformClick();studio.SetPart(0);
+      /* Ab 0.67: Effekte-Menü zu, Mehrfachauswahl, ein Klick färbt alle gewählten Bereiche, „Nur Farbton“ behält das Material. */
+      if(studio.partEffectButtons.Count!=PartEffects.Length||studio.partEffectButtons.Any(x=>x.Parent.Visible)||studio.finishButtons.Any(x=>x.Parent.Visible))throw new Exception("Effekte-Menü ist nicht eingeklappt.");
+      studio.folds["EFFEKTE"].PerformClick();if(studio.partEffectButtons.Any(x=>!x.Parent.Visible))throw new Exception("Effekte-Menü öffnet nicht.");
+      var fxBefore=studio.Snapshot();studio.SetPart(0);studio.TogglePart(11);studio.TogglePart(12);
+      if(studio.picked.Count!=2)throw new Exception("Mehrfachauswahl fehlt.");
+      int glut=Array.FindIndex(PartEffects,x=>x.Name=="Glut");studio.partEffectButtons[glut].PerformClick();
+      if(studio.model.Style(11).Finish!=16||studio.model.Style(12).Finish!=16||!studio.model.Style(11).Tinted||studio.model.Style(12).Color.ToArgb()!=PartEffects[glut].Color.ToArgb())throw new Exception("Effekt färbt nicht alle gewählten Bereiche.");
+      if(studio.model.Style(13).Finish==16||studio.model.Style(9).Finish==16)throw new Exception("Effekt verändert nicht gewählte Bereiche.");
+      studio.SetColor(Color.FromArgb(40,200,90),true);studio.partEffectButtons[0].PerformClick();
+      if(studio.model.Style(11).Finish!=16||studio.model.Style(11).Color.ToArgb()!=Color.FromArgb(40,200,90).ToArgb())throw new Exception("„Nur Farbton“ verliert das Material oder die Farbe.");
+      studio.SetMode(Mode.Model);studio.DrawModel();Shot(studio,Path.Combine(dir,"studio-effects-menu.png"));
+      studio.Undo();studio.Undo();if(TecMon.Json.Serialize(studio.Snapshot().ToJson())!=TecMon.Json.Serialize(fxBefore.ToJson()))throw new Exception("Effekt-Rückgängig fehlerhaft.");
+      studio.TogglePart(3);if(studio.picked.Count!=1||studio.picked[0]!=3)throw new Exception("Gruppe ersetzt ihre Flächen nicht.");
+      studio.TogglePart(11);if(studio.picked.Count!=1||studio.picked[0]!=11)throw new Exception("Fläche löst ihre Gruppe nicht auf.");
+      studio.TogglePart(12);studio.FillPart();var fillParts=studio.model.PaintParts;var fillPixels=studio.model.PaintData;
+      bool hit11=false,hit12=false;for(int q=0;q<fillParts.Length;q++){if(fillPixels[q*4+3]==0)continue;if(fillParts[q]==11)hit11=true;else if(fillParts[q]==12)hit12=true;else throw new Exception("Pinselfarbe verlässt die gewählten Bereiche.");}
+      if(!hit11||!hit12)throw new Exception("Pinselfarbe trifft nicht alle gewählten Bereiche.");
+      studio.Undo();studio.TogglePart(11);studio.TogglePart(12);if(studio.picked.Count!=0)throw new Exception("Abwählen führt nicht zu „Alles“.");
+      studio.folds["EFFEKTE"].PerformClick();studio.SetPart(0);
+      if(PartEffects.Count(x=>x.Pattern>=0)!=8)throw new Exception("Effektmuster fehlt im Katalog.");
       foreach(int tab in new[]{0,1,2,3}){studio.SetTab(tab);if(tab==1)studio.SetMode(Mode.Model);Application.DoEvents();studio.DrawModel();Application.DoEvents();Shot(studio,Path.Combine(dir,"studio-"+tab+".png"));}
       studio.SetMode(Mode.Strokes);Application.DoEvents();Shot(studio,Path.Combine(dir,"studio-strokes.png"));
       int designBrightness=studio.model.Effects.Brightness;studio.SetTab(3);studio.modelFxSliders["brightness"].Value=145;studio.modelFinish.SelectedIndex=6;
@@ -4149,7 +4193,11 @@ sealed class FigurePaintStudio : Form {
   readonly ComboBox modelFinish=new ComboBox();readonly List<Button> modelFinishButtons=new List<Button>();readonly Label materialHint=new Label();readonly ToolTip tips=new ToolTip();
   Button saveButton,undoButton,redoButton;byte[] face=new byte[FigureModel.FaceW*FigureModel.FaceH*4];
   Color color=TecMon.Gold,color2=Color.Empty;bool drawing,rotating,dirty,saving,needRender,changedInGesture,galleryBuilt;Mode mode=Mode.Model;Tool tool=Tool.Brush;
-  int tab=1,part,effect,shape,hoverPart;
+  int tab=1,effect,shape,hoverPart;
+  /* Gewählte Bereiche (ab 0.67 mehrere): leer = ganze Figur. Klick schaltet einen Bereich dazu oder weg. */
+  readonly List<int> picked=new List<int>();
+  int[] Selection{get{return picked.Count==0?new[]{0}:picked.ToArray();}}
+  bool Selected(int k){return FigureModel.PartMatches(Selection,k);}
   PointF previous;Point rotateFrom,hoverAt=new Point(-1,-1);int rotateYaw,rotatePitch,renderedYaw=int.MinValue,renderedPitch=int.MinValue;Mode renderedMode=Mode.Model;FigureLook gestureStart;
   FigureModel.Stroke3D current;List<FigureModel.Stroke3D> committed;float strokeDepth;
   bool eraser{get{return tool==Tool.Eraser;}}
@@ -4331,23 +4379,65 @@ sealed class FigurePaintStudio : Form {
     BuildPartGroup("Gehäuse",15,new[]{19,2,13,4,5,20,7},false);
     row=Row(66,paintRows);partInfo.Location=new Point(0,0);partInfo.Size=new Size(RowW,64);partInfo.ForeColor=Muted;partInfo.Font=new Font("Segoe UI",8.5f);row.Controls.Add(partInfo);
   }
+  /* Effekte für die gewählten Bereiche (ab 0.67): ein Klick färbt alle gewählten Flächen mit Farbe, Material und
+     Leuchten auf einmal; ersetzt den früheren Extra-Schritt „Teil einfärben“. Leere Farbe = aktuelle Pinselfarbe. */
+  public sealed class PartEffect{public string Name,Hint;public Color Color;public int Finish,Glow=5,Pattern=-1,Scale=4;public bool KeepFinish;}
+  static PartEffect Fx(string name,string hint,Color c,int finish){return new PartEffect{Name=name,Hint=hint,Color=c,Finish=finish};}
+  static PartEffect Fx(string name,string hint,Color c,int finish,string pattern,int glow){var e=Fx(name,hint,c,finish);e.Pattern=pattern==null?-1:Array.IndexOf(FigureModel.PatternIds,pattern);e.Glow=glow;return e;}
+  public static readonly PartEffect[] PartEffects={
+    new PartEffect{Name="Nur Farbton",Hint="Pinselfarbe, Material und Kanten bleiben",KeepFinish=true},
+    Fx("Metallic","glänzendes Metall in deiner Farbe",Color.Empty,1),Fx("Glanzlack","satte Farbe unter Klarlack",Color.Empty,12),
+    Fx("Neon-Glühen","leuchtet selbst, Kanten glühen",Color.Empty,9,null,9),Fx("Chamäleon","Farbe kippt mit dem Blickwinkel",Color.Empty,14),
+    Fx("Glitzer","funkelnde Flocken",Color.Empty,15),Fx("Eloxiert","buntes Alu",Color.Empty,19),
+    Fx("Samt","weich mit hellem Flaum",Color.Empty,18),Fx("Comic","Licht in harten Stufen",Color.Empty,5),
+    Fx("Matt","stumpf, kaum Glanz",Color.Empty,2),Fx("Satin","seidenmatt",Color.Empty,11),
+    Fx("Gold poliert","warme Reflexe",Color.FromArgb(232,190,92),10),Fx("Chrom","spiegelt scharf",Color.FromArgb(200,205,215),4),
+    Fx("Glut","glühende Risse unter dunkler Kruste",Color.FromArgb(255,90,20),16,null,8),Fx("Frost","eisig mit weißen Kanten",Color.FromArgb(170,220,255),17),
+    Fx("Holo-Folie","Regenbogen je Blickwinkel",Color.FromArgb(235,235,245),8),Fx("Perlmutt","zarter Schimmer",Color.FromArgb(245,225,235),13),
+    Fx("Carbon","Kohlefaser mit Glanz",Color.FromArgb(70,70,82),3,"carbon",5),Fx("Galaxie","Sternennebel, leuchtet",Color.FromArgb(124,58,237),3,"galaxy",8),
+    Fx("Tarnung","Camouflage, matt",Color.FromArgb(96,116,64),2,"camo",5),Fx("Drachenhaut","Schuppen mit Glanz",Color.FromArgb(30,150,96),3,"dragon",5),
+    Fx("Eiskristall","Eismuster mit Frost",Color.FromArgb(150,210,255),17,"ice",5),Fx("Tiger","Streifen, Kunststoff",Color.FromArgb(249,115,22),6,"tiger",5),
+    Fx("Cyber-Raster","leuchtende Linien",Color.FromArgb(34,211,238),9,"cyber",8),Fx("Lava","Lavamuster, glüht",Color.FromArgb(255,110,30),16,"lava",8)};
+  public readonly List<Button> partEffectButtons=new List<Button>();
+  public readonly Dictionary<string,Button> folds=new Dictionary<string,Button>();
+  /* Aufklappbarer Bereich in der rechten Spalte: Kopf mit +/−, Inhalt standardmäßig zu (Tag "menu-details"). */
+  void Fold(string title,List<Control> group,string tip,Action build){
+    var head=Row(40,group);int first=group.Count;build();var rows=group.Skip(first).ToList();
+    foreach(var c in rows){c.Tag="menu-details";c.AccessibleDescription="closed";c.Visible=false;}
+    Button b=null;b=ToolButton(head,title+"  +",0,0,RowW,()=>{bool open=rows.Count>0&&rows[0].AccessibleDescription!="open";side.SuspendLayout();foreach(var c in rows){c.AccessibleDescription=open?"open":"closed";c.Visible=open;}side.ResumeLayout();b.Text=title+(open?"  −":"  +");});
+    b.TextAlign=ContentAlignment.MiddleLeft;b.Font=new Font("Segoe UI",9.5f,FontStyle.Bold);b.AccessibleName="Menü "+title;tips.SetToolTip(b,tip);folds[title]=b;
+  }
+  void EffectGrid(int from,int to){
+    int n=to-from;var row=Row(((n+1)/2)*44,paintRows);
+    for(int i=0;i<n;i++){int k=from+i;var fx=PartEffects[k];var b=Chip(row,fx.Name,(i%2)*(RowW/2+2),(i/2)*44,RowW/2-2,40,()=>ApplyPartEffect(k));b.Font=new Font("Segoe UI",8.5f);b.AccessibleName="Effekt "+fx.Name;b.AccessibleDescription=fx.Hint;tips.SetToolTip(b,fx.Name+": "+fx.Hint);
+      if(fx.Color.IsEmpty)b.Paint+=(s,e)=>{using(var dot=new SolidBrush(color))e.Graphics.FillPolygon(dot,new[]{new Point(8,20),new Point(13,15),new Point(18,20),new Point(13,25)});};
+      else{var c=fx.Color;b.Paint+=(s,e)=>{using(var dot=new SolidBrush(c))e.Graphics.FillPolygon(dot,new[]{new Point(8,20),new Point(13,15),new Point(18,20),new Point(13,25)});};}
+      b.Padding=new Padding(14,0,0,0);partEffectButtons.Add(b);}
+  }
   void BuildPartAppearance(){
     var row=Row(36,paintRows);
-    ToolButton(row,"Teil einfärben",0,0,RowW/2-2,TintPart).Height=34;
-    ToolButton(row,"Pinselfarbe drauf",RowW/2+2,0,RowW/2-2,FillPart).Height=34;
-    Header("OBERFLÄCHE",paintRows);
-    row=Row(TileRows()*TileH,paintRows);
-    for(int i=0;i<FigureModel.Finishes.Length;i++){int k=i;finishButtons.Add(MaterialTile(row,k,()=>SetFinish(k),"Oberfläche: "));}
-    Header("MUSTER",paintRows);
-    int count=FigureModel.PatternIds.Length+1,cols=4,cell=RowW/cols;row=Row(((count+cols-1)/cols)*(cell-4)+4,paintRows);
+    ToolButton(row,"Pinselfarbe drauf",0,0,RowW/2-2,FillPart).Height=34;
+    ToolButton(row,"Zurücksetzen",RowW/2+2,0,RowW/2-2,ResetPart).Height=34;
+    int own=PartEffects.Count(x=>x.Color.IsEmpty);
+    Fold("EFFEKTE",paintRows,"Ein Klick färbt alle oben gewählten Bereiche auf einmal um: Farbe, Material und Leuchten.",()=>{
+      var info=Row(34,paintRows);info.Controls.Add(new Label{Text="Ein Klick färbt alle oben gewählten Bereiche sofort um. Rauten zeigen die Farbe.",Location=new Point(0,0),Size=new Size(RowW,34),ForeColor=Muted,Font=new Font("Segoe UI",8.5f)});
+      Header("IN DEINER PINSELFARBE",paintRows);EffectGrid(0,own);
+      Header("FERTIGE EFFEKTE",paintRows);EffectGrid(own,PartEffects.Length);
+    });
+    Fold("OBERFLÄCHE",paintRows,"Nur das Material der gewählten Bereiche ändern, Farbe bleibt.",()=>{
+      var tiles=Row(TileRows()*TileH,paintRows);
+      for(int i=0;i<FigureModel.Finishes.Length;i++){int k=i;finishButtons.Add(MaterialTile(tiles,k,()=>SetFinish(k),"Oberfläche: "));}
+    });
+    Fold("MUSTER",paintRows,"Muster, Mustergröße und Leuchtstärke der gewählten Bereiche.",()=>{
+    int count=FigureModel.PatternIds.Length+1,cols=4,cell=RowW/cols;var grid=Row(((count+cols-1)/cols)*(cell-4)+4,paintRows);
     for(int i=0;i<count;i++){int k=i-1;var b=new Button{Location=new Point((i%cols)*cell,(i/cols)*(cell-4)),Size=new Size(cell-4,cell-8),FlatStyle=FlatStyle.Flat,BackColor=Raised,ForeColor=Color.White,Cursor=Cursors.Hand,Font=new Font("Segoe UI",7.5f,FontStyle.Bold),TextAlign=ContentAlignment.BottomCenter,AccessibleName=k<0?"Kein Muster":"Muster "+FigureModel.PatternNames[k]};
       b.Text=k<0?"Kein":FigureModel.PatternNames[k];b.FlatAppearance.BorderColor=TecMon.Violet;b.FlatAppearance.BorderSize=2;
       if(k>=0){var preview=model.PatternPreview(k,cell-8);b.BackgroundImage=preview;b.BackgroundImageLayout=ImageLayout.Stretch;}
       b.Paint+=(s,e)=>{var me=(Button)s;var r=new Rectangle(0,me.Height-16,me.Width,16);using(var shade=new SolidBrush(Color.FromArgb(170,10,8,18)))e.Graphics.FillRectangle(shade,r);TextRenderer.DrawText(e.Graphics,me.Text,me.Font,r,Color.White,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);};
-      CutCorners(b,6);b.Click+=(s,e)=>SetPattern(k);row.Controls.Add(b);patternButtons.Add(b);}
-    row=Row(50,paintRows);Slider(row,patternScale,scaleLabel,"MUSTERGRÖSSE",1,8,4,0);patternScale.ValueChanged+=(s,e)=>{ShowSliders();if(!syncing)UpdateStyle(x=>x.Scale=patternScale.Value);};
-    row=Row(50,paintRows);Slider(row,glow,glowLabel,"LEUCHTSTÄRKE",0,10,5,0);glow.ValueChanged+=(s,e)=>{ShowSliders();if(!syncing)UpdateStyle(x=>x.Glow=glow.Value);};
-    row=Row(36,paintRows);ToolButton(row,"Teil zurücksetzen",0,0,RowW,ResetPart).Height=34;
+      CutCorners(b,6);b.Click+=(s,e)=>SetPattern(k);grid.Controls.Add(b);patternButtons.Add(b);}
+    var r1=Row(50,paintRows);Slider(r1,patternScale,scaleLabel,"MUSTERGRÖSSE",1,8,4,0);patternScale.ValueChanged+=(s,e)=>{ShowSliders();if(!syncing)UpdateStyle(x=>x.Scale=patternScale.Value);};
+    var r2=Row(50,paintRows);Slider(r2,glow,glowLabel,"LEUCHTSTÄRKE",0,10,5,0);glow.ValueChanged+=(s,e)=>{ShowSliders();if(!syncing)UpdateStyle(x=>x.Glow=glow.Value);};
+    });
   }
   void BuildStrokes(){
     Header("STRICH-VORLAGEN",strokeRows);var templates=Row(3*44,strokeRows);var names=new[]{"Neon","Plasma","Regenbogen","Feuer","Eis","Schweben"};
@@ -4389,7 +4479,7 @@ sealed class FigurePaintStudio : Form {
     row=Row(120,designRows);row.Controls.Add(new Label{Text="Eine Design-Datei ("+FigureLook.DesignExtension+") enthält Bemalung, Teile, Muster, Augen und 3D-Striche, aber keine Programme oder Pfade. Wer sie lädt, sieht sie hier als Entwurf und übernimmt sie mit Speichern.",Location=new Point(0,0),Size=new Size(RowW,120),ForeColor=Muted,Font=new Font("Segoe UI",9)});
   }
   void AddPart(Control row,int id,int x,int width,int y){
-    var b=Chip(row,FigureModel.PartNames[id],x,y,width,40,()=>SetPart(id));b.Tag=id;b.Font=new Font("Segoe UI",9);partButtons.Add(b);
+    var b=Chip(row,FigureModel.PartNames[id],x,y,width,40,()=>TogglePart(id));b.Tag=id;b.Font=new Font("Segoe UI",9);partButtons.Add(b);
   }
   void BuildPartGroup(string name,int selection,int[] children,bool eyesLink){
     var head=Row(42,paintRows);AddPart(head,selection,0,RowW-46,0);
@@ -4424,7 +4514,7 @@ sealed class FigurePaintStudio : Form {
     bool hull=tab==1,eye=tab==2,designs=tab==0||tab==4,fx=tab==3;
     if(fx){mode=Mode.Model;for(int i=0;i<modeButtons.Count;i++)Mark(modeButtons[i],i==0);SyncModelEffects();}
     side.SuspendLayout();
-    foreach(var c in colorRows)c.Visible=hull||eye;foreach(var c in hullRows)c.Visible=hull;foreach(var c in paintRows)c.Visible=hull&&mode!=Mode.Strokes&&(Convert.ToString(c.Tag)!="part-details"||c.AccessibleDescription=="open");foreach(var c in strokeRows)c.Visible=hull&&mode==Mode.Strokes;
+    foreach(var c in colorRows)c.Visible=hull||eye;foreach(var c in hullRows)c.Visible=hull;foreach(var c in paintRows)c.Visible=hull&&mode!=Mode.Strokes&&(Convert.ToString(c.Tag)!="part-details"&&Convert.ToString(c.Tag)!="menu-details"||c.AccessibleDescription=="open");foreach(var c in strokeRows)c.Visible=hull&&mode==Mode.Strokes;
     foreach(var c in modelFxRows)c.Visible=fx&&(Convert.ToString(c.Tag)!="fx-details"||c.AccessibleDescription=="open");
     foreach(var c in eyeRows)c.Visible=eye;foreach(var c in designRows)c.Visible=tab==0;toolHelp.Visible=hull;
     side.ResumeLayout();
@@ -4437,29 +4527,45 @@ sealed class FigurePaintStudio : Form {
   void SetTool(Tool next){tool=next;for(int i=0;i<toolButtons.Count;i++)Mark(toolButtons[i],i==(int)next);swatch.Invalidate();Invalidate(true);view.Cursor=next==Tool.Picker?Cursors.Hand:Cursors.Cross;UpdateHelp();if(next==Tool.Picker)note.Text="Pipette: Klick auf die Figur übernimmt die Farbe.";}
   void SetEffect(int k){effect=k;for(int i=0;i<effectButtons.Count;i++)Mark(effectButtons[i],i==k);UpdateHelp();}
   void SetShape(int k){shape=k;for(int i=0;i<shapeButtons.Count;i++)Mark(shapeButtons[i],i==k);}
-  void SetPart(int k){part=k;foreach(var button in partButtons)Mark(button,Convert.ToInt32(button.Tag)==k||(Convert.ToInt32(button.Tag)!=0&&FigureModel.PartMatches(Convert.ToInt32(button.Tag),k)));SyncStyle();if(Is2D)needRender=true;
-    partInfo.Text=k==0?"Pinsel und Gestaltung gelten für die ganze Figur (Augen separat).":"Pinsel, Farbe, Oberfläche und Muster gelten nur für „"+FigureModel.PartNames[k]+"“. Gruppe aufklappen für einzelne Flächen.";}
+  /* Nur diesen Bereich wählen (0 = ganze Figur). */
+  public void SetPart(int k){picked.Clear();if(k>0)picked.Add(k);ShowSelection();}
+  /* Klick auf einen Bereich: dazu oder weg. Eine Gruppe ersetzt ihre einzelnen Flächen, eine Fläche löst ihre Gruppe auf. */
+  public void TogglePart(int k){
+    if(k<=0){picked.Clear();ShowSelection();return;}
+    if(picked.Contains(k))picked.Remove(k);
+    else{picked.RemoveAll(p=>p!=k&&(FigureModel.PartMatches(k,p)||FigureModel.PartMatches(p,k)));picked.Add(k);}
+    ShowSelection();
+  }
+  void ShowSelection(){
+    foreach(var button in partButtons){int t=Convert.ToInt32(button.Tag);Mark(button,t==0?picked.Count==0:picked.Any(p=>p==t||FigureModel.PartMatches(p,t)));}
+    SyncStyle();if(Is2D)needRender=true;
+    partInfo.Text=picked.Count==0?"„Alles“: Pinsel und Effekte gelten für die ganze Figur (Augen separat). Klick auf Bereiche wählt sie aus, auch mehrere.":
+      "Gewählt: "+string.Join(", ",picked.Select(p=>FigureModel.PartNames[p]))+". Pinsel und Effekte wirken nur dort. Nochmal klicken nimmt einen Bereich weg.";}
   /* Gemeinsame Werte markieren; gemischte Oberflächen bekommen keine falsche Einzelauswahl. */
   void SyncStyle(){
-    var selected=Enumerable.Range(1,FigureModel.PartNames.Length-1).Where(k=>FigureModel.IsSurface(k)&&FigureModel.PartMatches(part,k)).Select(k=>model.Style(k)).ToList();
+    var selected=Enumerable.Range(1,FigureModel.PartNames.Length-1).Where(k=>FigureModel.IsSurface(k)&&Selected(k)).Select(k=>model.Style(k)).ToList();
     var st=selected.Count>0?selected[0]:new FigureModel.PartStyle();syncing=true;
     for(int i=0;i<finishButtons.Count;i++)Mark(finishButtons[i],selected.All(x=>x.Finish==i));for(int i=0;i<patternButtons.Count;i++)Mark(patternButtons[i],selected.All(x=>x.Pattern==i-1&&x.Atlas<0));
     patternScale.Value=Math.Max(1,Math.Min(8,st.Scale));glow.Value=Math.Max(0,Math.Min(10,st.Glow));syncing=false;ShowSliders();
   }
   void UpdateStyle(Action<FigureModel.PartStyle> change){
     FigureLook before=Snapshot();
-    for(int k=1;k<FigureModel.PartNames.Length;k++){if(!FigureModel.IsSurface(k)||!FigureModel.PartMatches(part,k))continue;var st=model.Style(k);change(st);model.SetStyle(st);}
+    for(int k=1;k<FigureModel.PartNames.Length;k++){if(!FigureModel.IsSurface(k)||!Selected(k))continue;var st=model.Style(k);change(st);model.SetStyle(st);}
     Remember(before);Changed();SyncStyle();
   }
   void SetFinish(int k){UpdateStyle(x=>x.Finish=k);note.Text="Oberfläche „"+FigureModel.Finishes[k]+"“ für "+PartLabel()+": "+FigureModel.FinishHints[k]+(Is2D?" Glanz und Leuchten unter „3D-Modell“ prüfen.":"");}
   void SetPattern(int k){UpdateStyle(x=>{x.Pattern=k;x.Atlas=-1;});note.Text=k<0?"Muster entfernt ("+PartLabel()+").":"Muster „"+FigureModel.PatternNames[k]+"“ auf "+PartLabel()+" · Mustergröße und Farbe passen es an.";}
-  void TintPart(){UseColor();var c=color;UpdateStyle(x=>{x.Tinted=true;x.Color=c;});note.Text=PartLabel()+" eingefärbt · Kanten und Schattierung bleiben erhalten.";}
+  public void ApplyPartEffect(int k){
+    var fx=PartEffects[k];if(fx.Color.IsEmpty)UseColor();var c=fx.Color.IsEmpty?color:fx.Color;
+    UpdateStyle(x=>{x.Tinted=true;x.Color=c;if(fx.KeepFinish)return;x.Finish=fx.Finish;x.Glow=fx.Glow;x.Pattern=fx.Pattern;x.Scale=fx.Scale;if(fx.Pattern>=0)x.Atlas=-1;});
+    note.Text="Effekt „"+fx.Name+"“ auf "+PartLabel()+" · "+fx.Hint+" · Strg+Z macht es rückgängig.";
+  }
   void ResetPart(){UpdateStyle(x=>{x.Tinted=false;x.Finish=0;x.Pattern=-1;x.Atlas=-1;x.Scale=4;x.Glow=5;});note.Text=PartLabel()+" zurückgesetzt (Pinselfarbe bleibt, dafür den Radierer nehmen).";}
-  void FillPart(){FigureLook before=Snapshot();UseColor();if(model.FillAll(color,eraser,part)==0){note.Text="Hier gibt es nichts zu bemalen.";return;}Remember(before);Changed();note.Text=eraser?PartLabel()+" radiert.":PartLabel()+" mit der Pinselfarbe übermalt · jetzt Details darüber.";}
-  string PartLabel(){return part==0?"die ganze Figur":"„"+FigureModel.PartNames[part]+"“";}
+  void FillPart(){FigureLook before=Snapshot();UseColor();int hits=0;foreach(int part in Selection)hits+=model.FillAll(color,eraser,part);if(hits==0){note.Text="Hier gibt es nichts zu bemalen.";return;}Remember(before);Changed();note.Text=eraser?PartLabel()+" radiert.":PartLabel()+" mit der Pinselfarbe übermalt · jetzt Details darüber.";}
+  string PartLabel(){return picked.Count==0?"die ganze Figur":picked.Count==1?"„"+FigureModel.PartNames[picked[0]]+"“":picked.Count+" Bereiche";}
   void UpdateHelp(){
     string common="\nMausrad: Pinselgröße · E: Radierer · I: Pipette\nStrg+Z / Strg+Y · Strg+S: speichern";
-    if(mode==Mode.Model)toolHelp.Text="Links malen, rechts ziehen zum Drehen. Wähle ein Teil, dann färbt der Pinsel nur dort, mit sauberer Kante. „Teil einfärben“ behält Plattenkanten und Glanz."+common;
+    if(mode==Mode.Model)toolHelp.Text="Links malen, rechts ziehen zum Drehen. Wähle ein Teil, dann färbt der Pinsel nur dort, mit sauberer Kante. Unter „Effekte“ färbt ein Klick alle gewählten Bereiche um, Plattenkanten bleiben."+common;
     else if(mode==Mode.Sides)toolHelp.Text="Feste 2D-Ansicht mit gleichmäßigem Licht von vorn, in denselben Farben wie die Figur (Helligkeit, Kontrast, Sättigung und Leuchten wirken mit). Direkt bemalen; die Farbe haftet am Modell. Schatten, Glanz und Material unter „3D-Modell“ prüfen. Visier bleibt geschützt; Augen separat entwerfen."+common;
     else if(mode==Mode.Flat)toolHelp.Text="Die ausgebreitete Hülle mit gleichmäßigem Licht und denselben Farben wie die Figur: das gewählte Teil ist hell. Gut für Linien und Muster. Schatten, Glanz und Material unter „3D-Modell“ prüfen."+common;
     else toolHelp.Text=eraser?"Radierer: Klick auf einen Strich entfernt ihn ganz."+common:"Linien haften als 3D-Röhren an TecMon, z. B. Schnurrhaare oder Hörner. Effekt, Form, Stärke, Tempo und zweite Farbe gelten für neue Striche; Strg+Klick überträgt sie auf einen vorhandenen."+common;
@@ -4476,7 +4582,7 @@ sealed class FigurePaintStudio : Form {
   void ApplyHex(){string t=hex.Text.Trim().TrimStart('#');int v;if(t.Length==6&&int.TryParse(t,System.Globalization.NumberStyles.HexNumber,null,out v))SetColor(Color.FromArgb(v>>16&255,v>>8&255,v&255),true);else hex.Text="#"+color.R.ToString("X2")+color.G.ToString("X2")+color.B.ToString("X2");}
   void UseColor(){if(eraser)return;recent.RemoveAll(c=>c.ToArgb()==color.ToArgb());recent.Insert(0,color);if(recent.Count>8)recent.RemoveAt(8);for(int i=0;i<recentButtons.Count;i++){var b=recentButtons[i];b.Visible=i<recent.Count;if(i<recent.Count){b.BackColor=recent[i];b.FlatAppearance.MouseOverBackColor=recent[i];b.FlatAppearance.MouseDownBackColor=recent[i];}}}
   void ShowSliders(){brushLabel.Text=brush.Value+" px";opacityLabel.Text=opacity.Value*10+" %";scaleLabel.Text=patternScale.Value+" / 8";glowLabel.Text=glow.Value+" / 10";strengthLabel.Text=strength.Value+" / 10";speedLabel.Text=speed.Value+" / 10";}
-  void Hint(){note.Text=tab==4?"Augen-Design herunterladen und auswählen · danach bearbeiten · erst Speichern ändert deine Figur.":dirty?"Entwurf geändert · Speichern übernimmt ihn für deine Figur.":tab==3?"Effekte für die ganze Figur · Original erhält Materialien je Teil · rechts ziehen zum Drehen.":tab==2?"Male Pixel ins Raster · rechts siehst du TecMon live · leer = Original-Augen.":tab==0?"Klick auf ein Design übernimmt es als Entwurf · danach weiter bemalen oder speichern.":"Wähle ein Teil und male · erst Speichern übernimmt alles für deine Figur.";}
+  void Hint(){note.Text=tab==4?"Augen-Design herunterladen und auswählen · danach bearbeiten · erst Speichern ändert deine Figur.":dirty?"Entwurf geändert · Speichern übernimmt ihn für deine Figur.":tab==3?"Effekte für die ganze Figur · Original erhält Materialien je Teil · rechts ziehen zum Drehen.":tab==2?"Male Pixel ins Raster · rechts siehst du TecMon live · leer = Original-Augen.":tab==0?"Klick auf ein Design übernimmt es als Entwurf · danach weiter bemalen oder speichern.":"Bereiche oben wählen (auch mehrere), dann malen oder unter „Effekte“ umfärben · erst Speichern übernimmt alles.";}
   void UpdateHistory(){undoButton.Enabled=undo.Count>0;redoButton.Enabled=redo.Count>0;Text=dirty?"TecMon · Malstudio *":"TecMon · Malstudio";}
   FigureLook Snapshot(){var l=FigureLook.From(model,face);l.Name=designName.Text;return l;}
   void Restore(FigureLook look){look.ApplyTo(model);face=look.Face==null?new byte[face.Length]:(byte[])look.Face.Clone();FaceChanged(false);SyncStyle();SyncModelEffects();}
@@ -4649,9 +4755,9 @@ sealed class FigurePaintStudio : Form {
       using(var dark=new Pen(Color.FromArgb(160,0,0,0),3))g.DrawEllipse(dark,hoverAt.X-radius,hoverAt.Y-radius,radius*2,radius*2);
       using(var pen=new Pen(eraser?Color.White:color,1.5f))g.DrawEllipse(pen,hoverAt.X-radius,hoverAt.Y-radius,radius*2,radius*2);}
     /* Teil unter dem Mauszeiger, damit man sieht, wo der Pinsel greift. */
-    if(mode==Mode.Model&&hoverPart>0){string text=FigureModel.PartNames[hoverPart]+(!FigureModel.PartMatches(part,hoverPart)?" (gesperrt)":"");
+    if(mode==Mode.Model&&hoverPart>0){string text=FigureModel.PartNames[hoverPart]+(!Selected(hoverPart)?" (gesperrt)":"");
       using(var font=new Font("Segoe UI",9,FontStyle.Bold)){var size=g.MeasureString(text,font);var r=new RectangleF(hoverAt.X+14,hoverAt.Y+12,size.Width+10,size.Height+4);
-        using(var bg=new SolidBrush(Color.FromArgb(200,14,10,24)))g.FillRectangle(bg,r);using(var fg=new SolidBrush(!FigureModel.PartMatches(part,hoverPart)?Muted:TecMon.Gold))g.DrawString(text,font,fg,r.X+5,r.Y+2);}}
+        using(var bg=new SolidBrush(Color.FromArgb(200,14,10,24)))g.FillRectangle(bg,r);using(var fg=new SolidBrush(!Selected(hoverPart)?Muted:TecMon.Gold))g.DrawString(text,font,fg,r.X+5,r.Y+2);}}
   }
   void ViewChanged(){EndGesture();needRender=true;}
   /* Striche brauchen den Tiefenpuffer der aktuellen Ansicht: nach Drehen erst neu rendern. */
@@ -4694,8 +4800,9 @@ sealed class FigurePaintStudio : Form {
   }
   void Stroke(PointF a,PointF b){
     float dx=b.X-a.X,dy=b.Y-a.Y,radius=BrushRadius(),alpha=opacity.Value/10f;int steps=Math.Max(1,(int)Math.Ceiling(Math.Sqrt(dx*dx+dy*dy)/Math.Max(0.5f,radius/2)));int hits=0;
-    for(int i=0;i<=steps;i++)hits+=mode==Mode.Flat?model.PaintFlat(a.X+dx*i/steps,a.Y+dy*i/steps,radius,color,eraser,part,alpha):mode==Mode.Sides?model.PaintSide(sideIndex,FlatSize,a.X+dx*i/steps,a.Y+dy*i/steps,radius,color,eraser,part,alpha):model.PaintAt(a.X+dx*i/steps,a.Y+dy*i/steps,radius,color,eraser,part,alpha);
-    if(hits>0){changedInGesture=true;dirty=true;needRender=true;Hint();UpdateHistory();}else if(!changedInGesture)note.Text=part==0?"Hier ist nichts bemalbar (das Gesicht bleibt frei, dafür gibt es „Augen entwerfen“).":"Hier liegt nicht „"+FigureModel.PartNames[part]+"“ · anderes Teil wählen oder „Alles“.";
+    /* Bei mehreren Bereichen je Bereich einmal: bereits getroffene Texel zählen nicht doppelt (touched). */
+    foreach(int part in Selection)for(int i=0;i<=steps;i++)hits+=mode==Mode.Flat?model.PaintFlat(a.X+dx*i/steps,a.Y+dy*i/steps,radius,color,eraser,part,alpha):mode==Mode.Sides?model.PaintSide(sideIndex,FlatSize,a.X+dx*i/steps,a.Y+dy*i/steps,radius,color,eraser,part,alpha):model.PaintAt(a.X+dx*i/steps,a.Y+dy*i/steps,radius,color,eraser,part,alpha);
+    if(hits>0){changedInGesture=true;dirty=true;needRender=true;Hint();UpdateHistory();}else if(!changedInGesture)note.Text=picked.Count==0?"Hier ist nichts bemalbar (das Gesicht bleibt frei, dafür gibt es „Augen entwerfen“).":"Hier liegt nicht "+PartLabel()+" · andere Bereiche wählen oder „Alles“.";
   }
   /* ---------- Augen ---------- */
   /* LED-Raster der Augen; Zellen im Seitenverhältnis wie auf der Figur, damit Gemaltes passt. */
@@ -4724,7 +4831,7 @@ sealed class FigurePaintStudio : Form {
     needRender=false;model.Time=animatePreview?clock.Elapsed.TotalSeconds-previewOffset:pausedTime;renderedYaw=turn.Value;renderedPitch=tilt.Value;renderedMode=mode;renderedSide=sideIndex;
     if(tab==0||tab==4)return;
     if(tab==2){var front=model.Render(0,0);var oldPreview=eyePreview.Image;eyePreview.Image=front;if(oldPreview!=null)oldPreview.Dispose();return;}
-    Bitmap image=mode==Mode.Flat?model.Flat(FlatSize,part):mode==Mode.Sides?model.SideImage(sideIndex,FlatSize,part):model.Render(turn.Value,tilt.Value);var old=view.Image;view.Image=image;if(old!=null)old.Dispose();
+    Bitmap image=mode==Mode.Flat?model.Flat(FlatSize,Selection):mode==Mode.Sides?model.SideImage(sideIndex,FlatSize,Selection):model.Render(turn.Value,tilt.Value);var old=view.Image;view.Image=image;if(old!=null)old.Dispose();
   }
   protected override void Dispose(bool disposing){if(disposing){renderTimer.Stop();renderTimer.Dispose();tips.Dispose();modelFinish.Dispose();foreach(var b in finishButtons.Concat(modelFinishButtons))if(b.BackgroundImage!=null)b.BackgroundImage.Dispose();if(brand.Image!=null)brand.Image.Dispose();if(view.Image!=null)view.Image.Dispose();if(eyePreview.Image!=null)eyePreview.Image.Dispose();foreach(var b in patternButtons)if(b.BackgroundImage!=null)b.BackgroundImage.Dispose();model.Dispose();}base.Dispose(disposing);}
 }

@@ -83,7 +83,7 @@ test('Malstudio 0.57: Teile, Muster, Teilmaske und neue Effekte nur in festen Gr
  assert.equal(saved.pp,pp.toString('base64'));
  await store.set({version:1,pixels,parts:[{id:1,c:[1,2,3]}]});assert.equal(store.state().active,true,'nur eingefärbt zählt als aktiv');
  const bad=Buffer.alloc(256*256);bad[0]=21;
- for(const input of [{pp:bad.toString('base64')},{pp:'abc'},{parts:[{id:0,c:[1,2,3]}]},{parts:[{id:21}]},{parts:[{id:2,pt:'../x.jpg'}]},{parts:[{id:2,f:14}]},
+ for(const input of [{pp:bad.toString('base64')},{pp:'abc'},{parts:[{id:0,c:[1,2,3]}]},{parts:[{id:21}]},{parts:[{id:2,pt:'../x.jpg'}]},{parts:[{id:2,f:20}]},
   {parts:[{id:2,ps:9}]},{parts:[{id:2,gl:11}]},{parts:[{id:2},{id:2,c:[1,1,1]}]},{parts:[{id:2,c:'#fff'}]},
   {strokes:[{...whisker,fx:11}]},{strokes:[{...whisker,fs:0}]},{strokes:[{...whisker,sp:11}]},{strokes:[{...whisker,tp:3}]},{strokes:[{...whisker,c2:[1,2]}]}])
   assert.throws(()=>cleanFigurePaint({version:1,pixels,...input}),undefined,JSON.stringify(input).slice(0,80));
@@ -107,7 +107,7 @@ test('Native Flächen und feste Atlas-Kennungen stimmen mit dem Speicherdienst �
  const finishes=source.match(/string\[\] Finishes=\{([^}]+)\}/)[1].match(/"[^"]*"/g);
  assert.equal(finishes.length,FINISHES);
  assert.equal(source.match(/string\[\] FinishHints=\{([^}]+)\}/)[1].match(/"[^"]*"/g).length,FINISHES);
- assert.equal(cleanModelEffects({finish:13}).finish,13);
+ assert.equal(cleanModelEffects({finish:13}).finish,13);assert.equal(cleanModelEffects({finish:19}).finish,19);
  const names=source.match(/string\[\] PartNames=\{([^}]+)\}/)[1].match(/"[^"]*"/g);
  const ids=JSON.parse('['+source.match(/string\[\] AtlasIds=\{([^}]+)\}/)[1]+']');
  assert.equal(names.length,PART_COUNT);
@@ -121,7 +121,7 @@ test('Modelleffekte allein aktivieren die Figur und überstehen Speichern, Neust
  await store.set({version:1,pixels,model});
  assert.equal(store.state().active,true);
  assert.deepEqual((await createFigurePaint(dir)).get().model,model);
- for(const invalid of [{brightness:251},{brightness:-1},{brightness:50.5},{contrast:201},{saturation:201},{glow:301},{finish:14},{roughness:101},{metal:-2},{rim:101},{brightness:'100'},{finish:true},{shader:'x'},{toString:1},[],'bad'])
+ for(const invalid of [{brightness:251},{brightness:-1},{brightness:50.5},{contrast:201},{saturation:201},{glow:301},{finish:20},{roughness:101},{metal:-2},{rim:101},{brightness:'100'},{finish:true},{shader:'x'},{toString:1},[],'bad'])
   assert.throws(()=>cleanFigurePaint({version:1,pixels,model:invalid}));
  await store.set({version:1,pixels,model:{brightness:100,contrast:100,saturation:100,glow:100,finish:0,roughness:-1,metal:-1,rim:0}});
  assert.equal(store.state().active,false);assert.equal(store.get().model,undefined);
