@@ -1589,7 +1589,13 @@ export async function createCompanion({
             active = appUpdating = false;
             return json(res, 200, { message: "Companion ist aktuell." });
           }
-          try { await startUpdate(update); } finally { appUpdating = false; }
+          // Mit Hersteller-Updater nach dem (bis zu 15 min langen) Download erneut auf Spiel/Aufträge prüfen.
+          const ready = external
+            ? async () => !await externalBlocked() && !clipBranding && !clips.state().recording && !scoreboard.state().busy && !demoFetch.running
+            : undefined;
+          if (!(await startUpdate(update, ready)))
+            throw new Error("Update wartet: Zuerst Spiel, Clip-Puffer oder laufende Verarbeitung beenden.");
+          // appUpdating bleibt bis zum Ende des Dienstes gesetzt: die Figur zeigt Wartung, keine Aufnahme.
           updateHandoff(server,res,onUpdateExit);
           return json(res, 200, {
             message: "Update geprüft. Companion startet nach der Aktualisierung neu.",
@@ -1786,7 +1792,7 @@ export async function createCompanion({
           try {
             console.log(`Automatisches Update auf ${update.latest} …`);
             // Erst die asynchrone Prüfung, dann die Zustände lesen (appUpdating sperrt neues Clip-Branding).
-            const still = async () => (external ? !await externalBlocked() : !await gameRunning()) && !clips.state().recording && !clipBranding && !scoreboard.state().busy && !demoFetch.running;
+            const still = async () => (external ? !await externalBlocked() : !await gameRunning()) && autoInstall && !clips.state().recording && !clipBranding && !scoreboard.state().busy && !demoFetch.running;
             if (await startUpdate(update, still)) {
               restarting = true;
               server.closeAllConnections();
@@ -1794,8 +1800,7 @@ export async function createCompanion({
               onUpdateExit?.();
             }
           } finally {
-            appUpdating = false;
-            if (!restarting) active = false;
+            if (!restarting) active = appUpdating = false;
           }
         }
       }
