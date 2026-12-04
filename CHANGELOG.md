@@ -14,12 +14,13 @@ Keine neue Bridge-Capability. Nutzerwunsch vom 04.12.2026.
   Platzwahl als Hindernis (acht statt vier Kandidaten), und liegt die Blase doch darauf, bleibt sie ohne Aktivierung
   obenauf. Die Blase meidet auch wieder offene Menüs (seit 0.53 bekam die Haupt-Blase keine Hindernisse mehr).
 - **Sprechblase von der Figur lösen:** Ziehen verschiebt die Blase und speichert die Stelle (`bubbleAnchor: "free"`,
-  `bubblePos` in `desktop.json`); ein einfacher Klick blendet weiter aus. Figurmenü „Sprechblase“ und Einstellungen
-  schalten zurück. Die Kopie auf dem CS2-Monitor bleibt unverändert. Die Spitze zeigt nur noch zur Figur, wenn die
+  `bubblePos` in `desktop.json`); ein einfacher Klick blendet weiter aus. Schnellmenü (Rechtsklick/Tray: „Blase an
+  Figur“/„Blase frei“, Schalter „Overlay-Feld mit Infos“) und Einstellungen schalten um. Die Kopie auf dem CS2-Monitor bleibt unverändert. Die Spitze zeigt nur noch zur Figur, wenn die
   Blase daneben steht (über/unter der Figur zeigte sie früher ins Leere).
 - **Overlay-Feld (`infoPanel`, standardmäßig aus):** eigenes, nie aktiviertes und verschiebbares Fenster mit den
   letzten 2–8 Meldungen, dem aktuellen Live-Wert und laufenden Auswertungen/Videos. Respektiert „quiet“ der
-  Rundentipps und pausiert im Malstudio. Position in `infoPanelPos`.
+  Rundentipps und pausiert im Malstudio. Position in `infoPanelPos`. Passt es bei großer Schrift nicht auf den
+  Bildschirm, zeichnet es kleiner statt unten abzuschneiden.
 - **Designs:** neue Formen HUD-Visier, Comic und Pixel; Deckkraft 40–100 % (`bubbleOpacity`); neue Vorlagen Terminal,
   Comic, Glas, Retro-Pixel, Sonnenuntergang. Behoben: Trennlinien älterer Tipps und die Spray-Beschriftung waren fest
   gold bzw. cyan (auf hellen Designs kaum lesbar), Statuspunkte waren Kreise statt Rauten, Größenänderung ließ die
@@ -32,7 +33,9 @@ Keine neue Bridge-Capability. Nutzerwunsch vom 04.12.2026.
   Nach dem Schließen von CS2 und sobald Steam die Match-Liste geliefert hat, öffnet TecMon die Auswertungsseite direkt
   statt erst zu fragen. Abschaltbar unter Spiele → CS2 → Stats; dann kommt wieder die Frage „Stats hochladen?“.
   Automatisch geöffnet wird nur mit frisch gelieferter Liste, wenn CS2 nicht schon wieder läuft und die Funktion
-  während der Steam-Abfrage nicht abgeschaltet wurde; nach einem Steam-Fehler kommt die Frage.
+  während der Steam-Abfrage oder der letzten Prozessprüfung nicht abgeschaltet wurde; nach einem Steam-Fehler kommt die
+  Frage, ein Fehler der letzten Prozessabfrage zählt als „CS2 läuft“. Entfernen des CS2-Pakets bricht eine laufende
+  Abfrage ab, ohne dass danach etwas geöffnet oder gespeichert wird. Speichern von `stats-backlog.json` läuft nacheinander.
 - **Chat-Overlay und Chat-Fenster getrennt gestalten** (Nutzerwunsch 04.12.2026): Beide haben jetzt eigene Gestaltung
   (`look` bzw. neu `windowLook` in `chat-translate.json`) und eigene Positionen (`chatPos` bzw. neu `chatWindowPos` in
   `desktop.json`). Neben Breite, Zeilen, Schrift, Hintergrund und Anzeigedauer gibt es freie Farben für Schrift, Namen,

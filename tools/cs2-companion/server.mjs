@@ -428,6 +428,7 @@ export async function createCompanion({
     dir: installation?.profileDir || dataDir,
     ...(now ? { now } : {}),
     isRunning: engineSystem.backlog?.isRunning || engineSystem.auto?.isRunning || (process.platform === "win32" ? isProcessRunning : async () => false),
+    confirmStopped: engineSystem.backlog?.isRunning || engineSystem.auto?.isRunning || (process.platform === "win32" ? processQuery : async () => false),
     busy: () => active,
     blocked: autoBusy,
     listMatches: () => {

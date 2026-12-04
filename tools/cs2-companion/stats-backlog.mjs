@@ -51,6 +51,8 @@ export async function createStatsBacklog({
   dir,
   now = () => Date.now(),
   isRunning = async () => false,
+  /** Wie isRunning, wirft aber bei Abfragefehlern (letzte Prüfung vor dem automatischen Öffnen). */
+  confirmStopped = isRunning,
   listMatches,
   openPage = () => {},
   busy = () => false,
@@ -85,10 +87,21 @@ export async function createStatsBacklog({
   let polledAt = 0;
   let polling = false;
 
-  async function save() {
-    const temporary = `${file}.${randomUUID()}.tmp`;
-    await writeFile(temporary, JSON.stringify({ version: 1, ask, autoOpen, done: [...done].slice(-MAX_DONE), matches, checkedAt }), { mode: 0o600 });
-    await rename(temporary, file);
+  // Schreibvorgänge nacheinander; der Inhalt entsteht erst beim Start, damit der letzte den neuesten Stand speichert.
+  let saving = Promise.resolve();
+  // reset() erhöht die Generation: laufende Abfragen und Ticks danach nichts mehr übernehmen oder öffnen.
+  let generation = 0;
+  function queue(work) {
+    const next = saving.then(work);
+    saving = next.catch(() => {});
+    return next;
+  }
+  function save() {
+    return queue(async () => {
+      const temporary = `${file}.${randomUUID()}.tmp`;
+      await writeFile(temporary, JSON.stringify({ version: 1, ask, autoOpen, done: [...done].slice(-MAX_DONE), matches, checkedAt }), { mode: 0o600 });
+      await rename(temporary, file);
+    });
   }
 
   const fresh = (m) => !m.time || now() - m.time <= MAX_AGE_MS;
@@ -105,9 +118,11 @@ export async function createStatsBacklog({
     if (busy()) throw new Error("Auf deinem PC läuft gerade eine Aufnahme oder ein Download. Danach erneut versuchen.");
     if (blocked()) throw new Error("TecMon lädt gerade die Demo für dein Highlight-Video. Danach erneut versuchen.");
     if (await isRunning("cs2.exe")) throw new Error("Bitte CS2 schließen; Steam kann sonst keine Match-Infos abfragen.");
+    const started = generation;
     refreshing = (async () => {
       try {
         const found = (await listMatches()).map(cleanMatch).filter(Boolean);
+        if (started !== generation) return list();
         const byId = new Map(matches.map((m) => [m.matchId, m]));
         for (const m of found) byId.set(m.matchId, { ...byId.get(m.matchId), ...m });
         matches = [...byId.values()].filter(fresh).sort((a, b) => b.time - a.time).slice(0, MAX_MATCHES);
@@ -115,6 +130,7 @@ export async function createStatsBacklog({
         error = "";
         await save();
       } catch (e) {
+        if (started !== generation) return list();
         error = e?.message || "Steam konnte die letzten Matches nicht liefern.";
         checkedAt = now();
       } finally {
@@ -148,17 +164,20 @@ export async function createStatsBacklog({
       }
       if (busy() || blocked()) return;
       closedAt = 0;
+      const started = generation;
       // refresh() fängt Steam-Fehler selbst ab und merkt sie in `error`.
       const failed = await refresh({ force: true }).then(() => Boolean(error), (e) => {
         error = e?.message || "Steam konnte die letzten Matches nicht liefern.";
         return true;
       });
       // Während der Steam-Abfrage kann der Nutzer abschalten oder CS2 neu starten: dann nichts öffnen.
-      if (!ask) return;
+      if (!ask || started !== generation) return;
       const count = open().length;
       if (!count) return;
       // Automatisch öffnen nur mit frischer Liste und ohne laufendes CS2; sonst wie früher nur fragen.
-      const startedAgain = await isRunning("cs2.exe").catch(() => true);
+      // Abfragefehler zählen als „läuft“ (confirmStopped wirft dabei, statt „läuft nicht“ zu melden).
+      const startedAgain = await confirmStopped("cs2.exe").catch(() => true);
+      if (!ask || started !== generation) return;
       if (startedAgain) { wasRunning = true; return; }
       if (autoOpen && !failed) {
         opened = { id: randomUUID(), count, at: now() };
@@ -231,6 +250,7 @@ export async function createStatsBacklog({
 
   /** CS2-Paket entfernt: eigene Datei löschen, alles auf Anfang. */
   async function reset() {
+    generation += 1;
     ask = true;
     autoOpen = true;
     opened = null;
@@ -241,7 +261,7 @@ export async function createStatsBacklog({
     offer = null;
     closedAt = 0;
     wasRunning = false;
-    await rm(file, { force: true });
+    await queue(() => rm(file, { force: true }));
   }
 
   /** Für die Webseite: nur Match-Infos, keine Pfade. */

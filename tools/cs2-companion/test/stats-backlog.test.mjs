@@ -313,3 +313,50 @@ test("Automatisch öffnen nur, wenn während der Steam-Abfrage nichts dazwischen
   assert.ok(broken.backlog.state().offer, "stattdessen die Frage");
   for (const s of [restart, off, broken]) await rm(s.dir, { recursive: true, force: true });
 });
+
+test("Letzte CS2-Prüfung, Paket-Entfernen und gleichzeitiges Speichern (Review 04.12.2026)", async () => {
+  const list = (t) => [{ matchId: "3230642215713767580", time: t / 1000 - 3600, link: LINK }];
+  const closeCs2 = async (s) => {
+    await s.backlog.tick();
+    s.setRunning(false);
+    s.advance(POLL_MS);
+    await s.backlog.tick();
+    s.advance(CLOSE_DELAY_MS);
+    await s.backlog.tick();
+  };
+  // Abgeschaltet während der letzten Prozessabfrage: kein Browser.
+  let off;
+  off = await setup({
+    listMatches: async () => list(1_800_000_000_000),
+    confirmStopped: async () => { await off.backlog.setAsk(false); return false; },
+  });
+  await closeCs2(off);
+  assert.equal(off.opened.length, 0, "abgeschaltet während der Prozessabfrage");
+  assert.equal(off.backlog.state().offer, null);
+  // Abfragefehler bei der letzten Prüfung zählt als „CS2 läuft“.
+  const failing = await setup({ listMatches: async () => list(1_800_000_000_000), confirmStopped: async () => { throw new Error("tasklist"); } });
+  await closeCs2(failing);
+  assert.equal(failing.opened.length, 0, "Abfragefehler = läuft");
+  assert.equal(failing.backlog.state().offer, null);
+  // CS2-Paket entfernt, während Steam noch liefert: nichts übernehmen, nichts öffnen, keine Datei.
+  let removed;
+  removed = await setup({ listMatches: async () => { await removed.backlog.reset(); return list(1_800_000_000_000); } });
+  await closeCs2(removed);
+  assert.equal(removed.opened.length, 0, "nach Entfernen nichts öffnen");
+  assert.equal(removed.backlog.list().matches.length, 0);
+  await assert.rejects(readFile(path.join(removed.dir, "stats-backlog.json"), "utf8"));
+  // Abschalten während eine Abfrage speichert: die Datei behält „aus“.
+  let release;
+  const slow = await setup({ listMatches: () => new Promise((r) => { release = () => r(list(1_800_000_000_000)); }) });
+  slow.setRunning(false);
+  const pending = slow.backlog.refresh({ force: true });
+  await new Promise((r) => setImmediate(r));
+  const saves = [slow.backlog.setAutoOpen(false)];
+  release();
+  saves.push(pending);
+  await Promise.all(saves);
+  const saved = JSON.parse(await readFile(path.join(slow.dir, "stats-backlog.json"), "utf8"));
+  assert.equal(saved.autoOpen, false);
+  assert.equal(saved.matches.length, 1);
+  for (const s of [off, failing, removed, slow]) await rm(s.dir, { recursive: true, force: true });
+});

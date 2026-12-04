@@ -780,7 +780,9 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Match-IDs bleiben Text. Der Sharecode entsteht nur aus Match-ID, Reservierungs-ID und TV-Port der
   Match-Infos (`encodeShareCode()`), sonst bleibt er leer. Hochladen macht nur die Webseite.
 - Seit 0.66.0 öffnet `autoOpen` die Seite ohne Frage, wenn die Liste frisch bereit ist (abschaltbar; aus = Frage wie bisher).
-  Nach der Steam-Abfrage erneut `ask` und laufendes CS2 prüfen; bei Abfragefehler nur fragen, nie automatisch öffnen.
+  Nach der Steam-Abfrage und nach der letzten Prozessprüfung erneut `ask` prüfen; letzte Prüfung über `confirmStopped`
+  (`processQuery`, Abfragefehler = läuft). Bei Steam-Fehler nur fragen, nie automatisch öffnen. `reset()` erhöht die
+  Generation: laufende Abfragen/Ticks übernehmen danach nichts. `save()` serialisieren (Stand erst beim Schreiben bilden).
 - „Jetzt auswerten“ (seit 0.50.1, `openNow()`, `POST /api/backlog/open`, Knopf auf der Companion-Seite und im
   Figurmenü) öffnet nur dieselbe Seite wie „Ja“; der Companion lädt und wertet selbst keine Demos aus. Offene Matches
   nie anzeigen, ohne einen Weg zum Auswerten anzubieten.

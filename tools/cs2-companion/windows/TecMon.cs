@@ -2459,13 +2459,17 @@ class InfoOverlay : Form {
     foreach(var a in activities)sig.Append(a.Title).Append(a.Text).Append(a.Percent).Append(a.Error);
     for(int i=0;i<Math.Min(Lines,notes.Count);i++)sig.Append(notes[i][1]).Append(Ago(times[i]));
     if(!force&&sig.ToString()==drawn)return;drawn=sig.ToString();
-    using(var bitmap=Draw()){
+    /* Höhe auf den Arbeitsbereich begrenzen: bei 175 % und vielen Zeilen kleiner zeichnen statt unten abzuschneiden. */
+    var screenArea=Screen.FromPoint(Anchor.HasValue?Anchor.Value:Screen.PrimaryScreen.WorkingArea.Location).WorkingArea;
+    using(var bitmap=Draw(screenArea.Height-8)){
       var size=bitmap.Size;var at=Anchor.HasValue?Anchor.Value:DefaultSpot(size);var area=Screen.FromPoint(at).WorkingArea;at=DesktopPet.Fit(at,area,size);
       Size=size;Location=at;Layered.Push(this,bitmap,at);
     }
   }
-  public Bitmap Draw(){
-    int w=(int)Math.Round(Width0*scale),inner=Width0-2*Pad;var rows=new List<object[]>();
+  public Bitmap Draw(){return Draw(0);}
+  /* maxHeight > 0: passt der Inhalt nicht, sinkt nur der Zeichenmaßstab (nie unter 50 %); passt er, bleibt die gewählte Größe. */
+  public Bitmap Draw(int maxHeight){
+    float scale=this.scale;int inner=Width0-2*Pad;var rows=new List<object[]>();
     using(var probe=new Bitmap(1,1))using(var g=Graphics.FromImage(probe)){
       Func<string,Font,int> height=(t,f)=>Math.Min((int)Math.Ceiling(g.MeasureString(t,f,inner).Height),f==body?40:28);
       foreach(var a in activities)rows.Add(new object[]{"a",a,height(a.Text,body)});
@@ -2473,6 +2477,8 @@ class InfoOverlay : Form {
       for(int i=0;i<Math.Min(Lines,notes.Count);i++)rows.Add(new object[]{"n",i,height(notes[i][1],body)});
     }
     int total=40;foreach(var r in rows)total+=20+(int)r[2]+((string)r[0]=="a"&&((Activity)r[1]).Percent>=0?10:0)+8;if(rows.Count==0)total+=26;total+=8;
+    if(maxHeight>0&&total*scale>maxHeight)scale=Math.Max(0.5f,Math.Min(scale,maxHeight/(float)total));
+    int w=(int)Math.Round(Width0*scale);
     var bitmap=new Bitmap(w,(int)Math.Ceiling(total*scale),System.Drawing.Imaging.PixelFormat.Format32bppArgb);
     using(var g=Graphics.FromImage(bitmap)){
       g.Clear(Color.Transparent);g.ScaleTransform(scale,scale);g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
@@ -2644,7 +2650,7 @@ class DesktopPet : Form {
     var motion=new ToolStripMenuItem("Animation"){Checked=true,CheckOnClick=true};motionItem=motion;motion.CheckedChanged+=(s,e)=>{animate=motion.Checked;Render();SaveDesktop();};figure.DropDownItems.Add(motion);
     /* Sprechblase lösen und Overlay-Feld (Nutzerwunsch 04.12.2026). */
     var bubbleMenu=new ToolStripMenuItem("Sprechblase");
-    var attached=new ToolStripMenuItem("An der Figur",null,(s,e)=>AttachBubble(false));var freeItem=new ToolStripMenuItem("Frei verschiebbar (Blase ziehen)",null,(s,e)=>{if(!bubbleFreePos.HasValue&&tip!=null&&!tip.IsDisposed&&tip.Visible)bubbleFreePos=tip.Location;if(!bubbleFreePos.HasValue){var spot=Screen.FromRectangle(Bounds).WorkingArea;bubbleFreePos=new Point(spot.Right-560,spot.Top+40);}AttachBubble(true);});
+    var attached=new ToolStripMenuItem("An der Figur",null,(s,e)=>AttachBubble(false));var freeItem=new ToolStripMenuItem("Frei verschiebbar (Blase ziehen)",null,(s,e)=>FreeBubble());
     var infoItem=new ToolStripMenuItem("Overlay-Feld mit Infos anzeigen",null,(s,e)=>SetInfoPanel(!infoEnabled));
     bubbleMenu.DropDownOpening+=(s,e)=>{attached.Checked=!bubbleFree;freeItem.Checked=bubbleFree;infoItem.Checked=infoEnabled;};
     bubbleMenu.DropDownItems.Add(attached);bubbleMenu.DropDownItems.Add(freeItem);bubbleMenu.DropDownItems.Add(new ToolStripSeparator());bubbleMenu.DropDownItems.Add(infoItem);figure.DropDownItems.Add(bubbleMenu);
@@ -3036,6 +3042,8 @@ class DesktopPet : Form {
     var box=Info();box.SetActivities(Activities(state));if(!liveShowing)box.ClearLive();
     box.Apply(!watching&&!studioSuspended);
   }
+  /* Lösen ohne Ziehen: aktuelle Stelle der Blase übernehmen, sonst oben rechts auf dem Bildschirm der Figur. */
+  public void FreeBubble(){if(!bubbleFreePos.HasValue&&tip!=null&&!tip.IsDisposed&&tip.Visible)bubbleFreePos=tip.Location;if(!bubbleFreePos.HasValue){var spot=Screen.FromRectangle(Bounds).WorkingArea;bubbleFreePos=new Point(spot.Right-560,spot.Top+40);}AttachBubble(true);}
   public void AttachBubble(bool free){bubbleFree=free&&bubbleFreePos.HasValue;if(!free)bubbleFreePos=null;if(tip!=null&&!tip.IsDisposed){tip.Free=bubbleFree;tip.FreePos=bubbleFreePos;tip.Relayout(FollowTipAnchor());}SaveBubblePlace();}
   void UpdateGameSession(){
     bool running=false;gameForeground=false;
@@ -3107,6 +3115,9 @@ class DesktopPet : Form {
     q.Area("TecMon","Gestalten, Level, Persönlichkeit",()=>OpenArea("tecmon"));
     /* Bleibt offen: Witz und Trick erscheinen in der Sprechblase neben dem Menü. */
     q.Chips(new[]{"Witz","Trick","Anstupsen","Snack","Bemalen"},new[]{"joke","trick","poke","feed","paint"},()=>"",async v=>{if(v=="paint")OpenPaintStudio();else await PetAction(v);});
+    /* Sprechblase lösen und Overlay-Feld (04.12.2026): im Schnellmenü erreichbar, das Rechtsklick und Tray zeigen. */
+    q.Chips(new[]{"Blase an Figur","Blase frei"},new[]{"pet","free"},()=>bubbleFree?"free":"pet",v=>{if(v=="free")FreeBubble();else AttachBubble(false);});
+    q.Toggle("Overlay-Feld mit Infos",()=>infoEnabled,()=>SetInfoPanel(!infoEnabled));
     q.Area("Einstellungen","Figur, Ansicht, Autostart",()=>OpenArea("settings"));
     q.Chips(new[]{"Stillstand","Chillig","Hyperaktiv"},new[]{"still","chill","hyper"},()=>motionMode,mode=>SetMotion(mode));
     q.Heading("");

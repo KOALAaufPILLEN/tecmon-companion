@@ -65,6 +65,10 @@ class AppearanceSelfTest {
           info.SetActivities(new List<InfoOverlay.Activity>{new InfoOverlay.Activity{Title="CS2 · Stats",Text="Stats auswerten · 1/3 Matches",Percent=42}});
           int h4,h8;info.Lines=4;using(var full=info.Draw()){h4=full.Height;full.Save(Path.Combine(args[0],"info-full.png"));}
           info.Lines=8;using(var more=info.Draw())h8=more.Height;Require(h8>h4,"Info panel line count ignored");
+          /* 175 % auf kleinem Arbeitsbereich: kleiner zeichnen statt abschneiden; passt es, bleibt die Größe. */
+          info.SetLook(new Dictionary<string,object>{{"bubbleAccent","E8C573"},{"bubbleSize",175}});
+          int big;using(var free=info.Draw(0))big=free.Height;using(var same=info.Draw(big+50))Require(same.Height==big,"Info panel shrank although it fits");
+          using(var fit=info.Draw(big/2+40))Require(fit.Height<=big/2+40&&fit.Height>0,"Info panel taller than work area");
         }
         using(var chat=new ChatOverlay()){
           var handle=chat.Handle;int old=0;
