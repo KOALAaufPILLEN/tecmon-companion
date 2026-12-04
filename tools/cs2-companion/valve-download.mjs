@@ -325,7 +325,7 @@ export const isProcessRunning = tasklist;
 /** Wie isProcessRunning, aber ein Abfragefehler wird geworfen statt als „läuft nicht“ gemeldet (Update-Sperre). */
 export function processQuery(image, run = execFile) {
   return new Promise((resolve, reject) => {
-    run("tasklist", ["/fi", `imagename eq ${image}`, "/fo", "csv", "/nh"], { windowsHide: true }, (error, stdout) =>
+    run("tasklist", ["/fi", `imagename eq ${image}`, "/fo", "csv", "/nh"], { windowsHide: true, timeout: 15_000 }, (error, stdout) =>
       error ? reject(error) : resolve(String(stdout).toLowerCase().includes(`"${image}"`)),
     );
   });

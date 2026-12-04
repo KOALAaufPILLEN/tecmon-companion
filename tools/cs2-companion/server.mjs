@@ -271,6 +271,8 @@ export async function createCompanion({
     if (externalBusy) throw new Error("Externe Komponenten werden aktualisiert. Kurz warten.");
     if (!installation) throw new Error("Das Clip-Branding braucht den installierten Windows-Companion.");
     if (clipBranding) throw new Error("Ein Clip wird gerade bearbeitet. Kurz warten.");
+    // Während eines Updates (Prüfung bis Übergabe) keine neue Bearbeitung starten: der Dienst endet gleich.
+    if (appUpdating) throw new Error("Companion-Update läuft. Danach erneut versuchen.");
     const source = clips.clipPath(id);
     if (!existsSync(source)) throw new Error("Clip nicht gefunden.");
     const labels = clipLabels({ game, title });
@@ -1728,6 +1730,7 @@ export async function createCompanion({
     // Der Download kann Minuten dauern: direkt vor der Übergabe erneut prüfen (etwa CS2 inzwischen gestartet).
     if (!(await ready())) {
       console.log(`Update ${update.latest}: verschoben, Spiel oder Auftrag läuft inzwischen.`);
+      await rm(executable, { force: true }).catch(() => {});
       return false;
     }
     console.log(`Update ${update.latest}: starte Updater …`);
@@ -1778,7 +1781,8 @@ export async function createCompanion({
           active = appUpdating = true;
           try {
             console.log(`Automatisches Update auf ${update.latest} …`);
-            const still = async () => !clips.state().recording && !clipBranding && !scoreboard.state().busy && !demoFetch.running && (external ? !await externalBlocked() : !await gameRunning());
+            // Erst die asynchrone Prüfung, dann die Zustände lesen (appUpdating sperrt neues Clip-Branding).
+            const still = async () => (external ? !await externalBlocked() : !await gameRunning()) && !clips.state().recording && !clipBranding && !scoreboard.state().busy && !demoFetch.running;
             if (await startUpdate(update, still)) {
               restarting = true;
               server.closeAllConnections();
