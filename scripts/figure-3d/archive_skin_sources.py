@@ -18,6 +18,8 @@ def main():
     by_hash = {x['sha256']: x for x in manifest['images']}
     catalog = json.loads((ART.parent / 'skin-pack-catalog.json').read_text(encoding='utf-8'))['skins']
     for spec in catalog:
+        if spec.get('source') == 'atlas':
+            continue  # fertiger UV-Atlas: Paketbytes in assets/figure-skins-v2 sind die unveränderte Quelle
         name = 'sources/' + spec['id'] + '.png'
         data = (ART / name).read_bytes()
         digest = sha(data)

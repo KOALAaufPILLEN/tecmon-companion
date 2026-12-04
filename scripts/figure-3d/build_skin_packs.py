@@ -95,7 +95,8 @@ def mouth_mask(image, model, mask):
 
 def main():
     restore_sources()
-    missing = [spec['id'] for spec in CATALOG if not (SOURCES / (spec['id'] + '.png')).exists()]
+    # source "atlas": fertiger UV-Atlas (vom Nutzer geliefert); die veröffentlichten Bytes selbst sind die Quelle.
+    missing = [spec['id'] for spec in CATALOG if spec.get('source') != 'atlas' and not (SOURCES / (spec['id'] + '.png')).exists()]
     if missing:
         raise ValueError('Bildquellen fehlen; bestehenden Katalog erhalten: ' + ', '.join(missing))
     for dest in (OUT, PUBLIC, WORK):
@@ -124,9 +125,11 @@ def main():
             package = OUT / (name + '.jpg')
             if sha(package) != previous[name]['sha256'] or package.stat().st_size != previous[name]['size']:
                 raise ValueError('Veröffentlichtes Paket verändert: ' + name)
-            result.append({k: v for k, v in spec.items() if k != 'theme'} | {
+            result.append({k: v for k, v in spec.items() if k not in ('theme', 'source')} | {
                 'size': package.stat().st_size, 'sha256': sha(package)})
             continue
+        if spec.get('source') == 'atlas':
+            raise ValueError('Atlas-Skin ohne veröffentlichtes Paket: ' + name)
         source = SOURCES / (name + '.png')
         source_pixels = np.asarray(Image.open(source).convert('RGB'))
         mask = surface_mask(source_pixels, model)

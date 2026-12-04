@@ -207,12 +207,12 @@ static class TecMon {
     } catch {}
   }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.66.1",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.68.0",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.66.1");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.68.0");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -227,7 +227,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.66.1"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.68.0"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -374,7 +374,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.66.1 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.68.0 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }
@@ -1381,7 +1381,7 @@ sealed class FigureModel : IDisposable {
   public static readonly string[] PatternIds={"carbon","hex","cyber","kaiju","lava","dragon","shadow","anime","sakura","tone","camo","galaxy","holo","ice","tiger","brushed"};
   public static readonly string[] PatternNames={"Carbon","Waben","Cyber","Kaiju","Lava","Drache","Schatten","Anime","Sakura","Manga","Tarnung","Galaxie","Holo","Eis","Tiger","Gebürstet"};
   static readonly bool[] PatternGlows={false,false,true,true,true,false,true,false,false,false,false,true,false,false,false,false};
-  public static readonly string[] AtlasIds={"cyber","kaiju","shadow","anime","sakura","tone","lava","dragon","ice","galaxy","holo","tiger","carbon","camo","hex","cyber-v2","kaiju-v2","shadow-v2","anime-v2","sakura-v2","tone-v2","lava-v2","dragon-v2","ice-v2","galaxy-v2","holo-v2","tiger-v2","carbon-v2","camo-v2","hex-v2","abyss-v2","relic-v2","porcelain-v2","copper-v2","synth-v2","toxic-v2","scarab-v2","storm-v2","obsidian-v2","opal-v2","skull-v2","kaiju-v3","skull-v3","koi-v2","aurora-v2","candy-v2","reef-v2"};
+  public static readonly string[] AtlasIds={"cyber","kaiju","shadow","anime","sakura","tone","lava","dragon","ice","galaxy","holo","tiger","carbon","camo","hex","cyber-v2","kaiju-v2","shadow-v2","anime-v2","sakura-v2","tone-v2","lava-v2","dragon-v2","ice-v2","galaxy-v2","holo-v2","tiger-v2","carbon-v2","camo-v2","hex-v2","abyss-v2","relic-v2","porcelain-v2","copper-v2","synth-v2","toxic-v2","scarab-v2","storm-v2","obsidian-v2","opal-v2","skull-v2","kaiju-v3","skull-v3","koi-v2","aurora-v2","candy-v2","reef-v2","prototype-v2","hoard-v2","prism-v2","damascus-v2","bloodmoon-v2","circuit-v2","wasteland-v2","marble-v2","sakura-night-v2","beast-v2"};
   const int AtlasSize=1024;readonly byte[][] atlases=new byte[AtlasIds.Length][],atlasFiles=new byte[AtlasIds.Length][];
   void LoadAtlas(string id,Stream stream){int k=Array.IndexOf(AtlasIds,id);if(k<0)return;using(var memory=new MemoryStream()){stream.CopyTo(memory);byte[] bytes=memory.ToArray();using(var input=new MemoryStream(bytes))using(var image=Image.FromStream(input))if(image.Width!=AtlasSize||image.Height!=AtlasSize)throw new InvalidDataException("Ungültiger Design-Atlas: "+id);atlasFiles[k]=bytes;}}
   public bool HasAtlas(int k){return k>=0&&k<atlases.Length&&atlasFiles[k]!=null;}

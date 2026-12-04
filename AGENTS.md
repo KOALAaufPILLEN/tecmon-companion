@@ -19,6 +19,16 @@
   Der Companion zeigt `stats-progress-v1` nativ an. `autoOpen` (`stats-backlog.json`, Standard an) öffnet nach dem
   Schließen von CS2 die feste Seite `…/games/cs2/replay?companion-stats=1` direkt, sobald die Liste da ist; aus = Frage.
 
+## Fertige UV-Atlanten als Skins (Nutzerentscheid 04.12.2026, ab 0.68.0)
+
+- Vom Nutzer gelieferte fertige 1024²-UV-Atlanten dürfen ohne Bemal-Bogen als Skin-Pakete aufgenommen werden
+  (`"source": "atlas"` in `skin-pack-catalog.json`). Bytes unverändert übernehmen und per Größe/SHA-256 binden;
+  Herkunft in `prompts.json` (`deliveredAs`, Hash des ungepolsterten Rohatlas). Vorher prüfen: Atlas liegt auf den
+  UV-Inseln, Visier und Lichter weichen nicht stärker von der Modelltextur ab als bei bestehenden Paketen.
+- Gelieferte Kennungen und Namen mit fremden Marken-, Skin- oder Werknamen (etwa CS2-Skins wie Asiimov, Dragon Lore,
+  Fade, Hyper Beast) vor der Veröffentlichung neutral umbenennen; danach sind IDs fest. Bestehende Katalogeinträge
+  dürfen durch eine Lieferung nie verändert werden. Galerie-Vorschauen trotzdem nur aus der Windows-CI.
+
 ## Augen-Downloads und Darstellung (Nutzerwunsch, ab 0.65.0)
 
 - Augen-Pakete verwenden feste IDs/URLs, SHA-256 und begrenzte Dateigrößen. Neue Varianten mit neuer ID anhängen.
