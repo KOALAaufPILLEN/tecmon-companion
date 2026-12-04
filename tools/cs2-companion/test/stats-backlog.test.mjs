@@ -375,3 +375,13 @@ test("Startet kein Browser, kommt statt „geöffnet“ die Frage (Review 04.12.
     await rm(s.dir, { recursive: true, force: true });
   }
 });
+
+test("Paket-Entfernen während der CS2-Prüfung vor der Steam-Abfrage legt nichts wieder an (Review 04.12.2026)", async () => {
+  let s;
+  let calls = 0;
+  s = await setup({ isRunning: async () => { await s.backlog.reset(); return false; }, listMatches: async () => { calls++; return []; } });
+  await s.backlog.refresh({ force: true });
+  assert.equal(calls, 0, "keine Steam-Abfrage nach dem Entfernen");
+  await assert.rejects(readFile(path.join(s.dir, "stats-backlog.json"), "utf8"));
+  await rm(s.dir, { recursive: true, force: true });
+});

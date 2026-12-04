@@ -117,8 +117,9 @@ export async function createStatsBacklog({
     if (force && checkedAt && now() - checkedAt < 30_000) return list();
     if (busy()) throw new Error("Auf deinem PC läuft gerade eine Aufnahme oder ein Download. Danach erneut versuchen.");
     if (blocked()) throw new Error("TecMon lädt gerade die Demo für dein Highlight-Video. Danach erneut versuchen.");
-    if (await isRunning("cs2.exe")) throw new Error("Bitte CS2 schließen; Steam kann sonst keine Match-Infos abfragen.");
     const started = generation;
+    if (await isRunning("cs2.exe")) throw new Error("Bitte CS2 schließen; Steam kann sonst keine Match-Infos abfragen.");
+    if (started !== generation) return list();
     refreshing = (async () => {
       try {
         const found = (await listMatches()).map(cleanMatch).filter(Boolean);
@@ -181,6 +182,7 @@ export async function createStatsBacklog({
       if (startedAgain) { wasRunning = true; return; }
       // openPage() meldet false, wenn kein Browser starten konnte: dann wie ohne autoOpen fragen.
       const launched = autoOpen && !failed && (await Promise.resolve().then(() => openPage()).then((v) => v !== false, () => false));
+      if (started !== generation) return;
       if (launched) opened = { id: randomUUID(), count, at: now() };
       else if (ask && started === generation) offer = { id: randomUUID(), count, at: now() };
     } finally {

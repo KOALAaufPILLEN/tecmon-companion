@@ -2204,12 +2204,14 @@ class TipBubble : Form {
     hide.Tick+=(s,e)=>Quiet();
     MouseDown+=(s,e)=>{if(e.Button!=MouseButtons.Left)return;pressed=true;dragging=false;pressAt=Cursor.Position;pressFrom=Location;Capture=true;};
     MouseMove+=(s,e)=>{if(!pressed||!Draggable)return;var now=Cursor.Position;if(!dragging&&Math.Abs(now.X-pressAt.X)+Math.Abs(now.Y-pressAt.Y)<5)return;if(!dragging){dragging=true;hide.Stop();Cursor=Cursors.SizeAll;}var area=Screen.FromPoint(now).WorkingArea;Location=DesktopPet.Fit(new Point(pressFrom.X+now.X-pressAt.X,pressFrom.Y+now.Y-pressAt.Y),area,Size);if(!tailNone){tailNone=true;}Push();};
-    MouseUp+=(s,e)=>{if(e.Button!=MouseButtons.Left||!pressed)return;pressed=false;Capture=false;Cursor=Cursors.Hand;if(!dragging){Quiet();return;}dragging=false;Free=true;FreePos=Location;tailNone=true;placementKey="";if(Moved!=null)Moved(Location);if(!remains&&Visible){hide.Stop();hide.Interval=12000;hide.Start();}};
-    MouseCaptureChanged+=(s,e)=>{if(pressed&&!Capture){pressed=false;if(dragging){dragging=false;Free=true;FreePos=Location;if(Moved!=null)Moved(Location);}Cursor=Cursors.Hand;}};
+    MouseUp+=(s,e)=>{if(e.Button!=MouseButtons.Left||!pressed)return;pressed=false;Capture=false;Cursor=Cursors.Hand;if(!dragging){Quiet();return;}EndDrag();};
+    /* Capture verloren (z. B. Fensterwechsel): Ziehen wie beim Loslassen abschließen, Ausblend-Zeit neu starten. */
+    MouseCaptureChanged+=(s,e)=>{if(pressed&&!Capture){pressed=false;Cursor=Cursors.Hand;if(dragging)EndDrag();}};
     /* Lila Licht, das einmal in etwa drei Sekunden um den Rahmen läuft. */
     runner.Interval=33;runner.Tick+=(s,e)=>{phase=(phase+0.011f)%1f;Push();};
     VisibleChanged+=(s,e)=>{if(Visible){runner.Start();Push();}else runner.Stop();};
   }
+  void EndDrag(){dragging=false;Free=true;FreePos=Location;tailNone=true;placementKey="";if(Moved!=null)Moved(Location);if(!remains&&Visible){hide.Stop();hide.Interval=12000;hide.Start();}}
   static string Kind(Dictionary<string,object> data){object value;return data!=null&&data.TryGetValue("type",out value)?Convert.ToString(value):"";}
   /* Radarbild aus dem eigenen lokalen Radar-Ordner; ohne Datei bleibt es beim Text. */
   bool LoadRadar(string file){
