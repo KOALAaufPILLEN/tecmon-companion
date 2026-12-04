@@ -629,7 +629,7 @@ function guessGame(){
 }
 document.querySelectorAll('[data-game]').forEach(b=>b.addEventListener('click',()=>(gameArea=b.closest('.card').querySelector('.game-area'),{reaction:reactionGame,rps:rpsGame,quiz:quizGame,price:priceGame,aim:aimGame,memory:memoryGame,guess:guessGame})[b.dataset.game]()));
 loadPet();setInterval(loadPet,5000);
-if(['#spiele','#tecmon','#games','#clips','#wardogs','#quiz','#rundentipps','#chat','#fadenkreuz','#videos'].includes(location.hash))setTimeout(()=>document.querySelector(location.hash)?.scrollIntoView({behavior:'smooth'}),300);
+if(['#spiele','#tecmon','#games','#clips','#wardogs','#quiz','#rundentipps','#chat','#chat-overlay-card','#chat-fenster','#fadenkreuz','#videos'].includes(location.hash))setTimeout(()=>document.querySelector(location.hash)?.scrollIntoView({behavior:'smooth'}),300);
 
 /* Clip-Puffer: Einstellungen, Liste, Branding. Hochladen zu YouTube läuft auf der Webseite. */
 const CLIP_GAMES=[['cs2','CS2'],['valorant','Valorant'],['dota2','Dota 2'],['deadlock','Deadlock'],['wardogs','Wardogs'],['lol','League of Legends'],['other','Anderes Spiel']];
@@ -930,6 +930,7 @@ async function loadChat(){
   $('chat-overlay-toggle').textContent=chat.overlay?'Overlay ausschalten':chat.accepted?'Overlay einschalten':'Overlay einschalten …';
   if($('chat-look')){$('chat-look').hidden=!(chat.enabled&&chat.overlay);renderChatLook(chat);}
   if($('chat-window-wrap')){$('chat-window-wrap').hidden=!(chat.enabled&&chat.overlay);$('chat-window').checked=Boolean(chat.window);}
+  if($('chat-window-need'))$('chat-window-need').hidden=Boolean(chat.enabled&&chat.overlay);
   $('chat-overlay-move').hidden=!(chat.enabled&&chat.overlay);$('chat-overlay-reset').hidden=!(chat.enabled&&chat.overlay);
   const hint=!chat.enabled?'':!chat.overlay?'Das Overlay ist aus: Übersetzungen erscheinen dann nur hier in der Liste. Schalte es ein, um sie im Spiel über dem Chat zu sehen.':chat.windowMode==='fullscreen'?'CS2 läuft im echten Vollbild: dort kann kein Fenster darüber liegen. Stelle in CS2 unter Video den Anzeigemodus auf „Vollbild-Fenstermodus“.':chat.windowMode==='windowed'?'CS2 läuft im Fenster: das Overlay erscheint nur im Vollbild-Fenstermodus.':'';
   $('chat-overlay-hint').textContent=hint;$('chat-overlay-hint').hidden=!hint;
@@ -958,14 +959,14 @@ $('chat-window')?.addEventListener('change',e=>chatSettings({window:e.target.che
 /* Overlay und Chat-Fenster getrennt gestalten (Nutzerwunsch 04.12.2026): die Regler bearbeiten die gewählte Gestaltung. */
 const chatLookDefault={width:30,lines:6,font:15,color:'weiss',background:30,seconds:30,text:'',fill:'0F0C16',accent:'A78BFA',name:'E8C573',shape:'cut',frame:true,shadow:true};
 const chatLookPresets={standard:{...chatLookDefault},klar:{shape:'plain',background:0,frame:false,shadow:true,text:'FFFFFF',name:'E8C573'},gold:{shape:'cut',background:45,fill:'1B1626',accent:'E8C573',name:'FFFFFF',text:'F7E7B4',frame:true,shadow:true},neon:{shape:'round',background:40,fill:'091D28',accent:'52E5FF',name:'F472B6',text:'E7FCFF',frame:true,shadow:true},terminal:{shape:'hud',background:65,fill:'06140C',accent:'4ADE80',name:'FACC15',text:'D9FBE5',frame:true,shadow:false},kontrast:{shape:'plain',background:85,fill:'000000',accent:'FFFFFF',name:'FFD60A',text:'FFFFFF',frame:true,shadow:false},retro:{shape:'pixel',background:70,fill:'1E1B4B',accent:'FACC15',name:'F472B6',text:'FEF9C3',frame:true,shadow:false}};
-let chatLookTarget='';
+let chatLookTarget='look';
 const chatLookColors={weiss:'F3F1F7',gold:'E8C573',lila:'C4B5FD',gruen:'86EFAC',cyan:'67E8F9',rot:'FCA5A5'};
 function currentChatLook(chat=chatState){const target=chatLookTarget||(chat?.window?'windowLook':'look');return {target,look:{...chatLookDefault,...(chat?.[target]||chat?.look||{})}};}
 function renderChatLook(chat){
   const {target,look}=currentChatLook(chat);
   for(const b of document.querySelectorAll('[data-chat-look]'))b.setAttribute('aria-pressed',String(b.dataset.chatLook===target));
   const active=chat.window?'windowLook':'look';
-  $('chat-look-note').textContent=`Du gestaltest ${target==='look'?'das Overlay':'das Chat-Fenster'}${target===active?' (gerade aktiv)':` (gerade ist ${active==='look'?'das Overlay':'das Chat-Fenster'} aktiv)`}. Beide haben eigene Farben, Formen und Positionen.`;
+  $('chat-look-note').textContent=target==='look'?`Gestaltung des Overlays${active==='look'?' (gerade aktiv)':' (gerade ist das Chat-Fenster aktiv)'}. Das Chat-Fenster gestaltest du unter TecMon.`:`Gestaltung des Chat-Fensters${active==='windowLook'?' (gerade aktiv)':''}. Das Overlay gestaltest du unter Overlays.`;
   const sel=$('chat-look-color');const names={weiss:'Weiß',gold:'Gold',lila:'Lila',gruen:'Grün',cyan:'Cyan',rot:'Rot'};
   if(!sel.options.length){const o=document.createElement('option');o.value='';o.textContent='Eigene Farbe';sel.append(o);for(const key of Object.keys(chat.colors||names)){const x=document.createElement('option');x.value=key;x.textContent=names[key]||key;sel.append(x);}}
   const idle=e=>document.activeElement!==e;
@@ -985,7 +986,19 @@ function paintChatLook(look,text){
   p.style.setProperty('--chat-font',`${look.font}px`);
 }
 const chatLookSave=patch=>{const {target}=currentChatLook();return chatSettings({[target]:patch});};
-for(const b of document.querySelectorAll('[data-chat-look]'))b.addEventListener('click',()=>{chatLookTarget=b.dataset.chatLook;if(chatState)renderChatLook(chatState);});
+/* Nutzerwunsch 04.12.2026: Overlay unter „Overlays“, Chat-Fenster unter „TecMon“. Eine Gestaltung (dieselben Regler und
+   Listener) wandert in die gerade geöffnete Karte und bearbeitet dort deren eigene Werte. */
+function placeChatLook(target){
+  const look=$('chat-look'),slot=target==='windowLook'?$('chat-look-window-slot'):$('chat-overlay-move')?.parentElement;
+  if(!look||!slot)return;if(target==='windowLook'){if(look.parentElement!==slot)slot.append(look);}else if(look.previousElementSibling!==slot)slot.after(look);
+  chatLookTarget=target;if(chatState)renderChatLook(chatState);
+  else $('chat-look-note').textContent=target==='look'?'Gestaltung des Overlays. Das Chat-Fenster gestaltest du unter TecMon.':'Gestaltung des Chat-Fensters. Das Overlay gestaltest du unter Overlays.';
+}
+document.addEventListener('toggle',e=>{const d=e.target;if(!(d instanceof HTMLDetailsElement)||!d.open||d.closest('[data-menu-page]')?.hidden)return;if(d.querySelector(':scope>#chat-fenster'))placeChatLook('windowLook');else if(d.querySelector(':scope>#chat-overlay-card'))placeChatLook('look');},true);
+/* Seitenwechsel öffnet keine Karte neu (kein toggle): die Gestaltung folgt der offenen Chat-Karte der sichtbaren Seite. */
+function followChatLook(){for(const card of ['chat-fenster','chat-overlay-card']){const fold=$(card)?.closest('details');const page=fold?.closest('[data-menu-page]');if(fold?.open&&!page?.hidden){placeChatLook(card==='chat-fenster'?'windowLook':'look');return;}}}
+document.addEventListener('click',e=>{if(e.target instanceof Element&&e.target.closest('.cockpit-nav'))setTimeout(followChatLook,0);});
+window.addEventListener('hashchange',()=>{if(location.hash==='#chat-fenster')placeChatLook('windowLook');else if(location.hash==='#chat-overlay-card')placeChatLook('look');else setTimeout(followChatLook,0);});
 for(const key of ['width','lines','font','background','seconds'])$('chat-look-'+key)?.addEventListener('change',e=>chatLookSave({[key]:Number(e.target.value)}));
 $('chat-look-color')?.addEventListener('change',e=>{if(e.target.value)chatLookSave({color:e.target.value,text:''});});
 for(const key of ['text','name','accent','fill'])$('chat-look-'+key)?.addEventListener('change',e=>chatLookSave({[key]:e.target.value.slice(1).toUpperCase()}));
