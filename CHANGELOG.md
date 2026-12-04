@@ -23,7 +23,7 @@ Bridge-Capability. Nutzerwunsch vom 04.12.2026.
   und `archive_skin_sources.py` überspringen sie und prüfen nur die veröffentlichten Bytes.
 - Visier und Lichter der Atlanten mit der Modelltextur abgeglichen (gleiche Abweichung wie bestehende Pakete). An einigen
   Inselkanten von Prisma und Neonbestie gibt es sichtbare Farbsprünge (Ohr, Kinn). Galerie-Vorschauen aus der
-  Windows-CI; Sichtprüfung der nativen Prüfbögen in `review.json` steht noch aus.
+  Windows-CI; Sichtprüfung der nativen Prüfbögen 7–9 in `review.json` festgehalten (Kanten bei Prisma/Neonbestie notiert).
 
 ## 0.66.1 · Chat-Einstellungen aufgeteilt, Menü ohne Seitwärtsscrollen (04.12.2026)
 
