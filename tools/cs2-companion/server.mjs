@@ -12,7 +12,7 @@ import { validateJob, recordingConfig, jobCameras } from "./job.mjs";
 import { matchDownloadRequest, shareCode } from "./share-code.mjs";
 import { recordingFailure, crashSince } from "./recording-engine.mjs";
 import { recordInternal, internalProblem, cameraSession, jobSlots, SLOTS_MISSING, ENGINE_CAPABILITY } from "./internal-recorder.mjs";
-import { downloadValveDemo, decodeShareCode, downloadLatestDemo, listRecentMatches, isProcessRunning } from "./valve-download.mjs";
+import { downloadValveDemo, decodeShareCode, downloadLatestDemo, listRecentMatches, isProcessRunning, processQuery } from "./valve-download.mjs";
 import { createStatsBacklog, BACKLOG_CAPABILITY } from "./stats-backlog.mjs";
 import { createAutoHighlights, AUTO_CAPABILITY } from "./auto-highlights.mjs";
 import { ANGLE_CAPABILITY, SCRIPT_CAPABILITY, SESSION_CAPABILITY } from "./camera-script.mjs";
@@ -1576,16 +1576,15 @@ export async function createCompanion({
         if (!installation) throw new Error("Updates benötigen eine installierte Windows-Version.");
         if (active || input.confirm !== true)
           throw new Error("Zuerst Aufnahme/Download beenden und Update bestätigen.");
-        active = true;
+        active = appUpdating = true;
         try {
           if (external && (clipBranding || clips.state().recording || scoreboard.state().busy || demoFetch.running || await externalBlocked()))
             throw new Error("Update wartet: Zuerst Spiel, Clip-Puffer oder laufende Verarbeitung beenden.");
           const update = await findUpdate(VERSION);
           if (!update.available) {
-            active = false;
+            active = appUpdating = false;
             return json(res, 200, { message: "Companion ist aktuell." });
           }
-          appUpdating = true;
           try { await startUpdate(update); } finally { appUpdating = false; }
           updateHandoff(server,res,onUpdateExit);
           return json(res, 200, {
@@ -1593,7 +1592,7 @@ export async function createCompanion({
             latest:update.latest,
           });
         } catch (error) {
-          active = false;
+          active = appUpdating = false;
           console.error("Update:", error instanceof Error ? error.message : error);
           throw error;
         }
@@ -1722,10 +1721,15 @@ export async function createCompanion({
   server.requestTimeout = 15000;
 
   /** Geprüftes Update herunterladen und den Updater starten; danach muss dieser Dienst enden. */
-  async function startUpdate(update) {
+  async function startUpdate(update, ready = async () => true) {
     // Jeder Schritt landet im Protokoll (companion.log), damit ein hängendes Update nachvollziehbar ist.
     console.log(`Update ${update.latest}: lade Paket (${update.size} Bytes) …`);
     const executable = await fetchUpdate(root, update);
+    // Der Download kann Minuten dauern: direkt vor der Übergabe erneut prüfen (etwa CS2 inzwischen gestartet).
+    if (!(await ready())) {
+      console.log(`Update ${update.latest}: verschoben, Spiel oder Auftrag läuft inzwischen.`);
+      return false;
+    }
     console.log(`Update ${update.latest}: starte Updater …`);
     const child = launchUpdate(executable);
     await new Promise((resolve, reject) => {
@@ -1735,6 +1739,7 @@ export async function createCompanion({
     });
     child.unref();
     console.log(`Update ${update.latest}: Updater läuft, Dienst beendet sich.`);
+    return true;
   }
   /**
    * Automatische Updates: gleiche Prüfung wie der Knopf (stabiles Release,
@@ -1758,7 +1763,7 @@ export async function createCompanion({
    * Prozessabfragefehler verschieben das Update (wie bei externalBlocked()).
    */
   async function gameRunning() {
-    const check = engineSystem.auto?.isRunning || (process.platform === "win32" ? isProcessRunning : null);
+    const check = engineSystem.auto?.isRunning || (process.platform === "win32" ? processQuery : null);
     if (!check) return false;
     try { return await check("cs2.exe"); } catch { return true; }
   }
@@ -1773,11 +1778,13 @@ export async function createCompanion({
           active = appUpdating = true;
           try {
             console.log(`Automatisches Update auf ${update.latest} …`);
-            await startUpdate(update);
-            restarting = true;
-            server.closeAllConnections();
-            server.close();
-            onUpdateExit?.();
+            const still = async () => !clips.state().recording && !clipBranding && !scoreboard.state().busy && !demoFetch.running && (external ? !await externalBlocked() : !await gameRunning());
+            if (await startUpdate(update, still)) {
+              restarting = true;
+              server.closeAllConnections();
+              server.close();
+              onUpdateExit?.();
+            }
           } finally {
             appUpdating = false;
             if (!restarting) active = false;

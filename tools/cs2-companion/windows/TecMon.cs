@@ -129,6 +129,11 @@ static class TecMon {
         foreach(var entry in zip.Entries) UpdatePath(target,entry.FullName);
         var modelInfo=zip.GetEntry("figure-model.json");
         if(modelInfo!=null) using(var reader=new StreamReader(modelInfo.Open())) FigureModelSource.Migrate(target,reader.ReadToEnd());
+        /* Seit 0.65.1: Originale der geänderten Dateien im Speicher halten (Paket höchstens 60 MB). Scheitert ein Schreiben
+           (voller Datenträger, gesperrte Datei), alles zurückschreiben, damit kein Mix aus alter EXE und neuen Modulen bleibt
+           und der anschließende Neustart die bisherige Installation startet. null = Datei war neu. */
+        var originals=new List<KeyValuePair<string,byte[]>>();
+        try {
         foreach(var entry in zip.Entries) {
           string relative=entry.FullName.Replace('\\','/');
           string full=UpdatePath(target,entry.FullName);
@@ -140,13 +145,19 @@ static class TecMon {
           using(var contents=new MemoryStream()) {
             using(var input=entry.Open()) input.CopyTo(contents);
             var bytes=contents.ToArray();
-            if(File.Exists(full)) using(var sha=System.Security.Cryptography.SHA256.Create())
-              if(sha.ComputeHash(File.ReadAllBytes(full)).SequenceEqual(sha.ComputeHash(bytes))) continue;
+            byte[] previous=File.Exists(full)?File.ReadAllBytes(full):null;
+            if(previous!=null) using(var sha=System.Security.Cryptography.SHA256.Create())
+              if(sha.ComputeHash(previous).SequenceEqual(sha.ComputeHash(bytes))) continue;
             Directory.CreateDirectory(directory);
+            originals.Add(new KeyValuePair<string,byte[]>(full,previous));
             // Die Figur (TecMon Companion.exe) beendet sich erst, wenn sie den Dienst mehrmals nicht erreicht.
             var deadline=DateTime.UtcNow.AddSeconds(60);
             while(true) {try{File.WriteAllBytes(full,bytes);break;}catch(IOException){if(DateTime.UtcNow>=deadline)throw;Thread.Sleep(250);}}
           }
+        }
+        } catch {
+          RestoreOriginals(originals);
+          throw;
         }
       }
     }
@@ -155,6 +166,12 @@ static class TecMon {
     /* Die installierte App als eigenen Prozess starten: der Updater selbst enthält keine Figur-Bilder (Größengrenze),
        ein Start im Updater-Prozess zeigte deshalb keine Figur (0.46.2). */
     if(launch) Process.Start(new ProcessStartInfo(Path.Combine(target,"TecMon Companion.exe")){WorkingDirectory=target,UseShellExecute=false});
+  }
+  static void RestoreOriginals(List<KeyValuePair<string,byte[]>> originals) {
+    for(int i=originals.Count-1;i>=0;i--) {
+      var item=originals[i];
+      try{if(item.Value==null){if(File.Exists(item.Key))File.Delete(item.Key);}else File.WriteAllBytes(item.Key,item.Value);}catch{}
+    }
   }
   /* Seit 0.65.1: Die Figur hält „TecMon Companion.exe“ offen und schließt sich erst, wenn sie den Dienst mehrmals nicht
      erreicht. Hing sie (offene Rückfrage, Studio), schlug das Schreiben nach 60 s fehl und hinterließ neue .mjs-Dateien
@@ -167,7 +184,7 @@ static class TecMon {
       foreach(var process in Process.GetProcessesByName("TecMon Companion")) {
         bool ours=false;
         try{ours=process.Id!=self&&String.Equals(process.MainModule.FileName,exe,StringComparison.OrdinalIgnoreCase);}
-        catch{ours=process.Id!=self;}
+        catch{ours=false;} // Unlesbarer Pfad: nie fremde Installationen schließen.
         if(ours)running.Add(process);else process.Dispose();
       }
       if(running.Count==0)return;
@@ -3116,7 +3133,7 @@ class DesktopPet : Form {
     }catch{}
     return error;
   }
-  async Task<string> RawRequest(string route,bool post,string body){var request=(System.Net.HttpWebRequest)System.Net.WebRequest.Create("http://127.0.0.1:31977"+route);request.Proxy=null;int timeout=(route.StartsWith("/api/figure-packs/")||route.StartsWith("/api/figure-eyes/"))?130000:route=="/api/figure-model/install"?200000:route=="/api/update/install"?240000:route=="/api/update/check"||route.StartsWith("/api/clips/")?45000:route=="/api/wardogs/capture"?90000:8000;request.Timeout=timeout;request.ReadWriteTimeout=timeout;if(token!="")request.Headers["x-tecmon-token"]=token;if(post){request.Method="POST";request.ContentType="application/json";byte[] bytes=Encoding.UTF8.GetBytes(body);using(var stream=await request.GetRequestStreamAsync())await stream.WriteAsync(bytes,0,bytes.Length);}var pending=request.GetResponseAsync();if(await Task.WhenAny(pending,Task.Delay(timeout))!=pending){request.Abort();throw new TimeoutException("Lokaler Dienst antwortet nicht.");}using(var response=await pending)using(var reader=new StreamReader(response.GetResponseStream()))return await reader.ReadToEndAsync();}
+  async Task<string> RawRequest(string route,bool post,string body){var request=(System.Net.HttpWebRequest)System.Net.WebRequest.Create("http://127.0.0.1:31977"+route);request.Proxy=null;int timeout=(route.StartsWith("/api/figure-packs/")||route.StartsWith("/api/figure-eyes/"))?130000:route=="/api/figure-model/install"?200000:route=="/api/update/install"?960000:route=="/api/update/check"||route.StartsWith("/api/clips/")?45000:route=="/api/wardogs/capture"?90000:8000;request.Timeout=timeout;request.ReadWriteTimeout=timeout;if(token!="")request.Headers["x-tecmon-token"]=token;if(post){request.Method="POST";request.ContentType="application/json";byte[] bytes=Encoding.UTF8.GetBytes(body);using(var stream=await request.GetRequestStreamAsync())await stream.WriteAsync(bytes,0,bytes.Length);}var pending=request.GetResponseAsync();if(await Task.WhenAny(pending,Task.Delay(timeout))!=pending){request.Abort();throw new TimeoutException("Lokaler Dienst antwortet nicht.");}using(var response=await pending)using(var reader=new StreamReader(response.GetResponseStream()))return await reader.ReadToEndAsync();}
   static int Count(Dictionary<string,object> parent,string key){object value;return parent!=null&&parent.TryGetValue(key,out value)&&value is System.Collections.ICollection?((System.Collections.ICollection)value).Count:0;}
   // active reserves the tools for all jobs; only media work should hide the menu.
   void ApplyBusyState(Dictionary<string,object> state){

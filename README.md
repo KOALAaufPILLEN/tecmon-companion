@@ -36,7 +36,7 @@ Standardmäßig aus. Eingeschaltet nimmt TecMon den Bildschirm laufend auf und b
 
 ### Spiele: CS2
 
-Diese Funktionen gehören zum Spiel-Paket CS2 (standardmäßig installiert, entfernbar). In CS2 ist alles standardmäßig an, außer dem Fadenkreuz-Overlay.
+Diese Funktionen gehören zum Spiel-Paket CS2 (standardmäßig installiert, entfernbar). In CS2 ist alles standardmäßig an, außer dem Fadenkreuz-Overlay. Was einen bestätigten Hinweis braucht (Chat-Overlay und Chat-Fenster, Skin-Tausch, HUAN-Modus), bleibt bis zur Bestätigung aus.
 
 - **Rundentipps:** Hinweise in der Kaufzeit (Wirtschaft, Kauf-Check, Spray-Muster, Map-Übersicht mit Callouts), nach deinem Tod, zur Halbzeit und am Matchende. Höchstens 3 Tipps pro Kaufzeit; sobald die Runde läuft und du lebst, ist TecMon still. Live-Anzeigen (Kaufzeit, Bomben-Timer und -Vorschau nach dem Plant, Rundenbilanz, Magazin) sind stehende Werte ohne neue Tipps. Jede Tippart lässt sich einzeln abschalten.
 - **Tipps aus „Meine Stats“:** Die Webseite schickt eine Zusammenfassung deiner eigenen Matches (je Map, dazu Gewohnheiten und deine 8 meistgenutzten Waffen). Daraus kommen persönliche Tipps. Die Daten bleiben lokal in `insights.json` und lassen sich löschen.

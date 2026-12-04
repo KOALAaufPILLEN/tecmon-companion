@@ -974,7 +974,8 @@ eingebaut wurde, steht im Update-Protokoll dort.
   Update-Downloads meldet `/api/state` `updates.appBusy`; die Figur behandelt das als Wartung (Menü bleibt offen, Text
   „Update wird geladen …“), nicht als Aufnahme. Automatische Updates auch ohne Hersteller-Updater nie bei laufendem CS2.
   `ApplyUpdate()` wartet vor dem ersten Schreiben auf Dienst und Figur (Figur nach Frist schließen, dann beenden) und
-  startet nach einem Fehler die bisherige Installation neu. Ein Update darf den Nutzer nie ohne Companion zurücklassen.
+  stellt nach einem Teilfehler die Originale wieder her und startet dann die bisherige Installation neu; nur Figuren mit
+  lesbarem, passendem Pfad schließen. CS2-Prüfung: Abfragefehler = läuft; nach dem Download vor der Übergabe erneut prüfen. Ein Update darf den Nutzer nie ohne Companion zurücklassen.
 - Browser öffnen nur über `openUrl()` (`server.mjs`): ShellExecute über `url.dll,FileProtocolHandler` mit sichtbarem
   Fenster, Explorer nur als Rückfall, Startfehler protokollieren. Nie `explorer.exe <url>` mit `windowsHide: true`
   (Windows reicht SW_HIDE an den Browser weiter; „Auswertung öffnet den Browser nicht“, 04.12.2026). „Jetzt auswerten“

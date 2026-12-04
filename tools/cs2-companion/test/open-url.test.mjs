@@ -28,3 +28,10 @@ test("openUrl startet den Browser sichtbar und fällt bei Fehlern auf den Explor
     resolve();
   }));
 });
+
+test("processQuery meldet Abfragefehler statt „läuft nicht“", async () => {
+  const { processQuery } = await import("../valve-download.mjs");
+  await assert.rejects(processQuery("cs2.exe", (_cmd, _args, _opts, done) => done(new Error("tasklist fehlt"), "")));
+  assert.equal(await processQuery("cs2.exe", (_cmd, _args, _opts, done) => done(null, '"cs2.exe","123"')), true);
+  assert.equal(await processQuery("cs2.exe", (_cmd, _args, _opts, done) => done(null, "INFO: keine Aufgaben")), false);
+});

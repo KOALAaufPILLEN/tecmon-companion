@@ -11,12 +11,16 @@ Stand: offener PR, noch nicht gemergt und nicht veröffentlicht. Keine neue Brid
   sondern auch auf die Figur (`TecMon Companion.exe`), bevor er die erste Datei schreibt; hängt sie, wird sie nach
   30 s geschlossen und nach weiteren 10 s beendet. Früher konnte das Schreiben nach 60 s abbrechen und neue `.mjs`-Dateien
   neben der alten EXE hinterlassen. Schlägt ein Update fehl, startet die bisherige Version wieder (vorher war der
-  Companion danach einfach weg). Die neue Logik steckt in der Update-EXE und gilt schon für das Update auf 0.65.1.
+  Companion danach einfach weg). Scheitert ein Schreiben mittendrin (etwa voller Datenträger), schreibt der Updater alle
+  schon ersetzten Dateien zurück, bevor er die bisherige Version startet. Figuren anderer Installationen mit unlesbarem
+  Pfad schließt er nie. Die neue Logik steckt in der Update-EXE und gilt schon für das Update auf 0.65.1.
 - **Download:** Statt 120 s für den ganzen Download bricht nur ein stehender Download ab (45 s ohne Daten, höchstens
   15 min). Bei langsamer Leitung lud das automatische Update vorher jede Minute erneut und scheiterte.
 - **Figur während des Update-Downloads:** Das Menü bleibt offen, Tray und Status zeigen „Update wird geladen …“ statt
   „Aufnahme läuft …“ (`updates.appBusy` in `/api/state`).
-- **Kein automatisches Update mitten im CS2-Match** auch ohne Hersteller-Updater („Nur Stats und Tipps“).
+- **Kein automatisches Update mitten im CS2-Match** auch ohne Hersteller-Updater („Nur Stats und Tipps“). Ein Fehler der
+  Prozessabfrage verschiebt das Update, und nach dem Download wird direkt vor der Übergabe erneut geprüft. Die Figur
+  wartet beim Knopf „Update installieren“ so lange wie der Download höchstens dauern darf.
 - **„Stats hochladen?“ und „Jetzt auswerten“ öffnen den Browser zuverlässig:** Bisher startete der Companion
   `explorer.exe <Adresse>` mit verstecktem Fenster; Windows reicht das an den Browser weiter, der dann unsichtbar oder gar
   nicht startete. Jetzt direkt über ShellExecute (`url.dll,FileProtocolHandler`) mit sichtbarem Fenster, Explorer nur als
