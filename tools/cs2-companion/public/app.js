@@ -108,33 +108,49 @@ for(const [id,key] of [['figure-menu-key','menuKey'],['figure-menu-modifier','me
 for(const b of document.querySelectorAll('#figure-quality [data-quality]'))b.addEventListener('click',()=>figureSettings({quality:b.dataset.quality}));
 for(const box of document.querySelectorAll('.figure-flags [data-flag]'))box.addEventListener('change',()=>figureSettings({[box.dataset.flag]:box.checked},box));
 
-const appearanceDefaults={figureSize:100,bubbleSize:100,chatSize:100,bubbleStyle:'classic',bubbleBackground:'1B1626',bubbleAccent:'E8C573',bubbleText:'F3F1F7',bubbleGlow:true};
+// Zurücksetzen betrifft nur Größen und Aussehen; Position, freie Blase und Overlay-Feld bleiben.
+const appearanceDefaults={figureSize:100,bubbleSize:100,chatSize:100,bubbleStyle:'classic',bubbleBackground:'1B1626',bubbleAccent:'E8C573',bubbleText:'F3F1F7',bubbleGlow:true,bubbleOpacity:100};
 const appearanceBlock=document.createElement('div');appearanceBlock.className='setting-block';appearanceBlock.id='appearance-settings';
 appearanceBlock.innerHTML=`<h3>Größe &amp; Sprechblasen-Design</h3><p>Figur, Sprechblase und Chat lassen sich unabhängig vergrößern. Die Figurgröße gilt für 3D und die sparsame Darstellung.</p><div class="clip-settings">
 <label>TecMon-Größe <output id="figure-size-value">100 %</output><input type="range" data-appearance="figureSize" min="50" max="200" step="5" value="100"></label>
 <label>Sprechblasen-Größe <output id="bubble-size-value">100 %</output><input type="range" data-appearance="bubbleSize" min="75" max="175" step="5" value="100"></label>
 <label>Chat-Größe <output id="chat-size-value">100 %</output><input type="range" data-appearance="chatSize" min="75" max="175" step="5" value="100"></label></div>
-<div class="actions" id="bubble-presets"><button type="button" class="subtle" data-bubble-preset="classic">TecMon</button><button type="button" class="subtle" data-bubble-preset="neon">Neon</button><button type="button" class="subtle" data-bubble-preset="paper">Papier</button><button type="button" class="subtle" data-bubble-preset="minimal">Minimal</button></div>
-<div class="clip-settings"><label>Form<select data-appearance="bubbleStyle"><option value="classic">Abgeschrägt</option><option value="round">Rund</option><option value="flat">Eckig &amp; schlicht</option></select></label>
+<div class="actions" id="bubble-presets"><button type="button" class="subtle" data-bubble-preset="classic">TecMon</button><button type="button" class="subtle" data-bubble-preset="neon">Neon</button><button type="button" class="subtle" data-bubble-preset="paper">Papier</button><button type="button" class="subtle" data-bubble-preset="minimal">Minimal</button><button type="button" class="subtle" data-bubble-preset="terminal">Terminal</button><button type="button" class="subtle" data-bubble-preset="comic">Comic</button><button type="button" class="subtle" data-bubble-preset="glass">Glas</button><button type="button" class="subtle" data-bubble-preset="retro">Retro-Pixel</button><button type="button" class="subtle" data-bubble-preset="sunset">Sonnenuntergang</button></div>
+<div class="clip-settings"><label>Form<select data-appearance="bubbleStyle"><option value="classic">Abgeschrägt</option><option value="round">Rund</option><option value="flat">Eckig &amp; schlicht</option><option value="hud">HUD-Visier</option><option value="comic">Comic</option><option value="pixel">Pixel</option></select></label>
+<label>Deckkraft <output id="bubble-opacity-value">100 %</output><input type="range" data-appearance="bubbleOpacity" min="40" max="100" step="5" value="100"></label>
 <label>Hintergrund<input type="color" data-appearance="bubbleBackground" value="#1b1626"></label><label>Rahmen &amp; Akzent<input type="color" data-appearance="bubbleAccent" value="#e8c573"></label><label>Text<input type="color" data-appearance="bubbleText" value="#f3f1f7"></label><label><input type="checkbox" data-appearance="bubbleGlow" checked> Leuchten &amp; Lauflicht</label></div>
-<div class="bubble-appearance-preview" id="bubble-appearance-preview"><b>TecMon</b><p>Deine Sprechblase, deine Farben.</p><small>Beispielansicht</small></div><div class="actions"><button type="button" class="subtle" id="appearance-reset">Größen und Farben zurücksetzen</button></div><small>Änderungen werden sofort gespeichert. Große Sprechblasen passen sich an den verfügbaren Bildschirmplatz an. Schrift, Breite und Hintergrund des übersetzten Chats stellst du zusätzlich unter Chat ein.</small>`;
+<div class="bubble-appearance-preview" id="bubble-appearance-preview"><b>TecMon</b><p>Deine Sprechblase, deine Farben.</p><small>Beispielansicht</small></div>
+<h3>Sprechblase &amp; Overlay-Feld</h3><div class="clip-settings"><label>Sprechblase<select data-appearance="bubbleAnchor"><option value="figure">hängt an TecMon</option><option value="free">eigene Position (frei verschiebbar)</option></select></label>
+<label><input type="checkbox" data-appearance="infoPanel"> Overlay-Feld mit Infos anzeigen</label><label>Einträge im Overlay-Feld<select data-appearance="infoPanelLines"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></label></div>
+<div class="actions"><button type="button" class="subtle" id="bubble-place-reset">Positionen zurücksetzen</button></div>
+<small>Ziehst du die Sprechblase mit der Maus, löst sie sich von TecMon und bleibt an dieser Stelle; ein einfacher Klick blendet sie aus. Das Overlay-Feld zeigt die letzten Meldungen, Live-Werte und laufende Auswertungen dauerhaft an einer eigenen Stelle; du verschiebst es ebenfalls mit der Maus. Es nimmt nie den Fokus und blendet sich während einer laufenden Runde aus, solange du lebst.</small><div class="actions"><button type="button" class="subtle" id="appearance-reset">Größen und Farben zurücksetzen</button></div><small>Änderungen werden sofort gespeichert. Große Sprechblasen passen sich an den verfügbaren Bildschirmplatz an. Schrift, Breite und Hintergrund des übersetzten Chats stellst du zusätzlich unter Chat ein.</small>`;
 $('figur')?.append(appearanceBlock);
 function updateAppearancePreview(){
   if(!$('bubble-appearance-preview'))return;
   const field=key=>appearanceBlock.querySelector(`[data-appearance="${key}"]`);
-  for(const [key,id] of [['figureSize','figure-size-value'],['bubbleSize','bubble-size-value'],['chatSize','chat-size-value']])$(id).textContent=field(key).value+' %';
-  const demo=$('bubble-appearance-preview'),accent=field('bubbleAccent').value;
-  demo.style.background=field('bubbleBackground').value;demo.style.color=field('bubbleText').value;demo.style.borderColor=accent;demo.querySelector('b').style.color=accent;
-  const shape=field('bubbleStyle').value;demo.style.borderRadius=shape==='round'?'24px':shape==='flat'?'0':'8px';demo.style.boxShadow=field('bubbleGlow').checked&&shape!=='flat'?`0 0 18px ${accent}55`:'none';
+  for(const [key,id] of [['figureSize','figure-size-value'],['bubbleSize','bubble-size-value'],['chatSize','chat-size-value'],['bubbleOpacity','bubble-opacity-value']])$(id).textContent=field(key).value+' %';
+  const demo=$('bubble-appearance-preview'),accent=field('bubbleAccent').value,shape=field('bubbleStyle').value;
+  // Vorschau wie der native Renderer: Form per data-shape (abgeschrägt = clip-path), Deckkraft als Alpha des Hintergrunds.
+  const alpha=Math.round(Number(field('bubbleOpacity').value)*2.55).toString(16).padStart(2,'0');
+  demo.dataset.shape=shape;demo.style.background=field('bubbleBackground').value+alpha;demo.style.color=field('bubbleText').value;demo.style.borderColor=shape==='comic'?'#141018':accent;demo.style.setProperty('--bubble-accent',accent);demo.querySelector('b').style.color=accent;
+  demo.querySelector('b').textContent=shape==='hud'||shape==='pixel'?'TECMON':'TecMon';
+  const glows=field('bubbleGlow').checked&&['classic','round','hud'].includes(shape);
+  demo.style.boxShadow=shape==='comic'||shape==='pixel'?'5px 5px 0 #000c':glows?`0 0 18px ${accent}55`:'none';
 }
 for(const control of appearanceBlock.querySelectorAll('[data-appearance]')){
   if(control.type==='range')control.setAttribute('aria-label',({figureSize:'TecMon-Größe',bubbleSize:'Sprechblasen-Größe',chatSize:'Chat-Größe'})[control.dataset.appearance]);
   control.addEventListener('input',updateAppearancePreview);
-  control.addEventListener('change',()=>figureSettings({[control.dataset.appearance]:control.type==='checkbox'?control.checked:control.type==='range'?Number(control.value):control.type==='color'?control.value.slice(1).toUpperCase():control.value},control));
+  control.addEventListener('change',()=>figureSettings({[control.dataset.appearance]:control.type==='checkbox'?control.checked:control.type==='range'||control.dataset.appearance==='infoPanelLines'?Number(control.value):control.type==='color'?control.value.slice(1).toUpperCase():control.value},control));
 }
 $('appearance-reset').addEventListener('click',()=>figureSettings(appearanceDefaults));
+$('bubble-place-reset').addEventListener('click',()=>figureSettings({bubbleAnchor:'figure',bubblePos:null,infoPanelPos:null}));
 for(const button of appearanceBlock.querySelectorAll('[data-bubble-preset]'))button.addEventListener('click',()=>{
-  const presets={classic:{bubbleStyle:'classic',bubbleBackground:'1B1626',bubbleAccent:'E8C573',bubbleText:'F3F1F7',bubbleGlow:true},neon:{bubbleStyle:'round',bubbleBackground:'091D28',bubbleAccent:'52E5FF',bubbleText:'E7FCFF',bubbleGlow:true},paper:{bubbleStyle:'round',bubbleBackground:'FFF5DE',bubbleAccent:'9B542E',bubbleText:'241B16',bubbleGlow:false},minimal:{bubbleStyle:'flat',bubbleBackground:'16181E',bubbleAccent:'9CA6B7',bubbleText:'F3F5F7',bubbleGlow:false}};
+  const presets={classic:{bubbleStyle:'classic',bubbleBackground:'1B1626',bubbleAccent:'E8C573',bubbleText:'F3F1F7',bubbleGlow:true},neon:{bubbleStyle:'round',bubbleBackground:'091D28',bubbleAccent:'52E5FF',bubbleText:'E7FCFF',bubbleGlow:true},paper:{bubbleStyle:'round',bubbleBackground:'FFF5DE',bubbleAccent:'9B542E',bubbleText:'241B16',bubbleGlow:false},minimal:{bubbleStyle:'flat',bubbleBackground:'16181E',bubbleAccent:'9CA6B7',bubbleText:'F3F5F7',bubbleGlow:false},
+    terminal:{bubbleStyle:'hud',bubbleBackground:'06140C',bubbleAccent:'4ADE80',bubbleText:'D9FBE5',bubbleGlow:true,bubbleOpacity:90},comic:{bubbleStyle:'comic',bubbleBackground:'FFFFFF',bubbleAccent:'E11D48',bubbleText:'111111',bubbleGlow:false},
+    glass:{bubbleStyle:'round',bubbleBackground:'1B1626',bubbleAccent:'C4B5FD',bubbleText:'FFFFFF',bubbleGlow:true,bubbleOpacity:65},retro:{bubbleStyle:'pixel',bubbleBackground:'1E1B4B',bubbleAccent:'FACC15',bubbleText:'FEF9C3',bubbleGlow:false},
+    sunset:{bubbleStyle:'classic',bubbleBackground:'2A1022',bubbleAccent:'FB923C',bubbleText:'FFE4E6',bubbleGlow:true,bubbleOpacity:95}};
+  // Vorlagen ohne eigene Deckkraft setzen sie auf voll, damit kein Rest einer Glas-Vorlage bleibt.
+  for(const preset of Object.values(presets))preset.bubbleOpacity??=100;
   figureSettings(presets[button.dataset.bubblePreset],button);
 });
 async function refresh() {
@@ -664,8 +680,9 @@ function showBacklog(backlog){
   backlogState=backlog||null;
   $('stats-backlog').hidden=!backlog;
   if(!backlog)return;
-  $('backlog-heading').textContent=backlog.ask?'Beim Schließen von CS2 nach Stats fragen: an':'Beim Schließen von CS2 nach Stats fragen: aus';
+  $('backlog-heading').textContent=backlog.ask?'Stats nach dem Schließen von CS2: an':'Stats nach dem Schließen von CS2: aus';
   $('backlog-toggle').textContent=backlog.ask?'Ausschalten':'Einschalten';
+  $('backlog-auto').checked=backlog.autoOpen!==false;$('backlog-auto').disabled=!backlog.ask;
   const when=backlog.checkedAt?` Zuletzt bei Steam nachgesehen: ${new Date(backlog.checkedAt).toLocaleString('de-DE')}.`:'';
   $('backlog-open').hidden=!backlog.open||Boolean(backlog.offer);$('backlog-open').textContent=`Jetzt auswerten (${Math.min(backlog.open,10)})`;
   $('backlog-status').textContent=backlog.offer?'Antworte auf die Frage der Figur.':`${backlog.open?`${backlog.open} Match${backlog.open===1?'':'es'} noch nicht ausgewertet.`:'Keine offenen Matches bekannt.'}${when}${backlog.error?` ${backlog.error}`:''}`;
@@ -689,6 +706,7 @@ function autoCheck(auto){
   return `Letzte Daten von CS2 ${ago}: ${what}.${match}`;
 }
 $('backlog-open').addEventListener('click',()=>api('/api/backlog/open',{}).then(r=>{showBacklog(r.backlog);if(r.message)$('notice').textContent=r.message;}).catch(notice));
+$('backlog-auto').addEventListener('change',e=>api('/api/backlog/settings',{autoOpen:e.target.checked}).then(r=>{showBacklog(r.backlog);if(r.message)$('notice').textContent=r.message;}).catch(notice));
 $('backlog-toggle').addEventListener('click',()=>api('/api/backlog/settings',{ask:!backlogState?.ask}).then(r=>{showBacklog(r.backlog);if(r.message)$('notice').textContent=r.message;}).catch(notice));
 $('auto-toggle').addEventListener('click',()=>api('/api/auto/settings',{enabled:!autoState?.enabled}).then(r=>{showAuto(r.auto);if(r.message)$('notice').textContent=r.message;}).catch(notice));
 /*

@@ -207,12 +207,12 @@ static class TecMon {
     } catch {}
   }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.65.1",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.66.0",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.65.1");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.66.0");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -227,7 +227,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.65.1"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.66.0"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -374,7 +374,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.65.1 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.66.0 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }
@@ -2133,30 +2133,44 @@ class QuickMenu : Form {
 
 class TipBubble : Form {
   int logicalWidth=444,logicalHeight=232;float displayScale=1,requestedScale=1;
-  string bubbleStyle="classic";Color bubbleBackground=Color.FromArgb(27,22,38),bubbleAccent=TecMon.Gold,bubbleText=Color.FromArgb(243,241,247);bool bubbleGlow=true;
+  string bubbleStyle="classic";Color bubbleBackground=Color.FromArgb(27,22,38),bubbleAccent=TecMon.Gold,bubbleText=Color.FromArgb(243,241,247);bool bubbleGlow=true;int bubbleAlpha=255;
+  /* Formen: classic (abgeschrägt), round, flat, hud (Visier mit Scanlines), comic (dicker Rand, harter Schatten), pixel (Stufenecken). */
+  public static readonly string[] Styles={"classic","round","flat","hud","comic","pixel"};
+  bool Glows(){return bubbleGlow&&(bubbleStyle=="classic"||bubbleStyle=="round"||bubbleStyle=="hud");}
   static Color SettingColor(Dictionary<string,object> d,string key,Color fallback){object value;if(d==null||!d.TryGetValue(key,out value))return fallback;try{return ColorTranslator.FromHtml("#"+Convert.ToString(value));}catch{return fallback;}}
   public void SetLook(Dictionary<string,object> d){
     if(d==null)return;object value;
     requestedScale=d.TryGetValue("bubbleSize",out value)?Math.Max(75,Math.Min(175,Convert.ToInt32(value)))/100f:1;
-    bubbleStyle=d.TryGetValue("bubbleStyle",out value)?Convert.ToString(value):"classic";
+    bubbleStyle=d.TryGetValue("bubbleStyle",out value)?Convert.ToString(value):"classic";if(Array.IndexOf(Styles,bubbleStyle)<0)bubbleStyle="classic";
+    int opacity=100;try{if(d.TryGetValue("bubbleOpacity",out value))opacity=Math.Max(40,Math.Min(100,Convert.ToInt32(value)));}catch{opacity=100;}bubbleAlpha=(int)Math.Round(opacity*2.55);
     bubbleBackground=SettingColor(d,"bubbleBackground",Color.FromArgb(27,22,38));bubbleAccent=SettingColor(d,"bubbleAccent",TecMon.Gold);bubbleText=SettingColor(d,"bubbleText",Color.FromArgb(243,241,247));bubbleGlow=!d.TryGetValue("bubbleGlow",out value)||!(value is bool)||(bool)value;
     if(Mirror!=null)Mirror.SetLook(d);
-    FitSize(Screen.FromRectangle(Bounds).WorkingArea);placementKey="";if(Visible)Push();
+    FitSize(Screen.FromRectangle(Bounds).WorkingArea);placementKey="";if(Visible){if(lastAnchor.HasValue)Relayout(lastAnchor.Value);else Push();}
   }
   void FitSize(Rectangle area){displayScale=Math.Min(requestedScale,Math.Min((area.Width-16)/(float)Math.Max(1,logicalWidth),(area.Height-16)/(float)Math.Max(1,logicalHeight)));displayScale=Math.Max(0.1f,displayScale);ClientSize=new Size(Math.Max(1,(int)Math.Ceiling(logicalWidth*displayScale)),Math.Max(1,(int)Math.Ceiling(logicalHeight*displayScale)));}
   readonly System.Windows.Forms.Timer hide=new System.Windows.Forms.Timer(),runner=new System.Windows.Forms.Timer();
-  readonly Font titleFont=new Font("Segoe UI",9,FontStyle.Bold),bodyFont=new Font("Segoe UI",12),olderFont=new Font("Segoe UI",10.5f),smallFont=new Font("Segoe UI",8,FontStyle.Bold),brandFont=new Font("Segoe UI",17,FontStyle.Bold),statusFont=new Font("Segoe UI",10.5f),closeFont=new Font("Segoe UI",15);
+  readonly Font monoBrand=new Font("Consolas",16,FontStyle.Bold),titleFont=new Font("Segoe UI",9,FontStyle.Bold),bodyFont=new Font("Segoe UI",12),olderFont=new Font("Segoe UI",10.5f),smallFont=new Font("Segoe UI",8,FontStyle.Bold),brandFont=new Font("Segoe UI",17,FontStyle.Bold),statusFont=new Font("Segoe UI",10.5f),closeFont=new Font("Segoe UI",15);
   /* Mehrere Tipps derselben Runde stapeln sich in einer größeren Sprechblase, der neueste oben. */
   readonly List<string[]> entries=new List<string[]>();readonly List<int> heights=new List<int>();long group=long.MinValue;Dictionary<string,object> visual;Bitmap radar;string radarFile="";
   const int Visual=364,Edge=10,Tail=16,Pad=24,Cut=16,Header=92;
-  bool tailLeft;int tailY=60;float phase;
+  bool tailLeft,tailNone;int tailY=60;float phase;Rectangle? lastAnchor;
+  /* Frei verschiebbar: Ziehen löst die Blase von der Figur (Free + FreePos), ein einfacher Klick blendet sie aus.
+     Moved meldet die neue Position zum Speichern in desktop.json. Kopien auf dem CS2-Monitor sind nicht ziehbar. */
+  public bool Draggable=true,Free;public Point? FreePos;public Action<Point> Moved;
+  /* Jede gezeigte Meldung (Überschrift, Text, Runde; -2 = Live-Wert) für das Overlay-Feld. */
+  public Action<string,string,long> Shown;
+  bool pressed,dragging;Point pressAt,pressFrom;
   static readonly Color Cyan=Color.FromArgb(103,232,249),Orange=Color.FromArgb(251,146,60),Green=Color.FromArgb(74,222,128),Violet=Color.FromArgb(167,139,250),VioletLight=Color.FromArgb(216,203,255);
   protected override bool ShowWithoutActivation {get{return true;}}
   /* WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED: freigestellt, nimmt CS2 nie den Fokus. */
   protected override CreateParams CreateParams {get{var p=base.CreateParams;p.ExStyle|=0x08000000|0x80|0x8|0x80000;return p;}}
   public TipBubble(){
     Text="TecMon Rundentipp";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;BackColor=Color.FromArgb(9,8,14);DoubleBuffered=true;Cursor=Cursors.Hand;AccessibleName="TecMon Rundentipp";
-    hide.Tick+=(s,e)=>Quiet();Click+=(s,e)=>Quiet();
+    hide.Tick+=(s,e)=>Quiet();
+    MouseDown+=(s,e)=>{if(e.Button!=MouseButtons.Left)return;pressed=true;dragging=false;pressAt=Cursor.Position;pressFrom=Location;Capture=true;};
+    MouseMove+=(s,e)=>{if(!pressed||!Draggable)return;var now=Cursor.Position;if(!dragging&&Math.Abs(now.X-pressAt.X)+Math.Abs(now.Y-pressAt.Y)<5)return;if(!dragging){dragging=true;hide.Stop();Cursor=Cursors.SizeAll;}var area=Screen.FromPoint(now).WorkingArea;Location=DesktopPet.Fit(new Point(pressFrom.X+now.X-pressAt.X,pressFrom.Y+now.Y-pressAt.Y),area,Size);if(!tailNone){tailNone=true;}Push();};
+    MouseUp+=(s,e)=>{if(e.Button!=MouseButtons.Left||!pressed)return;pressed=false;Capture=false;Cursor=Cursors.Hand;if(!dragging){Quiet();return;}dragging=false;Free=true;FreePos=Location;tailNone=true;placementKey="";if(Moved!=null)Moved(Location);if(!remains&&Visible){hide.Stop();hide.Interval=12000;hide.Start();}};
+    MouseCaptureChanged+=(s,e)=>{if(pressed&&!Capture){pressed=false;if(dragging){dragging=false;Free=true;FreePos=Location;if(Moved!=null)Moved(Location);}Cursor=Cursors.Hand;}};
     /* Lila Licht, das einmal in etwa drei Sekunden um den Rahmen läuft. */
     runner.Interval=33;runner.Tick+=(s,e)=>{phase=(phase+0.011f)%1f;Push();};
     VisibleChanged+=(s,e)=>{if(Visible){runner.Start();Push();}else runner.Stop();};
@@ -2186,7 +2200,21 @@ class TipBubble : Form {
     if(refresh||!Mirror.Visible){Mirror.Compact=Compact;for(int i=0;i<entries.Count;i++)Mirror.Present(entries[i][0],entries[i][1],at.Value,visual,group,i>0,remains);}
     else Mirror.Relayout(at.Value);
   }
-  public void Relayout(Rectangle anchor){var area=Screen.FromRectangle(anchor).WorkingArea;FitSize(area);var obstacles=Avoid==null?new Rectangle[0]:Avoid();string key=anchor.ToString()+Size.ToString()+String.Join("|",obstacles.Select(r=>r.ToString()).ToArray());if(key==placementKey){SyncMirror(false);return;}placementKey=key;Location=DesktopMotion.BubbleSpot(anchor,area,Size,obstacles);if(Visible&&obstacles.Length>0)Raise();tailLeft=Left>=anchor.Right;var f=Frame();tailY=Math.Max(f.Top+Cut+18,Math.Min(f.Bottom-Cut-18,(int)((anchor.Top+anchor.Height/2-Top)/displayScale)));if(Visible)Push();SyncMirror(false);}
+  public void Relayout(Rectangle anchor){
+    if(dragging)return;lastAnchor=anchor;
+    bool free=Free&&FreePos.HasValue;var area=free?Screen.FromPoint(FreePos.Value).WorkingArea:Screen.FromRectangle(anchor).WorkingArea;FitSize(area);var obstacles=Avoid==null?new Rectangle[0]:Avoid();
+    string key=(free?"free"+FreePos.Value.ToString():anchor.ToString())+Size.ToString()+String.Join("|",obstacles.Select(r=>r.ToString()).ToArray());if(key==placementKey){SyncMirror(false);return;}placementKey=key;
+    if(free){Location=DesktopPet.Fit(FreePos.Value,area,Size);tailNone=true;}
+    else{
+      Location=DesktopMotion.BubbleSpot(anchor,area,Size,obstacles);
+      /* Spitze nur, wenn die Blase wirklich neben der Figur steht; über/unter der Figur zeigte sie früher ins Leere. */
+      tailLeft=Left>=anchor.Right;tailNone=!(tailLeft||Right<=anchor.Left);
+      var f=Frame();tailY=Math.Max(f.Top+Cut+18,Math.Min(f.Bottom-Cut-18,(int)((anchor.Top+anchor.Height/2-Top)/displayScale)));
+    }
+    /* Liegt die Blase auf Figur oder Menü, bleibt sie ohne Aktivierung obenauf (früher verschwand sie hinter der Figur). */
+    if(Visible&&(obstacles.Length>0||Bounds.IntersectsWith(anchor)))Raise();
+    if(Visible)Push();SyncMirror(false);
+  }
   static Color Dot(string title){if(title.StartsWith("Bombe")||title.StartsWith("Entschärfen"))return Color.FromArgb(251,113,133);if(title.StartsWith("Magazin"))return Orange;if(title=="Diese Runde"||title=="Rundenbilanz")return Green;switch(title){case "Stark":case "Zusammenfassung":case "Aufwärmen":return Color.FromArgb(74,222,128);case "Nach dem Tod":case "Kopf frei":return Color.FromArgb(251,113,133);case "Deine Matches":case "Map":case "Team":return Color.FromArgb(167,139,250);default:return TecMon.Gold;}}
   public void Present(string heading,string text,Rectangle anchor,Dictionary<string,object> picture,long round,bool stack){Present(heading,text,anchor,picture,round,stack,false);}
   /* sticky: bleibt stehen, bis die nächste Meldung kommt oder jemand klickt (Fortschritt beim Video). */
@@ -2208,28 +2236,42 @@ class TipBubble : Form {
     placementKey="";Relayout(anchor);
     /* Keine Fensterform mehr: außerhalb des Rahmens ist das Bild durchsichtig, der lila Schein läuft weich aus. */
     if(!Visible)Show();Push();if(Avoid!=null&&Avoid().Length>0)Raise();
-    SyncMirror(true);
+    SyncMirror(true);if(Shown!=null)Shown(heading,text,round);
     hide.Stop();if(sticky)return;hide.Interval=Math.Max(7000,Math.Min(visual!=null||entries.Count>1?25000:16000,4000+letters*55+(visual!=null?6000:0)));hide.Start();
   }
   /* Rahmen mit abgeschrägten Ecken und Spitze zur Figur, wie die TecMon-Karten. */
   System.Drawing.Drawing2D.GraphicsPath Outline(){return Outline(0);}
   System.Drawing.Drawing2D.GraphicsPath Outline(int grow){
     var f=Frame();float l=f.Left-grow,t=f.Top-grow,r=f.Right-1+grow,b=f.Bottom-1+grow,c=Cut+grow*0.42f,tip=Tail-2+grow,half=12+grow;var p=new List<PointF>();
+    bool right=!tailNone&&!tailLeft,left=!tailNone&&tailLeft;
     if(bubbleStyle=="flat")c=0;
-    if(bubbleStyle=="round"){
-      var rounded=new System.Drawing.Drawing2D.GraphicsPath();float arc=28;
+    if(bubbleStyle=="round"||bubbleStyle=="comic"){
+      var rounded=new System.Drawing.Drawing2D.GraphicsPath();float arc=bubbleStyle=="comic"?20:28;
       // A single continuous contour: the runner must follow the tail, never cross the bubble.
       rounded.AddArc(l,t,arc,arc,180,90);rounded.AddArc(r-arc,t,arc,arc,270,90);
-      if(!tailLeft){rounded.AddLine(r,t+arc/2,r,tailY-half);rounded.AddLine(r,tailY-half,r+tip,tailY);rounded.AddLine(r+tip,tailY,r,tailY+half);}
+      if(right){rounded.AddLine(r,t+arc/2,r,tailY-half);rounded.AddLine(r,tailY-half,r+tip,tailY);rounded.AddLine(r+tip,tailY,r,tailY+half);}
       rounded.AddArc(r-arc,b-arc,arc,arc,0,90);rounded.AddArc(l,b-arc,arc,arc,90,90);
-      if(tailLeft){rounded.AddLine(l,b-arc/2,l,tailY+half);rounded.AddLine(l,tailY+half,l-tip,tailY);rounded.AddLine(l-tip,tailY,l,tailY-half);}
+      if(left){rounded.AddLine(l,b-arc/2,l,tailY+half);rounded.AddLine(l,tailY+half,l-tip,tailY);rounded.AddLine(l-tip,tailY,l,tailY-half);}
       rounded.CloseFigure();return rounded;
     }
-    p.Add(new PointF(l+c,t));p.Add(new PointF(r-c,t));p.Add(new PointF(r,t+c));
-    if(!tailLeft){p.Add(new PointF(r,tailY-half));p.Add(new PointF(r+tip,tailY));p.Add(new PointF(r,tailY+half));}
-    p.Add(new PointF(r,b-c));p.Add(new PointF(r-c,b));p.Add(new PointF(l+c,b));p.Add(new PointF(l,b-c));
-    if(tailLeft){p.Add(new PointF(l,tailY+half));p.Add(new PointF(l-tip,tailY));p.Add(new PointF(l,tailY-half));}
-    p.Add(new PointF(l,t+c));
+    if(bubbleStyle=="pixel"){
+      /* Drei Stufen je Ecke wie ein Retro-Fenster. */
+      float s=6+grow*0.3f;
+      p.Add(new PointF(l+3*s,t));p.Add(new PointF(r-3*s,t));p.Add(new PointF(r-3*s,t+s));p.Add(new PointF(r-2*s,t+s));p.Add(new PointF(r-2*s,t+2*s));p.Add(new PointF(r-s,t+2*s));p.Add(new PointF(r-s,t+3*s));p.Add(new PointF(r,t+3*s));
+      if(right){p.Add(new PointF(r,tailY-half));p.Add(new PointF(r+tip,tailY));p.Add(new PointF(r,tailY+half));}
+      p.Add(new PointF(r,b-3*s));p.Add(new PointF(r-s,b-3*s));p.Add(new PointF(r-s,b-2*s));p.Add(new PointF(r-2*s,b-2*s));p.Add(new PointF(r-2*s,b-s));p.Add(new PointF(r-3*s,b-s));p.Add(new PointF(r-3*s,b));
+      p.Add(new PointF(l+3*s,b));p.Add(new PointF(l+3*s,b-s));p.Add(new PointF(l+2*s,b-s));p.Add(new PointF(l+2*s,b-2*s));p.Add(new PointF(l+s,b-2*s));p.Add(new PointF(l+s,b-3*s));p.Add(new PointF(l,b-3*s));
+      if(left){p.Add(new PointF(l,tailY+half));p.Add(new PointF(l-tip,tailY));p.Add(new PointF(l,tailY-half));}
+      p.Add(new PointF(l,t+3*s));p.Add(new PointF(l+s,t+3*s));p.Add(new PointF(l+s,t+2*s));p.Add(new PointF(l+2*s,t+2*s));p.Add(new PointF(l+2*s,t+s));p.Add(new PointF(l+3*s,t+s));
+      var stepped=new System.Drawing.Drawing2D.GraphicsPath();stepped.AddPolygon(p.ToArray());return stepped;
+    }
+    /* HUD: nur oben links und unten rechts stark abgeschrägt, wie ein Visier. */
+    float tl=c,tr=c,br=c,bl=c;if(bubbleStyle=="hud"){tl=br=c*1.6f;tr=bl=0;}
+    p.Add(new PointF(l+tl,t));p.Add(new PointF(r-tr,t));p.Add(new PointF(r,t+tr));
+    if(right){p.Add(new PointF(r,tailY-half));p.Add(new PointF(r+tip,tailY));p.Add(new PointF(r,tailY+half));}
+    p.Add(new PointF(r,b-br));p.Add(new PointF(r-br,b));p.Add(new PointF(l+bl,b));p.Add(new PointF(l,b-bl));
+    if(left){p.Add(new PointF(l,tailY+half));p.Add(new PointF(l-tip,tailY));p.Add(new PointF(l,tailY-half));}
+    p.Add(new PointF(l,t+tl));
     var path=new System.Drawing.Drawing2D.GraphicsPath();path.AddPolygon(p.ToArray());return path;
   }
   static PointF Along(PointF[] pts,float[] at,float d){
@@ -2237,7 +2279,7 @@ class TipBubble : Form {
     return pts[pts.Length-1];
   }
   /* Ein lila Lichtstreifen mit Schweif läuft am goldenen Rahmen entlang. */
-  void DrawRunner(Graphics g,System.Drawing.Drawing2D.GraphicsPath outline){if(bubbleGlow&&bubbleStyle!="flat")Runner(g,outline,phase,bubbleAccent);}
+  void DrawRunner(Graphics g,System.Drawing.Drawing2D.GraphicsPath outline){if(Glows())Runner(g,outline,phase,bubbleAccent);}
   public static void Runner(Graphics g,System.Drawing.Drawing2D.GraphicsPath outline,float phase){
     Runner(g,outline,phase,Violet);
   }
@@ -2253,6 +2295,7 @@ class TipBubble : Form {
       using(var core=new Pen(Color.FromArgb((int)(255*fade),accent),3f){StartCap=System.Drawing.Drawing2D.LineCap.Round,EndCap=System.Drawing.Drawing2D.LineCap.Round})g.DrawLine(core,a,bpt);
     }
   }
+  static PointF[] Diamond(float cx,float cy,float r){return new[]{new PointF(cx,cy-r),new PointF(cx+r,cy),new PointF(cx,cy+r),new PointF(cx-r,cy)};}
   static float Num(object value){return Convert.ToSingle(value,System.Globalization.CultureInfo.InvariantCulture);}
   static System.Collections.IList Items(Dictionary<string,object> data,string key){object value;return data!=null&&data.TryGetValue(key,out value)?value as System.Collections.IList:null;}
   void Label(Graphics g,string text,float x,float y,Color color){var size=g.MeasureString(text,smallFont);var box=new RectangleF(x-size.Width/2,y-size.Height/2,size.Width,size.Height);using(var back=new SolidBrush(Color.FromArgb(200,4,20,32)))g.FillRectangle(back,box);using(var brush=new SolidBrush(color))g.DrawString(text,smallFont,brush,box.X,box.Y);}
@@ -2267,7 +2310,7 @@ class TipBubble : Form {
     var screen=list.Select(p=>new PointF(originX+p.X*scale,originY+p.Y*scale)).ToArray();
     using(var line=new Pen(Color.FromArgb(90,103,232,249),1.2f))g.DrawLines(line,screen);
     for(int i=0;i<screen.Length;i++){float t=screen.Length>1?(float)i/(screen.Length-1):0;var color=Color.FromArgb(255,(int)(232+(248-232)*t),(int)(197-(197-113)*t),(int)(115-(115-113)*t));using(var dot=new SolidBrush(color))g.FillEllipse(dot,screen[i].X-3.5f,screen[i].Y-3.5f,7,7);if(i==0||(i+1)%10==0)Label(g,Convert.ToString(i+1),screen[i].X+14,screen[i].Y,Color.White);}
-    using(var brush=new SolidBrush(Cyan))g.DrawString("Einschläge ohne Ausgleich · Maus entgegengesetzt ziehen",smallFont,brush,box.Left,box.Bottom-12);
+    using(var brush=new SolidBrush(Color.FromArgb(210,bubbleText)))g.DrawString("Einschläge ohne Ausgleich · Maus entgegengesetzt ziehen",smallFont,brush,box.Left,box.Bottom-12);
   }
   void DrawMap(Graphics g,Rectangle box){
     if(radar==null)return;g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;g.DrawImage(radar,box);
@@ -2289,38 +2332,146 @@ class TipBubble : Form {
   void Draw(Graphics g){
     g.ScaleTransform(displayScale,displayScale);
     g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-    var frame=Frame();
+    var frame=Frame();bool pixel=bubbleStyle=="pixel";
+    if(pixel)g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.None;
     using(var path=Outline()){
-      /* Weicher lila Schein außen, dunkle Fläche innen, goldener Rahmen. */
-      if(bubbleGlow&&bubbleStyle!="flat"){
+      /* Weicher Schein außen in der Akzentfarbe, Fläche innen (Deckkraft wählbar), Rahmen. */
+      if(Glows()){
         using(var glow=new Pen(Color.FromArgb(28,bubbleAccent),Edge*2-2))g.DrawPath(glow,path);
         using(var glow=new Pen(Color.FromArgb(45,bubbleAccent),10))g.DrawPath(glow,path);
         using(var glow=new Pen(Color.FromArgb(80,bubbleAccent),4))g.DrawPath(glow,path);
       }
-      float shade=bubbleBackground.GetBrightness()>0.5f?0.9f:0.5f;
-      using(var fill=new System.Drawing.Drawing2D.LinearGradientBrush(frame,bubbleBackground,Color.FromArgb((int)(bubbleBackground.R*shade),(int)(bubbleBackground.G*shade),(int)(bubbleBackground.B*shade)),70))g.FillPath(fill,path);
-      using(var pen=new Pen(bubbleAccent,1.8f))g.DrawPath(pen,path);
+      /* Comic und Pixel: harter, versetzter Schatten statt Schein. */
+      if(bubbleStyle=="comic"||pixel){using(var shadow=(System.Drawing.Drawing2D.GraphicsPath)path.Clone()){using(var move=new System.Drawing.Drawing2D.Matrix()){move.Translate(5,5);shadow.Transform(move);}using(var dark=new SolidBrush(Color.FromArgb(Math.Min(200,bubbleAlpha),0,0,0)))g.FillPath(dark,shadow);}}
+      float shade=bubbleBackground.GetBrightness()>0.5f?0.9f:0.5f;if(bubbleStyle=="comic"||bubbleStyle=="flat"||pixel)shade=1f;
+      using(var fill=new System.Drawing.Drawing2D.LinearGradientBrush(frame,Color.FromArgb(bubbleAlpha,bubbleBackground),Color.FromArgb(bubbleAlpha,(int)(bubbleBackground.R*shade),(int)(bubbleBackground.G*shade),(int)(bubbleBackground.B*shade)),70))g.FillPath(fill,path);
+      if(bubbleStyle=="hud"){
+        /* Feine Scanlines und Eckklammern; nur innerhalb des Rahmens. */
+        var clip=g.Clip;g.SetClip(path,System.Drawing.Drawing2D.CombineMode.Intersect);
+        using(var scan=new Pen(Color.FromArgb(18,bubbleAccent)))for(int line=frame.Top;line<frame.Bottom;line+=4)g.DrawLine(scan,frame.Left,line,frame.Right,line);
+        g.Clip=clip;clip.Dispose();
+        using(var bracket=new Pen(bubbleAccent,3f)){int k=18;g.DrawLines(bracket,new[]{new Point(frame.Right-6-k,frame.Top+6),new Point(frame.Right-6,frame.Top+6),new Point(frame.Right-6,frame.Top+6+k)});g.DrawLines(bracket,new[]{new Point(frame.Left+6,frame.Bottom-6-k),new Point(frame.Left+6,frame.Bottom-6),new Point(frame.Left+6+k,frame.Bottom-6)});}
+      }
+      float border=bubbleStyle=="comic"?3.4f:pixel?3f:1.8f;
+      using(var pen=new Pen(bubbleStyle=="comic"?Color.FromArgb(20,16,24):bubbleAccent,border){LineJoin=System.Drawing.Drawing2D.LineJoin.Round})g.DrawPath(pen,path);
+      if(bubbleStyle=="comic")using(var inner=new Pen(bubbleAccent,1.4f))using(var smaller=Outline(-4))g.DrawPath(inner,smaller);
       DrawRunner(g,path);
     }
-    int x=ContentLeft(),w=ContentWidth(),y=frame.Top+14;
-    using(var gold=new SolidBrush(bubbleAccent)){g.DrawString("TecMon",brandFont,gold,x-3,y);g.DrawString("×",closeFont,gold,frame.Right-Pad-14,y-2);}
+    if(pixel)g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+    int x=ContentLeft(),w=ContentWidth(),y=frame.Top+14;bool mono=bubbleStyle=="hud"||pixel;
+    using(var gold=new SolidBrush(bubbleAccent)){g.DrawString(mono?"TECMON":"TecMon",mono?monoBrand:brandFont,gold,x-3,y);g.DrawString("×",closeFont,gold,frame.Right-Pad-14,y-2);}
     var newestTitle=entries.Count>0?entries[entries.Count-1][0]:"Rundentipp";
-    using(var dot=new SolidBrush(Dot(newestTitle)))g.FillEllipse(dot,x,y+40,11,11);
+    /* Statuspunkte im TecMon-Stil als Raute (früher Kreis). */
+    using(var dot=new SolidBrush(Dot(newestTitle)))g.FillPolygon(dot,Diamond(x+5.5f,y+45.5f,6));
     using(var gray=new SolidBrush(bubbleText))g.DrawString(newestTitle,statusFont,gray,x+16,y+35);
     using(var line=new Pen(Color.FromArgb(90,bubbleAccent)))g.DrawLine(line,x,frame.Top+Header-14,x+w,frame.Top+Header-14);
     y=frame.Top+Header;
     using(var center=new StringFormat{Alignment=StringAlignment.Center})
     for(int n=0;n<heights.Count;n++){var entry=entries[entries.Count-1-n];
       if(n==0){using(var text=new SolidBrush(bubbleText))g.DrawString(entry[1],bodyFont,text,new RectangleF(x,y,w,heights[n]+4),heights[n]<30?center:StringFormat.GenericDefault);y+=heights[n]+16;continue;}
-      using(var line=new Pen(Color.FromArgb(45,232,197,115)))g.DrawLine(line,x+w/4,y,x+w*3/4,y);
-      using(var dot=new SolidBrush(Color.FromArgb(170,Dot(entry[0]))))g.FillEllipse(dot,x,y+13,8,8);
+      using(var line=new Pen(Color.FromArgb(60,bubbleAccent)))g.DrawLine(line,x+w/4,y,x+w*3/4,y);
+      using(var dot=new SolidBrush(Color.FromArgb(170,Dot(entry[0]))))g.FillPolygon(dot,Diamond(x+4,y+17,4.5f));
       using(var label=new SolidBrush(Color.FromArgb(220,bubbleAccent)))g.DrawString(entry[0].ToUpperInvariant(),smallFont,label,x+13,y+9);
       using(var text=new SolidBrush(Color.FromArgb(190,bubbleText)))g.DrawString(entry[1],olderFont,text,new RectangleF(x,y+28,w,heights[n]+4));
       y+=heights[n]+42;}
     var kind=Kind(visual);var box=new Rectangle(x,y,w,frame.Bottom-y-20);
     if(kind=="spray")DrawSpray(g,box);else if(kind=="map")DrawMap(g,new Rectangle(x,y,Visual,Visual));
   }
-  protected override void Dispose(bool disposing){if(disposing){if(Mirror!=null)Mirror.Dispose();hide.Dispose();runner.Dispose();titleFont.Dispose();bodyFont.Dispose();olderFont.Dispose();smallFont.Dispose();brandFont.Dispose();statusFont.Dispose();closeFont.Dispose();if(radar!=null)radar.Dispose();}base.Dispose(disposing);}
+  protected override void Dispose(bool disposing){if(disposing){if(Mirror!=null)Mirror.Dispose();hide.Dispose();runner.Dispose();monoBrand.Dispose();titleFont.Dispose();bodyFont.Dispose();olderFont.Dispose();smallFont.Dispose();brandFont.Dispose();statusFont.Dispose();closeFont.Dispose();if(radar!=null)radar.Dispose();}base.Dispose(disposing);}
+}
+
+/* Optionales Overlay-Feld (Nutzerwunsch 04.12.2026): zeigt die letzten Meldungen der Sprechblase, Live-Werte und laufende
+   Auswertungen an einer festen, selbst gewählten Stelle. Eigenes Fenster, nie aktiviert, per Maus verschiebbar
+   (Position infoPanelPos in desktop.json). Liest keine Spieldaten selbst; die Figur reicht nur fertige Texte durch. */
+class InfoOverlay : Form {
+  public Action<Point> Moved;public Point? Anchor;public int Lines=4;float scale=1;
+  Color back=Color.FromArgb(27,22,38),accent=TecMon.Gold,ink=Color.FromArgb(243,241,247);int alpha=225;
+  readonly List<string[]> notes=new List<string[]>();readonly List<DateTime> times=new List<DateTime>();string[] live;
+  /* Laufende Arbeiten: Titel, Text, Prozent (-1 = unbestimmt), Fehler. */
+  public struct Activity {public string Title,Text;public int Percent;public bool Error;}
+  List<Activity> activities=new List<Activity>();
+  readonly Font head=new Font("Segoe UI",10,FontStyle.Bold),label=new Font("Segoe UI",8,FontStyle.Bold),body=new Font("Segoe UI",9.5f),small=new Font("Segoe UI",8);
+  bool dragging;Point grab;string drawn="";
+  const int Width0=340,Pad=14,Cut=12;
+  protected override bool ShowWithoutActivation {get{return true;}}
+  /* WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED */
+  protected override CreateParams CreateParams {get{var p=base.CreateParams;p.ExStyle|=0x08000000|0x80|0x8|0x80000;return p;}}
+  public InfoOverlay(){Text="TecMon Infos";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;TopMost=true;Cursor=Cursors.SizeAll;AccessibleName="TecMon Overlay-Feld";Size=new Size(Width0,80);}
+  static Color Hex(Dictionary<string,object> d,string key,Color fallback){object v;if(d==null||!d.TryGetValue(key,out v))return fallback;try{return ColorTranslator.FromHtml("#"+Convert.ToString(v));}catch{return fallback;}}
+  public void SetLook(Dictionary<string,object> d){
+    if(d==null)return;object v;back=Hex(d,"bubbleBackground",back);accent=Hex(d,"bubbleAccent",accent);ink=Hex(d,"bubbleText",ink);
+    try{scale=d.TryGetValue("bubbleSize",out v)?Math.Max(75,Math.Min(175,Convert.ToInt32(v)))/100f:1;}catch{scale=1;}
+    try{int o=d.TryGetValue("bubbleOpacity",out v)?Convert.ToInt32(v):100;alpha=(int)Math.Round(Math.Max(40,Math.Min(100,o))*2.25);}catch{alpha=225;}
+    drawn="";
+  }
+  /* Neue Meldung oben; Live-Werte haben einen eigenen, ersetzbaren Platz. */
+  public void Note(string heading,string text,bool isLive){
+    if(isLive){live=new[]{heading??"",text??""};drawn="";return;}
+    if(notes.Count>0&&notes[0][0]==heading&&notes[0][1]==text){times[0]=DateTime.Now;return;}
+    notes.Insert(0,new[]{heading??"TecMon",text??""});times.Insert(0,DateTime.Now);while(notes.Count>8){notes.RemoveAt(8);times.RemoveAt(8);}drawn="";
+  }
+  public void ClearLive(){if(live!=null){live=null;drawn="";}}
+  public void SetActivities(List<Activity> list){activities=list??new List<Activity>();}
+  public string[] NoteAt(int i){return i<notes.Count?notes[i]:null;}
+  public int NoteCount{get{return notes.Count;}}
+  static string Ago(DateTime t){var d=DateTime.Now-t;if(d.TotalSeconds<60)return "jetzt";if(d.TotalMinutes<60)return "vor "+(int)d.TotalMinutes+" min";return t.ToString("HH:mm");}
+  public static Point DefaultSpot(Size size){var area=Screen.PrimaryScreen.WorkingArea;return new Point(area.Right-size.Width-16,area.Top+16);}
+  /* Sichtbar nur, wenn eingeschaltet und gerade erlaubt (nicht während einer laufenden Runde oder im Malstudio). */
+  public void Apply(bool show){if(!show){if(Visible)Hide();return;}if(!Visible){drawn="";Show();}Render(false);}
+  public void Render(bool force){
+    if(!Visible||dragging)return;
+    var sig=new StringBuilder();sig.Append(Lines).Append('|').Append(scale).Append('|').Append(alpha);if(live!=null)sig.Append(live[0]).Append(live[1]);
+    foreach(var a in activities)sig.Append(a.Title).Append(a.Text).Append(a.Percent).Append(a.Error);
+    for(int i=0;i<Math.Min(Lines,notes.Count);i++)sig.Append(notes[i][1]).Append(Ago(times[i]));
+    if(!force&&sig.ToString()==drawn)return;drawn=sig.ToString();
+    using(var bitmap=Draw()){
+      var size=bitmap.Size;var at=Anchor.HasValue?Anchor.Value:DefaultSpot(size);var area=Screen.FromPoint(at).WorkingArea;at=DesktopPet.Fit(at,area,size);
+      Size=size;Location=at;Layered.Push(this,bitmap,at);
+    }
+  }
+  public Bitmap Draw(){
+    int w=(int)Math.Round(Width0*scale),inner=Width0-2*Pad;var rows=new List<object[]>();
+    using(var probe=new Bitmap(1,1))using(var g=Graphics.FromImage(probe)){
+      Func<string,Font,int> height=(t,f)=>Math.Min((int)Math.Ceiling(g.MeasureString(t,f,inner).Height),f==body?40:28);
+      foreach(var a in activities)rows.Add(new object[]{"a",a,height(a.Text,body)});
+      if(live!=null)rows.Add(new object[]{"l",live,height(live[1],body)});
+      for(int i=0;i<Math.Min(Lines,notes.Count);i++)rows.Add(new object[]{"n",i,height(notes[i][1],body)});
+    }
+    int total=40;foreach(var r in rows)total+=20+(int)r[2]+((string)r[0]=="a"&&((Activity)r[1]).Percent>=0?10:0)+8;if(rows.Count==0)total+=26;total+=8;
+    var bitmap=new Bitmap(w,(int)Math.Ceiling(total*scale),System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+    using(var g=Graphics.FromImage(bitmap)){
+      g.Clear(Color.Transparent);g.ScaleTransform(scale,scale);g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+      int W=Width0-1,H=total-1;var shape=new[]{new Point(Cut,0),new Point(W,0),new Point(W,H-Cut),new Point(W-Cut,H),new Point(0,H),new Point(0,Cut)};
+      using(var fill=new SolidBrush(Color.FromArgb(alpha,back)))g.FillPolygon(fill,shape);
+      using(var edge=new Pen(Color.FromArgb(200,167,139,250),1.4f))g.DrawPolygon(edge,shape);
+      /* Gold an den zwei Hauptecken wie bei großen TecMon-Karten. */
+      using(var gold=new Pen(accent,2.4f)){g.DrawLines(gold,new[]{new Point(0,Cut+16),new Point(0,Cut),new Point(Cut,0),new Point(Cut+16,0)});g.DrawLines(gold,new[]{new Point(W,H-Cut-16),new Point(W,H-Cut),new Point(W-Cut,H),new Point(W-Cut-16,H)});}
+      using(var a=new SolidBrush(accent))g.DrawString("TECMON · INFOS",head,a,Pad,10);
+      using(var m=new SolidBrush(Color.FromArgb(150,ink)))g.DrawString("ziehen zum Verschieben",small,m,Width0-Pad-g.MeasureString("ziehen zum Verschieben",small).Width,13);
+      int y=36;
+      if(rows.Count==0)using(var m=new SolidBrush(Color.FromArgb(170,ink)))g.DrawString("Noch keine Meldungen. Tipps, Live-Werte und Auswertungen erscheinen hier.",small,m,new RectangleF(Pad,y,inner,30));
+      foreach(var r in rows){
+        string kind=(string)r[0],title,text;int h=(int)r[2];Color dot=accent;int percent=-1;string when="";
+        if(kind=="a"){var a=(Activity)r[1];title=a.Title;text=a.Text;percent=a.Percent;dot=a.Error?Color.FromArgb(251,113,133):Color.FromArgb(74,222,128);}
+        else if(kind=="l"){var l=(string[])r[1];title=l[0]+" · live";text=l[1];dot=Color.FromArgb(251,146,60);}
+        else{int i=(int)r[1];title=notes[i][0];text=notes[i][1];when=Ago(times[i]);}
+        /* Statuspunkte als Raute. */
+        using(var d=new SolidBrush(dot))g.FillPolygon(d,new[]{new PointF(Pad+4,y+3),new PointF(Pad+8,y+7),new PointF(Pad+4,y+11),new PointF(Pad,y+7)});
+        using(var lb=new SolidBrush(Color.FromArgb(230,accent)))g.DrawString((title??"").ToUpperInvariant(),label,lb,Pad+14,y);
+        if(when!="")using(var m=new SolidBrush(Color.FromArgb(140,ink)))g.DrawString(when,small,m,Width0-Pad-g.MeasureString(when,small).Width,y);
+        using(var t=new SolidBrush(ink)){var fmt=new StringFormat{Trimming=StringTrimming.EllipsisWord};g.DrawString(text??"",body,t,new RectangleF(Pad,y+17,inner,h),fmt);fmt.Dispose();}
+        y+=20+h;
+        if(percent>=0){var bar=new Rectangle(Pad,y+2,inner,5);using(var bg=new SolidBrush(Color.FromArgb(60,ink)))g.FillRectangle(bg,bar);using(var fg=new SolidBrush(accent))g.FillRectangle(fg,new Rectangle(bar.X,bar.Y,(int)(bar.Width*Math.Min(100,percent)/100f),bar.Height));y+=10;}
+        y+=8;
+      }
+    }
+    return bitmap;
+  }
+  protected override void OnMouseDown(MouseEventArgs e){base.OnMouseDown(e);if(e.Button!=MouseButtons.Left)return;dragging=true;grab=new Point(Cursor.Position.X-Left,Cursor.Position.Y-Top);Capture=true;}
+  protected override void OnMouseMove(MouseEventArgs e){base.OnMouseMove(e);if(!dragging)return;var area=Screen.FromPoint(Cursor.Position).WorkingArea;var at=DesktopPet.Fit(new Point(Cursor.Position.X-grab.X,Cursor.Position.Y-grab.Y),area,Size);Location=at;}
+  protected override void OnMouseUp(MouseEventArgs e){base.OnMouseUp(e);if(!dragging)return;dragging=false;Capture=false;Anchor=Location;if(Moved!=null)Moved(Location);drawn="";Render(true);}
+  protected override void OnMouseCaptureChanged(EventArgs e){base.OnMouseCaptureChanged(e);if(dragging&&!Capture){dragging=false;Anchor=Location;if(Moved!=null)Moved(Location);}}
+  protected override void Dispose(bool disposing){if(disposing){head.Dispose();label.Dispose();body.Dispose();small.Dispose();}base.Dispose(disposing);}
 }
 
 /* Reine Geometrie: Randflug und freie Sprechblasen ohne Spielzugriff. */
@@ -2340,10 +2491,15 @@ static class DesktopMotion {
     if(d<=r.Width)return new Point(r.Right-(int)Math.Round(d),r.Bottom);d-=r.Width;return new Point(r.Left,r.Bottom-(int)Math.Round(d));
   }
   public static Point BubbleSpot(Rectangle anchor,Rectangle area,Size size,Rectangle[] avoid){
-    var candidates=new List<Point>{new Point(anchor.Left-size.Width-8,anchor.Top),new Point(anchor.Right+8,anchor.Top),new Point(anchor.Left,anchor.Top-size.Height-8),new Point(anchor.Left,anchor.Bottom+8)};
+    /* Neben, über und unter der Figur, jeweils oben und unten bündig; so findet sich auch in Bildschirmecken ein Platz. */
+    var candidates=new List<Point>{new Point(anchor.Left-size.Width-8,anchor.Top),new Point(anchor.Right+8,anchor.Top),new Point(anchor.Left-size.Width-8,anchor.Bottom-size.Height),new Point(anchor.Right+8,anchor.Bottom-size.Height),new Point(anchor.Left,anchor.Top-size.Height-8),new Point(anchor.Right-size.Width,anchor.Top-size.Height-8),new Point(anchor.Left,anchor.Bottom+8),new Point(anchor.Right-size.Width,anchor.Bottom+8)};
     if(avoid!=null)foreach(var r in avoid){candidates.Add(new Point(r.Left-size.Width-10,r.Top));candidates.Add(new Point(r.Right+10,r.Top));candidates.Add(new Point(r.Left,r.Top-size.Height-10));candidates.Add(new Point(r.Left,r.Bottom+10));}
     Point best=DesktopPet.Fit(candidates[0],area,size);long score=long.MaxValue;
-    foreach(var candidate in candidates){var p=DesktopPet.Fit(candidate,area,size);var bounds=new Rectangle(p,size);long overlap=0;if(avoid!=null)foreach(var r in avoid){var hit=Rectangle.Intersect(bounds,r);overlap+=(long)hit.Width*hit.Height;}long cost=overlap*1000000+Math.Abs((long)p.X-anchor.Left)+Math.Abs((long)p.Y-anchor.Top);if(cost<score){score=cost;best=p;}}
+    foreach(var candidate in candidates){
+      var p=DesktopPet.Fit(candidate,area,size);var bounds=new Rectangle(p,size);long overlap=0;if(avoid!=null)foreach(var r in avoid){var hit=Rectangle.Intersect(bounds,r);overlap+=(long)hit.Width*hit.Height;}
+      /* Die Figur selbst zählt auch: früher landete die Blase am Bildschirmrand auf (und hinter) TecMon. */
+      var self=Rectangle.Intersect(bounds,anchor);long covered=(long)self.Width*self.Height;
+      long cost=overlap*1000000+covered*1000+Math.Abs((long)p.X-anchor.Left)+Math.Abs((long)p.Y-anchor.Top);if(cost<score){score=cost;best=p;}}
     return best;
   }
 }
@@ -2451,6 +2607,12 @@ class DesktopPet : Form {
     var movement=new ToolStripMenuItem("Bewegung");foreach(var pair in new[]{new[]{"Stillstand","still"},new[]{"Chillig","chill"},new[]{"Hyperaktiv","hyper"}}){string mode=pair[1];var choice=new ToolStripMenuItem(pair[0]){Tag=mode};choice.Click+=(sender,e)=>SetMotion(mode);movement.DropDownItems.Add(choice);}movementItem=movement;figure.DropDownItems.Add(movement);
     economyItem=new ToolStripMenuItem("Beim Spielen automatisch sparsam"){Checked=true,CheckOnClick=true};economyItem.CheckedChanged+=(sender,e)=>{if(applying)return;gameEconomy=economyItem.Checked;SaveDesktop();};figure.DropDownItems.Add(economyItem);
     var motion=new ToolStripMenuItem("Animation"){Checked=true,CheckOnClick=true};motionItem=motion;motion.CheckedChanged+=(s,e)=>{animate=motion.Checked;Render();SaveDesktop();};figure.DropDownItems.Add(motion);
+    /* Sprechblase lösen und Overlay-Feld (Nutzerwunsch 04.12.2026). */
+    var bubbleMenu=new ToolStripMenuItem("Sprechblase");
+    var attached=new ToolStripMenuItem("An der Figur",null,(s,e)=>AttachBubble(false));var freeItem=new ToolStripMenuItem("Frei verschiebbar (Blase ziehen)",null,(s,e)=>{if(!bubbleFreePos.HasValue&&tip!=null&&!tip.IsDisposed&&tip.Visible)bubbleFreePos=tip.Location;if(!bubbleFreePos.HasValue){var spot=Screen.FromRectangle(Bounds).WorkingArea;bubbleFreePos=new Point(spot.Right-560,spot.Top+40);}AttachBubble(true);});
+    var infoItem=new ToolStripMenuItem("Overlay-Feld mit Infos anzeigen",null,(s,e)=>SetInfoPanel(!infoEnabled));
+    bubbleMenu.DropDownOpening+=(s,e)=>{attached.Checked=!bubbleFree;freeItem.Checked=bubbleFree;infoItem.Checked=infoEnabled;};
+    bubbleMenu.DropDownItems.Add(attached);bubbleMenu.DropDownItems.Add(freeItem);bubbleMenu.DropDownItems.Add(new ToolStripSeparator());bubbleMenu.DropDownItems.Add(infoItem);figure.DropDownItems.Add(bubbleMenu);
     var top=new ToolStripMenuItem("Im Vordergrund"){Checked=true,CheckOnClick=true};topItem=top;top.CheckedChanged+=(s,e)=>{foreground=top.Checked;TopMost=OnTop();SaveDesktop();};figure.DropDownItems.Add(top);
     figure.DropDownItems.Add(new ToolStripSeparator());
     highItem=new ToolStripMenuItem("3D-Modell · High process"){Checked=true,Tag="toggle"};highItem.Click+=(s,e)=>SetQuality(true);figure.DropDownItems.Add(highItem);
@@ -2478,12 +2640,12 @@ class DesktopPet : Form {
     KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape&&panel!=null)panel.Hide();else if(e.KeyCode==Keys.Enter||e.KeyCode==Keys.Space)Toggle();};
     /* Etwa 60 Bilder pro Sekunde; Bewegung nach vergangener Zeit statt pro Takt, damit sie gleichmäßig bleibt. */
     animation.Interval=15;animation.Tick+=(s,e)=>Tick();
-    poll.Interval=1500;poll.Tick+=async(s,e)=>{if(openSignal!=null&&openSignal.WaitOne(0)){Show();Toggle();}if(polling)return;polling=true;try{var state=await State();failures=0;ApplyBusyState(state);UpdateGameSession();bool onTop=OnTop();if(TopMost!=onTop)TopMost=onTop;ShowStatus(state);ShowWork(state);ShowTip(state);ShowPet(state);ShowGames(state);ShowClips(state);ShowScoreboard(state);ShowAuto(state);ShowBacklog(state);ShowOverlay(state);ShowChat(state);ShowChatBubble(state);ShowDesktop(state);ShowFigurePaint(state);IdleChat();if(!updateChecked&&!busy){updateChecked=true;var ignored=CheckUpdate(true);}}catch(Exception error){if(statusItem!=null)statusItem.Text="○ Lokaler Dienst antwortet nicht";/* Nur beenden, wenn der lokale Dienst wirklich weg ist; ein langsamer Dienst waehrend der CS2-Aufnahme zaehlt nicht. */var web=error as System.Net.WebException;bool gone=web!=null&&web.Status==System.Net.WebExceptionStatus.ConnectFailure;if(gone?++failures>=3:++failures>=200)Close();}finally{polling=false;}};
+    poll.Interval=1500;poll.Tick+=async(s,e)=>{if(openSignal!=null&&openSignal.WaitOne(0)){Show();Toggle();}if(polling)return;polling=true;try{var state=await State();failures=0;ApplyBusyState(state);UpdateGameSession();bool onTop=OnTop();if(TopMost!=onTop){TopMost=onTop;if(tip!=null&&!tip.IsDisposed&&tip.Visible)tip.Raise();}ShowStatus(state);ShowWork(state);ShowTip(state);ShowPet(state);ShowGames(state);ShowClips(state);ShowScoreboard(state);ShowAuto(state);ShowBacklog(state);ShowStatsActivity(state);ShowOverlay(state);ShowChat(state);ShowChatBubble(state);ShowDesktop(state);ShowFigurePaint(state);UpdateInfo(state);IdleChat();if(!updateChecked&&!busy){updateChecked=true;var ignored=CheckUpdate(true);}}catch(Exception error){if(statusItem!=null)statusItem.Text="○ Lokaler Dienst antwortet nicht";/* Nur beenden, wenn der lokale Dienst wirklich weg ist; ein langsamer Dienst waehrend der CS2-Aufnahme zaehlt nicht. */var web=error as System.Net.WebException;bool gone=web!=null&&web.Status==System.Net.WebExceptionStatus.ConnectFailure;if(gone?++failures>=3:++failures>=200)Close();}finally{polling=false;}};
     Shown+=(s,e)=>{if(!preview&&!owns){openSignal.Set();BeginInvoke(new Action(Close));return;}if(startSettings!=null)ApplyDesktop(startSettings);else if(!preview)LoadFigure();Render();animation.Start();if(!preview)poll.Start();
       /* Erster Start nach dem Setup (desktop.json tutorial = 0): Fenster öffnen, dort startet der Rundgang. */
       object seen;bool firstTour=!preview&&startSettings!=null&&startSettings.TryGetValue("tutorial",out seen)&&seen is int&&(int)seen==0;
       if(openOnStart||firstTour)Toggle();};
-    FormClosed+=(s,e)=>{animation.Stop();poll.Stop();if(panel!=null)panel.Dispose();if(tip!=null)tip.Dispose();if(overlay!=null)overlay.Dispose();if(chatOverlay!=null)chatOverlay.Dispose();if(chatTip!=null)chatTip.Dispose();if(tray!=null)tray.Dispose();if(sheet!=null)sheet.Dispose();if(model!=null)model.Dispose();if(cells!=null)foreach(var cell in cells)cell.Dispose();if(canvas!=null)canvas.Dispose();if(figure!=null)figure.Dispose();if(figureFrame!=null)figureFrame.Dispose();ClearPaintFrames();if(paintStudio!=null)paintStudio.Dispose();if(owns)singleton.ReleaseMutex();if(singleton!=null)singleton.Dispose();if(openSignal!=null)openSignal.Dispose();animation.Dispose();poll.Dispose();};
+    FormClosed+=(s,e)=>{animation.Stop();poll.Stop();if(panel!=null)panel.Dispose();if(tip!=null)tip.Dispose();if(info!=null)info.Dispose();if(overlay!=null)overlay.Dispose();if(chatOverlay!=null)chatOverlay.Dispose();if(chatTip!=null)chatTip.Dispose();if(tray!=null)tray.Dispose();if(sheet!=null)sheet.Dispose();if(model!=null)model.Dispose();if(cells!=null)foreach(var cell in cells)cell.Dispose();if(canvas!=null)canvas.Dispose();if(figure!=null)figure.Dispose();if(figureFrame!=null)figureFrame.Dispose();ClearPaintFrames();if(paintStudio!=null)paintStudio.Dispose();if(owns)singleton.ReleaseMutex();if(singleton!=null)singleton.Dispose();if(openSignal!=null)openSignal.Dispose();animation.Dispose();poll.Dispose();};
   }
   Bitmap model,canvas;Bitmap[] cells;double lookPitch,gazeX,gazeY;bool followMouse;double yaw,yawVel,clockLast,talkUntil,happyUntil,blinkAt=3,blinkUntil,pendingSince,frontSince=-1,moodAt=10,moodUntil,activeAt,releaseUntil;int mood=-1,afterTalk=-1,forced=-1;double busyFrame;bool watching;Action pendingTip;
   void ReleaseDrag(){dragging=false;Capture=false;x=Left;y=Top;flightDistance=-1;vx=0;vy=0;releaseUntil=clock.Elapsed.TotalSeconds+1.25;}
@@ -2652,7 +2814,7 @@ class DesktopPet : Form {
   void ApplyAppearance(Dictionary<string,object> d){
     appearance=new Dictionary<string,object>(d);int next=SettingSize(d,"figureSize",50,200);chatSize=SettingSize(d,"chatSize",75,175);
     if(next!=figureSize){figureSize=next;var area=Screen.FromRectangle(Bounds).WorkingArea;ClientSize=new Size((int)Math.Round((model!=null?214:144)*figureSize/100f),(int)Math.Round((model!=null?160:164)*figureSize/100f));Location=Fit(Location,area,Size);x=Left;y=Top;flightDistance=-1;}
-    if(tip!=null&&!tip.IsDisposed)tip.SetLook(d);if(chatTip!=null&&!chatTip.IsDisposed)chatTip.SetLook(d);if(chatOverlay!=null&&!chatOverlay.IsDisposed)chatOverlay.SetSize(chatSize);
+    if(tip!=null&&!tip.IsDisposed)tip.SetLook(d);if(chatTip!=null&&!chatTip.IsDisposed)chatTip.SetLook(d);if(info!=null&&!info.IsDisposed)info.SetLook(d);if(chatOverlay!=null&&!chatOverlay.IsDisposed)chatOverlay.SetSize(chatSize);
   }
   void ApplyDesktop(Dictionary<string,object> d){
     ApplyAppearance(d);
@@ -2661,6 +2823,10 @@ class DesktopPet : Form {
     mirrorAnchorAt=-100;object setting;bubblePlacement=d.TryGetValue("bubblePlacement",out setting)?Convert.ToString(setting):"both";menuKey=d.TryGetValue("menuKey",out setting)?Convert.ToString(setting):"none";menuModifier=d.TryGetValue("menuModifier",out setting)?Convert.ToString(setting):"none";UpdateMenuHotkey();
     object q;highQuality=!(d.TryGetValue("quality",out q)&&Convert.ToString(q)=="low");
     object ui;simpleUi=d.TryGetValue("ui",out ui)&&Convert.ToString(ui)=="simple";
+    object anchorMode;bubbleFree=d.TryGetValue("bubbleAnchor",out anchorMode)&&Convert.ToString(anchorMode)=="free";bubbleFreePos=Position(d,"bubblePos");if(bubbleFree&&!bubbleFreePos.HasValue){var free=Screen.PrimaryScreen.WorkingArea;bubbleFreePos=new Point(free.Right-560,free.Top+40);}
+    if(tip!=null&&!tip.IsDisposed&&(tip.Free!=bubbleFree||tip.FreePos!=bubbleFreePos)){tip.Free=bubbleFree;tip.FreePos=bubbleFreePos;if(tip.Visible)tip.Relayout(FollowTipAnchor());}
+    infoEnabled=Flag(d,"infoPanel",false);infoPos=Position(d,"infoPanelPos");object lineCount;try{infoLines=d.TryGetValue("infoPanelLines",out lineCount)?Math.Max(2,Math.Min(8,Convert.ToInt32(lineCount))):4;}catch{infoLines=4;}
+    if(info!=null&&!info.IsDisposed){info.Anchor=infoPos;info.Lines=infoLines;info.Render(true);}
     object pos;var place=d.TryGetValue("chatPos",out pos)?pos as Dictionary<string,object>:null;
     chatAnchor=place!=null&&place.ContainsKey("x")&&place.ContainsKey("y")?(Point?)new Point(Convert.ToInt32(place["x"]),Convert.ToInt32(place["y"])):null;
     if(chatOverlay!=null&&!chatOverlay.Moving)chatOverlay.SetAnchor(chatAnchor);
@@ -2766,7 +2932,76 @@ class DesktopPet : Form {
   void OpenMenuBoxes(ToolStripDropDown menu,List<Rectangle> list){if(menu==null||!menu.Visible)return;list.Add(menu.Bounds);foreach(ToolStripItem item in menu.Items){var sub=item as ToolStripMenuItem;if(sub!=null&&sub.HasDropDownItems)OpenMenuBoxes(sub.DropDown,list);}}
   Rectangle[] MenuObstacles(){var list=new List<Rectangle>();if(panel!=null&&!panel.IsDisposed&&panel.Visible)list.Add(panel.Bounds);if(quick!=null&&!quick.IsDisposed&&quick.Visible)list.Add(quick.Bounds);OpenMenuBoxes(fullMenu,list);return list.ToArray();}
   Rectangle[] ChatObstacles(){var list=new List<Rectangle>(MenuObstacles());if(tip!=null&&!tip.IsDisposed&&tip.Visible)list.Add(tip.Bounds);return list.ToArray();}
-  TipBubble CreateTip(bool mirrored=true){var bubble=new TipBubble();bubble.Avoid=mirrored?(Func<Rectangle[]>)(()=>new Rectangle[0]):MenuObstacles;if(mirrored){bubble.Mirror=new TipBubble();bubble.Mirror.Click+=(s,e)=>bubble.Quiet();bubble.MirrorAnchor=ExtraBubbleAnchor;}bubble.SetLook(appearance);return bubble;}
+  TipBubble CreateTip(bool mirrored=true){
+    var bubble=new TipBubble();bubble.Avoid=MenuObstacles;
+    if(mirrored){bubble.Mirror=new TipBubble();bubble.Mirror.Draggable=false;bubble.Mirror.Click+=(s,e)=>bubble.Quiet();bubble.MirrorAnchor=ExtraBubbleAnchor;bubble.Free=bubbleFree;bubble.FreePos=bubbleFreePos;bubble.Moved=p=>{bubbleFree=true;bubbleFreePos=p;SaveBubblePlace();};bubble.Shown=(h,t,r)=>Info().Note(h,t,r==-2);}
+    else bubble.Draggable=false;
+    bubble.SetLook(appearance);return bubble;
+  }
+  /* Freie Sprechblase (Nutzerwunsch 04.12.2026): Position bleibt in desktop.json (bubbleAnchor, bubblePos). */
+  bool bubbleFree;Point? bubbleFreePos;
+  async void SaveBubblePlace(){
+    if(preview)return;
+    string body=TecMon.Json.Serialize(new Dictionary<string,object>{{"bubbleAnchor",bubbleFree?"free":"figure"},{"bubblePos",bubbleFreePos.HasValue?(object)new Dictionary<string,object>{{"x",bubbleFreePos.Value.X},{"y",bubbleFreePos.Value.Y}}:null}});
+    try{var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/desktop/settings",true,body));object d;if(result.TryGetValue("desktop",out d))desktopSignature=TecMon.Json.Serialize(d);}
+    catch(Exception error){if(tray!=null)tray.ShowBalloonTip(4000,"TecMon","Position der Sprechblase nicht gespeichert: "+error.Message,ToolTipIcon.Warning);}
+  }
+  static Point? Position(Dictionary<string,object> d,string key){object raw;var place=d.TryGetValue(key,out raw)?raw as Dictionary<string,object>:null;if(place==null||!place.ContainsKey("x")||!place.ContainsKey("y"))return null;try{return new Point(Convert.ToInt32(place["x"]),Convert.ToInt32(place["y"]));}catch{return null;}}
+  /* Overlay-Feld: nimmt Meldungen immer auf, sichtbar nur mit infoPanel. */
+  InfoOverlay info;bool infoEnabled;Point? infoPos;int infoLines=4;
+  InfoOverlay Info(){
+    if(info==null||info.IsDisposed){info=new InfoOverlay();info.SetLook(appearance);info.Anchor=infoPos;info.Lines=infoLines;info.Moved=p=>{infoPos=p;SaveInfoPlace();};}
+    return info;
+  }
+  async void SaveInfoPlace(){
+    if(preview||!infoPos.HasValue)return;
+    string body=TecMon.Json.Serialize(new Dictionary<string,object>{{"infoPanelPos",new Dictionary<string,object>{{"x",infoPos.Value.X},{"y",infoPos.Value.Y}}}});
+    try{var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/desktop/settings",true,body));object d;if(result.TryGetValue("desktop",out d))desktopSignature=TecMon.Json.Serialize(d);}
+    catch(Exception error){if(tray!=null)tray.ShowBalloonTip(4000,"TecMon","Position des Overlay-Felds nicht gespeichert: "+error.Message,ToolTipIcon.Warning);}
+  }
+  public async void SetInfoPanel(bool on){
+    infoEnabled=on;
+    try{var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/desktop/settings",true,on?"{\"infoPanel\":true}":"{\"infoPanel\":false}"));object d;if(result.TryGetValue("desktop",out d))desktopSignature=TecMon.Json.Serialize(d);}
+    catch(Exception error){if(tray!=null)tray.ShowBalloonTip(4000,"TecMon","Overlay-Feld nicht gespeichert: "+error.Message,ToolTipIcon.Warning);}
+    if(info!=null&&!info.IsDisposed)info.Apply(infoEnabled&&!watching&&!studioSuspended);
+  }
+  static readonly Dictionary<string,string> StatsPhase=new Dictionary<string,string>{{"checking","Matchbestand prüfen"},{"downloading","Demo herunterladen"},{"analyzing","Stats auswerten"},{"saving","Auswertung speichern / Upload vormerken"},{"done","Auswertung abgeschlossen"},{"error","Auswertung fehlgeschlagen"}};
+  /* Fortschritt der Stats-Auswertung im Browser (stats-progress-v1): nur feste Phasen und Zähler. */
+  static List<InfoOverlay.Activity> Activities(Dictionary<string,object> state){
+    var list=new List<InfoOverlay.Activity>();object raw;
+    var stats=state.TryGetValue("statsActivity",out raw)?raw as System.Collections.IList:null;
+    if(stats!=null)foreach(var item in stats){var a=item as Dictionary<string,object>;if(a==null)continue;
+      string phase=Convert.ToString(a["phase"]);bool paused=a.ContainsKey("paused")&&Convert.ToBoolean(a["paused"]);int total=a.ContainsKey("total")?Convert.ToInt32(a["total"]):0,done=a.ContainsKey("completed")?Convert.ToInt32(a["completed"]):0;
+      int percent=-1;if(!paused&&a.ContainsKey("percent")&&a["percent"]!=null){try{percent=(int)Math.Round(Convert.ToDouble(a["percent"],System.Globalization.CultureInfo.InvariantCulture));}catch{percent=-1;}}
+      string name;if(!StatsPhase.TryGetValue(phase,out name))name="Auswertung";
+      string text=paused?"Keine Rückmeldung vom Browser. TecMon-Seite offen lassen.":name+(total>0?" · "+done+"/"+total+" Matches":"");
+      list.Add(new InfoOverlay.Activity{Title="CS2 · Stats",Text=text,Percent=percent,Error=phase=="error"});}
+    var work=state.TryGetValue("work",out raw)?raw as Dictionary<string,object>:null;
+    if(work!=null){string status=Convert.ToString(work["status"]);if(status!="done"&&status!="error"&&status!="")list.Add(new InfoOverlay.Activity{Title="Video",Text=Convert.ToString(work["text"])??"",Percent=-1});}
+    return list;
+  }
+  string statsKey="";
+  void ShowStatsActivity(Dictionary<string,object> state){
+    if(studioSuspended||watching)return;
+    var list=Activities(state).Where(a=>a.Title=="CS2 · Stats").ToList();
+    object raw;var backlog=state.TryGetValue("backlog",out raw)?raw as Dictionary<string,object>:null;
+    var opened=backlog!=null&&backlog.ContainsKey("opened")?backlog["opened"] as Dictionary<string,object>:null;
+    string heading,text;bool sticky;string key;
+    if(list.Count>0){var a=list[0];int step=a.Percent<0?-1:a.Percent/10;key="s|"+a.Text+"|"+step;heading=a.Error?"Stats · Fehler":a.Text.StartsWith("Auswertung abgeschlossen")?"Stats fertig":"Stats-Auswertung";text=a.Text+(a.Percent>=0&&!a.Error&&!a.Text.StartsWith("Auswertung abgeschlossen")?" · "+a.Percent+" %":"");sticky=!a.Error&&!a.Text.StartsWith("Auswertung abgeschlossen");}
+    else if(opened!=null){int count=Convert.ToInt32(opened["count"]);key="o|"+Convert.ToString(opened["id"]);heading="Stats hochladen";text="TecMon hat „Meine Stats“ auf tecmon.online geöffnet und wertet "+(count==1?"dein Match":count+" Matches")+" im Browser aus. Der Fortschritt erscheint hier.";sticky=false;}
+    else{statsKey="";return;}
+    if(key==statsKey)return;bool first=statsKey=="";statsKey=key;
+    if(first&&list.Count>0&&list[0].Text.StartsWith("Auswertung abgeschlossen"))return;
+    if(tip==null||tip.IsDisposed)tip=CreateTip();var area=Screen.PrimaryScreen.WorkingArea;
+    tip.Compact=true;liveShowing=false;liveKey="";tip.Present(heading,text,Visible?TipAnchor():new Rectangle(area.Right-180,area.Bottom-205,144,164),null,-8,false,sticky);
+  }
+  void UpdateInfo(Dictionary<string,object> state){
+    if(preview)return;
+    if(!infoEnabled){if(info!=null&&!info.IsDisposed&&info.Visible)info.Hide();return;}
+    var box=Info();box.SetActivities(Activities(state));if(!liveShowing)box.ClearLive();
+    box.Apply(!watching&&!studioSuspended);
+  }
+  public void AttachBubble(bool free){bubbleFree=free&&bubbleFreePos.HasValue;if(!free)bubbleFreePos=null;if(tip!=null&&!tip.IsDisposed){tip.Free=bubbleFree;tip.FreePos=bubbleFreePos;tip.Relayout(FollowTipAnchor());}SaveBubblePlace();}
   void UpdateGameSession(){
     bool running=false;gameForeground=false;
     try{int id;GetWindowThreadProcessId(GetForegroundWindow(),out id);if(id>0)using(var p=Process.GetProcessById(id)){string name=p.ProcessName.ToLowerInvariant();if(new[]{"cs2","dota2","deadlock","citadel","wardogs","valorant-win64-shipping","r5apex","fortniteclient-win64-shipping","league of legends"}.Contains(name)){gameProcess=id;gameForeground=true;}}

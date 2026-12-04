@@ -78,6 +78,7 @@ async function setup(overrides = {}) {
 
 test(`${BACKLOG_CAPABILITY}: fragt erst nach dem Schließen von CS2, mit offenen Matches`, async () => {
   const s = await setup();
+  await s.backlog.setAutoOpen(false);
   await s.backlog.tick();
   assert.equal(s.backlog.state().offer, null, "CS2 läuft: keine Frage, keine Steam-Abfrage");
   assert.equal(s.calls, 0);
@@ -221,6 +222,7 @@ test("Bridge: Match-Liste, erledigt melden und Frage beim Schließen von CS2", a
   const refused = await post("/bridge/matches/refresh", {});
   assert.match((await refused.json()).error, /CS2 schließen/);
 
+  assert.equal((await (await local("/api/backlog/settings", { autoOpen: false })).json()).backlog.autoOpen, false);
   // CS2 wird geschlossen: nach kurzer Wartezeit holt TecMon die Liste und fragt.
   await new Promise((r) => setTimeout(r, 30));
   cs2 = false;
@@ -255,4 +257,24 @@ test("Jetzt auswerten öffnet die Seite immer, auch ohne bekannte offene Matches
   const result = await s.backlog.openNow();
   assert.equal(s.opened.length, 1);
   assert.match(result.message, /tecmon\.online/);
+});
+
+test("Automatisch öffnen: ist die Liste bereit, öffnet TecMon „Meine Stats“ ohne Frage", async () => {
+  const s = await setup();
+  assert.equal(s.backlog.state().autoOpen, true, "Standard an");
+  await s.backlog.tick();
+  s.setRunning(false);
+  s.advance(POLL_MS);
+  await s.backlog.tick();
+  s.advance(CLOSE_DELAY_MS);
+  await s.backlog.tick();
+  assert.equal(s.backlog.state().offer, null, "keine Frage");
+  assert.equal(s.opened.length, 1, "Seite geöffnet");
+  assert.equal(s.backlog.state().opened.count, 2);
+  s.advance(11 * 60_000);
+  assert.equal(s.backlog.state().opened, null, "Hinweis verfällt");
+  await s.backlog.setAutoOpen(false);
+  const saved = JSON.parse(await readFile(path.join(s.dir, "stats-backlog.json"), "utf8"));
+  assert.equal(saved.autoOpen, false);
+  await rm(s.dir, { recursive: true, force: true });
 });

@@ -61,9 +61,15 @@ class DesktopInteractionSelfTest {
       Check(!((Timer)Get(parent,"hide")).Enabled,"Sticky chat still has an expiry timer");
       parent.MirrorAnchor=()=>null;parent.Relayout(new Rectangle(600,400,144,164));Check(!parent.Mirror.Visible&&parent.Visible,"Mirror preference/focus change hid primary chat");
       parent.MirrorAnchor=()=>new Rectangle(200,200,144,164);parent.Relayout(new Rectangle(600,400,144,164));Check(parent.Mirror.Visible,"Existing chat did not return after game focus/monitor change");
+      /* Freie Sprechblase: bleibt an ihrer Stelle, egal wo die Figur steht; ohne Spitze. */
+      var spot=new Point(-15000,-15000);parent.Free=true;parent.FreePos=spot;string seen="";parent.Shown=(h,t,r)=>seen=h;
+      parent.Present("Frei","Synthetischer Test",new Rectangle(600,400,144,164),null,-6,false,true);Application.DoEvents();
+      var fixedAt=parent.Location;parent.Relayout(new Rectangle(900,100,144,164));Check(parent.Location==fixedAt,"Detached bubble followed the figure");
+      Check((bool)Get(parent,"tailNone"),"Detached bubble still points at the figure");Check(seen=="Frei","Info panel hook missing");
+      parent.Free=false;parent.Relayout(new Rectangle(600,400,144,164));Check(!parent.Bounds.IntersectsWith(new Rectangle(600,400,144,164)),"Attached bubble covers the figure");
       parent.Quiet();Check(!parent.Visible&&!parent.Mirror.Visible,"Quiet did not hide both bubbles");
     }
-    if(args.Length>0)File.WriteAllText(args[0],"PASS: one/two-key mapping, actual RegisterHotKey conflict, popup retained during manufacturer checks, media transition, popup open/close by own WM_HOTKEY, detached popup, pet anchor, mirrored bubble, sticky chat, quiet/disposal. No game input.");
+    if(args.Length>0)File.WriteAllText(args[0],"PASS: one/two-key mapping, actual RegisterHotKey conflict, popup retained during manufacturer checks, media transition, popup open/close by own WM_HOTKEY, detached popup, pet anchor, mirrored bubble, detached/attached bubble, sticky chat, quiet/disposal. No game input.");
     return 0;
   }catch(Exception error){Console.Error.WriteLine(error);return 1;}}
 }

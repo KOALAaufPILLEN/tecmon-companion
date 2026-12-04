@@ -91,3 +91,16 @@ test("Bewegungsmodi migrieren den alten Flugschalter und bleiben mit Sparmodus e
   assert.equal(again.get().gameEconomy, false);
   assert.equal(again.get().quality, "high", "Sparmodus überschreibt die bevorzugte Darstellung nicht");
 });
+
+test("Sprechblase lösen, Overlay-Feld und neue Formen (0.66)", async () => {
+  const { cleanDesktopSettings, DESKTOP_DEFAULTS, BUBBLE_STYLES } = await import("../desktop-settings.mjs");
+  assert.equal(DESKTOP_DEFAULTS.bubbleAnchor, "figure");
+  assert.equal(DESKTOP_DEFAULTS.infoPanel, false, "Overlay-Feld nur auf Wunsch");
+  assert.equal(DESKTOP_DEFAULTS.bubbleOpacity, 100);
+  for (const style of ["hud", "comic", "pixel"]) assert.ok(BUBBLE_STYLES.includes(style));
+  const next = cleanDesktopSettings({ bubbleAnchor: "free", bubblePos: { x: -1200, y: 40 }, infoPanel: true, infoPanelPos: { x: 10, y: 20 }, infoPanelLines: 6, bubbleOpacity: 65, bubbleStyle: "pixel" });
+  assert.deepEqual([next.bubbleAnchor, next.bubblePos, next.infoPanel, next.infoPanelPos, next.infoPanelLines, next.bubbleOpacity, next.bubbleStyle], ["free", { x: -1200, y: 40 }, true, { x: 10, y: 20 }, 6, 65, "pixel"]);
+  const kept = cleanDesktopSettings({ bubbleAnchor: "mouse", bubblePos: { x: 1.5, y: 0 }, infoPanel: "ja", infoPanelLines: 20, bubbleOpacity: 10, infoPanelPos: "C:\\x" }, next);
+  assert.deepEqual(kept, next, "ungültige Werte ändern nichts");
+  assert.equal(cleanDesktopSettings({ bubblePos: null, infoPanelPos: null }, next).bubblePos, null);
+});

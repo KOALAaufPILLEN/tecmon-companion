@@ -60,12 +60,17 @@ export async function createStatsBacklog({
   await mkdir(dir, { recursive: true });
   const file = path.join(dir, "stats-backlog.json");
   let ask = true;
+  // Seit 0.66.0 (Nutzerwunsch 04.12.2026): Sind Match-Liste und Steam bereit, öffnet TecMon „Meine Stats“
+  // direkt statt erst zu fragen. Ausgewertet und hochgeladen wird weiter nur im Browser.
+  let autoOpen = true;
+  let opened = null;
   let done = new Set();
   let matches = [];
   let checkedAt = 0;
   try {
     const saved = JSON.parse(await readFile(file, "utf8"));
     ask = saved.ask !== false;
+    autoOpen = saved.autoOpen !== false;
     done = new Set((Array.isArray(saved.done) ? saved.done : []).filter((id) => MATCH_ID.test(String(id))).slice(-MAX_DONE));
     matches = (Array.isArray(saved.matches) ? saved.matches : []).map(cleanMatch).filter(Boolean).slice(0, MAX_MATCHES);
     checkedAt = Number(saved.checkedAt) || 0;
@@ -82,7 +87,7 @@ export async function createStatsBacklog({
 
   async function save() {
     const temporary = `${file}.${randomUUID()}.tmp`;
-    await writeFile(temporary, JSON.stringify({ version: 1, ask, done: [...done].slice(-MAX_DONE), matches, checkedAt }), { mode: 0o600 });
+    await writeFile(temporary, JSON.stringify({ version: 1, ask, autoOpen, done: [...done].slice(-MAX_DONE), matches, checkedAt }), { mode: 0o600 });
     await rename(temporary, file);
   }
 
@@ -147,7 +152,11 @@ export async function createStatsBacklog({
         error = e?.message || "Steam konnte die letzten Matches nicht liefern.";
       });
       const count = open().length;
-      if (count) offer = { id: randomUUID(), count, at: now() };
+      if (!count) return;
+      if (autoOpen) {
+        opened = { id: randomUUID(), count, at: now() };
+        openPage();
+      } else offer = { id: randomUUID(), count, at: now() };
     } finally {
       polling = false;
     }
@@ -197,6 +206,12 @@ export async function createStatsBacklog({
     return { done: ids.length, open: open().length };
   }
 
+  async function setAutoOpen(value) {
+    autoOpen = value === true;
+    await save();
+    return state();
+  }
+
   async function setAsk(value) {
     ask = value === true;
     if (!ask) {
@@ -210,6 +225,8 @@ export async function createStatsBacklog({
   /** CS2-Paket entfernt: eigene Datei löschen, alles auf Anfang. */
   async function reset() {
     ask = true;
+    autoOpen = true;
+    opened = null;
     done = new Set();
     matches = [];
     checkedAt = 0;
@@ -234,6 +251,9 @@ export async function createStatsBacklog({
   function state() {
     return {
       ask,
+      autoOpen,
+      // Zuletzt automatisch geöffnet (für Sprechblase/Overlay der Figur), höchstens 10 Minuten.
+      opened: opened && now() - opened.at < 10 * 60_000 ? { id: opened.id, count: opened.count } : null,
       open: open().length,
       refreshing: Boolean(refreshing),
       checkedAt,
@@ -242,5 +262,5 @@ export async function createStatsBacklog({
     };
   }
 
-  return { tick, refresh, answer, openNow, markDone, setAsk, reset, list, state, get ask() { return ask; } };
+  return { tick, refresh, answer, openNow, markDone, setAsk, setAutoOpen, reset, list, state, get ask() { return ask; } };
 }

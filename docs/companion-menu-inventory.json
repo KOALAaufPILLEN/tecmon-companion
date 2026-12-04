@@ -222,7 +222,7 @@
     },
     {
       "id": "stats-backlog",
-      "title": "Beim Schließen von CS2 nach Stats fragen",
+      "title": "Stats nach dem Schließen von CS2",
       "controls": [
         {
           "id": "backlog-toggle",
@@ -234,6 +234,12 @@
           "id": "backlog-open",
           "kind": "button",
           "label": "Jetzt auswerten",
+          "options": []
+        },
+        {
+          "id": "backlog-auto",
+          "kind": "checkbox",
+          "label": "Seite direkt öffnen, wenn alles bereit ist (ohne Rückfrage)",
           "options": []
         }
       ]

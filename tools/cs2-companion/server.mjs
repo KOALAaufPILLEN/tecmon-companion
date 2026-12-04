@@ -1535,6 +1535,15 @@ export async function createCompanion({
         });
       }
       if (url.pathname === "/api/backlog/settings") {
+        if (typeof input.autoOpen === "boolean" && typeof input.ask !== "boolean") {
+          const state = await statsBacklog.setAutoOpen(input.autoOpen);
+          return json(res, 200, {
+            backlog: state,
+            message: state.autoOpen
+              ? "Sind offene Matches bereit, öffnet TecMon „Meine Stats“ auf tecmon.online direkt zum Auswerten und Hochladen."
+              : "TecMon fragt vorher „Stats hochladen?“ und öffnet die Seite erst nach „Ja“.",
+          });
+        }
         if (typeof input.ask !== "boolean") throw new Error("Ungültige Einstellung.");
         const state = await statsBacklog.setAsk(input.ask);
         return json(res, 200, {

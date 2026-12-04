@@ -3,6 +3,34 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.66.0 · Freie Sprechblase, Overlay-Feld, neue Designs, Auswertungsanzeige (04.12.2026, offener PR)
+
+Stand: offener PR, baut auf dem ebenfalls offenen PR für 0.65.1 auf; noch nicht gemergt und nicht veröffentlicht.
+Keine neue Bridge-Capability. Nutzerwunsch vom 04.12.2026.
+
+- **Sprechblase lag hinter TecMon:** Am Bildschirmrand wählte die Platzsuche die Stelle nur nach Nähe zur Figur und
+  schob die Blase auf sie; die Figur kam danach als oberstes Fenster wieder nach vorn. Jetzt zählt die Figur bei der
+  Platzwahl als Hindernis (acht statt vier Kandidaten), und liegt die Blase doch darauf, bleibt sie ohne Aktivierung
+  obenauf. Die Blase meidet auch wieder offene Menüs (seit 0.53 bekam die Haupt-Blase keine Hindernisse mehr).
+- **Sprechblase von der Figur lösen:** Ziehen verschiebt die Blase und speichert die Stelle (`bubbleAnchor: "free"`,
+  `bubblePos` in `desktop.json`); ein einfacher Klick blendet weiter aus. Figurmenü „Sprechblase“ und Einstellungen
+  schalten zurück. Die Kopie auf dem CS2-Monitor bleibt unverändert. Die Spitze zeigt nur noch zur Figur, wenn die
+  Blase daneben steht (über/unter der Figur zeigte sie früher ins Leere).
+- **Overlay-Feld (`infoPanel`, standardmäßig aus):** eigenes, nie aktiviertes und verschiebbares Fenster mit den
+  letzten 2–8 Meldungen, dem aktuellen Live-Wert und laufenden Auswertungen/Videos. Respektiert „quiet“ der
+  Rundentipps und pausiert im Malstudio. Position in `infoPanelPos`.
+- **Designs:** neue Formen HUD-Visier, Comic und Pixel; Deckkraft 40–100 % (`bubbleOpacity`); neue Vorlagen Terminal,
+  Comic, Glas, Retro-Pixel, Sonnenuntergang. Behoben: Trennlinien älterer Tipps und die Spray-Beschriftung waren fest
+  gold bzw. cyan (auf hellen Designs kaum lesbar), Statuspunkte waren Kreise statt Rauten, Größenänderung ließ die
+  Blase an alter Stelle, die Vorschau der Einstellungen zeigte „Abgeschrägt“ mit runden Ecken. „Zurücksetzen“ ändert
+  nur Größen und Aussehen, „Positionen zurücksetzen“ nur die Plätze.
+- **Auswertung sichtbar im Companion:** Den Fortschritt der Stats-Auswertung im Browser (`stats-progress-v1`) zeigt die
+  Figur jetzt selbst in der Sprechblase und im Overlay-Feld (Phase, Matches, Prozent, fertig/Fehler). Gerechnet und
+  hochgeladen wird weiter nur auf tecmon.online (Nutzerentscheid 04.12.2026).
+- **„Meine Stats“ öffnet automatisch, wenn alles bereit ist** (`autoOpen` in `stats-backlog.json`, standardmäßig an):
+  Nach dem Schließen von CS2 und sobald Steam die Match-Liste geliefert hat, öffnet TecMon die Auswertungsseite direkt
+  statt erst zu fragen. Abschaltbar unter Spiele → CS2 → Stats; dann kommt wieder die Frage „Stats hochladen?“.
+
 ## 0.65.1 · Updater ohne Hänger, „Auswertung“ öffnet den Browser (04.12.2026, offener PR)
 
 Stand: offener PR, noch nicht gemergt und nicht veröffentlicht. Keine neue Bridge-Capability.
