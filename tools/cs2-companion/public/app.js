@@ -995,7 +995,10 @@ function placeChatLook(target){
   else $('chat-look-note').textContent=target==='look'?'Gestaltung des Overlays. Das Chat-Fenster gestaltest du unter TecMon.':'Gestaltung des Chat-Fensters. Das Overlay gestaltest du unter Overlays.';
 }
 document.addEventListener('toggle',e=>{const d=e.target;if(!(d instanceof HTMLDetailsElement)||!d.open)return;if(d.querySelector(':scope>#chat-fenster'))placeChatLook('windowLook');else if(d.querySelector(':scope>#chat-overlay-card'))placeChatLook('look');},true);
-window.addEventListener('hashchange',()=>{if(location.hash==='#chat-fenster')placeChatLook('windowLook');else if(location.hash==='#chat-overlay-card')placeChatLook('look');});
+/* Seitenwechsel öffnet keine Karte neu (kein toggle): die Gestaltung folgt der offenen Chat-Karte der sichtbaren Seite. */
+function followChatLook(){for(const card of ['chat-fenster','chat-overlay-card']){const fold=$(card)?.closest('details');const page=fold?.closest('[data-menu-page]');if(fold?.open&&!page?.hidden){placeChatLook(card==='chat-fenster'?'windowLook':'look');return;}}}
+document.addEventListener('click',e=>{if(e.target instanceof Element&&e.target.closest('.cockpit-nav'))setTimeout(followChatLook,0);});
+window.addEventListener('hashchange',()=>{if(location.hash==='#chat-fenster')placeChatLook('windowLook');else if(location.hash==='#chat-overlay-card')placeChatLook('look');else setTimeout(followChatLook,0);});
 for(const key of ['width','lines','font','background','seconds'])$('chat-look-'+key)?.addEventListener('change',e=>chatLookSave({[key]:Number(e.target.value)}));
 $('chat-look-color')?.addEventListener('change',e=>{if(e.target.value)chatLookSave({color:e.target.value,text:''});});
 for(const key of ['text','name','accent','fill'])$('chat-look-'+key)?.addEventListener('change',e=>chatLookSave({[key]:e.target.value.slice(1).toUpperCase()}));
