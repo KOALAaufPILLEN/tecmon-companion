@@ -414,3 +414,12 @@ body.holo .chat-look-preview[data-shape="plain"] .chat-look-row{clip-path:none}
 body.holo .chat-look-preview[data-shape="round"] .chat-look-row{clip-path:none;border-radius:10px}
 body.holo .chat-look-preview[data-shape="hud"] .chat-look-row{clip-path:polygon(11px 0,100% 0,100% calc(100% - 11px),calc(100% - 11px) 100%,0 100%,0 11px);box-shadow:inset 3px 0 0 var(--edge-color)}
 body.holo .chat-look-preview[data-shape="pixel"] .chat-look-row{clip-path:polygon(8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px),0 8px,4px 8px,4px 4px,8px 4px)}
+/* Nutzerwunsch 04.12.2026: Im Menü nie seitwärts scrollen. Lange Beschriftungen umbrechen, Felder schrumpfen mit. */
+.companion-cockpit .chat-check{display:flex;flex-direction:row!important;align-items:flex-start;gap:8px!important;white-space:normal;flex:1 1 100%;min-width:0}
+.companion-cockpit .chat-check input{flex:0 0 auto;width:auto;margin-top:2px}
+.companion-cockpit .clip-settings>label:not(.chat-check){flex:1 1 7.5rem;min-width:0}
+.companion-cockpit .clip-settings>label:not(.chat-check) :is(input,select){width:100%}
+.companion-cockpit .chat-look-row{white-space:normal;overflow-wrap:break-word}
+.companion-cockpit :is(.overlay-box,.chat-look,.chat-look-body,.card)>*{min-width:0}
+.companion-cockpit :is(p,li,label,small,code,button){overflow-wrap:break-word}
+.companion-cockpit button{white-space:normal;max-width:100%}

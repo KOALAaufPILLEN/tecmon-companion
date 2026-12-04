@@ -3,6 +3,22 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.66.1 · Chat-Einstellungen aufgeteilt, Menü ohne Seitwärtsscrollen (04.12.2026)
+
+Stand: PR offen, noch nicht gemergt. Keine neue Bridge-Capability. Nutzerwunsch vom 04.12.2026.
+
+- **Chat-Einstellungen dort, wo man sie sucht:** Die eine große Chat-Karte unter „Overlays“ ist aufgeteilt.
+  Der Chat-Übersetzer (Einrichtung, Sprache, Tasten, Antworten, Verlauf) steht unter „Spiele → CS2“, das Chat-Overlay
+  mit seiner Gestaltung unter „Overlays“, Chat-Fenster und „Übersetzungen in der Sprechblase“ unter „TecMon“
+  („Chat-Fenster & Sprechblase“). Die Gestaltung wandert in die geöffnete Karte und bearbeitet dort Overlay bzw.
+  Chat-Fenster; die Umschalter „Overlay/Chat-Fenster“ entfallen. Ist das Overlay aus, nennt die TecMon-Karte, dass das
+  Chat-Fenster es braucht, mit Link dorthin. IDs, Einstellungen und Bestätigungen bleiben unverändert.
+- **Kein Seitwärtsscrollen im Menü:** Lange Häkchen-Texte (`white-space: nowrap`) schoben das Linksklick-Fenster auf
+  658 px Breite. Sie brechen jetzt um, Felder schrumpfen mit, Knöpfe brechen um. Im Browser-Layout bei 300, 340, 400,
+  470, 700 und 900 px Breite gemessen: keine Seite breiter als das Fenster. Kürzere Beschriftungen: „Breite (%)“,
+  „Schrift (px)“, „Anzeigedauer (s)“, „Textfarbe“, „Namen“, „Rahmen“, „Füllung“, „Standard“, „Nach unten mittig“.
+  Im echten Windows-Fenster (WebView) noch nicht geprüft.
+
 ## 0.66.0 · Freie Sprechblase, Overlay-Feld, neue Designs, Auswertungsanzeige (04.12.2026, PR #168)
 
 Stand: PR #168, mit Freigabe des Nutzers vom 04.12.2026 auf `main` gemergt (Squash-Commit `9300ea5`, nach 0.65.1, PR #167;

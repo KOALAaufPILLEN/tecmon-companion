@@ -555,6 +555,12 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 
 ### Ein Menü überall (Nutzerentscheid 27.11.2026, ab 0.53.0)
 
+- **Zuordnung und Breite (Nutzerwunsch 04.12.2026, ab 0.66.1):** Einstellungen stehen bei dem Bereich, nach dem sie
+  heißen: Chat-Overlay unter Overlays, Chat-Fenster und Chat-Sprechblase unter TecMon, Chat-Übersetzer unter Spiele → CS2.
+  Gemeinsame Regler (Chat-Gestaltung) nicht doppeln, sondern in die geöffnete Karte verschieben. Das Menü passt in die
+  Breite des Linksklick-Fensters: kein Seitwärtsscrollen, kein `white-space: nowrap` für lange Texte, Felder mit
+  `min-width: 0`; reicht der Platz nicht, Beschriftungen kürzen. Nach Menüänderungen bei schmaler Breite (≤ 470 px) messen.
+
 - **Ein Menübaum:** Rechtsklick, Tray, Linksklick-Fenster (klein/groß) und Companion-Seite im Browser nutzen
   dieselben sechs Bereiche in fester Reihenfolge: Start, Spiele, Videos, Overlays, TecMon, Einstellungen
   (`groups` in `public/menu.js`, `BuildQuick()` in `TecMon.cs`). Neue Funktionen kommen in genau einen Bereich.

@@ -5,8 +5,8 @@
 Sechs Bereiche statt sieben: Start (Verbindung, Auftrag, Updates & Werkzeuge), Spiele (Spielauswahl;
 CS2: Rundentipps, Stats nach dem Spielen, Quiz; Dota-2-Tipps; Scoreboard-Foto; Spiel-Pakete; Erweitert:
 Configs), Videos (Highlight-Video, Clip-Puffer, Letzte Videos; Erweitert: Skins & Agenten, Aufnahme-Setup,
-Aufträge, Demos herunterladen), Overlays (Fadenkreuz, Chat-Übersetzer und Chat-Overlay), TecMon (Level und
-Persönlichkeit, Minispiele), Einstellungen (Figur, Ansicht, Autostart). Das Schnellmenü zeigt dieselben
+Aufträge, Demos herunterladen), Overlays (Fadenkreuz, Chat-Overlay), TecMon (TecMon gestalten, Chat-Fenster & Sprechblase, Level und
+Persönlichkeit, Minispiele); seit 0.66.1 steht der Chat-Übersetzer unter Spiele → CS2, Einstellungen (Figur, Ansicht, Autostart). Das Schnellmenü zeigt dieselben
 Bereiche; das Tray-Symbol öffnet es ebenfalls. Begründung und klickbares Vorher/Nachher:
 [companion-menu-konzept-0.53.html](companion-menu-konzept-0.53.html). Die Sprechblase hebt sich über Menüs,
 wenn kein freier Platz bleibt (`TipBubble.Raise()`, ohne Aktivierung).

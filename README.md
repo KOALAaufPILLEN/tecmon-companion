@@ -59,7 +59,8 @@ Die Rundentipps nutzen nur Valves offizielle Game State Integration und nur dein
 - **Chat-Overlay und Chat-Fenster** für den übersetzten CS2-Chat, ebenfalls erst nach bestätigtem Hinweis. Beide sind
   getrennt gestaltbar, jeweils mit eigener Position: freie Farben für Schrift, Namen, Rahmen und Hintergrund, fünf
   Formen (abgeschnittene Ecken, eckig, abgerundet, HUD, Pixel), Rahmen und Schriftschatten abschaltbar, Breite, Zeilen,
-  Schriftgröße, Deckkraft, Anzeigedauer und Vorlagen mit Vorschau.
+  Schriftgröße, Deckkraft, Anzeigedauer und Vorlagen mit Vorschau. Im Menü steht das Chat-Overlay unter „Overlays“,
+  Chat-Fenster und Chat-Sprechblase unter „TecMon“, der Übersetzer selbst unter „Spiele → CS2“.
 
 ### Die TecMon-Figur
 

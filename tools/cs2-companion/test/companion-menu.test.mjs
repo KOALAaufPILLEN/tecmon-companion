@@ -24,3 +24,14 @@ test("Menüentwurf behält statische Optionen und alle dynamischen Tipp-/CFG-Kat
   for (const script of html.matchAll(/<script(?![^>]*type=)[^>]*>([\s\S]*?)<\/script>/g))
     assert.doesNotThrow(() => new vm.Script(script[1]));
 });
+
+test("Chat-Einstellungen stehen bei ihrem Bereich (Nutzerwunsch 04.12.2026)", () => {
+  const menu = read("tools/cs2-companion/public/menu.js");
+  const area = (key) => menu.match(new RegExp(`\\['${key}','[^']+',\\[(.*?)\\]\\]`))[1];
+  assert.match(area("games"), /'#chat','Chat-Übersetzer'/);
+  assert.match(area("overlays"), /'#chat-overlay-card'/);
+  assert.match(area("tecmon"), /'#chat-fenster'/);
+  const html = read("tools/cs2-companion/public/index.html");
+  for (const id of ["chat-overlay-card", "chat-fenster", "chat-look-window-slot", "chat-window-need"]) assert.ok(html.includes(`id="${id}"`), id);
+  assert.ok(!/\.chat-check\{[^}]*white-space:nowrap[^}]*\}[\s\S]*$/.test(read("tools/cs2-companion/public/style.css").split("Im Menü nie seitwärts scrollen")[1] || ""), "kein nowrap nach der Breitenregel");
+});
