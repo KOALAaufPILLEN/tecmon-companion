@@ -3,9 +3,10 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## 0.65.1 · Updater ohne Hänger, „Auswertung“ öffnet den Browser (04.12.2026, offener PR)
+## 0.65.1 · Updater ohne Hänger, „Auswertung“ öffnet den Browser (04.12.2026, gemergt mit PR #167 `9625a21`)
 
-Stand: offener PR, noch nicht gemergt und nicht veröffentlicht. Keine neue Bridge-Capability.
+Stand: gemergt mit PR #167 (`9625a21`), Windows-/Ubuntu-CI grün. Der Merge startet den Release-Build; Veröffentlichung
+und Installation separat prüfen. Keine neue Bridge-Capability.
 
 - **Updater hing oder ließ den Companion verschwinden:** Der Update-Prozess wartet jetzt nicht nur auf den Dienst,
   sondern auch auf die Figur (`TecMon Companion.exe`), bevor er die erste Datei schreibt; hängt sie, wird sie nach
