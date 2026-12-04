@@ -2220,6 +2220,8 @@ class TipBubble : Form {
     try{if(string.IsNullOrEmpty(file)||!file.EndsWith(".png",StringComparison.OrdinalIgnoreCase)||!File.Exists(file))return false;using(var stream=new MemoryStream(File.ReadAllBytes(file)))using(var image=Image.FromStream(stream))radar=new Bitmap(image);radarFile=file;return true;}catch{return false;}
   }
   /* Runde läuft und du lebst: sofort ausblenden, damit nichts beim Spielen stört. */
+  /* Text der neuesten Meldung, damit ein Absender nur seine eigene stehende Blase schließt. */
+  public string NewestText{get{return entries.Count>0?entries[entries.Count-1][1]:"";}}
   public void Quiet(){hide.Stop();if(Visible)Hide();if(Mirror!=null)Mirror.Quiet();}
   /* Menüs werden beim Öffnen aktiviert und rutschen damit über die Blase. Reicht der Platz nicht für eine freie Stelle,
      bleibt die Blase ohne Aktivierung obenauf, damit Witz oder Tipp lesbar sind; ein Klick blendet sie aus. */
@@ -2518,7 +2520,7 @@ class InfoOverlay : Form {
   protected override void OnMouseDown(MouseEventArgs e){base.OnMouseDown(e);if(e.Button!=MouseButtons.Left)return;dragging=true;grab=new Point(Cursor.Position.X-Left,Cursor.Position.Y-Top);Capture=true;}
   protected override void OnMouseMove(MouseEventArgs e){base.OnMouseMove(e);if(!dragging)return;var area=Screen.FromPoint(Cursor.Position).WorkingArea;var at=DesktopPet.Fit(new Point(Cursor.Position.X-grab.X,Cursor.Position.Y-grab.Y),area,Size);Location=at;}
   protected override void OnMouseUp(MouseEventArgs e){base.OnMouseUp(e);if(!dragging)return;dragging=false;Capture=false;Anchor=Location;if(Moved!=null)Moved(Location);drawn="";Render(true);}
-  protected override void OnMouseCaptureChanged(EventArgs e){base.OnMouseCaptureChanged(e);if(dragging&&!Capture){dragging=false;Anchor=Location;if(Moved!=null)Moved(Location);}}
+  protected override void OnMouseCaptureChanged(EventArgs e){base.OnMouseCaptureChanged(e);if(dragging&&!Capture){dragging=false;Anchor=Location;if(Moved!=null)Moved(Location);drawn="";Render(true);}}
   protected override void Dispose(bool disposing){if(disposing){head.Dispose();label.Dispose();body.Dispose();small.Dispose();}base.Dispose(disposing);}
 }
 
@@ -3028,7 +3030,7 @@ class DesktopPet : Form {
     if(work!=null){string status=Convert.ToString(work["status"]);if(status!="done"&&status!="error"&&status!="")list.Add(new InfoOverlay.Activity{Title="Video",Text=Convert.ToString(work["text"])??"",Percent=-1});}
     return list;
   }
-  string statsKey="";
+  string statsKey="",statsShown;
   void ShowStatsActivity(Dictionary<string,object> state){
     if(studioSuspended||watching)return;
     var list=Activities(state).Where(a=>a.Title=="CS2 · Stats").ToList();
@@ -3037,11 +3039,15 @@ class DesktopPet : Form {
     string heading,text;bool sticky;string key;
     if(list.Count>0){var a=list[0];int step=a.Percent<0?-1:a.Percent/10;key="s|"+a.Text+"|"+step;heading=a.Error?"Stats · Fehler":a.Text.StartsWith("Auswertung abgeschlossen")?"Stats fertig":"Stats-Auswertung";text=a.Text+(a.Percent>=0&&!a.Error&&!a.Text.StartsWith("Auswertung abgeschlossen")?" · "+a.Percent+" %":"");sticky=!a.Error&&!a.Text.StartsWith("Auswertung abgeschlossen");}
     else if(opened!=null){int count=Convert.ToInt32(opened["count"]);key="o|"+Convert.ToString(opened["id"]);heading="Stats hochladen";text="TecMon hat „Meine Stats“ auf tecmon.online geöffnet und wertet "+(count==1?"dein Match":count+" Matches")+" im Browser aus. Der Fortschritt erscheint hier.";sticky=false;}
-    else{statsKey="";return;}
+    else{
+      /* Auswertung verschwunden ohne „fertig“/„Fehler“: nur die eigene stehende Stats-Blase schließen, keine neuere Meldung. */
+      if(statsKey.StartsWith("s|")&&statsShown!=null&&tip!=null&&!tip.IsDisposed&&tip.Visible&&tip.NewestText==statsShown)tip.Quiet();
+      statsKey="";statsShown=null;return;
+    }
     if(key==statsKey)return;bool first=statsKey=="";statsKey=key;
     if(first&&list.Count>0&&list[0].Text.StartsWith("Auswertung abgeschlossen"))return;
     if(tip==null||tip.IsDisposed)tip=CreateTip();var area=Screen.PrimaryScreen.WorkingArea;
-    tip.Compact=true;liveShowing=false;liveKey="";tip.Present(heading,text,Visible?TipAnchor():new Rectangle(area.Right-180,area.Bottom-205,144,164),null,-8,false,sticky);
+    tip.Compact=true;liveShowing=false;liveKey="";tip.Present(heading,text,Visible?TipAnchor():new Rectangle(area.Right-180,area.Bottom-205,144,164),null,-8,false,sticky);statsShown=sticky?tip.NewestText:null;
   }
   void UpdateInfo(Dictionary<string,object> state){
     if(preview)return;

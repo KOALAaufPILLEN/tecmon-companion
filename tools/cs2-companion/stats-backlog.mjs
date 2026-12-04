@@ -173,15 +173,17 @@ export async function createStatsBacklog({
       });
       // Während der Steam-Abfrage kann der Nutzer abschalten oder CS2 neu starten: dann nichts öffnen.
       if (!ask || started !== generation) return;
-      const count = open().length;
-      if (!count) return;
+      if (!open().length) return;
       // Automatisch öffnen nur mit frischer Liste und ohne laufendes CS2; sonst wie früher nur fragen.
       // Abfragefehler zählen als „läuft“ (confirmStopped wirft dabei, statt „läuft nicht“ zu melden).
       const startedAgain = await confirmStopped("cs2.exe").catch(() => true);
       if (!ask || started !== generation) return;
       if (startedAgain) { wasRunning = true; return; }
+      // Während der Prüfung kann die Webseite Matches als erledigt gemeldet haben: erst jetzt zählen.
+      const count = open().length;
+      if (!count) return;
       // openPage() meldet false, wenn kein Browser starten konnte: dann wie ohne autoOpen fragen.
-      const launched = autoOpen && !failed && (await Promise.resolve().then(() => openPage()).then((v) => v !== false, () => false));
+      const launched = autoOpen && !failed && (await Promise.resolve().then(() => openPage(() => autoOpen && ask && started === generation)).then((v) => v !== false, () => false));
       if (started !== generation) return;
       if (launched) opened = { id: randomUUID(), count, at: now() };
       else if (ask && started === generation) offer = { id: randomUUID(), count, at: now() };

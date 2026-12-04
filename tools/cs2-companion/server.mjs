@@ -127,14 +127,15 @@ function openInExplorer(target, select = false) {
  * direkt über ShellExecute (`url.dll,FileProtocolHandler`) mit sichtbarem Fenster,
  * Explorer nur als Rückfall. Startfehler werden protokolliert und beenden den Dienst nie.
  */
-export function openUrl(url, run = spawn, done = () => {}) {
+export function openUrl(url, run = spawn, done = () => {}, allowed = () => true) {
   if (process.platform !== "win32" && run === spawn) return false;
   const launch = (exe, args, fallback) => {
     const child = run(exe, args, { windowsHide: false, stdio: "ignore", detached: true });
     child.on("spawn", () => done(true));
     child.on("error", (error) => {
       console.error(`Browser öffnen (${exe}):`, error.message);
-      if (fallback) fallback();
+      // Rückfall nur, wenn der Auftrag noch gilt (z. B. nicht inzwischen abgeschaltet oder Paket entfernt).
+      if (fallback && allowed()) fallback();
       else done(false);
     });
     child.unref();
@@ -144,11 +145,11 @@ export function openUrl(url, run = spawn, done = () => {}) {
 }
 
 /** Wie openUrl, meldet aber, ob ein Startweg angelaufen ist (false: beide gescheitert oder kein Windows). */
-export function openUrlChecked(url, run = spawn) {
+export function openUrlChecked(url, run = spawn, allowed = () => true) {
   return new Promise((resolve) => {
     let settled = false;
     const finish = (ok) => { if (!settled) { settled = true; resolve(ok); } };
-    if (!openUrl(url, run, finish)) finish(false);
+    if (!openUrl(url, run, finish, allowed)) finish(false);
   });
 }
 
@@ -450,12 +451,12 @@ export async function createCompanion({
         system: engineSystem.download,
       });
     },
-    openPage: () => {
+    openPage: (allowed) => {
       const device = bridge.state().devices.at(-1);
       const page = `${device?.origin || "https://tecmon.online"}/games/cs2/replay?companion-stats=1#replay-stats`;
       if (engineSystem.backlog?.openPage) return engineSystem.backlog.openPage(page);
       console.log("Browser öffnen:", page.replace(/\?.*$/, ""));
-      return openUrlChecked(page);
+      return openUrlChecked(page, spawn, allowed);
     },
   });
   const autoTimer = setInterval(() => {

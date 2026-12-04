@@ -48,4 +48,9 @@ test("openUrlChecked meldet, ob ein Startweg angelaufen ist", async () => {
   assert.equal(await openUrlChecked(page, fake(() => false)), true);
   assert.equal(await openUrlChecked(page, fake((exe) => exe === "rundll32.exe")), true, "Rückfall Explorer");
   assert.equal(await openUrlChecked(page, fake(() => true)), false, "beide gescheitert");
+  // Gilt der Auftrag nicht mehr (abgeschaltet, Paket entfernt), startet kein zweiter Versuch über Explorer.
+  const started = [];
+  const tracking = (exe) => { started.push(exe); return fake((name) => name === "rundll32.exe")(exe); };
+  assert.equal(await openUrlChecked(page, tracking, () => false), false, "kein Rückfall nach Widerruf");
+  assert.deepEqual(started, ["rundll32.exe"]);
 });

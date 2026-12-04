@@ -385,3 +385,21 @@ test("Paket-Entfernen während der CS2-Prüfung vor der Steam-Abfrage legt nicht
   await assert.rejects(readFile(path.join(s.dir, "stats-backlog.json"), "utf8"));
   await rm(s.dir, { recursive: true, force: true });
 });
+
+test("Meldet die Webseite während der letzten CS2-Prüfung alles erledigt, öffnet TecMon nichts (Review 04.12.2026)", async () => {
+  let s;
+  s = await setup({
+    listMatches: async () => [{ matchId: "3230642215713767580", time: 1_800_000_000 - 3600, link: LINK }],
+    confirmStopped: async () => { await s.backlog.markDone(["3230642215713767580"]); return false; },
+  });
+  await s.backlog.tick();
+  s.setRunning(false);
+  s.advance(POLL_MS);
+  await s.backlog.tick();
+  s.advance(CLOSE_DELAY_MS);
+  await s.backlog.tick();
+  assert.equal(s.opened.length, 0, "nichts mehr offen");
+  assert.equal(s.backlog.state().opened, null);
+  assert.equal(s.backlog.state().offer, null);
+  await rm(s.dir, { recursive: true, force: true });
+});
