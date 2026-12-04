@@ -395,7 +395,7 @@
         {
           "id": "chat-look-color",
           "kind": "select",
-          "label": "Schriftfarbe",
+          "label": "Schnellfarbe",
           "options": []
         },
         {
@@ -408,6 +408,60 @@
           "id": "chat-look-seconds",
           "kind": "number",
           "label": "Nachricht verschwindet nach (s)",
+          "options": []
+        },
+        {
+          "id": "chat-look-preset",
+          "kind": "select",
+          "label": "Vorlage",
+          "options": []
+        },
+        {
+          "id": "chat-look-shape",
+          "kind": "select",
+          "label": "Form",
+          "options": []
+        },
+        {
+          "id": "chat-look-text",
+          "kind": "color",
+          "label": "Schrift",
+          "options": []
+        },
+        {
+          "id": "chat-look-name",
+          "kind": "color",
+          "label": "Name & Team-Chat",
+          "options": []
+        },
+        {
+          "id": "chat-look-accent",
+          "kind": "color",
+          "label": "Rahmen & Akzent",
+          "options": []
+        },
+        {
+          "id": "chat-look-fill",
+          "kind": "color",
+          "label": "Hintergrundfarbe",
+          "options": []
+        },
+        {
+          "id": "chat-look-frame",
+          "kind": "checkbox",
+          "label": "Rahmen zeigen",
+          "options": []
+        },
+        {
+          "id": "chat-look-shadow",
+          "kind": "checkbox",
+          "label": "Schriftschatten",
+          "options": []
+        },
+        {
+          "id": "chat-look-reset",
+          "kind": "button",
+          "label": "Auf Standard zurücksetzen",
           "options": []
         },
         {

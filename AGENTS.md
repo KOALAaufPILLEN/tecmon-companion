@@ -908,8 +908,14 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   solange ein Prozess `cs2` läuft (Prozessliste höchstens alle 2 s, kein Zugriff auf den Prozess). Position wie beim Overlay in `chatPos`.
   Chatzeilen in Overlay, Fenster und Sprechblase einzeilig als „Name [CT]: Nachricht“.
 - **Aussehen** (Nutzerwunsch 22.11.2026, `look` in `chat-translate.json`, `cleanLook()`): Breite, Zeilen, Schriftgröße,
-  Hintergrund und Anzeigedauer nur als begrenzte Ganzzahlen (`LOOK_RANGES`), Farbe nur als Schlüssel aus `CHAT_COLORS`; nie freie
-  Farbwerte oder Schriftnamen aus der Oberfläche. Zeilen und Anzeigedauer begrenzen `overlayLines()`.
+  Hintergrund und Anzeigedauer nur als begrenzte Ganzzahlen (`LOOK_RANGES`); nie Schriftnamen, Ausdrücke oder Pfade aus
+  der Oberfläche. Zeilen und Anzeigedauer der aktiven Gestaltung begrenzen `overlayLines()`.
+  Seit Nutzerwunsch 04.12.2026 sind Overlay (`look`, `chatPos`) und Chat-Fenster (`windowLook`, `chatWindowPos`) getrennt:
+  eigene Gestaltung und Position, alte Dateien übernehmen einmal `look`. Farben frei, aber nur als sechsstellige Hexwerte
+  (`text`, `name`, `accent`, `fill`; leeres `text` = Schnellfarbe aus `CHAT_COLORS`), Form nur aus `CHAT_SHAPES`
+  (= `ChatOverlay.Shapes`, nur anhängen), `frame`/`shadow` nur boolesch. Die Figur bekommt nur `nativeLook()`.
+  Warnungen der Kopfzeile bleiben gold. Web-Vorschau (`data-shape`) und nativer Renderer zeigen dieselbe Form;
+  `AppearanceSelfTest` rendert jede Form und prüft Farben und Rahmen.
 - **Chat-Overlay** (`ChatOverlay` in `TecMon.cs`): gleiche Regeln wie das Fadenkreuz-Overlay
   (durchklickbar, nie aktiviert, nur im Vollbild-Fenstermodus mit CS2 vorn), eigener Hinweis
   `CHAT_OVERLAY_NOTICE` mit Version `CHAT_OVERLAY_NOTICE_VERSION`. Zeilen kommen aus `/api/state`

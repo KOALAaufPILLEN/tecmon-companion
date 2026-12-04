@@ -928,11 +928,7 @@ async function loadChat(){
   $('chat-overlay-status').textContent=chat.overlay?'An':'Aus';$('chat-overlay-status').classList.toggle('on',chat.overlay);
   $('chat-notice').replaceChildren(...chat.notice.map(t=>el('li',t)));
   $('chat-overlay-toggle').textContent=chat.overlay?'Overlay ausschalten':chat.accepted?'Overlay einschalten':'Overlay einschalten …';
-  if($('chat-look')){const look=chat.look||{};$('chat-look').hidden=!(chat.enabled&&chat.overlay);
-    const sel=$('chat-look-color');const names={weiss:'Weiß',gold:'Gold',lila:'Lila',gruen:'Grün',cyan:'Cyan',rot:'Rot'};
-    if(!sel.options.length)for(const key of Object.keys(chat.colors||names)){const o=document.createElement('option');o.value=key;o.textContent=names[key]||key;sel.append(o);}
-    for(const key of ['width','lines','font','background','seconds']){const el=$('chat-look-'+key);if(el&&document.activeElement!==el&&look[key]!=null)el.value=look[key];}
-    if(document.activeElement!==sel&&look.color)sel.value=look.color;}
+  if($('chat-look')){$('chat-look').hidden=!(chat.enabled&&chat.overlay);renderChatLook(chat);}
   if($('chat-window-wrap')){$('chat-window-wrap').hidden=!(chat.enabled&&chat.overlay);$('chat-window').checked=Boolean(chat.window);}
   $('chat-overlay-move').hidden=!(chat.enabled&&chat.overlay);$('chat-overlay-reset').hidden=!(chat.enabled&&chat.overlay);
   const hint=!chat.enabled?'':!chat.overlay?'Das Overlay ist aus: Übersetzungen erscheinen dann nur hier in der Liste. Schalte es ein, um sie im Spiel über dem Chat zu sehen.':chat.windowMode==='fullscreen'?'CS2 läuft im echten Vollbild: dort kann kein Fenster darüber liegen. Stelle in CS2 unter Video den Anzeigemodus auf „Vollbild-Fenstermodus“.':chat.windowMode==='windowed'?'CS2 läuft im Fenster: das Overlay erscheint nur im Vollbild-Fenstermodus.':'';
@@ -959,7 +955,44 @@ $('chat-key-team')?.addEventListener('change',e=>chatSettings({keys:{all:$('chat
 $('chat-english')?.addEventListener('change',e=>chatSettings({assumeEnglish:e.target.checked}));
 $('chat-bubble')?.addEventListener('change',e=>chatSettings({bubble:e.target.checked}));
 $('chat-window')?.addEventListener('change',e=>chatSettings({window:e.target.checked}));
-for(const key of ['width','lines','font','background','seconds','color'])$('chat-look-'+key)?.addEventListener('change',e=>chatSettings({look:{[key]:key==='color'?e.target.value:Number(e.target.value)}}));
+/* Overlay und Chat-Fenster getrennt gestalten (Nutzerwunsch 04.12.2026): die Regler bearbeiten die gewählte Gestaltung. */
+const chatLookDefault={width:30,lines:6,font:15,color:'weiss',background:30,seconds:30,text:'',fill:'0F0C16',accent:'A78BFA',name:'E8C573',shape:'cut',frame:true,shadow:true};
+const chatLookPresets={standard:{...chatLookDefault},klar:{shape:'plain',background:0,frame:false,shadow:true,text:'FFFFFF',name:'E8C573'},gold:{shape:'cut',background:45,fill:'1B1626',accent:'E8C573',name:'FFFFFF',text:'F7E7B4',frame:true,shadow:true},neon:{shape:'round',background:40,fill:'091D28',accent:'52E5FF',name:'F472B6',text:'E7FCFF',frame:true,shadow:true},terminal:{shape:'hud',background:65,fill:'06140C',accent:'4ADE80',name:'FACC15',text:'D9FBE5',frame:true,shadow:false},kontrast:{shape:'plain',background:85,fill:'000000',accent:'FFFFFF',name:'FFD60A',text:'FFFFFF',frame:true,shadow:false},retro:{shape:'pixel',background:70,fill:'1E1B4B',accent:'FACC15',name:'F472B6',text:'FEF9C3',frame:true,shadow:false}};
+let chatLookTarget='';
+const chatLookColors={weiss:'F3F1F7',gold:'E8C573',lila:'C4B5FD',gruen:'86EFAC',cyan:'67E8F9',rot:'FCA5A5'};
+function currentChatLook(chat=chatState){const target=chatLookTarget||(chat?.window?'windowLook':'look');return {target,look:{...chatLookDefault,...(chat?.[target]||chat?.look||{})}};}
+function renderChatLook(chat){
+  const {target,look}=currentChatLook(chat);
+  for(const b of document.querySelectorAll('[data-chat-look]'))b.setAttribute('aria-pressed',String(b.dataset.chatLook===target));
+  const active=chat.window?'windowLook':'look';
+  $('chat-look-note').textContent=`Du gestaltest ${target==='look'?'das Overlay':'das Chat-Fenster'}${target===active?' (gerade aktiv)':` (gerade ist ${active==='look'?'das Overlay':'das Chat-Fenster'} aktiv)`}. Beide haben eigene Farben, Formen und Positionen.`;
+  const sel=$('chat-look-color');const names={weiss:'Weiß',gold:'Gold',lila:'Lila',gruen:'Grün',cyan:'Cyan',rot:'Rot'};
+  if(!sel.options.length){const o=document.createElement('option');o.value='';o.textContent='Eigene Farbe';sel.append(o);for(const key of Object.keys(chat.colors||names)){const x=document.createElement('option');x.value=key;x.textContent=names[key]||key;sel.append(x);}}
+  const idle=e=>document.activeElement!==e;
+  for(const key of ['width','lines','font','background','seconds']){const e=$('chat-look-'+key);if(e&&idle(e))e.value=look[key];}
+  if(idle(sel))sel.value=look.text?'':look.color;
+  const text=look.text||(chat.colors||chatLookColors)[look.color]||'F3F1F7';
+  for(const [key,value] of [['text',text],['name',look.name],['accent',look.accent],['fill',look.fill]]){const e=$('chat-look-'+key);if(e&&idle(e))e.value='#'+String(value).toLowerCase();}
+  if(idle($('chat-look-shape')))$('chat-look-shape').value=look.shape;
+  $('chat-look-frame').checked=look.frame!==false;$('chat-look-shadow').checked=look.shadow!==false;
+  paintChatLook(look,text);
+}
+function paintChatLook(look,text){
+  const p=$('chat-look-preview');if(!p)return;const hex=v=>'#'+v;
+  p.dataset.shape=look.shape;p.classList.toggle('no-frame',look.frame===false);p.classList.toggle('no-shadow',look.shadow===false);
+  p.style.setProperty('--chat-text',hex(text));p.style.setProperty('--chat-name',hex(look.name));p.style.setProperty('--chat-accent',hex(look.accent));
+  const n=parseInt(look.fill,16);p.style.setProperty('--chat-fill',`rgba(${n>>16&255},${n>>8&255},${n&255},${Math.min(235,look.background*2.35)/255})`);
+  p.style.setProperty('--chat-font',`${look.font}px`);
+}
+const chatLookSave=patch=>{const {target}=currentChatLook();return chatSettings({[target]:patch});};
+for(const b of document.querySelectorAll('[data-chat-look]'))b.addEventListener('click',()=>{chatLookTarget=b.dataset.chatLook;if(chatState)renderChatLook(chatState);});
+for(const key of ['width','lines','font','background','seconds'])$('chat-look-'+key)?.addEventListener('change',e=>chatLookSave({[key]:Number(e.target.value)}));
+$('chat-look-color')?.addEventListener('change',e=>{if(e.target.value)chatLookSave({color:e.target.value,text:''});});
+for(const key of ['text','name','accent','fill'])$('chat-look-'+key)?.addEventListener('change',e=>chatLookSave({[key]:e.target.value.slice(1).toUpperCase()}));
+$('chat-look-shape')?.addEventListener('change',e=>chatLookSave({shape:e.target.value}));
+for(const key of ['frame','shadow'])$('chat-look-'+key)?.addEventListener('change',e=>chatLookSave({[key]:e.target.checked}));
+$('chat-look-preset')?.addEventListener('change',e=>{const preset=chatLookPresets[e.target.value];e.target.value='';if(preset)chatLookSave({...preset});});
+$('chat-look-reset')?.addEventListener('click',()=>chatLookSave({...chatLookDefault}));
 $('chat-launch-save')?.addEventListener('click',()=>chatSettings({launchOptions:$('chat-launch-options').value}));
 $('chat-launch')?.addEventListener('click',()=>api('/api/chat/settings',{launchOptions:$('chat-launch-options').value}).then(()=>api('/api/chat/launch',{})).then(r=>{$('notice').textContent=r.message;}).catch(notice));
 $('chat-copy-option')?.addEventListener('click',()=>navigator.clipboard.writeText(chatState?.launchOptions||'+cl_input_enable_raw_keyboard true -condebug').then(()=>{$('notice').textContent='Startoptionen kopiert. In Steam: Rechtsklick auf CS2 → Eigenschaften → Startoptionen einfügen (nicht in die CS2-Konsole).';}).catch(notice));
@@ -974,7 +1007,7 @@ $('chat-overlay-toggle')?.addEventListener('click',async()=>{
   try{await chatSettings({overlay:!chatState.overlay,accept:chatState.noticeVersion});$('chat-consent').hidden=true;}finally{button.disabled=false;}
 });
 $('chat-overlay-move')?.addEventListener('click',()=>api('/api/chat/overlay-move',{}).then(r=>{$('notice').textContent=r.message;}).catch(notice));
-$('chat-overlay-reset')?.addEventListener('click',()=>api('/api/desktop/settings',{chatPos:null}).then(()=>{$('notice').textContent='Chat-Overlay steht wieder ganz unten mittig.';}).catch(notice));
+$('chat-overlay-reset')?.addEventListener('click',()=>{const win=Boolean(chatState?.window);api('/api/desktop/settings',win?{chatWindowPos:null}:{chatPos:null}).then(()=>{$('notice').textContent=win?'Chat-Fenster steht wieder ganz unten mittig.':'Chat-Overlay steht wieder ganz unten mittig.';}).catch(notice);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('chat-consent')&&!$('chat-consent').hidden){$('chat-consent').hidden=true;$('chat-accept').checked=false;loadChat().catch(()=>{});}});
 $('chat-reply')?.addEventListener('submit',async e=>{
   e.preventDefault();const button=$('chat-reply-send');button.disabled=true;const out=$('chat-reply-out');

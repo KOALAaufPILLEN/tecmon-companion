@@ -28,7 +28,7 @@ import { cleanDotaPayload, dotaGsiConfigPath, installDotaGsiConfig, removeDotaGs
 import { createInsightsStore } from "./insights.mjs";
 import { createGamePackages } from "./games.mjs";
 import { createClips, CLIP_CAPABILITY } from "./clips.mjs";
-import { createChatTranslator } from "./chat-translate.mjs";
+import { createChatTranslator, nativeLook } from "./chat-translate.mjs";
 import { createScoreboard, SCOREBOARD_CAPABILITY, summary as scoreboardSummary } from "./scoreboard.mjs";
 import { createStatsProgress, STATS_PROGRESS_CAPABILITY } from "./stats-progress.mjs";
 import { createFigurePaint } from "./figure-paint.mjs";
@@ -348,8 +348,8 @@ export async function createCompanion({
     if (!games.has("cs2") || !c.enabled || !c.overlay) return { enabled: false };
     const header = chatTranslator.overlayHeader();
     // Chat-Fenster: frei verschiebbar auf jedem Bildschirm, die Figur zeigt es nur, solange CS2 läuft; längerer Verlauf.
-    // Aussehen (Breite, Zeilen, Schrift, Farbe, Hintergrund, Anzeigedauer) gilt für Overlay und Chat-Fenster; nur geprüfte Zahlen und feste Farben.
-    const look = { width: c.look.width, font: c.look.font, color: c.colors[c.look.color], background: c.look.background };
+    // Overlay und Chat-Fenster haben getrennte Gestaltung (seit 04.12.2026); nur geprüfte Zahlen, Hexfarben und feste Formen.
+    const look = nativeLook(c.window ? c.windowLook : c.look);
     if (c.window) return { enabled: true, window: true, look, lines: chatTranslator.overlayLines(), header: header.text, warn: header.warn, move: chatMoveRequest };
     refreshWindowMode(true);
     return { enabled: windowMode === "borderless" || windowMode === "unknown", mode: windowMode, look, lines: chatTranslator.overlayLines(), header: header.text, warn: header.warn, move: chatMoveRequest };

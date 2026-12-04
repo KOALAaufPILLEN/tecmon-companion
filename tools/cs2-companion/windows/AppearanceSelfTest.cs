@@ -74,7 +74,34 @@ class AppearanceSelfTest {
             Require(chat.Width>old,"Chat does not grow");old=chat.Width;Require(chat.Right<0&&chat.Bottom<0,"Test chat must stay off-screen");
           }chat.Close();
         }
-        File.WriteAllText(Path.Combine(args[0],"result.txt"),"PASS: eye gallery; figure high/low at 50/100/200%; independent bubble/chat sizes, colours, all six styles, opacity, info panel, alpha and working area.");
+        /* Chat-Overlay und Chat-Fenster frei gestaltbar (04.12.2026): jede Form zeichnet, Farben, Rahmen und Schatten wirken. */
+        using(var chat=new ChatOverlay()){
+          var sample=new List<object>{new Dictionary<string,object>{{"channel","all"},{"name","Anna"},{"text","Gutes Spiel, nächste Runde Rush B!"}},new Dictionary<string,object>{{"channel","team"},{"team","ct"},{"name","Ben"},{"text","Ich halte A."}}};
+          typeof(ChatOverlay).GetField("lines",flags).SetValue(chat,sample);typeof(ChatOverlay).GetField("header",flags).SetValue(chat,"TECMON CHAT · übersetzt automatisch → DE");
+          var screen=new Rectangle(0,0,1920,1080);var shapes=new HashSet<string>();float scale;
+          foreach(string shape in ChatOverlay.Shapes){
+            chat.SetLook(new Dictionary<string,object>{{"width",30},{"font",16},{"background",80},{"color","E7FCFF"},{"fill","091D28"},{"accent","52E5FF"},{"name","F472B6"},{"shape",shape},{"frame",true},{"shadow",true}});
+            Require(chat.Shape==shape,"Chat shape not applied: "+shape);
+            using(var image=chat.Paint(screen,out scale)){
+              Require(image!=null&&image.GetPixel(0,0).A==0||shape=="plain","Chat shape "+shape+" fills its corner");
+              var mask=new StringBuilder();for(int yy=0;yy<Math.Min(image.Height,40);yy++)for(int xx=0;xx<12;xx++)mask.Append(image.GetPixel(xx,yy).A>40?'1':'0');shapes.Add(mask.ToString());
+              image.Save(Path.Combine(args[0],"chat-"+shape+".png"));
+            }
+          }
+          Require(shapes.Count==ChatOverlay.Shapes.Length,"Chat shapes are not visually distinct: "+shapes.Count);
+          chat.SetLook(new Dictionary<string,object>{{"width",30},{"font",16},{"background",100},{"color","FFFFFF"},{"fill","800000"},{"accent","00FF00"},{"name","FFD60A"},{"shape","plain"},{"frame",false},{"shadow",false}});
+          using(var image=chat.Paint(screen,out scale)){
+            var inside=image.GetPixel(3,10);Require(inside.R>100&&inside.G<40&&inside.B<40,"Chat fill colour ignored: "+inside);
+            var edge=image.GetPixel(image.Width/2,0);Require(edge.G<100,"Chat frame drawn although disabled: "+edge);
+            image.Save(Path.Combine(args[0],"chat-colours.png"));
+          }
+          chat.SetLook(new Dictionary<string,object>{{"width",30},{"font",16},{"background",100},{"color","FFFFFF"},{"fill","800000"},{"accent","00FF00"},{"name","FFD60A"},{"shape","plain"},{"frame",true},{"shadow",false}});
+          using(var image=chat.Paint(screen,out scale)){var edge=image.GetPixel(image.Width/2,0);Require(edge.G>110&&edge.R<200,"Chat frame colour ignored: "+edge);}
+          Require(ChatOverlay.NameInk(Color.FromArgb(255,243,241,247),Color.FromArgb(255,243,241,247)).G==197,"Name must stand out from equal text colour");
+          Require(ChatOverlay.NameInk(Color.FromArgb(255,244,114,182),Color.White).R==244,"Chosen name colour ignored");
+          chat.Close();
+        }
+        File.WriteAllText(Path.Combine(args[0],"result.txt"),"PASS: eye gallery; figure high/low at 50/100/200%; independent bubble/chat sizes, colours, all six styles, opacity, info panel, chat overlay shapes/colours/frame, alpha and working area.");
         Console.WriteLine("PASS native appearance and eye gallery");result=0;
       }catch(Exception error){Console.Error.WriteLine(error);}finally{loop.ExitThread();}};
       Application.Idle+=run;Application.Run(loop);

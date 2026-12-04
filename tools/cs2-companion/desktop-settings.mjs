@@ -28,7 +28,7 @@ export const BUBBLE_STYLES = ["classic", "round", "flat", "hud", "comic", "pixel
 /** "figure" = Blase hängt an der Figur, "free" = eigene, frei verschiebbare Position (bubblePos). */
 export const BUBBLE_ANCHORS = ["figure", "free"];
 export const APPEARANCE_DEFAULTS=Object.freeze({figureSize:100,bubbleSize:100,chatSize:100,bubbleStyle:'classic',bubbleBackground:'1B1626',bubbleAccent:'E8C573',bubbleText:'F3F1F7',bubbleGlow:true,bubbleOpacity:100,bubbleAnchor:'figure',bubblePos:null,infoPanel:false,infoPanelPos:null,infoPanelLines:4});
-export const DESKTOP_DEFAULTS = Object.freeze({ ...APPEARANCE_DEFAULTS, followMouse: true, lookDefaults: LOOK_DEFAULTS, quality: "high", motion: "chill", gameEconomy: true, wander: true, animate: true, foreground: true, autostart: false, chatPos: null, ui: "advanced", tutorial: TUTORIAL_VERSION, bubblePlacement: "both", menuKey: "none", menuModifier: "none" });
+export const DESKTOP_DEFAULTS = Object.freeze({ ...APPEARANCE_DEFAULTS, followMouse: true, lookDefaults: LOOK_DEFAULTS, quality: "high", motion: "chill", gameEconomy: true, wander: true, animate: true, foreground: true, autostart: false, chatPos: null, chatWindowPos: null, ui: "advanced", tutorial: TUTORIAL_VERSION, bubblePlacement: "both", menuKey: "none", menuModifier: "none" });
 const FLAGS = ["followMouse", "animate", "foreground", "autostart", "gameEconomy"];
 
 const LIMIT = 100000;
@@ -68,8 +68,11 @@ export function cleanDesktopSettings(input, previous = DESKTOP_DEFAULTS) {
   if (["none", "Control", "Alt", "Shift", "Win"].includes(input.menuModifier)) next.menuModifier = input.menuModifier;
   if (Number.isInteger(input.tutorial) && input.tutorial >= 0 && input.tutorial <= TUTORIAL_VERSION) next.tutorial = input.tutorial;
   // Position des Chat-Overlays (linke untere Ecke in Windows-Bildschirmkoordinaten, auch zweiter Bildschirm); null = unten mittig.
-  if (input.chatPos === null) next.chatPos = null;
-  else if (chatPosition(input.chatPos)) next.chatPos = { x: input.chatPos.x, y: input.chatPos.y };
+  // Chat-Fenster hat seit 04.12.2026 eine eigene Position (gleiches Format), damit Overlay und Fenster getrennt bleiben.
+  for (const key of ["chatPos", "chatWindowPos"]) {
+    if (input[key] === null) next[key] = null;
+    else if (chatPosition(input[key])) next[key] = { x: input[key].x, y: input[key].y };
+  }
   return next;
 }
 
