@@ -2478,8 +2478,12 @@ class InfoOverlay : Form {
       if(live!=null)rows.Add(new object[]{"l",live,height(live[1],body)});
       for(int i=0;i<Math.Min(Lines,notes.Count);i++)rows.Add(new object[]{"n",i,height(notes[i][1],body)});
     }
-    int total=40;foreach(var r in rows)total+=20+(int)r[2]+((string)r[0]=="a"&&((Activity)r[1]).Percent>=0?10:0)+8;if(rows.Count==0)total+=26;total+=8;
+    Func<object[],int> rowHeight=r=>20+(int)r[2]+((string)r[0]=="a"&&((Activity)r[1]).Percent>=0?10:0)+8;
+    int total=40;foreach(var r in rows)total+=rowHeight(r);if(rows.Count==0)total+=26;total+=8;
     if(maxHeight>0&&total*scale>maxHeight)scale=Math.Max(0.5f,Math.Min(scale,maxHeight/(float)total));
+    /* Reicht auch 50 % nicht, fallen die ältesten Zeilen weg (Meldungen, dann Live, dann Arbeiten); eine Zeile nennt die Zahl. */
+    int hidden=0;
+    while(maxHeight>0&&rows.Count>1&&Math.Ceiling(total*scale)>maxHeight){total-=rowHeight(rows[rows.Count-1]);rows.RemoveAt(rows.Count-1);if(hidden==0)total+=22;hidden++;}
     int w=(int)Math.Round(Width0*scale);
     var bitmap=new Bitmap(w,(int)Math.Ceiling(total*scale),System.Drawing.Imaging.PixelFormat.Format32bppArgb);
     using(var g=Graphics.FromImage(bitmap)){
@@ -2507,6 +2511,7 @@ class InfoOverlay : Form {
         if(percent>=0){var bar=new Rectangle(Pad,y+2,inner,5);using(var bg=new SolidBrush(Color.FromArgb(60,ink)))g.FillRectangle(bg,bar);using(var fg=new SolidBrush(accent))g.FillRectangle(fg,new Rectangle(bar.X,bar.Y,(int)(bar.Width*Math.Min(100,percent)/100f),bar.Height));y+=10;}
         y+=8;
       }
+      if(hidden>0)using(var m=new SolidBrush(Color.FromArgb(170,ink)))g.DrawString("+"+hidden+(hidden==1?" weitere Zeile":" weitere Zeilen")+" (Arbeitsbereich zu klein)",small,m,Pad,y);
     }
     return bitmap;
   }

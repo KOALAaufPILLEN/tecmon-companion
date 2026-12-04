@@ -20,7 +20,8 @@ Keine neue Bridge-Capability. Nutzerwunsch vom 04.12.2026.
 - **Overlay-Feld (`infoPanel`, standardmäßig aus):** eigenes, nie aktiviertes und verschiebbares Fenster mit den
   letzten 2–8 Meldungen, dem aktuellen Live-Wert und laufenden Auswertungen/Videos. Respektiert „quiet“ der
   Rundentipps und pausiert im Malstudio. Position in `infoPanelPos`. Passt es bei großer Schrift nicht auf den
-  Bildschirm, zeichnet es kleiner statt unten abzuschneiden.
+  Bildschirm, zeichnet es kleiner (bis 50 %) statt unten abzuschneiden; reicht das nicht, fallen die ältesten Zeilen
+  weg und eine Zeile nennt ihre Zahl.
 - **Designs:** neue Formen HUD-Visier, Comic und Pixel; Deckkraft 40–100 % (`bubbleOpacity`); neue Vorlagen Terminal,
   Comic, Glas, Retro-Pixel, Sonnenuntergang. Behoben: Trennlinien älterer Tipps und die Spray-Beschriftung waren fest
   gold bzw. cyan (auf hellen Designs kaum lesbar), Statuspunkte waren Kreise statt Rauten, Größenänderung ließ die

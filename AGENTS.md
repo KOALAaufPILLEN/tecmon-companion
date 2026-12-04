@@ -10,6 +10,7 @@
 - Overlay-Feld (`InfoOverlay`, `infoPanel` standardmäßig aus, `infoPanelLines` 2–8, `infoPanelPos`): eigenes Fenster,
   nie aktiviert, kein Spielzugriff; zeigt nur Texte, die die Figur ohnehin zeigt, plus `statsActivity`/`work`.
   Bei GSI-quiet und im Malstudio ausblenden; neue Inhalte nicht an diesen Bedingungen vorbei einspeisen.
+  Nie über den Arbeitsbereich hinaus: erst bis 50 % verkleinern, dann älteste Zeilen weglassen und „+N weitere“ zeigen.
 - Formen nur anhängen (`BUBBLE_STYLES` in `desktop-settings.mjs` = `TipBubble.Styles`); Deckkraft `bubbleOpacity` 40–100.
   Farben einer Blase nur aus den gewählten Farben, keine festen Gold-/Cyan-Werte in Text und Trennlinien;
   Statuspunkte als Raute. Web-Vorschau (`data-shape`) und nativer Renderer zeigen dieselbe Form.

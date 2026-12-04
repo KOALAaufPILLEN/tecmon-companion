@@ -69,6 +69,11 @@ class AppearanceSelfTest {
           info.SetLook(new Dictionary<string,object>{{"bubbleAccent","E8C573"},{"bubbleSize",175}});
           int big;using(var free=info.Draw(0))big=free.Height;using(var same=info.Draw(big+50))Require(same.Height==big,"Info panel shrank although it fits");
           using(var fit=info.Draw(big/2+40))Require(fit.Height<=big/2+40&&fit.Height>0,"Info panel taller than work area");
+          /* Grenzfall: acht Meldungen plus 16 Arbeiten passen auch bei 50 % nicht; Zeilen fallen weg statt über den Rand. */
+          var many=new List<InfoOverlay.Activity>();for(int k=0;k<16;k++)many.Add(new InfoOverlay.Activity{Title="CS2 · Stats "+k,Text="Stats auswerten · Match "+k,Percent=k*6});
+          info.SetActivities(many);for(int k=0;k<8;k++)info.Note("Tipp "+k,"Meldung Nummer "+k+" mit etwas Text",false);
+          using(var tight=info.Draw(440))Require(tight.Height<=440&&tight.Height>0,"Info panel exceeds 440 px work area with many rows");
+          info.SetActivities(new List<InfoOverlay.Activity>{new InfoOverlay.Activity{Title="CS2 · Stats",Text="Stats auswerten · 1/3 Matches",Percent=42}});
         }
         using(var chat=new ChatOverlay()){
           var handle=chat.Handle;int old=0;
