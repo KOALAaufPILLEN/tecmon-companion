@@ -1,25 +1,11 @@
 # TecMon Companion
 
-## Neu in 0.65.0 · Skins, Augen und persönliche Darstellung (03.12.2026)
+Lokales Windows-Programm zu [tecmon.online](https://tecmon.online): nimmt Highlight-Videos aus CS2-Demos auf, gibt
+VAC-sichere Rundentipps über die offizielle Game State Integration, übersetzt den CS2-Chat offline und bringt die
+TecMon-Figur auf den Desktop. Alles läuft auf deinem PC.
 
-Stand 04.12.2026: [PR #166](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/166) ist auf `main` gemergt
-(`d4ce3c1`). Windows-/Ubuntu-CI vollständig grün, einschließlich nativer Studio-, Augen-, Galerie- und Update-Tests.
-Der Merge startet den Release-Build für 0.65.0; Veröffentlichung und Installation sind separat zu prüfen.
-
-- 32 Skin-Pakete: Kaiju und Knochenkrone neu gebacken; neu Koi-Garten, Polarlicht, Zuckerrausch und Korallenriff.
-  Die Texturübertragung prüft Sichtbarkeit und Modellteile. Kaiju-Zähne sitzen vorn; Ohrflächen gehören nicht mehr zum LED.
-  Kaiju bietet zusätzlich bearbeitbare LED-Zähne. Für die neue Gestaltung den Skin auswählen und speichern.
-- Zehn nachladbare Augen-Designs im Malstudio: Vorschau, Download, Auswahl, Bearbeiten und Entfernen wie bei Skins.
-  Die Auswahl bleibt ein Entwurf bis zum Speichern. Entfernen eines Downloads erhält die bereits ausgewählten Augen.
-- Unter Einstellungen → Figur, Ansicht und Autostart lassen sich Sprechblasen gestalten: drei Formen, eigene Farben,
-  Leuchten und vier Farbvorlagen. Figur (50–200 %), Sprechblase und Chat (je 75–175 %) sind unabhängig skalierbar.
-- Alte Skin-Paketdateien bleiben verfügbar. Das geänderte Modellpaket wird einmal neu geladen; eigene Bemalungen
-  und Augen bleiben erhalten. Keine neue Bridge-Capability. [Entwicklung und Prüfung](docs/companion-appearance.md).
-
-
-## Versionsverlauf
-
-Alle früheren Versionen mit Datum, Funktionen und Grenzen: [CHANGELOG.md](CHANGELOG.md).
+**Aktuelle Version: 0.65.1.** Was sich in welcher Version geändert hat, steht ausschließlich im
+[Versionsverlauf (CHANGELOG.md)](CHANGELOG.md). Dieses README beschreibt nur, was der Companion kann.
 
 ## Was der Companion kann
 
@@ -30,64 +16,69 @@ Alle früheren Versionen mit Datum, Funktionen und Grenzen: [CHANGELOG.md](CHANG
 - **Demos für die Webseite laden:** Öffnest du auf tecmon.online eine Demo aus deinem Match-Verlauf, lädt der Companion sie direkt bei Valve (`demo-fetch-v1`), statt dass sie über den TecMon-Server läuft. Er speichert dabei nichts; die Webseite entpackt und wertet selbst aus.
 - **Kamera:** Egoansicht, feste Freikamera-Punkte, weiche Kamerafahrten über bis zu 8 Punkte, Verfolger-Kamera, Spieler-Intro von vorn und „Kamera im Spiel setzen“ (Punkte mit F8 direkt in CS2 merken).
 - **Branding:** Animiertes TecMon-Intro in zwei Stilen (Neon-Raster oder Hologramm), Esport-Titelbild, Spielerwechsel im Teamvideo, animiertes HUD am Radar, Outro und weiche Übergänge.
-- **Kill-Anzeige:** Neben dem TecMon-Logo erscheint bei jedem Kill „1K · KILL“ bis „ACE · ALL 5 ENEMIES“, mit Headshot-Hinweis.
-- **Deathcam:** Oben steht „DEATHCAM: Name“, vorher kommt ein kurzes Intro von vorn auf den Spieler, der stirbt.
+- **Kill-Anzeige und Deathcam:** „1K · KILL“ bis „ACE · ALL 5 ENEMIES“ neben dem TecMon-Logo, mit Headshot-Hinweis; bei Deathcams oben „DEATHCAM: Name“ mit kurzem Intro von vorn.
 - **36 Filter:** je Szene ein Filter nur aufs Gameplay, auf Wunsch ein eigener für Intro, Spielerwechsel und Outro.
-- **Skin-Tausch für Videos (Zusatz-Addon):** zeigt in einer Szene andere Waffenskins, Messer und Handschuhe. Der Companion schreibt dafür eine Kopie der Demo um; die Original-Demo und dein Live-Spiel bleiben unberührt. Getauschte Waffen tragen das Namensschild „www.TecMon.Online“. Messer und Handschuhe je Seite (T/CT), alte Skins mit altem Waffenmodell, Original-Sticker auf Wunsch, der Killfeed zeigt das getauschte Messer. Standardmäßig aus, Einschalten nur nach bestätigtem Hinweis.
-- **Agenten-Tausch und Huhn-Modus:** je Spieler und Seite ein anderer Agent fürs ganze Video, mit passenden Handschuhen. Als Experiment wird der Spieler zum Huhn, mit wählbarer Größe, Rasse und Farbe. Beides schreibt der eigene TecMon-Demo-Rewriter in dieselbe Demo-Kopie.
+- **Skin-Tausch für Videos (Zusatz-Addon):** andere Waffenskins, Messer und Handschuhe in einer umgeschriebenen Kopie der Demo; Original-Demo und Live-Spiel bleiben unberührt. Getauschte Waffen tragen das Namensschild „www.TecMon.Online“. Standardmäßig aus, Einschalten nur nach bestätigtem Hinweis.
+- **Agenten-Tausch und Huhn-Modus:** je Spieler und Seite ein anderer Agent fürs ganze Video, mit passenden Handschuhen; als Experiment wird der Spieler zum Huhn. Beides schreibt der eigene TecMon-Demo-Rewriter.
 
 Grenzen: höchstens 40 Szenen und 20 Minuten Spielzeit pro Auftrag. Steam und CS2 müssen installiert sein, und CS2 darf während der Aufnahme nicht schon laufen.
 
-### Highlight-Video nach dem Match
+### Nach dem Match: Highlight-Video und Stats
 
-Standardmäßig aus. Eingeschaltet fragt TecMon nach einem fertigen Premier-, Wettkampf- oder Wingman-Match, sobald du wieder im Hauptmenü bist: „Neues Highlight-Video erstellen?“. Die Frage ist ein eigenes kleines Fenster und nimmt CS2 keinen Fokus. Nach „Ja“ lädt der Companion die Demo deines letzten Matches, sobald du CS2 schließt, ohne Sharecode. Die TecMon-Seite wählt deine besten Szenen (höchstens 3 Minuten), nimmt sie mit deinem zuletzt benutzten Stil auf und lädt das Video hoch:
+- **Highlight-Video nach dem Match** (in CS2 standardmäßig an): Nach einem fertigen Premier-, Wettkampf- oder Wingman-Match fragt TecMon im Hauptmenü „Neues Highlight-Video erstellen?“, ohne CS2 den Fokus zu nehmen. Nach „Ja“ lädt der Companion die Demo, sobald CS2 zu ist; die TecMon-Seite wählt deine besten Szenen (höchstens 3 Minuten), nimmt sie auf und lädt das Video hoch.
+- **„Stats hochladen?“** (standardmäßig an): Beim Schließen von CS2 kennt der Companion deine letzten Matches und öffnet auf Wunsch tecmon.online, wo sie im Browser ausgewertet werden. „Jetzt auswerten“ im Menü öffnet dieselbe Seite jederzeit.
 
-- angemeldet: öffentlich zu YouTube und zusätzlich in deinen gespeicherten Discord-Webhook,
-- nicht angemeldet: nur in den Discord-Webhook (bis 10 MB).
-
-Hochladen macht nur die Webseite mit den Einstellungen in deinem Browser. Der Companion bekommt keine YouTube- oder Discord-Zugangsdaten.
+Hochladen zu YouTube oder Discord macht nur die Webseite mit den Einstellungen in deinem Browser. Der Companion bekommt keine YouTube- oder Discord-Zugangsdaten und lädt selbst keine Stats hoch.
 
 ### Clip-Puffer für alle Spiele
 
 Standardmäßig aus. Eingeschaltet nimmt TecMon den Bildschirm laufend auf und behält nur die letzten 10 bis 120 Sekunden. **Strg+Alt+T** speichert sie als Clip. Die Aufnahme nutzt wenn möglich die Grafikkarte (NVENC, AMF, Quick Sync). „Branding erstellen“ setzt Logo, Titel und Abspann; nur gebrandete Clips kann TecMon.online abholen und zu YouTube hochladen. Kein Hook, keine Injektion, kein Mitlesen der Tastatur.
 
-### Spiele-Reiter: CS2
+### Spiele: CS2
 
-Diese Funktionen gehören zum Spiel-Paket CS2 (standardmäßig installiert, unter „Pakete“ entfernbar):
+Diese Funktionen gehören zum Spiel-Paket CS2 (standardmäßig installiert, entfernbar). In CS2 ist alles standardmäßig an, außer dem Fadenkreuz-Overlay.
 
-- **Rundentipps:** Hinweise in der Kaufzeit (Wirtschaft, Kauf-Check, Spray-Muster der gekauften Waffe, Map-Übersicht mit Callouts), nach deinem Tod, zur Halbzeit und am Matchende. Höchstens 3 Tipps pro Kaufzeit; sobald die Runde läuft und du lebst, ist TecMon still. Ausnahme sind die Live-Anzeigen (Bomben-Timer und -Vorschau nach dem Plant, Kill-Zähler, Magazin): stehende Werte ohne neue Tipps. Jede Tippart lässt sich einzeln abschalten.
-- **Tipps aus „Meine Stats“:** Öffnest du auf der Webseite „Meine Stats“, schickt sie eine Zusammenfassung deiner eigenen Matches (pro Map, dazu Gewohnheiten wie Eröffnungsduelle, Trades, Kopftreffer, Granaten und deine 8 meistgenutzten Waffen). Daraus kommen persönliche Tipps. Die Daten bleiben lokal in `insights.json` und lassen sich löschen.
-- **Fadenkreuz-Editor:** Vorschau, Vorlagen, CS2-Fadenkreuz-Code übernehmen, speichern als `tecmon_crosshair.cfg`.
-- **Fadenkreuz-Overlay:** ab 0.49.0 unabhängig vom CS2-Paket unter Werkzeuge; siehe oben. In 0.48.x weiterhin CS2-gebunden. Standardmäßig aus, Einschalten nach bestätigtem Hinweis.
-- **Fertige Configs:** 16 cfgs zum Speichern mit einem Klick, etwa Pro-Viewmodel, alle stumm per Taste, Springen aufs Mausrad oder Granaten-Training. Jede ist eine eigene Datei `tecmon_cfg_<name>.cfg`; deine Sensitivity und fremde cfgs bleiben unverändert.
-- **Chat-Übersetzer (ab 0.46.0):** liest den CS2-Chat aus `console.log` (Startoption `-condebug`), übersetzt offline mit Bergamot, Antworten per Zwischenablage oder eigener cfg-Taste, optional als Overlay über dem Chat.
+- **Rundentipps:** Hinweise in der Kaufzeit (Wirtschaft, Kauf-Check, Spray-Muster, Map-Übersicht mit Callouts), nach deinem Tod, zur Halbzeit und am Matchende. Höchstens 3 Tipps pro Kaufzeit; sobald die Runde läuft und du lebst, ist TecMon still. Live-Anzeigen (Kaufzeit, Bomben-Timer und -Vorschau nach dem Plant, Rundenbilanz, Magazin) sind stehende Werte ohne neue Tipps. Jede Tippart lässt sich einzeln abschalten.
+- **Tipps aus „Meine Stats“:** Die Webseite schickt eine Zusammenfassung deiner eigenen Matches (je Map, dazu Gewohnheiten und deine 8 meistgenutzten Waffen). Daraus kommen persönliche Tipps. Die Daten bleiben lokal in `insights.json` und lassen sich löschen.
+- **Chat-Übersetzer:** liest den CS2-Chat aus `console.log` (Startoption `-condebug`), übersetzt offline mit Bergamot und zeigt ihn in der Sprechblase oder als Overlay über dem Chat. Antworten per Zwischenablage oder eigener cfg-Taste.
+- **Fadenkreuz:** spielinterne CS2-Regler mit Vorschau, Import aus cfg-Dateien und Export als `tecmon_crosshair.cfg`.
+- **Fertige Configs:** 16 cfgs zum Speichern mit einem Klick, etwa Pro-Viewmodel oder Granaten-Training. Jede ist eine eigene Datei `tecmon_cfg_<name>.cfg`; deine Sensitivity und fremde cfgs bleiben unverändert.
 - **Quiz:** Callout-Quiz und Waffenpreis-Quiz.
 
-Die Rundentipps nutzen nur Valves offizielle Game State Integration und nur deine eigenen Werte. Keine Gegnerdaten, keine Eingaben ans Spiel. Was CS2 per GSI über den eigenen Spieler und die Runde schickt (etwa Bomben-Timer und Bomben-Vorschau), darf TecMon nutzen. Bei FACEIT oder in Turnieren können eigene Regeln für Zusatzprogramme gelten, Bomben-Timer sind dort oft verboten. Darum ist die Bomben-Anzeige standardmäßig aus.
+Die Rundentipps nutzen nur Valves offizielle Game State Integration und nur deine eigenen Werte. Keine Gegnerdaten, keine Eingaben ans Spiel. Bei FACEIT oder in Turnieren können eigene Regeln für Zusatzprogramme gelten; Bomben-Timer sind dort oft verboten. Ein Hinweis erscheint beim Einschalten.
 
-### Spiele-Reiter: Dota 2
+### Spiele: Dota 2 und Wardogs
 
-Installierbares Paket mit Dota-2-Tipps über die offizielle Game State Integration: Last-Hit-Tempo, Gold für Buyback, beim Tod noch bereite Items, nicht ausgegebenes Gold und Match-Bilanz. Nur in Pausen, nach deinem Tod und am Matchende; nur eigene Werte, keine Karte, kein Roshan, keine Gegner. Dota 2 braucht dafür in Steam die Startoption `-gamestateintegration`. Valorant, Deadlock und Wardogs stehen als geplant in der Liste.
+- **Dota 2** (installierbares Paket, standardmäßig aus): Tipps über die offizielle Game State Integration, etwa Last-Hit-Tempo, Gold für Buyback und nicht ausgegebenes Gold. Nur in Pausen, nach deinem Tod und am Matchende; nur eigene Werte. Dota 2 braucht in Steam die Startoption `-gamestateintegration`.
+- **Wardogs** (installierbares Paket, standardmäßig aus): Auf **Strg+Alt+S** liest der Companion ein Scoreboard-Foto lokal per Windows-Texterkennung aus, nur die eigene Zeile. Fotos werden danach gelöscht; die Werte sind als „per Texterkennung gelesen“ gekennzeichnet.
+- Valorant und Deadlock stehen als geplant in der Liste.
+
+### Overlays
+
+- **Fadenkreuz-Overlay** für jedes Spiel: eigenes, durchklickbares Fenster mit Formen, Spielvorlagen oder eigenem Pixel-Design, Hotkey zum Pausieren und optionaler Sniper-Automatik für CS2. Standardmäßig aus, Einschalten nach bestätigtem Hinweis. Andere Anti-Cheats können Overlays verbieten.
+- **Chat-Overlay und Chat-Fenster** für den übersetzten CS2-Chat, ebenfalls erst nach bestätigtem Hinweis.
 
 ### Die TecMon-Figur
 
-- **Desktopfigur:** TecMon schwebt als 3D-Figur über dem Desktop, mit Augen, die je Stimmung Farbe und Ausdruck wechseln. Standard ist das echte 3D-Modell, das sich flüssig dreht (High process); sparsamer sind die vorab gerenderten Bilder (Low process). Tipps erscheinen in einer goldenen Holo-Sprechblase, die CS2 nie den Fokus nimmt.
-- **Rechtsklick: Schnellmenü** mit Kacheln (Einstellungen, Highlights, Clip speichern, Letzte Videos, Minispiele, TecMon.online), Schaltern für Highlight-Video nach dem Match, Rundentipps, Clip-Puffer und Figur sowie der Persönlichkeit. „Alle Optionen …“ öffnet das vollständige Menü.
-- **Linksklick: Fenster mit zugeklappten Kategorien** Status & Videos, Figur & Start, CS2, Dota 2, Clips, TecMon und Spiel-Pakete; immer nur eine offen.
-- **Figur & Start:** Darstellung (High/Low process), Umherfliegen, Animation, Im Vordergrund und „Mit Windows starten“. Alles bleibt über Neustarts gespeichert.
+- **Desktopfigur:** TecMon schwebt als 3D-Figur über dem Desktop, mit Augen, die je Stimmung Farbe und Ausdruck wechseln. „High process“ zeichnet das echte 3D-Modell live, „Low process“ nutzt sparsame, vorab gerenderte Bilder. Während Spielen schaltet die Figur selbst in den Sparmodus. Bewegung still, gemütlich oder hyper.
+- **Sprechblase:** Tipps in einer goldenen Holo-Sprechblase, die CS2 nie den Fokus nimmt; wahlweise an der Figur, auf dem CS2-Bildschirm oder an beiden. Form, Farben, Leuchten und Größe sind einstellbar.
+- **Malstudio:** Hülle bemalen (auf dem Modell, in sechs Seitenansichten oder flach), eigene Augen entwerfen, 3D-Striche mit Effekten, Materialien wie Gold, Holo oder Perlmutt und Modell-Effekte. 32 nachladbare Skins und zehn Augen-Designs mit Vorschau. Alles bleibt ein Entwurf bis „Speichern“. Designs lassen sich als `.tecmon-design` teilen.
+- **Ein Menü überall:** Rechtsklick auf Figur oder Tray-Symbol, Linksklick-Fenster und Companion-Seite im Browser zeigen dieselben sechs Bereiche: Start, Spiele, Videos, Overlays, TecMon, Einstellungen. Ansicht „Einfach“ oder „Erweitert“, Rundgang für Einsteiger, optionale Menütaste.
 - **Persönlichkeit:** Super nett, Normal, Nerdy oder **HUAN-Modus (ab 18)** mit derbem Trashtalk über dein eigenes Spiel, nie über Personen. HUAN muss vor dem Einschalten bestätigt werden. Der Modus ändert nur den Ton der Tipps, nicht Inhalt oder Zeitpunkt.
-- **Mit TecMon spielen:** Level, Laune, Energie und Freundschaft (lokal in `pet.json`), dazu Reaktionstest, Schere-Stein-Papier, Ziele treffen, Muster merken und Zahl raten.
+- **Mit TecMon spielen:** Level, Laune, Energie und Freundschaft (lokal in `pet.json`), Energie-Snack, dazu Minispiele wie Reaktionstest, Schere-Stein-Papier und Zahl raten.
 
-### Automatische Updates
+### Updates
 
-Der Companion sucht zwei Minuten nach dem Start und danach alle sechs Stunden nach einem neuen Release, prüft Manifest, Größe und SHA-256 und installiert es selbst. Nie während eines Downloads oder einer Aufnahme. Abschaltbar unter „Erweitert → Updates & Info“.
+- **Companion:** sucht zwei Minuten nach dem Start und danach alle sechs Stunden nach einem neuen Release, prüft Manifest, Größe und SHA-256 und installiert es selbst. Nie während Download, Aufnahme, Clip-Puffer oder laufendem CS2. Abschaltbar unter „Einstellungen → Updates & Info“.
+- **HLAE und FFmpeg:** prüft der Companion direkt in den stabilen Hersteller-Releases (feste Asset-Namen, SHA-256) und tauscht sie nur, wenn nichts davon läuft. Bei Fehlern bleiben die bisherigen Tools erhalten.
+- **3D-Modell, Skins und Augen** lädt der Companion erst bei Bedarf von festen Release-Adressen mit Prüfsumme, damit die Update-EXE klein bleibt.
 
 ## So fängst du an
 
 1. Setup von [tecmon.online/companion](https://tecmon.online/companion) installieren und den Companion starten. TecMon erscheint auf dem Desktop.
 2. Auf tecmon.online den Companion einmal verbinden und die Seite im Companion freigeben.
 3. Im Demo-Manager ein Match wählen, Szenen auswählen und „In CS2 aufnehmen“ klicken. Das fertige Video erscheint auf der Webseite und unter „Letzte Videos“.
-4. Optional: im Fenster unter „Spiele“ Rundentipps, Highlight-Video nach dem Match oder Skin-Tausch einschalten, unter „Clips“ den Clip-Puffer.
+4. Optional: Rundentipps, Highlight-Video nach dem Match, Chat-Übersetzer und „Stats hochladen?“ sind in CS2 schon an. Unter „Videos“ lässt sich der Clip-Puffer einschalten, unter „Spiele“ der Skin-Tausch, unter „Overlays“ das Fadenkreuz-Overlay.
 
 Mehr Details zu Einrichtung, Aufnahme und Branding stehen in der [Anleitung](tools/cs2-companion/README.md). JSON-Import und manuelle Dateiauswahl gibt es weiter unter „Erweitert“.
 
@@ -144,12 +135,11 @@ Die Webseite prüft vor jeder Funktion, was der Companion unter `/bridge/state` 
 | zusätzlich mit mitgeliefertem Rewriter (`tecmon-demo-rewriter.exe`) | `agent-swap-v1`, `chicken-v1`, `chicken-breed-v1` |
 | zusätzlich mit eingeschaltetem Skin-Tausch und mitgeliefertem Rewriter | `skin-swap-v1`, `skin-swap-v2`, `skin-side-v1`, `skin-legacy-v1`, `skin-stickers-v1` |
 
-Stand 04.12.2026 · 0.65.0 (gemergt, PR #166 `d4ce3c1`): keine neue Capability durch Skins, Augen-Downloads, Sprechblasen oder Größenregler. Davor 02.12.2026 · 0.64.2 (gemergt, PR #164 `9e14aae`): Capability-Tabelle unverändert. Callouts für Office, Italy und Arms Race sind lokale Kartendaten. Davor 0.64.1 (gemergt, PR #163 `95d2c80`): Callout-Korrekturen. Neue Materialien, Skin-Farben
-(Lichter, 2D-Ansichten, pinker Visier-Punkt) und das reparierte Modell-Nachladen betreffen nur die lokale Figur.
+Seit wann es welche Capability gibt, steht im [Versionsverlauf](CHANGELOG.md).
 
 ### Tests
 
-`npm test` führt über 130 automatisierte Tests aus, darunter die Prüfung, dass Rundentipps und Dota-2-Tipps keine verbotenen GSI-Blöcke anfordern und die CFG-Sammlung nur erlaubte Befehle enthält. Bei jedem Release wird zusätzlich eine isolierte Windows-Neuinstallation getestet. Die Tests sind kein Nachweis, dass jede Demo mit jeder CS2-Version aufgenommen werden kann. Regeln für Beiträge stehen in [AGENTS.md](AGENTS.md).
+`npm test` führt rund 300 automatisierte Tests aus, darunter die Prüfung, dass Rundentipps und Dota-2-Tipps keine verbotenen GSI-Blöcke anfordern und die CFG-Sammlung nur erlaubte Befehle enthält. Bei jedem Release wird zusätzlich eine isolierte Windows-Neuinstallation getestet. Die Tests sind kein Nachweis, dass jede Demo mit jeder CS2-Version aufgenommen werden kann. Regeln für Beiträge stehen in [AGENTS.md](AGENTS.md).
 
 ## TecMon-Stil
 
@@ -181,11 +171,3 @@ Drittanbieter behalten ihre eigenen Lizenzen, einschließlich MIT, GPL und AGPL.
 - Skin-Tausch: Die Idee, Skins in einer Kopie der Demo zu tauschen, kommt aus dem Projekt CS2-nskinz von Lyan-edit. Der TecMon-Demo-Rewriter ist eine eigene Umsetzung ohne dessen Code und wird nicht nachgeladen.
 - Radarbilder werden nicht mitgeliefert. Der Companion kopiert sie nur aus einem schon vorhandenen CS-Demo-Manager-Ordner (ältere Installation oder eigenes Programm) in seinen Datenordner; sonst zeigen die Tipps nur Text.
 - Der eigene Demo-Rewriter für Agenten- und Skin-Tausch (`native/tecmon-demo-rewriter`, MIT) nutzt die Bibliothek [source2-demo von Artem Rupasov](https://github.com/Rupas1k/source2-demo) (MIT oder Apache-2.0). Danke!
-
-## Demo-Downloads auf der Webseite
-
-Website-PR [#131](https://github.com/KOALAaufPILLEN/tecmon/pull/131) macht direkte Valve-Links im Match-Verlauf und Einrichtungsassistenten sichtbar und kopierbar. Ein leerer Download-Tab gilt nicht als Nachweis, dass Valve keinen Link liefert. Demo-Bytes werden weiterhin nicht über TecMon/Vercel geleitet.
-
-Eine zusätzliche Browser-Erweiterung für lokale Downloads ohne Companion wird im Website-Repository entwickelt (`tools/demo-browser-extension/`), mit Browser-Bildern, Paketen und Anleitung auf `/companion#browser-erweiterung`. Sie ist eine eigenständige Website-Änderung und hier nicht als bereits veröffentlichte Companion-Funktion ausgewiesen. Chromium- und Firefox-Testpakete sind getrennt; Firefox benötigt für dauerhafte Installation noch die Mozilla-Signatur, Safari einen Apple-Build. Aufnahmen in echter CS2-Grafik bleiben Aufgabe des Companion.
-
-Steam-Fehler bei der serverseitigen Ermittlung eines neuen Valve-Links betreffen den eingerichteten Bot-Account, nicht zwangsläufig ein lokal laufendes CS2. Normale Sharecode-Abfragen brauchen weiterhin diesen Bot. Der direkte Steam-Verlauf in Add-on 0.2.0 bietet eine Alternative mit den auf Steam sichtbaren Demo-Links; dabei wird die im Browser angemeldete Steam-Sitzung verwendet, nicht der Nutzer als serverseitiger Bot angemeldet. Ein fehlender oder abgelaufener Valve-Link wird dadurch nicht wiederhergestellt.

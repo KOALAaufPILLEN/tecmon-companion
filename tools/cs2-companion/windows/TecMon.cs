@@ -118,6 +118,7 @@ static class TecMon {
         if(DateTime.UtcNow>=deadline) throw new Exception("Companion-Dienst wurde für das Update nicht beendet.");
         Thread.Sleep(300);
       }
+      WaitForFigure(target);
     }
     PrepareUpdate(target);
     using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("TecMonUpdate")) {
@@ -155,13 +156,46 @@ static class TecMon {
        ein Start im Updater-Prozess zeigte deshalb keine Figur (0.46.2). */
     if(launch) Process.Start(new ProcessStartInfo(Path.Combine(target,"TecMon Companion.exe")){WorkingDirectory=target,UseShellExecute=false});
   }
+  /* Seit 0.65.1: Die Figur hält „TecMon Companion.exe“ offen und schließt sich erst, wenn sie den Dienst mehrmals nicht
+     erreicht. Hing sie (offene Rückfrage, Studio), schlug das Schreiben nach 60 s fehl und hinterließ neue .mjs-Dateien
+     neben der alten EXE. Darum vor dem ersten Schreiben warten, dann höflich schließen, zuletzt beenden. */
+  static void WaitForFigure(string target) {
+    string exe=Path.Combine(target,"TecMon Companion.exe");int self=Process.GetCurrentProcess().Id;
+    DateTime soft=DateTime.UtcNow.AddSeconds(30),hard=soft.AddSeconds(10);bool asked=false;
+    while(true) {
+      var running=new List<Process>();
+      foreach(var process in Process.GetProcessesByName("TecMon Companion")) {
+        bool ours=false;
+        try{ours=process.Id!=self&&String.Equals(process.MainModule.FileName,exe,StringComparison.OrdinalIgnoreCase);}
+        catch{ours=process.Id!=self;}
+        if(ours)running.Add(process);else process.Dispose();
+      }
+      if(running.Count==0)return;
+      try {
+        if(DateTime.UtcNow>=hard){foreach(var process in running)try{process.Kill();process.WaitForExit(5000);}catch{}return;}
+        if(!asked&&DateTime.UtcNow>=soft){asked=true;foreach(var process in running)try{process.CloseMainWindow();}catch{}}
+      } finally {foreach(var process in running)process.Dispose();}
+      Thread.Sleep(300);
+    }
+  }
+  /* Fehlgeschlagenes Update aus dem laufenden Companion: Der Dienst ist schon beendet, die Figur geschlossen. Ohne Neustart
+     stand der Nutzer ohne Companion da („Updater hängt“). Die bisherige Installation wieder starten. */
+  static void RelaunchAfterFailedUpdate(string target) {
+    try {
+      target=Path.GetFullPath(target).TrimEnd('\\');
+      var config=Json.Deserialize<Dictionary<string,object>>(File.ReadAllText(Path.Combine(target,"installation.json")));
+      if(Probe(Convert.ToString(config["installationId"])))return;
+      var app=Path.Combine(target,"TecMon Companion.exe");
+      if(File.Exists(app))Process.Start(new ProcessStartInfo(app){WorkingDirectory=target,UseShellExecute=false});
+    } catch {}
+  }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.65.0",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.65.1",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.65.0");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.65.1");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -176,7 +210,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.65.0"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.65.1"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -288,7 +322,7 @@ static class TecMon {
       if(args.Length > 0 && args[0] == "--prepare-update-test") { PrepareUpdate(args[1]); return 0; }
       if(args.Length > 0 && args[0] == "--apply-update") {
         try {ApplyUpdate(args[1],args.Length>2 ? args[2] : "");return 0;}
-        catch(Exception error) {WriteUpdateResult(args[1],"error",error.Message);throw;}
+        catch(Exception error) {WriteUpdateResult(args[1],"error",error.Message);if(args.Length>2)RelaunchAfterFailedUpdate(args[1]);throw;}
       }
       if(args.Length > 0 && args[0] == "--apply-update-cli") {
         try {ApplyUpdate(args[1],"",false);return 0;} catch(Exception error) {WriteUpdateResult(args[1],"error",error.Message);Console.Error.WriteLine(error.Message);return 1;}
@@ -323,7 +357,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.65.0 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.65.1 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }
@@ -2632,7 +2666,7 @@ class DesktopPet : Form {
     try{var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/desktop/settings",true,body));object d;if(result.TryGetValue("desktop",out d))desktopSignature=TecMon.Json.Serialize(d);}
     catch(Exception error){if(tray!=null)tray.ShowBalloonTip(4000,"TecMon","Einstellung nicht gespeichert: "+error.Message,ToolTipIcon.Warning);}
   }
-  bool wasToolBusy,updateChecked,tipsEnabled;ToolStripMenuItem statusItem,updateItem,tipsItem,tipsOn;string featureSignature="",liveKey="";bool liveShowing;double tipShownAt=-100;string offeredUpdate="";TipBubble tip;long lastTip=-1;
+  bool wasToolBusy,wasAppBusy,updateChecked,tipsEnabled;ToolStripMenuItem statusItem,updateItem,tipsItem,tipsOn;string featureSignature="",liveKey="";bool liveShowing;double tipShownAt=-100;string offeredUpdate="";TipBubble tip;long lastTip=-1;
   static string TipTitle(string category){switch(category){case "economy":return "Wirtschaft";case "buy":return "Kauf-Check";case "death":return "Nach dem Tod";case "bomb":return "Bombe";case "habit":return "Gewohnheit";case "mindset":return "Kopf frei";case "summary":return "Zusammenfassung";case "weapon":return "Waffe";case "map":return "Map";case "warmup":return "Aufwärmen";case "praise":return "Stark";case "history":return "Deine Matches";case "team":return "Team";case "farm":return "Farm";case "buyback":return "Buyback";case "actives":return "Items";case "gold":return "Gold";default:return "Rundentipp";}}
   /* Neue Tipps aus der CS2 Game State Integration neben der Figur zeigen, nie während einer Demo-Aufnahme. */
   /* Sprechblase mit dem aktuellen Schritt beim Video (Download, Aufnahme, Branding, fertig). Bleibt stehen, bis der nächste Schritt kommt; Klick blendet sie aus. */
@@ -3088,12 +3122,15 @@ class DesktopPet : Form {
   void ApplyBusyState(Dictionary<string,object> state){
     object raw,value;var updates=state.TryGetValue("updates",out raw)?raw as Dictionary<string,object>:null;
     bool tools=updates!=null&&updates.TryGetValue("toolsBusy",out value)&&value is bool&&(bool)value;
-    bool next=Convert.ToBoolean(state["active"]),changed=next!=busy||tools!=wasToolBusy;
-    if(next&&!tools&&(!busy||wasToolBusy)&&panel!=null)panel.Hide();
-    busy=next;wasToolBusy=tools;
-    if(changed){if(tray!=null)tray.Text=busy?(tools?"TecMon Companion · Werkzeuge werden geprüft …":"TecMon Companion · Aufnahme läuft …"):"TecMon Companion · Klick für Einstellungen";Render();}
+    /* Companion-Update wird geladen (seit 0.65.1): reserviert den Dienst, ist aber keine Aufnahme. Früher schloss die
+       Figur dabei das Menü und meldete „Aufnahme läuft …“; das wirkte wie ein hängender Updater. */
+    bool app=updates!=null&&updates.TryGetValue("appBusy",out value)&&value is bool&&(bool)value;
+    bool next=Convert.ToBoolean(state["active"]),maintenance=tools||app,changed=next!=busy||maintenance!=wasToolBusy||app!=wasAppBusy;
+    if(next&&!maintenance&&(!busy||wasToolBusy)&&panel!=null)panel.Hide();
+    busy=next;wasToolBusy=maintenance;wasAppBusy=app;
+    if(changed){if(tray!=null)tray.Text=busy?(app?"TecMon Companion · Update wird geladen …":tools?"TecMon Companion · Werkzeuge werden geprüft …":"TecMon Companion · Aufnahme läuft …"):"TecMon Companion · Klick für Einstellungen";Render();}
   }
-  void ShowStatus(Dictionary<string,object> state){if(statusItem==null)return;object raw;var bridge=state.TryGetValue("bridge",out raw)?raw as Dictionary<string,object>:null;statusItem.Text=busy?(wasToolBusy?"● Werkzeuge werden geprüft …":"● Aufnahme läuft …"):Count(bridge,"pending")>0?"● Verbindung bestätigen":Count(bridge,"devices")>0?"● Mit TecMon verbunden":"○ Noch nicht mit TecMon verbunden";}
+  void ShowStatus(Dictionary<string,object> state){if(statusItem==null)return;object raw;var bridge=state.TryGetValue("bridge",out raw)?raw as Dictionary<string,object>:null;statusItem.Text=busy?(wasAppBusy?"● Update wird geladen …":wasToolBusy?"● Werkzeuge werden geprüft …":"● Aufnahme läuft …"):Count(bridge,"pending")>0?"● Verbindung bestätigen":Count(bridge,"devices")>0?"● Mit TecMon verbunden":"○ Noch nicht mit TecMon verbunden";}
   async Task CheckUpdate(bool silent){
     try{
       if(offeredUpdate!=""){

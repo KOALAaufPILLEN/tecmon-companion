@@ -120,6 +120,27 @@ function openInExplorer(target, select = false) {
   child.unref();
 }
 
+/**
+ * Adresse im Standardbrowser öffnen (nur Windows). Früher `explorer.exe <url>` mit
+ * `windowsHide: true`: Windows reicht SW_HIDE an den gestarteten Browser weiter, der dann
+ * unsichtbar oder ohne Fenster startete („Auswertung öffnet den Browser nicht“). Jetzt
+ * direkt über ShellExecute (`url.dll,FileProtocolHandler`) mit sichtbarem Fenster,
+ * Explorer nur als Rückfall. Startfehler werden protokolliert und beenden den Dienst nie.
+ */
+export function openUrl(url, run = spawn) {
+  if (process.platform !== "win32" && run === spawn) return false;
+  const launch = (exe, args, fallback) => {
+    const child = run(exe, args, { windowsHide: false, stdio: "ignore", detached: true });
+    child.on("error", (error) => {
+      console.error(`Browser öffnen (${exe}):`, error.message);
+      if (fallback) fallback();
+    });
+    child.unref();
+  };
+  launch("rundll32.exe", ["url.dll,FileProtocolHandler", url], () => launch("explorer.exe", [url]));
+  return true;
+}
+
 const JOB_DIR = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
@@ -168,6 +189,8 @@ export async function createCompanion({
   const browserFiles=browserDemos(path.join(dataDir,"Browser-Demos"));
   let active = false;
   let externalBusy = false;
+  /** Companion-Update wird geladen: reserviert wie `active`, ist aber keine Aufnahme (Figur schließt das Menü nicht). */
+  let appUpdating = false;
   /** Neueste fertige Videos aller Aufträge im Datenordner, auch aus früheren Sitzungen. */
   async function recentVideos(limit = 3) {
     const list = [];
@@ -390,7 +413,8 @@ export async function createCompanion({
       const device = bridge.state().devices.at(-1);
       const page = `${device?.origin || "https://tecmon.online"}/games/cs2/replay?companion-auto=${id}#replay-load`;
       if (engineSystem.auto?.openPage) return engineSystem.auto.openPage(page);
-      if (process.platform === "win32") spawn("explorer.exe", [page], { windowsHide: true, stdio: "ignore" }).unref();
+      console.log("Browser öffnen:", page.replace(/\?.*$/, ""));
+      openUrl(page);
     },
   });
   /* Noch nicht ausgewertete Matches: beim Schließen von CS2 „Stats hochladen?“ fragen (recent-matches-v1). */
@@ -416,7 +440,8 @@ export async function createCompanion({
       const device = bridge.state().devices.at(-1);
       const page = `${device?.origin || "https://tecmon.online"}/games/cs2/replay?companion-stats=1#replay-stats`;
       if (engineSystem.backlog?.openPage) return engineSystem.backlog.openPage(page);
-      if (process.platform === "win32") spawn("explorer.exe", [page], { windowsHide: true, stdio: "ignore" }).unref();
+      console.log("Browser öffnen:", page.replace(/\?.*$/, ""));
+      openUrl(page);
     },
   });
   const autoTimer = setInterval(() => {
@@ -1157,7 +1182,7 @@ export async function createCompanion({
           detected,
           cs2Check,
           managed: !!installation,
-          updates: { auto: autoInstall, available: !!installation, toolsBusy: externalBusy, external: external?.state() || null },
+          updates: { auto: autoInstall, available: !!installation, toolsBusy: externalBusy, appBusy: appUpdating, external: external?.state() || null },
           active,
           work: workState(jobs),
           statsActivity: statsProgress.state(),
@@ -1413,7 +1438,7 @@ export async function createCompanion({
       if (url.pathname === "/api/chat/launch") {
         // Steam-Link nur mit geprüften Startoptionen (cleanLaunchOptions). Steam zeigt selbst eine Rückfrage zu den Startoptionen.
         if (process.platform !== "win32") throw new Error("Nur unter Windows mit Steam möglich.");
-        spawn("explorer.exe", [chatTranslator.launchUrl()], { windowsHide: true, stdio: "ignore" }).unref();
+        openUrl(chatTranslator.launchUrl());
         return json(res, 200, { message: `Steam startet CS2 mit ${chatTranslator.state().launchOptions}. Bestätige die Rückfrage von Steam.` });
       }
       if (url.pathname === "/api/chat/overlay-move") {
@@ -1560,7 +1585,8 @@ export async function createCompanion({
             active = false;
             return json(res, 200, { message: "Companion ist aktuell." });
           }
-          await startUpdate(update);
+          appUpdating = true;
+          try { await startUpdate(update); } finally { appUpdating = false; }
           updateHandoff(server,res,onUpdateExit);
           return json(res, 200, {
             message: "Update geprüft. Companion startet nach der Aktualisierung neu.",
@@ -1726,6 +1752,16 @@ export async function createCompanion({
       externalTimer.unref?.();
     }
   }
+  /**
+   * Ohne Hersteller-Updater (Stats-only-Einrichtung) prüfte das automatische Update nicht,
+   * ob CS2 läuft: Der Companion verschwand dann mitten im Match für den Neustart.
+   * Prozessabfragefehler verschieben das Update (wie bei externalBlocked()).
+   */
+  async function gameRunning() {
+    const check = engineSystem.auto?.isRunning || (process.platform === "win32" ? isProcessRunning : null);
+    if (!check) return false;
+    try { return await check("cs2.exe"); } catch { return true; }
+  }
   async function autoUpdateTick() {
     updateTimer = null;
     let restarting = false;
@@ -1733,8 +1769,8 @@ export async function createCompanion({
       if (installation && autoInstall && !active) {
         const update = pendingAppUpdate || await findUpdate(VERSION);
         pendingAppUpdate = update.available ? update : null;
-        if (update.available && !active && !clips.state().recording && !clipBranding && !scoreboard.state().busy && !demoFetch.running && (!external || !await externalBlocked()) && !active) {
-          active = true;
+        if (update.available && !active && !clips.state().recording && !clipBranding && !scoreboard.state().busy && !demoFetch.running && (external ? !await externalBlocked() : !await gameRunning()) && !active) {
+          active = appUpdating = true;
           try {
             console.log(`Automatisches Update auf ${update.latest} …`);
             await startUpdate(update);
@@ -1743,6 +1779,7 @@ export async function createCompanion({
             server.close();
             onUpdateExit?.();
           } finally {
+            appUpdating = false;
             if (!restarting) active = false;
           }
         }

@@ -40,6 +40,10 @@ class DesktopInteractionSelfTest {
       activity["active"]=true;((Dictionary<string,object>)activity["updates"])["toolsBusy"]=true;apply.Invoke(pet,new object[]{activity});
       ((Dictionary<string,object>)activity["updates"])["toolsBusy"]=false;apply.Invoke(pet,new object[]{activity});Check(!panel.Visible,"Media job after maintenance did not hide popup");
       activity["active"]=false;apply.Invoke(pet,new object[]{activity});panel.Show();
+      /* 0.65.1: Laden eines Companion-Updates ist Wartung, keine Aufnahme; das Menü bleibt offen. */
+      var updating=new Dictionary<string,object>{{"active",true},{"updates",new Dictionary<string,object>{{"toolsBusy",false},{"appBusy",true}}}};
+      apply.Invoke(pet,new object[]{updating});Check(panel.Visible,"Companion update download hid the popup");
+      updating["active"]=false;((Dictionary<string,object>)updating["updates"])["appBusy"]=false;apply.Invoke(pet,new object[]{updating});Check(panel.Visible,"Finished update check hid the popup");
 
       SendMessage(handle,0x0312,new IntPtr(0x7C4),IntPtr.Zero);Check(!panel.Visible,"Second menu press did not close popup");
       var anchor=(Rectangle)typeof(DesktopPet).GetMethod("TipAnchor",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(pet,null);Check(anchor==pet.Bounds,"Default bubble detached from visible figure");
