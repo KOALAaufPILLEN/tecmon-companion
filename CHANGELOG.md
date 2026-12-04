@@ -24,7 +24,8 @@ Stand: PR offen, noch nicht gemergt. Keine neue Bridge-Capability. Nutzerwunsch 
   an; ältere Companions lehnen Dateien mit diesen Materialien ab, eigene alte Dateien laden weiter.
 - **Geprüft:** Mono/Linux-Selbsttest (`--figure-paint-selftest`) mit Menü zu/auf, Mehrfachauswahl, Effekt auf zwei
   Ohren, „Nur Farbton“, Rückgängig, Gruppenwechsel und „Pinselfarbe drauf“ nur in den gewählten Bereichen. Echtes Windows
-  nur über die CI-Selbsttests; Galeriebilder ändern sich nicht (keine Skins nutzen die neuen Materialien).
+  nur über die CI-Selbsttests. Galeriebilder ändern sich nicht: der native Windows-Galerie-Render der CI ergab alle 32
+  Vorschaubilder bytegleich, darum ist nur `rendererSha256` in `previews.json` nachgezogen.
 
 ## 0.66.1 · Chat-Einstellungen aufgeteilt, Menü ohne Seitwärtsscrollen (04.12.2026, PR #171)
 
