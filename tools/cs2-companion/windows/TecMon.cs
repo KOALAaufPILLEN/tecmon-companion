@@ -1737,6 +1737,8 @@ class ChatOverlay : Form {
   protected override CreateParams CreateParams {get{var p=base.CreateParams;p.ExStyle|=0x08000000|0x80|0x8|0x80000|0x20;return p;}}
   public ChatOverlay(){Text="TecMon Chat";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;TopMost=true;Size=new Size(10,10);check.Tick+=(s,e)=>Update2();}
   public bool Moving {get{return moving;}}
+  /* Während der Nutzer das Chat-Fenster zieht, darf das Polling die gespeicherte Position nicht zurückschreiben. */
+  public bool Dragging {get{return dragging;}}
   public void Apply(bool on,System.Collections.IList next,string head,bool warning){Apply(on,next,head,warning,false);}
   /* Aussehen aus den Einstellungen (Nutzerwunsch 22.11.2026, getrennt für Overlay und Chat-Fenster und frei gestaltbar seit 04.12.2026):
      Breite in %, Schrift in px bei 1080p, Farben nur als geprüfte Hexwerte, Hintergrund in %, Form aus Shapes, Rahmen und Schatten. */
@@ -2862,7 +2864,7 @@ class DesktopPet : Form {
     if(info!=null&&!info.IsDisposed){info.Anchor=infoPos;info.Lines=infoLines;info.Render(true);}
     /* Overlay (chatPos) und Chat-Fenster (chatWindowPos, seit 04.12.2026) haben getrennte Positionen. */
     chatAnchor=Position(d,"chatPos");chatWindowAnchor=Position(d,"chatWindowPos");
-    if(chatOverlay!=null&&!chatOverlay.Moving)chatOverlay.SetAnchor(ChatAnchorFor(chatOverlay.Free));
+    if(chatOverlay!=null&&!chatOverlay.Moving&&!chatOverlay.Dragging)chatOverlay.SetAnchor(ChatAnchorFor(chatOverlay.Free));
     TopMost=OnTop();SyncDesktopMenu();ApplyAutostart();if(highQuality)LoadFigure();frameKey="";
   }
   /* Einstellungen aus dem Companion (auch aus dem Fenster geändert) übernehmen. */
@@ -3177,7 +3179,7 @@ class DesktopPet : Form {
     if(c!=null&&c.ContainsKey("look"))chatOverlay.SetLook(c["look"] as Dictionary<string,object>);
     bool windowMode=c!=null&&c.ContainsKey("window")&&Convert.ToBoolean(c["window"]);
     /* Beim Wechsel zwischen Overlay und Chat-Fenster die jeweils eigene Position nehmen. */
-    if(!chatOverlay.Moving&&chatOverlay.Anchor!=ChatAnchorFor(windowMode))chatOverlay.Anchor=ChatAnchorFor(windowMode);
+    if(!chatOverlay.Moving&&!chatOverlay.Dragging&&chatOverlay.Anchor!=ChatAnchorFor(windowMode))chatOverlay.Anchor=ChatAnchorFor(windowMode);
     chatOverlay.Apply(on,c!=null&&c.ContainsKey("lines")?c["lines"] as System.Collections.IList:null,c!=null&&c.ContainsKey("header")?Convert.ToString(c["header"]):"",c!=null&&c.ContainsKey("warn")&&Convert.ToBoolean(c["warn"]),c!=null&&c.ContainsKey("window")&&Convert.ToBoolean(c["window"]));
   }
   /* Chat in der Sprechblase (Nutzerwunsch 22.11.2026): eigene Blase neben der Figur, unabhängig von den Rundentipps und ihrem quiet,

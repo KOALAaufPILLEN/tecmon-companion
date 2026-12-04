@@ -779,7 +779,8 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Map und `done` heraus, keine Pfade. `POST /bridge/matches/done` nimmt höchstens 50 Match-IDs (Ziffern).
   Match-IDs bleiben Text. Der Sharecode entsteht nur aus Match-ID, Reservierungs-ID und TV-Port der
   Match-Infos (`encodeShareCode()`), sonst bleibt er leer. Hochladen macht nur die Webseite.
-- Seit 0.66.0 öffnet `autoOpen` die Seite ohne Frage, wenn die Liste bereit ist (abschaltbar; aus = Frage wie bisher).
+- Seit 0.66.0 öffnet `autoOpen` die Seite ohne Frage, wenn die Liste frisch bereit ist (abschaltbar; aus = Frage wie bisher).
+  Nach der Steam-Abfrage erneut `ask` und laufendes CS2 prüfen; bei Abfragefehler nur fragen, nie automatisch öffnen.
 - „Jetzt auswerten“ (seit 0.50.1, `openNow()`, `POST /api/backlog/open`, Knopf auf der Companion-Seite und im
   Figurmenü) öffnet nur dieselbe Seite wie „Ja“; der Companion lädt und wertet selbst keine Demos aus. Offene Matches
   nie anzeigen, ohne einen Weg zum Auswerten anzubieten.

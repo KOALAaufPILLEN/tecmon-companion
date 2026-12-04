@@ -148,12 +148,19 @@ export async function createStatsBacklog({
       }
       if (busy() || blocked()) return;
       closedAt = 0;
-      await refresh({ force: true }).catch((e) => {
+      // refresh() fängt Steam-Fehler selbst ab und merkt sie in `error`.
+      const failed = await refresh({ force: true }).then(() => Boolean(error), (e) => {
         error = e?.message || "Steam konnte die letzten Matches nicht liefern.";
+        return true;
       });
+      // Während der Steam-Abfrage kann der Nutzer abschalten oder CS2 neu starten: dann nichts öffnen.
+      if (!ask) return;
       const count = open().length;
       if (!count) return;
-      if (autoOpen) {
+      // Automatisch öffnen nur mit frischer Liste und ohne laufendes CS2; sonst wie früher nur fragen.
+      const startedAgain = await isRunning("cs2.exe").catch(() => true);
+      if (startedAgain) { wasRunning = true; return; }
+      if (autoOpen && !failed) {
         opened = { id: randomUUID(), count, at: now() };
         openPage();
       } else offer = { id: randomUUID(), count, at: now() };

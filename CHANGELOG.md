@@ -31,6 +31,8 @@ Keine neue Bridge-Capability. Nutzerwunsch vom 04.12.2026.
 - **„Meine Stats“ öffnet automatisch, wenn alles bereit ist** (`autoOpen` in `stats-backlog.json`, standardmäßig an):
   Nach dem Schließen von CS2 und sobald Steam die Match-Liste geliefert hat, öffnet TecMon die Auswertungsseite direkt
   statt erst zu fragen. Abschaltbar unter Spiele → CS2 → Stats; dann kommt wieder die Frage „Stats hochladen?“.
+  Automatisch geöffnet wird nur mit frisch gelieferter Liste, wenn CS2 nicht schon wieder läuft und die Funktion
+  während der Steam-Abfrage nicht abgeschaltet wurde; nach einem Steam-Fehler kommt die Frage.
 - **Chat-Overlay und Chat-Fenster getrennt gestalten** (Nutzerwunsch 04.12.2026): Beide haben jetzt eigene Gestaltung
   (`look` bzw. neu `windowLook` in `chat-translate.json`) und eigene Positionen (`chatPos` bzw. neu `chatWindowPos` in
   `desktop.json`). Neben Breite, Zeilen, Schrift, Hintergrund und Anzeigedauer gibt es freie Farben für Schrift, Namen,

@@ -278,3 +278,38 @@ test("Automatisch öffnen: ist die Liste bereit, öffnet TecMon „Meine Stats�
   assert.equal(saved.autoOpen, false);
   await rm(s.dir, { recursive: true, force: true });
 });
+
+test("Automatisch öffnen nur, wenn während der Steam-Abfrage nichts dazwischenkam (Review 04.12.2026)", async () => {
+  const list = (t) => [{ matchId: "3230642215713767580", time: t / 1000 - 3600, link: LINK }];
+  const closeCs2 = async (s) => {
+    await s.backlog.tick();
+    s.setRunning(false);
+    s.advance(POLL_MS);
+    await s.backlog.tick();
+    s.advance(CLOSE_DELAY_MS);
+    await s.backlog.tick();
+  };
+  // CS2 startet neu, während Steam die Liste liefert: kein Browser.
+  let during = () => {};
+  const restart = await setup({ listMatches: async () => { during(); return list(1_800_000_000_000); } });
+  during = () => restart.setRunning(true);
+  await closeCs2(restart);
+  assert.equal(restart.opened.length, 0, "CS2 läuft wieder");
+  // Abgeschaltet während der Abfrage: kein Browser, keine Frage.
+  const off = await setup({ listMatches: async () => { await off.backlog.setAsk(false); return list(1_800_000_000_000); } });
+  await closeCs2(off);
+  assert.equal(off.opened.length, 0, "abgeschaltet");
+  assert.equal(off.backlog.state().offer, null);
+  // Steam-Fehler: nur die Frage aus der bisherigen Liste, nie automatisch öffnen.
+  let fail = false;
+  const broken = await setup({ listMatches: async () => { if (fail) throw new Error("Steam weg"); return list(1_800_000_000_000); } });
+  broken.setRunning(false);
+  await broken.backlog.refresh({ force: true });
+  broken.setRunning(true);
+  broken.advance(60_000);
+  fail = true;
+  await closeCs2(broken);
+  assert.equal(broken.opened.length, 0, "kein automatisches Öffnen nach Fehler");
+  assert.ok(broken.backlog.state().offer, "stattdessen die Frage");
+  for (const s of [restart, off, broken]) await rm(s.dir, { recursive: true, force: true });
+});

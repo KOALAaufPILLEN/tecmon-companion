@@ -414,13 +414,67 @@
           "id": "chat-look-preset",
           "kind": "select",
           "label": "Vorlage",
-          "options": []
+          "options": [
+            {
+              "value": "",
+              "label": "Vorlage wählen …"
+            },
+            {
+              "value": "standard",
+              "label": "TecMon (Standard)"
+            },
+            {
+              "value": "klar",
+              "label": "Klar (ohne Kasten)"
+            },
+            {
+              "value": "gold",
+              "label": "Gold"
+            },
+            {
+              "value": "neon",
+              "label": "Neon"
+            },
+            {
+              "value": "terminal",
+              "label": "Terminal"
+            },
+            {
+              "value": "kontrast",
+              "label": "Hoher Kontrast"
+            },
+            {
+              "value": "retro",
+              "label": "Retro-Pixel"
+            }
+          ]
         },
         {
           "id": "chat-look-shape",
           "kind": "select",
           "label": "Form",
-          "options": []
+          "options": [
+            {
+              "value": "cut",
+              "label": "Abgeschnittene Ecken"
+            },
+            {
+              "value": "plain",
+              "label": "Eckig"
+            },
+            {
+              "value": "round",
+              "label": "Abgerundet"
+            },
+            {
+              "value": "hud",
+              "label": "HUD"
+            },
+            {
+              "value": "pixel",
+              "label": "Pixel"
+            }
+          ]
         },
         {
           "id": "chat-look-text",
