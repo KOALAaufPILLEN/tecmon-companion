@@ -1271,6 +1271,8 @@ export async function createCompanion({
       }
       if (url.pathname === "/api/clips/settings") {
         if (externalBusy) throw new Error("Externe Komponenten werden aktualisiert. Kurz warten.");
+        // Ausschalten bleibt immer möglich; Einschalten erst nach dem Update (der Dienst endet gleich).
+        if (appUpdating && input.enabled === true) throw new Error("Companion-Update läuft. Danach erneut versuchen.");
         const result = await clips.setSettings(input);
         return json(res, 200, { buffer: result, message: result.enabled ? `Clip-Puffer läuft. ${result.hotkey} speichert die letzten ${result.seconds} Sekunden.` : "Clip-Puffer aus. Der Zwischenspeicher wurde gelöscht." });
       }
