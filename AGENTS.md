@@ -71,10 +71,23 @@
 - Galerie-Vorschauen nur aus Windows-Renderbildern: Mono/Linux rendert nicht pixelgleich. Die CI (`Render skin gallery
   natively`) erzeugt sie bei jedem Lauf als Artefakt `skin-gallery-renders`; daraus `finalize_skin_packs.py --work`.
 
+## Bereiche und Effekte im Malstudio (Nutzerwunsch 04.12.2026, ab 0.67.0)
+
+- „Bereich wählen“ ist eine Mehrfachauswahl (`picked`, `TogglePart()`; leer = „Alles“). Eine Gruppe ersetzt ihre
+  Flächen, eine Fläche löst ihre Gruppe auf. Pinsel, „Pinselfarbe drauf“, Oberfläche, Muster und Effekte gelten für alle
+  gewählten Bereiche; gemalt wird je gewählter Kennung, gespeichert bleibt eine einzelne Teil-ID je Texel (`pp`).
+  Kein neues Dateifeld für die Auswahl; sie ist nur Studio-Zustand.
+- Kein separater Schritt „Teil einfärben“: Effekte (`PartEffects`) setzen Farbe, Material, Leuchten und Muster der
+  gewählten Bereiche mit einem Klick, als ein Schritt für Rückgängig. Leere Farbe = Pinselfarbe; „Nur Farbton“ behält
+  das Material. Effekte nur aus vorhandenen Materialien/Mustern bauen; neue Effekte unten anhängen.
+- Effekte, Oberfläche und Muster stehen in aufklappbaren Menüs (`Fold()`, Tag `menu-details`), standardmäßig zu.
+  Der native Selbsttest prüft Menü zu/auf, Mehrfachauswahl, Effekt nur auf gewählten Flächen, Rückgängig und Füllen.
+
 ## Materialien und Modell-Nachladen im Malstudio (Nutzerwunsch 01.12.2026, ab 0.64.0)
 
 - Materialien (`Finishes`, `FinishHints` in `TecMon.cs`, `FINISHES` in `figure-paint.mjs`) nur anhängen, nie umnummerieren:
-  0–7 wie bisher, 8 Holo, 9 Neon, 10 Gold, 11 Satin, 12 Lack, 13 Perlmutt. Glanzwerte in `FinishBase()`/`FinishRough`,
+  0–7 wie bisher, 8 Holo, 9 Neon, 10 Gold, 11 Satin, 12 Lack, 13 Perlmutt, seit 0.67 14 Chamäleon, 15 Glitzer, 16 Glut,
+  17 Frost, 18 Samt, 19 Eloxiert (Zufall nur über `Hash()`/`Noise()` aus u/v, kein Zustand). Glanzwerte in `FinishBase()`/`FinishRough`,
   Farbwirkung ab 8 in `Special()`; Teil-Oberflächen und Modell-Material nutzen denselben Weg. Beim Modell-Material
   bleiben Visier (Teil 8) und Gesicht (0) unverändert. Reine Darstellung, keine Bilder oder Assets nachladen.
 - Auswahl als Kacheln mit gezeichneter Vorschaukugel (`MaterialSwatch()`, `MaterialTile()`), gleiches Bauteil für Modell und
