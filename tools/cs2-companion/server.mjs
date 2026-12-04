@@ -962,6 +962,7 @@ export async function createCompanion({
     // Demo von Valve für die Webseite holen (demo-fetch-v1): spart der Webseite den Server-Umweg.
     if (req.method === "GET" && url.pathname === "/bridge/demo-fetch") {
       if (externalBusy) return json(res, 409, { error: "Externe Komponenten werden aktualisiert. Kurz warten." });
+      if (appUpdating) return json(res, 409, { error: "Companion-Update läuft. Danach erneut versuchen." });
       return demoFetch.send(res, url.searchParams.get("url"));
     }
     if (req.method === "GET" && url.pathname === "/bridge/auto/demo") {
@@ -1343,6 +1344,7 @@ export async function createCompanion({
       }
       if (url.pathname === "/api/wardogs/capture") {
         if (externalBusy) throw new Error("Externe Komponenten werden aktualisiert. Kurz warten.");
+        if (appUpdating) throw new Error("Companion-Update läuft. Danach erneut versuchen.");
         const snapshot = await scoreboard.capture();
         return json(res, 200, { snapshot, message: `Gespeichert: ${scoreboardSummary(snapshot.values)}` });
       }
