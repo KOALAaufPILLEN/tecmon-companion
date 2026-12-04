@@ -127,18 +127,29 @@ function openInExplorer(target, select = false) {
  * direkt über ShellExecute (`url.dll,FileProtocolHandler`) mit sichtbarem Fenster,
  * Explorer nur als Rückfall. Startfehler werden protokolliert und beenden den Dienst nie.
  */
-export function openUrl(url, run = spawn) {
+export function openUrl(url, run = spawn, done = () => {}) {
   if (process.platform !== "win32" && run === spawn) return false;
   const launch = (exe, args, fallback) => {
     const child = run(exe, args, { windowsHide: false, stdio: "ignore", detached: true });
+    child.on("spawn", () => done(true));
     child.on("error", (error) => {
       console.error(`Browser öffnen (${exe}):`, error.message);
       if (fallback) fallback();
+      else done(false);
     });
     child.unref();
   };
   launch("rundll32.exe", ["url.dll,FileProtocolHandler", url], () => launch("explorer.exe", [url]));
   return true;
+}
+
+/** Wie openUrl, meldet aber, ob ein Startweg angelaufen ist (false: beide gescheitert oder kein Windows). */
+export function openUrlChecked(url, run = spawn) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (ok) => { if (!settled) { settled = true; resolve(ok); } };
+    if (!openUrl(url, run, finish)) finish(false);
+  });
 }
 
 const JOB_DIR = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -444,7 +455,7 @@ export async function createCompanion({
       const page = `${device?.origin || "https://tecmon.online"}/games/cs2/replay?companion-stats=1#replay-stats`;
       if (engineSystem.backlog?.openPage) return engineSystem.backlog.openPage(page);
       console.log("Browser öffnen:", page.replace(/\?.*$/, ""));
-      openUrl(page);
+      return openUrlChecked(page);
     },
   });
   const autoTimer = setInterval(() => {

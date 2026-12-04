@@ -360,3 +360,18 @@ test("Letzte CS2-Prüfung, Paket-Entfernen und gleichzeitiges Speichern (Review 
   assert.equal(saved.matches.length, 1);
   for (const s of [off, failing, removed, slow]) await rm(s.dir, { recursive: true, force: true });
 });
+
+test("Startet kein Browser, kommt statt „geöffnet“ die Frage (Review 04.12.2026)", async () => {
+  for (const failing of [async () => false, () => { throw new Error("kein Browser"); }]) {
+    const s = await setup({ openPage: failing });
+    await s.backlog.tick();
+    s.setRunning(false);
+    s.advance(POLL_MS);
+    await s.backlog.tick();
+    s.advance(CLOSE_DELAY_MS);
+    await s.backlog.tick();
+    assert.equal(s.backlog.state().opened, null, "nicht als geöffnet melden");
+    assert.ok(s.backlog.state().offer, "stattdessen fragen");
+    await rm(s.dir, { recursive: true, force: true });
+  }
+});

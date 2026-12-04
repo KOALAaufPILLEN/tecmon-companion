@@ -179,10 +179,10 @@ export async function createStatsBacklog({
       const startedAgain = await confirmStopped("cs2.exe").catch(() => true);
       if (!ask || started !== generation) return;
       if (startedAgain) { wasRunning = true; return; }
-      if (autoOpen && !failed) {
-        opened = { id: randomUUID(), count, at: now() };
-        openPage();
-      } else offer = { id: randomUUID(), count, at: now() };
+      // openPage() meldet false, wenn kein Browser starten konnte: dann wie ohne autoOpen fragen.
+      const launched = autoOpen && !failed && (await Promise.resolve().then(() => openPage()).then((v) => v !== false, () => false));
+      if (launched) opened = { id: randomUUID(), count, at: now() };
+      else if (ask && started === generation) offer = { id: randomUUID(), count, at: now() };
     } finally {
       polling = false;
     }

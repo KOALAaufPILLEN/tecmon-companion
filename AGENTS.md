@@ -783,6 +783,7 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Nach der Steam-Abfrage und nach der letzten Prozessprüfung erneut `ask` prüfen; letzte Prüfung über `confirmStopped`
   (`processQuery`, Abfragefehler = läuft). Bei Steam-Fehler nur fragen, nie automatisch öffnen. `reset()` erhöht die
   Generation: laufende Abfragen/Ticks übernehmen danach nichts. `save()` serialisieren (Stand erst beim Schreiben bilden).
+  Automatisches Öffnen über `openUrlChecked()`: startet kein Startweg, nicht als geöffnet melden, sondern fragen.
 - „Jetzt auswerten“ (seit 0.50.1, `openNow()`, `POST /api/backlog/open`, Knopf auf der Companion-Seite und im
   Figurmenü) öffnet nur dieselbe Seite wie „Ja“; der Companion lädt und wertet selbst keine Demos aus. Offene Matches
   nie anzeigen, ohne einen Weg zum Auswerten anzubieten.
