@@ -4,7 +4,7 @@ Lokales Windows-Programm zu [tecmon.online](https://tecmon.online): nimmt Highli
 VAC-sichere Rundentipps über die offizielle Game State Integration, übersetzt den CS2-Chat offline und bringt die
 TecMon-Figur auf den Desktop. Alles läuft auf deinem PC.
 
-**Aktuelle Version: 0.68.0.** Was sich in welcher Version geändert hat, steht ausschließlich im
+**Aktuelle Version: 0.68.1.** Was sich in welcher Version geändert hat, steht ausschließlich im
 [Versionsverlauf (CHANGELOG.md)](CHANGELOG.md). Dieses README beschreibt nur, was der Companion kann.
 
 ## Was der Companion kann

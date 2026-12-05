@@ -606,6 +606,14 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 - Spieleinstellungen nach Spiel bündeln (CS2, Dota 2, Wardogs), einschließlich
   der jeweiligen Paketverwaltung. Gemeinsame Funktionen zentral erreichbar halten.
 
+## Dienststart im Starter (Nutzermeldung 05.12.2026, ab 0.68.1)
+
+- `TecMon.Launch()` wartet auf den gestarteten Dienst, solange dessen Prozess lebt, bis `StartWaitSeconds` (300 s), und
+  zeigt ab 15 s die vergangene Zeit. Nach Updates und Windows-Start lädt Node die Module wegen des Virenscans teils über
+  zwei Minuten; eine kurze feste Frist meldete dort fälschlich „Start dauert zu lange“. Frist nicht wieder verkürzen.
+  Beendeter Prozess = sofort Fehler mit Protokollpfad. Neue Startarbeit in `createCompanion()` nicht vor `listen()` legen,
+  wenn sie warten kann; „Bereit nach N s“ im Protokoll erhalten.
+
 ## Update-EXE
 
 - Der äußere Updater enthält keine Figur-Grafiken (Größengrenze 20 MB älterer Companions, Build-Prüfung in
