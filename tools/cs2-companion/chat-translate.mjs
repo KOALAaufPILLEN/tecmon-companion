@@ -61,7 +61,7 @@ export const LANGUAGES = {
   ja: "Japanisch", kn: "Kannada", ko: "Koreanisch", lt: "Litauisch", lv: "Lettisch", ml: "Malayalam", mr: "Marathi",
   ms: "Malaiisch", nb: "Norwegisch", nl: "Niederländisch", ro: "Rumänisch", sk: "Slowakisch", sl: "Slowenisch",
   sq: "Albanisch", sr: "Serbisch", sv: "Schwedisch", ta: "Tamil", te: "Telugu", th: "Thailändisch", tl: "Tagalog",
-  ug: "Uigurisch", ur: "Urdu", vi: "Vietnamesisch", zh: "Chinesisch",
+  ug: "Uigurisch", ur: "Urdu", vi: "Vietnamesisch", zh: "Chinesisch (vereinfacht)", "zh-Hant": "Chinesisch (traditionell)",
 };
 export const MAX_MESSAGES = 40;
 /** Höchstens so viele Modelle gleichzeitig im Übersetzer (je 13–70 MB im WebAssembly-Speicher). */
@@ -265,7 +265,8 @@ function scriptLanguage(script, text, counts) {
       if (/[پچژگکی]/.test(text) && !/[ةكيى]/.test(text)) return "fa";
       return "ar";
     case "kana": return "ja";
-    case "han": return counts.kana ? "ja" : "zh";
+    // Shared Han characters are ambiguous; retain simplified as the existing fallback.
+    case "han": return counts.kana ? "ja" : /[體國學會這們來個為說話謝請遊戲隊嗎裡開關見歡愛點擊準備]/u.test(text) ? "zh-Hant" : "zh";
     case "devanagari": return /ळ|(?:^|\s)(?:आहे|नाही|काय|मी|तू|आणि)(?=$|\s)/.test(text) ? "mr" : "hi";
     default: return script;
   }
@@ -274,7 +275,8 @@ function scriptLanguage(script, text, counts) {
 /** Sprache einer Chatnachricht (`de`, `en`, `ru` …) oder "" wenn unsicher. Kurze Rufe wie „gg“ bleiben unbekannt. */
 export function detectLanguage(raw, { assumeEnglish = true } = {}) {
   // „İ“ wird kleingeschrieben zu „i“ + Punkt (U+0307): die Markierung bleibt für LETTERS, Wörter bekommen ein „i“.
-  const text = normalizeChatText(raw).toLowerCase();
+  const normalized = normalizeChatText(raw);
+  const text = normalized.toLowerCase();
   const plain = text.replace(/i̇/g, "i");
   const latin = (text.match(/\p{Script=Latin}/gu) || []).length;
   const counts = {};
@@ -286,6 +288,12 @@ export function detectLanguage(raw, { assumeEnglish = true } = {}) {
   // Andere Schrift gewinnt auch gegen eine angehängte Umschrift („Ты хороший игрок. (Ty khoroshiy igrok)“).
   if (counts[top] >= 2 && (other >= latin || (other >= 6 && other * 2 >= latin))) return scriptLanguage(top, text, counts);
   if (latin < 2) return "";
+  // Short Romanian chat greetings have too little word evidence: "te" is shared
+  // by other languages, and bare "va pup" previously looked Vietnamese.
+  // Match the whole greeting only; Italian sentences containing "salutare",
+  // handles, links and arbitrary uses of "pup" must keep the normal detection.
+  const greeting = normalized.trim().replace(EMOTE_START, "").replace(EMOTE_END, "").trim().toLowerCase();
+  if (/^(?:salutare|(?:(?:salutare|salut)[,!.? ]+)?(?:nu\s+)?(?:te|vă|va)\s+pup)(?:[,!.? ]+frate)?[.!?]*$/u.test(greeting)) return "ro";
   const words = plain.split(/[^\p{Script=Latin}'’]+/u).filter(Boolean).map((w) => w.replace(/’/g, "'"));
   const scores = {};
   // An actual word is stronger evidence than a shared character ("lütfen" is Turkish,
@@ -322,14 +330,17 @@ const EN_CHAT_PHRASES = [
   [/\bsave (our|your|my|their|the) weapons\b/giu, "keep $1 weapons"],
   [/\bI thought you were covering me\b/giu, "I thought you were protecting me"],
 ];
+// Restore the pronoun only in this greeting, never the future auxiliary in "va fi".
+const RO_CHAT_PHRASES = [[/\bva(?=\s+pup\b)/giu, "vă"]];
 
 const PROTECTED_CHAT_TEXT = /https?:\/\/\S+|www\.\S+|[^\s@]+@[^\s@]+\.[^\s@]+|@[\p{L}\p{M}\p{N}_-]+|[\p{L}\p{N}][\p{L}\p{N}-]*(?:\.[\p{L}\p{N}-]+)+(?:\/\S*)?|"[^"\n]*"|“[^”\n]*”|‘[^’\n]*’/gu;
 
 function prepareChatPhrases(text, lang) {
-  if (lang !== "en") return text;
+  const rules = lang === "en" ? EN_CHAT_PHRASES : lang === "ro" ? RO_CHAT_PHRASES : null;
+  if (!rules) return text;
   // Do not rewrite examples in quotes, links, email addresses or player handles.
   let offset = 0, out = "";
-  const prepare = (part) => EN_CHAT_PHRASES.reduce((value, [pattern, replacement]) => value.replace(pattern, replacement), part);
+  const prepare = (part) => rules.reduce((value, [pattern, replacement]) => value.replace(pattern, replacement), part);
   for (const match of text.matchAll(PROTECTED_CHAT_TEXT)) {
     out += prepare(text.slice(offset, match.index)) + match[0];
     offset = match.index + match[0].length;
@@ -389,8 +400,9 @@ export function sameText(a, b) {
 /** Welche Modelle (`deen`, `ende` …) eine Richtung braucht: direkt oder über Englisch. */
 export function modelsFor(from, to) {
   if (!LANGUAGES[from] || !LANGUAGES[to] || from === to) return [];
-  if (CHAT_MODELS[from + to]) return [from + to];
-  if (CHAT_MODELS[from + "en"] && CHAT_MODELS["en" + to]) return [from + "en", "en" + to];
+  const key = (a, b) => CHAT_MODELS[`${a}_${b}`] ? `${a}_${b}` : CHAT_MODELS[a + b] ? a + b : "";
+  if (key(from, to)) return [key(from, to)];
+  if (key(from, "en") && key("en", to)) return [key(from, "en"), key("en", to)];
   return [];
 }
 
@@ -565,7 +577,8 @@ export async function ensureModel(modelDir, key, request = fetch) {
     }
     files[part] = { name: file };
   }
-  return { from: key.slice(0, 2), to: key.slice(2, 4), files: entry.config ? { ...files, config: entry.config } : files };
+  const [from, to] = key.includes("_") ? key.split("_") : [key.slice(0, 2), key.slice(2, 4)];
+  return { from, to, files: entry.config ? { ...files, config: entry.config } : files };
 }
 
 /* ---------- Aussehen von Overlay und Chat-Fenster (Nutzerwunsch 22.11.2026, getrennt und frei gestaltbar seit 04.12.2026) ---------- */

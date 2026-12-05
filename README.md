@@ -4,7 +4,7 @@ Lokales Windows-Programm zu [tecmon.online](https://tecmon.online): nimmt Highli
 VAC-sichere Rundentipps über die offizielle Game State Integration, übersetzt den CS2-Chat offline und bringt die
 TecMon-Figur auf den Desktop. Alles läuft auf deinem PC.
 
-**Aktuelle Version: 0.68.3.** Was sich in welcher Version geändert hat, steht ausschließlich im
+**Aktuelle Version: 0.68.4.** Was sich in welcher Version geändert hat, steht ausschließlich im
 [Versionsverlauf (CHANGELOG.md)](CHANGELOG.md). Dieses README beschreibt nur, was der Companion kann.
 
 ## Was der Companion kann
@@ -41,6 +41,9 @@ Diese Funktionen gehören zum Spiel-Paket CS2 (standardmäßig installiert, entf
 - **Rundentipps:** Hinweise in der Kaufzeit (Wirtschaft, Kauf-Check, Spray-Muster, Map-Übersicht mit Callouts), nach deinem Tod, zur Halbzeit und am Matchende. Höchstens 3 Tipps pro Kaufzeit; sobald die Runde läuft und du lebst, ist TecMon still. Live-Anzeigen (Kaufzeit, Bomben-Timer und -Vorschau nach dem Plant, Rundenbilanz, Magazin) sind stehende Werte ohne neue Tipps. Jede Tippart lässt sich einzeln abschalten.
 - **Tipps aus „Meine Stats“:** Die Webseite schickt eine Zusammenfassung deiner eigenen Matches (je Map, dazu Gewohnheiten und deine 8 meistgenutzten Waffen). Daraus kommen persönliche Tipps. Die Daten bleiben lokal in `insights.json` und lassen sich löschen.
 - **Chat-Übersetzer:** liest den CS2-Chat aus `console.log` (Startoption `-condebug`), übersetzt offline mit Bergamot und zeigt ihn in der Sprechblase oder als Overlay über dem Chat. Antworten per Zwischenablage oder eigener cfg-Taste.
+  Kurze rumänische Chat-Grüße wie „salutare“ und „te pup“ werden ebenfalls erkannt.
+  Die Auswahl umfasst [57 Sprachen mit 58 Sprachvarianten](docs/chat-languages.md), einschließlich vereinfachtem und traditionellem Chinesisch; benötigte Modelle werden einmalig geladen.
+  Die Sprache bleibt eine Schätzung; nicht erkennbare Nachrichten bleiben im Original.
 - **Fadenkreuz:** spielinterne CS2-Regler mit Vorschau, Import aus cfg-Dateien und Export als `tecmon_crosshair.cfg`.
 - **Fertige Configs:** 16 cfgs zum Speichern mit einem Klick, etwa Pro-Viewmodel oder Granaten-Training. Jede ist eine eigene Datei `tecmon_cfg_<name>.cfg`; deine Sensitivity und fremde cfgs bleiben unverändert.
 - **Quiz:** Callout-Quiz und Waffenpreis-Quiz.
