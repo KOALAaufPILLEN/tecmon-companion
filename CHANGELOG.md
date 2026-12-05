@@ -3,6 +3,28 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.68.5 · Update-Status und Downloadfortschritt (05.12.2026)
+
+Stand: lokal zur Prüfung vorbereitet, noch nicht gemergt, veröffentlicht oder installiert.
+
+- Nutzermeldung „Download bleibt stehen“: Die installierte Version 0.68.3 erkennt
+  das veröffentlichte 0.68.4-Paket; ein separater Download mit derselben Prüfung
+  von Größe/SHA-256 gelingt. Im reproduzierten UI-Versuch wartet der Knopf auf die
+  Programmprüfung und meldet anschließend ein laufendes Spiel. Ein tatsächlicher
+  Netzwerkstillstand des ursprünglichen Nutzer-Versuchs ist damit nicht belegt.
+- Programmprüfung nicht mehr als Download bezeichnen. Browser, Statusleiste und
+  natives Menü unterscheiden Prüfung, Warten mit Grund, Download mit Prozent/MB,
+  Prüfsumme, Installationsstart und Fehler. CS2 zuerst statt nach drei Video-Prozessen prüfen.
+- Auch manuelle Updates ohne Video-Tools prüfen vor und nach dem Download auf CS2.
+  Fehler lösen die Aktiv-Sperre und bleiben sichtbar. Kein Spiel wird beendet,
+  keine Prüfung oder Downloadfrist gelockert.
+- Isolierte Tests für Stream-Fortschritt und Stillstand, Statusabfrage während
+  offener Installationsanfrage, manuellen Spielschutz ohne Video-Tools sowie
+  native Prozent-/Warteanzeige. [Prüfprotokoll](docs/update-check-2026-12-05.md).
+
+Prüfung: 326 Node-Tests, 324 erfolgreich, zwei bestehende plattformabhängige Skips;
+Versionsprüfung 0.68.5, natives Kompilieren und DesktopInteractionSelfTest erfolgreich.
+
 ## 0.68.4 · Chat-Sprachabdeckung und rumänische Grüße (05.12.2026)
 
 Stand: Fix zur Prüfung vorbereitet, noch nicht gemergt, veröffentlicht oder installiert.

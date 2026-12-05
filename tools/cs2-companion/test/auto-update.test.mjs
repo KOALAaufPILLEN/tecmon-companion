@@ -76,3 +76,56 @@ test("Updater läuft losgelöst vom Dienst, sonst beendet Windows ihn mit dem Di
   assert.equal(options.stdio, "ignore");
   assert.equal(options.windowsHide, true);
 });
+
+test("Manual update reports CS2 waiting before downloading, even without external tools", async(t) => {
+  const app=await setup({engineSystem:{auto:{isRunning:async()=>true}}});
+  await new Promise(resolve=>app.server.listen(0,"127.0.0.1",resolve));
+  t.after(()=>app.server.close());
+  const base=`http://127.0.0.1:${app.server.address().port}`, headers={"x-tecmon-token":app.token,"content-type":"application/json"};
+  const response=await fetch(base+"/api/update/install",{method:"POST",headers,body:JSON.stringify({confirm:true})});
+  assert.equal(response.status,400);
+  assert.match((await response.json()).error,/Update wartet: CS2/);
+  const state=await(await fetch(base+"/api/state",{headers})).json();
+  assert.equal(state.updates.progress.phase,"waiting");
+  assert.equal(state.updates.appBusy,false);
+  assert.equal(state.active,false);
+  assert.equal(app.calls.fetched,0);
+  assert.equal(app.calls.launched,0);
+});
+
+test("Download progress is readable while install request is pending; errors release busy state",async(t)=>{
+  let release,started;
+  const gate=new Promise(resolve=>release=resolve), ready=new Promise(resolve=>started=resolve);
+  const app=await setup({fetchUpdate:async(_root,_update,_request,_limits,progress)=>{
+    progress({phase:"download",received:4,total:10});started();await gate;throw new Error("Update-Download steht.");
+  }});
+  await new Promise(resolve=>app.server.listen(0,"127.0.0.1",resolve));
+  t.after(()=>{release();app.server.close();});
+  const base=`http://127.0.0.1:${app.server.address().port}`,headers={"x-tecmon-token":app.token,"content-type":"application/json"};
+  const pending=fetch(base+"/api/update/install",{method:"POST",headers,body:JSON.stringify({confirm:true})});
+  await ready;
+  let state=await(await fetch(base+"/api/state",{headers})).json();
+  assert.equal(state.updates.appBusy,true);
+  assert.equal(state.updates.progress.received,4);
+  assert.match(state.updates.progress.message,/40 %/);
+  release();
+  assert.equal((await pending).status,400);
+  state=await(await fetch(base+"/api/state",{headers})).json();
+  assert.equal(state.updates.appBusy,false);
+  assert.equal(state.active,false);
+  assert.equal(state.updates.progress.phase,"error");
+  assert.match(state.updates.progress.message,/steht/);
+  assert.equal(app.calls.launched,0);
+});
+
+test("Manual update rechecks CS2 after the download and never hands off after game start",async(t)=>{
+  let running=false;
+  const app=await setup({engineSystem:{auto:{isRunning:async()=>running}},fetchUpdate:async()=>{running=true;return path.join(app.dir,"update.exe");}});
+  await new Promise(resolve=>app.server.listen(0,"127.0.0.1",resolve));t.after(()=>app.server.close());
+  const base=`http://127.0.0.1:${app.server.address().port}`,headers={"x-tecmon-token":app.token,"content-type":"application/json"};
+  const response=await fetch(base+"/api/update/install",{method:"POST",headers,body:JSON.stringify({confirm:true})});
+  assert.equal(response.status,400);
+  const state=await(await fetch(base+"/api/state",{headers})).json();
+  assert.equal(state.updates.progress.phase,"waiting");assert.equal(state.updates.appBusy,false);
+  assert.equal(app.calls.launched,0);assert.equal(app.calls.exited,0);
+});

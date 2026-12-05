@@ -2,6 +2,8 @@
 (function(root){
   function activities(s){
     const rows=[];
+    const update=s.updates?.progress;
+    if(update?.message)rows.push({kind:'update',title:'Companion-Update',text:update.message,progress:update.phase==='download'&&update.total>0?Math.min(100,Math.floor(update.received/update.total*100)):null,waiting:update.phase==='waiting',error:update.phase==='error'});
     const labels={checking:'Matchbestand prüfen',downloading:'Demo herunterladen',analyzing:'Stats auswerten',saving:'Auswertung lokal speichern / Upload vormerken',done:'Auswertung abgeschlossen',error:'Auswertung fehlgeschlagen'};
     for(const a of s.statsActivity||[])rows.push({kind:'stats',title:'CS2 · Stats',text:a.paused?'Keine aktuelle Rückmeldung vom Browser. TecMon-Seite offen lassen oder dort fortsetzen.':`${labels[a.phase]||'Auswertung'}${a.total ? ` · ${a.completed}/${a.total} Matches` : ''}`,progress:a.paused?null:a.percent,error:a.phase==='error',action:a.paused||a.phase==='error'?'stats':undefined});
     for(const j of s.jobs||[])if(['preparing','downloading','analyzing','recording','branding','camera','error'].includes(j.status)){

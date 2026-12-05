@@ -43,7 +43,15 @@ class DesktopInteractionSelfTest {
       /* 0.65.1: Laden eines Companion-Updates ist Wartung, keine Aufnahme; das Menü bleibt offen. */
       var updating=new Dictionary<string,object>{{"active",true},{"updates",new Dictionary<string,object>{{"toolsBusy",false},{"appBusy",true}}}};
       apply.Invoke(pet,new object[]{updating});Check(panel.Visible,"Companion update download hid the popup");
+      var updateLabel=new ToolStripMenuItem();var statusLabel=new ToolStripMenuItem();Set(pet,"updateItem",updateLabel);Set(pet,"statusItem",statusLabel);
+      ((Dictionary<string,object>)updating["updates"])["progress"]=new Dictionary<string,object>{{"phase","download"},{"message","Update laden: 40 % (3.2 / 8.0 MB)"}};
+      apply.Invoke(pet,new object[]{updating});
+      typeof(DesktopPet).GetMethod("ShowStatus",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(pet,new object[]{updating});
+      Check(updateLabel.Text.Contains("40 %")&&statusLabel.Text.Contains("40 %"),"Native update progress missing");
       updating["active"]=false;((Dictionary<string,object>)updating["updates"])["appBusy"]=false;apply.Invoke(pet,new object[]{updating});Check(panel.Visible,"Finished update check hid the popup");
+      ((Dictionary<string,object>)updating["updates"])["progress"]=new Dictionary<string,object>{{"phase","waiting"},{"message","Update wartet: CS2 läuft."}};
+      apply.Invoke(pet,new object[]{updating});typeof(DesktopPet).GetMethod("ShowStatus",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(pet,new object[]{updating});
+      Check(statusLabel.Text.Contains("CS2 läuft"),"Native waiting reason missing");
 
       SendMessage(handle,0x0312,new IntPtr(0x7C4),IntPtr.Zero);Check(!panel.Visible,"Second menu press did not close popup");
       var anchor=(Rectangle)typeof(DesktopPet).GetMethod("TipAnchor",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(pet,null);Check(anchor==pet.Bounds,"Default bubble detached from visible figure");
