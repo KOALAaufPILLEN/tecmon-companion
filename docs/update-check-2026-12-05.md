@@ -1,7 +1,7 @@
 # Update-Prüfung am 5. Dezember 2026
 
 Stand: Fix für 0.68.5 mit PR #185 gemergt (`a98e0aa`, 05.12.2026), Windows-/Ubuntu-CI
-grün. Der Release-Build läuft; eine Installation ist nicht bestätigt.
+grün. Der Release-Build ist erfolgreich und v0.68.5 veröffentlicht; eine Installation ist nicht bestätigt.
 
 ## Beobachtet
 

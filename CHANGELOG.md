@@ -8,7 +8,8 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 Stand: gemergt mit [PR #185](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/185)
 (`a98e0aa`, 05.12.2026), Windows- und Ubuntu-CI grün. Der automatische
 [Release-Build](https://github.com/KOALAaufPILLEN/tecmon-companion/actions/runs/47568328659)
-läuft; Veröffentlichung und Installation sind noch nicht bestätigt.
+ist erfolgreich abgeschlossen; [v0.68.5](https://github.com/KOALAaufPILLEN/tecmon-companion/releases/tag/v0.68.5)
+ist mit Setup, Update-Paket, Manifest und Prüfsummen veröffentlicht. Installation separat prüfen.
 
 - Nutzermeldung „Download bleibt stehen“: Die installierte Version 0.68.3 erkennt
   das veröffentlichte 0.68.4-Paket; ein separater Download mit derselben Prüfung
