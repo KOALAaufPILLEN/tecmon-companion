@@ -124,7 +124,8 @@ appearanceBlock.innerHTML=`<h3>Größe &amp; Sprechblasen-Design</h3><p>Figur, S
 <label><input type="checkbox" data-appearance="infoPanel"> Overlay-Feld mit Infos anzeigen</label><label>Einträge im Overlay-Feld<select data-appearance="infoPanelLines"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></label></div>
 <div class="actions"><button type="button" class="subtle" id="bubble-place-reset">Positionen zurücksetzen</button></div>
 <small>Ziehst du die Sprechblase mit der Maus, löst sie sich von TecMon und bleibt an dieser Stelle; ein einfacher Klick blendet sie aus. Das Overlay-Feld zeigt die letzten Meldungen, Live-Werte und laufende Auswertungen dauerhaft an einer eigenen Stelle; du verschiebst es ebenfalls mit der Maus. Es nimmt nie den Fokus und blendet sich während einer laufenden Runde aus, solange du lebst.</small><div class="actions"><button type="button" class="subtle" id="appearance-reset">Größen und Farben zurücksetzen</button></div><small>Änderungen werden sofort gespeichert. Große Sprechblasen passen sich an den verfügbaren Bildschirmplatz an. Schrift, Breite und Hintergrund des übersetzten Chats stellst du zusätzlich unter Chat ein.</small>`;
-$('figur')?.append(appearanceBlock);
+// Nutzerwunsch 05.12.2026: Sprechblasen-Gestaltung steht bei TecMon, nicht mehr in den Einstellungen.
+($('tecmon-sprechblase')||$('figur'))?.append(appearanceBlock);
 function updateAppearancePreview(){
   if(!$('bubble-appearance-preview'))return;
   const field=key=>appearanceBlock.querySelector(`[data-appearance="${key}"]`);
@@ -966,7 +967,7 @@ function renderChatLook(chat){
   const {target,look}=currentChatLook(chat);
   for(const b of document.querySelectorAll('[data-chat-look]'))b.setAttribute('aria-pressed',String(b.dataset.chatLook===target));
   const active=chat.window?'windowLook':'look';
-  $('chat-look-note').textContent=target==='look'?`Gestaltung des Overlays${active==='look'?' (gerade aktiv)':' (gerade ist das Chat-Fenster aktiv)'}. Das Chat-Fenster gestaltest du unter TecMon.`:`Gestaltung des Chat-Fensters${active==='windowLook'?' (gerade aktiv)':''}. Das Overlay gestaltest du unter Overlays.`;
+  $('chat-look-note').textContent=target==='look'?`Gestaltung des Overlays${active==='look'?' (gerade aktiv)':' (gerade ist das Chat-Fenster aktiv)'}. Das Chat-Fenster gestaltest du unter TecMon.`:`Gestaltung des Chat-Fensters${active==='windowLook'?' (gerade aktiv)':''}. Das Overlay gestaltest du unter Overlays oder Spiele → CS2.`;
   const sel=$('chat-look-color');const names={weiss:'Weiß',gold:'Gold',lila:'Lila',gruen:'Grün',cyan:'Cyan',rot:'Rot'};
   if(!sel.options.length){const o=document.createElement('option');o.value='';o.textContent='Eigene Farbe';sel.append(o);for(const key of Object.keys(chat.colors||names)){const x=document.createElement('option');x.value=key;x.textContent=names[key]||key;sel.append(x);}}
   const idle=e=>document.activeElement!==e;
@@ -992,7 +993,7 @@ function placeChatLook(target){
   const look=$('chat-look'),slot=target==='windowLook'?$('chat-look-window-slot'):$('chat-overlay-move')?.parentElement;
   if(!look||!slot)return;if(target==='windowLook'){if(look.parentElement!==slot)slot.append(look);}else if(look.previousElementSibling!==slot)slot.after(look);
   chatLookTarget=target;if(chatState)renderChatLook(chatState);
-  else $('chat-look-note').textContent=target==='look'?'Gestaltung des Overlays. Das Chat-Fenster gestaltest du unter TecMon.':'Gestaltung des Chat-Fensters. Das Overlay gestaltest du unter Overlays.';
+  else $('chat-look-note').textContent=target==='look'?'Gestaltung des Overlays. Das Chat-Fenster gestaltest du unter TecMon.':'Gestaltung des Chat-Fensters. Das Overlay gestaltest du unter Overlays oder Spiele → CS2.';
 }
 document.addEventListener('toggle',e=>{const d=e.target;if(!(d instanceof HTMLDetailsElement)||!d.open||d.closest('[data-menu-page]')?.hidden)return;if(d.querySelector(':scope>#chat-fenster'))placeChatLook('windowLook');else if(d.querySelector(':scope>#chat-overlay-card'))placeChatLook('look');},true);
 /* Seitenwechsel öffnet keine Karte neu (kein toggle): die Gestaltung folgt der offenen Chat-Karte der sichtbaren Seite. */

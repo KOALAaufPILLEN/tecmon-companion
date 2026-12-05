@@ -348,6 +348,11 @@ body.holo .cockpit-nav button[data-pending="true"]::after{content:' · Anfrage';
 .cockpit-fold>.card h2:first-of-type{font-size:13px;font-weight:600;color:var(--muted);letter-spacing:0;margin:0 0 6px}
 .cockpit-divider{display:flex;align-items:center;gap:10px;margin:18px 0 8px;font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--violet);font-weight:700}
 .cockpit-divider::after{content:"";flex:1;height:1px;background:#3a3350}
+.cockpit-subhead{display:flex;align-items:center;gap:10px;margin:16px 0 8px;font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--muted);font-weight:700}
+.cockpit-subhead::after{content:"";flex:1;height:1px;background:#3a3350}
+.cockpit-empty{margin:6px 0 0;font-size:13px}
+.cockpit-empty[hidden]{display:none}
+.cockpit-fold[data-unavailable]{display:none}
 @media(max-width:680px){.companion-cockpit{display:block}.cockpit-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:16px}.cockpit-nav button{min-height:42px}}
 
 /* Spielauswahl: nur die Vorlagen des gewählten Spiels. */

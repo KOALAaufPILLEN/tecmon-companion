@@ -3,6 +3,22 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.68.2 · Chat-Overlay auch unter CS2, Overlays je Spiel (05.12.2026)
+
+Stand: offener PR, noch nicht gemergt. Keine neue Bridge-Capability, keine Änderung an Figur oder Diensten.
+Nutzerwunsch vom 05.12.2026. Baut auf 0.68.1 (#177) auf.
+
+- **Chat-Overlay auch unter Spiele → CS2:** Die Karte samt Gestaltung (Vorlagen, Formen, Farben) hat dort einen zweiten
+  Zugang. Sie wandert beim Aufklappen mit und wird nie kopiert; IDs, Eingaben und Listener bleiben dieselben.
+- **Overlays mit Liste je Spiel:** Oben „Für alle Spiele“ (Fadenkreuz), darunter eine Spielauswahl (CS2, Dota 2,
+  Wardogs) mit den Overlays des gewählten Spiels. Für Dota 2 und Wardogs steht ehrlich, dass es noch keine eigenen gibt.
+  Die Spielwahl ist dieselbe wie unter „Spiele“.
+- **Sprechblasen-Gestaltung unter TecMon:** Größen, Vorlagen, Form, Farben, Deckkraft und Overlay-Feld standen bisher
+  versteckt unter Einstellungen → „Figur, Ansicht und Autostart“. Jetzt eigene Karte „Sprechblase & Größe“ unter TecMon
+  (Nutzermeldung 05.12.2026: „Sprechblasen-Changer funktioniert nicht, der drin sein sollte“). Speichern und Übernehmen
+  waren nicht kaputt (geprüft mit lokalem Dienst: Vorlage und Form landen in `desktop.json`).
+- Chat-Fenster und Chat-Sprechblase samt Gestaltung bleiben unter TecMon (seit 0.66.1). Noch nicht im echten
+  Windows-WebView angesehen; geprüft mit `test/cockpit-navigation.test.mjs`.
 ## 0.68.1 · Start bricht nach Update oder Windows-Start nicht mehr ab (05.12.2026)
 
 Stand: gemergt mit PR #177 (`ee0f71a`, 05.12.2026), Ubuntu-/Windows-CI grün; Release-Auslieferung separat prüfen.
