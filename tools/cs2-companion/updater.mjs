@@ -1,7 +1,7 @@
 import path from "node:path";
 import { mkdir, writeFile } from "node:fs/promises";
 import { createHash, randomUUID } from "node:crypto";
-export const VERSION = "0.68.4";
+export const VERSION = "0.68.5";
 const repo = "https://api.github.com/repos/KOALAaufPILLEN/tecmon-companion";
 const releasePrefix = "https://github.com/KOALAaufPILLEN/tecmon-companion/releases/download/";
 const version = /^\d+\.\d+\.\d+$/;
@@ -35,7 +35,7 @@ export async function checkUpdate(current=VERSION, request=fetch) {
     throw new Error('Ungültiges Update-Paket.');
   return {available:true,current,latest:next,sha256:manifest.sha256.toLowerCase(),size:manifest.size,url:binary.browser_download_url};
 }
-export async function downloadUpdate(root, update, request=fetch, limits={idle:45000,total:15*60000}) {
+export async function downloadUpdate(root, update, request=fetch, limits={idle:45000,total:15*60000}, progress=()=>{}) {
   if(!update.available || !update.url.startsWith(releasePrefix) || update.size>MAX_UPDATE) throw new Error('Update nicht bestätigt.');
   /* Früher 120 s für den ganzen Download: Bei langsamer Leitung brach jedes Update ab und
      das automatische Update versuchte es jede Minute erneut. Jetzt bricht nur ein stehender
@@ -46,6 +46,7 @@ export async function downloadUpdate(root, update, request=fetch, limits={idle:4
   const watch=()=>{clearTimeout(stall);stall=setTimeout(()=>controller.abort(new Error('Update-Download steht. Verbindung prüfen und erneut versuchen.')),limits.idle);};
   let bytes=0; const chunks=[];
   try {
+    progress({phase:'download',received:0,total:update.size});
     watch();
     const response=await request(update.url,{signal:controller.signal});
     if(!response.ok || !response.body) throw new Error('Update konnte nicht heruntergeladen werden.');
@@ -54,12 +55,14 @@ export async function downloadUpdate(root, update, request=fetch, limits={idle:4
       bytes+=chunk.length;
       if(bytes>update.size) throw new Error('Update größer als angekündigt.');
       chunks.push(Buffer.from(chunk));
+      progress({phase:'download',received:bytes,total:update.size});
     }
   } catch(error) {
     if(controller.signal.aborted && controller.signal.reason instanceof Error) throw controller.signal.reason;
     throw error;
   } finally { clearTimeout(total); clearTimeout(stall); }
   const contents=Buffer.concat(chunks);
+  progress({phase:'verify',received:bytes,total:update.size});
   if(bytes!==update.size || createHash('sha256').update(contents).digest('hex')!==update.sha256)
     throw new Error('Update-Prüfsumme stimmt nicht überein. Update wird nicht gestartet.');
   const directory=path.join(root,'updates'); await mkdir(directory,{recursive:true});

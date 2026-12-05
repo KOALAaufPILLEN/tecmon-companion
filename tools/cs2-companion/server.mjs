@@ -203,6 +203,16 @@ export async function createCompanion({
   let externalBusy = false;
   /** Companion-Update wird geladen: reserviert wie `active`, ist aber keine Aufnahme (Figur schließt das Menü nicht). */
   let appUpdating = false;
+  let appProgress = null;
+  function updateProgress(phase, detail = {}) {
+    const received = detail.received || 0, total = detail.total || 0;
+    const message = phase === "checking" ? "Update: Laufende Programme und Paket prüfen …"
+      : phase === "download" ? `Update laden: ${Math.floor(received / Math.max(1, total) * 100)} % (${(received / 1e6).toFixed(1)} / ${(total / 1e6).toFixed(1)} MB)`
+      : phase === "verify" ? "Update: Prüfsumme prüfen …"
+      : phase === "install" ? "Update: Installation wird gestartet …"
+      : detail.message || "Update fehlgeschlagen. Erneut versuchen.";
+    appProgress = { phase, received, total, message };
+  }
   /** Neueste fertige Videos aller Aufträge im Datenordner, auch aus früheren Sitzungen. */
   async function recentVideos(limit = 3) {
     const list = [];
@@ -579,7 +589,7 @@ export async function createCompanion({
     if (videoTools.busy) return "Video-Werkzeuge werden gerade installiert.";
     if (clips.state().recording || clipBranding || scoreboard.state().busy || demoFetch.running)
       return "Clip-Puffer, Verarbeitung oder Download läuft. Nach Abschluss erneut prüfen.";
-    for (const name of ["hlae.exe", "ffmpeg.exe", "ffprobe.exe", "cs2.exe"]) {
+    for (const name of ["cs2.exe", "hlae.exe", "ffmpeg.exe", "ffprobe.exe"]) {
       const output = await runTool("tasklist.exe", ["/fi", `imagename eq ${name}`, "/fo", "csv", "/nh"], { timeout: 15_000 });
       if (output.toLowerCase().includes(`"${name}"`)) return `${name} läuft. Update wartet auf das Programmende.`;
     }
@@ -1200,7 +1210,7 @@ export async function createCompanion({
           detected,
           cs2Check,
           managed: !!installation,
-          updates: { auto: autoInstall, available: !!installation, toolsBusy: externalBusy, appBusy: appUpdating, external: external?.state() || null },
+          updates: { auto: autoInstall, available: !!installation, toolsBusy: externalBusy, appBusy: appUpdating, progress: appProgress, external: external?.state() || null },
           active,
           work: workState(jobs),
           statsActivity: statsProgress.state(),
@@ -1601,24 +1611,27 @@ export async function createCompanion({
         if (!external) throw new Error("Externe Updates benötigen den installierten Windows-Companion.");
         return json(res, 200, { external: await external.setAuto(input.auto) });
       }
-      if (url.pathname === "/api/update/check") return json(res, 200, await checkUpdate());
+      if (url.pathname === "/api/update/check") return json(res, 200, await findUpdate(VERSION));
       if (url.pathname === "/api/update/install") {
         if (!installation) throw new Error("Updates benötigen eine installierte Windows-Version.");
         if (active || input.confirm !== true)
           throw new Error("Zuerst Aufnahme/Download beenden und Update bestätigen.");
         active = appUpdating = true;
+        updateProgress("checking");
         try {
-          if (external && (clipBranding || clips.state().recording || scoreboard.state().busy || demoFetch.running || await externalBlocked()))
-            throw new Error("Update wartet: Zuerst Spiel, Clip-Puffer oder laufende Verarbeitung beenden.");
+          const blocked = await updateBlocker();
+          if (blocked) {
+            updateProgress("waiting", { message: `Update wartet: ${blocked}` });
+            throw new Error(appProgress.message);
+          }
           const update = await findUpdate(VERSION);
           if (!update.available) {
             active = appUpdating = false;
+            appProgress = null;
             return json(res, 200, { message: "Companion ist aktuell." });
           }
           // Mit Hersteller-Updater nach dem (bis zu 15 min langen) Download erneut auf Spiel/Aufträge prüfen.
-          const ready = external
-            ? async () => !await externalBlocked() && !clipBranding && !clips.state().recording && !scoreboard.state().busy && !demoFetch.running
-            : undefined;
+          const ready = async () => !await updateBlocker();
           if (!(await startUpdate(update, ready)))
             throw new Error("Update wartet: Zuerst Spiel, Clip-Puffer oder laufende Verarbeitung beenden.");
           // appUpdating bleibt bis zum Ende des Dienstes gesetzt: die Figur zeigt Wartung, keine Aufnahme.
@@ -1628,6 +1641,7 @@ export async function createCompanion({
             latest:update.latest,
           });
         } catch (error) {
+          if (appProgress?.phase !== "waiting") updateProgress("error", { message: error.message });
           active = appUpdating = false;
           console.error("Update:", error instanceof Error ? error.message : error);
           throw error;
@@ -1760,16 +1774,21 @@ export async function createCompanion({
   async function startUpdate(update, ready = async () => true) {
     // Jeder Schritt landet im Protokoll (companion.log), damit ein hängendes Update nachvollziehbar ist.
     console.log(`Update ${update.latest}: lade Paket (${update.size} Bytes) …`);
-    const executable = await fetchUpdate(root, update);
+    updateProgress("download", { total: update.size });
+    let executable;
+    try { executable = await fetchUpdate(root, update, undefined, undefined, ({phase, received, total}) => updateProgress(phase, {received, total})); }
+    catch (error) { updateProgress("error", { message: error.message }); throw error; }
     // Der Download kann Minuten dauern: direkt vor der Übergabe erneut prüfen (etwa CS2 inzwischen gestartet).
     let proceed = false;
     try { proceed = await ready(); }
     finally { if (!proceed) await rm(executable, { force: true }).catch(() => {}); }
     if (!proceed) {
+      updateProgress("waiting", {message: "Update wartet: Ein Spiel oder Auftrag wurde inzwischen gestartet. Nach dessen Ende erneut versuchen."});
       console.log(`Update ${update.latest}: verschoben, Spiel oder Auftrag läuft inzwischen.`);
       return false;
     }
     console.log(`Update ${update.latest}: starte Updater …`);
+    updateProgress("install");
     const child = launchUpdate(executable);
     await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("Updater startet nicht.")), 30000);
@@ -1806,6 +1825,14 @@ export async function createCompanion({
     if (!check) return false;
     try { return await check("cs2.exe"); } catch { return true; }
   }
+  async function updateBlocker() {
+    if (clipBranding || clips.state().recording || scoreboard.state().busy || demoFetch.running)
+      return "Clip-Puffer, Verarbeitung oder Download läuft. Nach Abschluss erneut versuchen.";
+    try {
+      if (external) return await externalBlocked();
+      return await gameRunning() ? "CS2 läuft oder die Prozessprüfung ist fehlgeschlagen. Nach Spielende erneut versuchen." : "";
+    } catch { return "Laufende Programme konnten nicht geprüft werden. Erneut versuchen."; }
+  }
   async function autoUpdateTick() {
     updateTimer = null;
     let restarting = false;
@@ -1813,12 +1840,14 @@ export async function createCompanion({
       if (installation && autoInstall && !active) {
         const update = pendingAppUpdate || await findUpdate(VERSION);
         pendingAppUpdate = update.available ? update : null;
-        if (update.available && !active && !clips.state().recording && !clipBranding && !scoreboard.state().busy && !demoFetch.running && (external ? !await externalBlocked() : !await gameRunning()) && !active) {
+        const blocked = update.available ? await updateBlocker() : "";
+        if (update.available && blocked && !active) updateProgress("waiting", {message: `Update wartet: ${blocked}`});
+        if (update.available && !blocked && !active && !clips.state().recording && !clipBranding && !scoreboard.state().busy && !demoFetch.running) {
           active = appUpdating = true;
           try {
             console.log(`Automatisches Update auf ${update.latest} …`);
             // Erst die asynchrone Prüfung, dann die Zustände lesen (appUpdating sperrt neues Clip-Branding).
-            const still = async () => (external ? !await externalBlocked() : !await gameRunning()) && autoInstall && !clips.state().recording && !clipBranding && !scoreboard.state().busy && !demoFetch.running;
+            const still = async () => !await updateBlocker() && autoInstall;
             if (await startUpdate(update, still)) {
               restarting = true;
               server.closeAllConnections();
@@ -1831,6 +1860,7 @@ export async function createCompanion({
         }
       }
     } catch (error) {
+      updateProgress("error", { message: error instanceof Error ? error.message : "Update fehlgeschlagen." });
       console.error("Automatisches Update:", error instanceof Error ? error.message : error);
     }
     if (!restarting && autoUpdate.every > 0) {

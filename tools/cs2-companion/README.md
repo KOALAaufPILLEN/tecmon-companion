@@ -77,6 +77,14 @@ Bei „va pup“ wird nur in dieser Wendung das fehlende rumänische „ă“ er
 Spracherkennung und Modellqualität bleiben begrenzt; unbekannte Nachrichten
 bleiben im Original. Chattexte werden nicht an einen Übersetzungsdienst gesendet.
 
+## Companion aktualisieren
+
+Unter „Updates & Werkzeuge“ zeigt die Aktualisierung die laufende Programmprüfung,
+den konkreten Wartegrund, geladene Prozent und MB sowie die Prüfsummenprüfung.
+Das native Menü zeigt denselben Stand. Auch manuelle Updates warten auf das Ende
+von CS2 und laufenden Verarbeitungen; das Spiel wird dafür nicht beendet.
+Bei einem Downloadfehler wird die Sperre freigegeben und der Fehler bleibt sichtbar.
+
 ## Video-Branding
 
 Intro, Spielernamen, Wasserzeichen, Freitext, HUD am Radar, Spielerwechsel und optionales Outro kommen aus festen

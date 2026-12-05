@@ -42,6 +42,7 @@ function overview(state) {
   $('activity-count').textContent=`${jobs.filter(j=>j.status==='done' && j.files.length).length} Videos · ${downloads.filter(d=>d.status==='done').length} Demos`;
   $('activity-heading').textContent=state.active?(statuses[running?.status] || (loading?'DEMO WIRD GELADEN':'Auftrag läuft …')):latest?.status==='error'||lastDownload?.status==='error'?'Auftrag fehlgeschlagen':latest?.status==='done'?'Auftrag fertig':latest?.status==='ready'?'Manueller Auftrag importiert':'Bereit für den nächsten Auftrag';
   $('activity-note').textContent=state.active?(running?.job.title || 'Der Companion arbeitet lokal. Den Fortschritt siehst du auch auf der Webseite.'):latest?.status==='error'||lastDownload?.status==='error'?'Die Details findest du unter „Erweitert“ im Aufnahme- oder Download-Protokoll.':latest?.status==='done'?'Das Ergebnis steht bereit. Auf der Webseite gestartete Videos werden dort automatisch übernommen; lokale Aufträge findest du unter „Erweitert“.':latest?.status==='ready'?'Öffne „Erweitert“, um die Originaldemo zu wählen und den importierten Auftrag zu starten.':'Aufnahme-Tools starten erst bei Bedarf. Wähle deine Highlights auf TecMon.';
+  if(state.updates?.appBusy){$('activity-heading').textContent='COMPANION-UPDATE';$('activity-note').textContent=state.updates.progress?.message||'Update wird vorbereitet …';}
 }
 async function api(url, body) {
   const response = await fetch(url, { method: body === undefined ? 'GET' : 'POST', headers: { 'x-tecmon-token': token, ...(body === undefined ? {} : { 'content-type': 'application/json' }) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
@@ -159,6 +160,7 @@ async function refresh() {
   const state = await api('/api/state');
   latestState=state;
   overview(state);
+  showUpdateProgress(state.updates);
   renderWorkFooter(state);
   $("figure-follow-mouse").checked=!!state.desktop?.followMouse;
   $("figure-paint-open").disabled=!state.desktopRuntime?.connected;
@@ -280,6 +282,15 @@ $('shutdown-no').addEventListener('click',()=>askShutdown(false));
 $('shutdown-yes').addEventListener('click', async () => { askShutdown(false); try { await api('/api/shutdown', {}); clearInterval(timer); $('notice').textContent = 'Companion beendet. Du kannst dieses Fenster schließen.'; } catch (err) { notice(err); } });
 $('auto-update').addEventListener('change',async()=>{const box=$('auto-update');box.disabled=true;try{await api('/api/update/auto',{auto:box.checked});await refresh();}catch(error){notice(error);box.checked=!box.checked;}finally{box.disabled=false;}});
 let latestUpdate=null;
+function showUpdateProgress(updates) {
+  if(updates?.progress?.message) $('update-status').textContent=updates.progress.message;
+  if(updates?.appBusy) {
+    $('update-banner').hidden=false;
+    $('update-banner-title').textContent=updates.progress?.message||'Update wird vorbereitet …';
+  } else if(latestUpdate && updates?.progress?.message) {
+    $('update-banner-title').textContent=updates.progress.message;
+  }
+}
 function updateOffer(result){
   latestUpdate=result.available?result:null;
   $('update-banner').hidden=!latestUpdate;
@@ -294,6 +305,7 @@ async function checkUpdate(silent){
 async function installUpdate(){
   if(!latestUpdate)return;
   for(const button of [$('update-check'),$('update-banner-install')])button.disabled=true;
+  $('update-status').textContent='Update: Laufende Programme und Paket prüfen …';
   try {
     const result=await api('/api/update/install',{confirm:true});restarting=true;clearInterval(timer);$('notice').textContent=result.message+' Verbindung wird nach dem Neustart wiederhergestellt …';
     $('update-banner-title').textContent=`Update ${result.latest} wird installiert …`;
