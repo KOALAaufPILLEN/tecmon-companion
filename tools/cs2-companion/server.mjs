@@ -1871,6 +1871,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   server.listen(31977, "127.0.0.1", () => {
     const url = "http://127.0.0.1:31977";
     console.log(`TecMon Companion: ${url}`);
+    // Startdauer mitprotokollieren: Nach Updates/Windows-Start lädt der Virenscanner die Module langsam.
+    console.log(`Bereit nach ${Math.round(process.uptime())} s (${new Date().toISOString()}).`);
     if (process.argv.includes("--open") && process.platform === "win32")
       spawn("explorer.exe", [url], { windowsHide: true, stdio: "ignore" }).unref();
   });
