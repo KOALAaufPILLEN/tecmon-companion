@@ -4,7 +4,7 @@ Lokales Windows-Programm zu [tecmon.online](https://tecmon.online): nimmt Highli
 VAC-sichere Rundentipps über die offizielle Game State Integration, übersetzt den CS2-Chat offline und bringt die
 TecMon-Figur auf den Desktop. Alles läuft auf deinem PC.
 
-**Aktuelle Version: 0.68.4.** Was sich in welcher Version geändert hat, steht ausschließlich im
+**Aktuelle Version: 0.68.5.** Was sich in welcher Version geändert hat, steht ausschließlich im
 [Versionsverlauf (CHANGELOG.md)](CHANGELOG.md). Dieses README beschreibt nur, was der Companion kann.
 
 ## Was der Companion kann
@@ -85,6 +85,8 @@ Die Rundentipps nutzen nur Valves offizielle Game State Integration und nur dein
 ### Updates
 
 - **Companion:** sucht zwei Minuten nach dem Start und danach alle sechs Stunden nach einem neuen Release, prüft Manifest, Größe und SHA-256 und installiert es selbst. Nie während Download, Aufnahme, Clip-Puffer oder laufendem CS2. Abschaltbar unter „Einstellungen → Updates & Info“.
+  Die Anzeige unterscheidet Programmprüfung, Warten, Download (Prozent und MB), Prüfsumme und Installationsstart.
+  Ein laufendes CS2 blockiert auch manuelle Updates vor dem Download; der Wartegrund bleibt sichtbar.
 - **HLAE und FFmpeg:** prüft der Companion direkt in den stabilen Hersteller-Releases (feste Asset-Namen, SHA-256) und tauscht sie nur, wenn nichts davon läuft. Bei Fehlern bleiben die bisherigen Tools erhalten.
 - **3D-Modell, Skins und Augen** lädt der Companion erst bei Bedarf von festen Release-Adressen mit Prüfsumme, damit die Update-EXE klein bleibt.
 

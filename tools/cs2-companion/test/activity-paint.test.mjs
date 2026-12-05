@@ -8,6 +8,17 @@ import {createFigurePaint,cleanFigurePaint,cleanModelEffects,ATLAS_IDS,PART_COUN
 import {createStatsProgress} from '../stats-progress.mjs';
 import {createDesktopSettings} from '../desktop-settings.mjs';
 
+test('Update status replaces idle in the always-visible activity bar',async()=>{
+ const context=vm.createContext({});vm.runInContext(await readFile(new URL('../public/activity.js',import.meta.url),'utf8'),context);
+ const activity=progress=>context.TecMonActivity.activities({updates:{progress}});
+ for(const phase of ['checking','waiting','download','verify','install','error']){
+  const rows=activity({phase,message:'Update: Test',received:4,total:10});
+  assert.equal(rows[0].kind,'update');assert.ok(rows.every(row=>row.kind!=='idle'));
+  assert.equal(rows[0].progress,phase==='download'?40:null);
+  assert.equal(rows[0].waiting,phase==='waiting');assert.equal(rows[0].error,phase==='error');
+ }
+});
+
 test('Bemalung bleibt lokal erhalten, lehnt ungültige Daten ab, serialisiert Speichervorgänge',async()=>{
  const dir=await mkdtemp(path.join(tmpdir(),'tecmon-paint-')),store=await createFigurePaint(dir);
  const paint=Buffer.alloc(256*256*4);paint.set([240,180,35,255],200);

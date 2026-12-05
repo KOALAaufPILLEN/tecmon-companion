@@ -36,3 +36,19 @@ test('updater aborts a stalled download instead of hanging, but tolerates slow s
   const file=await downloadUpdate(root,update,slow,{idle:60,total:5000});
   assert.deepEqual(await readFile(file),contents);
 });
+
+test('download reports received bytes and verification separately, including stalled failure',async(t)=>{
+  const root=await mkdtemp(path.join(os.tmpdir(),'tecmon-update-progress-'));t.after(()=>rm(root,{recursive:true,force:true}));
+  const update=await checkUpdate('0.4.0',request), events=[];
+  const chunks=async()=>new Response(new ReadableStream({start(c){c.enqueue(contents.subarray(0,4));c.enqueue(contents.subarray(4));c.close();}}));
+  const file=await downloadUpdate(root,update,chunks,undefined,event=>events.push(event));
+  assert.deepEqual(events.map(e=>[e.phase,e.received,e.total]),[
+    ['download',0,contents.length],['download',4,contents.length],['download',contents.length,contents.length],['verify',contents.length,contents.length],
+  ]);
+  assert.deepEqual(await readFile(file),contents);
+  const stalled=async(url,{signal})=>new Response(new ReadableStream({start(c){c.enqueue(contents.subarray(0,4));signal.addEventListener('abort',()=>c.error(signal.reason));}}));
+  events.length=0;
+  await assert.rejects(downloadUpdate(root,update,stalled,{idle:30,total:1000},event=>events.push(event)),/steht/);
+  assert.equal(events.at(-1).received,4);
+  assert.ok(events.every(e=>e.phase==='download'),'no verification phase for an incomplete download');
+});

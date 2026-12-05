@@ -1071,6 +1071,12 @@ eingebaut wurde, steht im Update-Protokoll dort.
   `ApplyUpdate()` wartet vor dem ersten Schreiben auf Dienst und Figur (Figur nach Frist schließen, dann beenden) und
   stellt nach einem Teilfehler die Originale wieder her und startet dann die bisherige Installation neu; nur Figuren mit
   lesbarem, passendem Pfad schließen. CS2-Prüfung: Abfragefehler = läuft; nach dem Download vor der Übergabe erneut prüfen. Ein Update darf den Nutzer nie ohne Companion zurücklassen.
+- Update-Anzeige (Nutzermeldung 05.12.2026 „Download bleibt stehen“): Programmprüfung nie als Download bezeichnen.
+  `updates.progress` trennt checking/waiting/download/verify/install/error mit Bytes und fester Meldung;
+  Browser und natives Menü zeigen denselben Zustand. Bei laufendem CS2 auch manuell und ohne Video-Tools
+  vor dem Download warten, nach dem Download erneut prüfen. CS2 zuerst prüfen statt nach drei Video-Prozessen.
+  Ein Fehler muss die Aktiv-Sperre freigeben; tatsächlichen Stream-Stillstand, Fortschritt während offener
+  Installationsanfrage und native Anzeige testen. Keine Installation oder Spielbeendigung im Prüflauf.
 - Browser öffnen nur über `openUrl()` (`server.mjs`): ShellExecute über `url.dll,FileProtocolHandler` mit sichtbarem
   Fenster, Explorer nur als Rückfall, Startfehler protokollieren. Nie `explorer.exe <url>` mit `windowsHide: true`
   (Windows reicht SW_HIDE an den Browser weiter; „Auswertung öffnet den Browser nicht“, 04.12.2026). „Jetzt auswerten“
