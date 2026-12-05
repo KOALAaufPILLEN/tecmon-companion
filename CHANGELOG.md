@@ -26,7 +26,7 @@ Keine neue Bridge-Capability. Nutzerwunsch vom 04.12.2026.
 
 ## 0.67.0 · Malstudio: Effekte färben gewählte Bereiche sofort, sechs neue Materialien (04.12.2026)
 
-Stand: über [#171](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/171) auf main gemergt (`1ff47c8`), Windows-/Ubuntu-Prüfungen grün; Release-Auslieferung separat prüfen. Noch nicht im echten Windows-WebView angesehen. Keine neue Bridge-Capability. Nutzerwunsch vom 04.12.2026.
+Stand: über [#173](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/173) auf main gemergt (`3c1ab69`), Windows-/Ubuntu-Prüfungen grün; Release-Auslieferung separat prüfen. Noch nicht im echten Windows-WebView angesehen. Keine neue Bridge-Capability. Nutzerwunsch vom 04.12.2026. Offen aus der Review: Glut-Risse leuchten noch unabhängig von der Leuchtstärke des Bereichs.
 
 - **Mehrere Bereiche wählen:** Unter „Bereich wählen“ schaltet ein Klick einen Bereich dazu oder wieder weg (vorher
   immer nur einer). Eine Gruppe (Gesicht, Ohren, Gehäuse) ersetzt ihre einzelnen Flächen, eine einzelne Fläche löst
