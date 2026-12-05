@@ -16,7 +16,7 @@ const inRange = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const rgb = (c) => Array.isArray(c) && c.length === 3 && c.every((v) => inRange(v, 0, 255));
 /* Teile der Figur (seit 0.57, Nummern wie PartNames in TecMon.cs, nur anhängen): 1 Gold, 2 Platten, 3 Ohren, 4 Kamm,
    5 Seitenringe, 6 Leuchten, 7 Fugen, 8 Visierglas. 0 = ganze Figur in der Teilmaske. */
-export const PART_COUNT = 21, FINISHES = 14; // Materialien 8–13 (Holo, Neon, Gold, Satin, Lack, Perlmutt) seit 0.64
+export const PART_COUNT = 21, FINISHES = 20; // 8–13 (Holo, Neon, Gold, Satin, Lack, Perlmutt) seit 0.64, 14–19 (Chamäleon, Glitzer, Glut, Frost, Samt, Eloxiert) seit 0.67
 /* Muster stecken nur im Modellpaket der Figur; hier stehen nur ihre festen Kennungen (nur anhängen). */
 export const PATTERN_IDS = ['carbon','hex','cyber','kaiju','lava','dragon','shadow','anime','sakura','tone','camo','galaxy','holo','ice','tiger','brushed'];
 const PART_CHARS = Math.ceil(PAINT_SIZE * PAINT_SIZE / 3) * 4;
