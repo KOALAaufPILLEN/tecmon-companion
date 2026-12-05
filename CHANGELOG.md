@@ -3,6 +3,18 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.68.3 · Kein Startfehler mehr bei doppeltem Start (05.12.2026)
+
+Stand: offener PR, noch nicht gemergt. Keine neue Bridge-Capability. Nutzermeldung vom 05.12.2026 (Screenshot „Companion
+konnte nicht starten“ nach den Updates auf 0.68.1/0.68.2).
+
+- **Vermutete Ursache:** Der Updater startet den Companion neu, während Autostart oder ein Klick ihn ebenfalls startet.
+  Solange der erste Dienst noch lädt (nach Updates bis über zwei Minuten), sieht ein zweiter Starter keinen Dienst und
+  startet einen zweiten `node.exe`. Belegt der erste den Port, endet der zweite sofort („Companion läuft bereits“), und
+  der Starter meldete den Fehler, obwohl der Companion lief. Das Protokoll auf dem PC war nicht lesbar, daher nicht belegt.
+- **Fix:** Starter warten über einen eigenen Mutex aufeinander. Endet der Dienstprozess, prüft der Starter noch bis 10 s,
+  ob der richtige Dienst antwortet. Echte Fehler zeigen nun Exit-Code und die letzten Zeilen aus `companion.log`.
+
 ## 0.68.2 · Chat-Overlay auch unter CS2, Overlays je Spiel (05.12.2026)
 
 Stand: gemergt mit PR #178 (`f3d6e0e`, 05.12.2026), Ubuntu-/Windows-CI grün; Release-Auslieferung separat prüfen. Keine neue Bridge-Capability, keine Änderung an Figur oder Diensten.

@@ -207,12 +207,12 @@ static class TecMon {
     } catch {}
   }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.68.2",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.68.3",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.68.2");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.68.3");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -227,7 +227,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.68.2"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.68.3"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -254,6 +254,14 @@ static class TecMon {
   }
   /** Höchstens so lange auf den gestarteten Dienst warten (Virenscanner nach Update/Windows-Start). */
   public const int StartWaitSeconds=300;
+  /** Letzte Protokollzeilen für die Fehlermeldung, damit die Ursache ohne Dateisuche sichtbar ist. */
+  static string LogTail(string log) {
+    try {
+      var lines=File.ReadAllLines(log).Where(l=>l.Trim().Length>0).ToArray();
+      var tail=lines.Skip(Math.Max(0,lines.Length-4)).Select(l=>l.Length>160?l.Substring(0,160)+" …":l).ToArray();
+      return tail.Length==0?"":"Letzte Meldungen:\n"+String.Join("\n",tail)+"\n\n";
+    } catch { return ""; }
+  }
   public static void Launch(Action<string> progress = null) {
     if(progress!=null)progress("Lokale Verbindung prüfen …");
     var logDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TecMon", "Logs"); Directory.CreateDirectory(logDir);
@@ -261,6 +269,12 @@ static class TecMon {
     if(!File.Exists(configFile)) throw new Exception("Bitte zuerst die Einrichtung im TecMon-Setup abschließen.");
     var config=Json.Deserialize<Dictionary<string,object>>(File.ReadAllText(configFile));
     var expectedId=Convert.ToString(config["installationId"]);
+    // Nur ein Starter gleichzeitig startet den Dienst (Updater-Neustart, Autostart und Doppelklick
+    // liefen sonst parallel: der zweite node.exe endete mit EADDRINUSE, Nutzermeldung 05.12.2026).
+    using(var gate=new Mutex(false,"Local\\TecMonLaunch-"+expectedId)) {
+    bool held=false;
+    try { held=gate.WaitOne(TimeSpan.FromSeconds(StartWaitSeconds+30)); } catch(AbandonedMutexException) { held=true; }
+    try {
     if(!Probe(expectedId)) {
       if(progress!=null)progress("Companion-Dienst starten …");
       var info = Info(Path.Combine(Root,"runtime","node.exe"), Path.Combine(Root,"server.mjs"));
@@ -276,13 +290,21 @@ static class TecMon {
       // bis StartWaitSeconds warten und die vergangene Zeit zeigen.
       bool ready = false; var clock=Stopwatch.StartNew(); long shown=0;
       while(clock.Elapsed.TotalSeconds<StartWaitSeconds) {
-        if(child.HasExited) throw new Exception("Companion konnte nicht starten. Protokoll: " + log);
+        if(child.HasExited) {
+          // Ein bereits startender Dienst (etwa vom Updater) kann den Port inzwischen belegen; dann
+          // endet unser zweiter Prozess sofort. Kurz prüfen, ob der richtige Dienst antwortet.
+          for(int retry=0;retry<40 && !ready;retry++) { if(Probe(expectedId)) ready=true; else Thread.Sleep(250); }
+          if(ready) break;
+          throw new Exception("Companion konnte nicht starten (Code " + child.ExitCode + "). " + LogTail(log) + "Protokoll: " + log);
+        }
         if(Probe(expectedId)) { ready=true; break; }
         long seconds=(long)clock.Elapsed.TotalSeconds;
         if(progress!=null && seconds>=15 && seconds-shown>=5) { shown=seconds; progress("Dienst startet noch … " + seconds + " s (nach Update/Windows-Start länger)"); }
         Thread.Sleep(250);
       }
       if(!ready) throw new Exception("Start dauert zu lange (" + StartWaitSeconds/60 + " Minuten). Der Dienst läuft eventuell noch; TecMon gleich erneut öffnen. Protokoll: " + log);
+    }
+    } finally { if(held) gate.ReleaseMutex(); }
     }
     if(progress!=null)progress("Studio öffnen · Tools starten erst bei Bedarf");
 
@@ -382,7 +404,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.68.2 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.68.3 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }

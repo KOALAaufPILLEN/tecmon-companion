@@ -621,6 +621,10 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   zwei Minuten; eine kurze feste Frist meldete dort fälschlich „Start dauert zu lange“. Frist nicht wieder verkürzen.
   Beendeter Prozess = sofort Fehler mit Protokollpfad. Neue Startarbeit in `createCompanion()` nicht vor `listen()` legen,
   wenn sie warten kann; „Bereit nach N s“ im Protokoll erhalten.
+- Seit 0.68.3 (Nutzermeldung 05.12.2026, „Companion konnte nicht starten“ nach Update): Starter laufen über den Mutex
+  `Local\TecMonLaunch-<installationId>` nacheinander (Updater-Neustart, Autostart, Doppelklick). Endet der gestartete
+  Prozess, noch bis 10 s prüfen, ob der richtige Dienst inzwischen antwortet (zweiter Prozess endet mit EADDRINUSE),
+  und erst dann melden. Die Fehlermeldung nennt Exit-Code und die letzten Protokollzeilen (`LogTail()`).
 
 ## Update-EXE
 
