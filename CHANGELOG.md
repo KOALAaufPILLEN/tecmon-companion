@@ -5,7 +5,11 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.68.5 · Update-Status und Downloadfortschritt (05.12.2026)
 
-Stand: lokal zur Prüfung vorbereitet, noch nicht gemergt, veröffentlicht oder installiert.
+Stand: gemergt mit [PR #185](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/185)
+(`a98e0aa`, 05.12.2026), Windows- und Ubuntu-CI grün. Der automatische
+[Release-Build](https://github.com/KOALAaufPILLEN/tecmon-companion/actions/runs/47568328659)
+ist erfolgreich abgeschlossen; [v0.68.5](https://github.com/KOALAaufPILLEN/tecmon-companion/releases/tag/v0.68.5)
+ist mit Setup, Update-Paket, Manifest und Prüfsummen veröffentlicht. Installation separat prüfen.
 
 - Nutzermeldung „Download bleibt stehen“: Die installierte Version 0.68.3 erkennt
   das veröffentlichte 0.68.4-Paket; ein separater Download mit derselben Prüfung
@@ -27,7 +31,11 @@ Versionsprüfung 0.68.5, natives Kompilieren und DesktopInteractionSelfTest erfo
 
 ## 0.68.4 · Chat-Sprachabdeckung und rumänische Grüße (05.12.2026)
 
-Stand: Fix zur Prüfung vorbereitet, noch nicht gemergt, veröffentlicht oder installiert.
+Stand: gemergt mit [PR #183](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/183)
+(`a0167ea`, 05.12.2026), Windows- und Ubuntu-CI grün. Der automatische
+[Windows-Release-Build](https://github.com/KOALAaufPILLEN/tecmon-companion/actions/runs/47535426196)
+ist erfolgreich abgeschlossen; [v0.68.4](https://github.com/KOALAaufPILLEN/tecmon-companion/releases/tag/v0.68.4)
+ist veröffentlicht. Die Installation auf dem Nutzer-PC ist damit nicht bestätigt.
 
 - „salutare“ und „te pup“ blieben wegen fehlender Spracherkennung unverändert,
   ohne Engine-Fehlermeldung. Ganze kurze rumänische Grüße werden nun erkannt,
