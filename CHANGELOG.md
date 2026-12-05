@@ -5,7 +5,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.68.0 · Zehn neue nachladbare Skins (04.12.2026)
 
-Stand: PR #174, nach 0.67.0 (PR #173) auf `main` nachgezogen; Merge mit Freigabe des Nutzers vom 05.12.2026.
+Stand: gemergt mit PR #174 (`9366acc`, 05.12.2026), Ubuntu-/Windows-CI grün; Release-Auslieferung separat prüfen.
 Keine neue Bridge-Capability. Nutzerwunsch vom 04.12.2026.
 
 - **Zehn neue Skins in der Design-Galerie:** Prototyp, Drachenhort, Prisma, Damaststahl, Blutmond, Neon-Schaltkreis,
