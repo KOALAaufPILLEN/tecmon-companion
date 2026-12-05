@@ -5,7 +5,10 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.68.4 · Chat-Sprachabdeckung und rumänische Grüße (05.12.2026)
 
-Stand: Fix zur Prüfung vorbereitet, noch nicht gemergt, veröffentlicht oder installiert.
+Stand: gemergt mit [PR #183](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/183)
+(`a0167ea`, 05.12.2026), Windows- und Ubuntu-CI grün. Der automatische
+[Windows-Release-Build](https://github.com/KOALAaufPILLEN/tecmon-companion/actions/runs/47535426196)
+ist gestartet; Veröffentlichung und Installation sind damit noch nicht bestätigt.
 
 - „salutare“ und „te pup“ blieben wegen fehlender Spracherkennung unverändert,
   ohne Engine-Fehlermeldung. Ganze kurze rumänische Grüße werden nun erkannt,

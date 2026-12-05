@@ -1,6 +1,7 @@
 # Rumänische Chat-Grüße: Prüfung am 5. Dezember 2026
 
-Stand: vorbereiteter Fix für 0.68.4, noch nicht gemergt oder installiert.
+Stand: Fix für 0.68.4 mit PR #183 gemergt (`a0167ea`, 05.12.2026), Windows- und
+Ubuntu-CI grün. Der Release-Build läuft; eine Installation ist nicht bestätigt.
 
 Der gemeldete Screenshot zeigt „salutare“ und „te pup“. Beide ergeben mit der
 bisherigen Erkennung eine leere Sprachkennung (`unknown`), wodurch gar kein
