@@ -21,8 +21,8 @@ Nutzerwunsch vom 05.12.2026. Baut auf 0.68.1 (#177) auf.
   Windows-WebView angesehen; geprüft mit `test/cockpit-navigation.test.mjs`.
 ## 0.68.1 · Start bricht nach Update oder Windows-Start nicht mehr ab (05.12.2026)
 
-Stand: gemergt mit #177 (Commit `ee0f71a`), 05.12.2026. Keine neue Bridge-Capability. Nutzermeldung vom
-05.12.2026 (Screenshot „Start dauert zu lange“ beim Schritt „Companion-Dienst starten …“).
+Stand: gemergt mit PR #177 (`ee0f71a`, 05.12.2026), Ubuntu-/Windows-CI grün; Release-Auslieferung separat prüfen.
+Keine neue Bridge-Capability. Nutzermeldung vom 05.12.2026 (Screenshot „Start dauert zu lange“ beim Schritt „Companion-Dienst starten …“).
 
 - **Ursache:** Nach dem Update auf 0.68.0 brauchte der lokale Dienst auf dem Nutzer-PC über zwei Minuten bis zur
   Bereitschaft (Start 09:47:55, Meldung „TecMon Companion: …“ erst gegen 09:50). Der Starter wartete nur 180 × 250 ms
