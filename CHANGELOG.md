@@ -3,7 +3,7 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## 0.68.4 · Kurze rumänische Chat-Grüße übersetzen (05.12.2026)
+## 0.68.4 · Chat-Sprachabdeckung und rumänische Grüße (05.12.2026)
 
 Stand: Fix zur Prüfung vorbereitet, noch nicht gemergt, veröffentlicht oder installiert.
 
@@ -20,8 +20,14 @@ Stand: Fix zur Prüfung vorbereitet, noch nicht gemergt, veröffentlicht oder in
   bei „vă/va pup“ in diesem Test die Plural-/Höflichkeitsunterscheidung verloren.
 - Der Auto-Update-Test verwendet einen festen Prozess-Prüfer statt des echten
   laufenden CS2 auf dem Test-PC. Die produktive Spielsperre bleibt unverändert.
+- Auf Nutzerwunsch alle stabilen Firefox-Release-Sprachen abgeglichen: 57 Sprachen
+  waren bereits vorhanden; traditionelles Chinesisch ergänzt die Auswahl auf 58 Varianten.
+  Zwei feste, SHA-256-geprüfte Release-Modelle, automatische Erkennung typischer traditioneller
+  Zeichen und eigene Antwort-Auswahl. Bestehendes `zh` bleibt vereinfacht. Beide neuen
+  Richtungen mit echter Engine geprüft; gemeinsam verwendete Han-Zeichen bleiben mehrdeutig.
+  Maltesisch und Nynorsk liegen im Katalog nur als einseitige Nightly-Modelle vor und bleiben außen vor.
 
-Prüfung: 319 Node-Tests, davon 317 erfolgreich und zwei bestehende plattformabhängig
+Prüfung: 321 Node-Tests, davon 319 erfolgreich und zwei bestehende plattformabhängig
 übersprungen; Versionsprüfung erfolgreich. [Realer Prüflauf](docs/chat-translation-check-2026-12-05.md).
 
 ## 0.68.3 · Kein Startfehler mehr bei doppeltem Start (05.12.2026)

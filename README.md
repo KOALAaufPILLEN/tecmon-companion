@@ -42,6 +42,7 @@ Diese Funktionen gehören zum Spiel-Paket CS2 (standardmäßig installiert, entf
 - **Tipps aus „Meine Stats“:** Die Webseite schickt eine Zusammenfassung deiner eigenen Matches (je Map, dazu Gewohnheiten und deine 8 meistgenutzten Waffen). Daraus kommen persönliche Tipps. Die Daten bleiben lokal in `insights.json` und lassen sich löschen.
 - **Chat-Übersetzer:** liest den CS2-Chat aus `console.log` (Startoption `-condebug`), übersetzt offline mit Bergamot und zeigt ihn in der Sprechblase oder als Overlay über dem Chat. Antworten per Zwischenablage oder eigener cfg-Taste.
   Kurze rumänische Chat-Grüße wie „salutare“ und „te pup“ werden ebenfalls erkannt.
+  Die Auswahl umfasst [57 Sprachen mit 58 Sprachvarianten](docs/chat-languages.md), einschließlich vereinfachtem und traditionellem Chinesisch; benötigte Modelle werden einmalig geladen.
   Die Sprache bleibt eine Schätzung; nicht erkennbare Nachrichten bleiben im Original.
 - **Fadenkreuz:** spielinterne CS2-Regler mit Vorschau, Import aus cfg-Dateien und Export als `tecmon_crosshair.cfg`.
 - **Fertige Configs:** 16 cfgs zum Speichern mit einem Klick, etwa Pro-Viewmodel oder Granaten-Training. Jede ist eine eigene Datei `tecmon_cfg_<name>.cfg`; deine Sensitivity und fremde cfgs bleiben unverändert.

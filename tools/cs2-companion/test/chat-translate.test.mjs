@@ -115,7 +115,7 @@ test("Modelle direkt oder über Englisch", () => {
   for (const from of Object.keys(LANGUAGES)) for (const to of Object.keys(LANGUAGES))
     if (from !== to) assert.ok(modelsFor(from, to).length, `${from}→${to}`);
   for (const [key, files] of Object.entries(CHAT_MODELS)) {
-    assert.match(key, /^[a-z]{4}$/);
+    assert.match(key, /^(?:[a-z]{4}|zh-Hant_en|en_zh-Hant)$/);
     for (const [part, info] of Object.entries(files)) {
       if (part === "config") continue;
       assert.match(info.url, /^https:\/\/(?:bergamot\.s3\.amazonaws\.com\/models\/[a-z]{4}\/[\w.]+|firefox-settings-attachments\.cdn\.mozilla\.net\/main-workspace\/translations-models\/[0-9a-f-]+\.(?:bin|spm))$/);
@@ -123,6 +123,16 @@ test("Modelle direkt oder über Englisch", () => {
       assert.ok(info.size > 0 && info.size < 80 * 1024 * 1024);
     }
   }
+});
+
+test("Traditional Chinese uses its own models and leaves Japanese and shared Han unchanged", () => {
+  assert.equal(detectLanguage("請大家準備好，我們一起玩遊戲。"), "zh-Hant");
+  assert.equal(detectLanguage("请大家准备好，我们一起玩游戏。"), "zh");
+  assert.equal(detectLanguage("打得好兄弟"), "zh", "shared characters retain the old fallback");
+  assert.equal(detectLanguage("日本語で話してください"), "ja");
+  assert.deepEqual(modelsFor("zh-Hant", "de"), ["zh-Hant_en", "ende"]);
+  assert.deepEqual(modelsFor("de", "zh-Hant"), ["deen", "en_zh-Hant"]);
+  assert.equal(Object.keys(LANGUAGES).length, 58);
 });
 
 test("Antwort-cfg ist bereinigt und kann keine Befehle anhängen", () => {
@@ -205,6 +215,26 @@ test("Zeitstempel aus console.log", () => {
 function fakeResponse(bytes) {
   return { ok: true, status: 200, body: (async function* () { yield bytes; })() };
 }
+
+test("Script-variant models retain full language tags and use ordinary Windows cache folders", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "tecmon-hant-"));
+  const keys = ["zh-Hant_en", "en_zh-Hant"];
+  const originals = Object.fromEntries(keys.map(key => [key, structuredClone(CHAT_MODELS[key])]));
+  const bytes = Buffer.from("test model bytes");
+  try {
+    for (const key of keys) {
+      for (const info of Object.values(CHAT_MODELS[key])) Object.assign(info, {size: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex")});
+      const model = await ensureModel(dir, key, async () => fakeResponse(bytes));
+      assert.deepEqual([model.from, model.to], key.split("_"));
+      assert.ok(model.files.srcvocab && model.files.trgvocab && model.files.model && model.files.lex);
+      assert.equal(Object.keys(model.files).length, 4);
+      await ensureModel(dir, key, async () => { throw new Error("must reuse the verified cache"); });
+    }
+    assert.deepEqual((await readdir(dir)).sort(), keys.sort());
+  } finally {
+    for (const key of keys) CHAT_MODELS[key] = originals[key];
+  }
+});
 
 test("Engine und Modelle nur mit fester Prüfsumme", async () => {
   const dir = await mkdtemp(path.join(os.tmpdir(), "tecmon-bergamot-"));

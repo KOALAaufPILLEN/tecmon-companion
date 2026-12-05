@@ -61,7 +61,7 @@ export const LANGUAGES = {
   ja: "Japanisch", kn: "Kannada", ko: "Koreanisch", lt: "Litauisch", lv: "Lettisch", ml: "Malayalam", mr: "Marathi",
   ms: "Malaiisch", nb: "Norwegisch", nl: "Niederländisch", ro: "Rumänisch", sk: "Slowakisch", sl: "Slowenisch",
   sq: "Albanisch", sr: "Serbisch", sv: "Schwedisch", ta: "Tamil", te: "Telugu", th: "Thailändisch", tl: "Tagalog",
-  ug: "Uigurisch", ur: "Urdu", vi: "Vietnamesisch", zh: "Chinesisch",
+  ug: "Uigurisch", ur: "Urdu", vi: "Vietnamesisch", zh: "Chinesisch (vereinfacht)", "zh-Hant": "Chinesisch (traditionell)",
 };
 export const MAX_MESSAGES = 40;
 /** Höchstens so viele Modelle gleichzeitig im Übersetzer (je 13–70 MB im WebAssembly-Speicher). */
@@ -265,7 +265,8 @@ function scriptLanguage(script, text, counts) {
       if (/[پچژگکی]/.test(text) && !/[ةكيى]/.test(text)) return "fa";
       return "ar";
     case "kana": return "ja";
-    case "han": return counts.kana ? "ja" : "zh";
+    // Shared Han characters are ambiguous; retain simplified as the existing fallback.
+    case "han": return counts.kana ? "ja" : /[體國學會這們來個為說話謝請遊戲隊嗎裡開關見歡愛點擊準備]/u.test(text) ? "zh-Hant" : "zh";
     case "devanagari": return /ळ|(?:^|\s)(?:आहे|नाही|काय|मी|तू|आणि)(?=$|\s)/.test(text) ? "mr" : "hi";
     default: return script;
   }
@@ -399,8 +400,9 @@ export function sameText(a, b) {
 /** Welche Modelle (`deen`, `ende` …) eine Richtung braucht: direkt oder über Englisch. */
 export function modelsFor(from, to) {
   if (!LANGUAGES[from] || !LANGUAGES[to] || from === to) return [];
-  if (CHAT_MODELS[from + to]) return [from + to];
-  if (CHAT_MODELS[from + "en"] && CHAT_MODELS["en" + to]) return [from + "en", "en" + to];
+  const key = (a, b) => CHAT_MODELS[`${a}_${b}`] ? `${a}_${b}` : CHAT_MODELS[a + b] ? a + b : "";
+  if (key(from, to)) return [key(from, to)];
+  if (key(from, "en") && key("en", to)) return [key(from, "en"), key("en", to)];
   return [];
 }
 
@@ -575,7 +577,8 @@ export async function ensureModel(modelDir, key, request = fetch) {
     }
     files[part] = { name: file };
   }
-  return { from: key.slice(0, 2), to: key.slice(2, 4), files: entry.config ? { ...files, config: entry.config } : files };
+  const [from, to] = key.includes("_") ? key.split("_") : [key.slice(0, 2), key.slice(2, 4)];
+  return { from, to, files: entry.config ? { ...files, config: entry.config } : files };
 }
 
 /* ---------- Aussehen von Overlay und Chat-Fenster (Nutzerwunsch 22.11.2026, getrennt und frei gestaltbar seit 04.12.2026) ---------- */

@@ -43,5 +43,21 @@ universeller Übersetzungsfix. Allgemeiner Kontext über mehrere Nachrichten wir
 nicht eingeführt. Sprachlicher Vergleich: [DEX: pupa](https://dexonline.ro/definitie/pupa/880770),
 [Universität Timișoara: rumänische Grußformeln](https://ciccre.uvt.ro/sites/default/files/2023-06/qr_x_1_ilona_badescu_daniela_dinca.pdf).
 
-24 gezielte Übersetzer-Tests erfolgreich. Vollsuite: 319 Tests, 317 erfolgreich,
+26 gezielte Übersetzer-Tests erfolgreich. Vollsuite: 321 Tests, 319 erfolgreich,
 zwei bestehende Tests plattformabhängig übersprungen; `version.mjs check` erfolgreich.
+
+
+## Alle stabilen Sprachmodelle abgleichen
+
+Am 05.12.2026 den offiziellen [Mozilla-Remote-Settings-Katalog](https://firefox.settings.services.mozilla.com/v1/buckets/main/collections/translations-models/records) gelesen: 742 Dateieninträge, 114 Richtungen für Windows Release. Leere Filter sowie der Windows erlaubende Android-Filter wurden berücksichtigt; Nightly-/Beta-only-Einträge ausgeschlossen. Alle 114 Richtungen sind nach der Ergänzung erreichbar; automatisch geprüft sind auch alle 58 × 57 unterschiedlichen Quell-/Zielkombinationen.
+
+Die bisherigen 57 Sprachen sind bereits auswählbar. Hinzu kommt die traditionelle chinesische Schriftvariante (zh-Hant), insgesamt 58 Optionen. zh bleibt vereinfachtes Chinesisch, gespeicherte Einstellungen behalten ihre Bedeutung. Die zwei zusätzlichen Modelle stammen aus Firefox Release 2.0 mit festen URLs, Bytezahlen und SHA-256 im Quellcode. Die produktive Anwendung lädt keinen dynamischen Katalog. Maltesisch und Nynorsk liegen dort nur einseitig als Nightly 1.0a1 vor.
+
+Echte Bergamot-Engine 0.4.9: neue Dateien zunächst über ensureModel heruntergeladen und auf Größe/Hash geprüft, danach Netzabrufe im Übersetzungslauf gesperrt. Eigenes temporäres Profil, nur synthetische Nachrichten, kein CS2-Pfad und keine CFG-Ausgabe.
+
+| Richtung | Eingabe | Echte Modellausgabe |
+| --- | --- | --- |
+| zh-Hant → en → de | 請等我，我們一起玩遊戲。 | Bitte warten Sie auf mich, wir spielen das Spiel zusammen. |
+| de → en → zh-Hant | Bitte warte auf mich, wir spielen zusammen. | 請等我,我們一起玩。 |
+
+Beide neuen Richtungen funktionieren; eingehende Nachricht besitzt Status done und Sprache zh-Hant, eigene Antwort written=false. Originaltext bleibt erhalten. Regression prüft beide Cache-Richtungen mit vollständigen Sprachkennungen und Wiederverwendung des geprüften Caches. Keine erneute Qualitätsprüfung sämtlicher bestehender 112 Modelle; vollständige Routenabdeckung ist kein Qualitätsversprechen. Gemeinsame Han-Zeichen bleiben bei zh, japanische Kana gewinnen weiter.

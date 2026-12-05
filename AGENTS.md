@@ -914,6 +914,14 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 
 ## Chat-Übersetzer für CS2 (`chat-translate.mjs`, `chat-models.mjs`)
 
+- Sprachabdeckung: alle stabilen Firefox-Release-Sprachen anbieten, experimentelle einseitige
+  Nightly-Modelle nicht als regulär unterstützt ausgeben. Chinesisch behält `zh` für vereinfacht;
+  traditionell verwendet `zh-Hant`, Modellschlüssel `zh-Hant_en`/`en_zh-Hant` (Windows-tauglich).
+  Vollständige Sprachkennung an die Engine weitergeben; Cache-Schlüssel nicht nach zwei Zeichen
+  zerlegen, wenn `_` die Richtung trennt. Kana haben Vorrang, gemeinsame Han-Zeichen bleiben
+  mehrdeutig. Neue Modelle in beiden Richtungen mit echter Engine prüfen; Auswahl und Grenzen
+  in `docs/chat-languages.md` pflegen. Nicht jede Option als neu oder vollständig qualitätsgeprüft bezeichnen.
+
 - Kurze rumänische Chat-Grüße (Nutzermeldung 05.12.2026) als vollständige Wendung
   erkennen, nicht über einzelne mehrdeutige Wörter wie „te“ oder „pup“. „salutare“
   allein gilt im Chat als Gruß; italienische Sätze mit diesem Wort behalten die
