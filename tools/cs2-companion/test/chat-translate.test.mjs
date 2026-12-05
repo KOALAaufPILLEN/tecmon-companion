@@ -12,6 +12,23 @@ import {
 import { CHAT_MODELS } from "../chat-models.mjs";
 import { CHAT_LAUNCH_URL, cleanLaunchOptions, launchUrl } from "../chat-translate.mjs";
 
+test("Romanian short greetings are recognized without stealing Italian sentences or handles", () => {
+  for (const text of ["salutare", "SALUTARE!", "te pup", "Te pup! :D", "va pup", "vă pup", "Nu te pup.", "salutare, te pup", "salutare frate"]) {
+    assert.equal(detectLanguage(text), "ro", text);
+    assert.equal(detectLanguage(text, { assumeEnglish: false }), "ro", text);
+  }
+  assert.equal(detectLanguage("salutare è importante"), "it");
+  assert.equal(detectLanguage("questo è salutare"), "it");
+  assert.equal(detectLanguage("te"), "");
+  for (const text of ["pup", "@salutare", "https://salutare.example", "gg", "ez", "nt"]) assert.notEqual(detectLanguage(text), "ro", text);
+  assert.equal(sourceText("nu te pup", "ro"), "Nu te pup", "keep negation and the complete message");
+  assert.equal(sourceText("nu va pup", "ro"), "Nu vă pup");
+  assert.equal(sourceText("va fi bine", "ro"), "Va fi bine", "do not change the future auxiliary");
+  assert.equal(sourceText('El spune "va pup".', "ro"), 'El spune "va pup".');
+  assert.equal(sourceText("Va pup!", "en"), "Va pup!", "only repair Romanian input");
+  assert.deepEqual(modelsFor("ro", "de"), ["roen", "ende"]);
+});
+
 test("Fester Steam-Startlink mit -condebug", () => {
   assert.equal(CHAT_LAUNCH_URL, "steam://run/730//%2Bcl_input_enable_raw_keyboard%20true%20-condebug/");
   assert.equal(cleanLaunchOptions("-novid +fps_max 400"), "-novid +fps_max 400 -condebug");

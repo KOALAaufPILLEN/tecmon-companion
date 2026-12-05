@@ -3,6 +3,27 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.68.4 · Kurze rumänische Chat-Grüße übersetzen (05.12.2026)
+
+Stand: Fix zur Prüfung vorbereitet, noch nicht gemergt, veröffentlicht oder installiert.
+
+- „salutare“ und „te pup“ blieben wegen fehlender Spracherkennung unverändert,
+  ohne Engine-Fehlermeldung. Ganze kurze rumänische Grüße werden nun erkannt,
+  auch mit Satzzeichen, Smiley und Verneinung. Italienische Sätze, Links und
+  Handles werden nicht durch die neue Gruß-Regel übernommen.
+- „va pup“ erhält vor dem Modell nur das fehlende „ă“. Das Zukunfts-„va“ in
+  „va fi“, Zitate und die vollständige Nachricht bleiben erhalten. Keine direkte
+  Übersetzungstabelle, kein neuer Dienst oder Modell-Download.
+- Echte lokale Bergamot-Engine mit den bereits vorhandenen, SHA-geprüften Modellen
+  und gesperrtem Netzwerk geprüft: „Gruß“, „Ich küsse dich“, „Ich küsse dich nicht.“
+  und „Hallo, ich küsse dich! :D“. Die Modellqualität bleibt begrenzt; etwa geht
+  bei „vă/va pup“ in diesem Test die Plural-/Höflichkeitsunterscheidung verloren.
+- Der Auto-Update-Test verwendet einen festen Prozess-Prüfer statt des echten
+  laufenden CS2 auf dem Test-PC. Die produktive Spielsperre bleibt unverändert.
+
+Prüfung: 319 Node-Tests, davon 317 erfolgreich und zwei bestehende plattformabhängig
+übersprungen; Versionsprüfung erfolgreich. [Realer Prüflauf](docs/chat-translation-check-2026-12-05.md).
+
 ## 0.68.3 · Kein Startfehler mehr bei doppeltem Start (05.12.2026)
 
 Stand: gemergt mit PR #181 (`14bad20`, 05.12.2026), Ubuntu-/Windows-CI grün; Release-Auslieferung separat prüfen.

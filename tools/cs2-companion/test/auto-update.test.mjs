@@ -14,6 +14,8 @@ async function setup(over = {}) {
   const companion = await createCompanion({
     installation,
     detectTools: async () => ({}),
+    // Keep the fixture independent of an actual CS2 match on the test PC.
+    engineSystem: { auto: { isRunning: async () => false } },
     onUpdateExit: () => { calls.exited++; },
     findUpdate: async () => { calls.found++; return { available: true, latest: "9.9.9", url: "x", size: 1, sha256: "0".repeat(64) }; },
     fetchUpdate: async () => { calls.fetched++; return path.join(dir, "update.exe"); },
@@ -31,6 +33,17 @@ async function setup(over = {}) {
 
 test("Automatisches Update installiert ein gefundenes Release und beendet den Dienst", async () => {
   const { autoUpdateTick, calls, server } = await setup();
+  await autoUpdateTick();
+  assert.deepEqual([calls.found, calls.fetched, calls.launched, calls.exited], [1, 1, 1, 1]);
+  server.close();
+});
+
+test("Ein laufendes CS2 verschiebt das Update bis das Spiel beendet ist", async () => {
+  let running = true;
+  const { autoUpdateTick, calls, server } = await setup({ engineSystem: { auto: { isRunning: async () => running } } });
+  await autoUpdateTick();
+  assert.deepEqual([calls.found, calls.fetched, calls.launched, calls.exited], [1, 0, 0, 0]);
+  running = false;
   await autoUpdateTick();
   assert.deepEqual([calls.found, calls.fetched, calls.launched, calls.exited], [1, 1, 1, 1]);
   server.close();

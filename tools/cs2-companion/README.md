@@ -64,6 +64,15 @@ keine API-Schlüssel oder Anmeldecodes.
 Grenzen: höchstens 40 Szenen und 20 Minuten pro Auftrag. HLAE nur für Demos verwenden, nie mit Matchmaking verbinden;
 nach CS2-Updates kann eine neue HLAE-Version nötig sein (der Companion holt sie selbst, siehe Updates).
 
+## Chat übersetzen
+
+Unter CS2 liest der Übersetzer neue Chatzeilen aus `console.log` (`-condebug`) und
+übersetzt sie lokal mit Bergamot. Kurze rumänische Grüße wie „salutare“, „te pup“
+und „vă pup“ werden als ganze Wendung erkannt, auch mit Satzzeichen und Smileys.
+Bei „va pup“ wird nur in dieser Wendung das fehlende rumänische „ă“ ergänzt.
+Spracherkennung und Modellqualität bleiben begrenzt; unbekannte Nachrichten
+bleiben im Original. Chattexte werden nicht an einen Übersetzungsdienst gesendet.
+
 ## Video-Branding
 
 Intro, Spielernamen, Wasserzeichen, Freitext, HUD am Radar, Spielerwechsel und optionales Outro kommen aus festen

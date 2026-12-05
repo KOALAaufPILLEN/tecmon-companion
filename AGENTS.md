@@ -914,6 +914,13 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 
 ## Chat-Übersetzer für CS2 (`chat-translate.mjs`, `chat-models.mjs`)
 
+- Kurze rumänische Chat-Grüße (Nutzermeldung 05.12.2026) als vollständige Wendung
+  erkennen, nicht über einzelne mehrdeutige Wörter wie „te“ oder „pup“. „salutare“
+  allein gilt im Chat als Gruß; italienische Sätze mit diesem Wort behalten die
+  normale Erkennung. Satzzeichen/Smileys erlauben, keine Links/Handles übernehmen.
+  Fehlendes „ă“ nur in „va pup“ ergänzen, nicht das Zukunfts-„va“ in „va fi“ ändern;
+  Zitate, Verneinung und Originaltext erhalten. Echte ro→en→de-Engine und Gegenbeispiele prüfen.
+
 - Nutzerwunsch 27.11.2026: ganze Chatnachrichten im Satzkontext übersetzen, auch mit gedehnten Vokalen.
   `normalizeChatText()` nur für Erkennung/Modelleingabe nutzen; Original und Absender erhalten.
   Bekannte Schreibweisen bevorzugen, echte Doppelbuchstaben und mehrdeutige Kandidaten erhalten;
