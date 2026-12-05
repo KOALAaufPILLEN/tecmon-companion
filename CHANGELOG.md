@@ -5,7 +5,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.68.2 · Chat-Overlay auch unter CS2, Overlays je Spiel (05.12.2026)
 
-Stand: offener PR, noch nicht gemergt. Keine neue Bridge-Capability, keine Änderung an Figur oder Diensten.
+Stand: gemergt mit PR #178 (`f3d6e0e`, 05.12.2026), Ubuntu-/Windows-CI grün; Release-Auslieferung separat prüfen. Keine neue Bridge-Capability, keine Änderung an Figur oder Diensten.
 Nutzerwunsch vom 05.12.2026. Baut auf 0.68.1 (#177) auf.
 
 - **Chat-Overlay auch unter Spiele → CS2:** Die Karte samt Gestaltung (Vorlagen, Formen, Farben) hat dort einen zweiten
