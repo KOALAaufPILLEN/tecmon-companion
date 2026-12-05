@@ -3,6 +3,20 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.68.2 · Chat-Overlay auch unter CS2, Overlays je Spiel (05.12.2026)
+
+Stand: offener PR, noch nicht gemergt. Keine neue Bridge-Capability, keine Änderung an Figur oder Diensten.
+Nutzerwunsch vom 05.12.2026. Baut auf main (0.68.0) auf; 0.68.1 (#177) ist ein eigener offener PR, beim Merge
+nur die Versionszeilen abgleichen.
+
+- **Chat-Overlay auch unter Spiele → CS2:** Die Karte samt Gestaltung (Vorlagen, Formen, Farben) hat dort einen zweiten
+  Zugang. Sie wandert beim Aufklappen mit und wird nie kopiert; IDs, Eingaben und Listener bleiben dieselben.
+- **Overlays mit Liste je Spiel:** Oben „Für alle Spiele“ (Fadenkreuz), darunter eine Spielauswahl (CS2, Dota 2,
+  Wardogs) mit den Overlays des gewählten Spiels. Für Dota 2 und Wardogs steht ehrlich, dass es noch keine eigenen gibt.
+  Die Spielwahl ist dieselbe wie unter „Spiele“.
+- Chat-Fenster und Chat-Sprechblase samt Gestaltung bleiben unter TecMon (seit 0.66.1). Noch nicht im echten
+  Windows-WebView angesehen; geprüft mit `test/cockpit-navigation.test.mjs`.
+
 ## 0.68.0 · Zehn neue nachladbare Skins (04.12.2026)
 
 Stand: gemergt mit PR #174 (`9366acc`, 05.12.2026), Ubuntu-/Windows-CI grün; Release-Auslieferung separat prüfen.

@@ -580,7 +580,13 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 
 - **Zuordnung und Breite (Nutzerwunsch 04.12.2026, ab 0.66.1):** Einstellungen stehen bei dem Bereich, nach dem sie
   heißen: Chat-Overlay unter Overlays, Chat-Fenster und Chat-Sprechblase unter TecMon, Chat-Übersetzer unter Spiele → CS2.
-  Gemeinsame Regler (Chat-Gestaltung) nicht doppeln, sondern in die geöffnete Karte verschieben. Das Menü passt in die
+  Gemeinsame Regler (Chat-Gestaltung) nicht doppeln, sondern in die geöffnete Karte verschieben.
+- **Zweiter Zugang und Overlays je Spiel (Nutzerwunsch 05.12.2026, ab 0.68.2):** Eine Karte darf über den vierten Wert
+  `'auch'` in `groups` (`menu.js`) zusätzlich in einem zweiten Bereich stehen: sie wandert beim Aufklappen dorthin und beim
+  Aufklappen ihres Zuhauses oder bei einem Sprung (`reveal()`) zurück, nie kopiert. So steht das Chat-Overlay unter
+  Overlays und unter Spiele → CS2. „Overlays“ zeigt erst „Für alle Spiele“ (spielunabhängige Overlays wie das Fadenkreuz),
+  dann eine Spielauswahl (`pickerPages`) mit den Overlays je Spiel aus `gameCards`; ohne eigene Overlays einen ehrlichen
+  Hinweis. Neue spielbezogene Overlays dort mit ihrem Spiel eintragen; die Spielwahl gilt in Spiele und Overlays gleich. Das Menü passt in die
   Breite des Linksklick-Fensters: kein Seitwärtsscrollen, kein `white-space: nowrap` für lange Texte, Felder mit
   `min-width: 0`; reicht der Platz nicht, Beschriftungen kürzen. Nach Menüänderungen bei schmaler Breite (≤ 470 px) messen.
 

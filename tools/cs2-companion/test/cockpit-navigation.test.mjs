@@ -100,3 +100,39 @@ test('Fortgeschrittene divider disappears for games without visible advanced car
  assert.equal(divider.hidden,true,'hidden package-specific card must not leave an orphan heading');
  document.getElementById('cfgs').hidden=false;menu.filterGames();assert.equal(divider.hidden,false);
 });
+
+test('Chat-Overlay hat einen zweiten Zugang unter Spiele → CS2 und wird nie kopiert (Nutzerwunsch 05.12.2026)',()=>{
+ const {window,document,menu}=setup();
+ const card=document.getElementById('chat-overlay-card'),home=card.closest('.cockpit-fold');
+ assert.equal(home.closest('[data-menu-page]').dataset.menuPage,'overlays');
+ const door=document.querySelector('[data-menu-page="games"] [data-also="chat-overlay-card"]');
+ assert.ok(door,'Zugang unter Spiele fehlt');assert.equal(door.dataset.menuGame,'cs2');
+ assert.equal(door.querySelector('.fold-name').textContent,'Chat-Overlay');
+ const slider=document.getElementById('chat-look-width');let changes=0;slider.addEventListener('change',()=>changes++);
+ door.querySelector('summary').dispatchEvent(new window.Event('click'));
+ assert.equal(card.parentElement,door);assert.equal(document.querySelectorAll('#chat-overlay-card').length,1);
+ slider.dispatchEvent(new window.Event('change'));assert.equal(changes,1);
+ home.querySelector('summary').dispatchEvent(new window.Event('click'));
+ assert.equal(card.parentElement,home);
+ door.querySelector('summary').dispatchEvent(new window.Event('click'));
+ menu.reveal(document.getElementById('chat-overlay-move'));
+ assert.equal(card.parentElement,home,'Sprung auf das Overlay führt zu Overlays');
+ assert.equal(document.querySelector('[data-menu-page="overlays"]').hidden,false);
+});
+
+test('Overlays zeigen erst die Overlays für alle Spiele, dann eine Liste je Spiel',()=>{
+ const {window,document,menu}=setup();menu.select('overlays');
+ const page=document.querySelector('[data-menu-page="overlays"]');
+ const kids=[...page.children];
+ const general=document.getElementById('fadenkreuz').closest('.cockpit-fold'),chat=document.getElementById('chat-overlay-card').closest('.cockpit-fold');
+ const picker=page.querySelector('.cockpit-game-picker');
+ assert.ok(kids.indexOf(general)<kids.indexOf(picker)&&kids.indexOf(picker)<kids.indexOf(chat));
+ assert.equal(general.hasAttribute('data-menu-game'),false,'Fadenkreuz-Overlay gilt für alle Spiele');
+ assert.deepEqual([...picker.querySelectorAll('button')].map(b=>b.dataset.pickGame),['cs2','dota2','wardogs']);
+ const empty=page.querySelector('[data-menu-empty]');
+ assert.equal(chat.hidden,false);assert.equal(empty.hidden,true);
+ picker.querySelector('[data-pick-game="dota2"]').dispatchEvent(new window.Event('click'));
+ assert.equal(chat.hidden,true);assert.equal(general.hidden,false);
+ assert.equal(empty.hidden,false);assert.match(empty.textContent,/Dota 2/);
+ assert.equal(document.querySelector('[data-menu-page="games"] [data-pick-game="dota2"]').getAttribute('aria-pressed'),'true','Spielwahl gilt in beiden Bereichen');
+});
