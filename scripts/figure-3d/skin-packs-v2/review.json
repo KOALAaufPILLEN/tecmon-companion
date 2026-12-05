@@ -1,8 +1,8 @@
 {
-  "date": "2026-12-03",
+  "date": "2026-12-04",
   "reviewer": "Codex: actual visual inspection of seven native Windows contact sheets; Kaiju oblique views and LED expressions separately",
-  "scope": "Alle 32 Pakete vorn/seitlich/hinten/UV, Ohrspitzen und Ansätze geprüft. Kein Test einer echten Nutzerinstallation. Blick-/Blinktest verlangt unveränderte Rückansicht mit/ohne LED; keine Garantie pixelgenauer Übereinstimmung mit KI-Quellbogen.",
-  "catalogSha256": "edc3ec3ce58bed84c51c12adb02e8ac2eba860662c64ca9767a25362c4049cea",
+  "scope": "Alle 32 Pakete vorn/seitlich/hinten/UV, Ohrspitzen und Ansätze geprüft. Kein Test einer echten Nutzerinstallation. Blick-/Blinktest verlangt unveränderte Rückansicht mit/ohne LED; keine Garantie pixelgenauer Übereinstimmung mit KI-Quellbogen. Ergänzt 04.12.2026: zehn gelieferte UV-Atlanten (Claude, Sichtprüfung der nativen Prüfbögen 7–9).",
+  "catalogSha256": "8fedac97fdd438847e2e349d42b592f77478aae89395f8d488f480170707ed9c",
   "items": [
     {
       "id": "cyber-v2",
@@ -771,6 +771,186 @@
       },
       "materialReview": "Aktueller nativer Windows-Renderer; gespeicherte Desktop-Profile pixelgleich geprüft.",
       "observations": "Türkis und Korallorange mit flächigen Korallenmotiven. Bronzohrflächen und Spitzen sauber, Visier und Lichter frei."
+    },
+    {
+      "id": "prototype-v2",
+      "name": "Prototyp",
+      "sha256": "2809f824733de3b6fca50d3dd521b7ebc03c38635cfe3cf83a5ddd5e1a72bd7c",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-7.jpg",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "materialReview": "Nativer Windows-Renderer (CI-Lauf zu d31699d), Material 2.",
+      "observations": "Weiß/Schwarz mit orangen Warnstreifen. Ohren, Visier und Lichter sauber.",
+      "source": "user-supplied UV atlas (Nanobanana)"
+    },
+    {
+      "id": "hoard-v2",
+      "name": "Drachenhort",
+      "sha256": "5e9ae699aa87fd16eade799ad842510f8ffd7c3dbc022f54d00b33df4df87830",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-7.jpg",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "materialReview": "Nativer Windows-Renderer (CI-Lauf zu d31699d), Material 10.",
+      "observations": "Grüne Schuppen mit Goldfiligran, Gold-Material wirkt stimmig. Ohren sauber.",
+      "source": "user-supplied UV atlas (Nanobanana)"
+    },
+    {
+      "id": "prism-v2",
+      "name": "Prisma",
+      "sha256": "c3c84193b468254bc9a85af8b53f48dba38b999a3abdb30037d248b9e8fb201b",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-7.jpg",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "materialReview": "Nativer Windows-Renderer (CI-Lauf zu d31699d), Material 3.",
+      "observations": "Regenbogen-Chrom. Sichtbare Farbsprünge an Inselkanten (Kinnschutz vorn, Ohransatz links, Seitenplatte unten).",
+      "source": "user-supplied UV atlas (Nanobanana)"
+    },
+    {
+      "id": "damascus-v2",
+      "name": "Damaststahl",
+      "sha256": "11cf547c4fe8505e3fde575349c94f6b97174b9cb20f02810c6afcb3a4f66f55",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-8.jpg",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "materialReview": "Nativer Windows-Renderer (CI-Lauf zu d31699d), Material 1.",
+      "observations": "Damastmuster grau, Rahmen poliert. Sauber, eher dunkel.",
+      "source": "user-supplied UV atlas (Nanobanana)"
+    },
+    {
+      "id": "bloodmoon-v2",
+      "name": "Blutmond",
+      "sha256": "5aa578897e5900d5ec6477921c31dd7cb037adcfb409230602c253ba1b92df46",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-8.jpg",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "materialReview": "Nativer Windows-Renderer (CI-Lauf zu d31699d), Material 12.",
+      "observations": "Rote Lackhülle mit Goldornamenten. Sauber.",
+      "source": "user-supplied UV atlas (Nanobanana)"
+    },
+    {
+      "id": "circuit-v2",
+      "name": "Neon-Schaltkreis",
+      "sha256": "f03a60491bc5e37ed9ac9e979fb853535766c1aed85a231517e6f093173dac84",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-8.jpg",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "materialReview": "Nativer Windows-Renderer (CI-Lauf zu d31699d), Material 3.",
+      "observations": "Schwarz mit grünen Leiterbahnen. Sauber.",
+      "source": "user-supplied UV atlas (Nanobanana)"
+    },
+    {
+      "id": "wasteland-v2",
+      "name": "Ödland-Schrott",
+      "sha256": "95ad3dd87fb2625ff96a57e2bc879629bf0295f0029f5bf1c0c02d95460e8e11",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-8.jpg",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "materialReview": "Nativer Windows-Renderer (CI-Lauf zu d31699d), Material 1.",
+      "observations": "Rost mit gelben Warnstreifen. Sauber, dunkel.",
+      "source": "user-supplied UV atlas (Nanobanana)"
+    },
+    {
+      "id": "marble-v2",
+      "name": "Kintsugi-Marmor",
+      "sha256": "fa6898ad07cf0b338bed0866d2d63ff304d9082b5c0d407c42664f6580ce71f1",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-8.jpg",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "materialReview": "Nativer Windows-Renderer (CI-Lauf zu d31699d), Material 7.",
+      "observations": "Weißer Marmor mit Goldrissen und Goldrahmen. Sauber.",
+      "source": "user-supplied UV atlas (Nanobanana)"
+    },
+    {
+      "id": "sakura-night-v2",
+      "name": "Nacht-Sakura",
+      "sha256": "269e37beb863e7c42bfc7c9481a37132a6087fa7a04e317430fa409d49f318bd",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-9.jpg",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "materialReview": "Nativer Windows-Renderer (CI-Lauf zu d31699d), Material 12.",
+      "observations": "Mit Perlmutt fast weiß ausgewaschen; auf Lack (12) umgestellt, danach dunkelblau mit rosa Blüten und Roségold. Sauber.",
+      "source": "user-supplied UV atlas (Nanobanana)"
+    },
+    {
+      "id": "beast-v2",
+      "name": "Neonbestie",
+      "sha256": "ea5fbfc2a25efefce23b8c726b7d904517de7d43f85f2bcc2e40d9bdd4c97c53",
+      "status": "reviewed",
+      "views": [
+        0,
+        90,
+        180,
+        "uv"
+      ],
+      "reviewSheet": "review/pruefbogen-9.jpg",
+      "earsAndBackground": "reviewed",
+      "transparency": "automated-pass",
+      "materialReview": "Nativer Windows-Renderer (CI-Lauf zu d31699d), Material 5.",
+      "observations": "Neon-Graffiti mit Goldrahmen. Einzelne Farbsprünge an Ohren und Kinn, bei dem unruhigen Muster wenig auffällig.",
+      "source": "user-supplied UV atlas (Nanobanana)"
     }
   ]
 }

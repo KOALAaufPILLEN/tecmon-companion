@@ -1,6 +1,6 @@
 {
   "modelSha256": "67abe5634414c9ebd3393ee36c1a4d094d77d3f4b793c84047ad7822a640e2f2",
-  "rendererSha256": "dbe641cbb696393657a5689ec64f7f117edf29058bff9b8d6f0e01c1930e2d5b",
+  "rendererSha256": "e888e739230eeeb77002a3a3ecc353b360d06af3192ee1d639ddee9552a397be",
   "camera": {
     "yaw": 35,
     "pitch": 0
@@ -167,6 +167,56 @@
       "id": "reef-v2",
       "packageSha256": "3ed26794366e38f1fe40e7c45fde474b3ee6c516b2cfe59b14e0b59bfbd1ba30",
       "previewSha256": "5ace07c27e9dd42e54ab6a1df674e9503d9113b558c00d45dd9e0666fb911644"
+    },
+    {
+      "id": "prototype-v2",
+      "packageSha256": "2809f824733de3b6fca50d3dd521b7ebc03c38635cfe3cf83a5ddd5e1a72bd7c",
+      "previewSha256": "d4106d6cb72b65b6b9cedc5e55ce0436bfb836b1cc8d640333fcdfd65ce508e7"
+    },
+    {
+      "id": "hoard-v2",
+      "packageSha256": "5e9ae699aa87fd16eade799ad842510f8ffd7c3dbc022f54d00b33df4df87830",
+      "previewSha256": "d1d399631710af8083f377e0a0e91e179fedb7971999b0d6fb1f14ba0d19a143"
+    },
+    {
+      "id": "prism-v2",
+      "packageSha256": "c3c84193b468254bc9a85af8b53f48dba38b999a3abdb30037d248b9e8fb201b",
+      "previewSha256": "4dff314c40fd286a9c4fc70972a6e1b3a1eef87f1412fd63bd2a21116f017416"
+    },
+    {
+      "id": "damascus-v2",
+      "packageSha256": "11cf547c4fe8505e3fde575349c94f6b97174b9cb20f02810c6afcb3a4f66f55",
+      "previewSha256": "fc4326003bdebb63278009a81fa7f49e1fa9606557fa9575e74d78a6bad10398"
+    },
+    {
+      "id": "bloodmoon-v2",
+      "packageSha256": "5aa578897e5900d5ec6477921c31dd7cb037adcfb409230602c253ba1b92df46",
+      "previewSha256": "c5bc4cf792193879180984c08813efab8287cbc611e70c51a59a456d39542044"
+    },
+    {
+      "id": "circuit-v2",
+      "packageSha256": "f03a60491bc5e37ed9ac9e979fb853535766c1aed85a231517e6f093173dac84",
+      "previewSha256": "e80b150c0582e10d67b1b0fbd85d222faca2ce488603de477ee7b01bccd65b78"
+    },
+    {
+      "id": "wasteland-v2",
+      "packageSha256": "95ad3dd87fb2625ff96a57e2bc879629bf0295f0029f5bf1c0c02d95460e8e11",
+      "previewSha256": "c457176384a9356335c502dd7c71402b451174746c30ca688fabbb620d2dc3d0"
+    },
+    {
+      "id": "marble-v2",
+      "packageSha256": "fa6898ad07cf0b338bed0866d2d63ff304d9082b5c0d407c42664f6580ce71f1",
+      "previewSha256": "e620ba20935aa8755d280cf6fcffef2dbc29b8f0ba8929aca1c52ca24ec1e13a"
+    },
+    {
+      "id": "sakura-night-v2",
+      "packageSha256": "269e37beb863e7c42bfc7c9481a37132a6087fa7a04e317430fa409d49f318bd",
+      "previewSha256": "7e928ff9142ec553bfca540889e56cf4b09c040dcf5ac3781fa4815986f36b37"
+    },
+    {
+      "id": "beast-v2",
+      "packageSha256": "ea5fbfc2a25efefce23b8c726b7d904517de7d43f85f2bcc2e40d9bdd4c97c53",
+      "previewSha256": "f7a8e4a544906a3d02e3a057525be7b008c0dd40c69a40aa5d90478131220ddf"
     }
   ]
 }

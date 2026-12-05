@@ -3,6 +3,27 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.68.0 · Zehn neue nachladbare Skins (04.12.2026)
+
+Stand: PR #174, nach 0.67.0 (PR #173) auf `main` nachgezogen; Merge mit Freigabe des Nutzers vom 05.12.2026.
+Keine neue Bridge-Capability. Nutzerwunsch vom 04.12.2026.
+
+- **Zehn neue Skins in der Design-Galerie:** Prototyp, Drachenhort, Prisma, Damaststahl, Blutmond, Neon-Schaltkreis,
+  Ödland-Schrott, Kintsugi-Marmor, Nacht-Sakura und Neonbestie. Vom Nutzer als fertige 1024²-UV-Atlanten
+  (Nanobanana) geliefert; die Paketbytes sind unverändert übernommen und per Größe/SHA-256 im Katalog gebunden.
+  Materialien je Skin: Matt, Gold, Glanz, Metall, Lack, Keramik bzw. Comic (Gold/Lack brauchen 0.64+). Nacht-Sakura war mit
+  Perlmutt geliefert; das hellte die dunkelblaue Hülle im nativen Render fast weiß auf, darum Lack.
+- **Neutrale Namen:** Gelieferte Kennungen mit CS2-Skinnamen (Asiimov, Dragon Lore, Fade, Hyper Beast) und „Matrix“
+  wurden vor der Veröffentlichung umbenannt (`prototype-v2`, `hoard-v2`, `prism-v2`, `beast-v2`, `circuit-v2`,
+  `marble-v2`); die Kennungen sind ab jetzt fest.
+- **Bestehende Skins unverändert:** Die 32 bisherigen Katalogeinträge, Pakete und Material-Vorgaben bleiben bytegleich;
+  das Material eines neuen Skins gilt nur für ihn. Nur angehängt in `AtlasIds`/`PACK_ATLAS_IDS`.
+- **Paketbau:** Einträge mit `"source": "atlas"` in `skin-pack-catalog.json` haben keinen Bemal-Bogen; `build_skin_packs.py`
+  und `archive_skin_sources.py` überspringen sie und prüfen nur die veröffentlichten Bytes.
+- Visier und Lichter der Atlanten mit der Modelltextur abgeglichen (gleiche Abweichung wie bestehende Pakete). An einigen
+  Inselkanten von Prisma und Neonbestie gibt es sichtbare Farbsprünge (Ohr, Kinn). Galerie-Vorschauen aus der
+  Windows-CI; Sichtprüfung der nativen Prüfbögen 7–9 in `review.json` festgehalten (Kanten bei Prisma/Neonbestie notiert).
+
 ## 0.67.0 · Malstudio: Effekte färben gewählte Bereiche sofort, sechs neue Materialien (04.12.2026)
 
 Stand: über [#171](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/171) auf main gemergt (`1ff47c8`), Windows-/Ubuntu-Prüfungen grün; Release-Auslieferung separat prüfen. Noch nicht im echten Windows-WebView angesehen. Keine neue Bridge-Capability. Nutzerwunsch vom 04.12.2026.

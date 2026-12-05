@@ -207,6 +207,76 @@
       "name": "Korallenriff",
       "finish": 7,
       "theme": "Turquoise and warm coral ceramic with stylized reef paintings and pale bronze ears."
+    },
+    {
+      "id": "prototype-v2",
+      "name": "Prototyp",
+      "finish": 2,
+      "theme": "Matt white and black armor plates with orange hazard stripes and technical markings.",
+      "source": "atlas"
+    },
+    {
+      "id": "hoard-v2",
+      "name": "Drachenhort",
+      "finish": 10,
+      "theme": "Dark green dragon scales with ornate gold filigree and red inlays.",
+      "source": "atlas"
+    },
+    {
+      "id": "prism-v2",
+      "name": "Prisma",
+      "finish": 3,
+      "theme": "Iridescent gold, pink and blue gradient chrome with brushed silver accents.",
+      "source": "atlas"
+    },
+    {
+      "id": "damascus-v2",
+      "name": "Damaststahl",
+      "finish": 1,
+      "theme": "Forged damascus steel waves in grey with polished silver frames.",
+      "source": "atlas"
+    },
+    {
+      "id": "bloodmoon-v2",
+      "name": "Blutmond",
+      "finish": 12,
+      "theme": "Deep red lacquer with gold ornaments and fine golden circuit lines.",
+      "source": "atlas"
+    },
+    {
+      "id": "circuit-v2",
+      "name": "Neon-Schaltkreis",
+      "finish": 3,
+      "theme": "Black armor with glowing green circuit traces and silver frames.",
+      "source": "atlas"
+    },
+    {
+      "id": "wasteland-v2",
+      "name": "Ödland-Schrott",
+      "finish": 1,
+      "theme": "Rusty scrap metal with worn yellow hazard stripes.",
+      "source": "atlas"
+    },
+    {
+      "id": "marble-v2",
+      "name": "Kintsugi-Marmor",
+      "finish": 7,
+      "theme": "White marble with golden kintsugi cracks and gold frames.",
+      "source": "atlas"
+    },
+    {
+      "id": "sakura-night-v2",
+      "name": "Nacht-Sakura",
+      "finish": 12,
+      "theme": "Midnight blue pearl shell with pink cherry blossoms and rose gold frames.",
+      "source": "atlas"
+    },
+    {
+      "id": "beast-v2",
+      "name": "Neonbestie",
+      "finish": 5,
+      "theme": "Psychedelic neon graffiti swirls in purple, cyan and lime with gold frames.",
+      "source": "atlas"
     }
   ]
 }
