@@ -352,6 +352,7 @@ body.holo .cockpit-nav button[data-pending="true"]::after{content:' · Anfrage';
 .cockpit-subhead::after{content:"";flex:1;height:1px;background:#3a3350}
 .cockpit-empty{margin:6px 0 0;font-size:13px}
 .cockpit-empty[hidden]{display:none}
+.cockpit-fold[data-unavailable]{display:none}
 @media(max-width:680px){.companion-cockpit{display:block}.cockpit-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:16px}.cockpit-nav button{min-height:42px}}
 
 /* Spielauswahl: nur die Vorlagen des gewählten Spiels. */

@@ -136,3 +136,18 @@ test('Overlays zeigen erst die Overlays für alle Spiele, dann eine Liste je Spi
  assert.equal(empty.hidden,false);assert.match(empty.textContent,/Dota 2/);
  assert.equal(document.querySelector('[data-menu-page="games"] [data-pick-game="dota2"]').getAttribute('aria-pressed'),'true','Spielwahl gilt in beiden Bereichen');
 });
+
+test('Zweiter Zugang: vorheriger Aufklapper schließt, nur einer offen, beide folgen der Verfügbarkeit',()=>{
+ const {window,document}=setup();
+ const card=document.getElementById('chat-overlay-card'),home=card.closest('.cockpit-fold');
+ const door=document.querySelector('[data-also="chat-overlay-card"]');
+ home.open=true;door.querySelector('summary').dispatchEvent(new window.Event('click'));
+ assert.equal(home.open,false,'Zuhause bleibt nicht leer offen');assert.equal(card.parentElement,door);
+ const chat=document.getElementById('chat').closest('.cockpit-fold');chat.open=true;
+ door.open=true;door.dispatchEvent(new window.Event('toggle'));
+ assert.equal(chat.open,false,'immer nur eine Karte offen');
+ card.hidden=true;window.companionMenu.filterGames();
+ assert.equal(home.hasAttribute('data-unavailable'),true);assert.equal(door.hasAttribute('data-unavailable'),true);
+ card.hidden=false;window.companionMenu.filterGames();
+ assert.equal(home.hasAttribute('data-unavailable'),false);assert.equal(door.hasAttribute('data-unavailable'),false);
+});

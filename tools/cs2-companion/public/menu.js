@@ -38,11 +38,14 @@ window.TecMonCockpit=function(document){
     for(const row of document.querySelectorAll('#game-library [data-package]'))row.hidden=game==='other'?Object.hasOwn(gameCards,row.dataset.package)||['cs2','dota2','wardogs'].includes(row.dataset.package):row.dataset.package!==game;
     for(const b of content.querySelectorAll('[data-pick-game]'))b.setAttribute('aria-pressed',String(b.dataset.pickGame===game));
     for(const empty of content.querySelectorAll('[data-menu-empty]')){const page=empty.closest('[data-menu-page]');empty.hidden=[...page.querySelectorAll(':scope>.cockpit-fold[data-menu-game]')].some(f=>!f.hidden);empty.textContent=`Für ${gameNames[game]} gibt es noch keine eigenen Overlays. Die Overlays oben gelten für alle Spiele.`;}
-    syncDividers();
+    syncDividers();syncDoors();
   }
   function select(page){page=legacy[page]||page;if(!pages.has(page))return;current=page;for(const [key,node] of pages)node.hidden=key!==page;for(const [key,node] of buttons)node.setAttribute('aria-current',key===page?'page':'false');save();}
   /* Zweiter Zugang: Karte in den aufgeklappten Zugang holen, ohne IDs, Eingaben oder Listener anzufassen. */
-  function moveCard(card,fold){if(card&&fold&&card.parentElement!==fold)fold.append(card);}
+  function moveCard(card,fold){if(!card||!fold||card.parentElement===fold)return;const from=card.parentElement;if(from&&from.matches('details'))from.open=false;fold.append(card);}
+  const doors=[];
+  /* Beide Zugänge folgen der Verfügbarkeit der Karte (etwa ohne CS2-Paket), egal wo die Karte gerade liegt. */
+  function syncDoors(){for(const [card,fold] of doors){const off=card.hidden;if(fold.hasAttribute('data-unavailable')!==off)fold.toggleAttribute('data-unavailable',off);}}
   function reveal(node){
     for(const [card,home] of homes)if(card.contains(node))moveCard(card,home);
     const page=node.closest('[data-menu-page]');if(page)select(page.dataset.menuPage);
@@ -72,13 +75,13 @@ window.TecMonCockpit=function(document){
       if(expert){wrapper.dataset.expert='';card.dataset.expert='';}
       if(gameCards[card.id])wrapper.dataset.menuGame=gameCards[card.id];
       if(card.matches('.tab-panel')){card.hidden=false;card.classList.add('cockpit-legacy-panel');}
+      wrapper.addEventListener('toggle',()=>{if(wrapper.open)for(const sibling of page.querySelectorAll(':scope>.cockpit-fold'))if(sibling!==wrapper)sibling.open=false;});
       if(also){
-        wrapper.dataset.fold='card-'+card.id+'-'+key;wrapper.dataset.also=card.id;page.append(wrapper);states.push([card,state]);
+        wrapper.dataset.fold='card-'+card.id+'-'+key;wrapper.dataset.also=card.id;page.append(wrapper);states.push([card,state]);doors.push([card,wrapper]);
         summary.addEventListener('click',()=>{if(!wrapper.open)moveCard(card,wrapper);});continue;
       }
-      wrapper.append(card);page.append(wrapper);states.push([card,state]);homes.set(card,wrapper);
+      wrapper.append(card);page.append(wrapper);states.push([card,state]);homes.set(card,wrapper);if(groups.some(g=>g[2].some(c=>c[0]===selector&&c[3])))doors.push([card,wrapper]);
       summary.addEventListener('click',()=>{if(!wrapper.open)moveCard(card,wrapper);});
-      wrapper.addEventListener('toggle',()=>{if(wrapper.open)for(const sibling of page.querySelectorAll(':scope>.cockpit-fold'))if(sibling!==wrapper)sibling.open=false;});
     }
     if(key==='overlays'){const empty=make('p','','cockpit-empty muted');empty.dataset.menuEmpty='';empty.setAttribute('aria-live','polite');page.append(empty);}
   }
@@ -89,7 +92,7 @@ window.TecMonCockpit=function(document){
     if(/(ist|sind) an$|: an$|^Eingeschaltet|läuft|^Live|liest mit|^Scoreboard-Foto an|^Chat-Übersetzer an/.test(t))return 'an';
     return /^Level \d|^Bereit|verbunden|^Verbindung|^Auftrag|^Download|^Aufnahme läuft|Update/i.test(t)&&t.length<=28?t:'';
   }
-  function syncStates(){syncDividers();for(const [card,state] of states){const h=card.querySelector('h2');const v=shortState(h&&h.textContent);if(state.textContent===v)continue;state.textContent=v;state.dataset.on=String(v==='an');}}
+  function syncStates(){syncDividers();syncDoors();for(const [card,state] of states){const h=card.querySelector('h2');const v=shortState(h&&h.textContent);if(state.textContent===v)continue;state.textContent=v;state.dataset.on=String(v==='an');}}
   syncStates();
   try{new window.MutationObserver(syncStates).observe(content,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});}catch{}
   // Der alte Erweitert-Bereich ist in Start/Videos aufgegangen; alte Sprünge bleiben gültig.
