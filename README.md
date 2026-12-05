@@ -62,6 +62,8 @@ Die Rundentipps nutzen nur Valves offizielle Game State Integration und nur dein
   Schriftgröße, Deckkraft, Anzeigedauer und Vorlagen mit Vorschau. Im Menü steht das Chat-Overlay unter „Overlays“
   und zusätzlich unter „Spiele → CS2“, Chat-Fenster und Chat-Sprechblase mit ihrer Gestaltung unter „TecMon“, der
   Übersetzer selbst unter „Spiele → CS2“.
+- **Sprechblase & Größe** (unter „TecMon“): Größe von Figur, Sprechblase und Chat, Vorlagen, Form, Farben, Deckkraft,
+  freie Position und das Overlay-Feld.
 - **Overlays je Spiel:** Der Bereich „Overlays“ zeigt oben die Overlays für alle Spiele (Fadenkreuz), darunter eine
   Spielauswahl mit den Overlays des gewählten Spiels (CS2: Chat-Overlay). Gibt es für ein Spiel noch keine eigenen
   Overlays, steht das dort. Die Spielauswahl ist dieselbe wie unter „Spiele“.

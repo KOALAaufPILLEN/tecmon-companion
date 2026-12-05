@@ -586,7 +586,9 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Aufklappen ihres Zuhauses oder bei einem Sprung (`reveal()`) zurück, nie kopiert. So steht das Chat-Overlay unter
   Overlays und unter Spiele → CS2. „Overlays“ zeigt erst „Für alle Spiele“ (spielunabhängige Overlays wie das Fadenkreuz),
   dann eine Spielauswahl (`pickerPages`) mit den Overlays je Spiel aus `gameCards`; ohne eigene Overlays einen ehrlichen
-  Hinweis. Neue spielbezogene Overlays dort mit ihrem Spiel eintragen; die Spielwahl gilt in Spiele und Overlays gleich. Das Menü passt in die
+  Hinweis. Neue spielbezogene Overlays dort mit ihrem Spiel eintragen; die Spielwahl gilt in Spiele und Overlays gleich.
+  Die Sprechblasen-Gestaltung (`appearanceBlock`, Größen, Vorlagen, Overlay-Feld) steht unter TecMon in `#tecmon-sprechblase`,
+  nicht in den Einstellungen. Das Menü passt in die
   Breite des Linksklick-Fensters: kein Seitwärtsscrollen, kein `white-space: nowrap` für lange Texte, Felder mit
   `min-width: 0`; reicht der Platz nicht, Beschriftungen kürzen. Nach Menüänderungen bei schmaler Breite (≤ 470 px) messen.
 

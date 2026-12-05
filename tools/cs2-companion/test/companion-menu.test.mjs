@@ -31,6 +31,8 @@ test("Chat-Einstellungen stehen bei ihrem Bereich (Nutzerwunsch 04.12.2026)", ()
   assert.match(area("games"), /'#chat','Chat-Übersetzer'/);
   assert.match(area("overlays"), /'#chat-overlay-card'/);
   assert.match(area("tecmon"), /'#chat-fenster'/);
+  assert.match(area("tecmon"), /'#tecmon-sprechblase'/, "Sprechblasen-Gestaltung gehört zu TecMon (Nutzerwunsch 05.12.2026)");
+  assert.match(read("tools/cs2-companion/public/app.js"), /\(\$\('tecmon-sprechblase'\)\|\|\$\('figur'\)\)\?\.append\(appearanceBlock\)/);
   const html = read("tools/cs2-companion/public/index.html");
   for (const id of ["chat-overlay-card", "chat-fenster", "chat-look-window-slot", "chat-window-need"]) assert.ok(html.includes(`id="${id}"`), id);
   assert.ok(!/\.chat-check\{[^}]*white-space:nowrap[^}]*\}[\s\S]*$/.test(read("tools/cs2-companion/public/style.css").split("Im Menü nie seitwärts scrollen")[1] || ""), "kein nowrap nach der Breitenregel");

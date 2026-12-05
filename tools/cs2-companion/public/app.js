@@ -124,7 +124,8 @@ appearanceBlock.innerHTML=`<h3>Größe &amp; Sprechblasen-Design</h3><p>Figur, S
 <label><input type="checkbox" data-appearance="infoPanel"> Overlay-Feld mit Infos anzeigen</label><label>Einträge im Overlay-Feld<select data-appearance="infoPanelLines"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></label></div>
 <div class="actions"><button type="button" class="subtle" id="bubble-place-reset">Positionen zurücksetzen</button></div>
 <small>Ziehst du die Sprechblase mit der Maus, löst sie sich von TecMon und bleibt an dieser Stelle; ein einfacher Klick blendet sie aus. Das Overlay-Feld zeigt die letzten Meldungen, Live-Werte und laufende Auswertungen dauerhaft an einer eigenen Stelle; du verschiebst es ebenfalls mit der Maus. Es nimmt nie den Fokus und blendet sich während einer laufenden Runde aus, solange du lebst.</small><div class="actions"><button type="button" class="subtle" id="appearance-reset">Größen und Farben zurücksetzen</button></div><small>Änderungen werden sofort gespeichert. Große Sprechblasen passen sich an den verfügbaren Bildschirmplatz an. Schrift, Breite und Hintergrund des übersetzten Chats stellst du zusätzlich unter Chat ein.</small>`;
-$('figur')?.append(appearanceBlock);
+// Nutzerwunsch 05.12.2026: Sprechblasen-Gestaltung steht bei TecMon, nicht mehr in den Einstellungen.
+($('tecmon-sprechblase')||$('figur'))?.append(appearanceBlock);
 function updateAppearancePreview(){
   if(!$('bubble-appearance-preview'))return;
   const field=key=>appearanceBlock.querySelector(`[data-appearance="${key}"]`);

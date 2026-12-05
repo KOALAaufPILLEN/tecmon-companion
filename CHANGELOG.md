@@ -14,6 +14,10 @@ nur die Versionszeilen abgleichen.
 - **Overlays mit Liste je Spiel:** Oben „Für alle Spiele“ (Fadenkreuz), darunter eine Spielauswahl (CS2, Dota 2,
   Wardogs) mit den Overlays des gewählten Spiels. Für Dota 2 und Wardogs steht ehrlich, dass es noch keine eigenen gibt.
   Die Spielwahl ist dieselbe wie unter „Spiele“.
+- **Sprechblasen-Gestaltung unter TecMon:** Größen, Vorlagen, Form, Farben, Deckkraft und Overlay-Feld standen bisher
+  versteckt unter Einstellungen → „Figur, Ansicht und Autostart“. Jetzt eigene Karte „Sprechblase & Größe“ unter TecMon
+  (Nutzermeldung 05.12.2026: „Sprechblasen-Changer funktioniert nicht, der drin sein sollte“). Speichern und Übernehmen
+  waren nicht kaputt (geprüft mit lokalem Dienst: Vorlage und Form landen in `desktop.json`).
 - Chat-Fenster und Chat-Sprechblase samt Gestaltung bleiben unter TecMon (seit 0.66.1). Noch nicht im echten
   Windows-WebView angesehen; geprüft mit `test/cockpit-navigation.test.mjs`.
 
