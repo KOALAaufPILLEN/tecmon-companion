@@ -5,7 +5,8 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.68.3 · Kein Startfehler mehr bei doppeltem Start (05.12.2026)
 
-Stand: offener PR, noch nicht gemergt. Keine neue Bridge-Capability. Nutzermeldung vom 05.12.2026 (Screenshot „Companion
+Stand: gemergt mit PR #181 (`14bad20`, 05.12.2026), Ubuntu-/Windows-CI grün; Release-Auslieferung separat prüfen.
+Keine neue Bridge-Capability. Nutzermeldung vom 05.12.2026 (Screenshot „Companion
 konnte nicht starten“ nach den Updates auf 0.68.1/0.68.2).
 
 - **Vermutete Ursache:** Der Updater startet den Companion neu, während Autostart oder ein Klick ihn ebenfalls startet.
