@@ -6,8 +6,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 ## 0.68.2 · Chat-Overlay auch unter CS2, Overlays je Spiel (05.12.2026)
 
 Stand: offener PR, noch nicht gemergt. Keine neue Bridge-Capability, keine Änderung an Figur oder Diensten.
-Nutzerwunsch vom 05.12.2026. Baut auf main (0.68.0) auf; 0.68.1 (#177) ist ein eigener offener PR, beim Merge
-nur die Versionszeilen abgleichen.
+Nutzerwunsch vom 05.12.2026. Baut auf 0.68.1 (#177) auf.
 
 - **Chat-Overlay auch unter Spiele → CS2:** Die Karte samt Gestaltung (Vorlagen, Formen, Farben) hat dort einen zweiten
   Zugang. Sie wandert beim Aufklappen mit und wird nie kopiert; IDs, Eingaben und Listener bleiben dieselben.
@@ -20,6 +19,21 @@ nur die Versionszeilen abgleichen.
   waren nicht kaputt (geprüft mit lokalem Dienst: Vorlage und Form landen in `desktop.json`).
 - Chat-Fenster und Chat-Sprechblase samt Gestaltung bleiben unter TecMon (seit 0.66.1). Noch nicht im echten
   Windows-WebView angesehen; geprüft mit `test/cockpit-navigation.test.mjs`.
+## 0.68.1 · Start bricht nach Update oder Windows-Start nicht mehr ab (05.12.2026)
+
+Stand: gemergt mit #177 (Commit `ee0f71a`), 05.12.2026. Keine neue Bridge-Capability. Nutzermeldung vom
+05.12.2026 (Screenshot „Start dauert zu lange“ beim Schritt „Companion-Dienst starten …“).
+
+- **Ursache:** Nach dem Update auf 0.68.0 brauchte der lokale Dienst auf dem Nutzer-PC über zwei Minuten bis zur
+  Bereitschaft (Start 09:47:55, Meldung „TecMon Companion: …“ erst gegen 09:50). Der Starter wartete nur 180 × 250 ms
+  plus Prüfzeit (rund 45–60 s) und meldete dann den Fehler, obwohl der Dienst kurz danach normal lief. Eine Messung auf
+  demselben PC ergab danach 9,4 s, davon 7,8 s allein für das Laden der Module (unter Linux 0,07 s): Die Zeit geht beim
+  Lesen der Programmdateien verloren, beim ersten Start nach Update/Windows-Start mit Virenscan deutlich länger.
+- **Starter wartet bis zu 5 Minuten,** solange der Dienstprozess lebt (`StartWaitSeconds`). Ab 15 s zeigt das Startfenster
+  „Dienst startet noch … N s (nach Update/Windows-Start länger)“. Beendet sich der Prozess, kommt wie bisher sofort die
+  Fehlermeldung mit Protokollpfad; nach Ablauf der Frist sagt sie, dass der Dienst eventuell noch läuft.
+- **Protokoll:** Der Dienst schreibt nach dem Start „Bereit nach N s (Zeit).“ in `companion.log`, damit langsame Starts
+  erkennbar sind.
 
 ## 0.68.0 · Zehn neue nachladbare Skins (04.12.2026)
 
