@@ -1,8 +1,8 @@
 # TecMon Branding
 
-Aktuell: **v2**, SHA256 `60a13b041dad4d990b38f048c2c9963269b1945d22d594613b49602719753eb2`.
+Aktuell: **v3**, SHA256 `874da002d77cbbdf09fb48c31b42feb8e175471b57fa84a3317ad6459642b2cf`.
 
-`source/cyber-hud.svg` und `source/cyber-stinger.svg` sind eigene TecMon-Vektorgrafiken unter der Repository-Lizenz. Reproduktion mit Sharp 0.35.5: `node scripts/build-cyber-branding.mjs dist`. Nur der Build benötigt Sharp. Die PNGs werden zusammen mit Logo, Barlow-Schrift und OFL als geprüftes Release-Paket geladen.
+`source/cyber-hud.svg` und `source/cyber-stinger.svg` sind eigene TecMon-Vektorgrafiken unter der Repository-Lizenz. Reproduktion mit Sharp 0.35.5: `node scripts/build-cyber-branding.mjs dist`. Nur der Build benötigt Sharp. Die PNGs werden zusammen mit Logo, Barlow-Schrift und OFL im geprüften Branding-Paket bereitgestellt. Branding-v3 und Motion-v4 liegen vollständig im Installer und dauerhaft im Repository. Der kleine Updater erhält vorhandene Dateien; bei Bedarf lädt er fehlende Pakete vom festen Repository-Commit mit unveränderter SHA-256 nach.
 
 ## Ursprüngliches Paket v1
 

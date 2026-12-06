@@ -10,7 +10,7 @@ I'm TecMon. Let me walk you from setup to your first local recording. My app sti
 
 1. Run setup. Choose your games, then **Videos and stats** (`Videos und Stats`) or **Stats and tips only** (`Nur Stats und Tipps`) for CS2. Pick Simple (`Einfach`) or Advanced (`Erweitert`) view, then review the summary and licences.
 2. Use **Change locations** (`Speicherorte ändern …`) to choose another drive. The file picker can reach locations your Windows account can access.
-3. Setup opens Microsoft's official installer if a required runtime is missing; it may ask for administrator approval. **Videos and stats** downloads HLAE and FFmpeg from their original providers and verifies their hashes. The Stats-only choice skips video tools; you can add them later in Settings.
+3. Setup opens Microsoft's official installer if a required runtime is missing; it may ask for administrator approval. **Videos and stats** (`Videos und Stats (Videowerkzeuge nachladen)`) asks to download HLAE and FFmpeg from their original providers and verifies their hashes. The Stats-only choice skips video tools; you can add them later in Settings. My complete model, branding and animations are included in every installer.
 4. I'll appear on your desktop, with desktop and Start menu shortcuts. Follow my tour or start it again from **Start tour** (`Rundgang starten`).
 
 Steam and CS2 must already be installed for CS2 recording. My private profile lives under `<your data folder>/TecMon-Private`, protected with Windows account permissions. If WebView2 Evergreen is missing, my figure remains available and offers a browser alternative and Microsoft's runtime download.
@@ -97,6 +97,8 @@ If I'm not running, use the small **TecMon-Companion-Update.exe** from the [late
 Under **Settings → Updates & Info → External components**, you'll find installed/latest HLAE and FFmpeg versions, the last check and errors. I check stable original releases at startup, every six hours and before recording or camera work. Hashes are required; FFmpeg also gets an encoder check before replacement. I don't end games or jobs to replace tools, and failed replacements restore the old files.
 
 Missing video tools in a Stats-only installation are added only when you choose to install them. Your browser manages the browser extension separately; updating me doesn't replace that extension.
+
+The small updater preserves existing artwork. Missing model, branding and animation files download from fixed GitHub repository commits and are checked before use. They do not depend on old release attachments. GitHub keeps only the three newest published program releases; Git tags and source history are retained. Update older installations before relying on artwork downloads, because their old download addresses are no longer maintained.
 
 ## My local connection, in detail
 

@@ -3,6 +3,28 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.69.1 · Repository-Downloads und drei aktive Releases (06.12.2026)
+
+Stand: lokal zur Prüfung, noch nicht gemergt oder veröffentlicht. Noch keine Releases gelöscht.
+
+- Modell, Branding-v3 und Motion-v4 aus festen Repository-Commits statt löschbarer Release-Anhänge laden;
+  vorhandene Prüfsummen bleiben erhalten. Skins/Augen nutzen bereits das Repository.
+- Jeder Installer enthält die vollständigen drei TecMon-Pakete. Branding/Animationen zuerst aus der lokalen
+  Installation prüfen und cachen, erst bei fehlenden Paketen herunterladen. Der Updater bleibt klein.
+- Setup-Frage zum HLAE-/FFmpeg-Download ausdrücklich benannt; alternativ nur Stats/Tipps, später nachinstallierbar.
+- Workflow behält die drei neuesten veröffentlichten Releases, entfernt ältere samt Downloads, erhält Tags/Historie
+  und Entwürfe. Nach Veröffentlichung, täglich und manuell mit standardmäßiger Vorschau. Latest, vollständige
+  Paginierung, Mindestversion und geprüfte Repository-Dateien als Löschvoraussetzung.
+- Alte Installationen müssen erst aktualisieren, um die neuen Downloadquellen zu kennen. Löschen von Release-Dateien
+  aktualisiert keine installierten Programme und beseitigt dort keine Fehler oder Sicherheitslücken.
+
+Prüfung: 339 Node-Tests (337 erfolgreich, 2 übersprungen), Version 0.69.1 konsistent,
+alle drei echten Repository-Downloads samt Hashes geprüft, Workflow-YAML gelesen, nativen Launcher unter Windows
+kompiliert und alle Installer-Seiten als Vorschau gerendert. Keine echte Installation oder Release-Löschung ausgeführt.
+Read-only-Vorschau hat alle 127 vorhandenen Releases eingelesen und vor Veröffentlichung von 0.69.1 korrekt gestoppt;
+auch das historische Release mit Schreibfehler `v.0.3.1` wird beim späteren Aufräumen berücksichtigt.
+Der vollständige Installer-Durchlauf mit entpacktem Payload erfolgt in der Release-Pipeline.
+
 ## Dokumentation · Englische README und TecMon-Thementrenner (06.12.2026)
 
 Stand: PR #188 am 06.12.2026 nach `main` gemergt, Commit `31bf25884b14358bc24270806db220b546dd4d1f`.

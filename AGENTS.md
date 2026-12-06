@@ -1066,6 +1066,16 @@ eingebaut wurde, steht im Update-Protokoll dort.
 
 ## Prüfen und veröffentlichen
 
+- Nutzerentscheid 06.12.2026: höchstens drei veröffentlichte Releases auf GitHub behalten, Entwürfe/Tags/Git-Historie
+  nicht automatisch löschen. Bereinigung nur über `scripts/prune-releases.mjs`: nach vollständig veröffentlichtem
+  umgestellten Release, vollständiger Paginierung und erfolgreicher Prüfung aller Repository-Ersatzdateien.
+  Modell/Branding/Animationen nie an löschbare Release-Assets binden: feste Repository-Commits plus Größe/Hash.
+  Neue Bytes brauchen neue Quellrevision; vorhandene Quellen für ältere Clients im Git-Verlauf erhalten.
+- Jeder Installer enthält Modell, Branding-v3 und Motion-v4 vollständig; der kleine Updater enthält diese Pakete
+  nicht und erhält vorhandene Dateien. Vor Netzwerkabrufen lokale Installer-Pakete prüfen. Die bestehende
+  Setup-Frage bietet Videowerkzeuge jetzt herunterladen oder nur Stats/Tipps; HLAE/FFmpeg bleiben zustimmungsabhängig.
+  Isolierten Installer mit gesperrtem Netzwerk für diese drei TecMon-Pakete prüfen; keine echten Installationen verändern.
+
 - **Changelog nur in `CHANGELOG.md`, README bleibt sauber (Nutzerentscheid 04.12.2026, ersetzt die README-Regeln vom
   18.11. und 30.11.2026):** Alle Änderungen eines Arbeitstags, Versionsabschnitte, „Neu in X.Y.Z“, Stand-Zeilen
   (gemergt/offener PR/lokal, Commit, CI) und Capability-Historie stehen ausschließlich in `CHANGELOG.md`, neueste zuerst,

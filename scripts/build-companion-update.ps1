@@ -29,7 +29,7 @@ $refs+=('/resource:'+(Join-Path $source 'public/splash-logo.png')+',TecMonLogo')
 $refs+=('/resource:'+(Join-Path $source 'public/desktop-bot.png')+',TecMonBot')
 $refs+=('/resource:'+(Join-Path $source 'public/desktop-bot-3d.png')+',TecMonBot3D')
 # Das 3D-Modell (High process) steckt seit 0.62.0 nicht mehr in der EXE: Das Update übernimmt es aus der bisherigen EXE
-# (FigureModelSource.Migrate), sonst lädt der Dienst es bei Bedarf als Release-Asset TecMon-Figure-Model.zip (figure-model.json).
+# (FigureModelSource.Migrate), sonst lädt der Dienst es bei Bedarf aus dem festen Repository-Commit (figure-model.json).
 & $compiler @refs ('/out:'+(Join-Path $stage 'TecMon Companion.exe')) $native
 if($LASTEXITCODE -ne 0){throw 'Launcher build failed'}
 Add-Type -AssemblyName System.IO.Compression.FileSystem

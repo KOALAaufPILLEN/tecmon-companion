@@ -7,15 +7,18 @@ import path from "node:path";
 import os from "node:os";
 import {
   verifyBrandingPack,
-  loadBrandingPack,
+  loadBrandingPack as loadBundledBranding,
   BRANDING_SHA256,
   BRANDING_URL,
   sha256,
   verifyMotionPack,
-  loadMotionPack,
+  loadMotionPack as loadBundledMotion,
   MOTION_SHA256,
   MOTION_URL,
 } from "../branding-assets.mjs";
+// Existing download tests deliberately simulate an updater without installer assets.
+const loadBrandingPack = (dir, request) => loadBundledBranding(dir, request, {bundledDirectory: null});
+const loadMotionPack = (dir, request) => loadBundledMotion(dir, request, {bundledDirectory: null});
 import {
   renderBranding,
   brandingTitle,
@@ -25,6 +28,21 @@ import {
 import { validateJob } from "../job.mjs";
 const packed = await readFile(new URL("../branding/TecMon-Branding-v3.json", import.meta.url));
 const motionPacked = await readFile(new URL("../branding/TecMon-Motion-v4.json", import.meta.url));
+test('Installer branding and animations work offline, are cached and reject damaged bundled files', async t => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'tecmon-bundled-'));
+  t.after(() => rm(dir, {recursive:true,force:true}));
+  const offline = async () => { throw Error('Must not download installer artwork'); };
+  assert.ok((await loadBundledBranding(dir,offline))['font.ttf']);
+  assert.ok(await loadBundledMotion(dir,offline));
+  assert.deepEqual(await readFile(path.join(dir,'TecMon-Branding-v3.json')),packed);
+  assert.deepEqual(await readFile(path.join(dir,'TecMon-Motion-v4.json')),motionPacked);
+  const broken=path.join(dir,'broken'); await mkdir(broken);
+  await writeFile(path.join(broken,'TecMon-Branding-v3.json'),'broken');
+  await writeFile(path.join(broken,'TecMon-Motion-v4.json'),'broken');
+  for (const loader of [loadBundledBranding,loadBundledMotion]) {
+    await assert.rejects(loader(path.join(dir,'fresh'),offline,{bundledDirectory:broken}),/Prüfsumme/);
+  }
+});
 const job = {
   format: "tecmon-cs2-job",
   version: 1,
@@ -36,7 +54,7 @@ const job = {
     { startTick: 500, endTick: 628, steamId: "76561198000000001", playerName: "fiLoX" },
   ],
 };
-test("branding assets use a pinned release/hash; changed downloads or cache fail closed", async (t) => {
+test("branding assets use a pinned repository commit/hash; changed downloads or cache fail closed", async (t) => {
   const dir = await mkdtemp(path.join(os.tmpdir(), "tecmon-assets-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   assert.equal(sha256(packed), BRANDING_SHA256);
@@ -211,7 +229,7 @@ test("motion pack is pinned: offline falls back to null, changed bytes always fa
   const dir = await mkdtemp(path.join(os.tmpdir(), "tecmon-motion-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   assert.equal(sha256(motionPacked), MOTION_SHA256);
-  assert.match(MOTION_URL, /releases\/download\/v\d+\.\d+\.\d+\/TecMon-Motion-v4\.json$/);
+  assert.match(MOTION_URL, /^https:\/\/raw\.githubusercontent\.com\/KOALAaufPILLEN\/tecmon-companion\/[a-f0-9]{40}\/tools\/cs2-companion\/branding\/TecMon-Motion-v4\.json$/);
   assert.equal(await loadMotionPack(path.join(dir, "offline"), async () => { throw new Error("offline"); }), null);
   assert.equal(await loadMotionPack(path.join(dir, "missing"), async () => new Response("nope", { status: 404 })), null);
   let calls = 0;
