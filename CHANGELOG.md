@@ -5,7 +5,11 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.69.1 · Repository-Downloads und drei aktive Releases (06.12.2026)
 
-Stand: lokal zur Prüfung, noch nicht gemergt oder veröffentlicht. Noch keine Releases gelöscht.
+Stand: PR [#189](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/189) am 06.12.2026 nach `main`
+gemergt, Commit `c5b443abc8632fe3c6f92a9765640a505e7b8800`. Windows-/Linux-CI und
+[Release-Pipeline](https://github.com/KOALAaufPILLEN/tecmon-companion/actions/runs/47656787528) vollständig erfolgreich.
+0.69.1 ist mit Setup, Update, Manifest und Prüfsummen veröffentlicht. Bereinigung erfolgreich: 125 ältere Releases
+mit Downloads gelöscht; genau `v0.69.1`, `v0.69.0` und `v0.68.5` bleiben. Git-Tags und Quellhistorie erhalten.
 
 - Modell, Branding-v3 und Motion-v4 aus festen Repository-Commits statt löschbarer Release-Anhänge laden;
   vorhandene Prüfsummen bleiben erhalten. Skins/Augen nutzen bereits das Repository.
@@ -24,10 +28,12 @@ Stand: lokal zur Prüfung, noch nicht gemergt oder veröffentlicht. Noch keine R
 
 Prüfung: 341 Node-Tests (339 erfolgreich, 2 übersprungen), Version 0.69.1 konsistent,
 alle drei echten Repository-Downloads samt Hashes geprüft, Workflow-YAML gelesen, nativen Launcher unter Windows
-kompiliert und alle Installer-Seiten als Vorschau gerendert. Keine echte Installation oder Release-Löschung ausgeführt.
+kompiliert und alle Installer-Seiten als Vorschau gerendert. Keine bestehende Nutzerinstallation verändert.
 Read-only-Vorschau hat alle 127 vorhandenen Releases eingelesen und vor Veröffentlichung von 0.69.1 korrekt gestoppt;
 auch das historische Release mit Schreibfehler `v.0.3.1` wird beim späteren Aufräumen berücksichtigt.
-Der vollständige Installer-Durchlauf mit entpacktem Payload erfolgt in der Release-Pipeline.
+Der vollständige Installer-Durchlauf mit entpacktem Payload ist erfolgreich: Modell/Branding/Animationen ohne Netz,
+isolierte Neu-/Reparatureinrichtung und nativer FFmpeg-Render. Veröffentlichte Setup-/Update-Aliasse stimmen per
+GitHub-SHA-256 überein; Update-Manifest geprüft, Update-EXE 8.067.072 Bytes (unter älterer 20-MiB-Grenze).
 
 ## Dokumentation · Englische README und TecMon-Thementrenner (06.12.2026)
 
