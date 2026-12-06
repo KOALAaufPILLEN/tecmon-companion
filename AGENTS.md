@@ -19,6 +19,20 @@
   Der Companion zeigt `stats-progress-v1` nativ an. `autoOpen` (`stats-backlog.json`, Standard an) öffnet nach dem
   Schließen von CS2 die feste Seite `…/games/cs2/replay?companion-stats=1` direkt, sobald die Liste da ist; aus = Frage.
 
+## Bewegtes Fadenkreuz (Nutzerentscheid 06.12.2026, ab 0.69.0)
+
+- Für Spiele ohne eigenes Fadenkreuz (zuerst Bodycam, Kernel-Anti-Cheat) darf das Fadenkreuz-Overlay als Experiment
+  eine Waffenbewegung nachahmen. Einzige Ausnahme von „Overlay statisch“ und „keine Tastaturabfrage“: nur solange das
+  Experiment und das Overlay an sind und die gewählte App (`app`, Präfix des Prozessnamens) vorn liegt, liest die Figur
+  relative Mausbewegung über Raw Input (`RIDEV_INPUTSINK`, kein Hook) und per `GetAsyncKeyState` ausschließlich
+  `MotionKeys` (W, A, S, D, Umschalt, Strg, C, linke/rechte Maustaste). Keine weiteren Tasten, kein Text, nichts
+  speichern, protokollieren oder senden. Kein Spielzugriff, keine Eingaben ans Spiel, keine Bild- oder Spieldaten.
+- Standardmäßig aus, eigener Hinweis `MOTION_NOTICE`/`MOTION_NOTICE_VERSION` (inhaltliche Änderung = Version erhöhen).
+  UI nennt es „Experiment“ und „Schätzung“, nie gemessen. Werte nur als begrenzte Ganzzahlen (`MOTION_RANGES`).
+  Der Server gibt der Figur `overlay.motion` nur bei Overlay an, Experiment an und bestätigt.
+- `public/crosshair-motion.js` und `CrosshairMotion` in `TecMon.cs` rechnen gleich (Standards, Formeln, Grenzen);
+  Änderungen in beiden Dateien und in `test/crosshair-motion.test.mjs`. Neue Eingaben nur mit eigenem Nutzerentscheid.
+
 ## Fertige UV-Atlanten als Skins (Nutzerentscheid 04.12.2026, ab 0.68.0)
 
 - Vom Nutzer gelieferte fertige 1024²-UV-Atlanten dürfen ohne Bemal-Bogen als Skin-Pakete aufgenommen werden
@@ -868,7 +882,8 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   `Screen.AllScreens`-Reihenfolge). Ein fehlender Monitor oder nicht passender Exe-Name blendet
   aus. Keine Pfade/Befehle im App-Filter. Exklusives Vollbild und Anti-Cheat-Freigaben nie garantieren.
 - Form, Farbe, Länge, Dicke, Abstand, Punkt/T-Form, Umriss, Deckkraft und globale Geometrie
-  sind statisch; keine dynamische Reaktion auf Schüsse, Bewegung oder fremde Spieldaten.
+  sind statisch; keine dynamische Reaktion auf Schüsse, Bewegung oder fremde Spieldaten. Ausnahme nur das
+  Experiment „Bewegtes Fadenkreuz“ (siehe dort), das aus eigenen Eingaben schätzt, nie aus Spieldaten.
   Hotkey nur per `RegisterHotKey` (seit 0.58 erlaubte `MENU_KEYS`, optional Strg/Alt/Umschalt/Windows
   oder Strg+Alt; alte F9/F10/F11-Profile behalten Strg+Alt), kein Tastatur-Hook;
   Registrierungskonflikt und Pause sichtbar melden. Polling darf eine Hotkey-Pause nicht zurücksetzen.

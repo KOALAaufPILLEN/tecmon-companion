@@ -4,7 +4,7 @@ Lokales Windows-Programm zu [tecmon.online](https://tecmon.online): nimmt Highli
 VAC-sichere Rundentipps über die offizielle Game State Integration, übersetzt den CS2-Chat offline und bringt die
 TecMon-Figur auf den Desktop. Alles läuft auf deinem PC.
 
-**Aktuelle Version: 0.68.5.** Was sich in welcher Version geändert hat, steht ausschließlich im
+**Aktuelle Version: 0.69.0.** Was sich in welcher Version geändert hat, steht ausschließlich im
 [Versionsverlauf (CHANGELOG.md)](CHANGELOG.md). Dieses README beschreibt nur, was der Companion kann.
 
 ## Was der Companion kann
@@ -59,6 +59,13 @@ Die Rundentipps nutzen nur Valves offizielle Game State Integration und nur dein
 ### Overlays
 
 - **Fadenkreuz-Overlay** für jedes Spiel: eigenes, durchklickbares Fenster mit Formen, Spielvorlagen oder eigenem Pixel-Design, Hotkey zum Pausieren und optionaler Sniper-Automatik für CS2. Standardmäßig aus, Einschalten nach bestätigtem Hinweis. Andere Anti-Cheats können Overlays verbieten.
+- **Bewegtes Fadenkreuz (Experiment)** für Spiele ohne eigenes Fadenkreuz wie Bodycam: Das Overlay ahmt eine Waffe nach
+  (Schwanken, Nachziehen bei Mausbewegung, Laufpendel, Sprint, Ducken, Zielen, Rückstoß mit einstellbarer Kadenz,
+  Aufspreizen). Es ist nur eine Schätzung aus den eigenen Eingaben: Solange es an ist und die gewählte App vorn liegt,
+  liest die Figur die relative Mausbewegung (Raw Input) und ob W, A, S, D, Umschalt, Strg, C sowie linke/rechte Maustaste
+  gedrückt sind. Kein Zugriff auf das Spiel, nichts wird gespeichert oder verschickt. Regler und eine Testfläche im
+  Browser zum Kalibrieren; standardmäßig aus, eigener Hinweis. Overlays und Programme, die Eingaben lesen, können gegen
+  Spielregeln verstoßen.
 - **Chat-Overlay und Chat-Fenster** für den übersetzten CS2-Chat, ebenfalls erst nach bestätigtem Hinweis. Beide sind
   getrennt gestaltbar, jeweils mit eigener Position: freie Farben für Schrift, Namen, Rahmen und Hintergrund, fünf
   Formen (abgeschnittene Ecken, eckig, abgerundet, HUD, Pixel), Rahmen und Schriftschatten abschaltbar, Breite, Zeilen,

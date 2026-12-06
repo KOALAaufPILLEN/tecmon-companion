@@ -90,9 +90,28 @@ static class CrosshairSelfTest {
         options["autoSniper"]=true;options["sniperActive"]=false;form.Apply(true,look,options);Check(!form.Visible,"Non-sniper GSI must hide overlay");
         options["sniperActive"]=true;form.Apply(true,look,options);Check(!form.Visible,"Auto-sniper must not render over another app");
         options["autoSniper"]=false;form.Apply(true,look,options);Check(form.Visible,"Disabling auto mode must restore manual overlay");
+        // Bewegtes Fadenkreuz: ohne Experiment oder mit anderer Vordergrund-App werden keine Eingaben gelesen.
+        Check(!form.MotionLive,"Motion must stay off without the experiment");
+        options["motion"]=new Dictionary<string,object>{{"app","tecmon-test-no-such-process"},{"sway",0}};form.Apply(true,look,options);
+        Check(form.Visible&&!form.MotionLive,"Motion must only read input while the chosen app is in front");
+        options.Remove("motion");form.Apply(true,look,options);
+        look["dot"]=false;look["outline"]=false;look["gap"]=0;form.Apply(true,look,options);
+        using(var narrow=new Bitmap(512,512,System.Drawing.Imaging.PixelFormat.Format32bppArgb))using(var wide=new Bitmap(512,512,System.Drawing.Imaging.PixelFormat.Format32bppArgb)){
+          using(var g=Graphics.FromImage(narrow))form.Draw(g,1);
+          form.SpreadForTest=10;using(var g=Graphics.FromImage(wide))form.Draw(g,1);form.SpreadForTest=0;
+          Check(narrow.GetPixel(266,256).A>0&&wide.GetPixel(266,256).A==0&&wide.GetPixel(274,256).A>0,"Spread must widen the gap");
+        }
+        // Model checks: same expectations as test/crosshair-motion.test.mjs.
+        var mp=new Dictionary<string,object>{{"sway",0},{"drag",50},{"walk",50},{"recoil",50},{"bloom",40},{"mouse",50},{"hideOnAds",true}};
+        var model=new CrosshairMotion();for(int i=0;i<60;i++)model.Step(new CrosshairMotion.Input(),1/60.0,mp);
+        Check(Math.Abs(model.X)<0.01&&Math.Abs(model.Y)<0.01,"Idle without sway must stay centered");
+        model=new CrosshairMotion();for(int i=0;i<6;i++)model.Step(new CrosshairMotion.Input{Dx=40},1/60.0,mp);Check(model.X<-2,"Mouse right must drag the weapon left");
+        model=new CrosshairMotion();for(int i=0;i<12;i++)model.Step(new CrosshairMotion.Input{Fire=true},1/60.0,mp);Check(model.Y<-3&&model.Shots>=2,"Holding fire must kick upwards");
+        model=new CrosshairMotion();for(int i=0;i<60;i++)model.Step(new CrosshairMotion.Input{W=true,Shift=true},1/60.0,mp);Check(model.Spread>3,"Sprinting must open the crosshair");
+        model.Step(new CrosshairMotion.Input{Ads=true},1/60.0,mp);Check(model.Hidden,"Aiming must hide the overlay when chosen");
         form.Apply(false,look,options);Check(!form.Visible,"Disabling did not hide overlay");
       }
-      File.WriteAllText(Path.Combine(output,"crosshair-native-test.txt"),"PASS: no CS2, click-through, no focus theft, center, offsets, glyphs, app/monitor filters, hotkey registration/conflict/pause/resume/disposal.");
+      File.WriteAllText(Path.Combine(output,"crosshair-native-test.txt"),"PASS: no CS2, click-through, no focus theft, center, offsets, glyphs, app/monitor filters, hotkey registration/conflict/pause/resume/disposal, motion gating, spread and model.");
       return 0;
     }catch(Exception error){Console.Error.WriteLine(error);return 1;}
   }

@@ -423,7 +423,7 @@ async function loadCrosshair(){
       artStudio=globalThis.TecMonArt.create({onChange:artwork=>{overlayDraft.artwork=artwork;overlayDraft.shape='image';overlayDraft.gamePreset='';showGameCrosshairs();if($('crosshair-game-status'))$('crosshair-game-status').textContent='Eigenes Design geändert. Zum Übernehmen Einstellungen speichern.';showCrosshair();showOverlayEditor();}});
       artStudio.load(overlayDraft.artwork);
     }
-    loadGameCrosshairs();studioMode('games');showCs2Crosshair();showCrosshair();showOverlayEditor();showOverlay(crosshairInfo.overlay);}catch(error){notice(error);}
+    loadGameCrosshairs();studioMode('games');showCs2Crosshair();showCrosshair();showOverlayEditor();showOverlay(crosshairInfo.overlay);showMotion(crosshairInfo.motion,true);}catch(error){notice(error);}
 }
 for(const mode of studioModes)$('crosshair-tab-'+mode)?.addEventListener('click',()=>{
   studioMode(mode);if(!overlayDraft)return;
@@ -459,8 +459,72 @@ $('overlay-toggle')?.addEventListener('click',async()=>{
     if(!$('overlay-accept').checked){notice({message:'Bitte erst den Hinweis bestätigen.'});$('overlay-accept').focus();return;}
   }
   button.disabled=true;
-  try{if(!o.enabled){await api('/api/crosshair/profile',{crosshair,overlay:overlayDraft});}const result=await api('/api/crosshair/overlay',{enabled:!o.enabled,accept:o.noticeVersion});showOverlay(result.overlay);notice({message:result.message});}catch(error){notice(error);}finally{button.disabled=false;}
+  try{if(!o.enabled){await api('/api/crosshair/profile',{crosshair,overlay:overlayDraft});}const result=await api('/api/crosshair/overlay',{enabled:!o.enabled,accept:o.noticeVersion});showOverlay(result.overlay);showMotion(result.motion);notice({message:result.message});}catch(error){notice(error);}finally{button.disabled=false;}
 });
+/* Bewegtes Fadenkreuz (Experiment): nur nach eigenem Hinweis. Die Testfläche rechnet mit derselben Formel wie die Figur. */
+const motionNumeric=['sway','drag','mouse','walk','sprint','crouch','ads','recoil','recover','bloom','smooth','rpm'];
+let motionDraft=null;
+function showMotion(m,reload){
+  if(!m||!$('motion-toggle'))return;crosshairInfo.motion=m;
+  if(reload||!motionDraft){motionDraft={};for(const k of [...motionNumeric,'hideOnAds','app'])motionDraft[k]=m[k];}
+  for(const k of motionNumeric){const input=$('motion-'+k);input.value=motionDraft[k];input.nextElementSibling.textContent=motionDraft[k];}
+  $('motion-hideOnAds').checked=motionDraft.hideOnAds!==false;$('motion-app').value=motionDraft.app||'';
+  const overlayOn=!!crosshairInfo.overlay?.enabled;
+  $('motion-status').textContent=m.enabled?(overlayOn?'An':'An · Overlay aus'):'Aus';$('motion-status').classList.toggle('on',m.enabled&&overlayOn);
+  $('motion-runtime').textContent=m.enabled&&!overlayOn?'Schalte oben das Fadenkreuz-Overlay ein, sonst bewegt sich nichts.':m.enabled?`Aktiv, sobald ${m.app||'die App'} vorn liegt. Nur Schätzung, kein Spielzugriff.`:'';
+  $('motion-notice').replaceChildren(...m.notice.map(t=>el('li',t)));
+  $('motion-toggle').textContent=m.enabled?'Bewegung ausschalten':m.accepted?'Bewegung einschalten':'Bewegung einschalten …';
+  if(m.enabled||m.accepted)$('motion-consent').hidden=true;
+}
+for(const k of motionNumeric)$('motion-'+k)?.addEventListener('input',e=>{if(!motionDraft)return;motionDraft[k]=Number(e.target.value);e.target.nextElementSibling.textContent=e.target.value;});
+$('motion-hideOnAds')?.addEventListener('change',e=>{if(motionDraft)motionDraft.hideOnAds=e.target.checked;});
+$('motion-app')?.addEventListener('input',e=>{if(motionDraft)motionDraft.app=e.target.value;});
+$('motion-save')?.addEventListener('click',async()=>{const button=$('motion-save');button.disabled=true;try{const result=await api('/api/crosshair/motion',{motion:motionDraft});showMotion(result.motion,true);notice({message:result.message});}catch(error){notice(error);}finally{button.disabled=false;}});
+$('motion-toggle')?.addEventListener('click',async()=>{
+  const m=crosshairInfo&&crosshairInfo.motion;if(!m)return;const button=$('motion-toggle');
+  if(!m.enabled&&!m.accepted){
+    const box=$('motion-consent');
+    if(box.hidden){box.hidden=false;button.textContent='Zustimmen und einschalten';$('motion-accept').focus();return;}
+    if(!$('motion-accept').checked){notice({message:'Bitte erst den Hinweis bestätigen.'});$('motion-accept').focus();return;}
+  }
+  button.disabled=true;
+  try{const result=await api('/api/crosshair/motion',m.enabled?{enabled:false}:{motion:motionDraft,enabled:true,accept:m.noticeVersion});showMotion(result.motion,true);notice({message:result.message});}catch(error){notice(error);}finally{button.disabled=false;}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('motion-consent')&&!$('motion-consent').hidden&&!(crosshairInfo&&crosshairInfo.motion?.accepted)){$('motion-consent').hidden=true;$('motion-accept').checked=false;showMotion(crosshairInfo.motion);}});
+(()=>{
+  const canvas=$('motion-preview');if(!canvas||!globalThis.TecMonMotion)return;
+  const M=globalThis.TecMonMotion,keys=new Set();let state=M.create(),dx=0,dy=0,buttons=0,frame=0,last=0,active=false;
+  const codes={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',ShiftLeft:'shift',ShiftRight:'shift',ControlLeft:'crouch',ControlRight:'crouch',KeyC:'crouch'};
+  function paint(out){
+    const g=canvas.getContext('2d'),w=canvas.width,h=canvas.height,c=crosshair||{color:[167,139,250],size:3,gap:-1,thickness:1};
+    const sky=g.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#2a2338');sky.addColorStop(.6,'#151020');sky.addColorStop(1,'#0b0a11');g.fillStyle=sky;g.fillRect(0,0,w,h);
+    g.strokeStyle='rgba(167,139,250,.25)';g.lineWidth=1;g.beginPath();g.moveTo(w/2,0);g.lineTo(w/2,h);g.moveTo(0,h/2);g.lineTo(w,h/2);g.stroke();
+    if(!out||out.hidden){g.fillStyle='rgba(232,230,240,.6)';g.font='12px Segoe UI, sans-serif';g.textAlign='center';g.fillText(out?.hidden?'Zielen: Overlay ausgeblendet':'Hineinklicken zum Testen',w/2,h-12);if(out?.hidden)return;}
+    const x=w/2+(out?out.x:0),y=h/2+(out?out.y:0),sp=out?Math.round(out.spread):0;
+    const t=Math.max(1,Math.round(Math.max(.5,c.thickness)*2)),len=Math.round(c.size*2),gap=Math.max(0,Math.round(c.gap+4))+sp;
+    g.fillStyle=hex(c.color||[167,139,250]);
+    if(overlayDraft?.shape==='image'&&overlayDraft.artwork&&globalThis.TecMonArt){g.save();g.translate(x,y);g.globalAlpha=(c.alpha??255)/255;globalThis.TecMonArt.draw(g,overlayDraft.artwork,Math.min(160,(overlayDraft.imageSize||32)*(overlayDraft.scale||1)));g.restore();return;}
+    if(overlayDraft?.shape==='circle'){g.strokeStyle=g.fillStyle;g.lineWidth=t;g.beginPath();g.arc(x,y,(overlayDraft.radius||8)+sp,0,2*Math.PI);g.stroke();}
+    else{const r=[[gap,-t/2,len,t],[-gap-len,-t/2,len,t],[-t/2,gap,t,len]];if(!c.tStyle)r.push([-t/2,-gap-len,t,len]);if(c.dot||!len)r.push([-1.5,-1.5,3,3]);for(const q of r)g.fillRect(Math.round(x+q[0]),Math.round(y+q[1]),q[2],q[3]);}
+  }
+  function tick(now){
+    if(!active){frame=0;return;}
+    const dt=last?(now-last)/1000:0;last=now;
+    const input={dx,dy,fire:(buttons&1)===1,ads:(buttons&2)===2};for(const k of keys)input[k]=true;dx=dy=0;
+    paint(M.step(state,input,dt,motionDraft||M.DEFAULTS));frame=requestAnimationFrame(tick);
+  }
+  function start(){if(active)return;active=true;last=0;state=M.create();frame=requestAnimationFrame(tick);}
+  function stop(){active=false;keys.clear();buttons=0;if(frame)cancelAnimationFrame(frame);frame=0;paint(null);}
+  canvas.addEventListener('focus',start);canvas.addEventListener('blur',stop);
+  canvas.addEventListener('keydown',e=>{if(e.key==='Escape'){canvas.blur();return;}const k=codes[e.code];if(k){keys.add(k);e.preventDefault();}});
+  canvas.addEventListener('keyup',e=>{const k=codes[e.code];if(k){keys.delete(k);e.preventDefault();}});
+  canvas.addEventListener('mousemove',e=>{if(active){dx+=e.movementX||0;dy+=e.movementY||0;}});
+  canvas.addEventListener('mousedown',e=>{canvas.focus();buttons=e.buttons;e.preventDefault();});
+  canvas.addEventListener('mouseup',e=>{buttons=e.buttons;});
+  canvas.addEventListener('mouseleave',()=>{buttons=0;});
+  canvas.addEventListener('contextmenu',e=>e.preventDefault());
+  paint(null);
+})();
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('overlay-consent')&&!$('overlay-consent').hidden&&!(crosshairInfo&&crosshairInfo.overlay.accepted)){$('overlay-consent').hidden=true;$('overlay-accept').checked=false;showOverlay(crosshairInfo.overlay);}});
 
 for(const key of [...overlayNumeric,'shape','target','app','hotkey','hotkeyModifier'])$('overlay-'+key)?.addEventListener('input',e=>{if(!overlayDraft)return;if(overlayNumeric.includes(key)&&e.target.value==='')return;if(key==='shape'){chooseCrosshairShape(e.target.value);showCrosshair();}else overlayDraft[key]=overlayNumeric.includes(key)?Number(e.target.value):e.target.value;if(e.target.nextElementSibling?.tagName==='OUTPUT')e.target.nextElementSibling.textContent=e.target.value;$('overlay-monitor').disabled=overlayDraft.target!=='monitor';drawCrosshair();});

@@ -142,6 +142,11 @@ details>summary{cursor:pointer}
 .overlay-consent ul{margin:0 0 8px;padding-left:18px;font-size:12px;display:grid;gap:4px}
 .overlay-accept{display:flex;gap:8px;align-items:flex-start;font-size:12px;font-weight:700}.overlay-accept input{width:auto;margin:2px 0 0;accent-color:#a78bfa}
 .overlay-box button{justify-self:start;min-height:40px}
+.motion-box summary{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.motion-tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#f5c66a;border:1px solid rgba(245,198,106,.6);padding:1px 6px;clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px)}
+.motion-work{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:12px;align-items:start}.motion-work>*{min-width:0}
+#motion-preview{width:100%;max-width:300px;height:auto;display:block;border:1px solid var(--line);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);cursor:crosshair}
+#motion-preview:focus-visible{outline:2px solid #f5c66a;outline-offset:2px}
+@media (max-width:470px){.motion-work{grid-template-columns:minmax(0,1fr)}.motion-box .crosshair-controls>label{grid-template-columns:72px minmax(0,1fr) 32px}}
 .cfg-list{display:grid;gap:12px}
 .cfg-group{border:1px solid var(--line);border-radius:10px;padding:0 12px}
 .cfg-group>summary{cursor:pointer;min-height:40px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#a78bfa}

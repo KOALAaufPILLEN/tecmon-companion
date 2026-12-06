@@ -3,6 +3,30 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.69.0 · Bewegtes Fadenkreuz für Bodycam (06.12.2026)
+
+Stand: offener PR, noch nicht gemergt, veröffentlicht oder auf Windows geprüft.
+
+- Nutzerwunsch: Bodycam hat kein Fadenkreuz und einen Kernel-Anti-Cheat. Neues Experiment „Bewegtes Fadenkreuz“
+  im Fadenkreuz-Overlay: Schwanken, Nachziehen bei Mausbewegung, Laufpendel, Sprint, Ducken, Zielen (optional
+  ausblenden), Rückstoß mit Kadenz und Aufspreizen. Reine Schätzung aus eigenen Eingaben, kein Spielzugriff.
+- Gelesen wird nur bei eingeschaltetem Experiment, eingeschaltetem Overlay und gewählter App vorn (Standard
+  `bodycam`, Präfix des Prozessnamens): relative Mausbewegung über Raw Input und der Zustand von W, A, S, D,
+  Umschalt, Strg, C, linker und rechter Maustaste über `GetAsyncKeyState`. Kein Hook, nichts gespeichert oder gesendet.
+- Standardmäßig aus, eigener Hinweis (`MOTION_NOTICE`, Version 1), Einstellungen in `crosshair-motion.json`,
+  `POST /api/crosshair/motion`. Keine neue Bridge-Capability.
+- Gleiche Rechnung im Browser (`public/crosshair-motion.js`, Testfläche zum Kalibrieren) und in der Figur
+  (`CrosshairMotion` in `TecMon.cs`); ein Mono-Vergleich über 600 Schritte ergab identische Werte.
+- Nach Review: Die Figur prüft vor jedem Einlesen erneut, ob die gewählte App vorn liegt und der Dienst die Erlaubnis
+  in den letzten 6 Sekunden bestätigt hat; sonst stoppt sie sofort. Kadenz behält die Restzeit (unabhängig von der
+  Bildrate), Aufspreizen bleibt auch gedreht im Overlay-Fenster, Testfläche zeigt eigene Bild-Designs, „.exe“ allein
+  wird abgelehnt, fehlgeschlagenes Speichern ändert den Zustand nicht, Ausschalten schickt keine ungespeicherten Werte.
+  Änderungen laufen vollständig nacheinander (gleichzeitiges Speichern schaltet ein Ausschalten nicht zurück), der erste
+  Druck feuert genau einen Schuss, die 6-Sekunden-Frist nutzt eine monotone Uhr.
+
+Prüfung: 332 Node-Tests erfolgreich (neu: `crosshair-motion.test.mjs`), Versionsprüfung 0.69.0, natives Kompilieren mit Mono. Echtes Windows
+(`CrosshairSelfTest`) und das Verhalten in Bodycam sind noch ungeprüft.
+
 ## 0.68.5 · Update-Status und Downloadfortschritt (05.12.2026)
 
 Stand: lokal zur Prüfung vorbereitet, noch nicht gemergt, veröffentlicht oder installiert.

@@ -1206,6 +1206,108 @@
           "kind": "input",
           "label": "CS2: nur mit Scout, AWP oder Autosniper anzeigen (GSI)",
           "options": []
+        },
+        {
+          "id": "motion-accept",
+          "kind": "input",
+          "label": "Hinweis zum bewegten Fadenkreuz bestätigen",
+          "options": []
+        },
+        {
+          "id": "motion-toggle",
+          "kind": "button",
+          "label": "Bewegtes Fadenkreuz einschalten …",
+          "options": []
+        },
+        {
+          "id": "motion-save",
+          "kind": "button",
+          "label": "Bewegung speichern",
+          "options": []
+        },
+        {
+          "id": "motion-app",
+          "kind": "input",
+          "label": "Nur bei dieser App (Exe-Name)",
+          "options": []
+        },
+        {
+          "id": "motion-sway",
+          "kind": "input",
+          "label": "Schwanken",
+          "options": []
+        },
+        {
+          "id": "motion-drag",
+          "kind": "input",
+          "label": "Nachziehen",
+          "options": []
+        },
+        {
+          "id": "motion-mouse",
+          "kind": "input",
+          "label": "Mausfaktor",
+          "options": []
+        },
+        {
+          "id": "motion-walk",
+          "kind": "input",
+          "label": "Laufen",
+          "options": []
+        },
+        {
+          "id": "motion-sprint",
+          "kind": "input",
+          "label": "Sprint",
+          "options": []
+        },
+        {
+          "id": "motion-crouch",
+          "kind": "input",
+          "label": "Ducken",
+          "options": []
+        },
+        {
+          "id": "motion-ads",
+          "kind": "input",
+          "label": "Zielen",
+          "options": []
+        },
+        {
+          "id": "motion-recoil",
+          "kind": "input",
+          "label": "Rückstoß",
+          "options": []
+        },
+        {
+          "id": "motion-recover",
+          "kind": "input",
+          "label": "Rückstellen",
+          "options": []
+        },
+        {
+          "id": "motion-bloom",
+          "kind": "input",
+          "label": "Aufspreizen",
+          "options": []
+        },
+        {
+          "id": "motion-smooth",
+          "kind": "input",
+          "label": "Glättung",
+          "options": []
+        },
+        {
+          "id": "motion-rpm",
+          "kind": "input",
+          "label": "Schuss/min",
+          "options": []
+        },
+        {
+          "id": "motion-hideOnAds",
+          "kind": "input",
+          "label": "Beim Zielen ausblenden",
+          "options": []
         }
       ]
     },

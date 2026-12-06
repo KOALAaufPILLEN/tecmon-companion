@@ -1,7 +1,7 @@
 import path from "node:path";
 import { mkdir, writeFile } from "node:fs/promises";
 import { createHash, randomUUID } from "node:crypto";
-export const VERSION = "0.68.5";
+export const VERSION = "0.69.0";
 const repo = "https://api.github.com/repos/KOALAaufPILLEN/tecmon-companion";
 const releasePrefix = "https://github.com/KOALAaufPILLEN/tecmon-companion/releases/download/";
 const version = /^\d+\.\d+\.\d+$/;
