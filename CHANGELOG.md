@@ -5,7 +5,8 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## Dokumentation · Englische README und TecMon-Thementrenner (06.12.2026)
 
-Stand: zur Prüfung im Branch `codex/english-readme-mascot`, noch nicht gemergt. Keine neue App-Version.
+Stand: PR #188 am 06.12.2026 nach `main` gemergt, Commit `31bf25884b14358bc24270806db220b546dd4d1f`.
+GitHub-CI auf Windows und Linux vollständig erfolgreich. Keine neue App-Version; 0.69.0 bleibt unverändert.
 
 - Beide READMEs auf Englisch aus TecMons Ich-Perspektive: schneller Einstieg, Funktionen, Grenzen und eingeklappte Details.
   Unveränderte gelieferte TecMon-Figur plus fünf selbst gezeichnete SVG-Thementrenner mit Sternenhimmel, Gold und Violett.
