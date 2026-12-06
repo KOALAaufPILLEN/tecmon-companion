@@ -25,8 +25,8 @@ Windows inkl. nativer Selbsttests). Der Merge löst das Release 0.69.0 aus; im e
   Änderungen laufen vollständig nacheinander (gleichzeitiges Speichern schaltet ein Ausschalten nicht zurück), der erste
   Druck feuert genau einen Schuss, die 6-Sekunden-Frist nutzt eine monotone Uhr.
 
-Prüfung: 332 Node-Tests erfolgreich (neu: `crosshair-motion.test.mjs`), Versionsprüfung 0.69.0, natives Kompilieren mit Mono. Echtes Windows
-(`CrosshairSelfTest`) und das Verhalten in Bodycam sind noch ungeprüft.
+Prüfung: 332 Node-Tests erfolgreich (neu: `crosshair-motion.test.mjs`), Versionsprüfung 0.69.0, natives Kompilieren mit Mono, Windows-CI
+mit `CrosshairSelfTest` grün. Das Verhalten im echten Bodycam-Spiel ist noch ungeprüft.
 
 ## 0.68.5 · Update-Status und Downloadfortschritt (05.12.2026)
 
