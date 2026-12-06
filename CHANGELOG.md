@@ -5,7 +5,8 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.69.0 · Bewegtes Fadenkreuz für Bodycam (06.12.2026)
 
-Stand: offener PR, noch nicht gemergt, veröffentlicht oder auf Windows geprüft.
+Stand: mit [#186](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/186) auf main gemergt (`041bab5`), CI grün (Ubuntu und
+Windows inkl. nativer Selbsttests). Der Merge löst das Release 0.69.0 aus; im echten Bodycam-Spiel noch nicht geprüft.
 
 - Nutzerwunsch: Bodycam hat kein Fadenkreuz und einen Kernel-Anti-Cheat. Neues Experiment „Bewegtes Fadenkreuz“
   im Fadenkreuz-Overlay: Schwanken, Nachziehen bei Mausbewegung, Laufpendel, Sprint, Ducken, Zielen (optional
