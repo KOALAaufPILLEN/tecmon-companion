@@ -1452,7 +1452,7 @@ export async function createCompanion({
           ? "Bewegtes Fadenkreuz gespeichert."
           : state.enabled
             ? (overlay.get().enabled ? "Bewegtes Fadenkreuz an. Es bewegt sich nur, wenn die gewählte App vorn liegt." : "Bewegtes Fadenkreuz an. Schalte zusätzlich das Fadenkreuz-Overlay ein.")
-            : "Bewegtes Fadenkreuz aus. Die Figur liest keine Eingaben mehr.";
+            : "Bewegtes Fadenkreuz aus. Die Figur hört spätestens nach wenigen Sekunden auf, Eingaben zu lesen.";
         return json(res, 200, { ...crosshairState(), message });
       }
       if (url.pathname === "/api/crosshair/runtime") {

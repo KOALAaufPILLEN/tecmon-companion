@@ -21,6 +21,8 @@ Stand: offener PR, noch nicht gemergt, veröffentlicht oder auf Windows geprüft
   in den letzten 6 Sekunden bestätigt hat; sonst stoppt sie sofort. Kadenz behält die Restzeit (unabhängig von der
   Bildrate), Aufspreizen bleibt auch gedreht im Overlay-Fenster, Testfläche zeigt eigene Bild-Designs, „.exe“ allein
   wird abgelehnt, fehlgeschlagenes Speichern ändert den Zustand nicht, Ausschalten schickt keine ungespeicherten Werte.
+  Änderungen laufen vollständig nacheinander (gleichzeitiges Speichern schaltet ein Ausschalten nicht zurück), der erste
+  Druck feuert genau einen Schuss, die 6-Sekunden-Frist nutzt eine monotone Uhr.
 
 Prüfung: 332 Node-Tests erfolgreich (neu: `crosshair-motion.test.mjs`), Versionsprüfung 0.69.0, natives Kompilieren mit Mono. Echtes Windows
 (`CrosshairSelfTest`) und das Verhalten in Bodycam sind noch ungeprüft.

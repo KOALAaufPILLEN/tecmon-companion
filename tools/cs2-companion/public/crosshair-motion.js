@@ -11,7 +11,7 @@
   const follow = (dt, rate) => 1 - Math.exp(-dt * rate);
   const DEFAULTS = Object.freeze({ sway: 30, drag: 50, walk: 50, sprint: 60, crouch: 50, ads: 70, recoil: 40, recover: 50, bloom: 40, smooth: 50, mouse: 50, rpm: 600, hideOnAds: true });
   function create() {
-    return { t: 0, phase: 0, walkAmp: 0, leanX: 0, dragX: 0, dragY: 0, kickX: 0, kickY: 0, spread: 0, shots: 0, cooldown: 0, x: 0, y: 0 };
+    return { t: 0, phase: 0, walkAmp: 0, leanX: 0, dragX: 0, dragY: 0, kickX: 0, kickY: 0, spread: 0, shots: 0, cooldown: 0, firing: false, x: 0, y: 0 };
   }
   /* Fester Pseudo-Zufall je Schuss, damit Vorschau, Tests und Figur gleich rechnen. */
   function shotNoise(n) { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); }
@@ -37,11 +37,15 @@
     const swayX = (Math.sin(s.t * 1.1) + 0.5 * Math.sin(s.t * 2.3 + 1)) * 6 * sw;
     const swayY = (Math.sin(s.t * 0.8 + 2) + 0.4 * Math.sin(s.t * 1.9)) * 4 * sw;
     // Rückstoß: gehaltene linke Maustaste schießt mit der eingestellten Kadenz.
-    // Restzeit bleibt erhalten, damit die Kadenz nicht von der Bildrate abhängt; losgelassen sammelt sich nichts an.
-    s.cooldown -= dt;
-    if (!i.fire) s.cooldown = Math.max(0, s.cooldown);
-    while (i.fire && s.cooldown <= 0) {
-      s.shots += 1; s.cooldown += 60 / clamp(p.rpm, 60, 1200);
+    // Erster Druck: genau ein Schuss, Zeit davor zählt nicht. Gehalten: Restzeit bleibt erhalten (unabhängig von der Bildrate).
+    const interval = 60 / clamp(p.rpm, 60, 1200);
+    let due = 0;
+    if (!i.fire) s.cooldown = 0;
+    else if (!s.firing) { due = 1; s.cooldown = interval; }
+    else { s.cooldown -= dt; while (s.cooldown <= 0) { due += 1; s.cooldown += interval; } }
+    s.firing = !!i.fire;
+    for (let n = 0; n < due; n++) {
+      s.shots += 1;
       const kick = p.recoil / 100 * (crouch ? 0.8 : 1);
       s.kickY = clamp(s.kickY - kick * 14, -KICK_LIMIT, KICK_LIMIT);
       s.kickX = clamp(s.kickX + (shotNoise(s.shots) - 0.5) * kick * 8, -KICK_LIMIT, KICK_LIMIT);

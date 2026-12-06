@@ -70,6 +70,10 @@ test("settings: bounded integers, exe name only, notice required, survives resta
   assert.equal(settings.get().enabled, true); assert.equal(settings.get().recoil, 80); assert.equal(settings.get().app, "bodycam");
   await writeFile(path.join(dir, "crosshair-motion.json"), JSON.stringify({ enabled: true, accepted: MOTION_NOTICE_VERSION - 1 }));
   assert.equal((await createMotionSettings(dir)).get().enabled, false, "old consent never enables");
+  // Ausschalten und gleichzeitiges Speichern: das spätere Speichern schaltet nicht wieder ein.
+  await Promise.all([settings.update({ enabled: false }), settings.update({ motion: { recoil: 30 } })]);
+  assert.equal(settings.get().enabled, false); assert.equal(settings.get().recoil, 30);
+  assert.equal((await createMotionSettings(dir)).get().enabled, false);
   // Fehlgeschlagenes Speichern veröffentlicht keinen neuen Stand.
   const blocker = path.join(dir, "blocker");
   await writeFile(blocker, "x");
@@ -88,6 +92,10 @@ test("model: fire cadence matches rpm regardless of frame rate, nothing builds u
   for (let i = 0; i < 120; i++) M.step(s, {}, 1 / 60, { sway: 0 });
   M.step(s, { fire: true }, 1 / 60, { sway: 0 });
   assert.equal(s.shots, 1, "one shot after a pause, no burst");
+  const late = M.create();
+  M.step(late, {}, 1 / 60, { sway: 0, rpm: 1200 });
+  M.step(late, { fire: true }, 0.09, { sway: 0, rpm: 1200 });
+  assert.equal(late.shots, 1, "a long frame at the first press still fires once");
 });
 
 test("API: authenticated, game-independent, figure only gets motion when overlay and experiment are on", async (t) => {

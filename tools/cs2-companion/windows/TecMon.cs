@@ -1942,7 +1942,7 @@ class ChatOverlay : Form {
  */
 class CrosshairMotion {
   public struct Input {public double Dx,Dy;public bool W,A,S,D,Shift,Crouch,Ads,Fire;}
-  public double T,Phase,WalkAmp,LeanX,DragX,DragY,KickX,KickY,Spread,Shots,Cooldown,X,Y;public bool Hidden;
+  public double T,Phase,WalkAmp,LeanX,DragX,DragY,KickX,KickY,Spread,Shots,Cooldown,X,Y;public bool Hidden,Firing;
   const double Limit=150,DragLimit=80,KickLimit=120;
   static double Clamp(double v,double a,double b){return Math.Min(b,Math.Max(a,v));}
   static double Follow(double dt,double rate){return 1-Math.Exp(-dt*rate);}
@@ -1966,9 +1966,13 @@ class CrosshairMotion {
     double bobX=Math.Sin(Phase)*10*WalkAmp,bobY=Math.Sin(2*Phase)*5*WalkAmp;
     double sw=sway/100*calm;
     double swayX=(Math.Sin(T*1.1)+0.5*Math.Sin(T*2.3+1))*6*sw,swayY=(Math.Sin(T*0.8+2)+0.4*Math.Sin(T*1.9))*4*sw;
-    Cooldown-=dt;if(!i.Fire)Cooldown=Math.Max(0,Cooldown);
-    while(i.Fire&&Cooldown<=0){
-      Shots+=1;Cooldown+=60/Clamp(rpm,60,1200);
+    double interval=60/Clamp(rpm,60,1200);int due=0;
+    if(!i.Fire)Cooldown=0;
+    else if(!Firing){due=1;Cooldown=interval;}
+    else{Cooldown-=dt;while(Cooldown<=0){due+=1;Cooldown+=interval;}}
+    Firing=i.Fire;
+    for(int n=0;n<due;n++){
+      Shots+=1;
       double kick=recoil/100*(i.Crouch?0.8:1);
       KickY=Clamp(KickY-kick*14,-KickLimit,KickLimit);
       KickX=Clamp(KickX+(ShotNoise(Shots)-0.5)*kick*8,-KickLimit,KickLimit);
@@ -2003,7 +2007,7 @@ class CrosshairOverlay : Form {
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetDesktopWindow();
   readonly System.Windows.Forms.Timer check=new System.Windows.Forms.Timer{Interval=250};
   public bool Wanted;
-  DateTime lastApply=DateTime.MinValue;
+  DateTime lastApply=DateTime.MinValue;readonly Stopwatch applyClock=new Stopwatch();
   /* Bewegtes Fadenkreuz: nur bei aktivem Experiment und gewählter App vorn. Raw Input (kein Hook) für relative
    * Mausbewegung, GetAsyncKeyState nur für die festen Tasten unten. Nichts wird gespeichert oder gesendet. */
   [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)] struct RawDevice {public ushort Page,Usage;public uint Flags;public IntPtr Target;}
@@ -2034,7 +2038,8 @@ class CrosshairOverlay : Form {
     try{int id;GetWindowThreadProcessId(GetForegroundWindow(),out id);if(id==0)return false;using(var process=Process.GetProcessById(id))return process.ProcessName.StartsWith(name,StringComparison.OrdinalIgnoreCase);}
     catch(Exception){return false;}
   }
-  bool MotionAllowed(){return (DateTime.UtcNow-lastApply).TotalSeconds<6&&MotionWanted();}
+  /* Monotone Uhr: Zeitumstellungen verlängern die Erlaubnis nie. */
+  bool MotionAllowed(){return applyClock.IsRunning&&applyClock.Elapsed.TotalSeconds<6&&MotionWanted();}
   void SetMotion(bool live){
     if(live==motionLive)return;motionLive=live;
     RawMouse(live);rawDx=rawDy=0;spreadPx=0;
@@ -2060,7 +2065,7 @@ class CrosshairOverlay : Form {
     Place();
   }
   public void Apply(bool wanted,Dictionary<string,object> crosshair,Dictionary<string,object> overlayOptions){
-    lastApply=DateTime.UtcNow;
+    lastApply=DateTime.UtcNow;applyClock.Restart();
     if(Wanted!=wanted)paused=false;
     Wanted=wanted;if(crosshair!=null)settings=crosshair;if(overlayOptions!=null)options=overlayOptions;
     optionsKey=TecMon.Json.Serialize(settings)+TecMon.Json.Serialize(options);

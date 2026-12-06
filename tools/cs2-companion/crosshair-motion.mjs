@@ -60,34 +60,36 @@ export async function createMotionSettings(dir) {
   } catch { /* noch nichts gespeichert */ }
   if (current.accepted !== MOTION_NOTICE_VERSION) current.enabled = false;
   let chain = Promise.resolve();
-  const persist = (value) => {
-    chain = chain.catch(() => {}).then(async () => {
-      await mkdir(dir, { recursive: true });
-      await writeAtomic(file, JSON.stringify(value));
-    });
-    return chain;
-  };
   const get = () => ({ ...current, accepted: current.accepted === MOTION_NOTICE_VERSION });
   return {
     get,
     /** Werte ändern; einschalten nur mit bestätigtem Hinweis (accept === MOTION_NOTICE_VERSION). */
-    async update(input = {}) {
-      const next = { ...current, ...cleanMotion({ ...current, ...(input.motion || {}) }) };
-      if (typeof input.enabled === "boolean") {
-        if (input.enabled && input.accept !== MOTION_NOTICE_VERSION && current.accepted !== MOTION_NOTICE_VERSION)
-          throw new Error("Bitte erst den Hinweis zum bewegten Fadenkreuz lesen und bestätigen.");
-        if (input.enabled) next.accepted = MOTION_NOTICE_VERSION;
-        next.enabled = input.enabled;
-      }
-      // Erst nach erfolgreichem Schreiben gilt der neue Stand; bei Fehlern bleibt der alte sichtbar.
-      await persist(next);
-      current = next;
-      return get();
+    update(input = {}) {
+      // Ganzer Ablauf in der Warteschlange: jede Änderung baut auf dem zuletzt gespeicherten Stand auf.
+      const run = chain.catch(() => {}).then(async () => {
+        const next = { ...current, ...cleanMotion({ ...current, ...(input.motion || {}) }) };
+        if (typeof input.enabled === "boolean") {
+          if (input.enabled && input.accept !== MOTION_NOTICE_VERSION && current.accepted !== MOTION_NOTICE_VERSION)
+            throw new Error("Bitte erst den Hinweis zum bewegten Fadenkreuz lesen und bestätigen.");
+          if (input.enabled) next.accepted = MOTION_NOTICE_VERSION;
+          next.enabled = input.enabled;
+        }
+        await mkdir(dir, { recursive: true });
+        await writeAtomic(file, JSON.stringify(next));
+        // Erst nach erfolgreichem Schreiben gilt der neue Stand; bei Fehlern bleibt der alte sichtbar.
+        current = next;
+        return get();
+      });
+      chain = run;
+      return run;
     },
-    async reset() {
-      current = { ...DEFAULT_MOTION, enabled: false, accepted: 0 };
-      await chain.catch(() => {});
-      try { await unlink(file); } catch (error) { if (error.code !== "ENOENT") throw error; }
+    reset() {
+      const run = chain.catch(() => {}).then(async () => {
+        current = { ...DEFAULT_MOTION, enabled: false, accepted: 0 };
+        try { await unlink(file); } catch (error) { if (error.code !== "ENOENT") throw error; }
+      });
+      chain = run;
+      return run;
     },
   };
 }
