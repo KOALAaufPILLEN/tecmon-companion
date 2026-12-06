@@ -1,0 +1,100 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, writeFile, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { once } from "node:events";
+import { createCompanion } from "../server.mjs";
+import { cleanMotion, createMotionSettings, DEFAULT_MOTION, MOTION_NOTICE, MOTION_NOTICE_VERSION, MOTION_RANGES } from "../crosshair-motion.mjs";
+import { OVERLAY_NOTICE_VERSION } from "../crosshair.mjs";
+import "../public/crosshair-motion.js";
+
+const here = path.dirname(new URL(import.meta.url).pathname);
+const M = globalThis.TecMonMotion;
+const run = (input, frames, p = { sway: 0 }) => { const s = M.create(); let out; for (let i = 0; i < frames; i++) out = M.step(s, typeof input === "function" ? input(i) : input, 1 / 60, p); return { s, out }; };
+
+test("model: idle stays centered, mouse drags, fire kicks up, sprint opens, aiming hides", () => {
+  const idle = run({}, 120).out;
+  assert.ok(Math.abs(idle.x) < 0.01 && Math.abs(idle.y) < 0.01 && idle.spread < 0.01);
+  assert.ok(run({ dx: 40 }, 6).out.x < -2, "mouse right drags the weapon left");
+  assert.ok(run({ dy: 40 }, 6).out.y < -2, "mouse down drags the weapon up");
+  const fire = run({ fire: true }, 12, { sway: 0, rpm: 600 });
+  assert.ok(fire.out.y < -3 && fire.s.shots === 2, "600 rpm fires twice in 12 frames and kicks up");
+  assert.ok(run({ fire: true }, 12, { sway: 0, recoil: 0, bloom: 0 }).out.y === 0, "recoil 0 never moves");
+  const sprint = run({ w: true, shift: true }, 60).out, walk = run({ w: true }, 60).out;
+  assert.ok(sprint.spread > walk.spread && walk.spread > 0);
+  assert.equal(run({ ads: true }, 1).out.hidden, true);
+  assert.equal(run({ ads: true }, 1, { sway: 0, hideOnAds: false }).out.hidden, false);
+  const crouched = run((i) => ({ w: true, crouch: true, dx: i % 2 ? 8 : -8 }), 90).out, standing = run((i) => ({ w: true, dx: i % 2 ? 8 : -8 }), 90).out;
+  assert.ok(crouched.spread < standing.spread, "crouching calms the weapon");
+  // Fire released: recoil returns to the center.
+  const back = M.create(); for (let i = 0; i < 12; i++) M.step(back, { fire: true }, 1 / 60, { sway: 0 });
+  let after; for (let i = 0; i < 180; i++) after = M.step(back, {}, 1 / 60, { sway: 0 });
+  assert.ok(Math.abs(after.y) < 0.5 && Math.abs(after.x) < 0.5);
+});
+
+test("model is bounded for extreme input and long frames", () => {
+  const { out } = run({ dx: 1e9, dy: -1e9, fire: true, w: true, shift: true }, 300, { sway: 100, drag: 100, mouse: 100, walk: 100, sprint: 100, recoil: 100, bloom: 100, smooth: 0, rpm: 1200 });
+  assert.ok(Math.abs(out.x) <= M.LIMIT && Math.abs(out.y) <= M.LIMIT && out.spread <= 40 && Number.isFinite(out.x));
+  const s = M.create(); const big = M.step(s, { w: true }, 5, {}); assert.ok(Number.isFinite(big.x));
+});
+
+test("defaults match between browser model, settings module and native renderer", async () => {
+  for (const [key, [, , value]] of Object.entries(MOTION_RANGES)) assert.equal(M.DEFAULTS[key], value, key);
+  const cs = await readFile(path.join(here, "../windows/TecMon.cs"), "utf8");
+  for (const [key, [, , value]] of Object.entries(MOTION_RANGES)) assert.match(cs, new RegExp(`P\\(p,"${key}",${value}\\)`), key);
+  // Only fixed virtual keys; no keyboard hook, no free key reading.
+  assert.match(cs, /MotionKeys=\{0x57,0x41,0x53,0x44,0x10,0x11,0x43,0x01,0x02\}/);
+  assert.doesNotMatch(cs, /SetWindowsHookEx|WH_KEYBOARD|WH_MOUSE|GetKeyboardState/);
+  const keys = [...cs.matchAll(/Down\((0x[0-9A-F]+)\)/gi)].map((m) => m[1].toLowerCase());
+  assert.ok(keys.length >= 9 && keys.every((k) => ["0x57", "0x41", "0x53", "0x44", "0x10", "0x11", "0x43", "0x01", "0x02"].includes(k)));
+});
+
+test("settings: bounded integers, exe name only, notice required, survives restart", async (t) => {
+  const clean = cleanMotion({ sway: 999, drag: -5, rpm: 5, recoil: "x", hideOnAds: "yes", app: "Bodycam-Win64-Shipping.exe", enabled: true, accepted: 9 });
+  assert.equal(clean.sway, 100); assert.equal(clean.drag, 0); assert.equal(clean.rpm, 60); assert.equal(clean.recoil, DEFAULT_MOTION.recoil);
+  assert.equal(clean.hideOnAds, true); assert.equal(clean.app, "bodycam-win64-shipping");
+  assert.equal(clean.enabled, undefined); assert.equal(clean.accepted, undefined);
+  for (const app of ["C:\\x\\game.exe", "a;b", "", "../x"]) assert.throws(() => cleanMotion({ app }), /Exe-Namen/);
+  assert.ok(MOTION_NOTICE.join(" ").includes("Schätzung") || MOTION_NOTICE.join(" ").includes("Nachahmung"));
+  const dir = await mkdtemp(path.join(tmpdir(), "tecmon-motion-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  let settings = await createMotionSettings(dir);
+  assert.equal(settings.get().enabled, false, "off by default");
+  await assert.rejects(settings.update({ enabled: true }), /Hinweis/);
+  await settings.update({ motion: { recoil: 80 } });
+  assert.equal(settings.get().enabled, false);
+  await settings.update({ enabled: true, accept: MOTION_NOTICE_VERSION, motion: { app: "bodycam.exe" } });
+  settings = await createMotionSettings(dir);
+  assert.equal(settings.get().enabled, true); assert.equal(settings.get().recoil, 80); assert.equal(settings.get().app, "bodycam");
+  await writeFile(path.join(dir, "crosshair-motion.json"), JSON.stringify({ enabled: true, accepted: MOTION_NOTICE_VERSION - 1 }));
+  assert.equal((await createMotionSettings(dir)).get().enabled, false, "old consent never enables");
+});
+
+test("API: authenticated, game-independent, figure only gets motion when overlay and experiment are on", async (t) => {
+  const dir = await mkdtemp(path.join(tmpdir(), "tecmon-motion-api-"));
+  await writeFile(path.join(dir, "games.json"), JSON.stringify({ installed: {} }));
+  const { server, token } = await createCompanion({ dataDir: dir, detectTools: async () => ({}) });
+  server.listen(0, "127.0.0.1"); await once(server, "listening");
+  t.after(async () => { server.closeAllConnections(); await new Promise((r) => server.close(r)); await rm(dir, { recursive: true, force: true }); });
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const headers = { "x-tecmon-token": token, "content-type": "application/json" };
+  const post = (route, body) => fetch(base + route, { method: "POST", headers, body: JSON.stringify(body) });
+  assert.equal((await fetch(base + "/api/crosshair/motion", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).status, 401);
+  const info = await (await fetch(base + "/api/crosshair", { headers })).json();
+  assert.equal(info.motion.enabled, false); assert.equal(info.motion.noticeVersion, MOTION_NOTICE_VERSION); assert.equal(info.motion.app, "bodycam");
+  assert.equal((await post("/api/crosshair/motion", { enabled: true })).status, 400);
+  assert.equal((await post("/api/crosshair/motion", { motion: { app: "x;y" } })).status, 400);
+  const on = await post("/api/crosshair/motion", { enabled: true, accept: MOTION_NOTICE_VERSION, motion: { recoil: 70 } });
+  assert.equal(on.status, 200); assert.match((await on.json()).message, /Overlay/);
+  let state = await (await fetch(base + "/api/state", { headers })).json();
+  assert.equal(state.overlay.motion, null, "no input reading while the overlay is off");
+  assert.equal((await post("/api/crosshair/overlay", { enabled: true, accept: OVERLAY_NOTICE_VERSION })).status, 200);
+  state = await (await fetch(base + "/api/state", { headers })).json();
+  assert.equal(state.overlay.motion.recoil, 70); assert.equal(state.overlay.motion.app, "bodycam");
+  await post("/api/crosshair/motion", { enabled: false });
+  state = await (await fetch(base + "/api/state", { headers })).json();
+  assert.equal(state.overlay.motion, null);
+  const served = await fetch(base + "/crosshair-motion.js");
+  assert.equal(served.status, 200); assert.match(await served.text(), /TecMonMotion/);
+});

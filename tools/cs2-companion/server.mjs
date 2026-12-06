@@ -44,6 +44,7 @@ import { createGsiSettings, installGsiConfig, removeGsiConfig, gsiConfigPath } f
 import { createPet, quizQuestion } from "./personality.mjs";
 import { createCfgLibrary } from "./cfg-library.mjs";
 import { parseCrosshairConfig, crosshairConfigText, cleanOverlayOptions, DEFAULT_OVERLAY, createCrosshairSettings, crosshairCommands, crosshairConfigPath, decodeCrosshairCode, createOverlaySettings, cs2WindowMode, OVERLAY_NOTICE, OVERLAY_NOTICE_VERSION, CROSSHAIR_EXEC, PRESETS as CROSSHAIR_PRESETS, STYLES as CROSSHAIR_STYLES } from "./crosshair.mjs";
+import { createMotionSettings, MOTION_NOTICE, MOTION_NOTICE_VERSION, MOTION_RANGES, DEFAULT_MOTION } from "./crosshair-motion.mjs";
 import { checkUpdate, downloadUpdate, VERSION } from "./updater.mjs";
 import { verifyCs2 } from "./cs2-verify.mjs";
 import { createDemoFetch, DEMO_FETCH_CAPABILITY } from "./demo-fetch.mjs";
@@ -335,6 +336,7 @@ export async function createCompanion({
   }
   const crosshair = await createCrosshairSettings(installation?.profileDir || dataDir);
   const overlay = await createOverlaySettings(installation?.profileDir || dataDir);
+  const crosshairMotion = await createMotionSettings(installation?.profileDir || dataDir);
   const desktop = await createDesktopSettings(installation?.profileDir || dataDir);
   const figurePaint = await createFigurePaint(installation?.profileDir || dataDir);
   const figureSkinPacks = await createFigureSkinPacks(installation?.profileDir || dataDir, {...skinPackOptions, paint: figurePaint});
@@ -343,7 +345,7 @@ export async function createCompanion({
   const statsProgress = createStatsProgress();
   const cfgs = await createCfgLibrary(installation?.profileDir || dataDir);
   const cs2Crosshair = await createCrosshairSettings(path.join(installation?.profileDir || dataDir, "cs2-crosshair"), crosshair.get());
-  const crosshairState = () => ({ cs2Crosshair: cs2Crosshair.get(), crosshair: crosshair.get(), commands: crosshairCommands(crosshair.get()), exec: CROSSHAIR_EXEC, available: Boolean(crosshairConfigPath(detected.cs2)), overlayDefaults: DEFAULT_OVERLAY, gamePresets: CROSSHAIR_GAMES, presets: CROSSHAIR_PRESETS, styles: CROSSHAIR_STYLES, overlay: { ...overlay.get(), runtime: overlayRuntimeState(), notice: OVERLAY_NOTICE, noticeVersion: OVERLAY_NOTICE_VERSION } });
+  const crosshairState = () => ({ cs2Crosshair: cs2Crosshair.get(), crosshair: crosshair.get(), commands: crosshairCommands(crosshair.get()), exec: CROSSHAIR_EXEC, available: Boolean(crosshairConfigPath(detected.cs2)), overlayDefaults: DEFAULT_OVERLAY, gamePresets: CROSSHAIR_GAMES, presets: CROSSHAIR_PRESETS, styles: CROSSHAIR_STYLES, overlay: { ...overlay.get(), runtime: overlayRuntimeState(), notice: OVERLAY_NOTICE, noticeVersion: OVERLAY_NOTICE_VERSION }, motion: { ...crosshairMotion.get(), notice: MOTION_NOTICE, noticeVersion: MOTION_NOTICE_VERSION, ranges: MOTION_RANGES, defaults: DEFAULT_MOTION } });
   /* CS2-Anzeigemodus aus cs2_video.txt, höchstens alle 10 Sekunden gelesen und nur bei eingeschaltetem Overlay. */
   let windowMode = "unknown", windowModeAt = 0;
   let overlayRuntime = { connected: false, paused: false, hotkey: null };
@@ -360,7 +362,9 @@ export async function createCompanion({
   const overlayState = () => {
     const o = overlay.get();
     const on = o.enabled && o.accepted;
-    return { ...o, enabled: on, wanted: on, sniperActive: !active && games.has("cs2") && scopeGsi.state().active, scopeFresh: scopeGsi.state().fresh, runtime: overlayRuntimeState(), crosshair: crosshair.get() };
+    // Bewegtes Fadenkreuz nur mitgeben, wenn es an und bestätigt ist; sonst liest die Figur keine Eingaben.
+    const m = crosshairMotion.get();
+    return { ...o, enabled: on, wanted: on, motion: on && m.enabled && m.accepted ? m : null, sniperActive: !active && games.has("cs2") && scopeGsi.state().active, scopeFresh: scopeGsi.state().fresh, runtime: overlayRuntimeState(), crosshair: crosshair.get() };
   };
   /** Für die Figur: Chat-Overlay wie das Fadenkreuz nur mit CS2-Paket, bestätigt und nicht im echten Vollbild. */
   // Knopf „Overlay verschieben“: die Figur startet das Verschieben, sobald der Zähler steigt.
@@ -1190,6 +1194,7 @@ export async function createCompanion({
         "/activity.js": ["activity.js", "text/javascript; charset=utf-8"],
         "/app.js": ["app.js", "text/javascript; charset=utf-8"],
         "/crosshair-art.js": ["crosshair-art.js", "text/javascript; charset=utf-8"],
+        "/crosshair-motion.js": ["crosshair-motion.js", "text/javascript; charset=utf-8"],
         "/menu.js": ["menu.js", "text/javascript; charset=utf-8"],
         "/style.css": ["style.css", "text/css; charset=utf-8"],
         "/logo.webp": ["logo.webp", "image/webp"],
@@ -1439,6 +1444,16 @@ export async function createCompanion({
         scopeGsi.clear();
         if (detected.cs2 && (wasAuto || options.autoSniper)) await syncGsiConfig();
         return json(res, 200, { ...crosshairState(), message: options.autoSniper ? "Overlay gespeichert. Die Sniper-Automatik nutzt die eigene CS2-GSI-Konfiguration; keine Fadenkreuz-CFG geändert." : "Fadenkreuz und Overlay-Einstellungen gespeichert. Keine Fadenkreuz-CFG geändert." });
+      }
+      if (url.pathname === "/api/crosshair/motion") {
+        const before = crosshairMotion.get().enabled;
+        const state = await crosshairMotion.update({ motion: input.motion, enabled: typeof input.enabled === "boolean" ? input.enabled : undefined, accept: input.accept });
+        const message = state.enabled === before
+          ? "Bewegtes Fadenkreuz gespeichert."
+          : state.enabled
+            ? (overlay.get().enabled ? "Bewegtes Fadenkreuz an. Es bewegt sich nur, wenn die gewählte App vorn liegt." : "Bewegtes Fadenkreuz an. Schalte zusätzlich das Fadenkreuz-Overlay ein.")
+            : "Bewegtes Fadenkreuz aus. Die Figur liest keine Eingaben mehr.";
+        return json(res, 200, { ...crosshairState(), message });
       }
       if (url.pathname === "/api/crosshair/runtime") {
         overlayRuntime = { connected: true, paused: input.paused === true, hotkey: typeof input.hotkey === "boolean" ? input.hotkey : null };
