@@ -1,1 +1,3 @@
 scripts/figure-3d/skin-packs-v2/source-archive/*.part -text
+third_party/bergamot/translator-worker.js -text -whitespace
+third_party/bergamot/LICENSE -text

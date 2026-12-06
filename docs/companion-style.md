@@ -1,0 +1,19 @@
+# TecMon interface style
+
+The local Companion page, native settings window, quick menu and speech bubble share the website's visual language. Follow these rules when adding or revising an interface.
+
+| Element | Rule |
+| --- | --- |
+| Surfaces | Cut corners, `border-radius: 0`; use `clip-path` and a border-colour gradient. Existing tokens: `--cut`, `--edge`, `--fill` in `public/style.css`, under `body.desktop-panel.holo`. |
+| Corner sizes | Large cards 16 px, rows 9 px, buttons 7 px, fields 6 px, badges 5 px. |
+| Colours | Black and deep violet foundations, violet `#a78bfa` edges, meaningful gold `#e8c573` accents. Large cards have gold edges at their two main corners. |
+| Selection | A selected tab is a gold parallelogram; enabled options and installed packages have a gold edge. Other options stay violet or neutral. |
+| Inputs | Angular fields, dark fill, thin border; gold focus edge. |
+| Background | A fine starfield with staggered violet glows. Keep the stars still when animation is disabled. |
+| Shapes | Diamond status points and parallelogram tabs. Use the existing angular vocabulary for new controls. |
+| Categories | Vertical titles, state on the right, diamond arrow: violet when closed, gold when open. Open categories have a gold edge; keep one open at a time. |
+| Motion | Name transitioned properties and use `--tm-dur-*`; never `transition: all`. Press scale is `0.96`, never below `0.95`. Hover effects only for `@media (hover: hover) and (pointer: fine)`; wide cards change colour only. |
+| Interaction | Hit targets at least 40 px. Escape closes questions. Avoid Windows default dialogs during a game; the speech bubble never takes focus from CS2. |
+| Identity | Reuse the TecMon mascot and logo. |
+
+The binding repository rules are in [AGENTS.md](../AGENTS.md), under “Oberfläche”. The website repository `tecmon` keeps the fuller design guide in `docs/tecmon-style.md`. Keep both sets of rules in sync when changing the shared style.

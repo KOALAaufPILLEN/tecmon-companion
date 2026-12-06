@@ -335,8 +335,21 @@
   autorisierte Bridge, feste Phasen/Zähler ohne freie Protokolltexte oder Dateien;
   Heartbeat-Ausfall als pausiert zeigen. Verbindungsfehler dürfen die Analyse nicht stoppen.
 
-Gilt für alle Änderungen in diesem Repository. Oberflächentexte, Tipps und
-README sind auf Deutsch.
+Gilt für alle Änderungen in diesem Repository. Oberflächentexte und Tipps bleiben vorerst auf Deutsch.
+Die beiden READMEs sind auf Nutzerwunsch vom 06.12.2026 auf Englisch; die schrittweise UI-Übersetzung
+steht in `docs/localization.md` und darf nicht als bereits vorhandene Funktion beschrieben werden.
+
+## README und Übersetzungslizenzen (Nutzerentscheid 06.12.2026)
+
+- README und Einrichtungsanleitung erklären aktuelle Funktionen auf Englisch aus TecMons Ich-Perspektive.
+  Die unveränderte Nutzerfigur unter `docs/readme/` und die selbst gezeichneten SVG-Thementrenner verwenden;
+  Trenner mit `node scripts/build-readme-art.mjs` regenerieren. Echte Überschriften und Bild-Alternativtexte
+  erhalten; deutsche UI-Bezeichnungen in der Anleitung zuordnen. Keine erfundenen Screenshots oder UI-Übersetzungen.
+- Bergamot 0.4.9 und Firefox-Translations-Modelle sind MPL-2.0; keinen pauschalen ungeklärten Lizenzvorbehalt
+  ins README schreiben. Konkrete Quellen/Pflichten in `docs/licenses/translation.md` und den ausgelieferten
+  Drittanbieterhinweisen erhalten. Der Windows-Wrapper-Patch ist eine Änderung: nicht „unverändert“ nennen.
+  Geänderte MPL-Datei samt vollständiger Lizenz und Herkunft unter `third_party/bergamot/` veröffentlichen;
+  bei Engine-/Patch-Änderungen den Quellstand nachziehen und `node scripts/verify-bergamot-source.mjs` prüfen.
 
 ## Standardwerte in CS2 (Nutzerentscheid 23.11.2026)
 
@@ -1012,11 +1025,11 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 
 ## Oberfläche (Figurmenü, Fenster, Companion-Seite)
 
-- TecMon-Stil (wie `docs/tecmon-style.md` der Webseite, im README unter „TecMon-Stil“):
+- TecMon-Stil (wie `docs/tecmon-style.md` der Webseite und `docs/companion-style.md` hier):
   abgeschnittene Ecken statt Rundungen (`clip-path`, `border-radius: 0`, `--cut`/`--edge`/`--fill`),
   eckige Eingabefelder, Lila für Rahmen und Kanten, Gold für die aktive Wahl, Fokus und die
   zwei Hauptecken großer Karten; Sternenhimmel als allgemeiner Hintergrund; Statuspunkte als Raute, Reiter als Parallelogramm.
-  Neue Stilregeln dort und im README eintragen.
+  Neue Stilregeln dort und in `docs/companion-style.md` eintragen; das README verlinkt diese Kurzfassung.
 - Gleiche UI-Regeln wie auf tecmon.online: TecMon-Farben (Schwarz, Lila, Gold),
   Buttons mit Hover nur bei Maus und sichtbarem Nachgeben beim Drücken
   (`scale(0.96)`, nie unter 0.95), breite Karten ändern nur die Farbe.

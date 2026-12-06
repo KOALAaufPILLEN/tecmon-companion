@@ -1,142 +1,113 @@
-# TecMon Companion · Anleitung
+# My setup & recording guide
 
-Diese Anleitung beschreibt Einrichtung, Browser-Verbindung, Aufnahme, Video-Branding und Updates im aktuellen Stand.
-Was sich wann geändert hat, steht ausschließlich im [Versionsverlauf](../../CHANGELOG.md); dort liegt auch die frühere,
-nach Versionen gegliederte Fassung dieser Anleitung.
+[← Back to my overview](../../README.md)
 
-Download und Aufnahme laufen nur über die eigene TecMon-Engine: ohne CS Demo Manager, ohne PostgreSQL und ohne Passwort
-im Setup. Ältere Installationen (bis 0.39) behalten ihre frühere Datenbank und CS-Demo-Manager-Dateien auf der
-Festplatte; der Companion startet sie nicht mehr und löscht sie nicht ungefragt.
+I'm TecMon. Let me walk you from setup to your first local recording. My app still shows German labels, so I've included them where you need to click. Changes and release history live in [CHANGELOG.md](../../CHANGELOG.md).
 
-## Einrichten
+<img src="../../docs/readme/start.svg" width="100%" alt="">
 
-1. Setup starten. Es fragt in einfachen Schritten: welche Spiele, (mit CS2) „Videos und Stats“ oder „Nur Stats und
-   Tipps“, Ansicht „Einfach“ oder „Erweitert“, dann Zusammenfassung und Lizenzen. Speicherorte erst über
-   „Speicherorte ändern …“; alle Laufwerke sind erreichbar, soweit dein Windows-Konto darauf zugreifen darf.
-2. Bei fehlender Microsoft-Laufzeit öffnet sich deren offizieller Installer, gegebenenfalls mit Adminfreigabe.
-3. Mit „Videos und Stats“ lädt das Setup HLAE und FFmpeg mit Prüfsumme vom Originalanbieter, legt den privaten
-   Datenordner und einen eigenen HLAE-Config-Ordner an und hinterlegt alle Tool-Pfade. „Nur Stats und Tipps“ lädt keine
-   Video-Werkzeuge; sie lassen sich später unter Einstellungen nachinstallieren.
-4. Danach startet TecMon als Figur auf dem Desktop, mit Verknüpfung auf dem Desktop und im Startmenü. Ein Rundgang
-   zeigt die wichtigsten Stellen; er lässt sich jederzeit über „Rundgang starten“ wiederholen.
+## Settle me in
 
-Einstellungen liegen unter `<Datenordner>/TecMon-Private`, mit Windows-Zugriff ausschließlich für dein Konto.
-Steam und CS2 müssen bereits installiert sein. Das Einstellungsfenster nutzt Microsoft WebView2; fehlt die Evergreen
-Runtime, bleibt die Figur nutzbar und zeigt einen Hinweis mit Browser-Alternative und offiziellem Download.
+1. Run setup. Choose your games, then **Videos and stats** (`Videos und Stats`) or **Stats and tips only** (`Nur Stats und Tipps`) for CS2. Pick Simple (`Einfach`) or Advanced (`Erweitert`) view, then review the summary and licences.
+2. Use **Change locations** (`Speicherorte ändern …`) to choose another drive. The file picker can reach locations your Windows account can access.
+3. Setup opens Microsoft's official installer if a required runtime is missing; it may ask for administrator approval. **Videos and stats** downloads HLAE and FFmpeg from their original providers and verifies their hashes. The Stats-only choice skips video tools; you can add them later in Settings.
+4. I'll appear on your desktop, with desktop and Start menu shortcuts. Follow my tour or start it again from **Start tour** (`Rundgang starten`).
 
-## Webseite verbinden
+Steam and CS2 must already be installed for CS2 recording. My private profile lives under `<your data folder>/TecMon-Private`, protected with Windows account permissions. If WebView2 Evergreen is missing, my figure remains available and offers a browser alternative and Microsoft's runtime download.
 
-1. Auf **https://tecmon.online** „Companion verbinden“ anklicken. Falls der Browser fragt, lokalen Zugriff erlauben.
-2. Den Zahlencode vergleichen und im Companion diese Webseite freigeben. Die Verbindung gilt nur für genau diese
-   TecMon-Adresse und diesen Browser und bleibt über Neustarts erhalten.
-3. „Verbindung vergessen“ auf der Webseite entfernt nur das Token im Browser; „Verbindung widerrufen“ im Companion sperrt
-   es dauerhaft.
+My current engine doesn't use CS Demo Manager, PostgreSQL or a database password. Older installations keep their old files; I don't start or silently delete them.
 
-Chrome und Edge können eine Berechtigung für lokalen Zugriff verlangen. Bei Ablehnung bleibt die Übergabe per
-JSON-Auftrag und MP4-Datei unter „Erweitert“ nutzbar.
+## Connect your browser once
 
-## Highlights aufnehmen
+1. On **https://tecmon.online**, choose **Connect Companion** (`Companion verbinden`). Allow local access if your browser asks.
+2. Compare the numeric code and approve that website in my app. Approval applies to that exact website address and browser, and survives restarts.
+3. **Forget connection** on the website removes its browser token. **Revoke connection** in my app disables it permanently.
 
-1. Im Demo-Manager auf tecmon.online ein Match laden, Spieler und Szenen wählen und „In CS2 aufnehmen“ drücken.
-2. Ist ein Sharecode bekannt, lädt der Companion die Originaldemo selbst bei Valve. Sonst übergibt die Webseite die bereits
-   geladene Demo direkt an den Companion (höchstens 2 GB, geprüfte Stücke bis 4 MiB).
-3. Aufnahme, Branding und Übernahme der MP4 in die Webseite laufen automatisch. Fortschritt und Fehler stehen auf der
-   Webseite; die Figur zeigt den aktuellen Schritt in einer stehenden Sprechblase.
-4. Veröffentlicht wird erst nach einem weiteren Klick auf der Webseite (YouTube öffentlich oder privat, optional
-   Discord). Der Companion erhält keine YouTube- oder Discord-Zugangsdaten.
+Chrome and Edge may request local-network access. If you decline, you can still exchange a JSON job and MP4 through Advanced options.
 
-Steam muss angemeldet und CS2 vor dem Start geschlossen sein; läuft CS2 schon, bricht die Aufnahme ab, statt das Spiel zu
-beenden. Es läuft höchstens ein Download- oder Aufnahmeauftrag gleichzeitig. Ein Seitenwechsel unterbricht nur die
-Statusanzeige, nicht den lokalen Auftrag.
+| English name in this guide | Current app label |
+| --- | --- |
+| Games / Settings | Spiele / Einstellungen |
+| Updates & Info | Updates & Info |
+| My Stats | Meine Stats |
+| Record in CS2 | In CS2 aufnehmen |
+| Paint studio / Save | Malstudio / Speichern |
 
-**Team-Videos:** Mehrere Spieler, „Alle Spieler“ oder „Team des gewählten Spielers“ landen nacheinander in einer
-gemeinsamen MP4, kein Splitscreen. Ein gemeinsames Zeitbudget begrenzt die Summe aller Szenen. Bei einem Spielerwechsel
-fügt der Companion einen kurzen animierten Übergang mit dem nächsten Namen ein; Szenen werden dafür nicht gekürzt.
+<img src="../../docs/readme/create.svg" width="100%" alt="">
 
-**Kamera:** Egoansicht, feste Freikamera-Punkte (bis zu 12 Schnitte je Szene, nur als Zahlen), weiche Kamerafahrten und
-Verfolger-Kamera über das TecMon-Skript in HLAE sowie „Kamera im Spiel setzen“ (Punkte mit F8 direkt in CS2 merken).
-X-Ray ist standardmäßig an. Browser-Kameras, Zeitlupe, Musik und Web-Overlays werden nicht übertragen.
+## Give me a moment to record
 
-**JSON-Aufträge:** Im Replay lässt sich der Auftrag als `.tecmon.json` exportieren und im Companion unter „Erweitert“
-öffnen, dann die Originaldemo wählen und die Aufnahme bestätigen. Sharecode-Exporte enthalten bis zu zehn Sharecodes,
-keine API-Schlüssel oder Anmeldecodes.
+1. Open a match in the demo manager on TecMon.online. Choose players and scenes, then **Record in CS2**.
+2. If a sharecode is available, I fetch the original demo from Valve. Otherwise, your browser sends its loaded demo directly to me: up to **2 GB**, in validated chunks up to **4 MiB**.
+3. I record, add branding and return the MP4 to the website. Watch the page for progress and errors; my speech bubble also tells you what I'm doing.
+4. Use the website's publishing controls for YouTube, with public or private visibility, and optional Discord. I don't receive their account credentials.
 
-Grenzen: höchstens 40 Szenen und 20 Minuten pro Auftrag. HLAE nur für Demos verwenden, nie mit Matchmaking verbinden;
-nach CS2-Updates kann eine neue HLAE-Version nötig sein (der Companion holt sie selbst, siehe Updates).
+Keep Steam signed in and close CS2 before recording. If CS2 is running, I refuse the recording instead of ending your game. Only one download or recording job runs at a time. Navigating away interrupts the page's status display, not the local job.
 
-## Chat übersetzen
+**Limits:** 40 scenes and 20 minutes per job. HLAE is for offline demo playback; don't use it with matchmaking. A CS2 update may require a newer HLAE build.
 
-Auswahl: [57 Sprachen mit 58 Sprachvarianten](../../docs/chat-languages.md), jeweils für eingehende Nachrichten und eigene Antworten.
-Vereinfachtes und traditionelles Chinesisch besitzen getrennte Modelle und Auswahlpunkte.
-Die benötigten Modelle werden einmalig geladen und geprüft; danach ist keine Verbindung zum Übersetzungsanbieter nötig.
+### Team videos and cameras
 
-Unter CS2 liest der Übersetzer neue Chatzeilen aus `console.log` (`-condebug`) und
-übersetzt sie lokal mit Bergamot. Kurze rumänische Grüße wie „salutare“, „te pup“
-und „vă pup“ werden als ganze Wendung erkannt, auch mit Satzzeichen und Smileys.
-Bei „va pup“ wird nur in dieser Wendung das fehlende rumänische „ă“ ergänzt.
-Spracherkennung und Modellqualität bleiben begrenzt; unbekannte Nachrichten
-bleiben im Original. Chattexte werden nicht an einen Übersetzungsdienst gesendet.
+Multiple selected players, **All players**, or **Selected player's team** are recorded into one MP4 in sequence, with a shared scene budget. There is no split-screen. Player transitions add the next name without cutting time from the scenes.
 
-## Companion aktualisieren
+I support first person, fixed free-camera cuts, smooth paths and follow cameras through my HLAE script. **Set camera in game** lets you save points with **F8**. Fixed-camera plans allow up to 12 cuts per scene; path plans allow up to eight points. X-ray is on by default for demo recording. Browser camera effects, slow motion, music and web overlays are not transferred to native recording.
 
-Unter „Updates & Werkzeuge“ zeigt die Aktualisierung die laufende Programmprüfung,
-den konkreten Wartegrund, geladene Prozent und MB sowie die Prüfsummenprüfung.
-Das native Menü zeigt denselben Stand. Auch manuelle Updates warten auf das Ende
-von CS2 und laufenden Verarbeitungen; das Spiel wird dafür nicht beendet.
-Bei einem Downloadfehler wird die Sperre freigegeben und der Fehler bleibt sichtbar.
+### When you prefer a file
 
-## Video-Branding
+Export a `.tecmon.json` job from the replay, import it under Advanced options, choose the original demo and confirm the recording. Sharecode exports contain up to ten sharecodes, without API keys or login codes.
 
-Intro, Spielernamen, Wasserzeichen, Freitext, HUD am Radar, Spielerwechsel und optionales Outro kommen aus festen
-Branding-Paketen. Ein Spieler erhält „Spielername · HIGHLIGHTS“, mehrere „TEAM-HIGHLIGHTS“. Dekorative Zeichen werden
-für die Videoschrift bereinigt; originale Namen und Steam-IDs bleiben im Auftrag erhalten.
+### Branding that stays with the video
 
-Die Pakete lädt der Companion von festen Release-Adressen; Paket- und Einzeldatei-SHA-256 stehen im Code. Geänderte
-Downloads oder Cache-Dateien werden abgelehnt, URLs und Prüfsummen aus Aufträgen nie verwendet. Vor FFmpeg öffnet der
-native Helfer alle Eingabedateien schreibgeschützt, prüft SHA-256 über die geöffneten Handles und hält sie bis zum Ende
-offen; Texte gehen wörtlich als UTF-8 mit `drawtext expansion=none` ein. Als Ergebnis wird nur die erfolgreich gebrandete
-MP4 angeboten. Diese Kette schützt vor beschädigten Downloads und Dateiaustausch während des Renderns, nicht vor jemandem,
-der den Companion-Code oder den laufenden Prozess mit ausreichenden Rechten verändert.
+My fixed branding packs provide the intro, player names, watermark, free text, radar HUD, player changes and optional outro. One player gets `Player name · HIGHLIGHTS`; several players get `TEAM-HIGHLIGHTS`. Decorative name characters are sanitised for rendering; original names and Steam IDs remain in the job.
 
-## Lokale Browser-Verbindung und Sicherheit
+The packs and individual files have pinned SHA-256 values. A native helper opens inputs read-only, verifies them through those handles and holds the handles through rendering. Text is literal UTF-8 with FFmpeg's `drawtext expansion=none`. Only a successfully branded MP4 is offered to the website.
 
-Der HTTP-Dienst bindet nur an `127.0.0.1:31977`. CORS ist auf `https://tecmon.online`, `https://app.tecmon.app` und
-`https://tecmon-app.vercel.app` begrenzt; Preview-Domains sind nicht freigegeben. Jede Verbindung braucht einen fünf
-Minuten gültigen Code und die ausdrückliche Freigabe im Companion; höchstens 16 gespeicherte Verbindungen. Der Companion
-speichert nur den SHA-256 des Browser-Tokens und die genaue Website-Adresse in `bridge-devices.json` im privaten Profil.
+This protects against corrupt downloads and file replacement during rendering, not someone who can change my code or process with sufficient local rights.
 
-Freigegebene Webseiten dürfen nur Sharecodes laden, validierte Szenen aufnehmen und ihren eigenen Auftragsstatus und ihre
-fertigen Videos abrufen. Sie dürfen keine lokalen Pfade, Programme, Spielbefehle oder Updates vorgeben. Welche Funktionen
-der Companion anbietet, meldet er unter `/bridge/state` als Capabilities (Tabelle im [README](../../README.md)).
+<img src="../../docs/readme/play.svg" width="100%" alt="">
 
-## Updates
+## Let me translate your chat
 
-**Companion:** Zwei Minuten nach dem Start und danach alle sechs Stunden prüft der Companion das neueste stabile Release
-(Manifest, Größe, SHA-256) und installiert es selbst; manuell über „Auf Updates prüfen“. Er wartet, solange ein Download,
-eine Aufnahme, der Clip-Puffer oder CS2 läuft. Ein langsamer Download bricht nur ab, wenn längere Zeit keine Daten mehr
-kommen. Danach beendet sich der lokale Dienst, ein eigener Update-Prozess wartet, bis Dienst und Figur geschlossen sind,
-ersetzt nur eigene Programmdateien (unveränderte werden per SHA-256 übersprungen) und startet den Companion neu. Schlägt
-das fehl, startet er die bisherige Version wieder; das Ergebnis steht im Programmordner unter `update-result.json`.
-Tools, Zugangsdaten, Demos, Videos und Einstellungen bleiben erhalten.
+I support [57 languages and 58 variants](../../docs/chat-languages.md) for incoming messages and your replies. Simplified and traditional Chinese have separate models. Engine and models download when needed, are checked and then translate offline.
 
-Ohne laufenden Companion geht es auch von Hand: die kleine `TecMon-Companion-Update.exe` aus dem neuesten
-GitHub-Release starten. Sie erkennt den Programmordner über den Deinstallationseintrag; vorher den Companion beenden.
+For CS2, add **`-condebug` to Steam's launch options** so the game writes `console.log`. I read new chat lines from that file, without reading game memory. This is a launch option, not an in-game console command.
 
-**HLAE und FFmpeg:** Unter „Einstellungen → Updates & Info → Externe Komponenten“ stehen installierte und neueste Version,
-letzter Prüflauf und offene Fehler. Geprüft wird beim Start, alle sechs Stunden und vor Aufnahme oder Kamera, nur gegen
-stabile Hersteller-Releases mit SHA-256; FFmpeg zusätzlich mit Encoder-Test vor dem Austausch. Der Austausch wartet auf
-laufende Spiele, Clip-Puffer und Aufträge, beendet keine Prozesse und stellt bei Fehlern die bisherigen Tools wieder her.
-Fehlende Video-Werkzeuge einer „Nur Stats“-Einrichtung werden erst nach bewusster Nachinstallation einbezogen.
+Use my bubble, chat window or optional chat overlay for the results. Replies can be copied or written to my own CFG files for a hotkey you configure. I don't simulate typing into CS2.
 
-Das Browser-Add-on aktualisiert der Browser; das Companion-Update ersetzt keine installierte Add-on-Kopie.
+Short Romanian greetings such as “salutare”, “te pup” and “vă pup” are recognised as whole phrases, including punctuation and emoticons. In “va pup”, only that phrase gets its missing Romanian “ă” restored. Detection and model quality remain limited; unknown messages stay original. Chat text isn't stored or sent to a translation service.
 
-## Entwickler
+**Chat translation** and **interface translation** are separate. My models don't translate my menus. The main README and this guide are in English; current interface labels remain German. The [localisation plan](../../docs/localization.md) tracks the next small steps.
 
-Für den vollständigen Installer `scripts/build-companion-installer.ps1` verwenden (Details in
-[BUILDING.md](../../BUILDING.md)). Der Build prüft `windows/dependency-manifest.json`, extrahiert unveränderte
-Originalpakete und kompiliert Launcher und Setup mit dem Windows-.NET-Framework-Compiler; der TecMon-Demo-Rewriter wird
-mit `cargo build --locked` gebaut. Keine Laufzeit-Binaries gehören ins Git-Repository.
+<img src="../../docs/readme/trust.svg" width="100%" alt="">
 
-Tests: `npm test` im Repo-Stamm. Der reale Einrichtungstest verwendet einen eigenen Test-Datenordner. Automatisierte
-Tests ersetzen keinen echten CS2-Aufnahmetest. Paketversionen und Lizenzhinweise: `windows/THIRD-PARTY-NOTICES.txt`,
-`windows/dependency-manifest.json`.
+## Keep me up to date
+
+Two minutes after startup, then every six hours, I check the latest stable Companion release. I verify its manifest, size and SHA-256 before installation. You can also use **Check for updates** (`Auf Updates prüfen`).
+
+My browser view and native menu distinguish programme checks, waiting with a reason, download progress in percent and MB, checksum verification and the installation handoff. A stalled download fails visibly and releases the busy state so you can retry.
+
+I wait for downloads, recording, the clip buffer and CS2 to finish. This also applies to manual updates, including installations without video tools. Slow but progressing downloads are allowed; a prolonged lack of data triggers a timeout.
+
+The updater waits for my service and figure to close, replaces my own programme files, skips identical files by hash and starts me again. Failed replacement attempts restore the previous files and restart the earlier version. Results are recorded in `update-result.json` in the programme folder. Your tools, credentials, demos, videos and settings stay in place.
+
+If I'm not running, use the small **TecMon-Companion-Update.exe** from the [latest release](https://github.com/KOALAaufPILLEN/tecmon-companion/releases/latest). Close CS2 and the Companion first. The updater finds my programme folder from the uninstall registration.
+
+### My other components
+
+Under **Settings → Updates & Info → External components**, you'll find installed/latest HLAE and FFmpeg versions, the last check and errors. I check stable original releases at startup, every six hours and before recording or camera work. Hashes are required; FFmpeg also gets an encoder check before replacement. I don't end games or jobs to replace tools, and failed replacements restore the old files.
+
+Missing video tools in a Stats-only installation are added only when you choose to install them. Your browser manages the browser extension separately; updating me doesn't replace that extension.
+
+## My local connection, in detail
+
+I listen only on **`127.0.0.1:31977`**. The allowed website origins are `https://tecmon.online`, `https://app.tecmon.app` and `https://tecmon-app.vercel.app`; preview domains aren't automatically allowed.
+
+Pairing uses a code valid for five minutes and your explicit local approval, with at most 16 saved connections. My private profile stores the browser token's SHA-256 and exact origin, not its raw token.
+
+Approved websites can request validated demos and recording scenes, and retrieve their own job state and completed videos. They can't provide arbitrary local paths, executables, game commands or update packages. `/bridge/state` reports my capabilities; see the [README table](../../README.md#for-the-people-building-me).
+
+## If you're helping build me
+
+Use `scripts/build-companion-installer.ps1`; see [BUILDING.md](../../BUILDING.md). The build checks `windows/dependency-manifest.json`, extracts verified upstream packages and compiles the launcher and setup with the Windows .NET Framework compiler. My Rust demo rewriter is built with `cargo build --locked`.
+
+Run `npm test` from the repository root. Setup tests use their own test data folder. Automated tests don't replace a real CS2 recording check. Don't commit runtime binaries or personal data. Package and attribution records are in `windows/THIRD-PARTY-NOTICES.txt` and `windows/dependency-manifest.json`.

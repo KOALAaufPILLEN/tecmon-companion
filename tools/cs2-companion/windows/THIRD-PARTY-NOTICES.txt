@@ -48,9 +48,19 @@ Eigenes Programm des TecMon Companion (MIT), Quellcode in native/tecmon-demo-rew
 Enthält source2-demo 0.5.11 von Artem Rupasov, MIT OR Apache-2.0, mit TecMon-Änderungen.
 Quellcode: https://github.com/Rupas1k/source2-demo
 
-bergamot-translator 0.4.9 (Chat-Übersetzer, nicht im Installer)
-Wird beim ersten Einschalten des Chat-Übersetzers vom npm-Paket @browsermt/bergamot-translator geladen
-(feste sha512-Prüfsumme) und unverändert genutzt. Mozilla Public License 2.0.
-Quellcode: https://github.com/browsermt/bergamot-translator
-Übersetzungsmodelle: Bergamot-/Firefox-Translations-Projekte, geladen von https://bergamot.s3.amazonaws.com/models/
-mit fester SHA-256 (chat-models.mjs). Lizenzen laut Anbieter.
+@browsermt/bergamot-translator 0.4.9 (local chat translation; downloaded on demand)
+Mozilla Public License 2.0 (MPL-2.0): https://www.mozilla.org/en-US/MPL/2.0/
+Downloaded from the pinned npm archive and checked against its SHA-512 integrity.
+Upstream source: https://github.com/browsermt/bergamot-translator/tree/8cc5d0495479c9ec56eafafd6bcd7fb5b929ca98
+TecMon modifies one expression in worker/translator-worker.js to use fileURLToPath() on Windows.
+Modified source, full MPL licence and exact provenance (available under MPL-2.0):
+https://github.com/KOALAaufPILLEN/tecmon-companion/tree/main/third_party/bergamot
+The remaining engine package is unchanged. TecMon's MIT licence does not replace the MPL for this source.
+
+Firefox Translations models (downloaded on demand, unchanged): MPL-2.0.
+Model licence declaration: https://github.com/mozilla/translations#firefox-translations
+Legacy model source and licence: https://github.com/mozilla/firefox-translations-models
+Exact model/vocabulary/shortlist URLs, file sizes and SHA-256 checksums are recorded in chat-models.mjs;
+files are obtained from the legacy Bergamot S3 store and Mozilla's model CDN.
+Translation licence and source notes:
+https://github.com/KOALAaufPILLEN/tecmon-companion/blob/main/docs/licenses/translation.md
