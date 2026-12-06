@@ -3,13 +3,14 @@ import assert from "node:assert/strict";
 import { mkdtemp, writeFile, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { once } from "node:events";
 import { createCompanion } from "../server.mjs";
 import { cleanMotion, createMotionSettings, DEFAULT_MOTION, MOTION_NOTICE, MOTION_NOTICE_VERSION, MOTION_RANGES } from "../crosshair-motion.mjs";
 import { OVERLAY_NOTICE_VERSION } from "../crosshair.mjs";
 import "../public/crosshair-motion.js";
 
-const here = path.dirname(new URL(import.meta.url).pathname);
+const here = path.dirname(fileURLToPath(import.meta.url));
 const M = globalThis.TecMonMotion;
 const run = (input, frames, p = { sway: 0 }) => { const s = M.create(); let out; for (let i = 0; i < frames; i++) out = M.step(s, typeof input === "function" ? input(i) : input, 1 / 60, p); return { s, out }; };
 
