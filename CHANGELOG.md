@@ -3,6 +3,20 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## Dokumentation · Englische README und TecMon-Thementrenner (06.12.2026)
+
+Stand: zur Prüfung im Branch `codex/english-readme-mascot`, noch nicht gemergt. Keine neue App-Version.
+
+- Beide READMEs auf Englisch aus TecMons Ich-Perspektive: schneller Einstieg, Funktionen, Grenzen und eingeklappte Details.
+  Unveränderte gelieferte TecMon-Figur plus fünf selbst gezeichnete SVG-Thementrenner mit Sternenhimmel, Gold und Violett.
+- Deutsche UI-Texte zugeordnet; schrittweise UI-Lokalisierung in `docs/localization.md` geplant. Die Oberfläche bleibt Deutsch.
+- Bergamot-/Firefox-Translations-Lizenz anhand der Anbieterquellen geprüft: MPL-2.0. Ungeklärten README-Vorbehalt entfernt;
+  tatsächlichen Windows-Patch, vollständige Lizenz, geänderten Wrapper-Quellcode und Prüfsummen zugänglich gemacht.
+  Die ausgelieferten Drittanbieterhinweise nennen jetzt die Änderung und Modelllizenz korrekt.
+
+Prüfung: 332 Node-Tests (330 erfolgreich, 2 übersprungen), Versionsprüfung 0.69.0,
+Offline-Prüfung der Bergamot-Quell-/Lizenzhashes und des Laufzeit-Patches, lokale Dokumentlinks sowie gerenderte README und SVG-Trenner.
+
 ## 0.69.0 · Bewegtes Fadenkreuz für Bodycam (06.12.2026)
 
 Stand: offener PR, noch nicht gemergt, veröffentlicht oder auf Windows geprüft.

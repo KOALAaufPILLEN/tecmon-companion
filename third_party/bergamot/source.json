@@ -1,0 +1,12 @@
+{
+  "package": "@browsermt/bergamot-translator",
+  "version": "0.4.9",
+  "upstreamCommit": "8cc5d0495479c9ec56eafafd6bcd7fb5b929ca98",
+  "archiveUrl": "https://registry.npmjs.org/@browsermt/bergamot-translator/-/bergamot-translator-0.4.9.tgz",
+  "archiveIntegrity": "sha512-bNuuCwM/JnsIYQCKXcYKFT4Qc5vLMoB8Nbvz8ReIgs7xzebK8Sa+R8iEK8mLvNBe/WaZ6zrPaUQilLsRT/ea8Q==",
+  "sourceFile": "worker/translator-worker.js",
+  "sourceSha256": "90257af9ee0758983501bdce77ca7ec168cd7360d4689298c20a81b0251d6b62",
+  "patchedSha256": "6473ce751931b10025d73b675cd0366656a7b46abc5df2eac5e16e4802b63ea5",
+  "licenseUrl": "https://raw.githubusercontent.com/browsermt/bergamot-translator/8cc5d0495479c9ec56eafafd6bcd7fb5b929ca98/LICENSE",
+  "licenseSha256": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5"
+}

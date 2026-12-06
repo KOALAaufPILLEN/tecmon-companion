@@ -1,139 +1,197 @@
-# TecMon Companion
+<p align="center">
+  <img src="docs/readme/tecmon-companion.png" width="230" alt="TecMon, a smiling gold and violet desktop companion">
+</p>
 
-Lokales Windows-Programm zu [tecmon.online](https://tecmon.online): nimmt Highlight-Videos aus CS2-Demos auf, gibt
-VAC-sichere Rundentipps über die offizielle Game State Integration, übersetzt den CS2-Chat offline und bringt die
-TecMon-Figur auf den Desktop. Alles läuft auf deinem PC.
+<h1 align="center">Hi, I'm TecMon.</h1>
+<p align="center"><strong>Your desktop companion for matches, moments and a little personality.</strong></p>
+<p align="center">
+  <a href="https://tecmon.online/companion">Get me for Windows</a> ·
+  <a href="https://github.com/KOALAaufPILLEN/tecmon-companion/releases/latest">Latest release</a> ·
+  <a href="tools/cs2-companion/README.md">Setup guide</a>
+</p>
 
-**Aktuelle Version: 0.69.0.** Was sich in welcher Version geändert hat, steht ausschließlich im
-[Versionsverlauf (CHANGELOG.md)](CHANGELOG.md). Dieses README beschreibt nur, was der Companion kann.
+**Current version: 0.69.0.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
 
-## Was der Companion kann
+I live on your Windows desktop. I help turn CS2 demos into highlight videos, translate your match chat locally and keep you company between rounds. You choose my look, my voice and which tools you want to use.
 
-### Highlight-Videos aus CS2-Demos
+I'm the local companion to [TecMon.online](https://tecmon.online). My app, the website and your game each have a different job:
 
-- **„In CS2 aufnehmen“ auf tecmon.online:** Du wählst im Demo-Manager Szenen und Spieler, der Companion erledigt den Rest: Demo per Sharecode über dein Steam laden (oder direkt aus dem Browser übernehmen), in CS2 aufnehmen, mit TecMon-Branding zu einer MP4 verarbeiten und an die Webseite zurückgeben. Fortschritt und Fehler siehst du auf der Webseite, die Figur sagt dir nebenbei, an welchem Schritt sie gerade ist.
-- **Eigene TecMon-Engine:** Download und Aufnahme laufen komplett im Companion, ohne CS Demo Manager und ohne Datenbank.
-- **Demos für die Webseite laden:** Öffnest du auf tecmon.online eine Demo aus deinem Match-Verlauf, lädt der Companion sie direkt bei Valve (`demo-fetch-v1`), statt dass sie über den TecMon-Server läuft. Er speichert dabei nichts; die Webseite entpackt und wertet selbst aus.
-- **Kamera:** Egoansicht, feste Freikamera-Punkte, weiche Kamerafahrten über bis zu 8 Punkte, Verfolger-Kamera, Spieler-Intro von vorn und „Kamera im Spiel setzen“ (Punkte mit F8 direkt in CS2 merken).
-- **Branding:** Animiertes TecMon-Intro in zwei Stilen (Neon-Raster oder Hologramm), Esport-Titelbild, Spielerwechsel im Teamvideo, animiertes HUD am Radar, Outro und weiche Übergänge.
-- **Kill-Anzeige und Deathcam:** „1K · KILL“ bis „ACE · ALL 5 ENEMIES“ neben dem TecMon-Logo, mit Headshot-Hinweis; bei Deathcams oben „DEATHCAM: Name“ mit kurzem Intro von vorn.
-- **36 Filter:** je Szene ein Filter nur aufs Gameplay, auf Wunsch ein eigener für Intro, Spielerwechsel und Outro.
-- **Skin-Tausch für Videos (Zusatz-Addon):** andere Waffenskins, Messer und Handschuhe in einer umgeschriebenen Kopie der Demo; Original-Demo und Live-Spiel bleiben unberührt. Getauschte Waffen tragen das Namensschild „www.TecMon.Online“. Standardmäßig aus, Einschalten nur nach bestätigtem Hinweis.
-- **Agenten-Tausch und Huhn-Modus:** je Spieler und Seite ein anderer Agent fürs ganze Video, mit passenden Handschuhen; als Experiment wird der Spieler zum Huhn. Beides schreibt der eigene TecMon-Demo-Rewriter.
+| You want to… | Here's how I help |
+| --- | --- |
+| Make a CS2 highlight video | You pick scenes on the website; I download, record and render them on your PC. |
+| Review your matches | I open **My Stats** after CS2 closes; your browser analyses and uploads the stats. |
+| Understand match chat | I translate locally using Bergamot and show the result in my bubble, chat window or overlay. |
+| Save something that just happened | Enable my clip buffer, then press **Ctrl+Alt+T** to save the last moments. |
+| Make me your own | Paint my shell, choose eyes and skins, and style my speech bubble. |
 
-Grenzen: höchstens 40 Szenen und 20 Minuten Spielzeit pro Auftrag. Steam und CS2 müssen installiert sein, und CS2 darf während der Aufnahme nicht schon laufen.
+**Find your way:** [Get started](#lets-get-started) · [Videos](#lets-make-something) · [Games & chat](#ill-keep-you-company) · [My appearance](#make-me-yours) · [Privacy & updates](#a-little-trust-goes-a-long-way) · [Developers](#for-the-people-building-me)
 
-### Nach dem Match: Highlight-Video und Stats
+<img src="docs/readme/start.svg" width="100%" alt="">
 
-- **Highlight-Video nach dem Match** (in CS2 standardmäßig an): Nach einem fertigen Premier-, Wettkampf- oder Wingman-Match fragt TecMon im Hauptmenü „Neues Highlight-Video erstellen?“, ohne CS2 den Fokus zu nehmen. Nach „Ja“ lädt der Companion die Demo, sobald CS2 zu ist; die TecMon-Seite wählt deine besten Szenen (höchstens 3 Minuten), nimmt sie auf und lädt das Video hoch.
-- **Stats nach dem Spielen** (standardmäßig an): Beim Schließen von CS2 kennt der Companion deine letzten Matches. Sobald Steam die Liste geliefert hat, öffnet TecMon „Meine Stats“ auf tecmon.online, wo sie im Browser ausgewertet und hochgeladen werden; auf Wunsch fragt er vorher „Stats hochladen?“. „Jetzt auswerten“ im Menü öffnet dieselbe Seite jederzeit. Den Fortschritt (Phase, Matches, Prozent) zeigt die Figur in der Sprechblase und im Overlay-Feld, damit du nicht im Browser nachsehen musst.
+## Let's get started
 
-Hochladen zu YouTube oder Discord macht nur die Webseite mit den Einstellungen in deinem Browser. Der Companion bekommt keine YouTube- oder Discord-Zugangsdaten und lädt selbst keine Stats hoch.
+1. **Install me.** Download the [Windows setup](https://github.com/KOALAaufPILLEN/tecmon-companion/releases/latest/download/TecMon-Companion-Setup.exe) and launch TecMon Companion. I'll appear on your desktop.
+2. **Choose what you need.** Pick your games, then **Videos and stats** or **Stats and tips only** for CS2. You can add video tools later.
+3. **Connect once.** On [TecMon.online](https://tecmon.online), choose **Connect Companion**, compare the code and approve that browser in my app.
+4. **Try something.** Open a match in the demo manager, choose your player and scenes, then use **Record in CS2**. Or start with my appearance and chat settings.
 
-### Clip-Puffer für alle Spiele
+My app currently uses German interface labels. This README is in English; the [setup guide](tools/cs2-companion/README.md) includes the German labels you'll see. The rest of the interface is being approached in [small translation stages](docs/localization.md).
 
-Standardmäßig aus. Eingeschaltet nimmt TecMon den Bildschirm laufend auf und behält nur die letzten 10 bis 120 Sekunden. **Strg+Alt+T** speichert sie als Clip. Die Aufnahme nutzt wenn möglich die Grafikkarte (NVENC, AMF, Quick Sync). „Branding erstellen“ setzt Logo, Titel und Abspann; nur gebrandete Clips kann TecMon.online abholen und zu YouTube hochladen. Kein Hook, keine Injektion, kein Mitlesen der Tastatur.
+**What you'll need:** Windows x64, Steam and CS2 for CS2 recording, and Microsoft WebView2 Evergreen for my settings window. The installer explains missing Microsoft runtimes and downloads optional video tools from their original providers. You'll need an internet connection for setup and downloads.
 
-### Spiele: CS2
+<details>
+<summary><strong>Already have me? Use the update, not a fresh setup.</strong></summary>
 
-Diese Funktionen gehören zum Spiel-Paket CS2 (standardmäßig installiert, entfernbar). In CS2 ist alles standardmäßig an, außer dem Fadenkreuz-Overlay. Was einen bestätigten Hinweis braucht (Chat-Overlay und Chat-Fenster, Skin-Tausch, HUAN-Modus), bleibt bis zur Bestätigung aus.
+[Download the Windows update](https://github.com/KOALAaufPILLEN/tecmon-companion/releases/latest/download/TecMon-Companion-Update.exe). It replaces my program files and keeps your tools, demos, videos and settings. My automatic updater normally handles this for you. Close CS2 before updating; for a manual update EXE, close the Companion too.
 
-- **Rundentipps:** Hinweise in der Kaufzeit (Wirtschaft, Kauf-Check, Spray-Muster, Map-Übersicht mit Callouts), nach deinem Tod, zur Halbzeit und am Matchende. Höchstens 3 Tipps pro Kaufzeit; sobald die Runde läuft und du lebst, ist TecMon still. Live-Anzeigen (Kaufzeit, Bomben-Timer und -Vorschau nach dem Plant, Rundenbilanz, Magazin) sind stehende Werte ohne neue Tipps. Jede Tippart lässt sich einzeln abschalten.
-- **Tipps aus „Meine Stats“:** Die Webseite schickt eine Zusammenfassung deiner eigenen Matches (je Map, dazu Gewohnheiten und deine 8 meistgenutzten Waffen). Daraus kommen persönliche Tipps. Die Daten bleiben lokal in `insights.json` und lassen sich löschen.
-- **Chat-Übersetzer:** liest den CS2-Chat aus `console.log` (Startoption `-condebug`), übersetzt offline mit Bergamot und zeigt ihn in der Sprechblase oder als Overlay über dem Chat. Antworten per Zwischenablage oder eigener cfg-Taste.
-  Kurze rumänische Chat-Grüße wie „salutare“ und „te pup“ werden ebenfalls erkannt.
-  Die Auswahl umfasst [57 Sprachen mit 58 Sprachvarianten](docs/chat-languages.md), einschließlich vereinfachtem und traditionellem Chinesisch; benötigte Modelle werden einmalig geladen.
-  Die Sprache bleibt eine Schätzung; nicht erkennbare Nachrichten bleiben im Original.
-- **Fadenkreuz:** spielinterne CS2-Regler mit Vorschau, Import aus cfg-Dateien und Export als `tecmon_crosshair.cfg`.
-- **Fertige Configs:** 16 cfgs zum Speichern mit einem Klick, etwa Pro-Viewmodel oder Granaten-Training. Jede ist eine eigene Datei `tecmon_cfg_<name>.cfg`; deine Sensitivity und fremde cfgs bleiben unverändert.
-- **Quiz:** Callout-Quiz und Waffenpreis-Quiz.
+Versioned files, the update manifest and `SHA256SUMS.txt` are in the [latest release](https://github.com/KOALAaufPILLEN/tecmon-companion/releases/latest). The setup also has its own `.sha256` file. See [BUILDING.md](BUILDING.md) for runtime and build requirements.
 
-Die Rundentipps nutzen nur Valves offizielle Game State Integration und nur deine eigenen Werte. Keine Gegnerdaten, keine Eingaben ans Spiel. Bei FACEIT oder in Turnieren können eigene Regeln für Zusatzprogramme gelten; Bomben-Timer sind dort oft verboten. Ein Hinweis erscheint beim Einschalten.
+</details>
 
-### Spiele: Dota 2 und Wardogs
+<img src="docs/readme/create.svg" width="100%" alt="">
 
-- **Dota 2** (installierbares Paket, standardmäßig aus): Tipps über die offizielle Game State Integration, etwa Last-Hit-Tempo, Gold für Buyback und nicht ausgegebenes Gold. Nur in Pausen, nach deinem Tod und am Matchende; nur eigene Werte. Dota 2 braucht in Steam die Startoption `-gamestateintegration`.
-- **Wardogs** (installierbares Paket, standardmäßig aus): Auf **Strg+Alt+S** liest der Companion ein Scoreboard-Foto lokal per Windows-Texterkennung aus, nur die eigene Zeile. Fotos werden danach gelöscht; die Werte sind als „per Texterkennung gelesen“ gekennzeichnet.
-- Valorant und Deadlock stehen als geplant in der Liste.
+## Let's make something
 
-### Overlays
+**You pick the moment. I'll handle the local work.**
 
-- **Fadenkreuz-Overlay** für jedes Spiel: eigenes, durchklickbares Fenster mit Formen, Spielvorlagen oder eigenem Pixel-Design, Hotkey zum Pausieren und optionaler Sniper-Automatik für CS2. Standardmäßig aus, Einschalten nach bestätigtem Hinweis. Andere Anti-Cheats können Overlays verbieten.
-- **Bewegtes Fadenkreuz (Experiment)** für Spiele ohne eigenes Fadenkreuz wie Bodycam: Das Overlay ahmt eine Waffe nach
-  (Schwanken, Nachziehen bei Mausbewegung, Laufpendel, Sprint, Ducken, Zielen, Rückstoß mit einstellbarer Kadenz,
-  Aufspreizen). Es ist nur eine Schätzung aus den eigenen Eingaben: Solange es an ist und die gewählte App vorn liegt,
-  liest die Figur die relative Mausbewegung (Raw Input) und ob W, A, S, D, Umschalt, Strg, C sowie linke/rechte Maustaste
-  gedrückt sind. Kein Zugriff auf das Spiel, nichts wird gespeichert oder verschickt. Regler und eine Testfläche im
-  Browser zum Kalibrieren; standardmäßig aus, eigener Hinweis. Overlays und Programme, die Eingaben lesen, können gegen
-  Spielregeln verstoßen.
-- **Chat-Overlay und Chat-Fenster** für den übersetzten CS2-Chat, ebenfalls erst nach bestätigtem Hinweis. Beide sind
-  getrennt gestaltbar, jeweils mit eigener Position: freie Farben für Schrift, Namen, Rahmen und Hintergrund, fünf
-  Formen (abgeschnittene Ecken, eckig, abgerundet, HUD, Pixel), Rahmen und Schriftschatten abschaltbar, Breite, Zeilen,
-  Schriftgröße, Deckkraft, Anzeigedauer und Vorlagen mit Vorschau. Im Menü steht das Chat-Overlay unter „Overlays“
-  und zusätzlich unter „Spiele → CS2“, Chat-Fenster und Chat-Sprechblase mit ihrer Gestaltung unter „TecMon“, der
-  Übersetzer selbst unter „Spiele → CS2“.
-- **Sprechblase & Größe** (unter „TecMon“): Größe von Figur, Sprechblase und Chat, Vorlagen, Form, Farben, Deckkraft,
-  freie Position und das Overlay-Feld.
-- **Overlays je Spiel:** Der Bereich „Overlays“ zeigt oben die Overlays für alle Spiele (Fadenkreuz), darunter eine
-  Spielauswahl mit den Overlays des gewählten Spiels (CS2: Chat-Overlay). Gibt es für ein Spiel noch keine eigenen
-  Overlays, steht das dort. Die Spielauswahl ist dieselbe wie unter „Spiele“.
+Choose players and scenes on TecMon.online. I can fetch the demo through your signed-in Steam account, accept it directly from your browser, record the scenes in CS2 and render a branded MP4. The website shows progress and receives the finished video; my bubble keeps you posted too.
 
-### Die TecMon-Figur
+Keep Steam signed in and close CS2 before recording. I won't end a running game to make room. Each job supports up to **40 scenes and 20 minutes of gameplay**.
 
-- **Desktopfigur:** TecMon schwebt als 3D-Figur über dem Desktop, mit Augen, die je Stimmung Farbe und Ausdruck wechseln. „High process“ zeichnet das echte 3D-Modell live, „Low process“ nutzt sparsame, vorab gerenderte Bilder. Während Spielen schaltet die Figur selbst in den Sparmodus. Bewegung still, gemütlich oder hyper.
-- **Sprechblase:** Tipps in einer goldenen Holo-Sprechblase, die CS2 nie den Fokus nimmt; wahlweise an der Figur, auf dem CS2-Bildschirm oder an beiden. Sie liegt nie auf oder hinter TecMon. Ziehst du sie mit der Maus, löst sie sich von der Figur und bleibt an dieser Stelle (Figurmenü „Sprechblase“ oder Einstellungen: „hängt an TecMon“ / „eigene Position“); ein Klick blendet sie aus.
-- **Sprechblasen-Designs:** sechs Formen (abgeschrägt, rund, eckig, HUD-Visier mit Scanlines, Comic mit hartem Schatten, Retro-Pixel), neun Vorlagen (TecMon, Neon, Papier, Minimal, Terminal, Comic, Glas, Retro-Pixel, Sonnenuntergang), eigene Farben, Leuchten, Deckkraft (40–100 %) und Größe.
-- **Overlay-Feld (optional):** ein eigenes, verschiebbares Feld zeigt dauerhaft die letzten Meldungen der Sprechblase, Live-Werte und laufende Auswertungen mit Fortschrittsbalken. Standardmäßig aus; es nimmt nie den Fokus und blendet sich während einer laufenden Runde aus, solange du lebst. Auf kleinen Bildschirmen verkleinert es sich und lässt zuletzt die ältesten Zeilen weg.
-- **Malstudio:** Hülle bemalen (auf dem Modell, in sechs Seitenansichten oder flach), eigene Augen entwerfen, 3D-Striche mit Effekten und Modell-Effekte. Oben mehrere Bereiche wählen (z. B. beide Ohren und den Kamm); ein Klick im Menü „Effekte“ färbt sie alle sofort um, mit 24 Effekten wie Metallic, Chamäleon, Glitzer, Glut, Frost, Carbon oder Galaxie. 20 Materialien von Gold über Holo und Perlmutt bis Samt und Eloxiert. 42 nachladbare Skins und zehn Augen-Designs mit Vorschau. Alles bleibt ein Entwurf bis „Speichern“. Designs lassen sich als `.tecmon-design` teilen.
-- **Ein Menü überall:** Rechtsklick auf Figur oder Tray-Symbol, Linksklick-Fenster und Companion-Seite im Browser zeigen dieselben sechs Bereiche: Start, Spiele, Videos, Overlays, TecMon, Einstellungen. Ansicht „Einfach“ oder „Erweitert“, Rundgang für Einsteiger, optionale Menütaste.
-- **Persönlichkeit:** Super nett, Normal, Nerdy oder **HUAN-Modus (ab 18)** mit derbem Trashtalk über dein eigenes Spiel, nie über Personen. HUAN muss vor dem Einschalten bestätigt werden. Der Modus ändert nur den Ton der Tipps, nicht Inhalt oder Zeitpunkt.
-- **Mit TecMon spielen:** Level, Laune, Energie und Freundschaft (lokal in `pet.json`), Energie-Snack, dazu Minispiele wie Reaktionstest, Schere-Stein-Papier und Zahl raten.
+| Make it yours | Available tools |
+| --- | --- |
+| Camera | First person, fixed free-camera cuts, smooth paths through up to eight points, follow camera, front-facing player intro and camera points saved in CS2 with **F8**. |
+| Video style | Animated intro, player transitions, radar HUD, outro and **36 gameplay filters**. Intro and transitions can use a separate filter. |
+| Match moments | Kill badges from **1K** to **ACE**, headshot markers and a named deathcam intro. |
+| Team videos | Several players in one MP4, with player transitions and a shared scene budget. |
+| Demo cosmetics | Optional weapon, knife, glove and agent swaps; an experimental chicken mode. These work on a rewritten demo copy. |
 
-### Updates
+Cosmetic swapping is an optional add-on, off until you acknowledge its notice. Your original demo and live inventory stay unchanged; swapped weapons in the video carry the `www.TecMon.Online` name tag.
 
-- **Companion:** sucht zwei Minuten nach dem Start und danach alle sechs Stunden nach einem neuen Release, prüft Manifest, Größe und SHA-256 und installiert es selbst. Nie während Download, Aufnahme, Clip-Puffer oder laufendem CS2. Abschaltbar unter „Einstellungen → Updates & Info“.
-  Die Anzeige unterscheidet Programmprüfung, Warten, Download (Prozent und MB), Prüfsumme und Installationsstart.
-  Ein laufendes CS2 blockiert auch manuelle Updates vor dem Download; der Wartegrund bleibt sichtbar.
-- **HLAE und FFmpeg:** prüft der Companion direkt in den stabilen Hersteller-Releases (feste Asset-Namen, SHA-256) und tauscht sie nur, wenn nichts davon läuft. Bei Fehlern bleiben die bisherigen Tools erhalten.
-- **3D-Modell, Skins und Augen** lädt der Companion erst bei Bedarf von festen Release-Adressen mit Prüfsumme, damit die Update-EXE klein bleibt.
+### After your match
 
-## So fängst du an
+I can offer a highlight video after Premier, Competitive or Wingman matches. Once you accept and close CS2, I fetch the demo; the website picks a short set of your best moments, with a three-minute scene budget, and handles the connected workflow.
 
-1. Setup von [tecmon.online/companion](https://tecmon.online/companion) installieren und den Companion starten. TecMon erscheint auf dem Desktop.
-2. Auf tecmon.online den Companion einmal verbinden und die Seite im Companion freigeben.
-3. Im Demo-Manager ein Match wählen, Szenen auswählen und „In CS2 aufnehmen“ klicken. Das fertige Video erscheint auf der Webseite und unter „Letzte Videos“.
-4. Optional: Rundentipps, Highlight-Video nach dem Match, Chat-Übersetzer und „Stats hochladen?“ sind in CS2 schon an. Unter „Videos“ lässt sich der Clip-Puffer einschalten, unter „Spiele“ der Skin-Tausch, unter „Overlays“ das Fadenkreuz-Overlay.
+For **My Stats**, I open the website once Steam supplies your recent matches. You can switch this to an ask-first flow or open it manually. Analysis and stats uploads happen in your browser; I show their progress locally.
 
-Mehr Details zu Einrichtung, Aufnahme und Branding stehen in der [Anleitung](tools/cs2-companion/README.md). JSON-Import und manuelle Dateiauswahl gibt es weiter unter „Erweitert“.
+### Clips beyond CS2
 
-## Sicherheit und Daten
+My optional screen-recording buffer keeps the last **10–120 seconds**. Press **Ctrl+Alt+T** to save them. Recording uses NVENC, AMF or Quick Sync where available. Add branding locally, then let the website collect the branded clip for YouTube.
 
-- Keine YouTube-/Google-OAuth-Secrets, Refresh-Tokens, Website-Umgebungsdateien oder persönlichen Installationsdaten werden mitgeliefert. Der Companion braucht keinen Zugang zum TecMon-YouTube-Kanal.
-- Zur Laufzeit erzeugt er lokale Zugangsdaten, etwa ein zufälliges Sitzungstoken für die lokale API. Diese Werte sind **keine öffentlichen Repository-Dateien**.
-- Die API bindet an `127.0.0.1`. Die API prüft Host, Origin und Sitzungstoken. Webseiten müssen einmal im Companion freigegeben werden.
-- Demos, Aufnahme und Kodierung laufen lokal. Eine Aufnahme startet nur nach ausdrücklicher Bestätigung. Rohclips ohne Branding gibt der Companion nicht heraus.
-- Fremde Programme (CS2-Aufnahme-Plugin, boiler-writter, HLAE, FFmpeg, Video-Pakete) werden nur mit fester Prüfsumme genutzt. Bei Abweichung bricht der Companion ab. Das schützt vor beschädigten oder ausgetauschten Downloads, nicht vor jemandem, der den eigenen PC selbst verändert.
-- Der Chat-Übersetzer liest nur `console.log` und übersetzt offline. Chattexte werden nicht gespeichert und nicht verschickt; geladen werden nur die Engine und die Modelle mit fester Prüfsumme.
-- Rundentipps und Dota-2-Tipps lesen nur, was das Spiel selbst per Game State Integration schickt, und nur eigene Spielerdaten. Kein Speicherzugriff, keine Injektion, keine Eingaben an das Spiel.
+The clip buffer starts **off**. Screen capture does not inject into the game. YouTube and optional Discord publishing belong to the website and your browser settings; I don't receive their account credentials.
 
-Details, Grenzen und Hinweise für Reviewer: [SECURITY.md](SECURITY.md). Offener Code und bestandene Tests ersetzen kein unabhängiges Sicherheitsaudit.
+<details>
+<summary><strong>Recording details and manual workflows</strong></summary>
 
-## Windows herunterladen
+- My own recording engine needs neither CS Demo Manager nor a database. Old tool folders from earlier installations remain on disk unless you remove them yourself.
+- Direct demo fetching for the website streams Valve's file to your browser without saving a demo copy through that path. Your browser unpacks and analyses it.
+- If local browser access is unavailable, export a `.tecmon.json` job, import it under the advanced options and select the original demo yourself.
+- Existing browser camera effects, slow motion, music and web overlays are not transferred to native recording. X-ray is on by default for demo recording.
+- A page change stops the visible status updates, not an already running local job. Publishing is handled on the website.
 
-Die einfachste Quelle ist [tecmon.online/companion](https://tecmon.online/companion): Die Seite verlinkt automatisch die neueste Version. Im [aktuellen GitHub-Release](https://github.com/KOALAaufPILLEN/tecmon-companion/releases/latest) gibt es zwei getrennte EXE-Dateien:
+See the [setup and recording guide](tools/cs2-companion/README.md) for the full flow.
 
-- **TecMon-Companion-Setup-X.Y.Z.exe**: für neue Nutzer ohne vorhandene Installation. Enthält Companion und Node.js. Das Setup lädt HLAE und FFmpeg vom Originalanbieter mit SHA256-Prüfung nach; eine Datenbank oder ein Passwort braucht es nicht. Steam und CS2 müssen bereits installiert sein. Internetverbindung erforderlich.
-- **TecMon-Companion-Update-X.Y.Z.exe**: für bestehende Installationen. Ersetzt nur Companion-Programmdateien und erhält Tools, Demos, Videos und Einstellungen. Meist brauchst du sie nicht, weil der Companion sich selbst aktualisiert.
+</details>
 
-Feste Links auf die jeweils neueste Version: [Setup](https://github.com/KOALAaufPILLEN/tecmon-companion/releases/latest/download/TecMon-Companion-Setup.exe) und [Update](https://github.com/KOALAaufPILLEN/tecmon-companion/releases/latest/download/TecMon-Companion-Update.exe). Prüfsummen und Update-Manifest beziehen sich auf die Dateien mit Versionsnummer.
+<img src="docs/readme/play.svg" width="100%" alt="">
 
-Vor Installation oder Update den Companion schließen. Die Prüfsumme des Installers steht neben der EXE als `.sha256`; das Update hat ein eigenes JSON-Manifest und `SHA256SUMS.txt`. WebView2 Evergreen Runtime muss vorhanden sein; siehe [Build- und Laufzeitvoraussetzungen](BUILDING.md).
+## I'll keep you company
 
-## Für Entwickler
+### CS2: a little help between rounds
 
-### Aus Quellcode starten
+My round tips cover buy decisions, economy, spray patterns, map callouts and habits from a summary of your own matches. I speak during buy time, after your death, at half-time and at match end, with at most three tips per buy phase. Once a round is live and you're alive, I stay quiet.
 
-Node.js ab Version 24; Steam und CS2 für echte Aufnahmen. Die Laufzeit hat keine npm-Abhängigkeiten. Die Entwicklungsabhängigkeiten werden nur für Build-Schritte gebraucht.
+Optional standing displays include buy time, the planted-bomb timer, round balance and ammunition. These use the official Game State Integration feed and your own player data. You can turn each tip category off.
+
+I also have a callout quiz, a weapon-price quiz, **16 ready-made configs**, and a CS2 crosshair editor with preview, CFG import and export. My CFG files don't replace your sensitivity or somebody else's config.
+
+### Chat, without a translation server
+
+I read CS2's `console.log`, enabled through the **`-condebug` launch option**, and translate with Bergamot on your PC. The selection covers [57 languages and 58 language variants](docs/chat-languages.md), including simplified and traditional Chinese. Models download once when needed; translation then works offline.
+
+I can show translated messages in my bubble, a movable chat window or an overlay. Write your own reply in TecMon, then copy it or use a configured CFG hotkey. I don't simulate typing into the game.
+
+Short Romanian greetings such as “salutare” and “te pup” are recognised too. Language detection is still a guess, and slang can trip up a model. Unknown messages stay in their original form. Chat text is neither saved nor sent to a translation service.
+
+### Other games and overlays
+
+| Tool | What to expect |
+| --- | --- |
+| Dota 2 package | Optional tips from official GSI, such as last-hit pace, buyback gold and unspent gold. Your own data, during pauses, after death and at match end. Requires Steam's `-gamestateintegration` launch option. |
+| Wardogs package | **Ctrl+Alt+S** reads your own scoreboard row with local Windows OCR. Images are deleted afterwards and the resulting values are marked as OCR-derived. |
+| Crosshair overlay | Optional click-through window with shapes, game templates, pixel editing, a pause hotkey and optional CS2 sniper behaviour. |
+| Moving crosshair experiment | Input-based sway, lag, movement, sprint, crouch, aim and recoil estimates for games such as Bodycam. Off by default, with its own notice and calibration area. |
+| Valorant and Deadlock | Planned Companion packages; not implemented. |
+
+**Game and league rules still apply.** Overlays, bomb timers and input-reading tools may be disallowed by an anti-cheat or tournament. An available feature or a passed test is not a guarantee of permission or protection against bans.
+
+<details>
+<summary><strong>Defaults, inputs and overlay behaviour</strong></summary>
+
+CS2 is the default game package. Tips, chat translation, post-match highlights and stats prompts are enabled by default; features needing an acknowledgement remain off until you accept their notice. The crosshair overlay and clip buffer start off. Dota 2 and Wardogs are optional packages.
+
+My chat overlay is click-through and works with CS2 in **borderless fullscreen** while the game is foreground. In exclusive fullscreen, use my Companion window instead. Chat overlay and chat window have separate colours, placement, opacity, text size, line count, display time and five shape options.
+
+The **moving crosshair** is an explicit exception to my normally static overlay: while the experiment and overlay are enabled and the chosen app is foreground, it reads relative mouse movement through Raw Input and only W/A/S/D, Shift, Ctrl, C and the mouse buttons. It's an estimate, with no game-memory access, game input, saved input history or input transmission.
+
+</details>
+
+<img src="docs/readme/style.svg" width="100%" alt="">
+
+## Make me yours
+
+**Gold and violet are my favourites. Your design is welcome too.**
+
+I can float as a live 3D figure or use pre-rendered sprites in **Low process** mode. During games I switch to the lighter display mode. Choose still, relaxed or hyper movement, and adjust my size separately from my bubble and chat.
+
+| Part of me | Things you can change |
+| --- | --- |
+| Shell | Paint on the 3D model, use six orthogonal side views or work on the flat UV layout. |
+| Materials & effects | **20 materials**, **24 part effects**, patterns, glow and model effects. Select several areas together, then undo or redo a change. |
+| Skins & eyes | **42 downloadable skins** and **10 eye designs**, plus your own eyes and editable designs. |
+| Speech bubble | Six shapes, nine presets, your own colours and glow, 40–100% opacity, size and position. Drag it to detach it; click it to dismiss it. |
+| Info field | Optional movable panel with recent messages, live values and analysis progress. It hides during a live round while you're alive. |
+| Personality | Super Nice, Normal, Nerdy or the opt-in **18+ HUAN mode**. This changes my tone, not when I speak or which information I use. |
+
+The paint studio keeps changes as a draft until **Save**. You can share a design as a `.tecmon-design` file. While you're painting, my desktop figure pauses and hides so the studio has room to work.
+
+I keep level, mood, energy and friendship locally. Give me an energy snack or try a reaction test, rock-paper-scissors or guess-the-number between matches.
+
+<details>
+<summary><strong>A quick tour of my menu</strong></summary>
+
+Right-click my figure or tray icon, left-click for my settings window, or open the local Companion page. All lead to the same six areas: **Start, Games, Videos, Overlays, TecMon and Settings**.
+
+Pick Simple or Advanced view, replay the guided tour, or set a menu hotkey. My bubble can sit by me, on the CS2 monitor or in both places, without taking focus from the game. It avoids my figure and open menus.
+
+The visual language is shared with the website: dark starfields, violet edges, gold selections and cut corners. See the [design notes](docs/companion-style.md) if you're building a new screen for me.
+
+</details>
+
+<img src="docs/readme/trust.svg" width="100%" alt="">
+
+## A little trust goes a long way
+
+I run with your Windows account's permissions. My local API listens on **`127.0.0.1:31977`**, checks the host, origin and session token, and asks you to approve each browser connection. Your demo files, recording and encoding stay on your PC; the website only receives results through the permitted workflow.
+
+I don't ship website secrets, YouTube credentials or personal installation files. My chat translator works locally. Round tips use your own official GSI data, without reading game memory or injecting into the game. The optional moving-crosshair input behaviour is described above.
+
+**Open source and automated tests aren't an independent security audit.** My [security notes](SECURITY.md) explain the trust boundaries, reporting route and limits in detail.
+
+### Keeping me up to date
+
+I check for a stable update two minutes after starting, then every six hours. I verify the manifest, size and SHA-256, wait for CS2 and local jobs to finish, and restart after replacing my program files. You can disable automatic installation in settings.
+
+My browser and native menu distinguish **checking → waiting → downloading (% / MB) → verifying → starting installation**, with a visible error if something fails. A running CS2 also blocks manual updates. Tools, demos, videos and settings are kept.
+
+HLAE and FFmpeg are checked against stable original releases and are replaced only when idle; failed replacements restore the previous files. My model, skins and eyes download on demand from fixed release locations with checksums. The browser manages its own extension updates.
+
+## For the people building me
+
+<details>
+<summary><strong>Run from source, build Windows, and check the browser bridge</strong></summary>
+
+Use **Node.js 24 or newer**. Runtime code uses built-in Node modules; development dependencies support builds and checks.
 
 ```sh
 npm ci
@@ -141,57 +199,41 @@ npm test
 npm start
 ```
 
-Der Quellmodus startet die lokale Companion-Seite, richtet aber keine vollständige Toolchain ein. Native Dateiauswahl, Desktopfigur und verwaltete Installation brauchen den Windows-Build.
+Source mode opens my local web page. Native file dialogs, the desktop figure and a managed installation require the Windows build. See [BUILDING.md](BUILDING.md) for packaging and [AGENTS.md](AGENTS.md) for contribution rules. Merging a new app version to `main` automatically triggers a release.
 
-### Windows-Installer bauen
+The website checks `/bridge/state` before using a feature. Existing capability identifiers are kept stable:
 
-Siehe [BUILDING.md](BUILDING.md). Alle Launcher-, Installer- und Serverquellen sind enthalten. Drittanbieterpakete werden aus den dokumentierten Originalquellen geladen und gegen hinterlegte SHA256-Werte geprüft. Es liegen keine vorkonfigurierten Datenbanken oder fertigen Runtime-Binaries im Repository. Jeder Merge auf `main` mit neuer Version veröffentlicht automatisch ein Release.
-
-### Browser-Bridge und Capabilities
-
-Die Webseite prüft vor jeder Funktion, was der Companion unter `/bridge/state` meldet. Bestehende Capabilities werden nie geändert oder entfernt.
-
-| Gemeldet | Capabilities |
+| Available when | Capabilities |
 | --- | --- |
-| immer | `browser-demo-v1`, `xray-v1`, `insights-v1`, `insights-v2`, `demo-fetch-v1` |
-| mit verwalteter Installation | `clips-v1`, `video-branding-v1`, `video-style-v1`, `video-filter-v1`, `video-filter-v2`, `kill-badge-v1`, `deathcam-label-v1`, `camera-points-v1`, `recorder-internal-v1` |
-| zusätzlich mit eigener Engine | `camera-script-v1`, `camera-session-v1`, `camera-angle-v1`, `auto-highlights-v1`, `skin-swap-setup-v1` |
-| zusätzlich mit mitgeliefertem Rewriter (`tecmon-demo-rewriter.exe`) | `agent-swap-v1`, `chicken-v1`, `chicken-breed-v1` |
-| zusätzlich mit eingeschaltetem Skin-Tausch und mitgeliefertem Rewriter | `skin-swap-v1`, `skin-swap-v2`, `skin-side-v1`, `skin-legacy-v1`, `skin-stickers-v1` |
+| Always | `browser-demo-v1`, `xray-v1`, `insights-v1`, `insights-v2`, `demo-fetch-v1` |
+| Managed installation | `clips-v1`, `video-branding-v1`, `video-style-v1`, `video-filter-v1`, `video-filter-v2`, `kill-badge-v1`, `deathcam-label-v1`, `camera-points-v1`, `recorder-internal-v1` |
+| Managed installation (camera, highlights and skin setup) | `camera-script-v1`, `camera-session-v1`, `camera-angle-v1`, `auto-highlights-v1`, `skin-swap-setup-v1` |
+| Managed installation with CS2 package | `recent-matches-v1`, `stats-progress-v1` |
+| Managed installation with Wardogs package | `scoreboard-v1` |
+| Bundled `tecmon-demo-rewriter.exe` also available | `agent-swap-v1`, `chicken-v1`, `chicken-breed-v1` |
+| Skin swapping enabled and rewriter present | `skin-swap-v1`, `skin-swap-v2`, `skin-side-v1`, `skin-legacy-v1`, `skin-stickers-v1` |
 
-Seit wann es welche Capability gibt, steht im [Versionsverlauf](CHANGELOG.md).
+`npm test` covers local flows, GSI restrictions, config allowlists, translation and more. Windows CI adds native checks; releases add an isolated setup test. Passing these checks doesn't prove every demo will record on every CS2 build.
 
-### Tests
+</details>
 
-`npm test` führt rund 300 automatisierte Tests aus, darunter die Prüfung, dass Rundentipps und Dota-2-Tipps keine verbotenen GSI-Blöcke anfordern und die CFG-Sammlung nur erlaubte Befehle enthält. Bei jedem Release wird zusätzlich eine isolierte Windows-Neuinstallation getestet. Die Tests sind kein Nachweis, dass jede Demo mit jeder CS2-Version aufgenommen werden kann. Regeln für Beiträge stehen in [AGENTS.md](AGENTS.md).
+## Credits & licences
 
-## TecMon-Stil
+My own code is [MIT-licensed](LICENSE). The TecMon mascot and logo identify TecMon; this does not grant trademark rights. Third-party components keep their own licences, including MPL, MIT, GPL and AGPL. Redistributors must meet the applicable notice and source obligations.
 
-Companion-Seite, Linksklick-Fenster, Schnellmenü und Sprechblase folgen denselben Designregeln wie tecmon.online. Sie gelten für jede neue oder überarbeitete Oberfläche:
+My local translator uses **Bergamot and Firefox Translations models under MPL 2.0**. TecMon applies a small Windows-path patch to the engine wrapper; the model files are unchanged. See the [translation licence notes and source links](docs/licenses/translation.md) and [third-party notices](tools/cs2-companion/windows/THIRD-PARTY-NOTICES.txt).
 
-- **Abgeschnittene Ecken statt Rundungen:** Karten, Knöpfe, Felder und Listenzeilen per `clip-path` mit `border-radius: 0`; die schräge Kante zeichnet ein Verlauf in Rahmenfarbe (`--cut`, `--edge`, `--fill` in `public/style.css`, Bereich `body.desktop-panel.holo`). Große Karten 16 px Schnitt, Zeilen 9 px, Knöpfe 7 px, Felder 6 px, Abzeichen 5 px.
-- **Eckige Eingabefelder**, dunkle Fläche, dünner Rahmen; im Fokus wird die Kante Gold.
-- **Farben:** Schwarz und Tiefviolett als Grund, Lila (`#a78bfa`) für Rahmen und Kanten, **Gold** (`#e8c573`) für Akzente mit Bedeutung. Große Karten tragen goldene Kanten an den zwei Hauptecken.
-- **Aktive Wahl ist Gold:** gewählter Reiter als goldenes Parallelogramm, eingeschaltete Optionen und installierte Pakete mit goldener Kante. Nicht gewählte Optionen bleiben Lila oder neutral.
-- **Hintergrund:** Sternenhimmel als allgemeiner Hintergrund (feine, versetzt funkelnde Sterne mit lila Glow), bei ausgeschalteter Animation stehend. Bestehende Fenster bekommen ihn bei der nächsten Überarbeitung.
-- **Formen:** Statuspunkte als Raute, Reiter als Parallelogramm, keine Kreise und Pillen in neuen Bereichen.
-- **Kategorien statt Reiter in kleinen Fenstern:** zugeklappte Abschnitte mit abgeschnittenen Ecken, Name in Gold und Versalien, kurzer Stand rechts, Raute als Pfeil (lila zu, gold offen); offene Kategorie mit goldener Kante, immer nur eine offen.
-- **Bewegung:** Übergänge nur mit benannten Eigenschaften und den `--tm-dur-*`-Zeiten, nie `transition: all`. Drücken mit `scale(0.96)`, nie unter 0,95. Hover nur bei Maus (`@media (hover: hover) and (pointer: fine)`); breite Karten ändern nur die Farbe.
-- **Bedienung:** Trefferflächen mindestens 40 px, Esc schließt Rückfragen, keine Windows-Standarddialoge während des Spiels, die Sprechblase nimmt CS2 nie den Fokus.
-- **Marke:** vorhandenes TecMon-Logo und die TecMon-Figur, keine fremden Icons oder Marken-Overlays.
+<details>
+<summary><strong>The projects behind my tools</strong></summary>
 
-Die ausführliche Fassung mit Vorlagen steht auf der Webseite in `docs/tecmon-style.md` (Repo `tecmon`); die verbindliche Kurzfassung für dieses Repo steht in [AGENTS.md](AGENTS.md) unter „Oberfläche“. Neue Stilregeln werden an beiden Stellen eingetragen.
+- **Node.js** ships with its licence; optional **HLAE** and **FFmpeg** come from their original providers.
+- The CS2 recording plugin comes from [AkiVer's CS Demo Manager](https://github.com/akiver/cs-demo-manager) (MIT), pinned with its checksum. TecMon's recording flow follows the upstream 3.20.1 integration, including fix #1483.
+- **boiler-writter** (MIT) is downloaded from its pinned npm package for Steam demo fetching.
+- [Bergamot](https://github.com/browsermt/bergamot-translator) provides local translation. [Mozilla's model project](https://github.com/mozilla/translations) publishes the model licence explicitly.
+- The idea of replacing cosmetics in a demo copy was inspired by **Lyan-edit's CS2-nskinz**. TecMon's demo rewriter is a separate implementation and does not download that project's code.
+- My own [demo rewriter](native/tecmon-demo-rewriter) (MIT) uses [Artem Rupasov's source2-demo](https://github.com/Rupas1k/source2-demo) (MIT or Apache-2.0).
+- Radar images aren't bundled. An existing CS Demo Manager installation can provide them; otherwise map tips use text.
 
-## Lizenzen und Herkunft
+Pinned packages and attribution are recorded in [THIRD-PARTY-NOTICES.txt](tools/cs2-companion/windows/THIRD-PARTY-NOTICES.txt) and [dependency-manifest.json](tools/cs2-companion/windows/dependency-manifest.json).
 
-Der Companion-Quellcode steht unter der MIT-Lizenz. Beiträge, Fehlerberichte und Sicherheitsprüfungen sind willkommen. Dieses Repository enthält nur den Companion und seine Build-Werkzeuge, mit eigener Git-Historie; der private Website-Code wird nicht veröffentlicht. Das TecMon-Logo dient zur Kennzeichnung; die Lizenz gewährt keine Markenrechte.
-
-Drittanbieter behalten ihre eigenen Lizenzen, einschließlich MIT, GPL und AGPL. Siehe [THIRD-PARTY-NOTICES.txt](tools/cs2-companion/windows/THIRD-PARTY-NOTICES.txt) und [dependency-manifest.json](tools/cs2-companion/windows/dependency-manifest.json). Wer Binärpakete weitergibt, muss deren Lizenz- und Quellcodepflichten erfüllen.
-
-- Der Installer enthält Node.js mit seiner Lizenz; HLAE und FFmpeg lädt er bei Bedarf von den Originalanbietern.
-- Das CS2-Aufnahme-Plugin stammt aus [CS Demo Manager von AkiVer](https://github.com/akiver/cs-demo-manager) (MIT). Der Companion lädt es bei der ersten Aufnahme vom festen Stand und prüft die Prüfsumme; der Ablauf der eigenen Engine folgt CS Demo Manager 3.20.1. Danke!
-- boiler-writter (MIT) lädt der Companion beim ersten eigenen Download vom npm-Paket und prüft die feste Prüfsumme.
-- Chat-Übersetzer: [bergamot-translator](https://github.com/browsermt/bergamot-translator) (MPL-2.0, unverändert) lädt der Companion beim ersten Einschalten vom npm-Paket mit fester Prüfsumme, die Übersetzungsmodelle der Bergamot-/Firefox-Translations-Projekte von `bergamot.s3.amazonaws.com` mit fester SHA-256. Die Modelllizenzen legt der Anbieter fest; vor einem öffentlichen Release nachprüfen.
-- Skin-Tausch: Die Idee, Skins in einer Kopie der Demo zu tauschen, kommt aus dem Projekt CS2-nskinz von Lyan-edit. Der TecMon-Demo-Rewriter ist eine eigene Umsetzung ohne dessen Code und wird nicht nachgeladen.
-- Radarbilder werden nicht mitgeliefert. Der Companion kopiert sie nur aus einem schon vorhandenen CS-Demo-Manager-Ordner (ältere Installation oder eigenes Programm) in seinen Datenordner; sonst zeigen die Tipps nur Text.
-- Der eigene Demo-Rewriter für Agenten- und Skin-Tausch (`native/tecmon-demo-rewriter`, MIT) nutzt die Bibliothek [source2-demo von Artem Rupasov](https://github.com/Rupas1k/source2-demo) (MIT oder Apache-2.0). Danke!
+</details>
