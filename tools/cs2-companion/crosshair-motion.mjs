@@ -39,7 +39,9 @@ export function cleanMotion(raw) {
     out[key] = Number.isFinite(n) ? Math.round(Math.min(max, Math.max(min, n))) : fallback;
   }
   out.hideOnAds = typeof src.hideOnAds === "boolean" ? src.hideOnAds : DEFAULT_MOTION.hideOnAds;
-  out.app = typeof src.app === "string" ? src.app.trim().replace(/\.exe$/i, "").toLowerCase() : DEFAULT_MOTION.app;
+  out.app = typeof src.app === "string" ? src.app.trim().replace(/\.exe$/i, "").trim().toLowerCase() : DEFAULT_MOTION.app;
+  if (!/^[a-z0-9_. -]{1,100}$/.test(out.app))
+    throw new Error("Bitte für das bewegte Fadenkreuz einen Exe-Namen ohne Pfad eingeben, z. B. bodycam.exe.");
   return out;
 }
 
@@ -58,10 +60,10 @@ export async function createMotionSettings(dir) {
   } catch { /* noch nichts gespeichert */ }
   if (current.accepted !== MOTION_NOTICE_VERSION) current.enabled = false;
   let chain = Promise.resolve();
-  const persist = () => {
+  const persist = (value) => {
     chain = chain.catch(() => {}).then(async () => {
       await mkdir(dir, { recursive: true });
-      await writeAtomic(file, JSON.stringify(current));
+      await writeAtomic(file, JSON.stringify(value));
     });
     return chain;
   };
@@ -77,8 +79,9 @@ export async function createMotionSettings(dir) {
         if (input.enabled) next.accepted = MOTION_NOTICE_VERSION;
         next.enabled = input.enabled;
       }
+      // Erst nach erfolgreichem Schreiben gilt der neue Stand; bei Fehlern bleibt der alte sichtbar.
+      await persist(next);
       current = next;
-      await persist();
       return get();
     },
     async reset() {

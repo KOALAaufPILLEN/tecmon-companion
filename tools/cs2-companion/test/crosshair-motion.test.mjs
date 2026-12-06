@@ -56,7 +56,7 @@ test("settings: bounded integers, exe name only, notice required, survives resta
   assert.equal(clean.sway, 100); assert.equal(clean.drag, 0); assert.equal(clean.rpm, 60); assert.equal(clean.recoil, DEFAULT_MOTION.recoil);
   assert.equal(clean.hideOnAds, true); assert.equal(clean.app, "bodycam-win64-shipping");
   assert.equal(clean.enabled, undefined); assert.equal(clean.accepted, undefined);
-  for (const app of ["C:\\x\\game.exe", "a;b", "", "../x"]) assert.throws(() => cleanMotion({ app }), /Exe-Namen/);
+  for (const app of ["C:\\x\\game.exe", "a;b", "", "../x", ".exe", " .EXE "]) assert.throws(() => cleanMotion({ app }), /Exe-Namen/);
   assert.ok(MOTION_NOTICE.join(" ").includes("Schätzung") || MOTION_NOTICE.join(" ").includes("Nachahmung"));
   const dir = await mkdtemp(path.join(tmpdir(), "tecmon-motion-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
@@ -70,6 +70,24 @@ test("settings: bounded integers, exe name only, notice required, survives resta
   assert.equal(settings.get().enabled, true); assert.equal(settings.get().recoil, 80); assert.equal(settings.get().app, "bodycam");
   await writeFile(path.join(dir, "crosshair-motion.json"), JSON.stringify({ enabled: true, accepted: MOTION_NOTICE_VERSION - 1 }));
   assert.equal((await createMotionSettings(dir)).get().enabled, false, "old consent never enables");
+  // Fehlgeschlagenes Speichern veröffentlicht keinen neuen Stand.
+  const blocker = path.join(dir, "blocker");
+  await writeFile(blocker, "x");
+  const broken = await createMotionSettings(path.join(blocker, "sub"));
+  await assert.rejects(broken.update({ enabled: true, accept: MOTION_NOTICE_VERSION }));
+  assert.equal(broken.get().enabled, false);
+});
+
+test("model: fire cadence matches rpm regardless of frame rate, nothing builds up while released", () => {
+  for (const [rpm, dt] of [[700, 1 / 60], [1200, 0.015], [600, 1 / 144], [60, 0.1]]) {
+    const s = M.create();
+    for (let i = 0; i < Math.round(6 / dt); i++) M.step(s, { fire: true }, dt, { sway: 0, rpm });
+    assert.ok(Math.abs(s.shots - rpm / 10) <= 1, `${rpm} rpm at ${dt}: ${s.shots}`);
+  }
+  const s = M.create();
+  for (let i = 0; i < 120; i++) M.step(s, {}, 1 / 60, { sway: 0 });
+  M.step(s, { fire: true }, 1 / 60, { sway: 0 });
+  assert.equal(s.shots, 1, "one shot after a pause, no burst");
 });
 
 test("API: authenticated, game-independent, figure only gets motion when overlay and experiment are on", async (t) => {

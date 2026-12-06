@@ -37,9 +37,11 @@
     const swayX = (Math.sin(s.t * 1.1) + 0.5 * Math.sin(s.t * 2.3 + 1)) * 6 * sw;
     const swayY = (Math.sin(s.t * 0.8 + 2) + 0.4 * Math.sin(s.t * 1.9)) * 4 * sw;
     // Rückstoß: gehaltene linke Maustaste schießt mit der eingestellten Kadenz.
-    s.cooldown = Math.max(-1, s.cooldown - dt);
-    if (i.fire && s.cooldown <= 0) {
-      s.shots += 1; s.cooldown = 60 / clamp(p.rpm, 60, 1200);
+    // Restzeit bleibt erhalten, damit die Kadenz nicht von der Bildrate abhängt; losgelassen sammelt sich nichts an.
+    s.cooldown -= dt;
+    if (!i.fire) s.cooldown = Math.max(0, s.cooldown);
+    while (i.fire && s.cooldown <= 0) {
+      s.shots += 1; s.cooldown += 60 / clamp(p.rpm, 60, 1200);
       const kick = p.recoil / 100 * (crouch ? 0.8 : 1);
       s.kickY = clamp(s.kickY - kick * 14, -KICK_LIMIT, KICK_LIMIT);
       s.kickX = clamp(s.kickX + (shotNoise(s.shots) - 0.5) * kick * 8, -KICK_LIMIT, KICK_LIMIT);

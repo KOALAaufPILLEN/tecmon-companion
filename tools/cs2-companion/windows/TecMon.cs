@@ -1966,9 +1966,9 @@ class CrosshairMotion {
     double bobX=Math.Sin(Phase)*10*WalkAmp,bobY=Math.Sin(2*Phase)*5*WalkAmp;
     double sw=sway/100*calm;
     double swayX=(Math.Sin(T*1.1)+0.5*Math.Sin(T*2.3+1))*6*sw,swayY=(Math.Sin(T*0.8+2)+0.4*Math.Sin(T*1.9))*4*sw;
-    Cooldown=Math.Max(-1,Cooldown-dt);
-    if(i.Fire&&Cooldown<=0){
-      Shots+=1;Cooldown=60/Clamp(rpm,60,1200);
+    Cooldown-=dt;if(!i.Fire)Cooldown=Math.Max(0,Cooldown);
+    while(i.Fire&&Cooldown<=0){
+      Shots+=1;Cooldown+=60/Clamp(rpm,60,1200);
       double kick=recoil/100*(i.Crouch?0.8:1);
       KickY=Clamp(KickY-kick*14,-KickLimit,KickLimit);
       KickX=Clamp(KickX+(ShotNoise(Shots)-0.5)*kick*8,-KickLimit,KickLimit);
@@ -2034,6 +2034,7 @@ class CrosshairOverlay : Form {
     try{int id;GetWindowThreadProcessId(GetForegroundWindow(),out id);if(id==0)return false;using(var process=Process.GetProcessById(id))return process.ProcessName.StartsWith(name,StringComparison.OrdinalIgnoreCase);}
     catch(Exception){return false;}
   }
+  bool MotionAllowed(){return (DateTime.UtcNow-lastApply).TotalSeconds<6&&MotionWanted();}
   void SetMotion(bool live){
     if(live==motionLive)return;motionLive=live;
     RawMouse(live);rawDx=rawDy=0;spreadPx=0;
@@ -2049,6 +2050,8 @@ class CrosshairOverlay : Form {
   static bool Down(int key){return (GetAsyncKeyState(key)&0x8000)!=0;}
   void MotionTick(){
     if(!motionLive)return;
+    /* Eingaben nur lesen, solange die gewählte App jetzt vorn liegt und der Dienst die Erlaubnis frisch bestätigt hat. */
+    if(!MotionAllowed()){SetMotion(false);Update2();return;}
     double now=motionClock.Elapsed.TotalSeconds,dt=now-motionLast;motionLast=now;
     var input=new CrosshairMotion.Input{Dx=rawDx,Dy=rawDy,W=Down(0x57),A=Down(0x41),S=Down(0x53),D=Down(0x44),Shift=Down(0x10),Crouch=Down(0x11)||Down(0x43),Ads=Down(0x02),Fire=Down(0x01)};
     rawDx=rawDy=0;
@@ -2076,7 +2079,7 @@ class CrosshairOverlay : Form {
   string TextOption(string key,string fallback){object value;return options!=null&&options.TryGetValue(key,out value)&&value!=null?Convert.ToString(value):fallback;}
   protected override void WndProc(ref Message message){
     if(message.Msg==0x0312&&message.WParam.ToInt32()==ToggleHotkey){paused=!paused;if(Runtime!=null)Runtime(paused,hotkeyRegistered);Update2();return;}
-    if(message.Msg==0x00FF&&motionLive)ReadRawMouse(message.LParam);
+    if(message.Msg==0x00FF&&motionLive){if(MotionAllowed())ReadRawMouse(message.LParam);else rawDx=rawDy=0;}
     base.WndProc(ref message);
   }
   /* Nur relative Mausbewegung (lLastX/lLastY) aus WM_INPUT; Tasten und Text werden hier nie gelesen. */
@@ -2119,7 +2122,7 @@ class CrosshairOverlay : Form {
   void Update2(){
     if(!Wanted||paused||settings==null||(Flag(options,"autoSniper")&&(!Flag(options,"sniperActive")||(DateTime.UtcNow-lastApply).TotalSeconds>=6))){SetMotion(false);if(Visible)Hide();return;}
     Rectangle bounds;if(!TargetBounds(out bounds)){SetMotion(false);if(Visible)Hide();return;}
-    SetMotion(MotionWanted());
+    SetMotion(MotionAllowed());
     baseAt=new Point(bounds.Left+bounds.Width/2-Box/2,bounds.Top+bounds.Height/2-Box/2);
     baseAt.Offset((int)Num(options,"offsetX",0),(int)Num(options,"offsetY",0));
     lastBounds=bounds;screenScale=Screen.FromRectangle(bounds).Bounds.Height/1080f;
@@ -2152,16 +2155,20 @@ class CrosshairOverlay : Form {
     float s=Math.Max(0.5f,Math.Min(8f,scale*(float)Num(options,"scale",1)));
     int t=(int)Math.Max(1,Math.Round(Math.Max(1,Math.Round(Math.Max(0.5,Num(c,"thickness",1))*2))*s));
     int spread=motionLive||spreadPx>0?spreadPx:0;
-    int len=(int)Math.Round(Math.Round(Num(c,"size",2)*2)*s),gap=(int)Math.Round((Math.Max(0,Math.Round(Num(c,"gap",-2)+4))+spread)*s),half=t/2;
+    int len=(int)Math.Round(Math.Round(Num(c,"size",2)*2)*s),gap=(int)Math.Round(Math.Max(0,Math.Round(Num(c,"gap",-2)+4))*s),half=t/2;
     int o=Flag(c,"outline")&&Num(c,"outlineThickness",1)>0?(int)Math.Max(1,Math.Round(Num(c,"outlineThickness",1)*s/2)):0;
     var rects=new List<Rectangle>();int m=Box/2;
+    /* Aufweitung nur so weit, dass die Form auch gedreht samt Umriss im Fenster bleibt. */
+    int room=m-2-half-o;
+    gap+=Math.Max(0,Math.Min((int)Math.Round(spread*s),room-gap-len-o));
+    float circleSpread=Math.Max(0,Math.Min(spread*s,room-(float)Num(options,"radius",8)*s));
     g.TranslateTransform(m,m);g.RotateTransform((float)Num(options,"rotation",0));g.TranslateTransform(-m,-m);
     if(TextOption("shape","cross")=="image"){
       DrawArtwork(g,s,alpha,m);return;
     }
     if(TextOption("shape","cross")=="circle"){
       g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-      float radius=((float)Num(options,"radius",8)+spread)*s;
+      float radius=(float)Num(options,"radius",8)*s+circleSpread;
       if(o>0)using(var border=new Pen(Color.FromArgb(alpha,0,0,0),t+2*o))g.DrawEllipse(border,m-radius,m-radius,2*radius,2*radius);
       using(var ring=new Pen(Color.FromArgb(alpha,color[0],color[1],color[2]),t))g.DrawEllipse(ring,m-radius,m-radius,2*radius,2*radius);
     }else if(len>0){rects.Add(new Rectangle(m+gap,m-half,len,t));rects.Add(new Rectangle(m-gap-len,m-half,len,t));rects.Add(new Rectangle(m-half,m+gap,t,len));if(!Flag(c,"tStyle"))rects.Add(new Rectangle(m-half,m-gap-len,t,len));}

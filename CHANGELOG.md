@@ -17,8 +17,12 @@ Stand: offener PR, noch nicht gemergt, veröffentlicht oder auf Windows geprüft
   `POST /api/crosshair/motion`. Keine neue Bridge-Capability.
 - Gleiche Rechnung im Browser (`public/crosshair-motion.js`, Testfläche zum Kalibrieren) und in der Figur
   (`CrosshairMotion` in `TecMon.cs`); ein Mono-Vergleich über 600 Schritte ergab identische Werte.
+- Nach Review: Die Figur prüft vor jedem Einlesen erneut, ob die gewählte App vorn liegt und der Dienst die Erlaubnis
+  in den letzten 6 Sekunden bestätigt hat; sonst stoppt sie sofort. Kadenz behält die Restzeit (unabhängig von der
+  Bildrate), Aufspreizen bleibt auch gedreht im Overlay-Fenster, Testfläche zeigt eigene Bild-Designs, „.exe“ allein
+  wird abgelehnt, fehlgeschlagenes Speichern ändert den Zustand nicht, Ausschalten schickt keine ungespeicherten Werte.
 
-Prüfung: 331 Node-Tests erfolgreich (neu: `crosshair-motion.test.mjs`), Versionsprüfung 0.69.0, natives Kompilieren mit Mono. Echtes Windows
+Prüfung: 332 Node-Tests erfolgreich (neu: `crosshair-motion.test.mjs`), Versionsprüfung 0.69.0, natives Kompilieren mit Mono. Echtes Windows
 (`CrosshairSelfTest`) und das Verhalten in Bodycam sind noch ungeprüft.
 
 ## 0.68.5 · Update-Status und Downloadfortschritt (05.12.2026)
