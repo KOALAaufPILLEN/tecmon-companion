@@ -35,6 +35,9 @@ foreach($name in @('desktop-bot.png','desktop-bot-3d.png','splash-logo.png')) {R
 New-Item -ItemType Directory -Path (Join-Path $stage 'figure-model') -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $source 'windows/desktop-bot-model.zip') -Destination (Join-Path $stage 'figure-model/desktop-bot-model.zip') -Force
 Copy-Item -LiteralPath (Join-Path $source 'figure-model.json') -Destination $stage -Force
+# Vollständiger Installer: Branding und Animationen lokal, ohne ersten Netzwerkabruf.
+New-Item -ItemType Directory -Path (Join-Path $stage 'branding') -Force | Out-Null
+Copy-Item -LiteralPath (Join-Path $source 'branding/TecMon-Branding-v3.json'),(Join-Path $source 'branding/TecMon-Motion-v4.json') -Destination (Join-Path $stage 'branding') -Force
 Copy-Item -LiteralPath (Join-Path $source 'README.md'),(Join-Path $source 'windows/dependency-manifest.json'),(Join-Path $source 'windows/THIRD-PARTY-NOTICES.txt') -Destination $stage -Force
 Copy-Item -LiteralPath (Join-Path $DependenciesCache 'vc_redist.x64.exe') -Destination (Join-Path $stage 'tools/vc_redist.x64.exe') -Force
 New-Item -ItemType Directory -Path (Join-Path $stage 'runtime') -Force | Out-Null

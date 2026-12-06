@@ -145,6 +145,9 @@ jobs:
   publish:
     needs: [detect, build]
     runs-on: ubuntu-latest
+    concurrency:
+      group: companion-release-mutation
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:
@@ -191,3 +194,8 @@ jobs:
           publish_retry ensure_release
           publish_retry gh release upload "$RELEASE_TAG" dist/* --clobber
           publish_retry gh release edit "$RELEASE_TAG" --draft=false --prerelease=false --latest
+  cleanup:
+    needs: publish
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release-retention.yml

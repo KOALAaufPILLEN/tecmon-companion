@@ -21,6 +21,8 @@ jobs:
           node-version: '24'
       - run: npm ci --ignore-scripts
       - run: npm test
+      - name: Verify repository download sources
+        run: node --input-type=module -e "import {verifyRepositoryAssets} from './scripts/prune-releases.mjs'; await verifyRepositoryAssets();"
       - name: Verify callout brush geometry
         run: python scripts/test-map-callouts.py
       - name: Verify unchanged skin source restoration

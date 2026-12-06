@@ -1,17 +1,16 @@
 import path from 'node:path';
 import {readFile, mkdir, writeFile, rename, unlink} from 'node:fs/promises';
 import {createHash, randomUUID} from 'node:crypto';
-import {VERSION} from './updater.mjs';
 
 /*
  * 3D-Modell der Desktop-Figur (High process, Malstudio) als nachladbares Paket (seit 0.62.0).
  * Es steckt nicht mehr in der Update-EXE (20-MB-Grenze älterer Companions). Das Setup legt die Datei bei,
  * Updates übernehmen sie aus der bisherigen EXE; fehlt sie trotzdem, lädt der Dienst sie nur auf Anfrage
- * der Figur (High process oder Malstudio) aus dem festen Release-Asset dieser Version.
+ * der Figur (High process oder Malstudio) aus dem festen Repository-Commit.
  * Größe und SHA-256 stehen fest in figure-model.json; keine freien URLs, Pfade oder Archive aus dem Netz.
  */
 export const FIGURE_MODEL = Object.freeze(JSON.parse(await readFile(new URL('./figure-model.json', import.meta.url), 'utf8')));
-export const FIGURE_MODEL_URL = `https://github.com/KOALAaufPILLEN/tecmon-companion/releases/download/v${VERSION}/${FIGURE_MODEL.asset}`;
+export const FIGURE_MODEL_URL = 'https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/582387614f892df4d68301163a0f7173a8eded16/tools/cs2-companion/windows/desktop-bot-model.zip';
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
 export function verifyFigureModel(bytes) {

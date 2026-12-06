@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile, rename, rm } from "node:fs/promises";
 import { createHash, randomUUID } from "node:crypto";
 
 export const BRANDING_URL =
-  "https://github.com/KOALAaufPILLEN/tecmon-companion/releases/download/v0.13.0/TecMon-Branding-v3.json";
+  "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/582387614f892df4d68301163a0f7173a8eded16/tools/cs2-companion/branding/TecMon-Branding-v3.json";
 export const BRANDING_SHA256 = "874da002d77cbbdf09fb48c31b42feb8e175471b57fa84a3317ad6459642b2cf";
 export const BRANDING_FILES = Object.freeze({
   "logo.webp": "7e5598ef67d2d73994387e5dcda3e794fe1b353eb1ce78e887cb8f0de74725b1",
@@ -33,13 +33,19 @@ export function verifyBrandingPack(bytes) {
   }
   return files;
 }
-export async function loadBrandingPack(directory, request = fetch) {
+export async function loadBrandingPack(directory, request = fetch, {bundledDirectory = new URL('./branding/', import.meta.url)} = {}) {
   await mkdir(directory, { recursive: true });
   const target = path.join(directory, "TecMon-Branding-v3.json");
   try {
     return verifyBrandingPack(await readFile(target));
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
+  }
+  const bundled = await bundledPack(bundledDirectory, 'TecMon-Branding-v3.json');
+  if (bundled) {
+    const files = verifyBrandingPack(bundled);
+    await cachePack(target, bundled);
+    return files;
   }
   const response = await request(BRANDING_URL, { signal: AbortSignal.timeout(120000) });
   if (!response.ok) throw new Error(`Branding-Download fehlgeschlagen (HTTP ${response.status}).`);
@@ -64,7 +70,7 @@ export async function loadBrandingPack(directory, request = fetch) {
  * wird nichts verwendet und der Auftrag bricht ab.
  */
 export const MOTION_URL =
-  "https://github.com/KOALAaufPILLEN/tecmon-companion/releases/download/v0.25.0/TecMon-Motion-v4.json";
+  "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/582387614f892df4d68301163a0f7173a8eded16/tools/cs2-companion/branding/TecMon-Motion-v4.json";
 export const MOTION_SHA256 = "c047f5f2cc741f57f94964fe9f8d6c4166c4b5cc8c8819aef8f3c450663064c4";
 export const MOTION_FILE = "TecMon-Motion-v4.json";
 export const MOTION_FILES = Object.freeze({
@@ -103,7 +109,7 @@ export function verifyMotionPack(bytes) {
  * Lädt das Paket einmal und hält es im Branding-Ordner. Netzfehler liefern null
  * (dann bleibt das bisherige statische Intro). Falsche Prüfsummen werfen immer.
  */
-export async function loadMotionPack(directory, request = fetch) {
+export async function loadMotionPack(directory, request = fetch, {bundledDirectory = new URL('./branding/', import.meta.url)} = {}) {
   await mkdir(directory, { recursive: true });
   const target = path.join(directory, MOTION_FILE);
   // Ältere Pakete (v1 bis v3) werden nicht mehr gebraucht.
@@ -113,6 +119,12 @@ export async function loadMotionPack(directory, request = fetch) {
     return verifyMotionPack(await readFile(target));
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
+  }
+  const bundled = await bundledPack(bundledDirectory, MOTION_FILE);
+  if (bundled) {
+    const files = verifyMotionPack(bundled);
+    await cachePack(target, bundled);
+    return files;
   }
   let response;
   try {
@@ -139,4 +151,16 @@ export async function loadMotionPack(directory, request = fetch) {
   await writeFile(temporary, bytes, { mode: 0o600 });
   await rename(temporary, target);
   return files;
+}
+
+async function bundledPack(directory, name) {
+  if (!directory) return null;
+  const file = directory instanceof URL ? new URL(name, directory) : path.join(directory, name);
+  try { return await readFile(file); }
+  catch (error) { if (error.code === 'ENOENT') return null; throw error; }
+}
+async function cachePack(target, bytes) {
+  const temporary = `${target}.${randomUUID()}.tmp`;
+  try { await writeFile(temporary, bytes, {flag: 'wx', mode: 0o600}); await rename(temporary, target); }
+  finally { await rm(temporary, {force: true}).catch(() => {}); }
 }

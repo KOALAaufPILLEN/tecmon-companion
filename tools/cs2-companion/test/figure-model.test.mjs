@@ -5,7 +5,6 @@ import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { createFigureModel, FIGURE_MODEL, FIGURE_MODEL_URL } from "../figure-model.mjs";
-import { VERSION } from "../updater.mjs";
 
 const model = await readFile(new URL("../windows/desktop-bot-model.zip", import.meta.url));
 const body = (bytes) => ({ ok: true, status: 200, body: (async function* () { yield bytes.subarray(0, 1000); yield bytes.subarray(1000); })() });
@@ -13,7 +12,7 @@ const body = (bytes) => ({ ok: true, status: 200, body: (async function* () { yi
 test("figure-model.json passt zum Modell im Repo (nach model.py neu eintragen)", () => {
   assert.equal(FIGURE_MODEL.size, model.length);
   assert.equal(FIGURE_MODEL.sha256, createHash("sha256").update(model).digest("hex"));
-  assert.equal(FIGURE_MODEL_URL, `https://github.com/KOALAaufPILLEN/tecmon-companion/releases/download/v${VERSION}/TecMon-Figure-Model.zip`);
+  assert.match(FIGURE_MODEL_URL, /^https:\/\/raw\.githubusercontent\.com\/KOALAaufPILLEN\/tecmon-companion\/[a-f0-9]{40}\/tools\/cs2-companion\/windows\/desktop-bot-model\.zip$/);
 });
 
 test("Modell nur auf Anfrage laden, prüfen, atomar ablegen und nicht erneut laden", async () => {

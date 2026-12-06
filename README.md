@@ -10,7 +10,7 @@
   <a href="tools/cs2-companion/README.md">Setup guide</a>
 </p>
 
-**Current version: 0.69.0.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
+**Current version: 0.69.1.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
 
 I live on your Windows desktop. I help turn CS2 demos into highlight videos, translate your match chat locally and keep you company between rounds. You choose my look, my voice and which tools you want to use.
 
@@ -37,7 +37,7 @@ I'm the local companion to [TecMon.online](https://tecmon.online). My app, the w
 
 My app currently uses German interface labels. This README is in English; the [setup guide](tools/cs2-companion/README.md) includes the German labels you'll see. The rest of the interface is being approached in [small translation stages](docs/localization.md).
 
-**What you'll need:** Windows x64, Steam and CS2 for CS2 recording, and Microsoft WebView2 Evergreen for my settings window. The installer explains missing Microsoft runtimes and downloads optional video tools from their original providers. You'll need an internet connection for setup and downloads.
+**What you'll need:** Windows x64, Steam and CS2 for CS2 recording, and Microsoft WebView2 Evergreen for my settings window. The installer includes my complete 3D model, branding and animations. It asks whether to download HLAE and FFmpeg for videos or use Stats and tips only. It also explains missing Microsoft runtimes. You'll need an internet connection for setup and downloads.
 
 <details>
 <summary><strong>Already have me? Use the update, not a fresh setup.</strong></summary>
@@ -184,7 +184,9 @@ I check for a stable update two minutes after starting, then every six hours. I 
 
 My browser and native menu distinguish **checking → waiting → downloading (% / MB) → verifying → starting installation**, with a visible error if something fails. A running CS2 also blocks manual updates. Tools, demos, videos and settings are kept.
 
-HLAE and FFmpeg are checked against stable original releases and are replaced only when idle; failed replacements restore the previous files. My model, skins and eyes download on demand from fixed release locations with checksums. The browser manages its own extension updates.
+HLAE and FFmpeg are checked against stable original releases and are replaced only when idle; failed replacements restore the previous files. The small updater preserves existing artwork; if my model, branding or animations are missing, I fetch the checked files from fixed GitHub repository commits. Skins and eyes also come from the repository with checksums. The browser manages its own extension updates.
+
+GitHub keeps the three newest published program releases. Older releases and their downloads are removed after the repository assets are verified; Git tags and source history remain available. Existing older installations need to update to use the repository download sources. Removing an old download does not patch an installed copy.
 
 ## For the people building me
 

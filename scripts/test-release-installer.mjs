@@ -4,6 +4,7 @@ import {access, readFile, readdir, writeFile, mkdir, copyFile} from 'node:fs/pro
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {pathToFileURL} from 'node:url';
+import {requiresBundledArtwork} from './release-policy.mjs';
 const run=promisify(execFile);
 const [installerArg, baseArg, version]=process.argv.slice(2);
 if(!installerArg||!baseArg||!/^\d+\.\d+\.\d+$/.test(version))throw Error('Installer, fresh test directory and version required');
@@ -17,6 +18,19 @@ async function pristine(folder){
   }
 }
 await pristine(root);
+// Current installers carry the complete artwork; historical tag rebuilds keep their earlier checks.
+if (requiresBundledArtwork(version)) {
+const {loadBrandingPack,loadMotionPack}=await import(pathToFileURL(path.join(root,'branding-assets.mjs')));
+const {createFigureModel}=await import(pathToFileURL(path.join(root,'figure-model.mjs')));
+const offline=async()=>{throw Error('Installer artwork must work without a download');};
+const artworkCache=path.join(base,'artwork-check');
+await loadBrandingPack(artworkCache,offline);
+if(!await loadMotionPack(artworkCache,offline))throw Error('Installer animation pack missing');
+const figure=await createFigureModel(root,{request:offline});
+if(!figure.state().installed)throw Error('Installer model missing');
+await figure.install();
+console.log('PASS: complete verified installer model, branding and animations without network.');
+}
 const api=await import(pathToFileURL(path.join(root,'managed-installation.mjs')));
 for(const name of ['tools/csdm','tools/postgresql','csdm-defaults.json','postgresql.mjs']){
   try{await access(path.join(root,name));throw Error('Removed component still in payload: '+name);}catch(e){if(e.code!=='ENOENT')throw e;}
