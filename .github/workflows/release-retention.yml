@@ -21,6 +21,10 @@ concurrency:
 jobs:
   prune:
     runs-on: ubuntu-latest
+    # Job-level lock shared with publish; the calling workflow's outer lock stays distinct.
+    concurrency:
+      group: companion-release-mutation
+      cancel-in-progress: false
     timeout-minutes: 15
     permissions:
       contents: write

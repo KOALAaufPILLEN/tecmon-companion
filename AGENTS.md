@@ -1071,6 +1071,9 @@ eingebaut wurde, steht im Update-Protokoll dort.
   umgestellten Release, vollständiger Paginierung und erfolgreicher Prüfung aller Repository-Ersatzdateien.
   Modell/Branding/Animationen nie an löschbare Release-Assets binden: feste Repository-Commits plus Größe/Hash.
   Neue Bytes brauchen neue Quellrevision; vorhandene Quellen für ältere Clients im Git-Verlauf erhalten.
+- Veröffentlichung/Bereinigung teilen `companion-release-mutation` auf Job-Ebene; keine gleiche äußere Sperre für
+  aufrufenden und wiederverwendbaren Workflow (würde den Aufruf blockieren). Latest samt Pflichtdateien vor jeder
+  Löschung frisch prüfen. Die neuen Offline-Installer-Prüfungen erst für 0.69.1+, historische Neu-Builds weiter möglich.
 - Jeder Installer enthält Modell, Branding-v3 und Motion-v4 vollständig; der kleine Updater enthält diese Pakete
   nicht und erhält vorhandene Dateien. Vor Netzwerkabrufen lokale Installer-Pakete prüfen. Die bestehende
   Setup-Frage bietet Videowerkzeuge jetzt herunterladen oder nur Stats/Tipps; HLAE/FFmpeg bleiben zustimmungsabhängig.

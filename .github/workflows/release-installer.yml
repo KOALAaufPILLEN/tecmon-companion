@@ -145,6 +145,9 @@ jobs:
   publish:
     needs: [detect, build]
     runs-on: ubuntu-latest
+    concurrency:
+      group: companion-release-mutation
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:

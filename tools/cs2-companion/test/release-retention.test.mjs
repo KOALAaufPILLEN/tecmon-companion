@@ -2,18 +2,23 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {planRetention, pruneReleases, verifyRepositoryAssets} from '../../../scripts/prune-releases.mjs';
 import {readFile} from 'node:fs/promises';
+import {requiresBundledArtwork} from '../../../scripts/release-policy.mjs';
 
 const releases = (count = 5) => Array.from({length: count}, (_, i) => ({
   id: 1000 - i, tag_name: i === 0 ? 'v0.69.1' : `v0.68.${1000-i}`,
   draft: false, prerelease: false, published_at: new Date(Date.UTC(2026, 11, 6) - i * 60000).toISOString(),
   assets: i ? [] : ['TecMon-Companion-Setup-0.69.1.exe', 'TecMon-Companion-Update-0.69.1.exe', 'TecMon-Companion-Update.json'].map(name => ({name, state:'uploaded', size:1})),
 }));
-function github(items, {changeLatest = false, failDelete = false} = {}) {
+function github(items, {changeLatest = false, failDelete = false, assetsDisappearAt = Infinity} = {}) {
   const calls = []; let latestCalls = 0;
   return {calls, request: async (url, options) => {
     calls.push([options.method, url]);
     const parsed = new URL(url), endpoint = parsed.pathname.replace('/repos/KOALAaufPILLEN/tecmon-companion', '');
-    if (endpoint === '/releases/latest') return Response.json(changeLatest && ++latestCalls > 1 ? {...items[0], id:9999} : items[0]);
+    if (endpoint === '/releases/latest') {
+      latestCalls++;
+      return Response.json(changeLatest && latestCalls > 1 ? {...items[0], id:9999}
+        : latestCalls >= assetsDisappearAt ? {...items[0], assets:items[0].assets.slice(1)} : items[0]);
+    }
     if (endpoint === '/releases') {
       const start = (Number(parsed.searchParams.get('page')) - 1) * 100;
       return Response.json(items.slice(start, start + 100));
@@ -33,6 +38,17 @@ test('Retention keeps three newest published releases, excludes drafts and prote
   assert.throws(()=>planRetention([...items,items[0]],1000),/duplicate/);
   assert.throws(()=>planRetention([{...items[0],tag_name:'unknown'}],1000),/Unrecognised/);
   assert.equal(planRetention([...items.slice(0,3), {...items[4],tag_name:'v.0.3.1'}],1000).remove[0].tag_name,'v.0.3.1');
+});
+test('Historical installer rebuilds skip only the new artwork requirement; 0.69.1+ must check it', () => {
+  for (const version of ['0.13.0','0.68.5','0.69.0','v0.69.0']) assert.equal(requiresBundledArtwork(version),false,version);
+  for (const version of ['0.69.1','v0.69.1','0.69.2','0.70.0','1.0.0']) assert.equal(requiresBundledArtwork(version),true,version);
+});
+test('Latest losing an uploaded asset stops cleanup before the first or next DELETE even with the same ID/tag', async () => {
+  for (const assetsDisappearAt of [2,3]) {
+    const mock=github(releases(),{assetsDisappearAt});
+    await assert.rejects(pruneReleases({...mock,token:'test-token',apply:true,verifyAssets:async()=>{},log:()=>{}}),/Latest release is incomplete/);
+    assert.equal(mock.calls.filter(([method])=>method==='DELETE').length,assetsDisappearAt - 2);
+  }
 });
 test('Retention reads all pages before deleting, validates assets, deletes only release IDs and keeps tags', async () => {
   const mock = github(releases(101)); let verified = false;

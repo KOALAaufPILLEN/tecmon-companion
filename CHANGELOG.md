@@ -13,12 +13,16 @@ Stand: lokal zur Prüfung, noch nicht gemergt oder veröffentlicht. Noch keine R
   Installation prüfen und cachen, erst bei fehlenden Paketen herunterladen. Der Updater bleibt klein.
 - Setup-Frage zum HLAE-/FFmpeg-Download ausdrücklich benannt; alternativ nur Stats/Tipps, später nachinstallierbar.
 - Workflow behält die drei neuesten veröffentlichten Releases, entfernt ältere samt Downloads, erhält Tags/Historie
-  und Entwürfe. Nach Veröffentlichung, täglich und manuell mit standardmäßiger Vorschau. Latest, vollständige
+  und Entwürfe. Nach Veröffentlichung und täglich automatisch löschen; nur manuelle Läufe starten standardmäßig
+  als Vorschau. Latest, vollständige
   Paginierung, Mindestversion und geprüfte Repository-Dateien als Löschvoraussetzung.
 - Alte Installationen müssen erst aktualisieren, um die neuen Downloadquellen zu kennen. Löschen von Release-Dateien
   aktualisiert keine installierten Programme und beseitigt dort keine Fehler oder Sicherheitslücken.
+- Veröffentlichung und Bereinigung teilen eine Sperre auf Job-Ebene, ohne den aufrufenden Workflow zu blockieren.
+  Latest samt erforderlichen Dateien vor jeder Löschung erneut prüfen. Offline-Payload-Prüfung erst ab 0.69.1,
+  damit dokumentierte Neu-Builds älterer Tags ihre bisherigen Prüfungen behalten.
 
-Prüfung: 339 Node-Tests (337 erfolgreich, 2 übersprungen), Version 0.69.1 konsistent,
+Prüfung: 341 Node-Tests (339 erfolgreich, 2 übersprungen), Version 0.69.1 konsistent,
 alle drei echten Repository-Downloads samt Hashes geprüft, Workflow-YAML gelesen, nativen Launcher unter Windows
 kompiliert und alle Installer-Seiten als Vorschau gerendert. Keine echte Installation oder Release-Löschung ausgeführt.
 Read-only-Vorschau hat alle 127 vorhandenen Releases eingelesen und vor Veröffentlichung von 0.69.1 korrekt gestoppt;

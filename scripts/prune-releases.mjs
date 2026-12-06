@@ -1,16 +1,17 @@
 import {pathToFileURL} from 'node:url';
 import {BRANDING_URL, MOTION_URL, verifyBrandingPack, verifyMotionPack} from '../tools/cs2-companion/branding-assets.mjs';
 import {FIGURE_MODEL_URL, FIGURE_MODEL, verifyFigureModel} from '../tools/cs2-companion/figure-model.mjs';
+import {requiresBundledArtwork} from './release-policy.mjs';
 
 const REPOSITORY = 'KOALAaufPILLEN/tecmon-companion';
 const API = `https://api.github.com/repos/${REPOSITORY}`;
 const KEEP = 3;
-const migrated = tag => {
-  const match = /^v(\d+)\.(\d+)\.(\d+)$/.exec(tag);
-  if (!match) return false;
-  const [major, minor, patch] = match.slice(1).map(Number);
-  return major > 0 || minor > 69 || (minor === 69 && patch >= 1);
-};
+function assertLatestReady(latest) {
+  if (latest.draft || latest.prerelease || !requiresBundledArtwork(latest.tag_name)) throw Error('Publish stable v0.69.1 or newer with repository asset downloads before pruning');
+  for (const name of [`TecMon-Companion-Setup-${latest.tag_name.slice(1)}.exe`, `TecMon-Companion-Update-${latest.tag_name.slice(1)}.exe`, 'TecMon-Companion-Update.json']) {
+    if (!latest.assets?.some(asset => asset.name === name && asset.state === 'uploaded' && asset.size > 0)) throw Error(`Latest release is incomplete: ${name}`);
+  }
+}
 
 export function planRetention(releases, latestId) {
   const ids = new Set();
@@ -74,18 +75,16 @@ export async function pruneReleases({request = fetch, token, apply = false, veri
   log(`Keep: ${plan.keep.map(release => release.tag_name).join(', ')}`);
   log(`${apply ? 'Delete' : 'Dry run — would delete'}: ${plan.remove.map(release => release.tag_name).join(', ') || 'none'}`);
   if (!plan.remove.length) return plan;
-  if (!migrated(latest.tag_name)) throw Error('Publish stable v0.69.1 or newer with repository asset downloads before pruning');
-  for (const name of [`TecMon-Companion-Setup-${latest.tag_name.slice(1)}.exe`, `TecMon-Companion-Update-${latest.tag_name.slice(1)}.exe`, 'TecMon-Companion-Update.json']) {
-    if (!latest.assets?.some(asset => asset.name === name && asset.state === 'uploaded' && asset.size > 0)) throw Error(`Latest release is incomplete: ${name}`);
-  }
+  assertLatestReady(latest);
   // Verify the replacement sources before the first destructive request, even in a dry run.
   await verifyAssets(request);
   if (!apply) return plan;
   for (const release of plan.remove) {
-    const current = await api('/releases/latest');
-    if (current.id !== latest.id || current.tag_name !== latest.tag_name) throw Error('Latest release changed during cleanup; retry with a fresh plan');
     const check = await api(`/releases/${release.id}`);
     if (check.id !== release.id || check.tag_name !== release.tag_name || check.draft) throw Error('Release changed during cleanup');
+    const current = await api('/releases/latest');
+    if (current.id !== latest.id || current.tag_name !== latest.tag_name) throw Error('Latest release changed during cleanup; retry with a fresh plan');
+    assertLatestReady(current);
     await api(`/releases/${release.id}`, 'DELETE');
     log(`Deleted release and its assets: ${release.tag_name}. Git tag retained.`);
   }
