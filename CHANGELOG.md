@@ -20,7 +20,8 @@ Offline-Prüfung der Bergamot-Quell-/Lizenzhashes und des Laufzeit-Patches, loka
 
 ## 0.69.0 · Bewegtes Fadenkreuz für Bodycam (06.12.2026)
 
-Stand: offener PR, noch nicht gemergt, veröffentlicht oder auf Windows geprüft.
+Stand: mit [#186](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/186) auf main gemergt (`041bab5`), CI grün (Ubuntu und
+Windows inkl. nativer Selbsttests). Der Merge löst das Release 0.69.0 aus; im echten Bodycam-Spiel noch nicht geprüft.
 
 - Nutzerwunsch: Bodycam hat kein Fadenkreuz und einen Kernel-Anti-Cheat. Neues Experiment „Bewegtes Fadenkreuz“
   im Fadenkreuz-Overlay: Schwanken, Nachziehen bei Mausbewegung, Laufpendel, Sprint, Ducken, Zielen (optional
@@ -39,8 +40,8 @@ Stand: offener PR, noch nicht gemergt, veröffentlicht oder auf Windows geprüft
   Änderungen laufen vollständig nacheinander (gleichzeitiges Speichern schaltet ein Ausschalten nicht zurück), der erste
   Druck feuert genau einen Schuss, die 6-Sekunden-Frist nutzt eine monotone Uhr.
 
-Prüfung: 332 Node-Tests erfolgreich (neu: `crosshair-motion.test.mjs`), Versionsprüfung 0.69.0, natives Kompilieren mit Mono. Echtes Windows
-(`CrosshairSelfTest`) und das Verhalten in Bodycam sind noch ungeprüft.
+Prüfung: 332 Node-Tests erfolgreich (neu: `crosshair-motion.test.mjs`), Versionsprüfung 0.69.0, natives Kompilieren mit Mono, Windows-CI
+mit `CrosshairSelfTest` grün. Das Verhalten im echten Bodycam-Spiel ist noch ungeprüft.
 
 ## 0.68.5 · Update-Status und Downloadfortschritt (05.12.2026)
 
