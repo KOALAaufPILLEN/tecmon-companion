@@ -3,6 +3,17 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## Unveröffentlicht · Nachbesserungen Spraymuster (07.12.2026)
+
+Stand: offener Folge-PR zu #190, noch kein Merge und keine Version.
+
+- „Automatisch“ legt die eigene CS2-GSI-Datei an, auch wenn Rundentipps, Auto-Highlights und Sniper-Automatik aus sind;
+  vorher blieb es dann beim allgemeinen Rückstoß. Während einer Aufnahme wird keine GSI-Waffe verwendet.
+- Vorschau zeigt bei „Automatisch“ die gerade gemeldete Waffe statt einer gespeicherten festen Wahl und aktualisiert
+  sich beim Waffenwechsel.
+- „Folgt dem Rückstoß“ im CS2-Editor zeigt ohne bewusste Wahl einen halb gesetzten Haken (unverändert lassen) statt „aus“.
+- Menü-Mockup: Auswahl der Spraymuster mit sichtbaren Optionen.
+
 ## 7. Dezember 2026 · Rückstoß-Fadenkreuz und Spraymuster (noch ohne Version)
 
 Stand: PR [#190](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/190) gemergt, Commit `65b211763121fb2510d61f0abf385ae609941273`,

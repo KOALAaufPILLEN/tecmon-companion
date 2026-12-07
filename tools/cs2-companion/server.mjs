@@ -345,7 +345,7 @@ export async function createCompanion({
   const statsProgress = createStatsProgress();
   const cfgs = await createCfgLibrary(installation?.profileDir || dataDir);
   const cs2Crosshair = await createCrosshairSettings(path.join(installation?.profileDir || dataDir, "cs2-crosshair"), crosshair.get());
-  const crosshairState = () => ({ cs2Crosshair: cs2Crosshair.get(), crosshair: crosshair.get(), commands: crosshairCommands(crosshair.get()), exec: CROSSHAIR_EXEC, available: Boolean(crosshairConfigPath(detected.cs2)), overlayDefaults: DEFAULT_OVERLAY, gamePresets: CROSSHAIR_GAMES, presets: CROSSHAIR_PRESETS, styles: CROSSHAIR_STYLES, overlay: { ...overlay.get(), runtime: overlayRuntimeState(), notice: OVERLAY_NOTICE, noticeVersion: OVERLAY_NOTICE_VERSION }, motion: { ...crosshairMotion.get(), notice: MOTION_NOTICE, noticeVersion: MOTION_NOTICE_VERSION, ranges: MOTION_RANGES, defaults: DEFAULT_MOTION, sprays: SPRAY_LIST.map(({ id, label, rpm, points }) => ({ id, label, rpm, points })), spray: motionSpray(crosshairMotion.get()) } });
+  const crosshairState = () => ({ cs2Crosshair: cs2Crosshair.get(), crosshair: crosshair.get(), commands: crosshairCommands(crosshair.get()), exec: CROSSHAIR_EXEC, available: Boolean(crosshairConfigPath(detected.cs2)), overlayDefaults: DEFAULT_OVERLAY, gamePresets: CROSSHAIR_GAMES, presets: CROSSHAIR_PRESETS, styles: CROSSHAIR_STYLES, overlay: { ...overlay.get(), runtime: overlayRuntimeState(), notice: OVERLAY_NOTICE, noticeVersion: OVERLAY_NOTICE_VERSION }, motion: { ...crosshairMotion.get(), notice: MOTION_NOTICE, noticeVersion: MOTION_NOTICE_VERSION, ranges: MOTION_RANGES, defaults: DEFAULT_MOTION, sprays: SPRAY_LIST.map(({ id, label, rpm, points }) => ({ id, label, rpm, points })), spray: motionSpray(crosshairMotion.get()), autoSpray: motionSpray({ pattern: "auto" }) } });
   /* CS2-Anzeigemodus aus cs2_video.txt, höchstens alle 10 Sekunden gelesen und nur bei eingeschaltetem Overlay. */
   let windowMode = "unknown", windowModeAt = 0;
   let overlayRuntime = { connected: false, paused: false, hotkey: null };
@@ -360,7 +360,10 @@ export async function createCompanion({
   /** Globales Overlay ohne Spiel-Paket; native Figur bestimmt Fenster/Bildschirm. */
   const scopeGsi = createScopeGsi();
   /* Spraymuster fürs bewegte Fadenkreuz: feste Waffe oder ("auto") die aktive eigene Waffe aus CS2-GSI. */
-  const motionSpray = (m) => sprayFor(m?.pattern, games.has("cs2") ? scopeGsi.state().gun : "");
+  // Wie die Sniper-Automatik: während einer Aufnahme keine GSI-Waffe verwenden.
+  const motionSpray = (m) => sprayFor(m?.pattern, games.has("cs2") && !active ? scopeGsi.state().gun : "");
+  /* „Automatisch“ braucht die eigene GSI-Datei, auch wenn Rundentipps und Auto-Highlights aus sind. */
+  const motionNeedsGsi = () => { const o = overlay.get(), m = crosshairMotion.get(); return games.has("cs2") && o.enabled && o.accepted && m.enabled && m.accepted && m.pattern === "auto"; };
   const overlayState = () => {
     const o = overlay.get();
     const on = o.enabled && o.accepted;
@@ -481,18 +484,19 @@ export async function createCompanion({
   }, engineSystem.auto?.every || 10_000);
   autoTimer.unref?.();
   let gsiError = "";
+  function gsiWanted() { return gsi.enabled || auto.enabled || (overlay.get().enabled && overlay.get().autoSniper) || motionNeedsGsi(); }
   async function syncGsiConfig() {
     gsiError = "";
     try {
       // Rundentipps und Auto-Highlights lesen dieselbe GSI-Datei; sie bleibt, solange eins davon an ist.
-      if (gsi.enabled || auto.enabled || (overlay.get().enabled && overlay.get().autoSniper)) await installGsiConfig(detected.cs2, gsi.token);
+      if (gsiWanted()) await installGsiConfig(detected.cs2, gsi.token);
       else await removeGsiConfig(detected.cs2);
     } catch (error) {
       gsiError = error.message;
     }
   }
   // Fehlt CS2 auf dem PC, gibt es nichts anzulegen; das ist kein Fehler der Rundentipps.
-  if ((gsi.enabled || auto.enabled || (overlay.get().enabled && overlay.get().autoSniper)) && detected.cs2) await syncGsiConfig();
+  if (gsiWanted() && detected.cs2) await syncGsiConfig();
   function gsiState() {
     const cs = tips.state();
     const dota = dotaGsi.enabled ? dotaTips.state() : null;
@@ -1234,6 +1238,7 @@ export async function createCompanion({
           clips: { ...clips.state(), branding: clipBranding },
           scoreboard: games.has("wardogs") ? scoreboard.state() : null,
           overlay: overlayState(),
+          motionAutoSpray: motionSpray({ pattern: "auto" }),
           chat: chatOverlayState(),
           chatBubble: chatBubbleState(),
           desktop: desktop.get(),
@@ -1360,6 +1365,7 @@ export async function createCompanion({
           await chatTranslator.reset();
         }
         await games.remove(id);
+        if (id === "cs2" && detected.cs2) await syncGsiConfig();
         if (id === "wardogs") await scoreboard.reset();
         if (id === "dota2") {
           await dotaGsi.setEnabled(false);
@@ -1444,12 +1450,13 @@ export async function createCompanion({
         await crosshair.save(input.crosshair);
         await overlay.configure(options);
         scopeGsi.clear();
-        if (detected.cs2 && (wasAuto || options.autoSniper)) await syncGsiConfig();
+        if (detected.cs2) await syncGsiConfig();
         return json(res, 200, { ...crosshairState(), message: options.autoSniper ? "Overlay gespeichert. Die Sniper-Automatik nutzt die eigene CS2-GSI-Konfiguration; keine Fadenkreuz-CFG geändert." : "Fadenkreuz und Overlay-Einstellungen gespeichert. Keine Fadenkreuz-CFG geändert." });
       }
       if (url.pathname === "/api/crosshair/motion") {
         const before = crosshairMotion.get().enabled;
         const state = await crosshairMotion.update({ motion: input.motion, enabled: typeof input.enabled === "boolean" ? input.enabled : undefined, accept: input.accept });
+        if (detected.cs2) await syncGsiConfig();
         const message = state.enabled === before
           ? "Bewegtes Fadenkreuz gespeichert."
           : state.enabled
@@ -1502,7 +1509,7 @@ export async function createCompanion({
       if (url.pathname === "/api/crosshair/overlay") {
         const state = await overlay.set(input.enabled === true, input.accept);
         scopeGsi.clear();
-        if (detected.cs2 && state.autoSniper) await syncGsiConfig();
+        if (detected.cs2) await syncGsiConfig();
         return json(res, 200, {
           ...crosshairState(),
           message: state.enabled

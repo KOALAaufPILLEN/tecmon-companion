@@ -187,6 +187,7 @@ async function refresh() {
   showVideoTools(state.videoTools);
   panelHints(state);
   if(crosshairInfo&&state.overlay)showOverlay({...crosshairInfo.overlay,...state.overlay});
+  if(crosshairInfo?.motion&&'motionAutoSpray' in state&&(crosshairInfo.motion.autoSpray?.weapon||'')!==(state.motionAutoSpray?.weapon||'')){const m=crosshairInfo.motion;crosshairInfo.motion={...m,autoSpray:state.motionAutoSpray,...(m.pattern==='auto'?{spray:state.motionAutoSpray}:{})};showMotion(crosshairInfo.motion);}
   gameTips(state.gsi);
   if(state.auto)showAuto(state.auto);
   showBacklog(state.backlog);
@@ -517,7 +518,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('motion-consent')
     paint(view(M.step(state,input,dt,{...(motionDraft||M.DEFAULTS),spray:previewSpray()})));frame=requestAnimationFrame(tick);
   }
   /* Vorschau: feste Waffe oder bei „Automatisch“ die gerade in CS2 gemeldete Waffe, sonst AK-47 als Beispiel. */
-  function previewSpray(){const m=crosshairInfo&&crosshairInfo.motion,list=m&&m.sprays||[],id=motionDraft?.pattern??'auto';if(id==='')return null;return id==='auto'?(m&&m.spray)||list[0]||null:list.find(w=>w.id===id)||null;}
+  function previewSpray(){const m=crosshairInfo&&crosshairInfo.motion,list=m&&m.sprays||[],id=motionDraft?.pattern??'auto';if(id==='')return null;return id==='auto'?(m&&m.autoSpray)||list[0]||null:list.find(w=>w.id===id)||null;}
   /* Die Testfläche ist kleiner als der Bildschirm: Spraymuster passend verkleinern. */
   function view(out){if(!out||!previewSpray())return out;const k=(canvas.height/2-12)/M.SPRAY_LIMIT;return {...out,x:out.x*k,y:out.y*k};}
   function start(){if(active)return;active=true;last=0;state=M.create();frame=requestAnimationFrame(tick);}
@@ -540,6 +541,8 @@ function showCs2Crosshair(){
   if(!cs2Draft)return;
   for(const k of ['size','gap','thickness','alpha','outlineThickness']){const n=$('cs2-crosshair-'+k);if(n){n.value=cs2Draft[k];n.nextElementSibling.textContent=cs2Draft[k];}}
   for(const k of ['dot','tStyle','outline','recoil'])if($('cs2-crosshair-'+k))$('cs2-crosshair-'+k).checked=!!cs2Draft[k];
+  // Ohne bewusste Wahl bleibt cl_crosshair_recoil unverändert: halb gesetzt zeigen, nicht als „aus“.
+  if($('cs2-crosshair-recoil')){const r=$('cs2-crosshair-recoil');r.indeterminate=typeof cs2Draft.recoil!=='boolean';r.title=r.indeterminate?'Unverändert: TecMon schreibt cl_crosshair_recoil erst, wenn du es an- oder ausschaltest.':'';}
   if($('cs2-crosshair-color'))$('cs2-crosshair-color').value=hex(cs2Draft.color);
   if($('cs2-crosshair-style'))$('cs2-crosshair-style').value=cs2Draft.style;
   $('crosshair-commands').textContent=crossCommands(cs2Draft).join('\n');
