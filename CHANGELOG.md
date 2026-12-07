@@ -3,9 +3,10 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## Unveröffentlicht · Rückstoß-Fadenkreuz und Spraymuster (07.12.2026)
+## 7. Dezember 2026 · Rückstoß-Fadenkreuz und Spraymuster (noch ohne Version)
 
-Stand: offener PR [#190](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/190), noch kein Merge und keine Version.
+Stand: PR [#190](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/190) gemergt, Commit `65b211763121fb2510d61f0abf385ae609941273`,
+Windows-/Linux-Tests grün. Keine Versionserhöhung, daher noch kein Release; installierte Companions haben es erst mit der nächsten Version.
 
 - Nutzerwunsch 07.12.2026: Fadenkreuz soll beim Sprühen (etwa mit der AK-47) mitgehen. Der CS2-Fadenkreuz-Editor
   bekommt den Schalter „Folgt dem Rückstoß“; er schreibt die CS2-eigene Einstellung `cl_crosshair_recoil` in
