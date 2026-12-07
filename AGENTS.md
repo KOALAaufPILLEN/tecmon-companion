@@ -30,6 +30,12 @@
 - Standardmäßig aus, eigener Hinweis `MOTION_NOTICE`/`MOTION_NOTICE_VERSION` (inhaltliche Änderung = Version erhöhen).
   UI nennt es „Experiment“ und „Schätzung“, nie gemessen. Werte nur als begrenzte Ganzzahlen (`MOTION_RANGES`).
   Der Server gibt der Figur `overlay.motion` nur bei Overlay an, Experiment an und bestätigt.
+- Spraymuster (Nutzerentscheid 07.12.2026, „Fadenkreuz-Recoil zum Üben“, auch in CS2): `pattern` = `auto` (Standard,
+  aktive eigene Waffe aus CS2-GSI über `scope-gsi.mjs` `gun`, nur Name nach Token- und SteamID-Prüfung), `""` (allgemeine
+  Schätzung) oder eine Waffe aus `SPRAY_PATTERNS`. Gehaltene linke Maustaste fährt die Einschlagpunkte mit `SPRAY_RPM`
+  ab; der Dienst gibt der Figur nur `overlay.motion.spray` aus der festen Tabelle (`sprayFor()`), nie Daten aus dem
+  Auftrag. Schüsse, Munition oder Nachladen nicht aus GSI ableiten (zu langsam); keine Eingaben ans Spiel, keine
+  Kompensation. Hinweis nennt FACEIT/Turnier-Risiko; inhaltliche Änderung = `MOTION_NOTICE_VERSION` erhöhen.
 - `public/crosshair-motion.js` und `CrosshairMotion` in `TecMon.cs` rechnen gleich (Standards, Formeln, Grenzen);
   Änderungen in beiden Dateien und in `test/crosshair-motion.test.mjs`. Neue Eingaben nur mit eigenem Nutzerentscheid.
 
@@ -1198,10 +1204,9 @@ eingebaut wurde, steht im Update-Protokoll dort.
   festen Fadenkreuz-Allowlist. Keine Ausführung oder Weitergabe freier Befehle,
   keine exec-Auflösung, keine Binds/Sensitivity übernehmen. Ungültiges ablehnen,
   ignorierte/unsupported Befehle und Rundungen sichtbar melden. Import nur Entwurf.
-- Rückstoß-Fadenkreuz in CS2 (Nutzerwunsch 07.12.2026) nur über die CS2-eigene Einstellung `cl_crosshair_recoil`
-  („Folgt dem Rückstoß“, boolesch `recoil`, Standard aus). Kein Overlay, das in CS2 Spray-Muster aus Mausklicks oder
-  GSI-Munition nachahmt: ungenau (GSI zu langsam für einzelne Schüsse) und unnötiges Anti-Cheat-Risiko. Das Experiment
-  „Bewegtes Fadenkreuz“ bleibt für Spiele ohne eigenes Fadenkreuz.
+- Rückstoß-Fadenkreuz in CS2 (Nutzerwunsch 07.12.2026): CS2-eigene Einstellung `cl_crosshair_recoil` („Folgt dem
+  Rückstoß“, optional boolesch `recoil`). Nur schreiben, wenn bewusst gesetzt; Presets und Codes ohne Angabe lassen die
+  vorhandene CS2-Einstellung unverändert. Zum Üben gibt es zusätzlich das Spraymuster im bewegten Fadenkreuz (siehe dort).
 - Eigene CFG nur über bewussten CS2-Speicherknopf schreiben (CS2-Paket erforderlich),
   nie autoexec oder fremde Dateien ändern; Nutzer lädt exec selbst. Export und
   Dateiimport auch ohne installiertes Spiel möglich, keine neue Bridge-Capability.

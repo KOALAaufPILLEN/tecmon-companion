@@ -120,7 +120,7 @@ Short Romanian greetings such as “salutare” and “te pup” are recognised 
 | Dota 2 package | Optional tips from official GSI, such as last-hit pace, buyback gold and unspent gold. Your own data, during pauses, after death and at match end. Requires Steam's `-gamestateintegration` launch option. |
 | Wardogs package | **Ctrl+Alt+S** reads your own scoreboard row with local Windows OCR. Images are deleted afterwards and the resulting values are marked as OCR-derived. |
 | Crosshair overlay | Optional click-through window with shapes, game templates, pixel editing, a pause hotkey and optional CS2 sniper behaviour. |
-| Moving crosshair experiment | Input-based sway, lag, movement, sprint, crouch, aim and recoil estimates for games such as Bodycam. Off by default, with its own notice and calibration area. |
+| Moving crosshair experiment | Input-based sway, lag, movement, sprint, crouch, aim and recoil estimates for games such as Bodycam. Holding the left mouse button can walk a real CS2 spray pattern for practice; in CS2 I pick the pattern from your active weapon via your own GSI data. Off by default, with its own notice and calibration area. |
 | Valorant and Deadlock | Planned Companion packages; not implemented. |
 
 **Game and league rules still apply.** Overlays, bomb timers and input-reading tools may be disallowed by an anti-cheat or tournament. An available feature or a passed test is not a guarantee of permission or protection against bans.
@@ -132,7 +132,7 @@ CS2 is the default game package. Tips, chat translation, post-match highlights a
 
 My chat overlay is click-through and works with CS2 in **borderless fullscreen** while the game is foreground. In exclusive fullscreen, use my Companion window instead. Chat overlay and chat window have separate colours, placement, opacity, text size, line count, display time and five shape options.
 
-The **moving crosshair** is an explicit exception to my normally static overlay: while the experiment and overlay are enabled and the chosen app is foreground, it reads relative mouse movement through Raw Input and only W/A/S/D, Shift, Ctrl, C and the mouse buttons. It's an estimate, with no game-memory access, game input, saved input history or input transmission.
+The **moving crosshair** is an explicit exception to my normally static overlay: while the experiment and overlay are enabled and the chosen app is foreground, it reads relative mouse movement through Raw Input and only W/A/S/D, Shift, Ctrl, C and the mouse buttons. It's an estimate, with no game-memory access, game input, saved input history or input transmission. With a spray pattern selected, the left button walks that weapon's stored pattern; in CS2 the weapon comes from the active-weapon name in your official GSI data. I never derive shots or ammo from GSI and never send input to the game. FACEIT, tournaments or other anti-cheats may still forbid such overlays.
 
 </details>
 

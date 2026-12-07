@@ -391,7 +391,7 @@ function chooseCrosshairShape(shape){
 function showOverlayEditor(){if(!overlayDraft)return;$('overlay-autoSniper').checked=overlayDraft.autoSniper===true;for(const key of [...overlayNumeric,'shape','target','app','hotkey','hotkeyModifier']){const input=$('overlay-'+key);input.value=overlayDraft[key];if(input.nextElementSibling?.tagName==='OUTPUT')input.nextElementSibling.textContent=overlayDraft[key];}$('overlay-monitor').disabled=overlayDraft.target!=='monitor';crosshairControls();drawCrosshair();}
 const crossKeys=['size','gap','thickness','outlineThickness','alpha'];
 const hex=c=>'#'+c.map(v=>v.toString(16).padStart(2,'0')).join('');
-function crossCommands(c){const b=v=>v?1:0;return [`cl_crosshairstyle ${c.style}`,`cl_crosshairsize ${c.size}`,`cl_crosshairgap ${c.gap}`,`cl_crosshairthickness ${c.thickness}`,`cl_crosshair_drawoutline ${b(c.outline)}`,`cl_crosshair_outlinethickness ${c.outlineThickness}`,'cl_crosshaircolor 5',`cl_crosshaircolor_r ${c.color[0]}`,`cl_crosshaircolor_g ${c.color[1]}`,`cl_crosshaircolor_b ${c.color[2]}`,`cl_crosshairusealpha ${b(c.alpha<255)}`,`cl_crosshairalpha ${c.alpha}`,`cl_crosshairdot ${b(c.dot)}`,`cl_crosshair_t ${b(c.tStyle)}`,'cl_crosshairgap_useweaponvalue 0',`cl_crosshair_recoil ${b(c.recoil)}`];}
+function crossCommands(c){const b=v=>v?1:0;return [`cl_crosshairstyle ${c.style}`,`cl_crosshairsize ${c.size}`,`cl_crosshairgap ${c.gap}`,`cl_crosshairthickness ${c.thickness}`,`cl_crosshair_drawoutline ${b(c.outline)}`,`cl_crosshair_outlinethickness ${c.outlineThickness}`,'cl_crosshaircolor 5',`cl_crosshaircolor_r ${c.color[0]}`,`cl_crosshaircolor_g ${c.color[1]}`,`cl_crosshaircolor_b ${c.color[2]}`,`cl_crosshairusealpha ${b(c.alpha<255)}`,`cl_crosshairalpha ${c.alpha}`,`cl_crosshairdot ${b(c.dot)}`,`cl_crosshair_t ${b(c.tStyle)}`,'cl_crosshairgap_useweaponvalue 0',...(typeof c.recoil==='boolean'?[`cl_crosshair_recoil ${b(c.recoil)}`]:[])];}
 function drawCrosshair(canvas=$('crosshair-preview'),c=crosshair,o2=overlayDraft||{}){
   if(!canvas||!c)return;const g=canvas.getContext('2d'),w=canvas.width,s=Math.min(2*(o2.scale||1),(w-16)/(2*((o2.shape==='circle'?(o2.radius||8):Math.round(c.size*2)+Math.max(0,Math.round(c.gap+4)))+Math.max(3,(o2.dotSize||2),c.thickness*2)+c.outlineThickness)));
   const sky=g.createLinearGradient(0,0,0,w);sky.addColorStop(0,'#c9b48a');sky.addColorStop(.55,'#9c8763');sky.addColorStop(.56,'#6d5b44');sky.addColorStop(1,'#4b3e2f');g.fillStyle=sky;g.fillRect(0,0,w,w);
@@ -466,12 +466,14 @@ const motionNumeric=['sway','drag','mouse','walk','sprint','crouch','ads','recoi
 let motionDraft=null;
 function showMotion(m,reload){
   if(!m||!$('motion-toggle'))return;crosshairInfo.motion=m;
-  if(reload||!motionDraft){motionDraft={};for(const k of [...motionNumeric,'hideOnAds','app'])motionDraft[k]=m[k];}
+  if(reload||!motionDraft){motionDraft={};for(const k of [...motionNumeric,'hideOnAds','app','pattern'])motionDraft[k]=m[k];}
+  const pick=$('motion-pattern');if(pick&&Array.isArray(m.sprays)&&pick.options.length<3)for(const w of m.sprays)pick.append(new Option(w.label+' · '+w.rpm+' Schuss/min',w.id));
+  if(pick)pick.value=motionDraft.pattern??'auto';
   for(const k of motionNumeric){const input=$('motion-'+k);input.value=motionDraft[k];input.nextElementSibling.textContent=motionDraft[k];}
   $('motion-hideOnAds').checked=motionDraft.hideOnAds!==false;$('motion-app').value=motionDraft.app||'';
   const overlayOn=!!crosshairInfo.overlay?.enabled;
   $('motion-status').textContent=m.enabled?(overlayOn?'An':'An · Overlay aus'):'Aus';$('motion-status').classList.toggle('on',m.enabled&&overlayOn);
-  $('motion-runtime').textContent=m.enabled&&!overlayOn?'Schalte oben das Fadenkreuz-Overlay ein, sonst bewegt sich nichts.':m.enabled?`Aktiv, sobald ${m.app||'die App'} vorn liegt. Nur Schätzung, kein Spielzugriff.`:'';
+  $('motion-runtime').textContent=m.enabled&&!overlayOn?'Schalte oben das Fadenkreuz-Overlay ein, sonst bewegt sich nichts.':m.enabled?`Aktiv, sobald ${m.app||'die App'} vorn liegt. Nur Schätzung, kein Spielzugriff.`+(m.spray?` Spraymuster jetzt: ${m.spray.label}.`:m.pattern==='auto'?' Spraymuster: noch keine Waffe aus CS2 gemeldet, bis dahin allgemeiner Rückstoß.':''):'';
   $('motion-notice').replaceChildren(...m.notice.map(t=>el('li',t)));
   $('motion-toggle').textContent=m.enabled?'Bewegung ausschalten':m.accepted?'Bewegung einschalten':'Bewegung einschalten …';
   if(m.enabled||m.accepted)$('motion-consent').hidden=true;
@@ -479,6 +481,7 @@ function showMotion(m,reload){
 for(const k of motionNumeric)$('motion-'+k)?.addEventListener('input',e=>{if(!motionDraft)return;motionDraft[k]=Number(e.target.value);e.target.nextElementSibling.textContent=e.target.value;});
 $('motion-hideOnAds')?.addEventListener('change',e=>{if(motionDraft)motionDraft.hideOnAds=e.target.checked;});
 $('motion-app')?.addEventListener('input',e=>{if(motionDraft)motionDraft.app=e.target.value;});
+$('motion-pattern')?.addEventListener('change',e=>{if(motionDraft)motionDraft.pattern=e.target.value;});
 $('motion-save')?.addEventListener('click',async()=>{const button=$('motion-save');button.disabled=true;try{const result=await api('/api/crosshair/motion',{motion:motionDraft});showMotion(result.motion,true);notice({message:result.message});}catch(error){notice(error);}finally{button.disabled=false;}});
 $('motion-toggle')?.addEventListener('click',async()=>{
   const m=crosshairInfo&&crosshairInfo.motion;if(!m)return;const button=$('motion-toggle');
@@ -511,8 +514,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('motion-consent')
     if(!active){frame=0;return;}
     const dt=last?(now-last)/1000:0;last=now;
     const input={dx,dy,fire:(buttons&1)===1,ads:(buttons&2)===2};for(const k of keys)input[k]=true;dx=dy=0;
-    paint(M.step(state,input,dt,motionDraft||M.DEFAULTS));frame=requestAnimationFrame(tick);
+    paint(view(M.step(state,input,dt,{...(motionDraft||M.DEFAULTS),spray:previewSpray()})));frame=requestAnimationFrame(tick);
   }
+  /* Vorschau: feste Waffe oder bei „Automatisch“ die gerade in CS2 gemeldete Waffe, sonst AK-47 als Beispiel. */
+  function previewSpray(){const m=crosshairInfo&&crosshairInfo.motion,list=m&&m.sprays||[],id=motionDraft?.pattern??'auto';if(id==='')return null;return id==='auto'?(m&&m.spray)||list[0]||null:list.find(w=>w.id===id)||null;}
+  /* Die Testfläche ist kleiner als der Bildschirm: Spraymuster passend verkleinern. */
+  function view(out){if(!out||!previewSpray())return out;const k=(canvas.height/2-12)/M.SPRAY_LIMIT;return {...out,x:out.x*k,y:out.y*k};}
   function start(){if(active)return;active=true;last=0;state=M.create();frame=requestAnimationFrame(tick);}
   function stop(){active=false;keys.clear();buttons=0;if(frame)cancelAnimationFrame(frame);frame=0;paint(null);}
   canvas.addEventListener('focus',start);canvas.addEventListener('blur',stop);

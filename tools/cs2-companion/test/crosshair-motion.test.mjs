@@ -125,3 +125,41 @@ test("API: authenticated, game-independent, figure only gets motion when overlay
   const served = await fetch(base + "/crosshair-motion.js");
   assert.equal(served.status, 200); assert.match(await served.text(), /TecMonMotion/);
 });
+
+test("spray pattern: holding fire walks the weapon's real pattern, release returns, sizes follow recoil", async () => {
+  const { sprayFor, SPRAY_CHOICES, SPRAY_RPM, cleanMotion } = await import("../crosshair-motion.mjs");
+  const { SPRAY_PATTERNS } = await import("../spray-patterns.mjs");
+  for (const id of Object.keys(SPRAY_PATTERNS)) assert.ok(SPRAY_RPM[id] >= 500 && SPRAY_RPM[id] <= 900, id);
+  assert.equal(sprayFor("auto", "weapon_ak47").label, "AK-47");
+  assert.equal(sprayFor("auto", "weapon_knife"), null, "no pattern for weapons without spray");
+  assert.equal(sprayFor("", "weapon_ak47"), null, "generic mode ignores GSI");
+  assert.equal(sprayFor("weapon_m4a1", "weapon_ak47").weapon, "weapon_m4a1", "fixed weapon wins");
+  assert.equal(sprayFor("../x"), null);
+  assert.equal(cleanMotion({ pattern: "weapon_ak47" }).pattern, "weapon_ak47");
+  assert.equal(cleanMotion({ pattern: "evil" }).pattern, "auto");
+  assert.ok(SPRAY_CHOICES.includes("") && SPRAY_CHOICES.includes("auto"));
+  const ak = sprayFor("weapon_ak47"), p = { sway: 0, bloom: 0, smooth: 0, recoil: 50, spray: ak };
+  // 600 rpm: 30 shots in 3 s. After the 10th shot the crosshair sits at the 11th impact point.
+  const s = M.create(); let out;
+  for (let i = 0; i < 60 * 3; i++) out = M.step(s, { fire: true }, 1 / 60, p);
+  assert.ok(out.y < -150 && out.y >= -M.SPRAY_LIMIT, "AK climbs high");
+  const mid = M.create(); for (let i = 0; i < 59; i++) out = M.step(mid, { fire: true }, 1 / 60, p);
+  assert.equal(mid.shots, 10);
+  assert.ok(Math.abs(out.x - ak.points[10][0]) < 5 && Math.abs(out.y - ak.points[10][1]) < 5, "follows the point of the next bullet");
+  const half = M.create(); for (let i = 0; i < 59; i++) out = M.step(half, { fire: true }, 1 / 60, { ...p, recoil: 25 });
+  assert.ok(Math.abs(out.y - ak.points[10][1] / 2) < 5, "recoil scales the pattern");
+  let back; for (let i = 0; i < 240; i++) back = M.step(mid, {}, 1 / 60, p);
+  assert.ok(Math.abs(back.y) < 1 && mid.sprayShot === 0, "release resets the pattern");
+  const cs = await readFile(path.join(here, "../windows/TecMon.cs"), "utf8");
+  assert.match(cs, /SprayLimit=220/); assert.equal(M.SPRAY_LIMIT, 220);
+});
+
+test("scope GSI reports only the local player's active weapon name", async () => {
+  const { createScopeGsi } = await import("../scope-gsi.mjs");
+  const g = createScopeGsi(() => 1000);
+  const base = { provider: { appid: 730, steamid: "7656" }, map: { name: "de_dust2" }, player: { steamid: "7656", activity: "playing", team: "T", state: { health: 100 } } };
+  g.ingest({ ...base, player: { ...base.player, weapons: { a: { name: "weapon_ak47", state: "active" }, b: { name: "weapon_glock", state: "holstered" } } } });
+  assert.equal(g.state().gun, "weapon_ak47"); assert.equal(g.state().active, false);
+  g.ingest({ ...base, player: { ...base.player, steamid: "999", weapons: { a: { name: "weapon_ak47", state: "active" } } } });
+  assert.equal(g.state().gun, "", "spectated players never count");
+});

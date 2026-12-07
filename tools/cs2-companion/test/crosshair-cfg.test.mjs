@@ -7,7 +7,8 @@ test('CFG imports only known numerical crosshair values, last assignment wins, n
  assert.equal(result.ignored,3);assert.deepEqual(result.unsupported,[]);assert.equal(result.crosshair.recoil,true);
  assert.doesNotMatch(crosshairConfigText(result.crosshair),/bind |exec other|sensitivity/);
  assert.match(crosshairConfigText(result.crosshair),/^cl_crosshair_recoil 1$/m);
- assert.match(crosshairConfigText(DEFAULT_CROSSHAIR),/^cl_crosshair_recoil 0$/m);
+ assert.doesNotMatch(crosshairConfigText(DEFAULT_CROSSHAIR),/cl_crosshair_recoil/,'presets without a recoil choice leave CS2 alone');
+ assert.match(crosshairConfigText({...DEFAULT_CROSSHAIR,recoil:false}),/^cl_crosshair_recoil 0$/m);
  assert.throws(()=>parseCrosshairConfig('cl_crosshair_recoil 2'),/cl_crosshair_recoil/);
  assert.equal(parseCrosshairConfig('cl_crosshair_unknownthing 1; cl_crosshairsize 2').unsupported[0],'cl_crosshair_unknownthing');
 });

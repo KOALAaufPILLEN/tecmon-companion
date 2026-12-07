@@ -40,7 +40,7 @@ test("Fadenkreuz: CS2-Code einlesen", () => {
   bytes[1] = 1; bytes[2] = 256 - 20; bytes[3] = 2; bytes[4] = 10; bytes[5] = 20; bytes[6] = 30; bytes[7] = 200;
   bytes[10] = 5 | 8; bytes[12] = 15; bytes[13] = ((1 | 4 | 8) << 4) | (4 << 1); bytes[14] = 30;
   const c = decodeCrosshairCode(encode(bytes));
-  assert.deepEqual(c, { style: 4, size: 3, gap: -2, thickness: 1.5, outline: true, outlineThickness: 1, color: [10, 20, 30], alpha: 200, dot: true, tStyle: true, recoil: false });
+  assert.deepEqual(c, { style: 4, size: 3, gap: -2, thickness: 1.5, outline: true, outlineThickness: 1, color: [10, 20, 30], alpha: 200, dot: true, tStyle: true });
   assert.equal(decodeCrosshairCode("CSGO-aaaaa-bbbbb-ccccc-ddddd-eeeee"), null);
   assert.equal(decodeCrosshairCode("kaputt"), null);
 });

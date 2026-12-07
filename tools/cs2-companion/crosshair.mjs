@@ -24,7 +24,7 @@ export const STYLES = [
 
 export const DEFAULT_CROSSHAIR = Object.freeze({
   style: 4, size: 2, gap: -2, thickness: 1, outline: true, outlineThickness: 1,
-  color: [167, 139, 250], alpha: 255, dot: false, tStyle: false, recoil: false,
+  color: [167, 139, 250], alpha: 255, dot: false, tStyle: false,
 });
 
 export const PRESETS = [
@@ -66,7 +66,8 @@ export function cleanCrosshair(input) {
     tStyle: typeof src.tStyle === "boolean" ? src.tStyle : d.tStyle,
     // CS2-eigene Option „Folgt dem Rückstoß“ (cl_crosshair_recoil): CS2 zeichnet das Fadenkreuz selbst
     // dort, wo der Rückstoß hinzeigt. Nur für die CS2-cfg; das Windows-Overlay bleibt statisch.
-    recoil: typeof src.recoil === "boolean" ? src.recoil : d.recoil,
+    // Nur wenn bewusst gesetzt: Presets/Codes ohne Angabe lassen die vorhandene CS2-Einstellung unverändert.
+    ...(typeof src.recoil === "boolean" ? { recoil: src.recoil } : {}),
   };
 }
 
@@ -90,7 +91,7 @@ export function crosshairCommands(input) {
     `cl_crosshairdot ${b(c.dot)}`,
     `cl_crosshair_t ${b(c.tStyle)}`,
     "cl_crosshairgap_useweaponvalue 0",
-    `cl_crosshair_recoil ${b(c.recoil)}`,
+    ...(typeof c.recoil === "boolean" ? [`cl_crosshair_recoil ${b(c.recoil)}`] : []),
   ];
 }
 
@@ -123,7 +124,7 @@ export function parseCrosshairConfig(text, base = DEFAULT_CROSSHAIR) {
     values.set(key,n);
   }
   if (!values.size) throw new Error("Keine unterstützten Fadenkreuzwerte in der CFG gefunden.");
-  for(const [key,n] of values) if(Object.hasOwn(c,key) && key!=="color") c[key] = ["outline","dot","tStyle","recoil"].includes(key) ? n===1 : n;
+  for(const [key,n] of values) if((Object.hasOwn(c,key) || key==="recoil") && key!=="color") c[key] = ["outline","dot","tStyle","recoil"].includes(key) ? n===1 : n;
   for(const [index,key] of ["red","green","blue"].entries()) if(values.has(key)) c.color[index] = values.get(key);
   if(values.has("colorIndex") && values.get("colorIndex") < 5) c.color=[...PRESET_COLORS[values.get("colorIndex")]];
   if(values.get("usealpha")===0) c.alpha=255;
