@@ -36,6 +36,8 @@
   ab; der Dienst gibt der Figur nur `overlay.motion.spray` aus der festen Tabelle (`sprayFor()`), nie Daten aus dem
   Auftrag. Schüsse, Munition oder Nachladen nicht aus GSI ableiten (zu langsam); keine Eingaben ans Spiel, keine
   Kompensation. Hinweis nennt FACEIT/Turnier-Risiko; inhaltliche Änderung = `MOTION_NOTICE_VERSION` erhöhen.
+  `pattern: auto` hält die eigene GSI-Datei (`gsiWanted()`), solange Overlay und Experiment an und bestätigt sind;
+  während Aufnahmen keine GSI-Waffe verwenden. `cl_crosshair_recoil` ohne bewusste Wahl im Editor halb gesetzt zeigen.
 - `public/crosshair-motion.js` und `CrosshairMotion` in `TecMon.cs` rechnen gleich (Standards, Formeln, Grenzen);
   Änderungen in beiden Dateien und in `test/crosshair-motion.test.mjs`. Neue Eingaben nur mit eigenem Nutzerentscheid.
 

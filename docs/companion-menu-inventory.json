@@ -1236,9 +1236,18 @@
           "kind": "select",
           "label": "Spraymuster beim Linksklick",
           "options": [
-            "Automatisch: aktive Waffe aus CS2",
-            "Allgemein (geschätzter Rückstoß)",
-            "feste Waffe aus der Spraymuster-Liste"
+            {
+              "value": "auto",
+              "label": "Automatisch: aktive Waffe aus CS2"
+            },
+            {
+              "value": "",
+              "label": "Allgemein (geschätzter Rückstoß)"
+            },
+            {
+              "value": "weapon_ak47",
+              "label": "feste Waffe aus der Spraymuster-Liste"
+            }
           ]
         },
         {
