@@ -3,9 +3,11 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## Unveröffentlicht · Nachbesserungen Spraymuster (07.12.2026)
+## 7. Dezember 2026 · Nachbesserungen Spraymuster (noch ohne Version)
 
-Stand: offener Folge-PR zu #190, noch kein Merge und keine Version.
+Stand: PR [#192](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/192) gemergt, Commit `948f0548ff69b02925c8d00e21f415611fba174c`,
+Windows-/Linux-Tests grün. Keine Versionserhöhung, daher noch kein Release. Beim Entfernen des CS2-Pakets wird die
+GSI-Datei jetzt auch dann gelöscht, wenn nur „Automatisch“ sie brauchte.
 
 - „Automatisch“ legt die eigene CS2-GSI-Datei an, auch wenn Rundentipps, Auto-Highlights und Sniper-Automatik aus sind;
   vorher blieb es dann beim allgemeinen Rückstoß. Während einer Aufnahme wird keine GSI-Waffe verwendet.
