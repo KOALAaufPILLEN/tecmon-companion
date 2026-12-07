@@ -103,7 +103,7 @@ My round tips cover buy decisions, economy, spray patterns, map callouts and hab
 
 Optional standing displays include buy time, the planted-bomb timer, round balance and ammunition. These use the official Game State Integration feed and your own player data. You can turn each tip category off.
 
-I also have a callout quiz, a weapon-price quiz, **16 ready-made configs**, and a CS2 crosshair editor with preview, CFG import and export. My CFG files don't replace your sensitivity or somebody else's config.
+I also have a callout quiz, a weapon-price quiz, **16 ready-made configs**, and a CS2 crosshair editor with preview, CFG import and export. Its „Folgt dem Rückstoß“ checkbox writes CS2's own `cl_crosshair_recoil` setting, so CS2 itself moves the crosshair with the spray of the AK-47 and every other weapon. My CFG files don't replace your sensitivity or somebody else's config.
 
 ### Chat, without a translation server
 

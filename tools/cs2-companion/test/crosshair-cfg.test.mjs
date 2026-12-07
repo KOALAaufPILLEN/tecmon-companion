@@ -4,8 +4,12 @@ import {parseCrosshairConfig,crosshairConfigText,DEFAULT_CROSSHAIR} from '../cro
 test('CFG imports only known numerical crosshair values, last assignment wins, no commands are executed',()=>{
  const result=parseCrosshairConfig('\uFEFF// autoexec\ncl_crosshairsize "1.5"; cl_crosshairgap -3\ncl_crosshairsize 2.5\ncl_crosshairdot 1\ncl_crosshair_t 1\nbind mouse1 quit\nexec other.cfg\nsensitivity 20\ncl_crosshair_recoil 1');
  assert.equal(result.crosshair.size,2.5);assert.equal(result.crosshair.gap,-3);assert.equal(result.crosshair.dot,true);assert.equal(result.crosshair.tStyle,true);
- assert.equal(result.ignored,4);assert.deepEqual(result.unsupported,['cl_crosshair_recoil']);
- assert.doesNotMatch(crosshairConfigText(result.crosshair),/bind |exec other|sensitivity|cl_crosshair_recoil/);
+ assert.equal(result.ignored,3);assert.deepEqual(result.unsupported,[]);assert.equal(result.crosshair.recoil,true);
+ assert.doesNotMatch(crosshairConfigText(result.crosshair),/bind |exec other|sensitivity/);
+ assert.match(crosshairConfigText(result.crosshair),/^cl_crosshair_recoil 1$/m);
+ assert.match(crosshairConfigText(DEFAULT_CROSSHAIR),/^cl_crosshair_recoil 0$/m);
+ assert.throws(()=>parseCrosshairConfig('cl_crosshair_recoil 2'),/cl_crosshair_recoil/);
+ assert.equal(parseCrosshairConfig('cl_crosshair_unknownthing 1; cl_crosshairsize 2').unsupported[0],'cl_crosshair_unknownthing');
 });
 test('CFG handles colors, opacity, partial imports and own generated CFG',()=>{
  const base={...DEFAULT_CROSSHAIR,color:[1,2,3],alpha:120};

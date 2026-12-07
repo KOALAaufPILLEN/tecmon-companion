@@ -391,7 +391,7 @@ function chooseCrosshairShape(shape){
 function showOverlayEditor(){if(!overlayDraft)return;$('overlay-autoSniper').checked=overlayDraft.autoSniper===true;for(const key of [...overlayNumeric,'shape','target','app','hotkey','hotkeyModifier']){const input=$('overlay-'+key);input.value=overlayDraft[key];if(input.nextElementSibling?.tagName==='OUTPUT')input.nextElementSibling.textContent=overlayDraft[key];}$('overlay-monitor').disabled=overlayDraft.target!=='monitor';crosshairControls();drawCrosshair();}
 const crossKeys=['size','gap','thickness','outlineThickness','alpha'];
 const hex=c=>'#'+c.map(v=>v.toString(16).padStart(2,'0')).join('');
-function crossCommands(c){const b=v=>v?1:0;return [`cl_crosshairstyle ${c.style}`,`cl_crosshairsize ${c.size}`,`cl_crosshairgap ${c.gap}`,`cl_crosshairthickness ${c.thickness}`,`cl_crosshair_drawoutline ${b(c.outline)}`,`cl_crosshair_outlinethickness ${c.outlineThickness}`,'cl_crosshaircolor 5',`cl_crosshaircolor_r ${c.color[0]}`,`cl_crosshaircolor_g ${c.color[1]}`,`cl_crosshaircolor_b ${c.color[2]}`,`cl_crosshairusealpha ${b(c.alpha<255)}`,`cl_crosshairalpha ${c.alpha}`,`cl_crosshairdot ${b(c.dot)}`,`cl_crosshair_t ${b(c.tStyle)}`,'cl_crosshairgap_useweaponvalue 0'];}
+function crossCommands(c){const b=v=>v?1:0;return [`cl_crosshairstyle ${c.style}`,`cl_crosshairsize ${c.size}`,`cl_crosshairgap ${c.gap}`,`cl_crosshairthickness ${c.thickness}`,`cl_crosshair_drawoutline ${b(c.outline)}`,`cl_crosshair_outlinethickness ${c.outlineThickness}`,'cl_crosshaircolor 5',`cl_crosshaircolor_r ${c.color[0]}`,`cl_crosshaircolor_g ${c.color[1]}`,`cl_crosshaircolor_b ${c.color[2]}`,`cl_crosshairusealpha ${b(c.alpha<255)}`,`cl_crosshairalpha ${c.alpha}`,`cl_crosshairdot ${b(c.dot)}`,`cl_crosshair_t ${b(c.tStyle)}`,'cl_crosshairgap_useweaponvalue 0',`cl_crosshair_recoil ${b(c.recoil)}`];}
 function drawCrosshair(canvas=$('crosshair-preview'),c=crosshair,o2=overlayDraft||{}){
   if(!canvas||!c)return;const g=canvas.getContext('2d'),w=canvas.width,s=Math.min(2*(o2.scale||1),(w-16)/(2*((o2.shape==='circle'?(o2.radius||8):Math.round(c.size*2)+Math.max(0,Math.round(c.gap+4)))+Math.max(3,(o2.dotSize||2),c.thickness*2)+c.outlineThickness)));
   const sky=g.createLinearGradient(0,0,0,w);sky.addColorStop(0,'#c9b48a');sky.addColorStop(.55,'#9c8763');sky.addColorStop(.56,'#6d5b44');sky.addColorStop(1,'#4b3e2f');g.fillStyle=sky;g.fillRect(0,0,w,w);
@@ -532,15 +532,15 @@ $('crosshair-reset')?.addEventListener('click',()=>{crosshair={...crosshairInfo.
 function showCs2Crosshair(){
   if(!cs2Draft)return;
   for(const k of ['size','gap','thickness','alpha','outlineThickness']){const n=$('cs2-crosshair-'+k);if(n){n.value=cs2Draft[k];n.nextElementSibling.textContent=cs2Draft[k];}}
-  for(const k of ['dot','tStyle','outline'])if($('cs2-crosshair-'+k))$('cs2-crosshair-'+k).checked=cs2Draft[k];
+  for(const k of ['dot','tStyle','outline','recoil'])if($('cs2-crosshair-'+k))$('cs2-crosshair-'+k).checked=!!cs2Draft[k];
   if($('cs2-crosshair-color'))$('cs2-crosshair-color').value=hex(cs2Draft.color);
   if($('cs2-crosshair-style'))$('cs2-crosshair-style').value=cs2Draft.style;
   $('crosshair-commands').textContent=crossCommands(cs2Draft).join('\n');
   drawCrosshair($('cs2-crosshair-preview'),cs2Draft,{shape:'cross',scale:1,rotation:0,dotSize:2});
 }
-for(const k of ['size','gap','thickness','alpha','outlineThickness','style','color','dot','tStyle','outline'])$('cs2-crosshair-'+k)?.addEventListener('input',e=>{
+for(const k of ['size','gap','thickness','alpha','outlineThickness','style','color','dot','tStyle','outline','recoil'])$('cs2-crosshair-'+k)?.addEventListener('input',e=>{
   if(!cs2Draft)return;
-  cs2Draft[k]=k==='color'?[1,3,5].map(i=>parseInt(e.target.value.slice(i,i+2),16)):['dot','tStyle','outline'].includes(k)?e.target.checked:Number(e.target.value);
+  cs2Draft[k]=k==='color'?[1,3,5].map(i=>parseInt(e.target.value.slice(i,i+2),16)):['dot','tStyle','outline','recoil'].includes(k)?e.target.checked:Number(e.target.value);
   showCs2Crosshair();$('crosshair-cfg-status').textContent='CS2-Entwurf geändert. Noch nicht gespeichert.';
 });
 $('crosshair-cs2-open')?.addEventListener('click',()=>{location.hash='cs2-fadenkreuz';$('cs2-fadenkreuz').scrollIntoView({block:'start',behavior:'smooth'});});

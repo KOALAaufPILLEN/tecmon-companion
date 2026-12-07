@@ -3,6 +3,16 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## Unveröffentlicht · CS2-Fadenkreuz folgt dem Rückstoß (07.12.2026)
+
+Stand: lokale Arbeit auf `claude/project-thread-fvi52r`, noch kein PR-Merge und keine Version.
+
+- Nutzerwunsch 07.12.2026: Fadenkreuz soll beim Sprühen (etwa mit der AK-47) mitgehen. Der CS2-Fadenkreuz-Editor
+  bekommt den Schalter „Folgt dem Rückstoß“; er schreibt die CS2-eigene Einstellung `cl_crosshair_recoil` in
+  `tecmon_crosshair.cfg` (Standard 0). CS2 zeichnet die Bewegung selbst, für alle Waffen exakt.
+- CFG-Import liest `cl_crosshair_recoil` (nur 0/1) statt ihn als nicht unterstützt zu melden. Fadenkreuz-Codes
+  übernehmen den Wert nicht. Das Windows-Overlay bleibt in CS2 statisch; keine Spray-Nachahmung im Overlay.
+
 ## 0.69.1 · Repository-Downloads und drei aktive Releases (06.12.2026)
 
 Stand: PR [#189](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/189) am 06.12.2026 nach `main`

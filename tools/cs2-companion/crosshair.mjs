@@ -24,7 +24,7 @@ export const STYLES = [
 
 export const DEFAULT_CROSSHAIR = Object.freeze({
   style: 4, size: 2, gap: -2, thickness: 1, outline: true, outlineThickness: 1,
-  color: [167, 139, 250], alpha: 255, dot: false, tStyle: false,
+  color: [167, 139, 250], alpha: 255, dot: false, tStyle: false, recoil: false,
 });
 
 export const PRESETS = [
@@ -64,6 +64,9 @@ export function cleanCrosshair(input) {
     alpha: pick("alpha", 0, 255, 1),
     dot: typeof src.dot === "boolean" ? src.dot : d.dot,
     tStyle: typeof src.tStyle === "boolean" ? src.tStyle : d.tStyle,
+    // CS2-eigene Option „Folgt dem Rückstoß“ (cl_crosshair_recoil): CS2 zeichnet das Fadenkreuz selbst
+    // dort, wo der Rückstoß hinzeigt. Nur für die CS2-cfg; das Windows-Overlay bleibt statisch.
+    recoil: typeof src.recoil === "boolean" ? src.recoil : d.recoil,
   };
 }
 
@@ -87,6 +90,7 @@ export function crosshairCommands(input) {
     `cl_crosshairdot ${b(c.dot)}`,
     `cl_crosshair_t ${b(c.tStyle)}`,
     "cl_crosshairgap_useweaponvalue 0",
+    `cl_crosshair_recoil ${b(c.recoil)}`,
   ];
 }
 
@@ -106,7 +110,7 @@ export function parseCrosshairConfig(text, base = DEFAULT_CROSSHAIR) {
     cl_crosshair_drawoutline: ["outline",0,1], cl_crosshairdot: ["dot",0,1], cl_crosshair_t: ["tStyle",0,1],
     cl_crosshairalpha: ["alpha",0,255], cl_crosshairusealpha: ["usealpha",0,1],
     cl_crosshaircolor: ["colorIndex",0,5], cl_crosshaircolor_r: ["red",0,255],
-    cl_crosshaircolor_g: ["green",0,255], cl_crosshaircolor_b: ["blue",0,255],
+    cl_crosshaircolor_g: ["green",0,255], cl_crosshaircolor_b: ["blue",0,255], cl_crosshair_recoil: ["recoil",0,1],
   };
   for (const statement of text.replace(/^\uFEFF/, "").replace(/\/\/[^\r\n]*/g, "").split(/[;\r\n]+/)) {
     const line = statement.trim(); if (!line) continue;
@@ -114,12 +118,12 @@ export function parseCrosshairConfig(text, base = DEFAULT_CROSSHAIR) {
     if (!command || !Object.hasOwn(specs, command)) { ignored++; if(command?.startsWith("cl_crosshair")) unsupported.add(command); continue; }
     const match = line.match(/^[a-zA-Z_][a-zA-Z_0-9]*\s+(?:"(-?\d+(?:\.\d+)?)"|(-?\d+(?:\.\d+)?))\s*$/);
     const [key,min,max] = specs[command], n = match ? Number(match[1] ?? match[2]) : NaN;
-    const integer = ["style","outline","dot","tStyle","alpha","usealpha","colorIndex","red","green","blue"].includes(key);
+    const integer = ["style","outline","dot","tStyle","recoil","alpha","usealpha","colorIndex","red","green","blue"].includes(key);
     if (!Number.isFinite(n) || n < min || n > max || (integer && !Number.isInteger(n))) throw new Error("Ungültiger oder nicht unterstützter CFG-Wert für " + command + ".");
     values.set(key,n);
   }
   if (!values.size) throw new Error("Keine unterstützten Fadenkreuzwerte in der CFG gefunden.");
-  for(const [key,n] of values) if(Object.hasOwn(c,key) && key!=="color") c[key] = ["outline","dot","tStyle"].includes(key) ? n===1 : n;
+  for(const [key,n] of values) if(Object.hasOwn(c,key) && key!=="color") c[key] = ["outline","dot","tStyle","recoil"].includes(key) ? n===1 : n;
   for(const [index,key] of ["red","green","blue"].entries()) if(values.has(key)) c.color[index] = values.get(key);
   if(values.has("colorIndex") && values.get("colorIndex") < 5) c.color=[...PRESET_COLORS[values.get("colorIndex")]];
   if(values.get("usealpha")===0) c.alpha=255;

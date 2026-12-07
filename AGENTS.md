@@ -1198,6 +1198,10 @@ eingebaut wurde, steht im Update-Protokoll dort.
   festen Fadenkreuz-Allowlist. Keine Ausführung oder Weitergabe freier Befehle,
   keine exec-Auflösung, keine Binds/Sensitivity übernehmen. Ungültiges ablehnen,
   ignorierte/unsupported Befehle und Rundungen sichtbar melden. Import nur Entwurf.
+- Rückstoß-Fadenkreuz in CS2 (Nutzerwunsch 07.12.2026) nur über die CS2-eigene Einstellung `cl_crosshair_recoil`
+  („Folgt dem Rückstoß“, boolesch `recoil`, Standard aus). Kein Overlay, das in CS2 Spray-Muster aus Mausklicks oder
+  GSI-Munition nachahmt: ungenau (GSI zu langsam für einzelne Schüsse) und unnötiges Anti-Cheat-Risiko. Das Experiment
+  „Bewegtes Fadenkreuz“ bleibt für Spiele ohne eigenes Fadenkreuz.
 - Eigene CFG nur über bewussten CS2-Speicherknopf schreiben (CS2-Paket erforderlich),
   nie autoexec oder fremde Dateien ändern; Nutzer lädt exec selbst. Export und
   Dateiimport auch ohne installiertes Spiel möglich, keine neue Bridge-Capability.
