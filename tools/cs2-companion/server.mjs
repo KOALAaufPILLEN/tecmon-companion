@@ -1365,6 +1365,7 @@ export async function createCompanion({
           await chatTranslator.reset();
         }
         await games.remove(id);
+        if (id === "cs2" && detected.cs2) await syncGsiConfig();
         if (id === "wardogs") await scoreboard.reset();
         if (id === "dota2") {
           await dotaGsi.setEnabled(false);

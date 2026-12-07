@@ -187,7 +187,7 @@ async function refresh() {
   showVideoTools(state.videoTools);
   panelHints(state);
   if(crosshairInfo&&state.overlay)showOverlay({...crosshairInfo.overlay,...state.overlay});
-  if(crosshairInfo?.motion&&'motionAutoSpray' in state&&crosshairInfo.motion.autoSpray?.id!==state.motionAutoSpray?.id){const m=crosshairInfo.motion;crosshairInfo.motion={...m,autoSpray:state.motionAutoSpray,...(m.pattern==='auto'?{spray:state.motionAutoSpray}:{})};showMotion(crosshairInfo.motion);}
+  if(crosshairInfo?.motion&&'motionAutoSpray' in state&&(crosshairInfo.motion.autoSpray?.weapon||'')!==(state.motionAutoSpray?.weapon||'')){const m=crosshairInfo.motion;crosshairInfo.motion={...m,autoSpray:state.motionAutoSpray,...(m.pattern==='auto'?{spray:state.motionAutoSpray}:{})};showMotion(crosshairInfo.motion);}
   gameTips(state.gsi);
   if(state.auto)showAuto(state.auto);
   showBacklog(state.backlog);
