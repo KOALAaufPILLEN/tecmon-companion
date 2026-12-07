@@ -44,7 +44,7 @@ import { createGsiSettings, installGsiConfig, removeGsiConfig, gsiConfigPath } f
 import { createPet, quizQuestion } from "./personality.mjs";
 import { createCfgLibrary } from "./cfg-library.mjs";
 import { parseCrosshairConfig, crosshairConfigText, cleanOverlayOptions, DEFAULT_OVERLAY, createCrosshairSettings, crosshairCommands, crosshairConfigPath, decodeCrosshairCode, createOverlaySettings, cs2WindowMode, OVERLAY_NOTICE, OVERLAY_NOTICE_VERSION, CROSSHAIR_EXEC, PRESETS as CROSSHAIR_PRESETS, STYLES as CROSSHAIR_STYLES } from "./crosshair.mjs";
-import { createMotionSettings, MOTION_NOTICE, MOTION_NOTICE_VERSION, MOTION_RANGES, DEFAULT_MOTION } from "./crosshair-motion.mjs";
+import { createMotionSettings, MOTION_NOTICE, MOTION_NOTICE_VERSION, MOTION_RANGES, DEFAULT_MOTION, SPRAY_LIST, sprayFor } from "./crosshair-motion.mjs";
 import { checkUpdate, downloadUpdate, VERSION } from "./updater.mjs";
 import { verifyCs2 } from "./cs2-verify.mjs";
 import { createDemoFetch, DEMO_FETCH_CAPABILITY } from "./demo-fetch.mjs";
@@ -345,7 +345,7 @@ export async function createCompanion({
   const statsProgress = createStatsProgress();
   const cfgs = await createCfgLibrary(installation?.profileDir || dataDir);
   const cs2Crosshair = await createCrosshairSettings(path.join(installation?.profileDir || dataDir, "cs2-crosshair"), crosshair.get());
-  const crosshairState = () => ({ cs2Crosshair: cs2Crosshair.get(), crosshair: crosshair.get(), commands: crosshairCommands(crosshair.get()), exec: CROSSHAIR_EXEC, available: Boolean(crosshairConfigPath(detected.cs2)), overlayDefaults: DEFAULT_OVERLAY, gamePresets: CROSSHAIR_GAMES, presets: CROSSHAIR_PRESETS, styles: CROSSHAIR_STYLES, overlay: { ...overlay.get(), runtime: overlayRuntimeState(), notice: OVERLAY_NOTICE, noticeVersion: OVERLAY_NOTICE_VERSION }, motion: { ...crosshairMotion.get(), notice: MOTION_NOTICE, noticeVersion: MOTION_NOTICE_VERSION, ranges: MOTION_RANGES, defaults: DEFAULT_MOTION } });
+  const crosshairState = () => ({ cs2Crosshair: cs2Crosshair.get(), crosshair: crosshair.get(), commands: crosshairCommands(crosshair.get()), exec: CROSSHAIR_EXEC, available: Boolean(crosshairConfigPath(detected.cs2)), overlayDefaults: DEFAULT_OVERLAY, gamePresets: CROSSHAIR_GAMES, presets: CROSSHAIR_PRESETS, styles: CROSSHAIR_STYLES, overlay: { ...overlay.get(), runtime: overlayRuntimeState(), notice: OVERLAY_NOTICE, noticeVersion: OVERLAY_NOTICE_VERSION }, motion: { ...crosshairMotion.get(), notice: MOTION_NOTICE, noticeVersion: MOTION_NOTICE_VERSION, ranges: MOTION_RANGES, defaults: DEFAULT_MOTION, sprays: SPRAY_LIST.map(({ id, label, rpm, points }) => ({ id, label, rpm, points })), spray: motionSpray(crosshairMotion.get()) } });
   /* CS2-Anzeigemodus aus cs2_video.txt, höchstens alle 10 Sekunden gelesen und nur bei eingeschaltetem Overlay. */
   let windowMode = "unknown", windowModeAt = 0;
   let overlayRuntime = { connected: false, paused: false, hotkey: null };
@@ -359,12 +359,14 @@ export async function createCompanion({
   };
   /** Globales Overlay ohne Spiel-Paket; native Figur bestimmt Fenster/Bildschirm. */
   const scopeGsi = createScopeGsi();
+  /* Spraymuster fürs bewegte Fadenkreuz: feste Waffe oder ("auto") die aktive eigene Waffe aus CS2-GSI. */
+  const motionSpray = (m) => sprayFor(m?.pattern, games.has("cs2") ? scopeGsi.state().gun : "");
   const overlayState = () => {
     const o = overlay.get();
     const on = o.enabled && o.accepted;
     // Bewegtes Fadenkreuz nur mitgeben, wenn es an und bestätigt ist; sonst liest die Figur keine Eingaben.
     const m = crosshairMotion.get();
-    return { ...o, enabled: on, wanted: on, motion: on && m.enabled && m.accepted ? m : null, sniperActive: !active && games.has("cs2") && scopeGsi.state().active, scopeFresh: scopeGsi.state().fresh, runtime: overlayRuntimeState(), crosshair: crosshair.get() };
+    return { ...o, enabled: on, wanted: on, motion: on && m.enabled && m.accepted ? { ...m, spray: motionSpray(m) } : null, sniperActive: !active && games.has("cs2") && scopeGsi.state().active, scopeFresh: scopeGsi.state().fresh, runtime: overlayRuntimeState(), crosshair: crosshair.get() };
   };
   /** Für die Figur: Chat-Overlay wie das Fadenkreuz nur mit CS2-Paket, bestätigt und nicht im echten Vollbild. */
   // Knopf „Overlay verschieben“: die Figur startet das Verschieben, sobald der Zähler steigt.

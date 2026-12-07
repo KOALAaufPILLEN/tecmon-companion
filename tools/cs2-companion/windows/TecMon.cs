@@ -1942,8 +1942,8 @@ class ChatOverlay : Form {
  */
 class CrosshairMotion {
   public struct Input {public double Dx,Dy;public bool W,A,S,D,Shift,Crouch,Ads,Fire;}
-  public double T,Phase,WalkAmp,LeanX,DragX,DragY,KickX,KickY,Spread,Shots,Cooldown,X,Y;public bool Hidden,Firing;
-  const double Limit=150,DragLimit=80,KickLimit=120;
+  public double T,Phase,WalkAmp,LeanX,DragX,DragY,KickX,KickY,Spread,Shots,SprayShot,Cooldown,X,Y;public bool Hidden,Firing;
+  const double Limit=150,DragLimit=80,KickLimit=120,SprayLimit=220;
   static double Clamp(double v,double a,double b){return Math.Min(b,Math.Max(a,v));}
   static double Follow(double dt,double rate){return 1-Math.Exp(-dt*rate);}
   public static double ShotNoise(double n){double v=Math.Sin(n*12.9898)*43758.5453;return v-Math.Floor(v);}
@@ -1966,24 +1966,36 @@ class CrosshairMotion {
     double bobX=Math.Sin(Phase)*10*WalkAmp,bobY=Math.Sin(2*Phase)*5*WalkAmp;
     double sw=sway/100*calm;
     double swayX=(Math.Sin(T*1.1)+0.5*Math.Sin(T*2.3+1))*6*sw,swayY=(Math.Sin(T*0.8+2)+0.4*Math.Sin(T*1.9))*4*sw;
-    double interval=60/Clamp(rpm,60,1200);int due=0;
-    if(!i.Fire)Cooldown=0;
+    /* Spraymuster wie in crosshair-motion.js: p["spray"] = { points, rpm } vom Dienst, nur Zahlen. */
+    object sprayRaw;System.Collections.IList points=null;double sprayRpm=0;
+    if(p!=null&&p.TryGetValue("spray",out sprayRaw)){var sd=sprayRaw as Dictionary<string,object>;if(sd!=null){object pts;if(sd.TryGetValue("points",out pts))points=pts as System.Collections.IList;sprayRpm=P(sd,"rpm",0);}}
+    bool spray=points!=null&&points.Count>0;
+    double interval=60/Clamp(spray&&sprayRpm>0?sprayRpm:rpm,60,1200);int due=0;
+    if(!i.Fire){Cooldown=0;SprayShot=0;}
     else if(!Firing){due=1;Cooldown=interval;}
     else{Cooldown-=dt;while(Cooldown<=0){due+=1;Cooldown+=interval;}}
     Firing=i.Fire;
     for(int n=0;n<due;n++){
       Shots+=1;
-      double kick=recoil/100*(i.Crouch?0.8:1);
-      KickY=Clamp(KickY-kick*14,-KickLimit,KickLimit);
-      KickX=Clamp(KickX+(ShotNoise(Shots)-0.5)*kick*8,-KickLimit,KickLimit);
+      if(spray){
+        SprayShot+=1;double px=0,py=0;var pt=points[(int)Math.Min(SprayShot,points.Count-1)] as System.Collections.IList;
+        if(pt!=null&&pt.Count>=2){try{px=Convert.ToDouble(pt[0],System.Globalization.CultureInfo.InvariantCulture);py=Convert.ToDouble(pt[1],System.Globalization.CultureInfo.InvariantCulture);}catch(Exception){px=py=0;}}
+        double k=recoil/50*(i.Crouch?0.8:1);
+        KickX=Clamp(px*k,-SprayLimit,SprayLimit);KickY=Clamp(py*k,-SprayLimit,SprayLimit);
+      }else{
+        double kick=recoil/100*(i.Crouch?0.8:1);
+        KickY=Clamp(KickY-kick*14,-KickLimit,KickLimit);
+        KickX=Clamp(KickX+(ShotNoise(Shots)-0.5)*kick*8,-KickLimit,KickLimit);
+      }
       Spread+=bloom/100*6;
     }
-    double rec=2+recoverP/100*12;KickX*=Math.Exp(-dt*rec);KickY*=Math.Exp(-dt*rec);
+    if(!(spray&&i.Fire)){double rec=2+recoverP/100*12;KickX*=Math.Exp(-dt*rec);KickY*=Math.Exp(-dt*rec);}
     double spreadBase=bloom/100*((moving?4:0)+(sprinting?6:0))*calm;
     Spread=Clamp(Spread+(spreadBase-Spread)*Follow(dt,6),0,40);
     double tx=DragX+bobX+LeanX+swayX+KickX,ty=DragY+bobY+swayY+KickY,response=30-smooth/100*26;
-    X=Clamp(X+(tx-X)*Follow(dt,response),-Limit,Limit);
-    Y=Clamp(Y+(ty-Y)*Follow(dt,response),-Limit,Limit);
+    double limit=spray?SprayLimit:Limit;
+    X=Clamp(X+(tx-X)*Follow(dt,response),-limit,limit);
+    Y=Clamp(Y+(ty-Y)*Follow(dt,response),-limit,limit);
     T=(T+dt)%10000;Hidden=hideOnAds&&i.Ads;
   }
 }

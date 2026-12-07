@@ -1,6 +1,7 @@
 import { readFile, writeFile, rename, mkdir, unlink } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
+import { SPRAY_PATTERNS } from "./spray-patterns.mjs";
 
 /*
  * Bewegtes Overlay-Fadenkreuz (Experiment, Nutzerwunsch 06.12.2026, zuerst für Bodycam ohne
@@ -9,10 +10,11 @@ import path from "node:path";
  * Strg, C, linke/rechte Maustaste). Nichts wird gespeichert, protokolliert oder gesendet; kein Zugriff
  * auf den Spielprozess, keine Eingaben ans Spiel. Standardmäßig aus, eigener Hinweis mit Version.
  */
-export const MOTION_NOTICE_VERSION = 1;
+export const MOTION_NOTICE_VERSION = 2;
 export const MOTION_NOTICE = [
   "Experiment: Das Fadenkreuz bewegt sich wie eine geschätzte Waffe. TecMon kennt die echte Waffe, ihren Rückstoß und ihre Position nicht. Die Bewegung ist nur eine Nachahmung aus deinen Eingaben und kann vom Spiel abweichen.",
   "Solange es an ist und die gewählte App vorn liegt, liest die Figur deine Mausbewegung und ob W, A, S, D, Umschalt, Strg, C sowie die linke und rechte Maustaste gedrückt sind. Andere Tasten und getippter Text werden nicht gelesen. Nichts davon wird gespeichert oder verschickt.",
+  "Spraymuster (Nutzerwunsch 07.12.2026): Gehaltene linke Maustaste fährt das hinterlegte Spraymuster der Waffe ab, zum Üben. In CS2 nimmt TecMon dafür die aktive Waffe aus deiner offiziellen Game State Integration (nur deine eigene Waffe). Schüsse, Nachladen und leeres Magazin kennt TecMon nicht; die Bewegung kann vom echten Rückstoß abweichen. FACEIT, Turniere und andere Anti-Cheats können solche Overlays verbieten.",
   "Kein Zugriff auf das Spiel: kein Hook, keine Injektion, kein Speicherzugriff, keine simulierten Eingaben. Trotzdem können Spiel- oder Anti-Cheat-Regeln (etwa bei Bodycam) zusätzliche Fadenkreuze oder Programme, die Eingaben mitlesen, verbieten. Prüfe die Regeln selbst.",
   "Du nutzt das Experiment auf eigenes Risiko. TecMon haftet nicht für Sperren, Banns oder andere Folgen.",
 ];
@@ -23,10 +25,25 @@ export const MOTION_RANGES = Object.freeze({
   ads: [0, 100, 70], recoil: [0, 100, 40], recover: [0, 100, 50], bloom: [0, 100, 40], smooth: [0, 100, 50],
   mouse: [0, 100, 50], rpm: [60, 1200, 600],
 });
+/* Schuss pro Minute der Vollautomaten (CS2-Waffendaten), passend zu SPRAY_PATTERNS. */
+export const SPRAY_RPM = Object.freeze({
+  weapon_ak47: 600, weapon_m4a1: 666, weapon_m4a1_silencer: 600, weapon_galilar: 666, weapon_famas: 666,
+  weapon_aug: 600, weapon_sg556: 545, weapon_mac10: 800, weapon_mp9: 857, weapon_mp7: 750, weapon_mp5sd: 750,
+  weapon_ump45: 666, weapon_p90: 857, weapon_bizon: 750, weapon_m249: 750, weapon_negev: 800, weapon_cz75a: 600,
+});
+/* "auto" = aktive Waffe aus CS2-GSI, "" = allgemeine Schätzung, sonst eine feste Waffe aus SPRAY_PATTERNS. */
+export const SPRAY_CHOICES = Object.freeze(["auto", "", ...Object.keys(SPRAY_PATTERNS)]);
+export const SPRAY_LIST = Object.freeze(Object.entries(SPRAY_PATTERNS).map(([id, value]) => ({ id, label: value.label, rpm: SPRAY_RPM[id] || 600, points: value.points })));
+/** Spraymuster für die Figur: nur Zahlen aus der festen Tabelle, nie aus dem Auftrag oder der Oberfläche. */
+export function sprayFor(pattern, gsiWeapon = "") {
+  const id = pattern === "auto" ? String(gsiWeapon || "") : pattern;
+  if (!id || !Object.hasOwn(SPRAY_PATTERNS, id)) return null;
+  return { weapon: id, label: SPRAY_PATTERNS[id].label, rpm: SPRAY_RPM[id] || 600, points: SPRAY_PATTERNS[id].points };
+}
 export const MOTION_KEYS = Object.freeze(["W", "A", "S", "D", "Shift", "Control", "C", "LeftButton", "RightButton"]);
 export const DEFAULT_MOTION = Object.freeze({
   ...Object.fromEntries(Object.entries(MOTION_RANGES).map(([key, [, , value]]) => [key, value])),
-  hideOnAds: true, app: "bodycam",
+  hideOnAds: true, app: "bodycam", pattern: "auto",
 });
 
 export function cleanMotion(raw) {
@@ -39,6 +56,7 @@ export function cleanMotion(raw) {
     out[key] = Number.isFinite(n) ? Math.round(Math.min(max, Math.max(min, n))) : fallback;
   }
   out.hideOnAds = typeof src.hideOnAds === "boolean" ? src.hideOnAds : DEFAULT_MOTION.hideOnAds;
+  out.pattern = typeof src.pattern === "string" && SPRAY_CHOICES.includes(src.pattern) ? src.pattern : DEFAULT_MOTION.pattern;
   out.app = typeof src.app === "string" ? src.app.trim().replace(/\.exe$/i, "").trim().toLowerCase() : DEFAULT_MOTION.app;
   if (!/^[a-z0-9_. -]{1,100}$/.test(out.app))
     throw new Error("Bitte für das bewegte Fadenkreuz einen Exe-Namen ohne Pfad eingeben, z. B. bodycam.exe.");

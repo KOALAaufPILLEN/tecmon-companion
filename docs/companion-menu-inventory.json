@@ -1232,6 +1232,16 @@
           "options": []
         },
         {
+          "id": "motion-pattern",
+          "kind": "select",
+          "label": "Spraymuster beim Linksklick",
+          "options": [
+            "Automatisch: aktive Waffe aus CS2",
+            "Allgemein (geschätzter Rückstoß)",
+            "feste Waffe aus der Spraymuster-Liste"
+          ]
+        },
+        {
           "id": "motion-sway",
           "kind": "input",
           "label": "Schwanken",
@@ -2949,20 +2959,26 @@
         },
         {
           "id": "cs2-crosshair-dot",
-          "kind": "input",
+          "kind": "checkbox",
           "label": "Punkt",
           "options": []
         },
         {
           "id": "cs2-crosshair-tStyle",
-          "kind": "input",
+          "kind": "checkbox",
           "label": "T-Form",
           "options": []
         },
         {
           "id": "cs2-crosshair-outline",
-          "kind": "input",
+          "kind": "checkbox",
           "label": "Umriss",
+          "options": []
+        },
+        {
+          "id": "cs2-crosshair-recoil",
+          "kind": "checkbox",
+          "label": "Folgt dem Rückstoß",
           "options": []
         },
         {

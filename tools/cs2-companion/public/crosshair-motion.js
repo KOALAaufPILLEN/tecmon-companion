@@ -6,12 +6,12 @@
  * Ausgabe in Pixeln bei 1080p: x/y = Versatz des Fadenkreuzes, spread = zusätzlicher Abstand.
  */
 (() => {
-  const LIMIT = 150, DRAG_LIMIT = 80, KICK_LIMIT = 120;
+  const LIMIT = 150, DRAG_LIMIT = 80, KICK_LIMIT = 120, SPRAY_LIMIT = 220;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const follow = (dt, rate) => 1 - Math.exp(-dt * rate);
   const DEFAULTS = Object.freeze({ sway: 30, drag: 50, walk: 50, sprint: 60, crouch: 50, ads: 70, recoil: 40, recover: 50, bloom: 40, smooth: 50, mouse: 50, rpm: 600, hideOnAds: true });
   function create() {
-    return { t: 0, phase: 0, walkAmp: 0, leanX: 0, dragX: 0, dragY: 0, kickX: 0, kickY: 0, spread: 0, shots: 0, cooldown: 0, firing: false, x: 0, y: 0 };
+    return { t: 0, phase: 0, walkAmp: 0, leanX: 0, dragX: 0, dragY: 0, kickX: 0, kickY: 0, spread: 0, shots: 0, sprayShot: 0, cooldown: 0, firing: false, x: 0, y: 0 };
   }
   /* Fester Pseudo-Zufall je Schuss, damit Vorschau, Tests und Figur gleich rechnen. */
   function shotNoise(n) { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); }
@@ -38,29 +38,41 @@
     const swayY = (Math.sin(s.t * 0.8 + 2) + 0.4 * Math.sin(s.t * 1.9)) * 4 * sw;
     // Rückstoß: gehaltene linke Maustaste schießt mit der eingestellten Kadenz.
     // Erster Druck: genau ein Schuss, Zeit davor zählt nicht. Gehalten: Restzeit bleibt erhalten (unabhängig von der Bildrate).
-    const interval = 60 / clamp(p.rpm, 60, 1200);
+    // Spraymuster (p.spray = { points, rpm }, Einschlagpunkte in Pixeln, y negativ = oben): gehaltene linke Taste
+    // fährt die Punkte der Waffe nacheinander ab, das Fadenkreuz zeigt jeweils, wohin der nächste Schuss geht.
+    const spray = p.spray && Array.isArray(p.spray.points) && p.spray.points.length ? p.spray : null;
+    const interval = 60 / clamp(spray && Number(spray.rpm) > 0 ? Number(spray.rpm) : p.rpm, 60, 1200);
     let due = 0;
-    if (!i.fire) s.cooldown = 0;
+    if (!i.fire) { s.cooldown = 0; s.sprayShot = 0; }
     else if (!s.firing) { due = 1; s.cooldown = interval; }
     else { s.cooldown -= dt; while (s.cooldown <= 0) { due += 1; s.cooldown += interval; } }
     s.firing = !!i.fire;
     for (let n = 0; n < due; n++) {
       s.shots += 1;
-      const kick = p.recoil / 100 * (crouch ? 0.8 : 1);
-      s.kickY = clamp(s.kickY - kick * 14, -KICK_LIMIT, KICK_LIMIT);
-      s.kickX = clamp(s.kickX + (shotNoise(s.shots) - 0.5) * kick * 8, -KICK_LIMIT, KICK_LIMIT);
+      if (spray) {
+        s.sprayShot += 1;
+        const pt = spray.points[Math.min(s.sprayShot, spray.points.length - 1)] || [0, 0];
+        const k = p.recoil / 50 * (crouch ? 0.8 : 1);
+        s.kickX = clamp((Number(pt[0]) || 0) * k, -SPRAY_LIMIT, SPRAY_LIMIT);
+        s.kickY = clamp((Number(pt[1]) || 0) * k, -SPRAY_LIMIT, SPRAY_LIMIT);
+      } else {
+        const kick = p.recoil / 100 * (crouch ? 0.8 : 1);
+        s.kickY = clamp(s.kickY - kick * 14, -KICK_LIMIT, KICK_LIMIT);
+        s.kickX = clamp(s.kickX + (shotNoise(s.shots) - 0.5) * kick * 8, -KICK_LIMIT, KICK_LIMIT);
+      }
       s.spread += p.bloom / 100 * 6;
     }
-    const recover = 2 + p.recover / 100 * 12;
-    s.kickX *= Math.exp(-dt * recover); s.kickY *= Math.exp(-dt * recover);
+    // Beim Spraymuster bleibt der Punkt stehen, solange geschossen wird; erst nach dem Loslassen geht es zurück.
+    if (!(spray && i.fire)) { const recover = 2 + p.recover / 100 * 12; s.kickX *= Math.exp(-dt * recover); s.kickY *= Math.exp(-dt * recover); }
     const spreadBase = p.bloom / 100 * ((moving ? 4 : 0) + (sprinting ? 6 : 0)) * calm;
     s.spread = clamp(s.spread + (spreadBase - s.spread) * follow(dt, 6), 0, 40);
     const tx = s.dragX + bobX + s.leanX + swayX + s.kickX, ty = s.dragY + bobY + swayY + s.kickY;
     const response = 30 - p.smooth / 100 * 26;
-    s.x = clamp(s.x + (tx - s.x) * follow(dt, response), -LIMIT, LIMIT);
-    s.y = clamp(s.y + (ty - s.y) * follow(dt, response), -LIMIT, LIMIT);
+    const limit = spray ? SPRAY_LIMIT : LIMIT;
+    s.x = clamp(s.x + (tx - s.x) * follow(dt, response), -limit, limit);
+    s.y = clamp(s.y + (ty - s.y) * follow(dt, response), -limit, limit);
     s.t = (s.t + dt) % 10000;
     return { x: s.x, y: s.y, spread: s.spread, hidden: !!p.hideOnAds && ads };
   }
-  globalThis.TecMonMotion = { DEFAULTS, LIMIT, create, step, shotNoise };
+  globalThis.TecMonMotion = { DEFAULTS, LIMIT, SPRAY_LIMIT, create, step, shotNoise };
 })();
