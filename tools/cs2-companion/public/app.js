@@ -451,6 +451,7 @@ function showOverlay(o){
   $('overlay-notice').replaceChildren(...o.notice.map(t=>el('li',t)));
   $('overlay-toggle').textContent=o.enabled?'Overlay ausschalten':o.accepted?'Overlay einschalten':'Overlay einschalten …';
   if(o.enabled||o.accepted)$('overlay-consent').hidden=true;
+  if(crosshairInfo.motion)showRecoil(crosshairInfo.motion);
 }
 $('overlay-toggle')?.addEventListener('click',async()=>{
   const o=crosshairInfo&&crosshairInfo.overlay;if(!o)return;const button=$('overlay-toggle');
@@ -465,9 +466,11 @@ $('overlay-toggle')?.addEventListener('click',async()=>{
 /* Bewegtes Fadenkreuz (Experiment): nur nach eigenem Hinweis. Die Testfläche rechnet mit derselben Formel wie die Figur. */
 const motionNumeric=['sway','drag','mouse','walk','sprint','crouch','ads','recoil','recover','bloom','smooth','rpm'];
 let motionDraft=null;
+/* Waffenwahl der CS2-Karte bleibt getrennt, bis „Für CS2 einrichten“ sie speichert. */
+let recoilPick=null;
 function showMotion(m,reload){
   if(!m||!$('motion-toggle'))return;crosshairInfo.motion=m;
-  if(reload||!motionDraft){motionDraft={};for(const k of [...motionNumeric,'hideOnAds','app','pattern'])motionDraft[k]=m[k];}
+  if(reload||!motionDraft){recoilPick=null;motionDraft={};for(const k of [...motionNumeric,'hideOnAds','app','pattern'])motionDraft[k]=m[k];}
   const pick=$('motion-pattern');if(pick&&Array.isArray(m.sprays)&&pick.options.length<3)for(const w of m.sprays)pick.append(new Option(w.label+' · '+w.rpm+' Schuss/min',w.id));
   if(pick)pick.value=motionDraft.pattern??'auto';
   for(const k of motionNumeric){const input=$('motion-'+k);input.value=motionDraft[k];input.nextElementSibling.textContent=motionDraft[k];}
@@ -482,7 +485,7 @@ function showMotion(m,reload){
 }
 /* Recoil nachzeichnen (Nutzerwunsch 08.12.2026): eigene CS2-Karte statt Auswahlliste im allgemeinen Experiment.
    Waffen als Kacheln mit gezeichnetem Muster; die Wahl bleibt motionDraft.pattern, gespeichert über denselben Weg. */
-function recoilChoice(m){const id=motionDraft?.pattern??'auto',list=m?.sprays||[];if(id==='auto')return {id,label:'Automatisch',spray:m?.autoSpray||null};if(id==='')return {id,label:'Allgemein',spray:null};const w=list.find(x=>x.id===id);return {id,label:w?w.label:id,spray:w||null};}
+function recoilChoice(m){const id=recoilPick??motionDraft?.pattern??'auto',list=m?.sprays||[];if(id==='auto')return {id,label:'Automatisch',spray:m?.autoSpray||null};if(id==='')return {id,label:'Allgemein',spray:null};const w=list.find(x=>x.id===id);return {id,label:w?w.label:id,spray:w||null};}
 function drawRecoil(canvas,points,opts={}){
   const g=canvas.getContext&&canvas.getContext('2d');if(!g)return;const w=canvas.width,h=canvas.height,pad=opts.pad??14;
   g.clearRect(0,0,w,h);if(!opts.mini){const bg=g.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#211a2e');bg.addColorStop(1,'#0c0a12');g.fillStyle=bg;g.fillRect(0,0,w,h);g.strokeStyle='rgba(167,139,250,.14)';g.lineWidth=1;for(let y=pad;y<h;y+=24){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();}g.beginPath();g.moveTo(w/2,0);g.lineTo(w/2,h);g.stroke();}
@@ -508,11 +511,12 @@ function showRecoil(m){
       const b=el('button','','recoil-weapon');b.type='button';b.dataset.pattern=w.id;const mini=document.createElement('canvas');mini.width=44;mini.height=56;mini.setAttribute('aria-hidden','true');
       const text=el('span','','recoil-weapon-text');text.append(el('strong',w.label),el('small',w.hint));b.append(mini,text);
       if(w.points)drawRecoil(mini,w.points,{mini:true,pad:4});else{const g=mini.getContext&&mini.getContext('2d');if(g){g.fillStyle=w.id==='auto'?'#e8c573':'#a78bfa';g.font='bold 18px Segoe UI, sans-serif';g.textAlign='center';g.fillText(w.id==='auto'?'A':'≈',22,34);}}
-      b.addEventListener('click',()=>{if(!motionDraft)return;motionDraft.pattern=w.id;const pick=$('motion-pattern');if(pick)pick.value=w.id;showRecoil(crosshairInfo.motion);});
+      b.addEventListener('click',()=>{if(!motionDraft)return;recoilPick=w.id;showRecoil(crosshairInfo.motion);});
       box.append(b);
     }
   }
   for(const b of box.children)b.setAttribute('aria-pressed',String(b.dataset.pattern===choice.id));
+  const pick=$('motion-pattern');if(pick&&pick.value!==choice.id)pick.value=choice.id;
   const points=choice.spray?.points||null,overlayOn=!!crosshairInfo.overlay?.enabled,cs2App=/^cs2/i.test(String(m.app||'')),overlayApp=String(crosshairInfo.overlay?.app||'').trim(),overlayCs2=!overlayApp||!!crosshairInfo.overlay?.autoSniper||/^cs2(\.exe)?$/i.test(overlayApp);
   $('recoil-caption').textContent=choice.id==='auto'?(choice.spray?'Automatisch · gerade '+choice.spray.label:'Automatisch · noch keine Waffe gemeldet'):choice.spray?choice.spray.label+' · '+choice.spray.rpm+' Schuss/min':'Allgemein · ohne festes Muster';
   const on=m.enabled&&overlayOn&&cs2App&&overlayCs2;$('recoil-status').textContent=on?'An':'Aus';$('recoil-status').classList.toggle('on',on);
@@ -524,14 +528,14 @@ function showRecoil(m){
   const step=()=>{if(!canvas.isConnected||canvas.closest('[hidden]')){drawRecoil(canvas,points);return;}i=i>=points.length+8?1:i+1;drawRecoil(canvas,points,{upto:Math.min(i,points.length)});recoilTimer=setTimeout(step,i>points.length?140:60000/rpm);};
   step();
 }
-$('recoil-setup')?.addEventListener('click',async()=>{if(!motionDraft)return;const button=$('recoil-setup');button.disabled=true;const motion={...motionDraft,app:'cs2'};try{const result=await api('/api/crosshair/motion',{motion});showMotion(result.motion,true);notice({message:result.message});}catch(error){notice(error);}finally{button.disabled=false;}});
-$('motion-pattern-general')?.addEventListener('click',()=>{if(!motionDraft)return;motionDraft.pattern='';const pick=$('motion-pattern');if(pick)pick.value='';showRecoil(crosshairInfo.motion);notice({message:'Allgemeine Schätzung gewählt. Mit „Bewegung speichern“ übernehmen.'});});
+$('recoil-setup')?.addEventListener('click',async()=>{if(!motionDraft)return;const button=$('recoil-setup');button.disabled=true;const motion={...motionDraft,pattern:recoilPick??motionDraft.pattern,app:'cs2'};try{const result=await api('/api/crosshair/motion',{motion});showMotion(result.motion,true);notice({message:result.message});}catch(error){notice(error);}finally{button.disabled=false;}});
+$('motion-pattern-general')?.addEventListener('click',()=>{if(!motionDraft)return;recoilPick=null;motionDraft.pattern='';const pick=$('motion-pattern');if(pick)pick.value='';showRecoil(crosshairInfo.motion);notice({message:'Allgemeine Schätzung gewählt. Mit „Bewegung speichern“ übernehmen.'});});
 $('recoil-motion')?.addEventListener('click',()=>{const box=$('motion-box');if(box){box.open=true;box.scrollIntoView({behavior:'smooth'});}});
 document.addEventListener('toggle',e=>{if(e.target instanceof HTMLDetailsElement&&e.target.open&&e.target.querySelector(':scope>#cs2-recoil')&&crosshairInfo?.motion)showRecoil(crosshairInfo.motion);},true);
 for(const k of motionNumeric)$('motion-'+k)?.addEventListener('input',e=>{if(!motionDraft)return;motionDraft[k]=Number(e.target.value);e.target.nextElementSibling.textContent=e.target.value;});
 $('motion-hideOnAds')?.addEventListener('change',e=>{if(motionDraft)motionDraft.hideOnAds=e.target.checked;});
 $('motion-app')?.addEventListener('input',e=>{if(motionDraft)motionDraft.app=e.target.value;});
-$('motion-pattern')?.addEventListener('change',e=>{if(motionDraft)motionDraft.pattern=e.target.value;});
+$('motion-pattern')?.addEventListener('change',e=>{if(!motionDraft)return;recoilPick=e.target.value;showRecoil(crosshairInfo.motion);});
 $('motion-save')?.addEventListener('click',async()=>{const button=$('motion-save');button.disabled=true;try{const result=await api('/api/crosshair/motion',{motion:motionDraft});showMotion(result.motion,true);notice({message:result.message});}catch(error){notice(error);}finally{button.disabled=false;}});
 $('motion-toggle')?.addEventListener('click',async()=>{
   const m=crosshairInfo&&crosshairInfo.motion;if(!m)return;const button=$('motion-toggle');

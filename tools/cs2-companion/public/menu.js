@@ -129,13 +129,15 @@ window.TecMonCockpit=function(document){
     let timer=0;
     box.addEventListener('mouseenter',()=>{if(!canHover())return;window.clearTimeout(timer);openFlyout(key);});
     box.addEventListener('mouseleave',()=>{if(!canHover())return;window.clearTimeout(timer);timer=window.setTimeout(()=>closeFlyout(key),280);});
-    button.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();openFlyout(key);(window.requestAnimationFrame||(f=>f()))(()=>{const first=[...fly.querySelectorAll('.cockpit-entry')].find(n=>!n.hidden);if(first)first.focus();});}});
+    button.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();openFlyout(key);(window.requestAnimationFrame||(f=>f()))(()=>{const first=[...fly.querySelectorAll('.cockpit-entry')].find(shownEntry);if(first)first.focus();});}});
     fly.addEventListener('keydown',e=>{
       if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;e.preventDefault();
-      const list=[...fly.querySelectorAll('.cockpit-entry')].filter(n=>!n.hidden&&!n.closest('[hidden]'));const at=list.indexOf(document.activeElement);
+      const list=[...fly.querySelectorAll('.cockpit-entry')].filter(shownEntry);const at=list.indexOf(document.activeElement);
       const next=list[(at+(e.key==='ArrowDown'?1:-1)+list.length)%list.length];if(next)next.focus();
     });
   }
+  /* In „Einfach“ blendet CSS Expertenzeilen ohne hidden aus; die Pfeiltasten dürfen sie nicht ansteuern. */
+  function shownEntry(n){return !n.hidden&&!n.closest('[hidden]')&&!(n.hasAttribute('data-expert')&&document.body.classList.contains('ui-simple'));}
   function openFlyout(key){for(const [k,f] of flyouts){const on=k===key;if(f.fly.hidden===on){f.fly.hidden=!on;f.button.setAttribute('aria-expanded',String(on));f.box.classList.toggle('is-open',on);}}}
   function closeFlyout(key){const f=flyouts.get(key);if(f&&!f.fly.hidden){f.fly.hidden=true;f.button.setAttribute('aria-expanded','false');f.box.classList.remove('is-open');}}
   function closeFlyouts(){for(const key of flyouts.keys())closeFlyout(key);}

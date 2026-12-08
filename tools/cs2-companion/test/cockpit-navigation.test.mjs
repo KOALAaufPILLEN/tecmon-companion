@@ -181,6 +181,20 @@ test('Untermenü: Einträge folgen der Verfügbarkeit, Trenner nur mit sichtbare
  document.getElementById('cs2-recoil').hidden=true;menu.filterGames();
  assert.equal(entry('cs2-recoil@games:cs2').hidden,true,'ohne CS2-Paket kein Recoil-Eintrag');
 });
+test('Pfeiltasten im Untermenü überspringen in „Einfach“ ausgeblendete Expertenzeilen',()=>{
+ const {window,document}=setup();
+ const fly=document.getElementById('cockpit-flyout-games');fly.hidden=false;
+ let current=null;Object.defineProperty(document,'activeElement',{configurable:true,get:()=>current});
+ const entries=[...fly.querySelectorAll('[data-menu-game="cs2"] .cockpit-entry')].filter(n=>!n.hidden);
+ for(const n of fly.querySelectorAll('.cockpit-entry'))n.focus=()=>{current=n;};
+ const last=entries.filter(n=>!n.hasAttribute('data-expert')).pop(),expert=entries.find(n=>n.hasAttribute('data-expert'));
+ assert.ok(last&&expert,'CS2 hat eine Expertenzeile');
+ const press=()=>fly.dispatchEvent(Object.assign(new window.Event('keydown',{bubbles:true}),{key:'ArrowDown'}));
+ document.body.classList.add('ui-simple');current=last;press();
+ assert.ok(current&&current!==expert&&current!==last,'Einfach: unsichtbare Expertenzeile wird übersprungen');
+ document.body.classList.remove('ui-simple');current=last;press();
+ assert.ok(current===expert,'Erweitert: Expertenzeile bleibt erreichbar');
+});
 test('Recoil nachzeichnen ist eine eigene CS2-Option und fehlt im allgemeinen Experiment (Nutzerwunsch 08.12.2026)',()=>{
  const {document}=setup();
  const card=document.getElementById('cs2-recoil');
