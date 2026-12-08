@@ -2,8 +2,9 @@
 
 ## Hover-Menü und „Anpassen“ (8. Dezember 2026, Entwurf in PR, noch ohne Version)
 
-Nutzerwunsch: bessere Menüführung wie die Spieleauswahl der Webseite. Die sechs Bereiche stehen als Leiste oben;
-Hovern öffnet ein Untermenü mit Gruppen, die gewählte Option steht allein in der Mitte. Bereiche und Gruppen:
+Nutzerwunsch: bessere Menüführung wie die Spieleauswahl der Webseite. Aufbau und Aussehen bleiben wie bisher (Leiste
+links, Klappkarten rechts); Hovern über einen Bereich öffnet ein Untermenü mit Gruppen, ein Eintrag öffnet genau diese
+Karte. Bereiche und Gruppen im Untermenü:
 
 - **Start** · Status: Verbindung zur Webseite, Aktueller Auftrag, Updates & Werkzeuge.
 - **Spiele** · je Spiel eine Gruppe. CS2: Rundentipps, Recoil nachzeichnen, CS2-Fadenkreuz, Chat-Übersetzer,

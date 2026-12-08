@@ -14,7 +14,7 @@ The local Companion page, native settings window, quick menu and speech bubble s
 | Categories | Vertical titles, state on the right, diamond arrow: violet when closed, gold when open. Open categories have a gold edge; keep one open at a time. |
 | Motion | Name transitioned properties and use `--tm-dur-*`; never `transition: all`. Press scale is `0.96`, never below `0.95`. Hover effects only for `@media (hover: hover) and (pointer: fine)`; wide cards change colour only. |
 | Interaction | Hit targets at least 40 px. Escape closes questions. Avoid Windows default dialogs during a game; the speech bubble never takes focus from CS2. |
-| Menus | Area bar at the top with a hover submenu (mouse only; click, Arrow Down and Escape for everyone else), grouped entries with a violet diamond (gold when on), name, short hint and state. The chosen option fills a stage in the middle: violet path, large title, gold parallelogram tabs for its neighbours, cut corners with gold corner lines. Same pattern as the website's `NavDropdown` and game selector. |
+| Menus | Area list and folding cards stay as they are. Each area gets a hover submenu (mouse only; Arrow Down and Escape for everyone else) in the companion's own cut-corner style (`--cut`/`--edge`, violet edge, purple fill) with grouped entries: violet diamond (gold when on), name, short hint, state. A click opens exactly that card. Same idea as the website's `NavDropdown` and game selector, without website frames. |
 | Identity | Reuse the TecMon mascot and logo. |
 
 The binding repository rules are in [AGENTS.md](../AGENTS.md), under “Oberfläche”. The website repository `tecmon` keeps the fuller design guide in `docs/tecmon-style.md`. Keep both sets of rules in sync when changing the shared style.

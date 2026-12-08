@@ -626,16 +626,16 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 
 ### Ein Menü überall (Nutzerentscheid 27.11.2026, ab 0.53.0)
 
-- **Hover-Untermenü, Bühne und „Anpassen“ (Nutzerwunsch 08.12.2026, ersetzt die Aufklapp-Liste je Bereich):** Die sechs
-  Bereiche stehen als Leiste oben (`areas` in `menu.js`). Mit Maus öffnet Hovern ein Untermenü wie die Ausklappmenüs der
-  Webseite (`NavDropdown`, 280 ms Schließverzögerung), sonst Klick oder Pfeil nach unten; Esc schließt nur das Untermenü.
-  Einträge stehen in Gruppen (`sets`, Spiele je Spiel) mit festem Namen, kurzem Hinweis und Zustand rechts. Die gewählte
-  Option steht allein in der Mitte (Bühne: Pfad „Bereich › Gruppe“, Titel, Zustand, Leiste der Nachbar-Optionen der Gruppe,
-  „‹ Übersicht“); ein Klick auf den Bereich zeigt dieselben Einträge als Kacheln. Gewählte Option in `tecmon-cockpit`
-  merken. „Anpassen“ (Schlüssel `customize`, ersetzt „Overlays“; `legacy` leitet alte Sprünge um) bündelt alles, was das
-  Aussehen bestimmt: TecMon gestalten, Sprechblase & Größe, Fadenkreuz-Overlay, CS2-Fadenkreuz (zweiter Zugang),
-  Chat-Overlay, Chat-Fenster & Sprechblase, Skins & Agenten für Videos (zweiter Zugang). Funktionen (an/aus, Tipps,
-  Aufnahme) bleiben bei ihrem Bereich. Neue Gestaltungsoptionen dort einer Gruppe zuordnen.
+- **Hover-Untermenü und „Anpassen“ (Nutzerwunsch 08.12.2026, Korrektur am selben Tag):** Aussehen und Aufbau des Menüs
+  bleiben wie bisher (Bereichsleiste links, Seite mit Klappkarten rechts, Spielauswahl unter Spiele). Dazu kommt nur ein
+  Untermenü je Bereich wie die Spieleauswahl der Webseite: Hovern mit Maus öffnet es (280 ms Schließverzögerung wie
+  `NavDropdown`), sonst Pfeil nach unten; Esc schließt nur das Untermenü. Einträge stehen in Gruppen (`sets` in `menu.js`,
+  Spiele je Spiel) mit Name, kurzem Hinweis (`hints`) und Zustand; ein Klick öffnet genau diese Klappkarte im Bereich und
+  wählt bei Spiele das Spiel. Kein neues Seitenlayout, keine Website-Rahmen: Untermenü mit Companion-Kanten
+  (`--cut`/`--edge`) im Lila-Ton. „Anpassen“ (Schlüssel `customize`, ersetzt „Overlays“; `legacy` leitet alte Sprünge um)
+  bündelt alles, was das Aussehen bestimmt: TecMon gestalten, Sprechblase & Größe, Fadenkreuz-Overlay, CS2-Fadenkreuz
+  (zweiter Zugang), Chat-Overlay, Chat-Fenster & Sprechblase, Skins & Agenten für Videos (zweiter Zugang), ohne
+  Spielauswahl. Funktionen (an/aus, Tipps, Aufnahme) bleiben bei ihrem Bereich. Neue Gestaltungsoptionen dort einer Gruppe zuordnen.
 - **Spielspezifisches nur beim Spiel (Nutzerwunsch 08.12.2026):** Funktionen, die nur für ein Spiel gelten, stehen als
   eigene Option in dessen Gruppe unter Spiele und hängen am Spiel-Paket (`cs2-only` usw.), nicht in allgemeinen Karten.
   So steht „Recoil nachzeichnen“ (`#cs2-recoil`, Waffenwahl des Spraymusters) unter Spiele › CS2; das allgemeine

@@ -1,161 +1,148 @@
-/* Sechs Bereiche als Leiste oben, je Bereich ein Hover-Untermenü, die gewählte Option erscheint in der Mitte
-   (Nutzerwunsch 08.12.2026, angelehnt an die Spieleauswahl und die Ausklappmenüs der Webseite).
-   Bestehende Karten verschieben, nie kopieren: IDs, Eingaben und Listener bleiben erhalten. */
+/* Sechs Bereiche (MENU_AREAS). Bestehende Karten verschieben, nie kopieren: IDs, Eingaben und Listener bleiben erhalten. */
 window.TecMonCockpit=function(document){
   const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
   /* MENU_AREAS: sechs feste Bereiche in fester Reihenfolge, gleich im Schnellmenü (BuildQuick in TecMon.cs), im
-     Linksklick-Fenster (klein/groß) und auf der Companion-Seite im Browser. Jeder Bereich hat Gruppen (sets); eine
-     Gruppe mit `game` gehört zu einem Spiel. Einträge: [Selektor, fester Name, kurzer Hinweis, Flags].
-     Flags: expert = nur in „Erweitert“, steht immer am Ende seiner Gruppe unter „Für Fortgeschrittene“;
-     also = zweiter Zugang zu einer Karte, die woanders zu Hause ist (die Karte wandert beim Öffnen hierher und beim
-     Öffnen ihres Zuhauses oder bei einem Sprung zurück, wird also nie kopiert); pack = Paketverwaltung des Spiels.
-     „Anpassen“ bündelt alles, was das Aussehen bestimmt: TecMon, Sprechblase, Fadenkreuze, Chat-Anzeigen und
-     Skins in Videos. Funktionen (an/aus, Tipps, Aufnahme) bleiben bei ihrem Bereich. */
-  const areas=[
-    {key:'start',label:'Start',hint:'Was TecMon gerade macht und ob alles verbunden ist.',sets:[
-      {title:'Status',items:[['.connection-summary','Verbindung zur Webseite','Webseite, Browser und Geräte'],['.activity-summary','Aktueller Auftrag','Download, Aufnahme und Auswertung'],['[data-panel="updates"]','Updates & Werkzeuge','Companion, HLAE und FFmpeg']]}]},
-    {key:'games',label:'Spiele',hint:'Tipps und Werkzeuge, nach Spiel sortiert.',sets:[
-      {title:'Counter-Strike 2',game:'cs2',items:[['#rundentipps','Rundentipps','Kaufzeit, Bombe und Live-Werte'],['#cs2-recoil','Recoil nachzeichnen','Spraymuster der Waffe üben'],['#cs2-fadenkreuz','CS2-Fadenkreuz','Fadenkreuz im Spiel per cfg'],['#chat','Chat-Übersetzer','Chat lokal übersetzen'],['#chat-overlay-card','Chat-Overlay','Übersetzung über dem CS2-Chat',{also:true}],['#stats-backlog','Stats nach dem Spielen','„Stats hochladen?“ nach CS2'],['#quiz','Quiz','Wie gut kennst du CS2?'],['#games','Paket verwalten','CS2 hinzufügen oder entfernen',{pack:true}],['#cfgs','Fertige Configs','Pro- und Übungs-cfgs',{expert:true}]]},
-      {title:'Dota 2',game:'dota2',items:[['#dota-tipps','Dota-2-Tipps','Tipps in Pausen und nach dem Tod'],['#games','Paket verwalten','Dota 2 hinzufügen oder entfernen',{pack:true}]]},
-      {title:'Wardogs',game:'wardogs',items:[['#wardogs','Scoreboard-Foto','Strg+Alt+S liest deine Zeile'],['#games','Paket verwalten','Wardogs hinzufügen oder entfernen',{pack:true}]]},
-      {title:'Weitere Spiele',game:'other',items:[['#games','Spiel-Pakete','Weitere Spiele hinzufügen',{pack:true}]]}]},
-    {key:'videos',label:'Videos',hint:'Highlights nach dem Match und Clips per Taste.',sets:[
-      {title:'Videos',items:[['#auto-highlights','Highlight-Video nach dem Match','Fragt nach dem Match nach einem Video'],['#clips','Clip-Puffer','Strg+Alt+T speichert die letzten Sekunden'],['#videos','Letzte Videos','Deine fertigen Videos'],['#skin-tausch','Skins & Agenten für Videos','Nur in deinen Videos',{expert:true}],['[data-panel="setup"]','Aufnahme-Setup','Ordner und Werkzeuge',{expert:true}],['[data-panel="jobs"]','Aufträge & Szenen','Aufträge der Webseite',{expert:true}],['[data-panel="demos"]','Demos herunterladen','Sharecodes zu Demos',{expert:true}]]}]},
-    {key:'customize',label:'Anpassen',hint:'Alles, was du an TecMon und den Overlays gestalten kannst.',sets:[
-      {title:'TecMon',items:[['#tecmon-gestalten','TecMon gestalten','Skins, Augen und Malstudio'],['#tecmon-sprechblase','Sprechblase & Größe','Form, Farben und Overlay-Feld']]},
-      {title:'Fadenkreuz',items:[['#fadenkreuz','Fadenkreuz-Overlay','Für alle Spiele, auch bewegt'],['#cs2-fadenkreuz','CS2-Fadenkreuz','Im Spiel per cfg',{also:true}]]},
-      {title:'Chat',items:[['#chat-overlay-card','Chat-Overlay','Über dem CS2-Chat'],['#chat-fenster','Chat-Fenster & Sprechblase','Frei verschiebbar']]},
-      {title:'Videos',items:[['#skin-tausch','Skins & Agenten für Videos','Nur in deinen Videos',{also:true,expert:true}]]}]},
-    {key:'tecmon',label:'TecMon',hint:'Dein Begleiter: Level, Persönlichkeit und Minispiele.',sets:[
-      {title:'Begleiter',items:[['#tecmon','Level und Persönlichkeit','Werte, Ton und Ruhe'],['#spiele','Minispiele','Kurze Runde mit TecMon'],['#tecmon-gestalten','TecMon gestalten','Skins, Augen und Malstudio',{also:true}]]}]},
-    {key:'settings',label:'Einstellungen',hint:'Figur, Ansicht, Autostart und Updates.',sets:[
-      {title:'Allgemein',items:[['#figur','Figur, Ansicht und Autostart','Bewegung, Qualität und Start'],['[data-panel="updates"]','Updates & Werkzeuge','Companion, HLAE und FFmpeg',{also:true}]]}]}
+     Linksklick-Fenster (klein/groß) und auf der Companion-Seite im Browser. Dritter Wert true = nur in „Erweitert“,
+     steht dann immer am Ende des Bereichs. Kartennamen sind feste Namen, der Zustand steht rechts im Kopf.
+     Vierter Wert 'auch' = zweiter Zugang zu einer Karte, die woanders zu Hause ist (Nutzerwunsch 05.12.2026): die Karte
+     wandert beim Aufklappen hierher und beim Aufklappen ihres Zuhauses zurück, wird also nie kopiert.
+     „Anpassen“ (Nutzerwunsch 08.12.2026, ersetzt „Overlays“) bündelt alles, was das Aussehen bestimmt. */
+  const groups=[
+    ['start','Start',[['.connection-summary','Verbindung zur Webseite'],['.activity-summary','Aktueller Auftrag'],['[data-panel="updates"]','Updates & Werkzeuge']]],
+    ['games','Spiele',[['#rundentipps','Rundentipps'],['#cs2-recoil','Recoil nachzeichnen'],['#cs2-fadenkreuz','CS2-Fadenkreuz'],['#chat','Chat-Übersetzer'],['#chat-overlay-card','Chat-Overlay',false,'auch'],['#stats-backlog','Stats nach dem Spielen'],['#quiz','Quiz'],['#dota-tipps','Dota-2-Tipps'],['#wardogs','Scoreboard-Foto'],['#games','Spiel-Pakete'],['#cfgs','Fertige Configs',true]]],
+    ['videos','Videos',[['#auto-highlights','Highlight-Video nach dem Match'],['#clips','Clip-Puffer'],['#videos','Letzte Videos'],['#skin-tausch','Skins & Agenten für Videos',true],['[data-panel="setup"]','Aufnahme-Setup',true],['[data-panel="jobs"]','Aufträge & Szenen',true],['[data-panel="demos"]','Demos herunterladen',true]]],
+    ['customize','Anpassen',[['#tecmon-gestalten','TecMon gestalten'],['#tecmon-sprechblase','Sprechblase & Größe'],['#fadenkreuz','Fadenkreuz-Overlay'],['#cs2-fadenkreuz','CS2-Fadenkreuz',false,'auch'],['#chat-overlay-card','Chat-Overlay'],['#chat-fenster','Chat-Fenster & Sprechblase'],['#skin-tausch','Skins & Agenten für Videos',true,'auch']]],
+    ['tecmon','TecMon',[['#tecmon','Level und Persönlichkeit'],['#spiele','Minispiele'],['#tecmon-gestalten','TecMon gestalten',false,'auch']]],
+    ['settings','Einstellungen',[['#figur','Figur, Ansicht und Autostart'],['[data-panel="updates"]','Updates & Werkzeuge',false,'auch']]]
   ];
-  const gameNames={cs2:'Counter-Strike 2',dota2:'Dota 2',wardogs:'Wardogs',other:'Weitere Spiele'};
-  const knownGames=['cs2','dota2','wardogs'];
+  /* Hover-Untermenü (Nutzerwunsch 08.12.2026, wie die Spieleauswahl der Webseite): je Bereich Gruppen mit Einträgen.
+     Ein Eintrag öffnet genau diese Karte im Bereich; bei Spiele wählt er zugleich das Spiel. Kurzer Hinweis je Eintrag. */
+  const hints={'.connection-summary':'Webseite und Browser-Add-on','.activity-summary':'Was gerade läuft','[data-panel="updates"]':'Companion, HLAE und FFmpeg',
+    '#rundentipps':'Tipps in der Kaufzeit','#cs2-recoil':'Spraymuster zum Üben','#cs2-fadenkreuz':'Fadenkreuz im Spiel','#chat':'Chat in deine Sprache','#chat-overlay-card':'Übersetzung über dem Chat',
+    '#stats-backlog':'Offene Matches auswerten','#quiz':'CS2-Wissen testen','#dota-tipps':'Tipps in Pausen','#wardogs':'Werte per Tastendruck','#games':'Installieren und entfernen','#cfgs':'Configs der Profis',
+    '#auto-highlights':'Nach jedem Match fragen','#clips':'Letzte Sekunden sichern','#videos':'Fertige Videos','#skin-tausch':'Skins im Video tauschen','[data-panel="setup"]':'Ordner und Werkzeuge','[data-panel="jobs"]':'Aufträge der Webseite','[data-panel="demos"]':'Demos von Valve',
+    '#tecmon-gestalten':'Farben, Skins und Augen','#tecmon-sprechblase':'Form, Farbe und Größe','#fadenkreuz':'Eigenes Fadenkreuz für alle Spiele','#chat-fenster':'Verschiebbares Chat-Fenster',
+    '#tecmon':'Level, Werte und Ton','#spiele':'Kleine Spiele mit TecMon','#figur':'Bewegung, Ansicht, Autostart'};
+  const sets={
+    start:[['Überblick',['.connection-summary','.activity-summary','[data-panel="updates"]']]],
+    games:[['Counter-Strike 2',['#rundentipps','#cs2-recoil','#cs2-fadenkreuz','#chat','#chat-overlay-card','#stats-backlog','#quiz','#games','#cfgs'],'cs2'],['Dota 2',['#dota-tipps','#games'],'dota2'],['Wardogs',['#wardogs','#games'],'wardogs'],['Weitere Spiele',['#games'],'other']],
+    videos:[['Automatisch',['#auto-highlights','#clips']],['Videos',['#videos','#skin-tausch','[data-panel="setup"]','[data-panel="jobs"]','[data-panel="demos"]']]],
+    customize:[['TecMon',['#tecmon-gestalten','#tecmon-sprechblase']],['Fadenkreuz',['#fadenkreuz','#cs2-fadenkreuz']],['Chat',['#chat-overlay-card','#chat-fenster']],['Videos',['#skin-tausch']]],
+    tecmon:[['Begleiter',['#tecmon','#spiele','#tecmon-gestalten']]],
+    settings:[['Programm',['#figur','[data-panel="updates"]']]]
+  };
+  const gameNames={cs2:'Counter-Strike 2',dota2:'Dota 2',wardogs:'Wardogs',other:'Weitere Pakete'};
+  const gameCards={'cs2-recoil':'cs2','cs2-fadenkreuz':'cs2','rundentipps':'cs2','stats-backlog':'cs2',chat:'cs2','chat-overlay-card':'cs2',quiz:'cs2',cfgs:'cs2','dota-tipps':'dota2',wardogs:'wardogs'};
+  /* Nur Spiele hat eine Spielauswahl; „Anpassen“ zeigt Gestaltung für alle Spiele, CS2-Eigenes folgt dem CS2-Paket. */
+  const pickerPages={games:Object.keys(gameNames)};
+  let current='start',game='cs2';
   /* Alte gespeicherte Seiten und Sprünge auf die neuen Bereiche abbilden. */
   const legacy={buddy:'tecmon',record:'videos',stats:'videos',overlay:'customize',overlays:'customize',gallery:'videos',system:'start'};
-  let current='start',game='cs2',savedItem='',pending=null;
-  try{const saved=JSON.parse(localStorage.getItem('tecmon-cockpit')||'{}');const page=legacy[saved.page]||saved.page;if(areas.some(a=>a.key===page))current=page;if(Object.hasOwn(gameNames,saved.game))game=saved.game;if(typeof saved.item==='string')savedItem=saved.item;}catch{}
+  try{const saved=JSON.parse(localStorage.getItem('tecmon-cockpit')||'{}');const page=legacy[saved.page]||saved.page;if(groups.some(g=>g[0]===page))current=page;if(Object.hasOwn(gameNames,saved.game))game=saved.game;}catch{}
   const shell=make('div','','companion-cockpit'),nav=make('nav','','cockpit-nav'),content=make('div','','cockpit-content');nav.setAttribute('aria-label','Companion-Bereiche');shell.append(nav,content);
   document.querySelector('.minimal-hero').after(shell);
-  const pages=new Map(),buttons=new Map(),flyouts=new Map(),heads=new Map(),states=[],entries=[],homes=new Map(),wrappers=new Map(),doors=[],chosen=new Map();
-  const canHover=()=>{try{return window.matchMedia('(hover: hover) and (pointer: fine)').matches;}catch{return false;}};
-  function save(){try{const entry=chosen.get(current)||(pending&&pending.key===current?pending:null);localStorage.setItem('tecmon-cockpit',JSON.stringify({page:current,game,item:entry?entry.id:''}));}catch{}}
-  /* Zweiter Zugang: Karte in den geöffneten Zugang holen, ohne IDs, Eingaben oder Listener anzufassen. */
-  function moveCard(card,fold){if(!card||!fold||card.parentElement===fold)return;const from=card.parentElement;if(from&&from.matches('details'))from.open=false;fold.append(card);}
-  const visible=entry=>!entry.card.hidden;
-
-  /* Ein Eintrag als Knopf: Raute (gold = an), fester Name, kurzer Hinweis, Zustand rechts. */
-  function entryButton(entry,cls){
-    const b=make('button','','cockpit-entry '+cls),text=make('span','','cockpit-entry-text');b.type='button';b.dataset.entry=entry.id;
-    text.append(make('strong',entry.label),make('small',entry.hint));b.append(make('i','','cockpit-entry-mark'),text,make('span','','cockpit-entry-state'));
-    if(entry.expert)b.dataset.expert='';b.addEventListener('click',()=>open(entry));entry.nodes.push(b);return b;
-  }
-  function setBox(set,cls){const box=make('section','','cockpit-set '+cls);box.setAttribute('aria-label',set.title);box.append(make('h3',set.title));if(set.game)box.dataset.menuGame=set.game;return box;}
-
-  for(const area of areas){
-    const page=make('section','','cockpit-page');page.dataset.menuPage=area.key;page.dataset.view='overview';page.id='companion-page-'+area.key;page.setAttribute('aria-labelledby',page.id+'-title');page.hidden=true;
-    const head=make('header','','cockpit-stage-head'),top=make('div','','cockpit-stage-top'),crumb=make('span','','cockpit-crumb'),back=make('button','‹ Übersicht','subtle cockpit-back');
-    const title=make('h2',area.label),state=make('span','','cockpit-stage-state'),hint=make('p',area.hint,'cockpit-stage-hint'),rail=make('div','','cockpit-rail'),grid=make('div','','cockpit-overview');
-    title.id=page.id+'-title';back.type='button';back.addEventListener('click',()=>overview(area.key));rail.setAttribute('role','toolbar');rail.setAttribute('aria-label','Optionen in dieser Gruppe');
-    const titleRow=make('div','','cockpit-stage-title');titleRow.append(title,state);top.append(crumb,back);head.append(top,titleRow,hint);page.append(head,rail,grid);
-    heads.set(area.key,{crumb,back,title,state,hint,rail,grid});
-    const box=make('div','','cockpit-area'),button=make('button',area.label,'cockpit-area-btn'),fly=make('div','','cockpit-flyout'),flyHead=make('div','','cockpit-flyout-head'),flyGrid=make('div','','cockpit-flyout-grid'),all=make('button','Übersicht ›','subtle cockpit-flyout-all');
-    button.type='button';button.setAttribute('aria-controls',page.id);button.setAttribute('aria-haspopup','true');button.setAttribute('aria-expanded','false');
-    fly.id='cockpit-flyout-'+area.key;fly.hidden=true;all.type='button';all.addEventListener('click',()=>overview(area.key));
-    flyHead.append(make('span',area.hint),all);fly.append(flyHead,flyGrid);box.append(button,fly);nav.append(box);
-    pages.set(area.key,page);buttons.set(area.key,button);flyouts.set(area.key,{box,button,fly});content.append(page);
-    button.addEventListener('click',()=>{overview(area.key);closeFlyouts();});
-    button.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();openFlyout(area.key);focusEntry(fly,0);}});
-    let timer=0;
-    box.addEventListener('mouseenter',()=>{if(!canHover())return;window.clearTimeout(timer);openFlyout(area.key);});
-    box.addEventListener('mouseleave',()=>{if(!canHover())return;window.clearTimeout(timer);timer=window.setTimeout(()=>closeFlyout(area.key),280);});
-    fly.addEventListener('keydown',e=>{
-      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeFlyout(area.key);button.focus();return;}
-      if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const list=[...fly.querySelectorAll('.cockpit-entry')].filter(n=>!n.hidden&&n.offsetParent!==null);const at=list.indexOf(document.activeElement);const next=list[(at+(e.key==='ArrowDown'?1:-1)+list.length)%list.length];if(next)next.focus();}
-    });
-    for(const set of area.sets){
-      const col=setBox(set,'is-fly'),tile=setBox(set,'is-tile');let count=0;
-      for(const [selector,label,hint,flags={}] of set.items){
-        const card=document.querySelector(selector);if(!card)continue;
-        let wrapper=wrappers.get(card);const own=wrapper&&wrapper.dataset.homePage===area.key&&!flags.also;
-        if(!own){
-          wrapper=make('details','','card-fold cockpit-fold');const summary=make('summary'),name=make('span',label,'fold-name'),stateNode=make('span','','fold-state');summary.append(name,stateNode);wrapper.append(summary);
-          if(flags.also){wrapper.dataset.also=card.id;wrapper.dataset.fold='card-'+card.id+'-'+area.key;doors.push([card,wrapper]);}
-          else{wrapper.dataset.fold='card-'+(card.id||area.key+'-'+page.children.length);wrapper.dataset.homePage=area.key;wrapper.append(card);wrappers.set(card,wrapper);}
-          if(flags.expert){wrapper.dataset.expert='';if(!flags.also)card.dataset.expert='';}
-          if(set.game&&set.game!=='other'&&!flags.pack)wrapper.dataset.menuGame=set.game;
-          if(card.matches('.tab-panel')){card.hidden=false;card.classList.add('cockpit-legacy-panel');}
-          wrapper.addEventListener('toggle',()=>{if(wrapper.open)for(const sibling of page.querySelectorAll(':scope>.cockpit-fold'))if(sibling!==wrapper)sibling.open=false;});
-          summary.addEventListener('click',()=>{if(!wrapper.open)moveCard(card,wrapper);});
-          page.append(wrapper);states.push([card,stateNode]);
-        }
-        const entry={id:(card.id||selector.replace(/[^a-z]/g,''))+'@'+area.key+(set.game?':'+set.game:''),key:area.key,area,set,page,card,wrapper,label,hint:hint||'',game:set.game||'',expert:!!flags.expert,also:!!flags.also,nodes:[],rail:null};
-        if(!flags.also&&!own)homes.set(card,entry);
-        if(entry.expert){for(const holder of [col,tile])if(!holder.querySelector('.cockpit-set-expert')){const label=make('p','Für Fortgeschrittene','cockpit-set-expert');label.dataset.expert='';holder.append(label);}}
-        col.append(entryButton(entry,'is-fly'));tile.append(entryButton(entry,'is-tile'));entries.push(entry);count++;
-      }
-      if(count){flyGrid.append(col);grid.append(tile);}
+  const pages=new Map(),buttons=new Map(),states=[],homes=new Map(),flyouts=new Map(),entries=[];
+  const folds=new Map();// key + selector → Klappkarte in diesem Bereich
+  function save(){try{localStorage.setItem('tecmon-cockpit',JSON.stringify({page:current,game}));}catch{}}
+  function syncDividers(){
+    for(const page of content.querySelectorAll('[data-menu-page]')){
+      const divider=page.querySelector(':scope>.cockpit-divider');if(!divider)continue;
+      const visible=[...page.querySelectorAll(':scope>.cockpit-fold[data-expert]')].some(fold=>!fold.hidden&&!fold.hasAttribute('data-unavailable')&&[...fold.children].some(card=>card.tagName!=='SUMMARY'&&!card.hidden));
+      if(divider.hidden===visible)divider.hidden=!visible;
     }
-    flyGrid.dataset.columns=String(flyGrid.children.length);
   }
-  for(const [card] of doors){const home=wrappers.get(card);if(home&&!doors.some(d=>d[1]===home))doors.push([card,home]);}
-
-  function focusEntry(fly,index){(window.requestAnimationFrame||(f=>f()))(()=>{const list=[...fly.querySelectorAll('.cockpit-entry')].filter(n=>!n.hidden);if(list[index])list[index].focus();});}
+  function filterGames(){
+    for(const n of content.querySelectorAll('[data-menu-game]'))n.hidden=n.dataset.menuGame!==game;
+    for(const row of document.querySelectorAll('#game-library [data-package]'))row.hidden=game==='other'?Object.hasOwn(gameCards,row.dataset.package)||['cs2','dota2','wardogs'].includes(row.dataset.package):row.dataset.package!==game;
+    for(const b of content.querySelectorAll('[data-pick-game]'))b.setAttribute('aria-pressed',String(b.dataset.pickGame===game));
+    for(const set of nav.querySelectorAll('.cockpit-set[data-menu-game]'))set.toggleAttribute('data-current',set.dataset.menuGame===game);
+    syncDividers();syncDoors();syncEntries();
+  }
+  function select(page){page=legacy[page]||page;if(!pages.has(page))return;current=page;for(const [key,node] of pages)node.hidden=key!==page;for(const [key,node] of buttons)node.setAttribute('aria-current',key===page?'page':'false');save();}
+  /* Zweiter Zugang: Karte in den aufgeklappten Zugang holen, ohne IDs, Eingaben oder Listener anzufassen. */
+  function moveCard(card,fold){if(!card||!fold||card.parentElement===fold)return;const from=card.parentElement;if(from&&from.matches('details'))from.open=false;fold.append(card);}
+  const doors=[];
+  /* Beide Zugänge folgen der Verfügbarkeit der Karte (etwa ohne CS2-Paket), egal wo die Karte gerade liegt. */
+  function syncDoors(){for(const [card,fold] of doors){const off=card.hidden;if(fold.hasAttribute('data-unavailable')!==off)fold.toggleAttribute('data-unavailable',off);}}
+  function reveal(node){
+    for(const [card,home] of homes)if(card.contains(node))moveCard(card,home);
+    const page=node.closest('[data-menu-page]');if(page)select(page.dataset.menuPage);
+    const owned=node.closest('[data-menu-game]');if(owned){game=owned.dataset.menuGame;filterGames();save();}
+    for(let d=node.closest('details');d;d=d.parentElement?.closest('details'))d.open=true;
+  }
+  function gamePicker(key){
+    const picker=make('div','','cockpit-game-picker');picker.setAttribute('role','group');picker.setAttribute('aria-label','Spiel wählen');
+    for(const id of pickerPages[key]){const b=make('button',gameNames[id]);b.type='button';b.dataset.pickGame=id;b.addEventListener('click',()=>{game=id;filterGames();save();});picker.append(b);}
+    return picker;
+  }
+  for(const [key,label,cards] of groups){
+    const page=make('section','','cockpit-page');page.dataset.menuPage=key;page.id='companion-page-'+key;page.setAttribute('aria-labelledby',page.id+'-title');
+    const title=make('h2',label);title.id=page.id+'-title';page.append(title);
+    const box=make('div','','cockpit-area'),button=make('button',label,'cockpit-area-btn');button.type='button';button.setAttribute('aria-controls',page.id);button.addEventListener('click',()=>{select(key);closeFlyouts();});
+    box.append(button);nav.append(box);buttons.set(key,button);pages.set(key,page);content.append(page);
+    if(pickerPages[key])page.append(gamePicker(key));
+    let divider=null;
+    for(const [selector,label,expert,also] of cards){
+      const card=document.querySelector(selector);if(!card)continue;
+      if(expert&&!divider){divider=make('p','Für Fortgeschrittene','cockpit-divider');divider.dataset.expert='';page.append(divider);}
+      const wrapper=make('details','','card-fold cockpit-fold'),summary=make('summary'),name=make('span',label,'fold-name'),state=make('span','','fold-state');
+      summary.append(name,state);wrapper.append(summary);wrapper.dataset.fold='card-'+(card.id||key+'-'+page.children.length);
+      if(expert){wrapper.dataset.expert='';if(!also)card.dataset.expert='';}
+      if(pickerPages[key]&&gameCards[card.id])wrapper.dataset.menuGame=gameCards[card.id];
+      if(card.matches('.tab-panel')){card.hidden=false;card.classList.add('cockpit-legacy-panel');}
+      wrapper.addEventListener('toggle',()=>{if(wrapper.open)for(const sibling of page.querySelectorAll(':scope>.cockpit-fold'))if(sibling!==wrapper)sibling.open=false;});
+      folds.set(key+' '+selector,{card,fold:wrapper,label,expert:!!expert});
+      if(also){
+        wrapper.dataset.fold='card-'+card.id+'-'+key;wrapper.dataset.also=card.id;page.append(wrapper);states.push([card,state]);doors.push([card,wrapper]);
+        summary.addEventListener('click',()=>{if(!wrapper.open)moveCard(card,wrapper);});continue;
+      }
+      wrapper.append(card);page.append(wrapper);states.push([card,state]);homes.set(card,wrapper);if(groups.some(g=>g[2].some(c=>c[0]===selector&&c[3])))doors.push([card,wrapper]);
+      summary.addEventListener('click',()=>{if(!wrapper.open)moveCard(card,wrapper);});
+    }
+  }
+  /* Untermenüs: je Bereich ein Feld neben (breit) bzw. unter (schmal) der Bereichsleiste. Hover nur mit echter Maus,
+     280 ms Schließverzögerung wie NavDropdown der Webseite; sonst Klick auf den Bereich oder Pfeil nach unten. */
+  const canHover=()=>{try{return window.matchMedia('(hover: hover) and (pointer: fine)').matches;}catch{return false;}};
+  function openEntry(entry){
+    closeFlyouts();select(entry.key);
+    if(entry.game){game=entry.game;filterGames();save();}
+    moveCard(entry.card,entry.fold);entry.fold.open=true;
+    const summary=entry.fold.querySelector(':scope>summary');
+    (window.requestAnimationFrame||(f=>f()))(()=>{try{oldScroll&&oldScroll.call(summary,{block:'nearest'});}catch{}summary.focus&&summary.focus({preventScroll:true});});
+  }
+  for(const [key,,] of groups){
+    const box=buttons.get(key).parentElement,button=buttons.get(key),fly=make('div','','cockpit-flyout'),grid=make('div','','cockpit-flyout-grid');
+    fly.id='cockpit-flyout-'+key;fly.hidden=true;button.setAttribute('aria-haspopup','true');button.setAttribute('aria-expanded','false');
+    for(const [title,list,setGame] of sets[key]||[]){
+      const col=make('div','','cockpit-set');if(setGame)col.dataset.menuGame=setGame;col.append(make('h3',title));let expertLabel=null,count=0;
+      for(const selector of list){
+        const info=folds.get(key+' '+selector);if(!info)continue;
+        if(info.expert&&!expertLabel){expertLabel=make('p','Für Fortgeschrittene','cockpit-set-expert');expertLabel.dataset.expert='';col.append(expertLabel);}
+        const b=make('button','','cockpit-entry'),text=make('span','','cockpit-entry-text'),state=make('span','','cockpit-entry-state');b.type='button';
+        text.append(make('strong',info.label),make('small',hints[selector]||''));b.append(make('i','','cockpit-entry-mark'),text,state);
+        const entry={id:(info.card.id||selector.replace(/[^a-z]/g,''))+'@'+key+(setGame?':'+setGame:''),key,game:setGame||'',card:info.card,fold:info.fold,label:info.label,set:title,expert:info.expert,node:b,state};
+        b.dataset.entry=entry.id;if(info.expert)b.dataset.expert='';b.addEventListener('click',()=>openEntry(entry));col.append(b);entries.push(entry);count++;
+      }
+      if(count)grid.append(col);
+    }
+    fly.append(grid);box.append(fly);flyouts.set(key,{box,button,fly});
+    let timer=0;
+    box.addEventListener('mouseenter',()=>{if(!canHover())return;window.clearTimeout(timer);openFlyout(key);});
+    box.addEventListener('mouseleave',()=>{if(!canHover())return;window.clearTimeout(timer);timer=window.setTimeout(()=>closeFlyout(key),280);});
+    button.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();openFlyout(key);(window.requestAnimationFrame||(f=>f()))(()=>{const first=[...fly.querySelectorAll('.cockpit-entry')].find(n=>!n.hidden);if(first)first.focus();});}});
+    fly.addEventListener('keydown',e=>{
+      if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;e.preventDefault();
+      const list=[...fly.querySelectorAll('.cockpit-entry')].filter(n=>!n.hidden&&!n.closest('[hidden]'));const at=list.indexOf(document.activeElement);
+      const next=list[(at+(e.key==='ArrowDown'?1:-1)+list.length)%list.length];if(next)next.focus();
+    });
+  }
   function openFlyout(key){for(const [k,f] of flyouts){const on=k===key;if(f.fly.hidden===on){f.fly.hidden=!on;f.button.setAttribute('aria-expanded',String(on));f.box.classList.toggle('is-open',on);}}}
   function closeFlyout(key){const f=flyouts.get(key);if(f&&!f.fly.hidden){f.fly.hidden=true;f.button.setAttribute('aria-expanded','false');f.box.classList.remove('is-open');}}
   function closeFlyouts(){for(const key of flyouts.keys())closeFlyout(key);}
+  /* Esc schließt zuerst nur ein offenes Untermenü, egal wo der Fokus liegt; sonst schließt Esc wie bisher das Fenster. */
   document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;for(const [key,f] of flyouts)if(!f.fly.hidden){e.preventDefault();e.stopImmediatePropagation();const inside=f.fly.contains(document.activeElement);closeFlyout(key);if(inside)f.button.focus();return;}},true);
   document.addEventListener('mousedown',e=>{if(!(e.target instanceof Element)||!nav.contains(e.target))closeFlyouts();});
-
-  /* Bühne in der Mitte: Übersicht als Kacheln oder genau eine Option mit Kopf und Leiste der Nachbar-Optionen. */
-  function paint(key){
-    const page=pages.get(key),h=heads.get(key),area=areas.find(a=>a.key===key),entry=chosen.get(key);
-    h.rail.replaceChildren();for(const e of entries)if(e.key===key)e.rail=null;
-    if(!entry){page.dataset.view='overview';h.crumb.textContent='Bereich';h.title.textContent=area.label;h.hint.textContent=area.hint;h.back.hidden=true;h.state.textContent='';h.state.dataset.on='false';h.rail.hidden=true;return;}
-    page.dataset.view='item';h.back.hidden=false;h.rail.hidden=false;
-    h.crumb.textContent=area.label+' › '+entry.set.title;h.title.textContent=entry.label;h.hint.textContent=entry.hint;
-    for(const e of entries){
-      if(e.page!==page||e.set!==entry.set)continue;
-      const b=make('button',e.label,'cockpit-rail-tab');b.type='button';b.dataset.entry=e.id;b.setAttribute('aria-pressed',String(e===entry));b.hidden=!visible(e);if(e.expert)b.dataset.expert='';
-      b.addEventListener('click',()=>{const keep=document.activeElement===b;open(e);if(keep&&e.rail)e.rail.focus();});h.rail.append(b);e.rail=b;
-    }
-    syncStates();
-  }
-  function open(entry){
-    pending=null;closeFlyouts();select(entry.key);
-    if(entry.game&&entry.game!==game)game=entry.game;
-    moveCard(entry.card,entry.wrapper);
-    for(const fold of entry.page.querySelectorAll(':scope>.cockpit-fold')){const on=fold===entry.wrapper;fold.toggleAttribute('data-active',on);if(!on)fold.open=false;}
-    entry.wrapper.open=true;chosen.set(entry.key,entry);filterGames();paint(entry.key);save();
-  }
-  function overview(key){
-    key=legacy[key]||key;if(!pages.has(key))return;pending=null;select(key);chosen.delete(key);
-    for(const fold of pages.get(key).querySelectorAll(':scope>.cockpit-fold')){fold.removeAttribute('data-active');fold.open=false;}
-    paint(key);save();
-  }
-  function select(page){page=legacy[page]||page;if(!pages.has(page))return;current=page;for(const [key,node] of pages)node.hidden=key!==page;for(const [key,node] of buttons)node.setAttribute('aria-current',key===page?'page':'false');save();}
-  /* Spielwahl: Paketverwaltung zeigt nur das gewählte Spiel, „Weitere Spiele“ alle übrigen Pakete. */
-  function filterGames(){
-    for(const row of document.querySelectorAll('#game-library [data-package]'))row.hidden=game==='other'?knownGames.includes(row.dataset.package):row.dataset.package!==game;
-    for(const set of document.querySelectorAll('.cockpit-set[data-menu-game]'))set.toggleAttribute('data-current',set.dataset.menuGame===game);
-    syncStates();
-  }
-  /* Ein Sprung auf eine Karte oder etwas darin öffnet sie an ihrem Zuhause; auf einen Bereich zeigt dessen Übersicht. */
-  function reveal(node){
-    if(!node)return;
-    if(node.matches&&node.matches('[data-menu-page]')){overview(node.dataset.menuPage);return;}
-    for(const [card,home] of homes){
-      if(!card.contains(node))continue;
-      const target=home.card.id==='games'?entries.find(e=>e.card===card&&e.key===home.key&&e.game===game)||home:home;
-      open(target);
-      for(let d=node.closest('details');d&&d!==target.wrapper;d=d.parentElement?.closest('details'))d.open=true;
-      return;
-    }
-    const page=node.closest&&node.closest('[data-menu-page]');if(page)select(page.dataset.menuPage);
-  }
-  /* Zustand statt Titel: die erste Kartenüberschrift (von app.js laufend gesetzt) wird kurz rechts gezeigt. */
+  /* Zustand statt Titel: die erste Kartenüberschrift (von app.js laufend gesetzt) wird kurz rechts im Kopf gezeigt. */
   function shortState(text){
     const t=(text||'').trim();
     if(/(ist|sind) aus$|: aus$|^Noch nicht/.test(t))return 'aus';
@@ -163,25 +150,17 @@ window.TecMonCockpit=function(document){
     return /^Level \d|^Bereit|verbunden|^Verbindung|^Auftrag|^Download|^Aufnahme läuft|Update/i.test(t)&&t.length<=28?t:'';
   }
   const setText=(node,v)=>{if(node.textContent!==v)node.textContent=v;const on=String(v==='an');if(node.dataset.on!==on)node.dataset.on=on;};
-  const setHidden=(node,v)=>{if(node&&node.hidden!==v)node.hidden=v;};
-  function syncStates(){
-    for(const [card,state] of states){const h=card.querySelector('h2');setText(state,shortState(h&&h.textContent));}
-    for(const [card,fold] of doors){const off=card.hidden;if(fold.hasAttribute('data-unavailable')!==off)fold.toggleAttribute('data-unavailable',off);}
+  const setHidden=(node,v)=>{if(node.hidden!==v)node.hidden=v;};
+  function syncEntries(){
     for(const entry of entries){
-      const h=entry.card.querySelector('h2'),v=shortState(h&&h.textContent);
-      for(const node of entry.nodes){setHidden(node,!visible(entry));setText(node.querySelector('.cockpit-entry-state'),v);node.dataset.on=String(v==='an');}
-      setHidden(entry.rail,!visible(entry));
+      const h=entry.card.querySelector('h2');setText(entry.state,shortState(h&&h.textContent));
+      entry.node.dataset.on=entry.state.dataset.on;setHidden(entry.node,entry.card.hidden&&entry.card.id!=='games');
     }
-    for(const label of shell.querySelectorAll('.cockpit-set-expert'))setHidden(label,![...label.parentElement.querySelectorAll('.cockpit-entry[data-expert]')].some(n=>!n.hidden));
-    for(const set of content.querySelectorAll('.cockpit-set'))setHidden(set,![...set.querySelectorAll('.cockpit-entry')].some(n=>!n.hidden));
+    for(const label of nav.querySelectorAll('.cockpit-set-expert'))setHidden(label,![...label.parentElement.querySelectorAll('.cockpit-entry[data-expert]')].some(n=>!n.hidden));
     for(const set of nav.querySelectorAll('.cockpit-set'))setHidden(set,![...set.querySelectorAll('.cockpit-entry')].some(n=>!n.hidden));
-    for(const [key,entry] of chosen){
-      const h=heads.get(key);
-      if(!visible(entry)){chosen.delete(key);entry.wrapper.removeAttribute('data-active');entry.wrapper.open=false;paint(key);continue;}
-      const t=entry.card.querySelector('h2');setText(h.state,shortState(t&&t.textContent));
-    }
-    if(pending&&visible(pending)&&current===pending.key&&!chosen.has(pending.key)){const entry=pending;pending=null;open(entry);}
   }
+  function syncStates(){syncDividers();syncDoors();for(const [card,state] of states){const h=card.querySelector('h2');const v=shortState(h&&h.textContent);if(state.textContent===v)continue;state.textContent=v;state.dataset.on=String(v==='an');}syncEntries();}
+  syncStates();
   try{new window.MutationObserver(syncStates).observe(content,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});}catch{}
   // Der alte Erweitert-Bereich ist in Start/Videos aufgegangen; alte Sprünge bleiben gültig.
   const advanced=document.getElementById('advanced-panel');if(advanced)advanced.hidden=true;
@@ -189,13 +168,9 @@ window.TecMonCockpit=function(document){
   Element.prototype.scrollIntoView=function(options){if(shell.contains(this))reveal(this);return oldScroll?.call(this,options);};
   const hash=()=>{let id;try{id=decodeURIComponent(location.hash.slice(1));}catch{return;}let node=id?document.getElementById(id):null;const old=!node&&/^companion-page-(\w+)$/.exec(id||'');if(old&&legacy[old[1]])node=document.getElementById('companion-page-'+legacy[old[1]]);if(node)reveal(node);};
   window.addEventListener('hashchange',hash);
-  window.companionMenu={filterGames,reveal,select,overview,
-    open(id){const entry=entries.find(e=>e.id===id);if(entry)open(entry);return !!entry;},
-    entries:()=>entries.map(e=>({id:e.id,area:e.key,set:e.set.title,label:e.label,game:e.game,expert:e.expert,also:e.also})),
-    openAdvanced(name){const card=document.querySelector(`[data-panel="${['setup','jobs','demos','updates'].includes(name)?name:'updates'}"]`);if(card){card.hidden=false;reveal(card);card.scrollIntoView({behavior:'smooth'});}},
-    status(state){const button=buttons.get('start');button.dataset.pending=String(!!state.bridge?.pending?.length);}};
-  select(current);filterGames();
-  /* Spiel-Karten (Dota 2, Wardogs) sind bis zur Paketantwort versteckt: gemerkte Option dann nachholen. */
-  const restore=entries.find(e=>e.id===savedItem&&e.key===current);if(restore&&visible(restore))open(restore);else{overview(current);if(restore){pending=restore;save();}}
-  hash();return window.companionMenu;
+  window.companionMenu={filterGames,reveal,select,
+    open(id){const entry=entries.find(e=>e.id===id);if(entry)openEntry(entry);return !!entry;},
+    entries:()=>entries.map(e=>({id:e.id,area:e.key,set:e.set,label:e.label,game:e.game,expert:e.expert})),
+    openAdvanced(name){const card=document.querySelector(`[data-panel="${['setup','jobs','demos','updates'].includes(name)?name:'updates'}"]`);if(card){card.hidden=false;reveal(card);card.scrollIntoView({behavior:'smooth'});}},status(state){const button=buttons.get('start');button.dataset.pending=String(!!state.bridge?.pending?.length);}};
+  filterGames();select(current);hash();return window.companionMenu;
 };

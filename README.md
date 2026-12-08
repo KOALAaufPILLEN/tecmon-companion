@@ -163,7 +163,7 @@ I keep level, mood, energy and friendship locally. Give me an energy snack or tr
 
 Right-click my figure or tray icon, left-click for my settings window, or open the local Companion page. All lead to the same six areas: **Start, Games, Videos, Customize, TecMon and Settings** (in German: Start, Spiele, Videos, Anpassen, TecMon, Einstellungen).
 
-In my window the areas sit in a bar at the top. Hover one and a submenu drops down, like the menus on the website; pick an option and it fills the middle of the window on its own, with its neighbours as tabs above it. **Customize** gathers everything you can style: my look, my speech bubble, the crosshair overlay, the in-game CS2 crosshair, the chat overlay and chat window, and skins in your videos. Things that only exist for one game, such as tracing CS2 spray patterns, live under that game in **Games**.
+Hover an area in my window and a submenu opens next to it, like the game selector on the website, with every option of that area in groups; pick one and I open exactly that card. **Customize** gathers everything you can style: my look, my speech bubble, the crosshair overlay, the in-game CS2 crosshair, the chat overlay and chat window, and skins in your videos. Things that only exist for one game, such as tracing CS2 spray patterns, live under that game in **Games**.
 
 Pick Simple or Advanced view, replay the guided tour, or set a menu hotkey. My bubble can sit by me, on the CS2 monitor or in both places, without taking focus from the game. It avoids my figure and open menus.
 
