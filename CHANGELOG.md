@@ -20,8 +20,9 @@ In einem echten Windows-WebView-Fenster nicht geprüft, nur im Browser mit dem l
   gezeichnetem Spraymuster, große Vorschau, die das Muster in Schussrate abfährt, Zustand und „Für CS2 einrichten“.
   Die Auswahlliste im allgemeinen Experiment „Bewegtes Fadenkreuz“ entfällt dort; es verweist nur noch auf die CS2-Option.
   Die Waffenwahl der Karte bleibt ein Entwurf, bis „Für CS2 einrichten“ sie speichert; die Vorschau startet nur bei
-  anderem Muster neu und steht bei reduzierter Bewegung still. Ein gespeichertes Muster lässt sich im Experiment weiter
-  auf „Allgemein“ zurücksetzen, ohne die App zu ändern.
+  anderem Muster neu und steht bei reduzierter Bewegung still. Ein gespeichertes Muster lässt sich im Experiment auf
+  „Allgemein“ zurücksetzen, ohne die App zu ändern: ohne CS2-Paket immer, mit Paket nur, wenn die Bewegung für eine
+  andere App als CS2 eingestellt ist (sonst über die CS2-Karte).
 - Pfeiltasten im Untermenü überspringen in „Einfach“ ausgeblendete Expertenzeilen.
 
 ## 8. Dezember 2026 · YouTube Shorts mit Eingabe-Anzeige (noch ohne Version)
