@@ -29,9 +29,10 @@ test("Chat-Einstellungen stehen bei ihrem Bereich (Nutzerwunsch 04.12.2026)", ()
   const menu = read("tools/cs2-companion/public/menu.js");
   const area = (key) => menu.match(new RegExp(`\\['${key}','[^']+',\\[(.*?)\\]\\]`))[1];
   assert.match(area("games"), /'#chat','Chat-Übersetzer'/);
-  assert.match(area("overlays"), /'#chat-overlay-card'/);
-  assert.match(area("tecmon"), /'#chat-fenster'/);
-  assert.match(area("tecmon"), /'#tecmon-sprechblase'/, "Sprechblasen-Gestaltung gehört zu TecMon (Nutzerwunsch 05.12.2026)");
+  // Seit 08.12.2026 bündelt „Anpassen“ alle Gestaltungsoptionen: Chat-Overlay, Chat-Fenster und Sprechblase stehen dort.
+  assert.match(area("customize"), /\['#chat-overlay-card','Chat-Overlay'\]/);
+  assert.match(area("customize"), /'#chat-fenster'/);
+  assert.match(area("customize"), /'#tecmon-sprechblase'/);
   assert.match(read("tools/cs2-companion/public/app.js"), /\(\$\('tecmon-sprechblase'\)\|\|\$\('figur'\)\)\?\.append\(appearanceBlock\)/);
   const html = read("tools/cs2-companion/public/index.html");
   for (const id of ["chat-overlay-card", "chat-fenster", "chat-look-window-slot", "chat-window-need"]) assert.ok(html.includes(`id="${id}"`), id);

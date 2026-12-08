@@ -3,6 +3,22 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 8. Dezember 2026 · Hover-Menü mit „Anpassen“ und eigene CS2-Option „Recoil nachzeichnen“ (noch ohne Version)
+
+Stand: offener PR, noch nicht gemergt; keine Versionserhöhung, daher kein Release.
+
+- Nutzerwunsch 08.12.2026: Hover-Untermenü wie die Spieleauswahl der Webseite. Aussehen und Aufbau des Menüs bleiben wie
+  bisher (Leiste links, Klappkarten rechts); beim Überfahren eines Bereichs öffnet sich ein Feld mit Gruppen (Spiele je
+  Spiel), jeder Eintrag mit kurzem Hinweis und Zustand. Ein Klick öffnet genau diese Karte und wählt bei Spiele das Spiel.
+  Tastatur: Pfeil nach unten öffnet, Pfeile wandern, Esc schließt nur das Untermenü. Ein erster Entwurf mit neuer
+  Bereichsleiste oben und Bühne in der Mitte wurde auf Wunsch des Nutzers wieder zurückgenommen.
+- Neuer Bereich „Anpassen“ ersetzt „Overlays“ und bündelt TecMon gestalten, Sprechblase & Größe, Fadenkreuz-Overlay,
+  CS2-Fadenkreuz, Chat-Overlay, Chat-Fenster und Skins in Videos, ohne Spielauswahl. Alte Sprünge auf Overlays landen
+  dort; das Schnellmenü der Figur heißt entsprechend.
+- „Recoil nachzeichnen“ ist eine eigene Option unter Spiele › CS2 und erscheint nur mit CS2-Paket: Waffen als Kacheln mit
+  gezeichnetem Spraymuster, große Vorschau, die das Muster in Schussrate abfährt, Zustand und „Für CS2 einrichten“.
+  Die Auswahlliste im allgemeinen Experiment „Bewegtes Fadenkreuz“ entfällt dort; es verweist nur noch auf die CS2-Option.
+
 ## 8. Dezember 2026 · YouTube Shorts mit Eingabe-Anzeige (gemergt, noch ohne Version)
 
 Stand: gemergt am 08.12.2026 (#195, Commit 7b2cb1d); keine Versionserhöhung, daher noch kein Release. Nutzerwunsch 08.12.2026:

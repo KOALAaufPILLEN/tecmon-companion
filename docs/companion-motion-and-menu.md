@@ -1,5 +1,28 @@
 # Figur und Menü, 26. November 2026
 
+## Hover-Menü und „Anpassen“ (8. Dezember 2026, Entwurf in PR, noch ohne Version)
+
+Nutzerwunsch: bessere Menüführung wie die Spieleauswahl der Webseite. Aufbau und Aussehen bleiben wie bisher (Leiste
+links, Klappkarten rechts); Hovern über einen Bereich öffnet ein Untermenü mit Gruppen, ein Eintrag öffnet genau diese
+Karte. Bereiche und Gruppen im Untermenü:
+
+- **Start** · Status: Verbindung zur Webseite, Aktueller Auftrag, Updates & Werkzeuge.
+- **Spiele** · je Spiel eine Gruppe. CS2: Rundentipps, Recoil nachzeichnen, CS2-Fadenkreuz, Chat-Übersetzer,
+  Chat-Overlay (zweiter Zugang), Stats nach dem Spielen, Quiz, Paket verwalten; Erweitert: Fertige Configs.
+  Dota 2: Dota-2-Tipps, Paket. Wardogs: Scoreboard-Foto, Paket. Weitere Spiele: Spiel-Pakete.
+- **Videos**: Highlight-Video nach dem Match, Clip-Puffer, Letzte Videos; Erweitert: Skins & Agenten, Aufnahme-Setup,
+  Aufträge & Szenen, Demos herunterladen.
+- **Anpassen** (neu, ersetzt Overlays) · TecMon: TecMon gestalten, Sprechblase & Größe · Fadenkreuz: Fadenkreuz-Overlay,
+  CS2-Fadenkreuz · Chat: Chat-Overlay, Chat-Fenster & Sprechblase · Videos (Erweitert): Skins & Agenten.
+- **TecMon**: Level und Persönlichkeit, Minispiele, TecMon gestalten (zweiter Zugang).
+- **Einstellungen**: Figur, Ansicht und Autostart; Updates & Werkzeuge (zweiter Zugang).
+
+Begründung: Wer etwas gestalten will, sucht nach dem Aussehen, nicht nach dem Ort, an dem es erscheint. Bisher lagen
+Gestaltungsregler in Overlays, TecMon und Spiele verstreut; „Anpassen“ sammelt sie. Was nur in einem Spiel wirkt
+(Rundentipps, Recoil, CS2-Fadenkreuz), bleibt beim Spiel und verschwindet mit dessen Paket; spielübergreifende Werkzeuge
+(Fadenkreuz-Overlay) bleiben unabhängig. Zweite Zugänge verschieben die Karte, statt sie zu kopieren.
+
+
 ## Ein Menü überall (0.53.0, 27. November 2026)
 
 Sechs Bereiche statt sieben: Start (Verbindung, Auftrag, Updates & Werkzeuge), Spiele (Spielauswahl;

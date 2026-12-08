@@ -3317,8 +3317,8 @@ class DesktopPet : Form {
     q.Area("Videos","Highlights und Clips",()=>OpenArea("videos"));
     q.Toggle("Clip-Puffer",()=>clipsEnabled,async()=>await ToggleClips());
     if(clipsEnabled)q.Chips(new[]{"Clip jetzt speichern (Strg+Alt+T)"},new[]{"save"},()=>"",async v=>await SaveClip());
-    q.Area("Overlays",overlay!=null&&overlay.Wanted?"Fadenkreuz an":"Fadenkreuz, Chat-Overlay",()=>OpenArea("overlays"));
-    q.Area("TecMon","Gestalten, Level, Persönlichkeit",()=>OpenArea("tecmon"));
+    q.Area("Anpassen",overlay!=null&&overlay.Wanted?"Fadenkreuz an":"TecMon, Fadenkreuz, Chat",()=>OpenArea("customize"));
+    q.Area("TecMon","Level, Persönlichkeit, Minispiele",()=>OpenArea("tecmon"));
     /* Bleibt offen: Witz und Trick erscheinen in der Sprechblase neben dem Menü. */
     q.Chips(new[]{"Witz","Trick","Anstupsen","Snack","Bemalen"},new[]{"joke","trick","poke","feed","paint"},()=>"",async v=>{if(v=="paint")OpenPaintStudio();else await PetAction(v);});
     /* Sprechblase lösen und Overlay-Feld (04.12.2026): im Schnellmenü erreichbar, das Rechtsklick und Tray zeigen. */

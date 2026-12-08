@@ -451,6 +451,7 @@ function showOverlay(o){
   $('overlay-notice').replaceChildren(...o.notice.map(t=>el('li',t)));
   $('overlay-toggle').textContent=o.enabled?'Overlay ausschalten':o.accepted?'Overlay einschalten':'Overlay einschalten …';
   if(o.enabled||o.accepted)$('overlay-consent').hidden=true;
+  if(crosshairInfo.motion)showRecoil(crosshairInfo.motion);
 }
 $('overlay-toggle')?.addEventListener('click',async()=>{
   const o=crosshairInfo&&crosshairInfo.overlay;if(!o)return;const button=$('overlay-toggle');
@@ -465,9 +466,11 @@ $('overlay-toggle')?.addEventListener('click',async()=>{
 /* Bewegtes Fadenkreuz (Experiment): nur nach eigenem Hinweis. Die Testfläche rechnet mit derselben Formel wie die Figur. */
 const motionNumeric=['sway','drag','mouse','walk','sprint','crouch','ads','recoil','recover','bloom','smooth','rpm'];
 let motionDraft=null;
+/* Waffenwahl der CS2-Karte bleibt getrennt, bis „Für CS2 einrichten“ sie speichert. */
+let recoilPick=null;
 function showMotion(m,reload){
   if(!m||!$('motion-toggle'))return;crosshairInfo.motion=m;
-  if(reload||!motionDraft){motionDraft={};for(const k of [...motionNumeric,'hideOnAds','app','pattern'])motionDraft[k]=m[k];}
+  if(reload||!motionDraft){recoilPick=null;motionDraft={};for(const k of [...motionNumeric,'hideOnAds','app','pattern'])motionDraft[k]=m[k];}
   const pick=$('motion-pattern');if(pick&&Array.isArray(m.sprays)&&pick.options.length<3)for(const w of m.sprays)pick.append(new Option(w.label+' · '+w.rpm+' Schuss/min',w.id));
   if(pick)pick.value=motionDraft.pattern??'auto';
   for(const k of motionNumeric){const input=$('motion-'+k);input.value=motionDraft[k];input.nextElementSibling.textContent=motionDraft[k];}
@@ -478,11 +481,65 @@ function showMotion(m,reload){
   $('motion-notice').replaceChildren(...m.notice.map(t=>el('li',t)));
   $('motion-toggle').textContent=m.enabled?'Bewegung ausschalten':m.accepted?'Bewegung einschalten':'Bewegung einschalten …';
   if(m.enabled||m.accepted)$('motion-consent').hidden=true;
+  showRecoil(m);
 }
+/* Recoil nachzeichnen (Nutzerwunsch 08.12.2026): eigene CS2-Karte statt Auswahlliste im allgemeinen Experiment.
+   Waffen als Kacheln mit gezeichnetem Muster; die Wahl bleibt motionDraft.pattern, gespeichert über denselben Weg. */
+function recoilChoice(m){const id=recoilPick??motionDraft?.pattern??'auto',list=m?.sprays||[];if(id==='auto')return {id,label:'Automatisch',spray:m?.autoSpray||null};if(id==='')return {id,label:'Allgemein',spray:null};const w=list.find(x=>x.id===id);return {id,label:w?w.label:id,spray:w||null};}
+function drawRecoil(canvas,points,opts={}){
+  const g=canvas.getContext&&canvas.getContext('2d');if(!g)return;const w=canvas.width,h=canvas.height,pad=opts.pad??14;
+  g.clearRect(0,0,w,h);if(!opts.mini){const bg=g.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#211a2e');bg.addColorStop(1,'#0c0a12');g.fillStyle=bg;g.fillRect(0,0,w,h);g.strokeStyle='rgba(167,139,250,.14)';g.lineWidth=1;for(let y=pad;y<h;y+=24){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();}g.beginPath();g.moveTo(w/2,0);g.lineTo(w/2,h);g.stroke();}
+  if(!points||!points.length){g.fillStyle='rgba(232,230,240,.55)';g.font=(opts.mini?'10':'13')+'px Segoe UI, sans-serif';g.textAlign='center';g.fillText(opts.mini?'≈':'Allgemeine Schätzung',w/2,h/2);return;}
+  const maxX=Math.max(1,...points.map(p=>Math.abs(p[0]))),top=Math.min(...points.map(p=>p[1])),bottom=Math.max(...points.map(p=>p[1]));
+  const k=Math.min((w-pad*2)/(maxX*2),(h-pad*2)/Math.max(1,bottom-top));
+  const at=p=>[w/2+p[0]*k,h-pad+(p[1]-bottom)*k];
+  g.strokeStyle='rgba(167,139,250,.45)';g.lineWidth=opts.mini?1:1.5;g.beginPath();points.forEach((p,i)=>{const [x,y]=at(p);i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();
+  const n=opts.upto??points.length;
+  points.forEach((p,i)=>{if(i>=n)return;const [x,y]=at(p),t=points.length>1?i/(points.length-1):0;g.fillStyle=`rgb(${Math.round(167+(232-167)*t)},${Math.round(139+(197-139)*t)},${Math.round(250+(115-250)*t)})`;const r=opts.mini?1.6:(i===n-1&&opts.upto?5:3.2);g.beginPath();g.moveTo(x,y-r);g.lineTo(x+r,y);g.lineTo(x,y+r);g.lineTo(x-r,y);g.closePath();g.fill();
+    if(!opts.mini&&!opts.upto&&(i===0||(i+1)%10===0)){g.fillStyle='rgba(243,241,247,.75)';g.font='10px Segoe UI, sans-serif';g.textAlign='left';g.fillText(String(i+1),x+6,y+3);}});
+}
+let recoilTimer=0,recoilAnim='';
+/* Ein gespeichertes Muster lässt sich im allgemeinen Experiment auf „Allgemein“ zurücksetzen, ohne die App zu ändern:
+   ohne CS2-Paket immer, mit Paket wenn die Bewegung für eine andere App eingestellt ist. */
+function showPatternReset(m){const reset=$('motion-pattern-reset'),card=$('cs2-recoil');if(reset&&m)reset.hidden=String(motionDraft?.pattern??m.pattern??'')===''||(!!card&&!card.hidden&&/^cs2/i.test(String(motionDraft?.app??m.app??'')));}
+function showRecoil(m){
+  showPatternReset(m);
+  const box=$('recoil-weapons'),canvas=$('recoil-preview');if(!box||!canvas||!m)return;
+  const choice=recoilChoice(m),list=m.sprays||[];
+  if(box.childElementCount!==list.length+2){
+    box.replaceChildren();
+    for(const w of [{id:'auto',label:'Automatisch',hint:'Waffe aus CS2'},{id:'',label:'Allgemein',hint:'geschätzt'},...list.map(x=>({id:x.id,label:x.label,hint:x.rpm+'/min',points:x.points}))]){
+      const b=el('button','','recoil-weapon');b.type='button';b.dataset.pattern=w.id;const mini=document.createElement('canvas');mini.width=44;mini.height=56;mini.setAttribute('aria-hidden','true');
+      const text=el('span','','recoil-weapon-text');text.append(el('strong',w.label),el('small',w.hint));b.append(mini,text);
+      if(w.points)drawRecoil(mini,w.points,{mini:true,pad:4});else{const g=mini.getContext&&mini.getContext('2d');if(g){g.fillStyle=w.id==='auto'?'#e8c573':'#a78bfa';g.font='bold 18px Segoe UI, sans-serif';g.textAlign='center';g.fillText(w.id==='auto'?'A':'≈',22,34);}}
+      b.addEventListener('click',()=>{if(!motionDraft)return;recoilPick=w.id;showRecoil(crosshairInfo.motion);});
+      box.append(b);
+    }
+  }
+  for(const b of box.children)b.setAttribute('aria-pressed',String(b.dataset.pattern===choice.id));
+  const pick=$('motion-pattern');if(pick&&pick.value!==choice.id)pick.value=choice.id;
+  const points=choice.spray?.points||null,overlayOn=!!crosshairInfo.overlay?.enabled,cs2App=/^cs2/i.test(String(m.app||'')),overlayApp=String(crosshairInfo.overlay?.app||'').trim(),overlayCs2=!overlayApp||!!crosshairInfo.overlay?.autoSniper||/^cs2(\.exe)?$/i.test(overlayApp);
+  $('recoil-caption').textContent=choice.id==='auto'?(choice.spray?'Automatisch · gerade '+choice.spray.label:'Automatisch · noch keine Waffe gemeldet'):choice.spray?choice.spray.label+' · '+choice.spray.rpm+' Schuss/min':'Allgemein · ohne festes Muster';
+  const on=m.enabled&&overlayOn&&cs2App&&overlayCs2;$('recoil-status').textContent=on?'An':'Aus';$('recoil-status').classList.toggle('on',on);
+  $('recoil-runtime').textContent=!m.enabled?'Noch aus. „Für CS2 einrichten“ trägt CS2 als App ein und speichert die Waffe; danach unter „Overlay und Bewegung“ Overlay und Experiment einschalten.':!overlayOn?'Das Experiment ist an, aber das Fadenkreuz-Overlay ist aus.':!cs2App?`Das bewegte Fadenkreuz ist gerade für „${m.app||'keine App'}“ eingestellt, nicht für CS2.`:!overlayCs2?`Das Fadenkreuz-Overlay zeigt sich nur bei „${overlayApp}“. Unter Anpassen › Fadenkreuz das App-Feld leeren oder „cs2“ eintragen.`:'Bereit: in CS2 Linksklick halten. Nur eine Schätzung zum Üben.';
+  /* Abfragen alle 2 s aktualisieren nur den Status; die Vorschau startet nur bei anderem Muster neu. */
+  const anim=choice.id+'|'+(choice.spray?.weapon||choice.spray?.id||'')+'|'+(choice.spray?.rpm||0)+'|'+(points?points.length:0);
+  const still=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if(!still&&anim===recoilAnim&&recoilTimer&&canvas.isConnected)return;
+  recoilAnim=anim;clearTimeout(recoilTimer);recoilTimer=0;
+  if(!points||still||!canvas.isConnected){drawRecoil(canvas,points);return;}
+  const rpm=choice.spray?.rpm||600;let i=0;
+  const step=()=>{if(!canvas.isConnected||canvas.closest('[hidden]')){recoilTimer=0;drawRecoil(canvas,points);return;}i=i>=points.length+8?1:i+1;drawRecoil(canvas,points,{upto:Math.min(i,points.length)});recoilTimer=setTimeout(step,i>points.length?140:60000/rpm);};
+  step();
+}
+$('recoil-setup')?.addEventListener('click',async()=>{if(!motionDraft)return;const button=$('recoil-setup');button.disabled=true;const motion={...motionDraft,pattern:recoilPick??motionDraft.pattern,app:'cs2'};try{const result=await api('/api/crosshair/motion',{motion});showMotion(result.motion,true);notice({message:result.message});}catch(error){notice(error);}finally{button.disabled=false;}});
+$('motion-pattern-general')?.addEventListener('click',()=>{if(!motionDraft)return;recoilPick=null;motionDraft.pattern='';const pick=$('motion-pattern');if(pick)pick.value='';showRecoil(crosshairInfo.motion);notice({message:'Allgemeine Schätzung gewählt. Mit „Bewegung speichern“ übernehmen.'});});
+$('recoil-motion')?.addEventListener('click',()=>{const box=$('motion-box');if(box){box.open=true;box.scrollIntoView({behavior:'smooth'});}});
+document.addEventListener('toggle',e=>{if(e.target instanceof HTMLDetailsElement&&e.target.open&&e.target.querySelector(':scope>#cs2-recoil')&&crosshairInfo?.motion)showRecoil(crosshairInfo.motion);},true);
 for(const k of motionNumeric)$('motion-'+k)?.addEventListener('input',e=>{if(!motionDraft)return;motionDraft[k]=Number(e.target.value);e.target.nextElementSibling.textContent=e.target.value;});
 $('motion-hideOnAds')?.addEventListener('change',e=>{if(motionDraft)motionDraft.hideOnAds=e.target.checked;});
-$('motion-app')?.addEventListener('input',e=>{if(motionDraft)motionDraft.app=e.target.value;});
-$('motion-pattern')?.addEventListener('change',e=>{if(motionDraft)motionDraft.pattern=e.target.value;});
+$('motion-app')?.addEventListener('input',e=>{if(!motionDraft)return;motionDraft.app=e.target.value;showPatternReset(crosshairInfo?.motion);});
+$('motion-pattern')?.addEventListener('change',e=>{if(!motionDraft)return;recoilPick=e.target.value;showRecoil(crosshairInfo.motion);});
 $('motion-save')?.addEventListener('click',async()=>{const button=$('motion-save');button.disabled=true;try{const result=await api('/api/crosshair/motion',{motion:motionDraft});showMotion(result.motion,true);notice({message:result.message});}catch(error){notice(error);}finally{button.disabled=false;}});
 $('motion-toggle')?.addEventListener('click',async()=>{
   const m=crosshairInfo&&crosshairInfo.motion;if(!m)return;const button=$('motion-toggle');
@@ -636,6 +693,7 @@ function showGames(list){
   const cs2=list.find(g=>g.id==='cs2');document.querySelectorAll('.cs2-only').forEach(n=>{n.hidden=!(cs2&&cs2.installed);});
   const dota=list.find(g=>g.id==='dota2');document.querySelectorAll('.dota2-only').forEach(n=>{n.hidden=!(dota&&dota.installed);});
   const wardogs=list.find(g=>g.id==='wardogs');document.querySelectorAll('.wardogs-only').forEach(n=>{n.hidden=!(wardogs&&wardogs.installed);});
+  if(crosshairInfo?.motion)showPatternReset(crosshairInfo.motion);
   const signature=JSON.stringify(list.map(g=>[g.id,g.installed,g.status]));if(signature===gamesSignature)return;gamesSignature=signature;
   $('game-library').replaceChildren(...list.map(g=>{
     const row=el('li','','game-row'+(g.installed?' installed':''));row.dataset.package=g.id;const info=el('div','');info.append(el('b',g.label));
