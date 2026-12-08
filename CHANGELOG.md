@@ -5,7 +5,8 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 8. Dezember 2026 · Hover-Menü mit „Anpassen“ und eigene CS2-Option „Recoil nachzeichnen“ (noch ohne Version)
 
-Stand: offener PR, noch nicht gemergt; keine Versionserhöhung, daher kein Release.
+Stand: gemergt mit PR #194 am 08.12.2026 (Commit c7e41f2), CI grün; keine Versionserhöhung, daher noch kein Release.
+In einem echten Windows-WebView-Fenster nicht geprüft, nur im Browser mit dem lokalen Dienst (`?desktop=1`).
 
 - Nutzerwunsch 08.12.2026: Hover-Untermenü wie die Spieleauswahl der Webseite. Aussehen und Aufbau des Menüs bleiben wie
   bisher (Leiste links, Klappkarten rechts); beim Überfahren eines Bereichs öffnet sich ein Feld mit Gruppen (Spiele je
@@ -18,6 +19,11 @@ Stand: offener PR, noch nicht gemergt; keine Versionserhöhung, daher kein Relea
 - „Recoil nachzeichnen“ ist eine eigene Option unter Spiele › CS2 und erscheint nur mit CS2-Paket: Waffen als Kacheln mit
   gezeichnetem Spraymuster, große Vorschau, die das Muster in Schussrate abfährt, Zustand und „Für CS2 einrichten“.
   Die Auswahlliste im allgemeinen Experiment „Bewegtes Fadenkreuz“ entfällt dort; es verweist nur noch auf die CS2-Option.
+  Die Waffenwahl der Karte bleibt ein Entwurf, bis „Für CS2 einrichten“ sie speichert; die Vorschau startet nur bei
+  anderem Muster neu und steht bei reduzierter Bewegung still. Ein gespeichertes Muster lässt sich im Experiment auf
+  „Allgemein“ zurücksetzen, ohne die App zu ändern: ohne CS2-Paket immer, mit Paket nur, wenn die Bewegung für eine
+  andere App als CS2 eingestellt ist (sonst über die CS2-Karte).
+- Pfeiltasten im Untermenü überspringen in „Einfach“ ausgeblendete Expertenzeilen.
 
 ## 8. Dezember 2026 · YouTube Shorts mit Eingabe-Anzeige (noch ohne Version)
 
