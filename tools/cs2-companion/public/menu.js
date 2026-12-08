@@ -35,13 +35,13 @@ window.TecMonCockpit=function(document){
   const knownGames=['cs2','dota2','wardogs'];
   /* Alte gespeicherte Seiten und Sprünge auf die neuen Bereiche abbilden. */
   const legacy={buddy:'tecmon',record:'videos',stats:'videos',overlay:'customize',overlays:'customize',gallery:'videos',system:'start'};
-  let current='start',game='cs2',savedItem='';
+  let current='start',game='cs2',savedItem='',pending=null;
   try{const saved=JSON.parse(localStorage.getItem('tecmon-cockpit')||'{}');const page=legacy[saved.page]||saved.page;if(areas.some(a=>a.key===page))current=page;if(Object.hasOwn(gameNames,saved.game))game=saved.game;if(typeof saved.item==='string')savedItem=saved.item;}catch{}
   const shell=make('div','','companion-cockpit'),nav=make('nav','','cockpit-nav'),content=make('div','','cockpit-content');nav.setAttribute('aria-label','Companion-Bereiche');shell.append(nav,content);
   document.querySelector('.minimal-hero').after(shell);
   const pages=new Map(),buttons=new Map(),flyouts=new Map(),heads=new Map(),states=[],entries=[],homes=new Map(),wrappers=new Map(),doors=[],chosen=new Map();
   const canHover=()=>{try{return window.matchMedia('(hover: hover) and (pointer: fine)').matches;}catch{return false;}};
-  function save(){try{const entry=chosen.get(current);localStorage.setItem('tecmon-cockpit',JSON.stringify({page:current,game,item:entry?entry.id:''}));}catch{}}
+  function save(){try{const entry=chosen.get(current)||(pending&&pending.key===current?pending:null);localStorage.setItem('tecmon-cockpit',JSON.stringify({page:current,game,item:entry?entry.id:''}));}catch{}}
   /* Zweiter Zugang: Karte in den geöffneten Zugang holen, ohne IDs, Eingaben oder Listener anzufassen. */
   function moveCard(card,fold){if(!card||!fold||card.parentElement===fold)return;const from=card.parentElement;if(from&&from.matches('details'))from.open=false;fold.append(card);}
   const visible=entry=>!entry.card.hidden;
@@ -106,6 +106,7 @@ window.TecMonCockpit=function(document){
   function openFlyout(key){for(const [k,f] of flyouts){const on=k===key;if(f.fly.hidden===on){f.fly.hidden=!on;f.button.setAttribute('aria-expanded',String(on));f.box.classList.toggle('is-open',on);}}}
   function closeFlyout(key){const f=flyouts.get(key);if(f&&!f.fly.hidden){f.fly.hidden=true;f.button.setAttribute('aria-expanded','false');f.box.classList.remove('is-open');}}
   function closeFlyouts(){for(const key of flyouts.keys())closeFlyout(key);}
+  document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;for(const [key,f] of flyouts)if(!f.fly.hidden){e.preventDefault();e.stopImmediatePropagation();const inside=f.fly.contains(document.activeElement);closeFlyout(key);if(inside)f.button.focus();return;}},true);
   document.addEventListener('mousedown',e=>{if(!(e.target instanceof Element)||!nav.contains(e.target))closeFlyouts();});
 
   /* Bühne in der Mitte: Übersicht als Kacheln oder genau eine Option mit Kopf und Leiste der Nachbar-Optionen. */
@@ -123,14 +124,14 @@ window.TecMonCockpit=function(document){
     syncStates();
   }
   function open(entry){
-    closeFlyouts();select(entry.key);
+    pending=null;closeFlyouts();select(entry.key);
     if(entry.game&&entry.game!==game)game=entry.game;
     moveCard(entry.card,entry.wrapper);
     for(const fold of entry.page.querySelectorAll(':scope>.cockpit-fold')){const on=fold===entry.wrapper;fold.toggleAttribute('data-active',on);if(!on)fold.open=false;}
     entry.wrapper.open=true;chosen.set(entry.key,entry);filterGames();paint(entry.key);save();
   }
   function overview(key){
-    key=legacy[key]||key;if(!pages.has(key))return;select(key);chosen.delete(key);
+    key=legacy[key]||key;if(!pages.has(key))return;pending=null;select(key);chosen.delete(key);
     for(const fold of pages.get(key).querySelectorAll(':scope>.cockpit-fold')){fold.removeAttribute('data-active');fold.open=false;}
     paint(key);save();
   }
@@ -171,6 +172,7 @@ window.TecMonCockpit=function(document){
       for(const node of entry.nodes){setHidden(node,!visible(entry));setText(node.querySelector('.cockpit-entry-state'),v);node.dataset.on=String(v==='an');}
       setHidden(entry.rail,!visible(entry));
     }
+    for(const label of shell.querySelectorAll('.cockpit-set-expert'))setHidden(label,![...label.parentElement.querySelectorAll('.cockpit-entry[data-expert]')].some(n=>!n.hidden));
     for(const set of content.querySelectorAll('.cockpit-set'))setHidden(set,![...set.querySelectorAll('.cockpit-entry')].some(n=>!n.hidden));
     for(const set of nav.querySelectorAll('.cockpit-set'))setHidden(set,![...set.querySelectorAll('.cockpit-entry')].some(n=>!n.hidden));
     for(const [key,entry] of chosen){
@@ -178,6 +180,7 @@ window.TecMonCockpit=function(document){
       if(!visible(entry)){chosen.delete(key);entry.wrapper.removeAttribute('data-active');entry.wrapper.open=false;paint(key);continue;}
       const t=entry.card.querySelector('h2');setText(h.state,shortState(t&&t.textContent));
     }
+    if(pending&&visible(pending)&&current===pending.key&&!chosen.has(pending.key)){const entry=pending;pending=null;open(entry);}
   }
   try{new window.MutationObserver(syncStates).observe(content,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});}catch{}
   // Der alte Erweitert-Bereich ist in Start/Videos aufgegangen; alte Sprünge bleiben gültig.
@@ -192,6 +195,7 @@ window.TecMonCockpit=function(document){
     openAdvanced(name){const card=document.querySelector(`[data-panel="${['setup','jobs','demos','updates'].includes(name)?name:'updates'}"]`);if(card){card.hidden=false;reveal(card);card.scrollIntoView({behavior:'smooth'});}},
     status(state){const button=buttons.get('start');button.dataset.pending=String(!!state.bridge?.pending?.length);}};
   select(current);filterGames();
-  const restore=entries.find(e=>e.id===savedItem&&e.key===current);if(restore)open(restore);else overview(current);
+  /* Spiel-Karten (Dota 2, Wardogs) sind bis zur Paketantwort versteckt: gemerkte Option dann nachholen. */
+  const restore=entries.find(e=>e.id===savedItem&&e.key===current);if(restore&&visible(restore))open(restore);else{overview(current);if(restore){pending=restore;save();}}
   hash();return window.companionMenu;
 };

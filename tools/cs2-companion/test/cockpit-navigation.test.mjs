@@ -4,15 +4,15 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {parseHTML} from 'linkedom';
 
-function setup(hash=''){
+function setup(hash='',saved){
   const {window,document}=parseHTML(readFileSync(new URL('../public/index.html',import.meta.url),'utf8'));
   const originals=[...document.querySelectorAll('button,input,select,textarea')];
   let changes=0;document.getElementById('share-codes').addEventListener('input',()=>changes++);
-  const storage=new Map();
+  const storage=new Map(saved?[['tecmon-cockpit',JSON.stringify(saved)]]:[]);
   const context=vm.createContext({window,document,Element:window.Element,location:{hash},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}});
   vm.runInContext(readFileSync(new URL('../public/menu.js',import.meta.url),'utf8'),context);
   const menu=window.TecMonCockpit(document);
-  return {window,document,menu,originals,changes:()=>changes};
+  return {window,document,menu,originals,changes:()=>changes,stored:()=>JSON.parse(storage.get('tecmon-cockpit')||'{}')};
 }
 const click=(window,node)=>node.dispatchEvent(new window.Event('click'));
 const entry=(document,id)=>document.querySelector(`.cockpit-overview [data-entry="${id}"]`);
@@ -154,7 +154,44 @@ test('Fortgeschrittene-Trenner verschwinden mit ihren Einträgen',()=>{
  assert.ok(set.querySelector('.cockpit-set-expert'));
  document.getElementById('cfgs').hidden=true;window.companionMenu.filterGames();
  assert.equal(entry(document,'cfgs@games:cs2').hidden,true);
+ assert.equal(set.hidden,false,'andere CS2-Einträge bleiben');
+ assert.equal(set.querySelector('.cockpit-set-expert').hidden,true,'Trenner ohne sichtbare Expertenkarte');
  document.getElementById('cfgs').hidden=false;window.companionMenu.filterGames();assert.equal(entry(document,'cfgs@games:cs2').hidden,false);
+ assert.equal(set.querySelector('.cockpit-set-expert').hidden,false);
+});
+test('Esc schließt ein offenes Untermenü auch ohne Fokus darin und erreicht dann nicht das Fenster',()=>{
+ const {window,document}=setup();
+ let closed=0;document.addEventListener('keydown',e=>{if(e.key==='Escape')closed++;});
+ const box=document.querySelector('.cockpit-area');const fly=box.querySelector('.cockpit-flyout');
+ window.matchMedia=()=>({matches:true});box.dispatchEvent(new window.Event('mouseenter'));
+ if(fly.hidden){box.querySelector('.cockpit-area-btn').dispatchEvent(Object.assign(new window.Event('keydown'),{key:'ArrowDown'}));}
+ assert.equal(fly.hidden,false);
+ document.body.dispatchEvent(Object.assign(new window.Event('keydown',{bubbles:true}),{key:'Escape'}));
+ assert.equal(fly.hidden,true);assert.equal(closed,0,'Esc schließt nur das Untermenü');
+ document.body.dispatchEvent(Object.assign(new window.Event('keydown',{bubbles:true}),{key:'Escape'}));
+ assert.equal(closed,1,'ohne offenes Untermenü schließt Esc wie bisher');
+});
+test('Bereichssprung zeigt die Übersicht statt der zuletzt gewählten Option',()=>{
+ const {document,menu}=setup();
+ menu.open('clips@videos');menu.select('start');menu.overview('videos');
+ const page=document.querySelector('[data-menu-page="videos"]');
+ assert.equal(page.hidden,false);assert.equal(page.dataset.view,'overview');
+});
+test('Gemerkte Spiel-Option wartet auf die Paketantwort',()=>{
+ const {window,document,stored}=setup('',{page:'games',game:'dota2',item:'dota-tipps@games:dota2'});
+ const card=document.getElementById('dota-tipps');assert.equal(card.hidden,true,'Dota-Karte startet versteckt');
+ const page=document.querySelector('[data-menu-page="games"]');
+ assert.equal(page.dataset.view,'overview');
+ assert.equal(stored().item,'dota-tipps@games:dota2','Auswahl bleibt gemerkt');
+ card.hidden=false;window.companionMenu.filterGames();
+ assert.equal(page.dataset.view,'item');assert.equal(page.querySelector('[data-active]').contains(card),true);
+});
+test('Ohne CS2-Paket lässt sich ein gespeichertes Spraymuster im Experiment zurücksetzen',()=>{
+ const {document}=setup();
+ const reset=document.getElementById('motion-pattern-reset');
+ assert.ok(reset&&!reset.classList.contains('cs2-only'),'Zurücksetzen hängt nicht am CS2-Paket');
+ assert.ok(document.getElementById('motion-box').contains(reset));
+ assert.ok(document.getElementById('motion-pattern-general'));
 });
 test('Chat-Overlay hat einen zweiten Zugang unter Spiele → CS2 und wird nie kopiert (Nutzerwunsch 05.12.2026)',()=>{
  const {window,document,menu}=setup();
