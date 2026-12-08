@@ -119,7 +119,7 @@ window.TecMonCockpit=function(document){
     for(const e of entries){
       if(e.page!==page||e.set!==entry.set)continue;
       const b=make('button',e.label,'cockpit-rail-tab');b.type='button';b.dataset.entry=e.id;b.setAttribute('aria-pressed',String(e===entry));b.hidden=!visible(e);if(e.expert)b.dataset.expert='';
-      b.addEventListener('click',()=>open(e));h.rail.append(b);e.rail=b;
+      b.addEventListener('click',()=>{const keep=document.activeElement===b;open(e);if(keep&&e.rail)e.rail.focus();});h.rail.append(b);e.rail=b;
     }
     syncStates();
   }
