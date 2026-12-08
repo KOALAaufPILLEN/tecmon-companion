@@ -5,8 +5,8 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.70.0 · Hover-Menü, Recoil nachzeichnen, Spraymuster und YouTube Shorts (08.12.2026)
 
-Stand: Versionserhöhung auf Nutzerwunsch 08.12.2026; der Merge auf `main` startet das Release, installierte Companions
-bekommen es als Update. Erst nach dem Workflow-Lauf veröffentlicht; ein Merge allein ist kein Nachweis des Releases.
+Stand: Versionserhöhung auf Nutzerwunsch 08.12.2026, gemergt mit PR #198 (Commit 1e5f67b). Release `v0.70.0` am
+08.12.2026 vom Workflow „Windows release installer“ veröffentlicht; installierte Companions bekommen es als Update.
 Diese Version fasst die bisher versionslosen Abschnitte darunter zusammen:
 
 - Hover-Untermenü, Bereich „Anpassen“ und CS2-Option „Recoil nachzeichnen“ (#194, #197).
