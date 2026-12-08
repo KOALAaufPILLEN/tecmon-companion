@@ -498,9 +498,10 @@ function drawRecoil(canvas,points,opts={}){
   points.forEach((p,i)=>{if(i>=n)return;const [x,y]=at(p),t=points.length>1?i/(points.length-1):0;g.fillStyle=`rgb(${Math.round(167+(232-167)*t)},${Math.round(139+(197-139)*t)},${Math.round(250+(115-250)*t)})`;const r=opts.mini?1.6:(i===n-1&&opts.upto?5:3.2);g.beginPath();g.moveTo(x,y-r);g.lineTo(x+r,y);g.lineTo(x,y+r);g.lineTo(x-r,y);g.closePath();g.fill();
     if(!opts.mini&&!opts.upto&&(i===0||(i+1)%10===0)){g.fillStyle='rgba(243,241,247,.75)';g.font='10px Segoe UI, sans-serif';g.textAlign='left';g.fillText(String(i+1),x+6,y+3);}});
 }
-let recoilTimer=0;
-/* Ohne CS2-Paket fehlen die Waffenkacheln: ein gespeichertes Muster lässt sich dann im Experiment auf „Allgemein“ zurücksetzen. */
-function showPatternReset(m){const reset=$('motion-pattern-reset'),card=$('cs2-recoil');if(reset&&m)reset.hidden=!(String(motionDraft?.pattern??m.pattern??'')!==''&&(!card||card.hidden));}
+let recoilTimer=0,recoilAnim='';
+/* Ein gespeichertes Muster lässt sich im allgemeinen Experiment auf „Allgemein“ zurücksetzen, ohne die App zu ändern:
+   ohne CS2-Paket immer, mit Paket wenn die Bewegung für eine andere App eingestellt ist. */
+function showPatternReset(m){const reset=$('motion-pattern-reset'),card=$('cs2-recoil');if(reset&&m)reset.hidden=String(motionDraft?.pattern??m.pattern??'')===''||(!!card&&!card.hidden&&/^cs2/i.test(String(motionDraft?.app??m.app??'')));}
 function showRecoil(m){
   showPatternReset(m);
   const box=$('recoil-weapons'),canvas=$('recoil-preview');if(!box||!canvas||!m)return;
@@ -521,11 +522,14 @@ function showRecoil(m){
   $('recoil-caption').textContent=choice.id==='auto'?(choice.spray?'Automatisch · gerade '+choice.spray.label:'Automatisch · noch keine Waffe gemeldet'):choice.spray?choice.spray.label+' · '+choice.spray.rpm+' Schuss/min':'Allgemein · ohne festes Muster';
   const on=m.enabled&&overlayOn&&cs2App&&overlayCs2;$('recoil-status').textContent=on?'An':'Aus';$('recoil-status').classList.toggle('on',on);
   $('recoil-runtime').textContent=!m.enabled?'Noch aus. „Für CS2 einrichten“ trägt CS2 als App ein und speichert die Waffe; danach unter „Overlay und Bewegung“ Overlay und Experiment einschalten.':!overlayOn?'Das Experiment ist an, aber das Fadenkreuz-Overlay ist aus.':!cs2App?`Das bewegte Fadenkreuz ist gerade für „${m.app||'keine App'}“ eingestellt, nicht für CS2.`:!overlayCs2?`Das Fadenkreuz-Overlay zeigt sich nur bei „${overlayApp}“. Unter Anpassen › Fadenkreuz das App-Feld leeren oder „cs2“ eintragen.`:'Bereit: in CS2 Linksklick halten. Nur eine Schätzung zum Üben.';
-  clearTimeout(recoilTimer);
+  /* Abfragen alle 2 s aktualisieren nur den Status; die Vorschau startet nur bei anderem Muster neu. */
+  const anim=choice.id+'|'+(choice.spray?.id||'')+'|'+(choice.spray?.rpm||0)+'|'+(points?points.length:0);
+  if(anim===recoilAnim&&recoilTimer&&canvas.isConnected)return;
+  recoilAnim=anim;clearTimeout(recoilTimer);recoilTimer=0;
   const still=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   if(!points||still||!canvas.isConnected){drawRecoil(canvas,points);return;}
   const rpm=choice.spray?.rpm||600;let i=0;
-  const step=()=>{if(!canvas.isConnected||canvas.closest('[hidden]')){drawRecoil(canvas,points);return;}i=i>=points.length+8?1:i+1;drawRecoil(canvas,points,{upto:Math.min(i,points.length)});recoilTimer=setTimeout(step,i>points.length?140:60000/rpm);};
+  const step=()=>{if(!canvas.isConnected||canvas.closest('[hidden]')){recoilTimer=0;drawRecoil(canvas,points);return;}i=i>=points.length+8?1:i+1;drawRecoil(canvas,points,{upto:Math.min(i,points.length)});recoilTimer=setTimeout(step,i>points.length?140:60000/rpm);};
   step();
 }
 $('recoil-setup')?.addEventListener('click',async()=>{if(!motionDraft)return;const button=$('recoil-setup');button.disabled=true;const motion={...motionDraft,pattern:recoilPick??motionDraft.pattern,app:'cs2'};try{const result=await api('/api/crosshair/motion',{motion});showMotion(result.motion,true);notice({message:result.message});}catch(error){notice(error);}finally{button.disabled=false;}});
@@ -534,7 +538,7 @@ $('recoil-motion')?.addEventListener('click',()=>{const box=$('motion-box');if(b
 document.addEventListener('toggle',e=>{if(e.target instanceof HTMLDetailsElement&&e.target.open&&e.target.querySelector(':scope>#cs2-recoil')&&crosshairInfo?.motion)showRecoil(crosshairInfo.motion);},true);
 for(const k of motionNumeric)$('motion-'+k)?.addEventListener('input',e=>{if(!motionDraft)return;motionDraft[k]=Number(e.target.value);e.target.nextElementSibling.textContent=e.target.value;});
 $('motion-hideOnAds')?.addEventListener('change',e=>{if(motionDraft)motionDraft.hideOnAds=e.target.checked;});
-$('motion-app')?.addEventListener('input',e=>{if(motionDraft)motionDraft.app=e.target.value;});
+$('motion-app')?.addEventListener('input',e=>{if(!motionDraft)return;motionDraft.app=e.target.value;showPatternReset(crosshairInfo?.motion);});
 $('motion-pattern')?.addEventListener('change',e=>{if(!motionDraft)return;recoilPick=e.target.value;showRecoil(crosshairInfo.motion);});
 $('motion-save')?.addEventListener('click',async()=>{const button=$('motion-save');button.disabled=true;try{const result=await api('/api/crosshair/motion',{motion:motionDraft});showMotion(result.motion,true);notice({message:result.message});}catch(error){notice(error);}finally{button.disabled=false;}});
 $('motion-toggle')?.addEventListener('click',async()=>{
