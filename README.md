@@ -120,7 +120,7 @@ Short Romanian greetings such as “salutare” and “te pup” are recognised 
 | Dota 2 package | Optional tips from official GSI, such as last-hit pace, buyback gold and unspent gold. Your own data, during pauses, after death and at match end. Requires Steam's `-gamestateintegration` launch option. |
 | Wardogs package | **Ctrl+Alt+S** reads your own scoreboard row with local Windows OCR. Images are deleted afterwards and the resulting values are marked as OCR-derived. |
 | Crosshair overlay | Optional click-through window with shapes, game templates, pixel editing, a pause hotkey and optional CS2 sniper behaviour. |
-| Moving crosshair experiment | Input-based sway, lag, movement, sprint, crouch, aim and recoil estimates for games such as Bodycam. Holding the left mouse button can walk a real CS2 spray pattern for practice; in CS2 I pick the pattern from your active weapon via your own GSI data. Off by default, with its own notice and calibration area. |
+| Moving crosshair experiment | Input-based sway, lag, movement, sprint, crouch, aim and recoil estimates for games such as Bodycam. Holding the left mouse button can walk a real CS2 spray pattern for practice. You pick the weapon under Games › CS2 › „Recoil nachzeichnen“, where every pattern is drawn as a tile; „Automatisch“ follows your active weapon via your own GSI data. Off by default, with its own notice and calibration area. |
 | Valorant and Deadlock | Planned Companion packages; not implemented. |
 
 **Game and league rules still apply.** Overlays, bomb timers and input-reading tools may be disallowed by an anti-cheat or tournament. An available feature or a passed test is not a guarantee of permission or protection against bans.
@@ -160,7 +160,9 @@ I keep level, mood, energy and friendship locally. Give me an energy snack or tr
 <details>
 <summary><strong>A quick tour of my menu</strong></summary>
 
-Right-click my figure or tray icon, left-click for my settings window, or open the local Companion page. All lead to the same six areas: **Start, Games, Videos, Overlays, TecMon and Settings**.
+Right-click my figure or tray icon, left-click for my settings window, or open the local Companion page. All lead to the same six areas: **Start, Games, Videos, Customize, TecMon and Settings** (in German: Start, Spiele, Videos, Anpassen, TecMon, Einstellungen).
+
+In my window the areas sit in a bar at the top. Hover one and a submenu drops down, like the menus on the website; pick an option and it fills the middle of the window on its own, with its neighbours as tabs above it. **Customize** gathers everything you can style: my look, my speech bubble, the crosshair overlay, the in-game CS2 crosshair, the chat overlay and chat window, and skins in your videos. Things that only exist for one game, such as tracing CS2 spray patterns, live under that game in **Games**.
 
 Pick Simple or Advanced view, replay the guided tour, or set a menu hotkey. My bubble can sit by me, on the CS2 monitor or in both places, without taking focus from the game. It avoids my figure and open menus.
 

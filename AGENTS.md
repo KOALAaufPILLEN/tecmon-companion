@@ -38,6 +38,8 @@
   Kompensation. Hinweis nennt FACEIT/Turnier-Risiko; inhaltliche Änderung = `MOTION_NOTICE_VERSION` erhöhen.
   `pattern: auto` hält die eigene GSI-Datei (`gsiWanted()`), solange Overlay und Experiment an und bestätigt sind;
   während Aufnahmen keine GSI-Waffe verwenden. `cl_crosshair_recoil` ohne bewusste Wahl im Editor halb gesetzt zeigen.
+  Waffenwahl seit 08.12.2026 in der eigenen CS2-Option „Recoil nachzeichnen“ (`#cs2-recoil`, Kacheln mit gezeichnetem
+  Muster, `drawRecoil()`), nur mit CS2-Paket; gespeichert bleibt `pattern` über `/api/crosshair/motion`.
 - `public/crosshair-motion.js` und `CrosshairMotion` in `TecMon.cs` rechnen gleich (Standards, Formeln, Grenzen);
   Änderungen in beiden Dateien und in `test/crosshair-motion.test.mjs`. Neue Eingaben nur mit eigenem Nutzerentscheid.
 
@@ -613,31 +615,42 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 
 ### Ein Menü überall (Nutzerentscheid 27.11.2026, ab 0.53.0)
 
+- **Hover-Untermenü, Bühne und „Anpassen“ (Nutzerwunsch 08.12.2026, ersetzt die Aufklapp-Liste je Bereich):** Die sechs
+  Bereiche stehen als Leiste oben (`areas` in `menu.js`). Mit Maus öffnet Hovern ein Untermenü wie die Ausklappmenüs der
+  Webseite (`NavDropdown`, 280 ms Schließverzögerung), sonst Klick oder Pfeil nach unten; Esc schließt nur das Untermenü.
+  Einträge stehen in Gruppen (`sets`, Spiele je Spiel) mit festem Namen, kurzem Hinweis und Zustand rechts. Die gewählte
+  Option steht allein in der Mitte (Bühne: Pfad „Bereich › Gruppe“, Titel, Zustand, Leiste der Nachbar-Optionen der Gruppe,
+  „‹ Übersicht“); ein Klick auf den Bereich zeigt dieselben Einträge als Kacheln. Gewählte Option in `tecmon-cockpit`
+  merken. „Anpassen“ (Schlüssel `customize`, ersetzt „Overlays“; `legacy` leitet alte Sprünge um) bündelt alles, was das
+  Aussehen bestimmt: TecMon gestalten, Sprechblase & Größe, Fadenkreuz-Overlay, CS2-Fadenkreuz (zweiter Zugang),
+  Chat-Overlay, Chat-Fenster & Sprechblase, Skins & Agenten für Videos (zweiter Zugang). Funktionen (an/aus, Tipps,
+  Aufnahme) bleiben bei ihrem Bereich. Neue Gestaltungsoptionen dort einer Gruppe zuordnen.
+- **Spielspezifisches nur beim Spiel (Nutzerwunsch 08.12.2026):** Funktionen, die nur für ein Spiel gelten, stehen als
+  eigene Option in dessen Gruppe unter Spiele und hängen am Spiel-Paket (`cs2-only` usw.), nicht in allgemeinen Karten.
+  So steht „Recoil nachzeichnen“ (`#cs2-recoil`, Waffenwahl des Spraymusters) unter Spiele › CS2; das allgemeine
+  Experiment „Bewegtes Fadenkreuz“ verweist nur darauf.
 - **Zuordnung und Breite (Nutzerwunsch 04.12.2026, ab 0.66.1):** Einstellungen stehen bei dem Bereich, nach dem sie
-  heißen: Chat-Overlay unter Overlays, Chat-Fenster und Chat-Sprechblase unter TecMon, Chat-Übersetzer unter Spiele → CS2.
+  heißen: Chat-Übersetzer unter Spiele → CS2, Chat-Overlay und Chat-Fenster seit 08.12.2026 unter Anpassen › Chat.
   Gemeinsame Regler (Chat-Gestaltung) nicht doppeln, sondern in die geöffnete Karte verschieben.
-- **Zweiter Zugang und Overlays je Spiel (Nutzerwunsch 05.12.2026, ab 0.68.2):** Eine Karte darf über den vierten Wert
-  `'auch'` in `groups` (`menu.js`) zusätzlich in einem zweiten Bereich stehen: sie wandert beim Aufklappen dorthin und beim
-  Aufklappen ihres Zuhauses oder bei einem Sprung (`reveal()`) zurück, nie kopiert. So steht das Chat-Overlay unter
-  Overlays und unter Spiele → CS2. „Overlays“ zeigt erst „Für alle Spiele“ (spielunabhängige Overlays wie das Fadenkreuz),
-  dann eine Spielauswahl (`pickerPages`) mit den Overlays je Spiel aus `gameCards`; ohne eigene Overlays einen ehrlichen
-  Hinweis. Neue spielbezogene Overlays dort mit ihrem Spiel eintragen; die Spielwahl gilt in Spiele und Overlays gleich.
-  Die Sprechblasen-Gestaltung (`appearanceBlock`, Größen, Vorlagen, Overlay-Feld) steht unter TecMon in `#tecmon-sprechblase`,
-  nicht in den Einstellungen. Das Menü passt in die
+- **Zweiter Zugang (Nutzerwunsch 05.12.2026, ab 0.68.2):** Eine Karte darf über das Flag `also` (`menu.js`)
+  zusätzlich in einem zweiten Bereich stehen: sie wandert beim Öffnen dorthin und beim Öffnen ihres Zuhauses oder bei
+  einem Sprung (`reveal()`) zurück, nie kopiert. So steht das Chat-Overlay unter Anpassen und unter Spiele → CS2.
+  Die Sprechblasen-Gestaltung (`appearanceBlock`, Größen, Vorlagen, Overlay-Feld) steht in `#tecmon-sprechblase`
+  (Anpassen › TecMon), nicht in den Einstellungen. Das Menü passt in die
   Breite des Linksklick-Fensters: kein Seitwärtsscrollen, kein `white-space: nowrap` für lange Texte, Felder mit
   `min-width: 0`; reicht der Platz nicht, Beschriftungen kürzen. Nach Menüänderungen bei schmaler Breite (≤ 470 px) messen.
 
 - **Ein Menübaum:** Rechtsklick, Tray, Linksklick-Fenster (klein/groß) und Companion-Seite im Browser nutzen
-  dieselben sechs Bereiche in fester Reihenfolge: Start, Spiele, Videos, Overlays, TecMon, Einstellungen
-  (`groups` in `public/menu.js`, `BuildQuick()` in `TecMon.cs`). Neue Funktionen kommen in genau einen Bereich.
+  dieselben sechs Bereiche in fester Reihenfolge: Start, Spiele, Videos, Anpassen, TecMon, Einstellungen
+  (`areas` in `public/menu.js`, `BuildQuick()` in `TecMon.cs`). Neue Funktionen kommen in genau einen Bereich.
   Alte Bereichsnamen und Sprünge bildet `legacy` in `menu.js` ab.
 - **Schnellmenü:** Rechtsklick auf Figur oder Tray-Symbol zeigt dasselbe `QuickMenu`: je Bereich eine Zeile
   (Klick öffnet den Bereich im Fenster), darunter höchstens eine Direktaktion. In „Einfach“ und „Erweitert“
   gleich. Das alte Listenmenü (`ContextMenuStrip`) wird nicht mehr gezeigt, seine Einträge halten nur Zustände.
-- **Einfach/Erweitert sortiert nie um:** Karten nur für „Erweitert“ (dritter Wert `true` in `groups`) stehen
-  unter „Für Fortgeschrittene“ am Ende ihres Bereichs. Fehlermeldungen bleiben in beiden Ansichten sichtbar.
-- **Namen statt Zustände:** Der Kopf einer Karte trägt einen festen Namen, der Zustand steht rechts
-  (`fold-state`, „an“/„aus“ oder kurz wie „Level 4“). Die Kartenüberschrift aus `app.js` ist nur Statuszeile.
+- **Einfach/Erweitert sortiert nie um:** Einträge nur für „Erweitert“ (Flag `expert`) stehen
+  unter „Für Fortgeschrittene“ am Ende ihrer Gruppe. Fehlermeldungen bleiben in beiden Ansichten sichtbar.
+- **Namen statt Zustände:** Ein Eintrag trägt einen festen Namen, der Zustand steht rechts
+  (`fold-state`/`cockpit-entry-state`, „an“/„aus“ oder kurz wie „Level 4“). Die Kartenüberschrift aus `app.js` ist nur Statuszeile.
 - **Ein Bauteil je Aufgabe:** Zeile, eckiger Schalter (Raute als Knopf, Gold = an, Wort daneben), Auswahl mit
   Goldkante, Knopf (Hauptknopf gold, Gefahr rot) und aufklappbare Unterkarte. Keine Pillen-Schalter.
   Gefährliches (Paket entfernen, Beenden) steht am Ende.
@@ -1198,7 +1211,8 @@ eingebaut wurde, steht im Update-Protokoll dort.
 
 - Spielinterne CS2-Regler unter Spiele → CS2 (`#cs2-fadenkreuz`), Vorschau und
   häufige Werte zuerst, Feinabstimmung/Import darunter eingeklappt. Universelles
-  Windows-Overlay bleibt unter Overlays, mit Verweis zum CS2-Bereich.
+  Windows-Overlay steht unter Anpassen › Fadenkreuz (seit 08.12.2026, vorher Overlays), mit Verweis zum CS2-Bereich;
+  die CS2-Regler haben dort einen zweiten Zugang.
 - CS2-Entwurf und `cs2-crosshair/crosshair.json` getrennt vom Overlay-Profil.
   Alte klassische Auswahl nur als Ausgangspunkt verwenden, native CFG-Änderungen
   dürfen Overlay-Aussehen, Einschaltzustand und Zustimmung nicht verändern.

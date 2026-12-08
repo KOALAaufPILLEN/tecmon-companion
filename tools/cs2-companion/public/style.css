@@ -433,3 +433,87 @@ body.holo .chat-look-preview[data-shape="pixel"] .chat-look-row{clip-path:polygo
 .companion-cockpit :is(.overlay-box,.chat-look,.chat-look-body,.card)>*{min-width:0}
 .companion-cockpit :is(p,li,label,small,code,button){overflow-wrap:break-word}
 .companion-cockpit button{white-space:normal;max-width:100%}
+
+/* Menü 0.70 (Nutzerwunsch 08.12.2026): Bereichsleiste oben mit Hover-Untermenü wie die Ausklappmenüs und die
+   Spieleauswahl der Webseite; die gewählte Option steht allein in der Mitte (Bühne). Gold = aktiv, Lila = Kanten. */
+.companion-cockpit{display:block;margin:12px 0}
+.cockpit-nav{position:relative;z-index:40;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:0 0 16px}
+.cockpit-area{position:static;min-width:0}
+body.holo .cockpit-area-btn{width:100%;min-height:44px;text-align:center;white-space:normal;letter-spacing:.06em;text-transform:uppercase;font-size:12px;--edge:#a78bfa66;--fill:linear-gradient(135deg,#221a2e,#120e19);color:#f1eef7}
+body.holo .cockpit-area-btn::after{content:"▾";display:inline-block;margin-left:6px;font-size:10px;color:var(--violet);transition:transform var(--tm-dur-press) ease}
+body.holo .cockpit-area.is-open .cockpit-area-btn::after{transform:rotate(180deg);color:var(--gold)}
+body.holo .cockpit-area-btn[aria-current="page"]{--edge:#e8c573c8;--fill:linear-gradient(#a78bfa3c,#a78bfa3c),linear-gradient(#1b1626,#0b0a11);color:#fff;box-shadow:inset 0 -3px 0 #e8c573;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
+body.holo .cockpit-area-btn[data-pending="true"]::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;background:var(--gold);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.cockpit-flyout{position:absolute;left:0;right:0;top:100%;padding-top:8px;animation:cockpit-fly var(--tm-dur-popover) var(--tm-ease-enter)}
+.cockpit-flyout[hidden]{display:none}
+.cockpit-flyout>*{background:#17121f;border-inline:1px solid #a78bfa88}
+.cockpit-flyout{filter:drop-shadow(0 14px 24px #000a)}
+.cockpit-flyout-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px 6px;border-top:1px solid #a78bfa88;clip-path:polygon(14px 0,100% 0,100% 100%,0 100%,0 14px);font-size:12px;color:var(--muted)}
+.cockpit-flyout-head span{min-width:0}
+body.holo .cockpit-flyout-all{min-height:40px;font-size:11px;padding:6px 12px;flex:none}
+.cockpit-flyout-grid{max-height:min(70vh,560px);overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:4px 14px;padding:6px 14px 14px;border-bottom:1px solid #a78bfa88;clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%)}
+@keyframes cockpit-fly{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.cockpit-set{min-width:0}
+.cockpit-set[hidden]{display:none}
+.cockpit-set>h3{margin:8px 0 4px;font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--violet);font-weight:700}
+.cockpit-set[data-current]>h3{color:var(--gold)}
+.cockpit-set-expert{display:flex;align-items:center;gap:8px;margin:8px 0 2px;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:700}
+.cockpit-set-expert::after{content:"";flex:1;height:1px;background:#3a3350}
+.ui-simple .cockpit-set:not(:has(.cockpit-entry:not([data-expert]):not([hidden]))){display:none}
+body.holo .cockpit-entry{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:44px;padding:7px 10px;text-align:left;white-space:normal;color:#f1eef7;font-weight:400;--cut:6px;--edge:transparent;--fill:transparent}
+body.holo .cockpit-entry[hidden]{display:none}
+.cockpit-entry-mark{width:8px;height:8px;background:#a78bfa88;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.cockpit-entry[data-on="true"] .cockpit-entry-mark{background:var(--gold)}
+.cockpit-entry-text{display:grid;min-width:0}
+.cockpit-entry-text strong{font-size:13px;font-weight:700;color:#f1eef7}
+.cockpit-entry-text small{font-size:11px;color:var(--muted);line-height:1.35}
+.cockpit-entry-state{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);font-weight:700}
+.cockpit-entry-state[data-on="true"]{color:var(--gold)}
+@media (hover:hover) and (pointer:fine){body.holo .cockpit-entry:not(:disabled):hover{--edge:#a78bfa66;--fill:#a78bfa1c}body.holo .cockpit-entry:hover strong{color:var(--gold)}}
+body.holo .cockpit-entry:focus-visible{--edge:var(--gold);--fill:#e8c57314}
+/* Bühne */
+.cockpit-page{min-width:0;position:relative;padding:18px 20px 20px;border:1px solid #a78bfa55;background:radial-gradient(ellipse at 85% 0%,#7b48cc26,transparent 60%),linear-gradient(160deg,#17121f,#0d0b13);clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px)}
+.cockpit-page::before,.cockpit-page::after{content:"";position:absolute;width:26px;height:1px;background:var(--gold);pointer-events:none}
+.cockpit-page::before{left:-1px;top:17px;transform-origin:left;transform:rotate(-45deg)}
+.cockpit-page::after{right:-9px;bottom:17px;transform-origin:left;transform:rotate(-45deg)}
+.cockpit-page>.cockpit-stage-head{display:block;margin:0}
+.cockpit-stage-top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:28px}
+.cockpit-crumb{font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--violet);font-weight:700;min-width:0}
+body.holo .cockpit-back{min-height:40px;font-size:11px;padding:6px 12px}
+.cockpit-back[hidden]{display:none}
+.cockpit-stage-title{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.cockpit-page .cockpit-stage-title>h2{font-size:26px;line-height:1.15;margin:4px 0 2px;color:#fff;letter-spacing:-.3px}
+.cockpit-stage-state{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);font-weight:700}
+.cockpit-stage-state:not(:empty)::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;background:currentColor;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.cockpit-stage-state[data-on="true"]{color:var(--gold)}
+.cockpit-stage-hint{margin:2px 0 12px;font-size:13px}
+.cockpit-rail{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding-bottom:12px;border-bottom:1px solid #3a2f4d}
+.cockpit-rail[hidden]{display:none}
+body.holo .cockpit-rail-tab{min-height:40px;padding:7px 16px;font-size:12px;--edge:transparent;--fill:#a78bfa1c;color:#f1eef7;clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%)}
+body.holo .cockpit-rail-tab[aria-pressed="true"]{--fill:linear-gradient(135deg,#e8c573,#c9a04a);color:#15121a;font-weight:700}
+body.holo .cockpit-rail-tab[hidden]{display:none}
+@media (hover:hover) and (pointer:fine){body.holo .cockpit-rail-tab:not([aria-pressed="true"]):hover{--edge:transparent;--fill:#a78bfa33}}
+.cockpit-overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.cockpit-page[data-view="item"]>.cockpit-overview{display:none}
+.cockpit-page[data-view="overview"]>.cockpit-fold,.cockpit-page>.cockpit-fold:not([data-active]){display:none}
+.cockpit-page>.cockpit-fold{margin:0;border-bottom:0}
+.cockpit-page>.cockpit-fold>summary{display:none}
+.cockpit-page>.cockpit-fold>.card{padding:4px 0 0}
+body.holo .cockpit-entry.is-tile{min-height:64px;padding:12px;margin-top:6px;--cut:9px;--edge:#3a2f4d;--fill:rgba(255,255,255,.025)}
+@media (hover:hover) and (pointer:fine){body.holo .cockpit-entry.is-tile:hover{--edge:#e8c573aa;--fill:#a78bfa1c}}
+@media(max-width:680px){.cockpit-nav{grid-template-columns:repeat(3,minmax(0,1fr))}body.holo .cockpit-area-btn{font-size:11px;letter-spacing:.02em;padding-inline:6px}.cockpit-page{padding:14px 12px 16px}.cockpit-page .cockpit-stage-title>h2{font-size:21px}.cockpit-flyout-grid{grid-template-columns:minmax(0,1fr)}.cockpit-overview{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){.cockpit-flyout{animation:none}}
+
+/* Recoil nachzeichnen (Nutzerwunsch 08.12.2026): eigene CS2-Karte, Waffen als Kacheln mit gezeichnetem Muster. */
+.recoil-stage{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:20px;margin-top:14px;align-items:start}
+.recoil-view{display:grid;gap:6px;justify-items:center}
+#recoil-preview{width:100%;max-width:260px;height:auto;aspect-ratio:13/16;display:block;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);border:1px solid #a78bfa55}
+#recoil-caption{color:var(--gold);font-size:12px;letter-spacing:.06em;text-align:center}
+.recoil-pick{display:grid;gap:10px;min-width:0}
+.recoil-weapons{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+body.holo .recoil-weapon{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:8px;min-height:64px;padding:6px 8px;text-align:left;white-space:normal;color:#f1eef7;font-weight:400;--cut:8px;--edge:#3a2f4d;--fill:rgba(255,255,255,.025)}
+body.holo .recoil-weapon[aria-pressed="true"]{--edge:var(--gold);--fill:linear-gradient(135deg,#e8c57330,#a78bfa1c);box-shadow:inset 3px 0 0 var(--gold)}
+.recoil-weapon canvas{width:44px;height:56px}
+.recoil-weapon-text{display:grid;min-width:0}.recoil-weapon-text strong{font-size:12px}.recoil-weapon-text small{font-size:10px;color:var(--muted)}
+#recoil-status.on{color:var(--gold)}
+@media(max-width:680px){.recoil-stage{grid-template-columns:minmax(0,1fr)}#recoil-preview{max-width:200px}}

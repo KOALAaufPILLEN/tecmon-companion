@@ -3,6 +3,21 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 8. Dezember 2026 · Hover-Menü mit „Anpassen“ und eigene CS2-Option „Recoil nachzeichnen“ (noch ohne Version)
+
+Stand: offener PR, noch nicht gemergt; keine Versionserhöhung, daher kein Release.
+
+- Nutzerwunsch 08.12.2026: Menüführung wie die Spieleauswahl der Webseite. Die sechs Bereiche stehen als Leiste oben,
+  Hovern öffnet ein Untermenü mit Gruppen (Spiele je Spiel), die gewählte Option steht allein in der Mitte mit Pfad,
+  Zustand und Reitern für die Nachbar-Optionen. Klick auf einen Bereich zeigt dieselben Einträge als Kacheln.
+  Tastatur: Pfeil nach unten öffnet, Pfeile wandern, Esc schließt nur das Untermenü.
+- Neuer Bereich „Anpassen“ ersetzt „Overlays“ und bündelt TecMon gestalten, Sprechblase & Größe, Fadenkreuz-Overlay,
+  CS2-Fadenkreuz, Chat-Overlay, Chat-Fenster und Skins in Videos. Alte Sprünge auf Overlays landen dort; das
+  Schnellmenü der Figur heißt entsprechend.
+- „Recoil nachzeichnen“ ist eine eigene Option unter Spiele › CS2 und erscheint nur mit CS2-Paket: Waffen als Kacheln mit
+  gezeichnetem Spraymuster, große Vorschau, die das Muster in Schussrate abfährt, Zustand und „Für CS2 einrichten“.
+  Die Auswahlliste im allgemeinen Experiment „Bewegtes Fadenkreuz“ entfällt dort; es verweist nur noch auf die CS2-Option.
+
 ## 7. Dezember 2026 · Nachbesserungen Spraymuster (noch ohne Version)
 
 Stand: PR [#192](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/192) gemergt, Commit `948f0548ff69b02925c8d00e21f415611fba174c`,
