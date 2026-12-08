@@ -3,9 +3,9 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## 8. Dezember 2026 · YouTube Shorts mit Eingabe-Anzeige (noch ohne Version)
+## 8. Dezember 2026 · YouTube Shorts mit Eingabe-Anzeige (gemergt, noch ohne Version)
 
-Stand: offener PR, noch nicht gemergt; keine Versionserhöhung, daher noch kein Release. Nutzerwunsch 08.12.2026:
+Stand: gemergt am 08.12.2026 (#195, Commit 7b2cb1d); keine Versionserhöhung, daher noch kein Release. Nutzerwunsch 08.12.2026:
 Shorts wie im Beispiel mit eingeblendeten Tasten unten, dazu der Mausweg als Linie.
 
 - Neue Capabilities `shorts-v1` und `input-overlay-v1` (verwaltete Installation). Auftrag mit `short: true` ergibt ein
