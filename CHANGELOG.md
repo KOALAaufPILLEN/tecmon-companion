@@ -18,6 +18,25 @@ Stand: offener PR, noch nicht gemergt; keine Versionserhöhung, daher kein Relea
   gezeichnetem Spraymuster, große Vorschau, die das Muster in Schussrate abfährt, Zustand und „Für CS2 einrichten“.
   Die Auswahlliste im allgemeinen Experiment „Bewegtes Fadenkreuz“ entfällt dort; es verweist nur noch auf die CS2-Option.
 
+## 8. Dezember 2026 · YouTube Shorts mit Eingabe-Anzeige (noch ohne Version)
+
+Stand: offener PR, noch nicht gemergt; keine Versionserhöhung, daher noch kein Release. Nutzerwunsch 08.12.2026:
+Shorts wie im Beispiel mit eingeblendeten Tasten unten, dazu der Mausweg als Linie.
+
+- Neue Capabilities `shorts-v1` und `input-overlay-v1` (verwaltete Installation). Auftrag mit `short: true` ergibt ein
+  Hochkant-Video 1080 × 1920: Kopfzeile mit Logo, Spielername (gesperrte Textdatei) und Map, mittig zugeschnittenes
+  Gameplay (1080 × 1200), unten das Eingabe-Panel. Mehrfach-Kills stehen rechts in der Kopfzeile. Keine 16:9-Filme
+  (Intro, Spielerwechsel, Outro); Szenen werden weich überblendet. Höchstens 3 Minuten, Branding ist dabei immer an.
+- Eingaben kommen je Szene als Zahlen von der Webseite (`inputs`: `every`, `dx`, `dy`, optional `keys`, `gun`;
+  `cleanInputs()` in `input-overlay.mjs`). Der Companion liest dafür weder Tastatur noch Maus mit.
+- `renderInputPanel()` zeichnet das Panel mit einem eigenen kleinen Rasterer als APNG (30 Bilder/s, nur geänderte
+  Bereiche, gleiche Bilder zusammengefasst) im TecMon-Stil: abgeschnittene Ecken, lila Kanten, gedrückte Tasten gold,
+  Waffenplatz 1–5, Maustasten, Mausweg der letzten 0,7 s als ausblendende goldene Linie. Beschriftungen nur aus festen
+  Wörtern. Das APNG ist eine gehashte Arbeitsdatei wie alle anderen Branding-Eingaben.
+- `/bridge/capture` nimmt bis 512 KB an (Eingaben vieler Szenen).
+- Grenzen: Ohne Tastendaten (ältere Auswertungen) zeigt das Panel nur den Mausweg. Echte CS2-Aufnahme in Windows noch
+  nicht geprüft; geprüft mit Linux-FFmpeg und Testbild (Graph, APNG-Decoder, Überblendung).
+
 ## 7. Dezember 2026 · Nachbesserungen Spraymuster (noch ohne Version)
 
 Stand: PR [#192](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/192) gemergt, Commit `948f0548ff69b02925c8d00e21f415611fba174c`,

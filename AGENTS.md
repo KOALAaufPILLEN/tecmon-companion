@@ -1,5 +1,16 @@
 # Regeln für den TecMon Companion
 
+## YouTube Shorts mit Eingabe-Anzeige (Nutzerwunsch 08.12.2026, `input-overlay.mjs`)
+
+- `shorts-v1`: Auftrag `short: true` ergibt 1080 × 1920 (Kopfzeile, mittig zugeschnittenes Gameplay, Eingabe-Panel),
+  höchstens `SHORT_MAX_SECONDS` (180), Branding immer an, keine 16:9-Filme. Lage nur über `SHORT`, `KEY_BOXES`, `MOUSE`, `PAD`.
+- `input-overlay-v1`: Eingaben kommen nur als Zahlen von der Webseite (`cleanInputs()`); sie stammen aus der Demo.
+  Für Shorts nie Tastatur oder Maus am PC mitlesen. `KEYS` (Bitliste) muss zu `INPUT_KEYS` in
+  `lib/demoReplay/inputTrack.ts` der Webseite passen, nur anhängen. Beschriftungen nur aus festen Wörtern, Namen nur
+  aus gesperrten Textdateien. Mausweg als Schätzung aus der Blickrichtung beschriften, nie als gemessene Maus.
+- Das Panel ist ein APNG aus `renderInputPanel()` und geht wie jede Branding-Eingabe gehasht an den Sperr-Helfer; kein
+  stdin-Rohvideo. Ohne `keys` nur Mausweg zeigen, fehlende Tasten nie als „nichts gedrückt“ zeichnen.
+
 ## Freie Sprechblase, Overlay-Feld und Auswertungsanzeige (Nutzerwunsch 04.12.2026, ab 0.66.0)
 
 - Die TecMon-Sprechblase darf nie auf oder hinter der Figur liegen: `BubbleSpot()` wertet die Figur (`anchor`) als

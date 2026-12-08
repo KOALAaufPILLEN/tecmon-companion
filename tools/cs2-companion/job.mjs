@@ -2,6 +2,7 @@ import { shareCode } from "./share-code.mjs";
 import { filterId } from "./video-filters.mjs";
 import { cleanSkins } from "./skin-swap.mjs";
 import { cleanAgents, cleanChicken, cleanChickenLook } from "./agent-swap.mjs";
+import { cleanInputs, SHORT_MAX_SECONDS } from "./input-overlay.mjs";
 /** Versioned, data-only exchange format. Never accept game commands or paths here. */
 export function validateJob(value) {
   const fail = () => {
@@ -30,6 +31,10 @@ export function validateJob(value) {
   // X-Ray (Gegner durch Waende) ist Standard; nur ein ausdrueckliches false schaltet es ab.
   if (value.xray !== undefined && typeof value.xray !== "boolean") fail();
   const xray = value.xray !== false;
+  // YouTube Short (shorts-v1): Hochkant-Video 1080 × 1920; braucht das Branding (Schrift, Logo).
+  if (value.short !== undefined && typeof value.short !== "boolean") fail();
+  const short = value.short === true;
+  if (short) branding.enabled = true;
   let ticks = 0;
   const sequences = value.sequences.map((s) => {
     if (
@@ -55,6 +60,8 @@ export function validateJob(value) {
     const chickenLook = cleanChickenLook(s.chickenLook, fail);
     if (chickenLook && chicken === undefined) fail();
     if (s.keepStickers !== undefined && typeof s.keepStickers !== "boolean") fail();
+    // Eingaben aus der Demo (input-overlay-v1), nur im Short gezeichnet.
+    const inputs = cleanInputs(s.inputs, s.startTick, s.endTick, fail);
     return {
       startTick: s.startTick,
       endTick: s.endTick,
@@ -78,10 +85,14 @@ export function validateJob(value) {
       ...(chickenLook ? { chickenLook } : {}),
       // Original-Sticker der getauschten Waffen behalten (skin-stickers-v1).
       ...(s.keepStickers === true && skins.length ? { keepStickers: true } : {}),
+      // Tasten, Mausweg und Waffenplatz je Messpunkt (input-overlay-v1).
+      ...(inputs && short ? { inputs } : {}),
     };
   });
   if (ticks / value.tickRate > 1200)
     throw new Error("Ein Auftrag darf höchstens 20 Minuten enthalten.");
+  if (short && ticks / value.tickRate > SHORT_MAX_SECONDS)
+    throw new Error("Ein YouTube Short darf höchstens 3 Minuten lang sein. Bitte Szenen kürzen oder entfernen.");
   return {
     format: "tecmon-cs2-job",
     version: 1,
@@ -92,6 +103,7 @@ export function validateJob(value) {
     sequences,
     branding,
     xray,
+    ...(short ? { short: true } : {}),
   };
 }
 

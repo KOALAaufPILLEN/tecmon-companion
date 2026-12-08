@@ -64,6 +64,7 @@ Keep Steam signed in and close CS2 before recording. I won't end a running game 
 | Video style | Animated intro, player transitions, radar HUD, outro and **36 gameplay filters**. Intro and transitions can use a separate filter. |
 | Match moments | Kill badges from **1K** to **ACE**, headshot markers and a named deathcam intro. |
 | Team videos | Several players in one MP4, with player transitions and a shared scene budget. |
+| YouTube Shorts | A vertical **1080×1920** version: header with player and map, cropped gameplay in the middle, and an input panel below that lights up the keys and mouse buttons the player held, plus a mouse trail. The website reads the inputs from the demo (no keyboard or mouse logging on your PC); the trail is an estimate from the view angle. Up to **3 minutes**; no 16:9 intro, outro or transition films. |
 | Demo cosmetics | Optional weapon, knife, glove and agent swaps; an experimental chicken mode. These work on a rewritten demo copy. |
 
 Cosmetic swapping is an optional add-on, off until you acknowledge its notice. Your original demo and live inventory stay unchanged; swapped weapons in the video carry the `www.TecMon.Online` name tag.
@@ -210,7 +211,7 @@ The website checks `/bridge/state` before using a feature. Existing capability i
 | Available when | Capabilities |
 | --- | --- |
 | Always | `browser-demo-v1`, `xray-v1`, `insights-v1`, `insights-v2`, `demo-fetch-v1` |
-| Managed installation | `clips-v1`, `video-branding-v1`, `video-style-v1`, `video-filter-v1`, `video-filter-v2`, `kill-badge-v1`, `deathcam-label-v1`, `camera-points-v1`, `recorder-internal-v1` |
+| Managed installation | `clips-v1`, `video-branding-v1`, `video-style-v1`, `video-filter-v1`, `video-filter-v2`, `kill-badge-v1`, `deathcam-label-v1`, `shorts-v1`, `input-overlay-v1`, `camera-points-v1`, `recorder-internal-v1` |
 | Managed installation (camera, highlights and skin setup) | `camera-script-v1`, `camera-session-v1`, `camera-angle-v1`, `auto-highlights-v1`, `skin-swap-setup-v1` |
 | Managed installation with CS2 package | `recent-matches-v1`, `stats-progress-v1` |
 | Managed installation with Wardogs package | `scoreboard-v1` |

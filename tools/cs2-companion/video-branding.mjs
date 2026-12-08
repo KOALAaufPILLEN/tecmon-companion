@@ -6,6 +6,7 @@ import { sha256, BRANDING_FILES, MOTION_FILES } from "./branding-assets.mjs";
 import { validateJob } from "./job.mjs";
 import { runTool } from "./managed-installation.mjs";
 import { filterGraph, withFilter } from "./video-filters.mjs";
+import { renderInputPanel, shortScene, SHORT } from "./input-overlay.mjs";
 import { cyberHud, playerSwitch, SWITCH_SECONDS, playerStinger, MOTION_STYLES, crossfadeGraph, keyColor, unmixGreen } from "./cyber-hud.mjs";
 /** Farbraum-Kennzeichnung: Alle Umrechnungen hier laufen nach BT.601 (Standard von FFmpeg);
  * ohne Kennzeichnung nimmt YouTube bei HD BT.709 an und das Bild wirkt blasser. */
@@ -238,6 +239,57 @@ export async function renderBranding({
       });
       const kind = name === "intro-film" ? "film" : name === "intro" ? "title" : name.replace(/-\d+$/, "");
       parts.push({ path: output, sha256: await fileHash(output), kind, duration });
+    }
+    if (job.short) {
+      // YouTube Short: jede Szene hochkant mit Kopfzeile und Eingabe-Panel, danach weich überblendet.
+      // Keine 16:9-Filme (Intro, Spielerwechsel, Outro): der Name steht dauerhaft in der Kopfzeile.
+      for (let i = 0; i < sources.length; i++) {
+        const source = sources[i], sequence = job.sequences[i];
+        const name = visualPlayerName(sequence.playerName);
+        const label = await artifact(`name-${i}.txt`, name.length > 24 ? name.slice(0, 23) + "…" : name);
+        const caption = await artifact(`caption-${i}.txt`, clipText(`${mapLabel(job.map)} · PLAYER POV`, 40));
+        const inputs = sequence.inputs || null;
+        let panel = null;
+        if (inputs) {
+          progress(`Eingabe-Panel aus der Demo wird gezeichnet: Szene ${i + 1}/${sources.length} …`);
+          panel = await artifact(`input-${i}.apng`, renderInputPanel(inputs, { tickRate: job.tickRate, duration: source.info.duration }));
+        }
+        const filter = sequence.filter ? filterGraph(sequence.filter, "game0", "game", SHORT.width, SHORT.gameH) : null;
+        const kills = (sequence.kills || []).map(([tick, count]) => ({ t: (tick - sequence.startTick) / job.tickRate, n: count }));
+        progress(`YouTube Short (9:16): Szene ${i + 1}/${sources.length} …`);
+        await encode(
+          `scene-${i}`,
+          ["-i", source.file, "-loop", "1", "-i", "logo.webp", ...(panel ? ["-f", "apng", "-i", panel] : [])],
+          shortScene({ source: source.info, fps, playerFile: label, mapFile: caption, inputs, filter, kills }),
+          source.info.audio ? "0:a:0" : panel ? "3:a:0" : "2:a:0",
+          source.info.duration,
+          [label, caption, "hud-brand.txt", ...(panel ? [panel] : []), { path: source.file, sha256: source.sha256 }],
+        );
+      }
+      progress("Short-Szenen werden weich überblendet …");
+      const { graph, duration } = crossfadeGraph(parts, fps);
+      const graphName = await artifact("final.graph", graph);
+      const partial = path.join(work, "tecmon-short.mp4");
+      await execute({
+        launcher,
+        exe: ffmpeg,
+        cwd: work,
+        files: [artifacts.get(graphName), ...parts.map(lockedFile)],
+        args: [
+          "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
+          ...parts.flatMap((p) => ["-i", path.basename(p.path)]),
+          "-filter_complex_script", graphName,
+          "-map", "[v]", "-map", "[a]",
+          "-t", duration.toFixed(6), "-r", String(fps),
+          "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", ...COLOR_TAGS,
+          "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
+          "-movflags", "+faststart",
+          partial,
+        ],
+      });
+      const final = path.join(directory, "tecmon-highlight.mp4");
+      await rename(partial, final);
+      return final;
     }
     const background = `color=c=0x0d0d16:s=${w}x${h}:r=${fps}`;
     const chrome = `drawbox=x=0:y=ih*0.85:w=iw:h=${n(5)}:color=0x8b4dff:t=fill,drawbox=x=iw*0.08:y=ih*0.92:w=iw*0.84:h=${n(2)}:color=0xefc96d:t=fill,drawbox=x=0:y=ih*0.94:w=iw*0.35:h=ih*0.06:color=0x8b4dff@0.35:t=fill`;
