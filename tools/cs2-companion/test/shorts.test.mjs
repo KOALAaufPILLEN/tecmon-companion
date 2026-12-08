@@ -1,0 +1,150 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile, writeFile, mkdtemp, rm } from "node:fs/promises";
+import { inflateSync } from "node:zlib";
+import path from "node:path";
+import os from "node:os";
+import { verifyBrandingPack, sha256 } from "../branding-assets.mjs";
+import { renderBranding, sequenceFile } from "../video-branding.mjs";
+import { validateJob } from "../job.mjs";
+import { cleanInputs, renderInputPanel, mousePath, shortScene, KEYS, KEY_MASK, SHORT, PAD } from "../input-overlay.mjs";
+
+const packed = await readFile(new URL("../branding/TecMon-Branding-v3.json", import.meta.url));
+
+function track(startTick, endTick, every = 4, withKeys = true) {
+  const n = Math.round((endTick - startTick) / every) + 1;
+  const out = { every, dx: [], dy: [], ...(withKeys ? { keys: [], gun: [] } : {}) };
+  for (let i = 0; i < n; i++) {
+    out.dx.push(Math.round(Math.sin(i / 5) * 80));
+    out.dy.push(Math.round(Math.cos(i / 7) * 20));
+    if (withKeys) {
+      out.keys.push(i % 8 < 4 ? 1 : 2 | (1 << 9));
+      out.gun.push(i < n / 2 ? 1 : 2);
+    }
+  }
+  return out;
+}
+const base = (extra = {}) => ({
+  format: "tecmon-cs2-job",
+  version: 1,
+  tickRate: 64,
+  map: "de_mirage",
+  title: "Highlights",
+  sequences: [{ startTick: 128, endTick: 448, steamId: "76561198000000000", playerName: "KOALA", inputs: track(128, 448) }],
+  ...extra,
+});
+
+test("inputs: only bounded integers that cover the scene", () => {
+  const fail = () => {
+    throw new Error("bad");
+  };
+  const ok = track(0, 320);
+  assert.deepEqual(cleanInputs(ok, 0, 320, fail), ok);
+  assert.equal(cleanInputs(undefined, 0, 320, fail), undefined);
+  assert.ok(cleanInputs(track(0, 320, 4, false), 0, 320, fail), "keys may be missing (older analyses)");
+  for (const broken of [
+    { ...ok, every: 0 },
+    { ...ok, every: 17 },
+    { ...ok, dx: ok.dx.slice(1) },
+    { ...ok, keys: ok.keys.map(() => KEY_MASK + 1) },
+    { ...ok, gun: ok.gun.map(() => 6) },
+    { ...ok, dx: ok.dx.map(() => 1.5) },
+    { ...ok, dy: ok.dy.map(() => 99999) },
+    { ...ok, extra: [1, 2] },
+    { ...ok, keys: "w" },
+  ])
+    assert.throws(() => cleanInputs(broken, 0, 320, fail));
+  // Messpunkte müssen zur Szene passen.
+  assert.throws(() => cleanInputs(ok, 0, 3200, fail));
+  assert.equal(KEYS.length, 13, "same bit list as INPUT_KEYS on the website");
+});
+
+test("short job: forces branding, keeps inputs only for shorts, max 3 minutes", () => {
+  const short = validateJob(base({ short: true, branding: { enabled: false } }));
+  assert.equal(short.short, true);
+  assert.equal(short.branding.enabled, true);
+  assert.equal(short.sequences[0].inputs.every, 4);
+  const normal = validateJob(base());
+  assert.equal(normal.short, undefined);
+  assert.equal(normal.sequences[0].inputs, undefined, "16:9 videos do not draw inputs");
+  assert.throws(() => validateJob(base({ short: "yes" })));
+  const long = base({ short: true });
+  long.sequences = [{ startTick: 0, endTick: 64 * 181, steamId: "76561198000000000", playerName: "KOALA" }];
+  assert.throws(() => validateJob(long), /3 Minuten/);
+  // Revalidation (recordingConfig) keeps the cleaned job unchanged.
+  assert.deepEqual(validateJob(short), short);
+});
+
+test("input panel: valid APNG, merged identical frames, mouse path stays in the pad", () => {
+  const inputs = track(0, 320);
+  const png = renderInputPanel(inputs, { tickRate: 64, duration: 5 });
+  assert.deepEqual([...png.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+  const chunks = [];
+  for (let o = 8; o < png.length; ) {
+    const len = png.readUInt32BE(o);
+    chunks.push({ type: png.toString("ascii", o + 4, o + 8), data: png.subarray(o + 8, o + 8 + len) });
+    o += 12 + len;
+  }
+  const ihdr = chunks.find((c) => c.type === "IHDR").data;
+  assert.equal(ihdr.readUInt32BE(0), SHORT.width);
+  assert.equal(ihdr.readUInt32BE(4), SHORT.panelH);
+  const frames = chunks.filter((c) => c.type === "fcTL");
+  assert.equal(chunks.find((c) => c.type === "acTL").data.readUInt32BE(0), frames.length);
+  const delays = frames.reduce((sum, f) => sum + f.data.readUInt16BE(20), 0);
+  assert.equal(delays, 150, "5 s at 30 frames per second");
+  // Erstes Bild vollständig und entpackbar.
+  const first = inflateSync(chunks.find((c) => c.type === "IDAT").data);
+  assert.equal(first.length, SHORT.panelH * (SHORT.width * 3 + 1));
+  // Ohne Bewegung und ohne Tasten bleibt es ein einziges Bild.
+  const still = { every: 4, dx: Array(81).fill(0), dy: Array(81).fill(0) };
+  const quiet = renderInputPanel(still, { tickRate: 64, duration: 5 });
+  assert.equal(quiet.toString("latin1").split("fcTL").length - 1, 1);
+  for (const [x, y] of mousePath({ every: 4, dx: Array(50).fill(1800), dy: Array(50).fill(-1800) }, 64)) {
+    assert.ok(Math.abs(x) <= PAD.w / 2 && Math.abs(y) <= PAD.h / 2);
+  }
+});
+
+test("short scene graph: cropped gameplay, panel input, names only from locked files", () => {
+  const graph = shortScene({ source: { width: 1920, height: 1080 }, fps: 60, playerFile: "name-0.txt", mapFile: "caption-0.txt", inputs: track(0, 320), kills: [{ t: 1, n: 2 }] });
+  assert.match(graph, /crop=972:1080:474:0,scale=1080:1200/);
+  assert.match(graph, /\[2:v\]setsar=1,fps=60\[pan\]/);
+  assert.ok(graph.includes("textfile=name-0.txt:expansion=none"));
+  assert.ok(graph.includes("text='DOUBLE KILL'"));
+  assert.ok(!graph.includes("KOALA"));
+  const noPanel = shortScene({ source: { width: 1280, height: 720 }, fps: 30, playerFile: "n.txt", mapFile: "m.txt" });
+  assert.ok(!noPanel.includes("[2:v]"));
+});
+
+test("renderBranding short: vertical scenes with hashed APNG panels, no 16:9 films", async (t) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "tecmon-short-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const job = base({ short: true, branding: { enabled: true, intro: true, outro: true } });
+  job.sequences.push({ startTick: 900, endTick: 1220, steamId: "76561198000000001", playerName: "NiKo", inputs: track(900, 1220, 4, false) });
+  const spec = validateJob(job);
+  for (let i = 0; i < spec.sequences.length; i++) await writeFile(path.join(dir, sequenceFile(spec.sequences[i], i)), "source " + i);
+  const seen = [];
+  const final = await renderBranding({
+    job: spec,
+    directory: dir,
+    assets: verifyBrandingPack(packed),
+    motion: null,
+    ffmpeg: "unused",
+    launcher: "unused",
+    probe: async () => ({ width: 1920, height: 1080, fps: 60, duration: 5, audio: true }),
+    execute: async (request) => {
+      for (const file of request.files) assert.equal(sha256(await readFile(file.path)), file.sha256);
+      const out = path.basename(request.args.at(-1));
+      seen.push(out);
+      if (out.startsWith("scene-")) {
+        const graph = await readFile(path.join(request.cwd, request.args[request.args.indexOf("-filter_complex_script") + 1]), "utf8");
+        assert.match(graph, /crop=/);
+        const apng = request.args.indexOf("apng");
+        assert.ok(apng > 0, "panel comes from an APNG file");
+        assert.ok(request.files.some((f) => path.basename(f.path) === request.args[apng + 2]));
+      }
+      await writeFile(request.args.at(-1), "encoded fixture");
+    },
+  });
+  assert.deepEqual(seen, ["scene-0.mp4", "scene-1.mp4", "tecmon-short.mp4"]);
+  assert.equal(path.basename(final), "tecmon-highlight.mp4");
+});

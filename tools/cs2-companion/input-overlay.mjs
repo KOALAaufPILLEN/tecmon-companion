@@ -1,0 +1,417 @@
+/**
+ * YouTube Shorts (shorts-v1) und Eingabe-Anzeige (input-overlay-v1).
+ *
+ * Die Webseite liest aus der Demo, welche Tasten der Szenen-Spieler hält (m_nButtonDownMaskPrev) und
+ * wie sich sein Blick ändert, und schickt je Szene nur Zahlen (`inputs`). Der Companion liest dafür
+ * weder Tastatur noch Maus mit. Daraus zeichnet er hier das Eingabe-Panel als APNG (eigener kleiner
+ * Rasterer, nur Rechtecke mit abgeschnittenen Ecken, Linien und Punkte) und setzt mit FFmpeg das
+ * Hochkant-Video zusammen: oben TecMon-Kopfzeile, Mitte Gameplay, unten das Panel.
+ * Beschriftungen kommen nur aus festen Wörtern (`KEYS`), Namen nur aus gesperrten Textdateien.
+ */
+import { deflateSync } from "node:zlib";
+import { killWords } from "./cyber-hud.mjs";
+
+/** Bits im Feld `keys` (gleiche Liste wie `INPUT_KEYS` in lib/demoReplay/inputTrack.ts der Webseite). */
+export const KEYS = Object.freeze([
+  { id: "w", label: "W" },
+  { id: "a", label: "A" },
+  { id: "s", label: "S" },
+  { id: "d", label: "D" },
+  { id: "space", label: "SPACE" },
+  { id: "ctrl", label: "CTRL" },
+  { id: "shift", label: "SHIFT" },
+  { id: "e", label: "E" },
+  { id: "r", label: "R" },
+  { id: "m1", label: "M1" },
+  { id: "m2", label: "M2" },
+  { id: "tab", label: "TAB" },
+  { id: "f", label: "F" },
+]);
+const BIT = Object.fromEntries(KEYS.map((k, i) => [k.id, 1 << i]));
+export const KEY_MASK = (1 << KEYS.length) - 1;
+/** Waffenplätze 1–5 (0 = unbekannt), aus dem Wechsel der aktiven Waffe in der Demo. */
+export const GUN_SLOTS = 5;
+/** Größte Blickänderung je Messpunkt in Zehntelgrad. */
+export const MAX_LOOK = 1800;
+export const MAX_SAMPLES = 6000;
+/** YouTube nimmt Shorts bis 3 Minuten an. */
+export const SHORT_MAX_SECONDS = 180;
+
+/**
+ * Eingaben einer Szene prüfen: `every` Ticks je Messpunkt, gleich lange Listen aus Ganzzahlen,
+ * die die Szene abdecken. `keys` darf fehlen (ältere Auswertungen ohne Tasten), dann zeigt das
+ * Panel nur den Mausweg.
+ */
+export function cleanInputs(value, startTick, endTick, fail) {
+  if (value === undefined) return undefined;
+  if (!value || typeof value !== "object" || Array.isArray(value)) fail();
+  for (const key of Object.keys(value)) if (!["every", "keys", "dx", "dy", "gun"].includes(key)) fail();
+  const { every } = value;
+  if (!Number.isSafeInteger(every) || every < 1 || every > 16) fail();
+  const list = (v, min, max, optional) => {
+    if (v === undefined && optional) return undefined;
+    if (!Array.isArray(v) || v.length < 2 || v.length > MAX_SAMPLES) fail();
+    for (const x of v) if (!Number.isSafeInteger(x) || x < min || x > max) fail();
+    return v.slice();
+  };
+  const dx = list(value.dx, -MAX_LOOK, MAX_LOOK);
+  const dy = list(value.dy, -MAX_LOOK, MAX_LOOK);
+  const keys = list(value.keys, 0, KEY_MASK, true);
+  const gun = list(value.gun, 0, GUN_SLOTS, true);
+  const n = dx.length;
+  if (dy.length !== n || (keys && keys.length !== n) || (gun && gun.length !== n)) fail();
+  // Die Messpunkte müssen zur Szene passen (zwei Messpunkte Spielraum an den Rändern).
+  const span = endTick - startTick;
+  if (Math.abs((n - 1) * every - span) > 2 * every + 1) fail();
+  return { every, dx, dy, ...(keys ? { keys } : {}), ...(gun ? { gun } : {}) };
+}
+
+/* ---------- Aufbau des Hochkant-Videos ---------- */
+
+/** 1080 × 1920: Kopfzeile, Gameplay (zugeschnitten), Eingabe-Panel. */
+export const SHORT = Object.freeze({ width: 1080, height: 1920, header: 220, gameY: 220, gameH: 1200, panelY: 1420, panelH: 500 });
+export const PANEL_FPS = 30;
+
+const U = 92;
+const K = 84;
+const X0 = 40;
+/** Tasten im Panel (Panel-Koordinaten). */
+export const KEY_BOXES = Object.freeze({
+  g1: { x: X0 + U * 0.5, y: 36, w: K - 18, h: 60 },
+  g2: { x: X0 + U * 1.5, y: 36, w: K - 18, h: 60 },
+  g3: { x: X0 + U * 2.5, y: 36, w: K - 18, h: 60 },
+  g4: { x: X0 + U * 3.5, y: 36, w: K - 18, h: 60 },
+  g5: { x: X0 + U * 4.5, y: 36, w: K - 18, h: 60 },
+  tab: { x: X0, y: 110, w: U * 1.5 - 8, h: K },
+  w: { x: X0 + U * 2.5, y: 110, w: K, h: K },
+  e: { x: X0 + U * 3.5, y: 110, w: K, h: K },
+  r: { x: X0 + U * 4.5, y: 110, w: K, h: K },
+  shift: { x: X0, y: 202, w: U * 1.75 - 8, h: K },
+  a: { x: X0 + U * 1.75, y: 202, w: K, h: K },
+  s: { x: X0 + U * 2.75, y: 202, w: K, h: K },
+  d: { x: X0 + U * 3.75, y: 202, w: K, h: K },
+  f: { x: X0 + U * 4.75, y: 202, w: K, h: K },
+  ctrl: { x: X0, y: 294, w: U * 1.75 - 8, h: K },
+  space: { x: X0 + U * 2.25, y: 294, w: U * 4 - 8, h: K },
+});
+export const MOUSE = Object.freeze({ x: 672, y: 96, w: 124, h: 230, buttonH: 96 });
+export const PAD = Object.freeze({ x: 822, y: 36, w: 218, h: 342 });
+
+const C = {
+  bg: [11, 6, 18],
+  bgHi: [20, 11, 34],
+  edge: [139, 77, 255],
+  edgeDim: [70, 42, 125],
+  key: [24, 14, 40],
+  gold: [239, 201, 109],
+  goldHi: [255, 226, 150],
+  cyan: [156, 239, 255],
+  white: [255, 255, 255],
+};
+
+class Canvas {
+  constructor(w, h) {
+    this.w = w;
+    this.h = h;
+    this.px = Buffer.alloc(w * h * 3);
+  }
+  blend(x, y, c, a) {
+    if (x < 0 || y < 0 || x >= this.w || y >= this.h || a <= 0) return;
+    const i = (y * this.w + x) * 3;
+    if (a >= 1) {
+      this.px[i] = c[0];
+      this.px[i + 1] = c[1];
+      this.px[i + 2] = c[2];
+      return;
+    }
+    for (let k = 0; k < 3; k++) this.px[i + k] = Math.round(this.px[i + k] + (c[k] - this.px[i + k]) * a);
+  }
+  /** Rechteck mit abgeschnittener Ecke oben links und unten rechts (TecMon-Stil). */
+  cut(x, y, w, h, cut, c, a = 1) {
+    x = Math.round(x);
+    y = Math.round(y);
+    w = Math.round(w);
+    h = Math.round(h);
+    for (let r = 0; r < h; r++) {
+      const left = Math.max(0, cut - r);
+      const right = Math.max(0, cut - (h - 1 - r));
+      for (let q = left; q < w - right; q++) this.blend(x + q, y + r, c, a);
+    }
+  }
+  /** Rahmen + Füllung mit abgeschnittenen Ecken. */
+  box(b, cut, edge, fill, t = 3) {
+    this.cut(b.x, b.y, b.w, b.h, cut, edge);
+    this.cut(b.x + t, b.y + t, b.w - 2 * t, b.h - 2 * t, Math.max(0, cut - t), fill);
+  }
+  /** Weiche Linie (Abstand zur Strecke), Breite in Pixeln. */
+  line(x0, y0, x1, y1, width, c, alpha) {
+    const r = width / 2 + 1;
+    const minX = Math.floor(Math.min(x0, x1) - r), maxX = Math.ceil(Math.max(x0, x1) + r);
+    const minY = Math.floor(Math.min(y0, y1) - r), maxY = Math.ceil(Math.max(y0, y1) + r);
+    const dx = x1 - x0, dy = y1 - y0, len2 = dx * dx + dy * dy;
+    for (let y = minY; y <= maxY; y++)
+      for (let x = minX; x <= maxX; x++) {
+        const t = len2 ? Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / len2)) : 0;
+        const d = Math.hypot(x - (x0 + t * dx), y - (y0 + t * dy));
+        const cover = Math.max(0, Math.min(1, width / 2 + 0.5 - d));
+        if (cover > 0) this.blend(x, y, c, cover * alpha);
+      }
+  }
+  disc(cx, cy, radius, c, alpha = 1) {
+    this.line(cx, cy, cx, cy, radius * 2, c, alpha);
+  }
+}
+
+function staticPanel(withKeys) {
+  const cv = new Canvas(SHORT.width, SHORT.panelH);
+  cv.cut(0, 0, cv.w, cv.h, 0, C.bg);
+  // Feines Raster und lila Oberkante, goldene Hauptecke oben links.
+  for (let x = 0; x < cv.w; x += 36) cv.cut(x, 0, 1, cv.h, 0, C.bgHi);
+  for (let y = 0; y < cv.h; y += 36) cv.cut(0, y, cv.w, 1, 0, C.bgHi);
+  cv.cut(0, 0, cv.w, 4, 0, C.edge);
+  cv.cut(0, 0, 120, 8, 0, C.gold);
+  cv.cut(0, 0, 8, 60, 0, C.gold);
+  if (withKeys) for (const b of Object.values(KEY_BOXES)) cv.box(b, 14, C.edgeDim, C.key);
+  // Maus: Körper, zwei Tasten, Mausrad.
+  cv.box(MOUSE, 24, C.edgeDim, C.key);
+  const half = MOUSE.w / 2;
+  cv.box({ x: MOUSE.x, y: MOUSE.y, w: half + 2, h: MOUSE.buttonH }, 24, C.edgeDim, C.key);
+  cv.box({ x: MOUSE.x + half - 2, y: MOUSE.y, w: half + 2, h: MOUSE.buttonH }, 8, C.edgeDim, C.key);
+  cv.cut(MOUSE.x + half - 5, MOUSE.y + 26, 10, 36, 0, C.edge);
+  // Feld für den Mausweg mit Fadenkreuz in der Mitte.
+  cv.box(PAD, 18, C.edgeDim, [14, 8, 24]);
+  cv.cut(PAD.x + PAD.w / 2, PAD.y + 12, 1, PAD.h - 24, 0, C.edgeDim);
+  cv.cut(PAD.x + 12, PAD.y + PAD.h / 2, PAD.w - 24, 1, 0, C.edgeDim);
+  return cv;
+}
+
+/** Mausweg: Blickänderungen aufsummieren, langsam zur Mitte zurückziehen, im Feld halten. */
+export function mousePath(inputs, tickRate) {
+  const dt = inputs.every / tickRate;
+  const keep = Math.exp(-dt / 0.45);
+  const gainX = (PAD.w / 2 - 16) / 28;
+  const gainY = (PAD.h / 2 - 16) / 18;
+  const limX = PAD.w / 2 - 12, limY = PAD.h / 2 - 12;
+  const out = [];
+  let x = 0, y = 0;
+  for (let i = 0; i < inputs.dx.length; i++) {
+    x = Math.max(-limX, Math.min(limX, x * keep + (inputs.dx[i] / 10) * gainX));
+    y = Math.max(-limY, Math.min(limY, y * keep + (inputs.dy[i] / 10) * gainY));
+    out.push([x, y]);
+  }
+  return out;
+}
+
+const TRAIL_SECONDS = 0.7;
+const GUN_FLASH = 0.45;
+
+/** Ein Bild des Panels zum Zeitpunkt t (Sekunden ab Szenenbeginn). */
+function drawFrame(cv, base, inputs, path, tickRate, t) {
+  base.px.copy(cv.px);
+  const at = (t * tickRate) / inputs.every;
+  const last = inputs.dx.length - 1;
+  const i = Math.max(0, Math.min(last, Math.floor(at)));
+  const mask = inputs.keys ? inputs.keys[i] : 0;
+  if (inputs.keys)
+    for (const k of KEYS) {
+      const b = KEY_BOXES[k.id];
+      if (b && mask & BIT[k.id]) cv.box(b, 14, C.goldHi, C.gold);
+    }
+  if (inputs.gun && inputs.keys) {
+    const now = inputs.gun[i];
+    if (now) cv.box(KEY_BOXES["g" + now], 14, C.gold, C.key);
+    const back = Math.ceil((GUN_FLASH * tickRate) / inputs.every);
+    for (let j = i; j > 0 && j >= i - back; j--)
+      if (inputs.gun[j] !== inputs.gun[j - 1] && inputs.gun[j]) {
+        cv.box(KEY_BOXES["g" + inputs.gun[j]], 14, C.goldHi, C.gold);
+        break;
+      }
+  }
+  const half = MOUSE.w / 2;
+  if (mask & BIT.m1) cv.box({ x: MOUSE.x, y: MOUSE.y, w: half + 2, h: MOUSE.buttonH }, 24, C.goldHi, C.gold);
+  if (mask & BIT.m2) cv.box({ x: MOUSE.x + half - 2, y: MOUSE.y, w: half + 2, h: MOUSE.buttonH }, 8, C.goldHi, C.gold);
+  if (mask & (BIT.m1 | BIT.m2)) cv.cut(MOUSE.x + half - 5, MOUSE.y + 26, 10, 36, 0, C.edge);
+  // Mausweg der letzten 0,7 s als ausblendende Linie, Kopf als heller Punkt.
+  const frac = Math.max(0, Math.min(1, at - i));
+  const cx = PAD.x + PAD.w / 2, cy = PAD.y + PAD.h / 2;
+  const head = i < last ? [path[i][0] + (path[i + 1][0] - path[i][0]) * frac, path[i][1] + (path[i + 1][1] - path[i][1]) * frac] : path[i];
+  const steps = Math.max(1, Math.round((TRAIL_SECONDS * tickRate) / inputs.every));
+  const points = [head];
+  for (let j = i; j >= 0 && j > i - steps; j--) points.push(path[j]);
+  for (let p = 0; p < points.length - 1; p++) {
+    const fade = 1 - p / points.length;
+    cv.line(cx + points[p][0], cy + points[p][1], cx + points[p + 1][0], cy + points[p + 1][1], 3 + 4 * fade, C.gold, 0.25 + 0.75 * fade);
+  }
+  cv.disc(cx + head[0], cy + head[1], 8, C.white);
+  cv.disc(cx + head[0], cy + head[1], 5, C.goldHi);
+}
+
+/* ---------- APNG ---------- */
+
+const CRC = new Int32Array(256).map((_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c;
+});
+function crc32(buf) {
+  let c = -1;
+  for (const b of buf) c = CRC[(c ^ b) & 0xff] ^ (c >>> 8);
+  return (c ^ -1) >>> 0;
+}
+function chunk(type, data) {
+  const head = Buffer.alloc(8);
+  head.writeUInt32BE(data.length, 0);
+  head.write(type, 4, "ascii");
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(crc32(Buffer.concat([head.subarray(4), data])), 0);
+  return Buffer.concat([head, data, crc]);
+}
+const u32 = (...v) => {
+  const b = Buffer.alloc(v.length * 4);
+  v.forEach((x, i) => b.writeUInt32BE(x >>> 0, i * 4));
+  return b;
+};
+
+/** Geänderter Bereich zwischen zwei Bildern oder null. */
+function changed(a, b, w, h) {
+  let minX = w, minY = h, maxX = -1, maxY = -1;
+  const row = w * 3;
+  for (let y = 0; y < h; y++) {
+    const o = y * row;
+    if (a.compare(b, o, o + row, o, o + row) === 0) continue;
+    if (y < minY) minY = y;
+    maxY = y;
+    for (let x = 0; x < w; x++) {
+      const i = o + x * 3;
+      if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+      }
+    }
+  }
+  return maxY < 0 ? null : { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
+}
+function packRect(px, w, r) {
+  const out = Buffer.alloc(r.h * (r.w * 3 + 1));
+  for (let y = 0; y < r.h; y++) {
+    const o = y * (r.w * 3 + 1);
+    out[o] = 0;
+    px.copy(out, o + 1, ((r.y + y) * w + r.x) * 3, ((r.y + y) * w + r.x + r.w) * 3);
+  }
+  return deflateSync(out, { level: 3 });
+}
+
+/**
+ * Eingabe-Panel einer Szene als APNG (1080 × 500, RGB, 30 Bilder/s). Gleiche Bilder werden zu einem
+ * längeren Bild zusammengefasst, sonst nur der geänderte Bereich gespeichert.
+ */
+export function renderInputPanel(inputs, { tickRate, duration, fps = PANEL_FPS }) {
+  const base = staticPanel(Boolean(inputs.keys));
+  const cv = new Canvas(base.w, base.h);
+  const prev = Buffer.from(base.px);
+  const path = mousePath(inputs, tickRate);
+  const total = Math.max(1, Math.ceil(duration * fps));
+  const frames = [];
+  for (let f = 0; f < total; f++) {
+    drawFrame(cv, base, inputs, path, tickRate, f / fps);
+    const rect = f === 0 ? { x: 0, y: 0, w: cv.w, h: cv.h } : changed(prev, cv.px, cv.w, cv.h);
+    if (!rect) {
+      frames[frames.length - 1].delay++;
+      continue;
+    }
+    frames.push({ rect, data: packRect(cv.px, cv.w, rect), delay: 1 });
+    cv.px.copy(prev);
+  }
+  const parts = [Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])];
+  parts.push(chunk("IHDR", Buffer.concat([u32(cv.w, cv.h), Buffer.from([8, 2, 0, 0, 0])])));
+  parts.push(chunk("acTL", u32(frames.length, 1)));
+  let seq = 0;
+  frames.forEach((frame, k) => {
+    const { rect } = frame;
+    const fc = Buffer.alloc(26);
+    fc.writeUInt32BE(seq++, 0);
+    fc.writeUInt32BE(rect.w, 4);
+    fc.writeUInt32BE(rect.h, 8);
+    fc.writeUInt32BE(rect.x, 12);
+    fc.writeUInt32BE(rect.y, 16);
+    fc.writeUInt16BE(Math.min(65535, frame.delay), 20);
+    fc.writeUInt16BE(fps, 22);
+    fc[24] = 0; // dispose: nichts
+    fc[25] = 0; // blend: ersetzen
+    parts.push(chunk("fcTL", fc));
+    if (k === 0) parts.push(chunk("IDAT", frame.data));
+    else parts.push(chunk("fdAT", Buffer.concat([u32(seq++), frame.data])));
+  });
+  parts.push(chunk("IEND", Buffer.alloc(0)));
+  return Buffer.concat(parts);
+}
+
+/* ---------- FFmpeg-Graph einer Short-Szene ---------- */
+
+const esc = (s) => s.replace(/[\\':]/g, (c) => "\\" + c);
+const label = (text, x, y, size, color, border = 2) =>
+  `drawtext=fontfile=font.ttf:text='${esc(text)}':fontsize=${size}:fontcolor=${color}:borderw=${border}:bordercolor=black@0.7:x=${Math.round(x)}-text_w/2:y=${Math.round(y)}-text_h/2`;
+
+/** Feste Beschriftungen des Panels (y bereits im Video). */
+export function panelLabels(withKeys) {
+  const y0 = SHORT.panelY;
+  const list = [];
+  if (withKeys) {
+    for (const [id, b] of Object.entries(KEY_BOXES)) {
+      const text = id.startsWith("g") ? id.slice(1) : KEYS.find((k) => k.id === id).label;
+      list.push(label(text, b.x + b.w / 2, y0 + b.y + b.h / 2, text.length > 2 ? 24 : 32, "white"));
+    }
+  }
+  const half = MOUSE.w / 2;
+  list.push(label("M1", MOUSE.x + half / 2, y0 + MOUSE.y + MOUSE.buttonH / 2 + 12, 24, "white"));
+  list.push(label("M2", MOUSE.x + half * 1.5, y0 + MOUSE.y + MOUSE.buttonH / 2 + 12, 24, "white"));
+  list.push(label("MAUSWEG", PAD.x + PAD.w / 2, y0 + PAD.y + PAD.h + 30, 20, "0x9cefff", 1));
+  list.push(label(withKeys ? "EINGABEN AUS DER DEMO" : "TASTEN: DEMO NEU AUSWERTEN", X0 + U * 3.1, y0 + 418, 20, "0x9cefff", 1));
+  list.push(label("tecmon.online", SHORT.width / 2, y0 + 462, 22, "0xefc96d", 1));
+  return list;
+}
+
+/**
+ * Szene im Hochkant-Format. Eingänge: 0 = Aufnahme, 1 = Logo, 2 = Panel-APNG (nur mit `inputs`).
+ * Das Gameplay wird mittig auf 1080 × 1200 zugeschnitten (Radar und Lebensanzeige liegen außerhalb).
+ * `filter` = fertiger Teilgraph [game0] → [game] (video-filters.mjs), nur aufs Gameplay.
+ */
+export function shortScene({ source, fps, playerFile, mapFile, inputs = null, filter = null, kills = [] }) {
+  const { width: W, height: H, header, gameY, gameH, panelY } = SHORT;
+  const cropW = Math.min(source.width, Math.round((source.height * W) / gameH / 2) * 2);
+  const crop = `crop=${cropW}:${source.height}:${Math.round((source.width - cropW) / 2)}:0,scale=${W}:${gameH},setsar=1,fps=${fps}`;
+  const game = filter ? `[0:v]${crop}[game0];${filter};` : `[0:v]${crop}[game];`;
+  const parts = [
+    game,
+    `color=c=0x0b0612:s=${W}x${H}:r=${fps}[bg];`,
+    `[bg][game]overlay=0:${gameY}:shortest=1[g1];`,
+  ];
+  let last = "g1";
+  if (inputs) {
+    parts.push(`[2:v]setsar=1,fps=${fps}[pan];[g1][pan]overlay=0:${panelY}:eof_action=repeat[g2];`);
+    last = "g2";
+  }
+  parts.push(`[1:v]scale=104:104[logo];[${last}][logo]overlay=40:58[g3];`);
+  const text = (file, size, x, y, color) =>
+    `drawtext=fontfile=font.ttf:textfile=${file}:expansion=none:fontsize=${size}:fontcolor=${color}:borderw=2:bordercolor=black@0.6:x=${x}:y=${y}`;
+  const chrome = [
+    `drawbox=x=0:y=0:w=iw:h=6:color=0x8b4dff:t=fill`,
+    `drawbox=x=0:y=${header - 4}:w=iw:h=4:color=0x8b4dff:t=fill`,
+    `drawbox=x=0:y=${header - 4}:w=200:h=4:color=0xefc96d:t=fill`,
+    `drawbox=x=0:y=${panelY - 4}:w=iw:h=4:color=0x8b4dff:t=fill`,
+    text("hud-brand.txt", 30, 166, 58, "0xefc96d"),
+    text(playerFile, 52, 166, 96, "white"),
+    text(mapFile, 24, 166, 162, "0x9cefff"),
+    ...(inputs ? [] : [label("tecmon.online", W / 2, panelY + 250, 40, "0xefc96d")]),
+    ...(inputs ? panelLabels(Boolean(inputs.keys)) : []),
+  ];
+  // Mehrfach-Kills rechts in der Kopfzeile (feste Wörter aus killWords()).
+  kills.forEach(({ t, n }, i) => {
+    const end = kills[i + 1] ? Math.min(kills[i + 1].t, t + 2.6) : t + 2.6;
+    const on = `enable='between(t,${t.toFixed(2)},${end.toFixed(2)})'`;
+    const [big, small] = killWords(n);
+    chrome.push(`drawtext=fontfile=font.ttf:text='${big}':fontsize=64:fontcolor=${n >= 2 ? "0xff9bed" : "0x9cefff"}:borderw=3:bordercolor=black@0.7:x=w-text_w-44:y=52:${on}`);
+    chrome.push(`drawtext=fontfile=font.ttf:text='${small}':fontsize=22:fontcolor=0xefc96d:x=w-text_w-44:y=136:${on}`);
+  });
+  return parts.join("") + `[g3]${chrome.join(",")}[v]`;
+}
