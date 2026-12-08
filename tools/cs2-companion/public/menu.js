@@ -5,31 +5,49 @@ window.TecMonCockpit=function(document){
      Linksklick-Fenster (klein/groß) und auf der Companion-Seite im Browser. Dritter Wert true = nur in „Erweitert“,
      steht dann immer am Ende des Bereichs. Kartennamen sind feste Namen, der Zustand steht rechts im Kopf.
      Vierter Wert 'auch' = zweiter Zugang zu einer Karte, die woanders zu Hause ist (Nutzerwunsch 05.12.2026): die Karte
-     wandert beim Aufklappen hierher und beim Aufklappen ihres Zuhauses zurück, wird also nie kopiert. */
+     wandert beim Aufklappen hierher und beim Aufklappen ihres Zuhauses zurück, wird also nie kopiert.
+     „Anpassen“ (Nutzerwunsch 08.12.2026, ersetzt „Overlays“) bündelt alles, was das Aussehen bestimmt. */
   const groups=[
     ['start','Start',[['.connection-summary','Verbindung zur Webseite'],['.activity-summary','Aktueller Auftrag'],['[data-panel="updates"]','Updates & Werkzeuge']]],
-    ['games','Spiele',[['#cs2-fadenkreuz','CS2-Fadenkreuz'],['#rundentipps','Rundentipps'],['#chat','Chat-Übersetzer'],['#chat-overlay-card','Chat-Overlay',false,'auch'],['#stats-backlog','Stats nach dem Spielen'],['#quiz','Quiz'],['#dota-tipps','Dota-2-Tipps'],['#wardogs','Scoreboard-Foto'],['#games','Spiel-Pakete'],['#cfgs','Fertige Configs',true]]],
+    ['games','Spiele',[['#rundentipps','Rundentipps'],['#cs2-recoil','Recoil nachzeichnen'],['#cs2-fadenkreuz','CS2-Fadenkreuz'],['#chat','Chat-Übersetzer'],['#chat-overlay-card','Chat-Overlay',false,'auch'],['#stats-backlog','Stats nach dem Spielen'],['#quiz','Quiz'],['#dota-tipps','Dota-2-Tipps'],['#wardogs','Scoreboard-Foto'],['#games','Spiel-Pakete'],['#cfgs','Fertige Configs',true]]],
     ['videos','Videos',[['#auto-highlights','Highlight-Video nach dem Match'],['#clips','Clip-Puffer'],['#videos','Letzte Videos'],['#skin-tausch','Skins & Agenten für Videos',true],['[data-panel="setup"]','Aufnahme-Setup',true],['[data-panel="jobs"]','Aufträge & Szenen',true],['[data-panel="demos"]','Demos herunterladen',true]]],
-    ['overlays','Overlays',[['#fadenkreuz','Fadenkreuz'],['#chat-overlay-card','Chat-Overlay']]],
-    ['tecmon','TecMon',[['#tecmon-gestalten','TecMon gestalten'],['#tecmon-sprechblase','Sprechblase & Größe'],['#chat-fenster','Chat-Fenster & Sprechblase'],['#tecmon','Level und Persönlichkeit'],['#spiele','Minispiele']]],
-    ['settings','Einstellungen',[['#figur','Figur, Ansicht und Autostart']]]
+    ['customize','Anpassen',[['#tecmon-gestalten','TecMon gestalten'],['#tecmon-sprechblase','Sprechblase & Größe'],['#fadenkreuz','Fadenkreuz-Overlay'],['#cs2-fadenkreuz','CS2-Fadenkreuz',false,'auch'],['#chat-overlay-card','Chat-Overlay'],['#chat-fenster','Chat-Fenster & Sprechblase'],['#skin-tausch','Skins & Agenten für Videos',true,'auch']]],
+    ['tecmon','TecMon',[['#tecmon','Level und Persönlichkeit'],['#spiele','Minispiele'],['#tecmon-gestalten','TecMon gestalten',false,'auch']]],
+    ['settings','Einstellungen',[['#figur','Figur, Ansicht und Autostart'],['[data-panel="updates"]','Updates & Werkzeuge',false,'auch']]]
   ];
+  /* Hover-Untermenü (Nutzerwunsch 08.12.2026, wie die Spieleauswahl der Webseite): je Bereich Gruppen mit Einträgen.
+     Ein Eintrag öffnet genau diese Karte im Bereich; bei Spiele wählt er zugleich das Spiel. Kurzer Hinweis je Eintrag. */
+  const hints={'.connection-summary':'Webseite und Browser-Add-on','.activity-summary':'Was gerade läuft','[data-panel="updates"]':'Companion, HLAE und FFmpeg',
+    '#rundentipps':'Tipps in der Kaufzeit','#cs2-recoil':'Spraymuster zum Üben','#cs2-fadenkreuz':'Fadenkreuz im Spiel','#chat':'Chat in deine Sprache','#chat-overlay-card':'Übersetzung über dem Chat',
+    '#stats-backlog':'Offene Matches auswerten','#quiz':'CS2-Wissen testen','#dota-tipps':'Tipps in Pausen','#wardogs':'Werte per Tastendruck','#games':'Installieren und entfernen','#cfgs':'Configs der Profis',
+    '#auto-highlights':'Nach jedem Match fragen','#clips':'Letzte Sekunden sichern','#videos':'Fertige Videos','#skin-tausch':'Skins im Video tauschen','[data-panel="setup"]':'Ordner und Werkzeuge','[data-panel="jobs"]':'Aufträge der Webseite','[data-panel="demos"]':'Demos von Valve',
+    '#tecmon-gestalten':'Farben, Skins und Augen','#tecmon-sprechblase':'Form, Farbe und Größe','#fadenkreuz':'Eigenes Fadenkreuz für alle Spiele','#chat-fenster':'Verschiebbares Chat-Fenster',
+    '#tecmon':'Level, Werte und Ton','#spiele':'Kleine Spiele mit TecMon','#figur':'Bewegung, Ansicht, Autostart'};
+  const sets={
+    start:[['Überblick',['.connection-summary','.activity-summary','[data-panel="updates"]']]],
+    games:[['Counter-Strike 2',['#rundentipps','#cs2-recoil','#cs2-fadenkreuz','#chat','#chat-overlay-card','#stats-backlog','#quiz','#games','#cfgs'],'cs2'],['Dota 2',['#dota-tipps','#games'],'dota2'],['Wardogs',['#wardogs','#games'],'wardogs'],['Weitere Spiele',['#games'],'other']],
+    videos:[['Automatisch',['#auto-highlights','#clips']],['Videos',['#videos','#skin-tausch','[data-panel="setup"]','[data-panel="jobs"]','[data-panel="demos"]']]],
+    customize:[['TecMon',['#tecmon-gestalten','#tecmon-sprechblase']],['Fadenkreuz',['#fadenkreuz','#cs2-fadenkreuz']],['Chat',['#chat-overlay-card','#chat-fenster']],['Videos',['#skin-tausch']]],
+    tecmon:[['Begleiter',['#tecmon','#spiele','#tecmon-gestalten']]],
+    settings:[['Programm',['#figur','[data-panel="updates"]']]]
+  };
   const gameNames={cs2:'Counter-Strike 2',dota2:'Dota 2',wardogs:'Wardogs',other:'Weitere Pakete'};
-  const gameCards={'cs2-fadenkreuz':'cs2','rundentipps':'cs2','stats-backlog':'cs2',chat:'cs2','chat-overlay-card':'cs2',quiz:'cs2',cfgs:'cs2','dota-tipps':'dota2',wardogs:'wardogs'};
-  /* Bereiche mit spielspezifischer Liste: Spiele (alle Karten je Spiel) und Overlays (erst „Für alle Spiele“, dann je Spiel). */
-  const pickerPages={games:Object.keys(gameNames),overlays:['cs2','dota2','wardogs']};
+  const gameCards={'cs2-recoil':'cs2','cs2-fadenkreuz':'cs2','rundentipps':'cs2','stats-backlog':'cs2',chat:'cs2','chat-overlay-card':'cs2',quiz:'cs2',cfgs:'cs2','dota-tipps':'dota2',wardogs:'wardogs'};
+  /* Nur Spiele hat eine Spielauswahl; „Anpassen“ zeigt Gestaltung für alle Spiele, CS2-Eigenes folgt dem CS2-Paket. */
+  const pickerPages={games:Object.keys(gameNames)};
   let current='start',game='cs2';
   /* Alte gespeicherte Seiten und Sprünge auf die neuen Bereiche abbilden. */
-  const legacy={buddy:'tecmon',record:'videos',stats:'videos',overlay:'overlays',gallery:'videos',system:'start'};
+  const legacy={buddy:'tecmon',record:'videos',stats:'videos',overlay:'customize',overlays:'customize',gallery:'videos',system:'start'};
   try{const saved=JSON.parse(localStorage.getItem('tecmon-cockpit')||'{}');const page=legacy[saved.page]||saved.page;if(groups.some(g=>g[0]===page))current=page;if(Object.hasOwn(gameNames,saved.game))game=saved.game;}catch{}
   const shell=make('div','','companion-cockpit'),nav=make('nav','','cockpit-nav'),content=make('div','','cockpit-content');nav.setAttribute('aria-label','Companion-Bereiche');shell.append(nav,content);
   document.querySelector('.minimal-hero').after(shell);
-  const pages=new Map(),buttons=new Map(),states=[],homes=new Map();
+  const pages=new Map(),buttons=new Map(),states=[],homes=new Map(),flyouts=new Map(),entries=[];
+  const folds=new Map();// key + selector → Klappkarte in diesem Bereich
   function save(){try{localStorage.setItem('tecmon-cockpit',JSON.stringify({page:current,game}));}catch{}}
   function syncDividers(){
     for(const page of content.querySelectorAll('[data-menu-page]')){
       const divider=page.querySelector(':scope>.cockpit-divider');if(!divider)continue;
-      const visible=[...page.querySelectorAll(':scope>.cockpit-fold[data-expert]')].some(fold=>!fold.hidden&&[...fold.children].some(card=>card.tagName!=='SUMMARY'&&!card.hidden));
+      const visible=[...page.querySelectorAll(':scope>.cockpit-fold[data-expert]')].some(fold=>!fold.hidden&&!fold.hasAttribute('data-unavailable')&&[...fold.children].some(card=>card.tagName!=='SUMMARY'&&!card.hidden));
       if(divider.hidden===visible)divider.hidden=!visible;
     }
   }
@@ -37,8 +55,8 @@ window.TecMonCockpit=function(document){
     for(const n of content.querySelectorAll('[data-menu-game]'))n.hidden=n.dataset.menuGame!==game;
     for(const row of document.querySelectorAll('#game-library [data-package]'))row.hidden=game==='other'?Object.hasOwn(gameCards,row.dataset.package)||['cs2','dota2','wardogs'].includes(row.dataset.package):row.dataset.package!==game;
     for(const b of content.querySelectorAll('[data-pick-game]'))b.setAttribute('aria-pressed',String(b.dataset.pickGame===game));
-    for(const empty of content.querySelectorAll('[data-menu-empty]')){const page=empty.closest('[data-menu-page]');empty.hidden=[...page.querySelectorAll(':scope>.cockpit-fold[data-menu-game]')].some(f=>!f.hidden);empty.textContent=`Für ${gameNames[game]} gibt es noch keine eigenen Overlays. Die Overlays oben gelten für alle Spiele.`;}
-    syncDividers();syncDoors();
+    for(const set of nav.querySelectorAll('.cockpit-set[data-menu-game]'))set.toggleAttribute('data-current',set.dataset.menuGame===game);
+    syncDividers();syncDoors();syncEntries();
   }
   function select(page){page=legacy[page]||page;if(!pages.has(page))return;current=page;for(const [key,node] of pages)node.hidden=key!==page;for(const [key,node] of buttons)node.setAttribute('aria-current',key===page?'page':'false');save();}
   /* Zweiter Zugang: Karte in den aufgeklappten Zugang holen, ohne IDs, Eingaben oder Listener anzufassen. */
@@ -60,22 +78,20 @@ window.TecMonCockpit=function(document){
   for(const [key,label,cards] of groups){
     const page=make('section','','cockpit-page');page.dataset.menuPage=key;page.id='companion-page-'+key;page.setAttribute('aria-labelledby',page.id+'-title');
     const title=make('h2',label);title.id=page.id+'-title';page.append(title);
-    const button=make('button',label);button.type='button';button.setAttribute('aria-controls',page.id);button.addEventListener('click',()=>select(key));nav.append(button);buttons.set(key,button);pages.set(key,page);content.append(page);
-    if(key==='games'){
-      page.append(gamePicker(key));
-    }
-    if(key==='overlays')page.append(make('p','Für alle Spiele','cockpit-subhead'));
-    let divider=null,picked=key==='games';
+    const box=make('div','','cockpit-area'),button=make('button',label,'cockpit-area-btn');button.type='button';button.setAttribute('aria-controls',page.id);button.addEventListener('click',()=>{select(key);closeFlyouts();});
+    box.append(button);nav.append(box);buttons.set(key,button);pages.set(key,page);content.append(page);
+    if(pickerPages[key])page.append(gamePicker(key));
+    let divider=null;
     for(const [selector,label,expert,also] of cards){
       const card=document.querySelector(selector);if(!card)continue;
-      if(!picked&&pickerPages[key]&&gameCards[card.id]){picked=true;page.append(make('p','Je Spiel','cockpit-subhead'),gamePicker(key));}
       if(expert&&!divider){divider=make('p','Für Fortgeschrittene','cockpit-divider');divider.dataset.expert='';page.append(divider);}
       const wrapper=make('details','','card-fold cockpit-fold'),summary=make('summary'),name=make('span',label,'fold-name'),state=make('span','','fold-state');
       summary.append(name,state);wrapper.append(summary);wrapper.dataset.fold='card-'+(card.id||key+'-'+page.children.length);
-      if(expert){wrapper.dataset.expert='';card.dataset.expert='';}
-      if(gameCards[card.id])wrapper.dataset.menuGame=gameCards[card.id];
+      if(expert){wrapper.dataset.expert='';if(!also)card.dataset.expert='';}
+      if(pickerPages[key]&&gameCards[card.id])wrapper.dataset.menuGame=gameCards[card.id];
       if(card.matches('.tab-panel')){card.hidden=false;card.classList.add('cockpit-legacy-panel');}
       wrapper.addEventListener('toggle',()=>{if(wrapper.open)for(const sibling of page.querySelectorAll(':scope>.cockpit-fold'))if(sibling!==wrapper)sibling.open=false;});
+      folds.set(key+' '+selector,{card,fold:wrapper,label,expert:!!expert});
       if(also){
         wrapper.dataset.fold='card-'+card.id+'-'+key;wrapper.dataset.also=card.id;page.append(wrapper);states.push([card,state]);doors.push([card,wrapper]);
         summary.addEventListener('click',()=>{if(!wrapper.open)moveCard(card,wrapper);});continue;
@@ -83,8 +99,51 @@ window.TecMonCockpit=function(document){
       wrapper.append(card);page.append(wrapper);states.push([card,state]);homes.set(card,wrapper);if(groups.some(g=>g[2].some(c=>c[0]===selector&&c[3])))doors.push([card,wrapper]);
       summary.addEventListener('click',()=>{if(!wrapper.open)moveCard(card,wrapper);});
     }
-    if(key==='overlays'){const empty=make('p','','cockpit-empty muted');empty.dataset.menuEmpty='';empty.setAttribute('aria-live','polite');page.append(empty);}
   }
+  /* Untermenüs: je Bereich ein Feld neben (breit) bzw. unter (schmal) der Bereichsleiste. Hover nur mit echter Maus,
+     280 ms Schließverzögerung wie NavDropdown der Webseite; sonst Klick auf den Bereich oder Pfeil nach unten. */
+  const canHover=()=>{try{return window.matchMedia('(hover: hover) and (pointer: fine)').matches;}catch{return false;}};
+  function openEntry(entry){
+    closeFlyouts();select(entry.key);
+    if(entry.game){game=entry.game;filterGames();save();}
+    moveCard(entry.card,entry.fold);entry.fold.open=true;
+    const summary=entry.fold.querySelector(':scope>summary');
+    (window.requestAnimationFrame||(f=>f()))(()=>{try{oldScroll&&oldScroll.call(summary,{block:'nearest'});}catch{}summary.focus&&summary.focus({preventScroll:true});});
+  }
+  for(const [key,,] of groups){
+    const box=buttons.get(key).parentElement,button=buttons.get(key),fly=make('div','','cockpit-flyout'),grid=make('div','','cockpit-flyout-grid');
+    fly.id='cockpit-flyout-'+key;fly.hidden=true;button.setAttribute('aria-haspopup','true');button.setAttribute('aria-expanded','false');
+    for(const [title,list,setGame] of sets[key]||[]){
+      const col=make('div','','cockpit-set');if(setGame)col.dataset.menuGame=setGame;col.append(make('h3',title));let expertLabel=null,count=0;
+      for(const selector of list){
+        const info=folds.get(key+' '+selector);if(!info)continue;
+        if(info.expert&&!expertLabel){expertLabel=make('p','Für Fortgeschrittene','cockpit-set-expert');expertLabel.dataset.expert='';col.append(expertLabel);}
+        const b=make('button','','cockpit-entry'),text=make('span','','cockpit-entry-text'),state=make('span','','cockpit-entry-state');b.type='button';
+        text.append(make('strong',info.label),make('small',hints[selector]||''));b.append(make('i','','cockpit-entry-mark'),text,state);
+        const entry={id:(info.card.id||selector.replace(/[^a-z]/g,''))+'@'+key+(setGame?':'+setGame:''),key,game:setGame||'',card:info.card,fold:info.fold,label:info.label,set:title,expert:info.expert,node:b,state};
+        b.dataset.entry=entry.id;if(info.expert)b.dataset.expert='';b.addEventListener('click',()=>openEntry(entry));col.append(b);entries.push(entry);count++;
+      }
+      if(count)grid.append(col);
+    }
+    fly.append(grid);box.append(fly);flyouts.set(key,{box,button,fly});
+    let timer=0;
+    box.addEventListener('mouseenter',()=>{if(!canHover())return;window.clearTimeout(timer);openFlyout(key);});
+    box.addEventListener('mouseleave',()=>{if(!canHover())return;window.clearTimeout(timer);timer=window.setTimeout(()=>closeFlyout(key),280);});
+    button.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();openFlyout(key);(window.requestAnimationFrame||(f=>f()))(()=>{const first=[...fly.querySelectorAll('.cockpit-entry')].find(shownEntry);if(first)first.focus();});}});
+    fly.addEventListener('keydown',e=>{
+      if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;e.preventDefault();
+      const list=[...fly.querySelectorAll('.cockpit-entry')].filter(shownEntry);const at=list.indexOf(document.activeElement);
+      const next=list[(at+(e.key==='ArrowDown'?1:-1)+list.length)%list.length];if(next)next.focus();
+    });
+  }
+  /* In „Einfach“ blendet CSS Expertenzeilen ohne hidden aus; die Pfeiltasten dürfen sie nicht ansteuern. */
+  function shownEntry(n){return !n.hidden&&!n.closest('[hidden]')&&!(n.hasAttribute('data-expert')&&document.body.classList.contains('ui-simple'));}
+  function openFlyout(key){for(const [k,f] of flyouts){const on=k===key;if(f.fly.hidden===on){f.fly.hidden=!on;f.button.setAttribute('aria-expanded',String(on));f.box.classList.toggle('is-open',on);}}}
+  function closeFlyout(key){const f=flyouts.get(key);if(f&&!f.fly.hidden){f.fly.hidden=true;f.button.setAttribute('aria-expanded','false');f.box.classList.remove('is-open');}}
+  function closeFlyouts(){for(const key of flyouts.keys())closeFlyout(key);}
+  /* Esc schließt zuerst nur ein offenes Untermenü, egal wo der Fokus liegt; sonst schließt Esc wie bisher das Fenster. */
+  document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;for(const [key,f] of flyouts)if(!f.fly.hidden){e.preventDefault();e.stopImmediatePropagation();const inside=f.fly.contains(document.activeElement);closeFlyout(key);if(inside)f.button.focus();return;}},true);
+  document.addEventListener('mousedown',e=>{if(!(e.target instanceof Element)||!nav.contains(e.target))closeFlyouts();});
   /* Zustand statt Titel: die erste Kartenüberschrift (von app.js laufend gesetzt) wird kurz rechts im Kopf gezeigt. */
   function shortState(text){
     const t=(text||'').trim();
@@ -92,15 +151,28 @@ window.TecMonCockpit=function(document){
     if(/(ist|sind) an$|: an$|^Eingeschaltet|läuft|^Live|liest mit|^Scoreboard-Foto an|^Chat-Übersetzer an/.test(t))return 'an';
     return /^Level \d|^Bereit|verbunden|^Verbindung|^Auftrag|^Download|^Aufnahme läuft|Update/i.test(t)&&t.length<=28?t:'';
   }
-  function syncStates(){syncDividers();syncDoors();for(const [card,state] of states){const h=card.querySelector('h2');const v=shortState(h&&h.textContent);if(state.textContent===v)continue;state.textContent=v;state.dataset.on=String(v==='an');}}
+  const setText=(node,v)=>{if(node.textContent!==v)node.textContent=v;const on=String(v==='an');if(node.dataset.on!==on)node.dataset.on=on;};
+  const setHidden=(node,v)=>{if(node.hidden!==v)node.hidden=v;};
+  function syncEntries(){
+    for(const entry of entries){
+      const h=entry.card.querySelector('h2');setText(entry.state,shortState(h&&h.textContent));
+      entry.node.dataset.on=entry.state.dataset.on;setHidden(entry.node,entry.card.hidden&&entry.card.id!=='games');
+    }
+    for(const label of nav.querySelectorAll('.cockpit-set-expert'))setHidden(label,![...label.parentElement.querySelectorAll('.cockpit-entry[data-expert]')].some(n=>!n.hidden));
+    for(const set of nav.querySelectorAll('.cockpit-set'))setHidden(set,![...set.querySelectorAll('.cockpit-entry')].some(n=>!n.hidden));
+  }
+  function syncStates(){syncDividers();syncDoors();for(const [card,state] of states){const h=card.querySelector('h2');const v=shortState(h&&h.textContent);if(state.textContent===v)continue;state.textContent=v;state.dataset.on=String(v==='an');}syncEntries();}
   syncStates();
   try{new window.MutationObserver(syncStates).observe(content,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});}catch{}
   // Der alte Erweitert-Bereich ist in Start/Videos aufgegangen; alte Sprünge bleiben gültig.
   const advanced=document.getElementById('advanced-panel');if(advanced)advanced.hidden=true;
   const oldScroll=Element.prototype.scrollIntoView;
   Element.prototype.scrollIntoView=function(options){if(shell.contains(this))reveal(this);return oldScroll?.call(this,options);};
-  const hash=()=>{let id;try{id=decodeURIComponent(location.hash.slice(1));}catch{return;}const node=document.getElementById(id);if(node)reveal(node);};
+  const hash=()=>{let id;try{id=decodeURIComponent(location.hash.slice(1));}catch{return;}let node=id?document.getElementById(id):null;const old=!node&&/^companion-page-(\w+)$/.exec(id||'');if(old&&legacy[old[1]])node=document.getElementById('companion-page-'+legacy[old[1]]);if(node)reveal(node);};
   window.addEventListener('hashchange',hash);
-  window.companionMenu={filterGames,reveal,select,openAdvanced(name){const card=document.querySelector(`[data-panel="${['setup','jobs','demos','updates'].includes(name)?name:'updates'}"]`);if(card){card.hidden=false;reveal(card);card.scrollIntoView({behavior:'smooth'});}},status(state){const button=buttons.get('start');button.dataset.pending=String(!!state.bridge?.pending?.length);}};
+  window.companionMenu={filterGames,reveal,select,
+    open(id){const entry=entries.find(e=>e.id===id);if(entry)openEntry(entry);return !!entry;},
+    entries:()=>entries.map(e=>({id:e.id,area:e.key,set:e.set,label:e.label,game:e.game,expert:e.expert})),
+    openAdvanced(name){const card=document.querySelector(`[data-panel="${['setup','jobs','demos','updates'].includes(name)?name:'updates'}"]`);if(card){card.hidden=false;reveal(card);card.scrollIntoView({behavior:'smooth'});}},status(state){const button=buttons.get('start');button.dataset.pending=String(!!state.bridge?.pending?.length);}};
   filterGames();select(current);hash();return window.companionMenu;
 };

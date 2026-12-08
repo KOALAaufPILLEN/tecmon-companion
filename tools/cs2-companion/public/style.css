@@ -433,3 +433,53 @@ body.holo .chat-look-preview[data-shape="pixel"] .chat-look-row{clip-path:polygo
 .companion-cockpit :is(.overlay-box,.chat-look,.chat-look-body,.card)>*{min-width:0}
 .companion-cockpit :is(p,li,label,small,code,button){overflow-wrap:break-word}
 .companion-cockpit button{white-space:normal;max-width:100%}
+
+/* Hover-Untermenü (Nutzerwunsch 08.12.2026): Bereichsleiste und Seiten bleiben wie bisher; beim Überfahren eines
+   Bereichs öffnet sich ein Feld mit Gruppen wie die Spieleauswahl der Webseite. Companion-Kanten (--cut/--edge), Lila-Ton. */
+.cockpit-area{position:relative;min-width:0;display:grid}
+body.holo .cockpit-area-btn{display:flex;align-items:center;gap:6px}
+body.holo .cockpit-area-btn::after{content:"›";margin-left:auto;color:var(--violet);font-size:15px;line-height:1;transition:color var(--tm-dur-press) ease}
+body.holo .cockpit-area.is-open>.cockpit-area-btn::after{color:var(--gold)}
+.cockpit-flyout{position:absolute;z-index:60;left:100%;top:0;padding-left:10px;width:min(540px,calc(100vw - 230px));animation:cockpit-fly var(--tm-dur-popover,.18s) var(--tm-ease-enter,ease-out)}
+.cockpit-flyout[hidden]{display:none}
+@keyframes cockpit-fly{from{opacity:0;transform:translateX(-4px)}to{opacity:1;transform:none}}
+body.holo .cockpit-flyout-grid{--cut:12px;--edge:#a78bfa88;--fill:radial-gradient(ellipse at 90% 0%,#7b48cc33,transparent 60%),linear-gradient(160deg,#1d1729,#120e19);
+  border:1px solid var(--edge);background:linear-gradient(135deg,transparent calc(50% - .8px),var(--edge) calc(50% - .8px) calc(50% + .8px),transparent calc(50% + .8px)) top left/var(--cut) var(--cut) no-repeat,linear-gradient(225deg,transparent calc(50% - .8px),var(--edge) calc(50% - .8px) calc(50% + .8px),transparent calc(50% + .8px)) top right/var(--cut) var(--cut) no-repeat,linear-gradient(315deg,transparent calc(50% - .8px),var(--edge) calc(50% - .8px) calc(50% + .8px),transparent calc(50% + .8px)) bottom right/var(--cut) var(--cut) no-repeat,linear-gradient(45deg,transparent calc(50% - .8px),var(--edge) calc(50% - .8px) calc(50% + .8px),transparent calc(50% + .8px)) bottom left/var(--cut) var(--cut) no-repeat,var(--fill);
+  clip-path:polygon(var(--cut) 0,calc(100% - var(--cut)) 0,100% var(--cut),100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,var(--cut) 100%,0 calc(100% - var(--cut)),0 var(--cut));
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:2px 14px;padding:8px 12px 12px;max-height:min(72vh,560px);overflow-y:auto}
+.cockpit-flyout{filter:drop-shadow(0 12px 22px #000b)}
+.cockpit-set{min-width:0}
+.cockpit-set[hidden]{display:none}
+.cockpit-set>h3{margin:8px 0 4px;padding:0 8px;font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--violet);font-weight:700}
+.cockpit-set[data-current]>h3{color:var(--gold)}
+.cockpit-set-expert{display:flex;align-items:center;gap:8px;margin:8px 8px 2px;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:700}
+.cockpit-set-expert::after{content:"";flex:1;height:1px;background:#3a3350}
+.cockpit-set-expert[hidden]{display:none}
+body.holo .cockpit-nav .cockpit-entry{display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 8px;text-align:left;color:#f1eef7;font-weight:400;--cut:6px;--edge:transparent;--fill:transparent;box-shadow:none}
+body.holo .cockpit-nav .cockpit-entry[hidden]{display:none}
+.cockpit-entry-mark{width:8px;height:8px;background:#a78bfa88;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.cockpit-entry[data-on="true"] .cockpit-entry-mark{background:var(--gold)}
+.cockpit-entry-text{display:grid;min-width:0}
+.cockpit-entry-text strong{font-size:13px;font-weight:700}
+.cockpit-entry-text small{font-size:11px;color:var(--muted);line-height:1.35}
+.cockpit-entry-state{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);font-weight:700}
+.cockpit-entry-state[data-on="true"]{color:var(--gold)}
+@media (hover:hover) and (pointer:fine){body.holo .cockpit-nav .cockpit-entry:hover{--edge:#a78bfa66;--fill:#a78bfa1c}body.holo .cockpit-nav .cockpit-entry:hover strong{color:var(--gold)}}
+body.holo .cockpit-nav .cockpit-entry:focus-visible{--edge:var(--gold);--fill:#e8c57314;outline:none}
+.ui-simple .cockpit-set:not(:has(.cockpit-entry:not([data-expert]):not([hidden]))){display:none}
+@media(max-width:680px){.cockpit-nav{position:relative}.cockpit-area{position:static}.cockpit-flyout{left:0;right:0;top:100%;width:auto;padding:6px 0 0}body.holo .cockpit-flyout-grid{grid-template-columns:minmax(0,1fr)}@keyframes cockpit-fly{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}}
+@media (prefers-reduced-motion:reduce){.cockpit-flyout{animation:none}}
+
+/* Recoil nachzeichnen (Nutzerwunsch 08.12.2026): eigene CS2-Karte, Waffen als Kacheln mit gezeichnetem Muster. */
+.recoil-stage{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:20px;margin-top:14px;align-items:start}
+.recoil-view{display:grid;gap:6px;justify-items:center}
+#recoil-preview{width:100%;max-width:260px;height:auto;aspect-ratio:13/16;display:block;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);border:1px solid #a78bfa55}
+#recoil-caption{color:var(--gold);font-size:12px;letter-spacing:.06em;text-align:center}
+.recoil-pick{display:grid;gap:10px;min-width:0}
+.recoil-weapons{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+body.holo .recoil-weapon{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:8px;min-height:64px;padding:6px 8px;text-align:left;white-space:normal;color:#f1eef7;font-weight:400;--cut:8px;--edge:#3a2f4d;--fill:rgba(255,255,255,.025)}
+body.holo .recoil-weapon[aria-pressed="true"]{--edge:var(--gold);--fill:linear-gradient(135deg,#e8c57330,#a78bfa1c);box-shadow:inset 3px 0 0 var(--gold)}
+.recoil-weapon canvas{width:44px;height:56px}
+.recoil-weapon-text{display:grid;min-width:0}.recoil-weapon-text strong{font-size:12px}.recoil-weapon-text small{font-size:10px;color:var(--muted)}
+#recoil-status.on{color:var(--gold)}
+@media(max-width:680px){.recoil-stage{grid-template-columns:minmax(0,1fr)}#recoil-preview{max-width:200px}}
