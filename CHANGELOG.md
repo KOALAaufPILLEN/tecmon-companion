@@ -38,9 +38,9 @@ In einem echten Windows-WebView-Fenster nicht geprüft, nur im Browser mit dem l
   andere App als CS2 eingestellt ist (sonst über die CS2-Karte).
 - Pfeiltasten im Untermenü überspringen in „Einfach“ ausgeblendete Expertenzeilen.
 
-## 8. Dezember 2026 · YouTube Shorts mit Eingabe-Anzeige (noch ohne Version)
+## 8. Dezember 2026 · YouTube Shorts mit Eingabe-Anzeige (in 0.70.0)
 
-Stand: offener PR, noch nicht gemergt; keine Versionserhöhung, daher noch kein Release. Nutzerwunsch 08.12.2026:
+Stand: gemergt am 08.12.2026 (#195, Commit 7b2cb1d); Release mit 0.70.0. Nutzerwunsch 08.12.2026:
 Shorts wie im Beispiel mit eingeblendeten Tasten unten, dazu der Mausweg als Linie.
 
 - Neue Capabilities `shorts-v1` und `input-overlay-v1` (verwaltete Installation). Auftrag mit `short: true` ergibt ein
@@ -57,10 +57,10 @@ Shorts wie im Beispiel mit eingeblendeten Tasten unten, dazu der Mausweg als Lin
 - Grenzen: Ohne Tastendaten (ältere Auswertungen) zeigt das Panel nur den Mausweg. Echte CS2-Aufnahme in Windows noch
   nicht geprüft; geprüft mit Linux-FFmpeg und Testbild (Graph, APNG-Decoder, Überblendung).
 
-## 7. Dezember 2026 · Nachbesserungen Spraymuster (noch ohne Version)
+## 7. Dezember 2026 · Nachbesserungen Spraymuster (in 0.70.0)
 
 Stand: PR [#192](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/192) gemergt, Commit `948f0548ff69b02925c8d00e21f415611fba174c`,
-Windows-/Linux-Tests grün. Keine Versionserhöhung, daher noch kein Release. Beim Entfernen des CS2-Pakets wird die
+Windows-/Linux-Tests grün. Release mit 0.70.0. Beim Entfernen des CS2-Pakets wird die
 GSI-Datei jetzt auch dann gelöscht, wenn nur „Automatisch“ sie brauchte.
 
 - „Automatisch“ legt die eigene CS2-GSI-Datei an, auch wenn Rundentipps, Auto-Highlights und Sniper-Automatik aus sind;
@@ -70,10 +70,10 @@ GSI-Datei jetzt auch dann gelöscht, wenn nur „Automatisch“ sie brauchte.
 - „Folgt dem Rückstoß“ im CS2-Editor zeigt ohne bewusste Wahl einen halb gesetzten Haken (unverändert lassen) statt „aus“.
 - Menü-Mockup: Auswahl der Spraymuster mit sichtbaren Optionen.
 
-## 7. Dezember 2026 · Rückstoß-Fadenkreuz und Spraymuster (noch ohne Version)
+## 7. Dezember 2026 · Rückstoß-Fadenkreuz und Spraymuster (in 0.70.0)
 
 Stand: PR [#190](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/190) gemergt, Commit `65b211763121fb2510d61f0abf385ae609941273`,
-Windows-/Linux-Tests grün. Keine Versionserhöhung, daher noch kein Release; installierte Companions haben es erst mit der nächsten Version.
+Windows-/Linux-Tests grün. Release mit 0.70.0; installierte Companions bekommen es mit diesem Update.
 
 - Nutzerwunsch 07.12.2026: Fadenkreuz soll beim Sprühen (etwa mit der AK-47) mitgehen. Der CS2-Fadenkreuz-Editor
   bekommt den Schalter „Folgt dem Rückstoß“; er schreibt die CS2-eigene Einstellung `cl_crosshair_recoil` in
