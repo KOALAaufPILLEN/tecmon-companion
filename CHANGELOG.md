@@ -3,9 +3,22 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## 8. Dezember 2026 · Hover-Menü mit „Anpassen“ und eigene CS2-Option „Recoil nachzeichnen“ (noch ohne Version)
+## 0.70.0 · Hover-Menü, Recoil nachzeichnen, Spraymuster und YouTube Shorts (08.12.2026)
 
-Stand: gemergt mit PR #194 am 08.12.2026 (Commit c7e41f2), CI grün; keine Versionserhöhung, daher noch kein Release.
+Stand: Versionserhöhung auf Nutzerwunsch 08.12.2026; der Merge auf `main` startet das Release, installierte Companions
+bekommen es als Update. Erst nach dem Workflow-Lauf veröffentlicht; ein Merge allein ist kein Nachweis des Releases.
+Diese Version fasst die bisher versionslosen Abschnitte darunter zusammen:
+
+- Hover-Untermenü, Bereich „Anpassen“ und CS2-Option „Recoil nachzeichnen“ (#194, #197).
+- YouTube Shorts (9:16) mit Tasten- und Mausweg-Panel aus der Demo (`shorts-v1`, `input-overlay-v1`, #195).
+- Rückstoß-Fadenkreuz in CS2 und Spraymuster im bewegten Fadenkreuz samt Nachbesserungen (#190, #192).
+
+Grenzen wie in den einzelnen Abschnitten; das neue Menü ist nur im Browser mit `?desktop=1`, nicht in einem echten
+Windows-WebView-Fenster geprüft.
+
+## 8. Dezember 2026 · Hover-Menü mit „Anpassen“ und eigene CS2-Option „Recoil nachzeichnen“ (in 0.70.0)
+
+Stand: gemergt mit PR #194 am 08.12.2026 (Commit c7e41f2), CI grün; Release mit 0.70.0.
 In einem echten Windows-WebView-Fenster nicht geprüft, nur im Browser mit dem lokalen Dienst (`?desktop=1`).
 
 - Nutzerwunsch 08.12.2026: Hover-Untermenü wie die Spieleauswahl der Webseite. Aussehen und Aufbau des Menüs bleiben wie
