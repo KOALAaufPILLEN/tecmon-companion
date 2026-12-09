@@ -1134,6 +1134,8 @@ eingebaut wurde, steht im Update-Protokoll dort.
 - Website-Stand mit Add-on 0.2.0: höchstens drei Bot-Versuche und 55 Sekunden je Anfrage. Beim eigenen Steam-Verlauf nur feste `/my/gcpd/730/`-Spielmodus-Adressen verwenden und ausschließlich selbst angelegte Hilfstabs aufräumen. Fehlende Anmeldung sichtbar behandeln; abgelaufene Demos nicht als wiederherstellbar darstellen.
 
 - Vor jedem Push `npm test` und `node scripts/version.mjs check` im Repo-Stamm.
+- Nutzerentscheid 09.12.2026: Jeder Merge mit geänderter Companion-Funktion erhöht die Version (Patch-Stelle, sonst nach
+  Umfang), damit das Update ausrollt und der Nutzer es testen kann. Reine Doku-Merges brauchen keine neue Version.
 - Version nur gemeinsam erhöhen: `node scripts/version.mjs set X.Y.Z`. Jeder
   Merge auf `main` mit neuer Version veröffentlicht automatisch ein Release
   (siehe [BUILDING.md](BUILDING.md)); installierte Companions bekommen es als

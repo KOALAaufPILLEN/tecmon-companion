@@ -3,10 +3,11 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## 9. Dezember 2026 · „Recoil nachzeichnen“ CS2-genau mit Sensitivity und DPI (gemergt, ohne Version)
+## 0.70.1 · „Recoil nachzeichnen“ CS2-genau mit Sensitivity und DPI (09.12.2026)
 
-Stand: mit [#200](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/200) am 09.12.2026 gemergt (Merge `c5cb0b6`),
-keine Versionserhöhung, daher noch kein Release und kein Update für installierte Companions. Der normale Modus des bewegten
+Stand: Code mit [#200](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/200) am 09.12.2026 gemergt (Merge `c5cb0b6`).
+Version 0.70.1 auf Nutzerwunsch, damit das Update ausrollt; der Merge auf `main` startet das Release, erst nach dem
+Workflow-Lauf veröffentlicht. Der normale Modus des bewegten
 Fadenkreuzes (Schwanken, Laufen, Maus) bleibt unverändert; „CS2-genau“ ist nur eine zusätzliche Wahl. Nutzerwunsch: Recoil in CS2 nicht nur zusammen mit der
 geschätzten Laufbewegung, Größe passend zu DPI und Sensitivity, „man muss dem Fadenkreuz folgen, um zu treffen“.
 
