@@ -75,6 +75,13 @@ test("settings: bounded integers, exe name only, notice required, survives resta
   await Promise.all([settings.update({ enabled: false }), settings.update({ motion: { recoil: 30 } })]);
   assert.equal(settings.get().enabled, false); assert.equal(settings.get().recoil, 30);
   assert.equal((await createMotionSettings(dir)).get().enabled, false);
+  // „Für CS2 einrichten“: der Dienst entscheidet nach gespeicherter Zustimmung; ohne Zustimmung bleibt es aus.
+  await settings.update({ motion: { exact: true }, enableIfAccepted: true });
+  assert.equal(settings.get().enabled, true);
+  const fresh = await createMotionSettings(await mkdtemp(path.join(tmpdir(), "tecmon-motion-")));
+  await fresh.update({ motion: { exact: true }, enableIfAccepted: true });
+  assert.equal(fresh.get().enabled, false); assert.equal(fresh.get().exact, true);
+  await settings.update({ enabled: false });
   // Fehlgeschlagenes Speichern veröffentlicht keinen neuen Stand.
   const blocker = path.join(dir, "blocker");
   await writeFile(blocker, "x");

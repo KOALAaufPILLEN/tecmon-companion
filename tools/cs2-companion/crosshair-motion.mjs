@@ -93,6 +93,9 @@ export async function createMotionSettings(dir) {
             throw new Error("Bitte erst den Hinweis zum bewegten Fadenkreuz lesen und bestätigen.");
           if (input.enabled) next.accepted = MOTION_NOTICE_VERSION;
           next.enabled = input.enabled;
+        } else if (input.enableIfAccepted === true && current.accepted === MOTION_NOTICE_VERSION) {
+          // „Für CS2 einrichten“: einschalten nach dem aktuell gespeicherten Hinweisstand, nicht nach einem alten Tab.
+          next.enabled = true;
         }
         await mkdir(dir, { recursive: true });
         await writeAtomic(file, JSON.stringify(next));

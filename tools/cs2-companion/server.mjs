@@ -1456,7 +1456,7 @@ export async function createCompanion({
       }
       if (url.pathname === "/api/crosshair/motion") {
         const before = crosshairMotion.get().enabled;
-        const state = await crosshairMotion.update({ motion: input.motion, enabled: typeof input.enabled === "boolean" ? input.enabled : undefined, accept: input.accept });
+        const state = await crosshairMotion.update({ motion: input.motion, enabled: typeof input.enabled === "boolean" ? input.enabled : undefined, accept: input.accept, enableIfAccepted: input.enableIfAccepted === true });
         if (detected.cs2) await syncGsiConfig();
         const message = state.enabled === before
           ? "Bewegtes Fadenkreuz gespeichert."
