@@ -7,11 +7,20 @@
  */
 (() => {
   const LIMIT = 150, DRAG_LIMIT = 80, KICK_LIMIT = 120, SPRAY_LIMIT = 220;
+  /* CS2-genau (Nutzerwunsch 09.12.2026): Musterpunkte sind Grad × 18,5 (lib/cs2RecoilSim.ts der Webseite), die
+     Kamera folgt dem Rückstoß zu 45 % (view_recoil_tracking 0,45), der Rest ist der Versatz des Einschlags zur
+     Bildmitte. CS2 hat bei fov 90 vertikal tan(Halbwinkel) = 0,75, Bezug 1080p. Maus: 0,022 Grad je Zählschritt
+     (m_yaw/m_pitch) × Sensitivity. */
+  const UNITS_PER_DEGREE = 18.5, VIEW_TRACKING = 0.45, M_YAW = 0.022, TAN_HALF_VFOV = 0.75, AIM_LIMIT = 240, AIM_MAX_DEG = 45;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const follow = (dt, rate) => 1 - Math.exp(-dt * rate);
-  const DEFAULTS = Object.freeze({ sway: 30, drag: 50, walk: 50, sprint: 60, crouch: 50, ads: 70, recoil: 40, recover: 50, bloom: 40, smooth: 50, mouse: 50, rpm: 600, hideOnAds: true });
+  const DEFAULTS = Object.freeze({ sway: 30, drag: 50, walk: 50, sprint: 60, crouch: 50, ads: 70, recoil: 40, recover: 50, bloom: 40, smooth: 50, mouse: 50, rpm: 600, sens: 100, dpi: 800, hideOnAds: true, exact: false, stretch: false });
+  /* Winkel (Grad) → Pixel bei 1080p Höhe; waagrecht bei „4:3 gestreckt“ breiter (Seitenverhältnis × 0,75). */
+  function toPx(deg, wide) { const v = Math.tan(clamp(deg, -80, 80) * Math.PI / 180) * 540 / TAN_HALF_VFOV; return v * (wide || 1); }
+  /* Mausweg in cm, um einen Winkel auszugleichen: Grad / (0,022 × Sensitivity) Zählschritte, durch DPI, × 2,54. */
+  function mouseCm(deg, sens, dpi) { const s = clamp(Number(sens) || 100, 1, 2000) / 100, d = clamp(Number(dpi) || 800, 100, 32000); return deg / (M_YAW * s) / d * 2.54; }
   function create() {
-    return { t: 0, phase: 0, walkAmp: 0, leanX: 0, dragX: 0, dragY: 0, kickX: 0, kickY: 0, spread: 0, shots: 0, sprayShot: 0, cooldown: 0, firing: false, x: 0, y: 0 };
+    return { t: 0, phase: 0, walkAmp: 0, leanX: 0, dragX: 0, dragY: 0, kickX: 0, kickY: 0, spread: 0, shots: 0, sprayShot: 0, cooldown: 0, firing: false, x: 0, y: 0, thX: 0, thY: 0, aimX: 0, aimY: 0, ax: 0, ay: 0 };
   }
   /* Fester Pseudo-Zufall je Schuss, damit Vorschau, Tests und Figur gleich rechnen. */
   function shotNoise(n) { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); }
@@ -47,6 +56,37 @@
     else if (!s.firing) { due = 1; s.cooldown = interval; }
     else { s.cooldown -= dt; while (s.cooldown <= 0) { due += 1; s.cooldown += interval; } }
     s.firing = !!i.fire;
+    const response = 30 - p.smooth / 100 * 26;
+    if (p.exact) {
+      // CS2-genau: nur Rückstoß, keine geschätzte Lauf- oder Mausbewegung. Ohne Muster bleibt es in der Mitte.
+      for (let n = 0; n < due; n++) {
+        s.shots += 1;
+        if (!spray) continue;
+        s.sprayShot += 1;
+        const pt = spray.points[Math.min(s.sprayShot, spray.points.length - 1)] || [0, 0];
+        s.kickX = clamp(Number(pt[0]) || 0, -600, 600);
+        s.kickY = clamp(Number(pt[1]) || 0, -600, 600);
+      }
+      if (!(spray && i.fire)) { const recover = 2 + p.recover / 100 * 12; s.kickX *= Math.exp(-dt * recover); s.kickY *= Math.exp(-dt * recover); }
+      // Feste schnelle Nachführung (Zeitkonstante 25 ms): der Punkt soll dem Rückstoß folgen, nicht nachschleifen.
+      s.thX += (s.kickX - s.thX) * follow(dt, 40);
+      s.thY += (s.kickY - s.thY) * follow(dt, 40);
+      // Zielpunkt: wohin der beim ersten Schuss anvisierte Punkt durch deine Mausbewegung gewandert ist.
+      const sens = clamp(Number(p.sens) || 100, 1, 2000) / 100;
+      if (spray && i.fire) {
+        s.aimX = clamp(s.aimX + (Number(i.dx) || 0) * M_YAW * sens, -AIM_MAX_DEG, AIM_MAX_DEG);
+        s.aimY = clamp(s.aimY + (Number(i.dy) || 0) * M_YAW * sens, -AIM_MAX_DEG, AIM_MAX_DEG);
+      } else { s.aimX = 0; s.aimY = 0; }
+      const wide = p.stretch ? clamp(Number(p.aspect) || 16 / 9, 1, 4) * TAN_HALF_VFOV : 1;
+      const degX = s.thX / UNITS_PER_DEGREE, degY = s.thY / UNITS_PER_DEGREE;
+      s.x = clamp(toPx(degX * (1 - VIEW_TRACKING), wide), -SPRAY_LIMIT, SPRAY_LIMIT);
+      s.y = clamp(toPx(degY * (1 - VIEW_TRACKING), 1), -SPRAY_LIMIT, SPRAY_LIMIT);
+      s.ax = clamp(toPx(-s.aimX - degX * VIEW_TRACKING, wide), -AIM_LIMIT, AIM_LIMIT);
+      s.ay = clamp(toPx(-s.aimY - degY * VIEW_TRACKING, 1), -AIM_LIMIT, AIM_LIMIT);
+      s.spread = 0;
+      s.t = (s.t + dt) % 10000;
+      return { x: s.x, y: s.y, spread: 0, hidden: !!p.hideOnAds && ads, ax: s.ax, ay: s.ay, anchor: !!(spray && i.fire) };
+    }
     for (let n = 0; n < due; n++) {
       s.shots += 1;
       if (spray) {
@@ -67,12 +107,11 @@
     const spreadBase = p.bloom / 100 * ((moving ? 4 : 0) + (sprinting ? 6 : 0)) * calm;
     s.spread = clamp(s.spread + (spreadBase - s.spread) * follow(dt, 6), 0, 40);
     const tx = s.dragX + bobX + s.leanX + swayX + s.kickX, ty = s.dragY + bobY + swayY + s.kickY;
-    const response = 30 - p.smooth / 100 * 26;
     const limit = spray ? SPRAY_LIMIT : LIMIT;
     s.x = clamp(s.x + (tx - s.x) * follow(dt, response), -limit, limit);
     s.y = clamp(s.y + (ty - s.y) * follow(dt, response), -limit, limit);
     s.t = (s.t + dt) % 10000;
-    return { x: s.x, y: s.y, spread: s.spread, hidden: !!p.hideOnAds && ads };
+    return { x: s.x, y: s.y, spread: s.spread, hidden: !!p.hideOnAds && ads, ax: 0, ay: 0, anchor: false };
   }
-  globalThis.TecMonMotion = { DEFAULTS, LIMIT, SPRAY_LIMIT, create, step, shotNoise };
+  globalThis.TecMonMotion = { DEFAULTS, LIMIT, SPRAY_LIMIT, UNITS_PER_DEGREE, VIEW_TRACKING, M_YAW, create, step, shotNoise, toPx, mouseCm };
 })();

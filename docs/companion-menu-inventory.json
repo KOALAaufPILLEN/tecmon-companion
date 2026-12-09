@@ -1251,6 +1251,36 @@
           ]
         },
         {
+          "id": "recoil-sens",
+          "kind": "number",
+          "label": "Sensitivity in CS2",
+          "options": []
+        },
+        {
+          "id": "recoil-dpi",
+          "kind": "number",
+          "label": "Maus-DPI",
+          "options": []
+        },
+        {
+          "id": "recoil-sens-read",
+          "kind": "button",
+          "label": "Aus CS2 lesen",
+          "options": []
+        },
+        {
+          "id": "recoil-exact",
+          "kind": "checkbox",
+          "label": "CS2-genau: nur Rückstoß, ohne geschätzte Laufbewegung",
+          "options": []
+        },
+        {
+          "id": "recoil-stretch",
+          "kind": "checkbox",
+          "label": "Ich spiele 4:3 gestreckt",
+          "options": []
+        },
+        {
           "id": "motion-sway",
           "kind": "input",
           "label": "Schwanken",

@@ -1,4 +1,5 @@
-import { readFile, writeFile, rename, mkdir, unlink, readdir, stat } from "node:fs/promises";
+import { readFile, writeFile, rename, mkdir, unlink, readdir, stat, open } from "node:fs/promises";
+import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { MENU_KEYS } from "./desktop-settings.mjs";
@@ -305,6 +306,66 @@ export function windowModeFromVideo(text) {
   if (fullscreen === null) return "unknown";
   if (fullscreen === 1) return "fullscreen";
   return value("setting.nowindowborder") === 1 ? "borderless" : "windowed";
+}
+
+/**
+ * CS2-Sensitivity aus CS2s eigener Einstellungsdatei (Nutzerentscheid 09.12.2026, nur für „Recoil nachzeichnen“):
+ * `cs2_user_convars*.vcfg` in Steam\userdata\<id>\730\local\cfg, jüngste Datei gewinnt. Nur lesen, nur den Wert
+ * `sensitivity`, als Ganzzahl × 100 (1–2000) oder null. Keine anderen Werte, nichts schreiben oder weitergeben.
+ */
+const SENS_FILE_MAX = 1024 * 1024;
+const LOCAL_ROOT = /^[A-Za-z]:[\\/]/;
+export function sensFromConvars(text) {
+  const m = String(text || "").match(/^\s*"sensitivity"\s+"([0-9]+(?:\.[0-9]+)?)"/m);
+  if (!m) return null;
+  const value = Math.round(Number(m[1]) * 100);
+  return Number.isFinite(value) && value >= 1 && value <= 2000 ? value : null;
+}
+
+export async function cs2Sensitivity(steamRoots = [path.join(process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)", "Steam")]) {
+  let best = null;
+  for (const root of [...new Set(steamRoots.filter(Boolean))]) {
+    if (/^[\\/]{2}/.test(root)) continue; // Netzfreigaben nie anfassen
+    let ids = [];
+    try { ids = await readdir(path.join(root, "userdata")); } catch { continue; }
+    for (const id of ids) {
+      if (!/^\d+$/.test(id)) continue;
+      const dir = path.join(root, "userdata", id, "730", "local", "cfg");
+      let names = [];
+      try { names = await readdir(dir); } catch { continue; }
+      for (const name of names) {
+        if (!/^cs2_user_convars[\w]*\.vcfg$/i.test(name)) continue;
+        try {
+          const info = await stat(path.join(dir, name));
+          if (info.isFile() && info.size <= SENS_FILE_MAX && (!best || info.mtimeMs > best.time)) best = { file: path.join(dir, name), time: info.mtimeMs };
+        } catch { /* nicht lesbar */ }
+      }
+    }
+  }
+  if (!best) return null;
+  // Höchstens 1 MB lesen, auch wenn die Datei zwischen Auswahl und Lesen wächst.
+  let handle;
+  try {
+    handle = await open(best.file, "r");
+    const buffer = Buffer.alloc(SENS_FILE_MAX);
+    const { bytesRead } = await handle.read(buffer, 0, SENS_FILE_MAX, 0);
+    return sensFromConvars(buffer.subarray(0, bytesRead).toString("utf8"));
+  } catch { return null; } finally { await handle?.close().catch(() => {}); }
+}
+
+/** Steam-Programmordner aus `reg query` (HKCU\Software\Valve\Steam, Wert SteamPath); nur lesen, Pfad bleibt lokal. */
+export function steamPathFromReg(text) {
+  const m = String(text || "").match(/SteamPath\s+REG_(?:EXPAND_)?SZ\s+(.+?)\s*$/m);
+  // Nur lokale Laufwerkspfade: keine Netzfreigaben (\\server\share) durchsuchen.
+  return m && LOCAL_ROOT.test(m[1]) ? path.win32.normalize(m[1]) : "";
+}
+
+export function steamClientDir() {
+  if (process.platform !== "win32") return Promise.resolve("");
+  return new Promise((resolve) => {
+    execFile("reg", ["query", "HKCU\\Software\\Valve\\Steam", "/v", "SteamPath"], { windowsHide: true, timeout: 5000 },
+      (error, stdout) => resolve(error ? "" : steamPathFromReg(stdout)));
+  });
 }
 
 export async function cs2WindowMode(steamRoot = path.join(process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)", "Steam")) {

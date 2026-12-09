@@ -10,20 +10,22 @@ import { SPRAY_PATTERNS } from "./spray-patterns.mjs";
  * Strg, C, linke/rechte Maustaste). Nichts wird gespeichert, protokolliert oder gesendet; kein Zugriff
  * auf den Spielprozess, keine Eingaben ans Spiel. Standardmäßig aus, eigener Hinweis mit Version.
  */
-export const MOTION_NOTICE_VERSION = 2;
+export const MOTION_NOTICE_VERSION = 3;
 export const MOTION_NOTICE = [
   "Experiment: Das Fadenkreuz bewegt sich wie eine geschätzte Waffe. TecMon kennt die echte Waffe, ihren Rückstoß und ihre Position nicht. Die Bewegung ist nur eine Nachahmung aus deinen Eingaben und kann vom Spiel abweichen.",
   "Solange es an ist und die gewählte App vorn liegt, liest die Figur deine Mausbewegung und ob W, A, S, D, Umschalt, Strg, C sowie die linke und rechte Maustaste gedrückt sind. Andere Tasten und getippter Text werden nicht gelesen. Nichts davon wird gespeichert oder verschickt.",
   "Spraymuster (Nutzerwunsch 07.12.2026): Gehaltene linke Maustaste fährt das hinterlegte Spraymuster der Waffe ab, zum Üben. In CS2 nimmt TecMon dafür die aktive Waffe aus deiner offiziellen Game State Integration (nur deine eigene Waffe). Schüsse, Nachladen und leeres Magazin kennt TecMon nicht; die Bewegung kann vom echten Rückstoß abweichen. FACEIT, Turniere und andere Anti-Cheats können solche Overlays verbieten.",
+  "CS2-genau (Nutzerwunsch 09.12.2026): Das Fadenkreuz zeigt beim Sprayen, wo der nächste Schuss einschlägt, umgerechnet aus Bildschirm und CS2-Sichtfeld; ein zweiter Punkt zeigt, wohin dein Ziel durch deine Mausbewegung gewandert ist (aus deiner eingetragenen Sensitivity). Die Sensitivity holt TecMon beim ersten Öffnen von „Recoil nachzeichnen“ und auf Knopfdruck nur lesend aus deiner CS2-Einstellungsdatei (cs2_user_convars), sonst trägst du sie selbst ein; DPI und Bildformat trägst du immer selbst ein. Andere Werte liest TecMon dort nicht, und es ändert nichts an der Datei. Das Muster bleibt eine Schätzung, echte Schüsse haben zusätzliche Streuung.",
   "Kein Zugriff auf das Spiel: kein Hook, keine Injektion, kein Speicherzugriff, keine simulierten Eingaben. Trotzdem können Spiel- oder Anti-Cheat-Regeln (etwa bei Bodycam) zusätzliche Fadenkreuze oder Programme, die Eingaben mitlesen, verbieten. Prüfe die Regeln selbst.",
   "Du nutzt das Experiment auf eigenes Risiko. TecMon haftet nicht für Sperren, Banns oder andere Folgen.",
 ];
 
-/* Ganze Zahlen 0–100, außer rpm (Schuss pro Minute). Gleiche Standards wie public/crosshair-motion.js. */
+/* Ganze Zahlen 0–100, außer rpm (Schuss pro Minute), sens (CS2-Sensitivity × 100) und dpi (Maus).
+   Gleiche Standards wie public/crosshair-motion.js. */
 export const MOTION_RANGES = Object.freeze({
   sway: [0, 100, 30], drag: [0, 100, 50], walk: [0, 100, 50], sprint: [0, 100, 60], crouch: [0, 100, 50],
   ads: [0, 100, 70], recoil: [0, 100, 40], recover: [0, 100, 50], bloom: [0, 100, 40], smooth: [0, 100, 50],
-  mouse: [0, 100, 50], rpm: [60, 1200, 600],
+  mouse: [0, 100, 50], rpm: [60, 1200, 600], sens: [1, 2000, 100], dpi: [100, 32000, 800],
 });
 /* Schuss pro Minute der Vollautomaten (CS2-Waffendaten), passend zu SPRAY_PATTERNS. */
 export const SPRAY_RPM = Object.freeze({
@@ -43,7 +45,7 @@ export function sprayFor(pattern, gsiWeapon = "") {
 export const MOTION_KEYS = Object.freeze(["W", "A", "S", "D", "Shift", "Control", "C", "LeftButton", "RightButton"]);
 export const DEFAULT_MOTION = Object.freeze({
   ...Object.fromEntries(Object.entries(MOTION_RANGES).map(([key, [, , value]]) => [key, value])),
-  hideOnAds: true, app: "bodycam", pattern: "auto",
+  hideOnAds: true, exact: false, stretch: false, app: "bodycam", pattern: "auto",
 });
 
 export function cleanMotion(raw) {
@@ -55,7 +57,7 @@ export function cleanMotion(raw) {
     const n = Number(src[key]);
     out[key] = Number.isFinite(n) ? Math.round(Math.min(max, Math.max(min, n))) : fallback;
   }
-  out.hideOnAds = typeof src.hideOnAds === "boolean" ? src.hideOnAds : DEFAULT_MOTION.hideOnAds;
+  for (const key of ["hideOnAds", "exact", "stretch"]) out[key] = typeof src[key] === "boolean" ? src[key] : DEFAULT_MOTION[key];
   out.pattern = typeof src.pattern === "string" && SPRAY_CHOICES.includes(src.pattern) ? src.pattern : DEFAULT_MOTION.pattern;
   out.app = typeof src.app === "string" ? src.app.trim().replace(/\.exe$/i, "").trim().toLowerCase() : DEFAULT_MOTION.app;
   if (!/^[a-z0-9_. -]{1,100}$/.test(out.app))
@@ -91,6 +93,9 @@ export async function createMotionSettings(dir) {
             throw new Error("Bitte erst den Hinweis zum bewegten Fadenkreuz lesen und bestätigen.");
           if (input.enabled) next.accepted = MOTION_NOTICE_VERSION;
           next.enabled = input.enabled;
+        } else if (input.enableIfAccepted === true && current.accepted === MOTION_NOTICE_VERSION) {
+          // „Für CS2 einrichten“: einschalten nach dem aktuell gespeicherten Hinweisstand, nicht nach einem alten Tab.
+          next.enabled = true;
         }
         await mkdir(dir, { recursive: true });
         await writeAtomic(file, JSON.stringify(next));

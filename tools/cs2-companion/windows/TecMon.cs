@@ -1942,13 +1942,18 @@ class ChatOverlay : Form {
  */
 class CrosshairMotion {
   public struct Input {public double Dx,Dy;public bool W,A,S,D,Shift,Crouch,Ads,Fire;}
-  public double T,Phase,WalkAmp,LeanX,DragX,DragY,KickX,KickY,Spread,Shots,SprayShot,Cooldown,X,Y;public bool Hidden,Firing;
+  public double T,Phase,WalkAmp,LeanX,DragX,DragY,KickX,KickY,Spread,Shots,SprayShot,Cooldown,X,Y,ThX,ThY,AimX,AimY,Ax,Ay;public bool Hidden,Firing,Anchor;
   const double Limit=150,DragLimit=80,KickLimit=120,SprayLimit=220;
+  /* CS2-genau wie crosshair-motion.js: Muster = Grad × 18,5, Kamera folgt zu 45 %, fov 90 → tan 0,75, Maus 0,022 °/Zählschritt. */
+  const double UnitsPerDegree=18.5,ViewTracking=0.45,MYaw=0.022,TanHalfVfov=0.75,AimLimit=240,AimMaxDeg=45;
+  public static double ToPx(double deg,double wide){return Math.Tan(Clamp(deg,-80,80)*Math.PI/180)*540/TanHalfVfov*wide;}
+  static bool B(Dictionary<string,object> d,string key){object v;return d!=null&&d.TryGetValue(key,out v)&&v is bool&&(bool)v;}
   static double Clamp(double v,double a,double b){return Math.Min(b,Math.Max(a,v));}
   static double Follow(double dt,double rate){return 1-Math.Exp(-dt*rate);}
   public static double ShotNoise(double n){double v=Math.Sin(n*12.9898)*43758.5453;return v-Math.Floor(v);}
   static double P(Dictionary<string,object> d,string key,double fallback){object v;if(d!=null&&d.TryGetValue(key,out v)&&v!=null){try{return Convert.ToDouble(v,System.Globalization.CultureInfo.InvariantCulture);}catch(Exception){}}return fallback;}
-  public void Step(Input i,double dtRaw,Dictionary<string,object> p){
+  public void Step(Input i,double dtRaw,Dictionary<string,object> p){Step(i,dtRaw,p,16.0/9);}
+  public void Step(Input i,double dtRaw,Dictionary<string,object> p,double aspect){
     double sway=P(p,"sway",30),drag=P(p,"drag",50),walk=P(p,"walk",50),sprint=P(p,"sprint",60),crouchP=P(p,"crouch",50),adsP=P(p,"ads",70);
     double recoil=P(p,"recoil",40),recoverP=P(p,"recover",50),bloom=P(p,"bloom",40),smooth=P(p,"smooth",50),mouse=P(p,"mouse",50),rpm=P(p,"rpm",600);
     object hide;bool hideOnAds=p==null||!p.TryGetValue("hideOnAds",out hide)||!(hide is bool)||(bool)hide;
@@ -1975,6 +1980,29 @@ class CrosshairMotion {
     else if(!Firing){due=1;Cooldown=interval;}
     else{Cooldown-=dt;while(Cooldown<=0){due+=1;Cooldown+=interval;}}
     Firing=i.Fire;
+    double response=30-smooth/100*26;
+    if(B(p,"exact")){
+      /* CS2-genau: nur Rückstoß, keine geschätzte Lauf- oder Mausbewegung; ohne Muster bleibt es in der Mitte. */
+      for(int n=0;n<due;n++){
+        Shots+=1;if(!spray)continue;
+        SprayShot+=1;double qx=0,qy=0;var q=points[(int)Math.Min(SprayShot,points.Count-1)] as System.Collections.IList;
+        if(q!=null&&q.Count>=2){try{qx=Convert.ToDouble(q[0],System.Globalization.CultureInfo.InvariantCulture);qy=Convert.ToDouble(q[1],System.Globalization.CultureInfo.InvariantCulture);}catch(Exception){qx=qy=0;}}
+        KickX=Clamp(qx,-600,600);KickY=Clamp(qy,-600,600);
+      }
+      if(!(spray&&i.Fire)){double rec=2+recoverP/100*12;KickX*=Math.Exp(-dt*rec);KickY*=Math.Exp(-dt*rec);}
+      ThX+=(KickX-ThX)*Follow(dt,40);ThY+=(KickY-ThY)*Follow(dt,40);
+      double sens=Clamp(P(p,"sens",100),1,2000)/100;
+      if(spray&&i.Fire){AimX=Clamp(AimX+i.Dx*MYaw*sens,-AimMaxDeg,AimMaxDeg);AimY=Clamp(AimY+i.Dy*MYaw*sens,-AimMaxDeg,AimMaxDeg);}
+      else{AimX=0;AimY=0;}
+      double wide=B(p,"stretch")?Clamp(double.IsNaN(aspect)||aspect<=0?16.0/9:aspect,1,4)*TanHalfVfov:1;
+      double degX=ThX/UnitsPerDegree,degY=ThY/UnitsPerDegree;
+      X=Clamp(ToPx(degX*(1-ViewTracking),wide),-SprayLimit,SprayLimit);
+      Y=Clamp(ToPx(degY*(1-ViewTracking),1),-SprayLimit,SprayLimit);
+      Ax=Clamp(ToPx(-AimX-degX*ViewTracking,wide),-AimLimit,AimLimit);
+      Ay=Clamp(ToPx(-AimY-degY*ViewTracking,1),-AimLimit,AimLimit);
+      Spread=0;T=(T+dt)%10000;Hidden=hideOnAds&&i.Ads;Anchor=spray&&i.Fire;return;
+    }
+    Anchor=false;Ax=Ay=0;
     for(int n=0;n<due;n++){
       Shots+=1;
       if(spray){
@@ -1992,11 +2020,36 @@ class CrosshairMotion {
     if(!(spray&&i.Fire)){double rec=2+recoverP/100*12;KickX*=Math.Exp(-dt*rec);KickY*=Math.Exp(-dt*rec);}
     double spreadBase=bloom/100*((moving?4:0)+(sprinting?6:0))*calm;
     Spread=Clamp(Spread+(spreadBase-Spread)*Follow(dt,6),0,40);
-    double tx=DragX+bobX+LeanX+swayX+KickX,ty=DragY+bobY+swayY+KickY,response=30-smooth/100*26;
+    double tx=DragX+bobX+LeanX+swayX+KickX,ty=DragY+bobY+swayY+KickY;
     double limit=spray?SprayLimit:Limit;
     X=Clamp(X+(tx-X)*Follow(dt,response),-limit,limit);
     Y=Clamp(Y+(ty-Y)*Follow(dt,response),-limit,limit);
     T=(T+dt)%10000;Hidden=hideOnAds&&i.Ads;
+  }
+}
+
+/* Kleiner Zielpunkt fürs CS2-genaue Recoil: lila Raute mit dunklem Rand, durchklickbar, nie aktiviert. */
+class AimMark : Form {
+  public const int Size2=26;
+  protected override bool ShowWithoutActivation {get{return true;}}
+  protected override CreateParams CreateParams {get{var p=base.CreateParams;p.ExStyle|=0x08000000|0x80|0x8|0x80000|0x20;return p;}}
+  public AimMark(){Text="TecMon Zielpunkt";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;TopMost=true;Size=new Size(Size2,Size2);}
+  public void MoveTo(Point at){
+    if(!Visible){Location=at;Show();Push();return;}
+    if(Location!=at)Location=at;
+  }
+  void Push(){
+    using(var bitmap=new Bitmap(Size2,Size2,System.Drawing.Imaging.PixelFormat.Format32bppArgb)){
+      using(var g=Graphics.FromImage(bitmap)){g.Clear(Color.Transparent);Draw(g);}
+      Layered.Push(this,bitmap,Location);
+    }
+  }
+  public static void Draw(Graphics g){
+    g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;int m=Size2/2;
+    var diamond=new[]{new Point(m,3),new Point(Size2-3,m),new Point(m,Size2-3),new Point(3,m)};
+    using(var dark=new Pen(Color.FromArgb(200,0,0,0),5))g.DrawPolygon(dark,diamond);
+    using(var lila=new Pen(Color.FromArgb(240,167,139,250),2.5f))g.DrawPolygon(lila,diamond);
+    using(var dot=new SolidBrush(Color.FromArgb(240,232,197,115)))g.FillRectangle(dot,m-1,m-1,3,3);
   }
 }
 
@@ -2030,6 +2083,7 @@ class CrosshairOverlay : Form {
   readonly System.Windows.Forms.Timer motionTimer=new System.Windows.Forms.Timer{Interval=15};
   readonly Stopwatch motionClock=new Stopwatch();
   CrosshairMotion motion=new CrosshairMotion();
+  AimMark mark;
   IntPtr rawBuffer=IntPtr.Zero;bool rawOn,motionLive;double motionLast;int rawDx,rawDy,spreadPx;
   string optionsKey="";Point baseAt;Rectangle lastBounds;float screenScale=1;
   public bool MotionLive{get{return motionLive;}}
@@ -2056,7 +2110,7 @@ class CrosshairOverlay : Form {
     if(live==motionLive)return;motionLive=live;
     RawMouse(live);rawDx=rawDy=0;spreadPx=0;
     if(live){motion=new CrosshairMotion();motionClock.Restart();motionLast=0;motionTimer.Start();}
-    else{motionTimer.Stop();motionClock.Stop();}
+    else{motionTimer.Stop();motionClock.Stop();HideMark();}
   }
   void RawMouse(bool on){
     if(on==rawOn||!IsHandleCreated)return;
@@ -2072,7 +2126,7 @@ class CrosshairOverlay : Form {
     double now=motionClock.Elapsed.TotalSeconds,dt=now-motionLast;motionLast=now;
     var input=new CrosshairMotion.Input{Dx=rawDx,Dy=rawDy,W=Down(0x57),A=Down(0x41),S=Down(0x53),D=Down(0x44),Shift=Down(0x10),Crouch=Down(0x11)||Down(0x43),Ads=Down(0x02),Fire=Down(0x01)};
     rawDx=rawDy=0;
-    motion.Step(input,dt,MotionOptions());
+    motion.Step(input,dt,MotionOptions(),lastBounds.Height>0?lastBounds.Width/(double)lastBounds.Height:16.0/9);
     spreadPx=(int)Math.Round(motion.Spread);
     Place();
   }
@@ -2137,8 +2191,8 @@ class CrosshairOverlay : Form {
     }catch(Exception){return false;}
   }
   void Update2(){
-    if(!Wanted||paused||settings==null||(Flag(options,"autoSniper")&&(!Flag(options,"sniperActive")||(DateTime.UtcNow-lastApply).TotalSeconds>=6))){SetMotion(false);if(Visible)Hide();return;}
-    Rectangle bounds;if(!TargetBounds(out bounds)){SetMotion(false);if(Visible)Hide();return;}
+    if(!Wanted||paused||settings==null||(Flag(options,"autoSniper")&&(!Flag(options,"sniperActive")||(DateTime.UtcNow-lastApply).TotalSeconds>=6))){SetMotion(false);HideMark();if(Visible)Hide();return;}
+    Rectangle bounds;if(!TargetBounds(out bounds)){SetMotion(false);HideMark();if(Visible)Hide();return;}
     SetMotion(MotionAllowed());
     baseAt=new Point(bounds.Left+bounds.Width/2-Box/2,bounds.Top+bounds.Height/2-Box/2);
     baseAt.Offset((int)Num(options,"offsetX",0),(int)Num(options,"offsetY",0));
@@ -2146,14 +2200,25 @@ class CrosshairOverlay : Form {
     Place();
   }
   /* Ohne Bewegung wie bisher; mit Bewegung nur verschieben und erst bei geändertem Abstand neu zeichnen. */
+  /* CS2-genau rechnet in 1080p-Einheiten des Spielbilds: auf die Höhe des Zielfensters skalieren (Fenstermodus),
+     sonst wie bisher auf die Bildschirmhöhe. */
+  float OffsetScale(){object v;var m=MotionOptions();return m!=null&&m.TryGetValue("exact",out v)&&v is bool&&(bool)v&&lastBounds.Height>0?lastBounds.Height/1080f:screenScale;}
+  void HideMark(){if(mark!=null&&mark.Visible)mark.Hide();}
+  /* CS2-genau: zweiter Punkt = wohin das zuerst anvisierte Ziel durch die eigene Mausbewegung gewandert ist. */
+  void PlaceMark(){
+    if(!motionLive||!motion.Anchor||motion.Hidden||!Visible){HideMark();return;}
+    if(mark==null){mark=new AimMark();mark.CreateControl();var ignored=mark.Handle;}
+    float k=OffsetScale();var at=new Point(baseAt.X+Box/2-AimMark.Size2/2+(int)Math.Round(motion.Ax*k),baseAt.Y+Box/2-AimMark.Size2/2+(int)Math.Round(motion.Ay*k));
+    mark.MoveTo(at);
+  }
   void Place(){
-    if(motionLive&&motion.Hidden){if(Visible)Hide();return;}
+    if(motionLive&&motion.Hidden){if(Visible)Hide();HideMark();return;}
     var at=baseAt;
-    if(motionLive)at.Offset((int)Math.Round(motion.X*screenScale),(int)Math.Round(motion.Y*screenScale));
+    if(motionLive){float k=OffsetScale();at.Offset((int)Math.Round(motion.X*k),(int)Math.Round(motion.Y*k));}
     string key=optionsKey+lastBounds+"/"+(motionLive?spreadPx:0);
     if(!Visible){Location=at;Show();drawn="";}
-    if(key==drawn){if(Location!=at)Location=at;return;}
-    Location=at;drawn=key;Push(screenScale);
+    if(key==drawn){if(Location!=at)Location=at;PlaceMark();return;}
+    Location=at;drawn=key;Push(screenScale);PlaceMark();
   }
   static double Num(Dictionary<string,object> d,string k,double fallback){object v;if(d!=null&&d.TryGetValue(k,out v)&&v!=null){try{return Convert.ToDouble(v,System.Globalization.CultureInfo.InvariantCulture);}catch(Exception){}}return fallback;}
   static bool Flag(Dictionary<string,object> d,string k){object v;return d!=null&&d.TryGetValue(k,out v)&&v is bool&&(bool)v;}
@@ -2216,7 +2281,7 @@ class CrosshairOverlay : Form {
       }
     }catch(FormatException){}catch(ArgumentException){}
   }
-  protected override void Dispose(bool disposing){if(disposing){SetMotion(false);if(hotkeyRegistered)UnregisterHotKey(Handle,ToggleHotkey);check.Dispose();motionTimer.Dispose();}if(rawBuffer!=IntPtr.Zero){System.Runtime.InteropServices.Marshal.FreeHGlobal(rawBuffer);rawBuffer=IntPtr.Zero;}base.Dispose(disposing);}
+  protected override void Dispose(bool disposing){if(disposing){SetMotion(false);if(mark!=null)mark.Dispose();if(hotkeyRegistered)UnregisterHotKey(Handle,ToggleHotkey);check.Dispose();motionTimer.Dispose();}if(rawBuffer!=IntPtr.Zero){System.Runtime.InteropServices.Marshal.FreeHGlobal(rawBuffer);rawBuffer=IntPtr.Zero;}base.Dispose(disposing);}
 }
 
 /*
