@@ -1263,6 +1263,12 @@
           "options": []
         },
         {
+          "id": "recoil-sens-read",
+          "kind": "button",
+          "label": "Aus CS2 lesen",
+          "options": []
+        },
+        {
           "id": "recoil-exact",
           "kind": "checkbox",
           "label": "CS2-genau: nur Rückstoß, ohne geschätzte Laufbewegung",

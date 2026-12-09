@@ -4,7 +4,7 @@ import { mkdtemp, readFile, readdir, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { BIND_KEYS, CFG_CATALOG, CFG_GROUPS, cfgCommands, cfgText, createCfgLibrary, cleanKey } from "../cfg-library.mjs";
-import { DEFAULT_OVERLAY, createOverlaySettings, cs2WindowMode, OVERLAY_NOTICE_VERSION, windowModeFromVideo } from "../crosshair.mjs";
+import { DEFAULT_OVERLAY, createOverlaySettings, cs2WindowMode, cs2Sensitivity, OVERLAY_NOTICE_VERSION, sensFromConvars, windowModeFromVideo } from "../crosshair.mjs";
 
 /** Erlaubte CS2-Befehle der Sammlung: nur Einstellungen, Binds und Trainings-Befehle. */
 const ALLOWED = /^(bind "[a-z0-9_]+" "[a-z0-9_ ;.+-]+"|(cl|snd|viewmodel|voice|fps|mp|sv|bot|ammo)_[a-z0-9_]+( [-0-9.]+)?|sv_cheats 1|bot_kick|mp_warmup_end)$/;
@@ -82,4 +82,20 @@ test("Anzeigemodus aus cs2_video.txt", async () => {
   await mkdir(cfg, { recursive: true });
   await writeFile(path.join(cfg, "cs2_video.txt"), '"video.cfg"\n{\n\t"setting.fullscreen"\t\t"0"\n\t"setting.nowindowborder"\t\t"1"\n}\n');
   assert.equal(await cs2WindowMode(steam), "borderless");
+});
+
+test("CS2-Sensitivity: nur der Wert „sensitivity“ aus cs2_user_convars, jüngste Datei, begrenzt", async () => {
+  assert.equal(sensFromConvars('"Config"\n{\n\t"sensitivity"\t\t"1.250000"\n}'), 125);
+  assert.equal(sensFromConvars('\t"zoom_sensitivity_ratio"\t\t"1.0"'), null);
+  assert.equal(sensFromConvars('\t"sensitivity"\t\t"99"'), null);
+  assert.equal(sensFromConvars('\t"sensitivity"\t\t"-1"'), null);
+  const steam = await mkdtemp(path.join(tmpdir(), "tecmon-steam-"));
+  assert.equal(await cs2Sensitivity([steam]), null);
+  const cfg = path.join(steam, "userdata", "123", "730", "local", "cfg");
+  await mkdir(cfg, { recursive: true });
+  await writeFile(path.join(cfg, "cs2_user_convars.vcfg"), '"Config"\n{\n\t"sensitivity"\t\t"2.000000"\n}\n');
+  await new Promise((r) => setTimeout(r, 20));
+  await writeFile(path.join(cfg, "cs2_user_convars_0_slot0.vcfg"), '"Config"\n{\n\t"zoom_sensitivity_ratio"\t\t"1"\n\t"sensitivity"\t\t"0.8"\n}\n');
+  await writeFile(path.join(cfg, "other.vcfg"), '"sensitivity" "9"');
+  assert.equal(await cs2Sensitivity([steam, "", path.join(steam, "fehlt")]), 80);
 });

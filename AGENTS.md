@@ -54,7 +54,10 @@
 - CS2-genau (Nutzerwunsch 09.12.2026, `exact`): nur Rückstoß ohne geschätzte Lauf-/Mausbewegung. Einschlag = Muster in
   Grad (18,5 Einheiten/Grad wie `lib/cs2RecoilSim.ts`) × (1 − 0,45 Kamera-Nachführung), Pixel über fov 90 (tan 0,75
   vertikal) und echte Bildschirmhöhe; Zielpunkt (`AimMark`) aus Raw-Input-Zählschritten × 0,022 × Sensitivity.
-  Sensitivity (`sens` × 100) und DPI trägt der Nutzer ein; aus CS2-Dateien lesen nur mit eigenem Nutzerentscheid.
+  Sensitivity (`sens` × 100) und DPI trägt der Nutzer ein. Nutzerentscheid 09.12.2026: „Sensitivity aus CS2 lesen“
+  (`POST /api/crosshair/cs2-sens`, `cs2Sensitivity()` in `crosshair.mjs`, nur mit CS2-Paket) liest ausschließlich den Wert
+  `sensitivity` aus der jüngsten `cs2_user_convars*.vcfg` unter `userdata\<id>\730\local\cfg` (höchstens 1 MB), nur
+  lesend, nur in den Entwurf; gespeichert wird erst mit „Für CS2 einrichten“. Weitere CS2-Werte nur mit eigenem Nutzerentscheid.
   DPI nur für den angezeigten Mausweg in cm. Alles als Schätzung beschriften.
 - `public/crosshair-motion.js` und `CrosshairMotion` in `TecMon.cs` rechnen gleich (Standards, Formeln, Grenzen);
   Änderungen in beiden Dateien und in `test/crosshair-motion.test.mjs`. Neue Eingaben nur mit eigenem Nutzerentscheid.

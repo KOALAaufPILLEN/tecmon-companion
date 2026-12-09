@@ -20,7 +20,8 @@ geschätzten Laufbewegung, Größe passend zu DPI und Sensitivity, „man muss d
   Hinweis das Experiment gleich mit; das allgemeine Fadenkreuz-Overlay bleibt eine eigene Wahl. Versatz im Fenstermodus
   nach der Höhe des CS2-Fensters. `MOTION_NOTICE_VERSION` 3 (neuer Hinweisabsatz, einmal neu bestätigen).
 - Grenzen: Muster bleiben Schätzungen ohne Zufallsstreuung; `view_recoil_tracking` 0,45 und `m_yaw` 0,022 sind
-  CS2-Standards, die TecMon nicht ausliest; Sensitivity wird nicht aus CS2-Dateien gelesen. Nur Node- und Mono-Prüfung;
+  CS2-Standards, die TecMon nicht ausliest. Nur die Sensitivity liest TecMon (Nutzerentscheid 09.12.2026) auf Knopfdruck bzw.
+  einmal beim ersten Öffnen nur lesend aus `cs2_user_convars*.vcfg`; ohne Fund bleibt die Eingabe von Hand. Nur Node- und Mono-Prüfung;
   im echten CS2 unter Windows noch ungeprüft.
 
 ## 0.70.0 · Hover-Menü, Recoil nachzeichnen, Spraymuster und YouTube Shorts (08.12.2026)

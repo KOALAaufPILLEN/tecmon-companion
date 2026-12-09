@@ -307,6 +307,41 @@ export function windowModeFromVideo(text) {
   return value("setting.nowindowborder") === 1 ? "borderless" : "windowed";
 }
 
+/**
+ * CS2-Sensitivity aus CS2s eigener Einstellungsdatei (Nutzerentscheid 09.12.2026, nur für „Recoil nachzeichnen“):
+ * `cs2_user_convars*.vcfg` in Steam\userdata\<id>\730\local\cfg, jüngste Datei gewinnt. Nur lesen, nur den Wert
+ * `sensitivity`, als Ganzzahl × 100 (1–2000) oder null. Keine anderen Werte, nichts schreiben oder weitergeben.
+ */
+export function sensFromConvars(text) {
+  const m = String(text || "").match(/^\s*"sensitivity"\s+"([0-9]+(?:\.[0-9]+)?)"/m);
+  if (!m) return null;
+  const value = Math.round(Number(m[1]) * 100);
+  return Number.isFinite(value) && value >= 1 && value <= 2000 ? value : null;
+}
+
+export async function cs2Sensitivity(steamRoots = [path.join(process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)", "Steam")]) {
+  let best = null;
+  for (const root of [...new Set(steamRoots.filter(Boolean))]) {
+    let ids = [];
+    try { ids = await readdir(path.join(root, "userdata")); } catch { continue; }
+    for (const id of ids) {
+      if (!/^\d+$/.test(id)) continue;
+      const dir = path.join(root, "userdata", id, "730", "local", "cfg");
+      let names = [];
+      try { names = await readdir(dir); } catch { continue; }
+      for (const name of names) {
+        if (!/^cs2_user_convars[\w]*\.vcfg$/i.test(name)) continue;
+        try {
+          const info = await stat(path.join(dir, name));
+          if (info.isFile() && info.size <= 1024 * 1024 && (!best || info.mtimeMs > best.time)) best = { file: path.join(dir, name), time: info.mtimeMs };
+        } catch { /* nicht lesbar */ }
+      }
+    }
+  }
+  if (!best) return null;
+  try { return sensFromConvars(await readFile(best.file, "utf8")); } catch { return null; }
+}
+
 export async function cs2WindowMode(steamRoot = path.join(process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)", "Steam")) {
   let best = null;
   try {

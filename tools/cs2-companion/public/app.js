@@ -514,7 +514,7 @@ function showRecoilValues(choice){
   if(!M||!pts?.length){out.textContent=edpi+'. Wähle eine Waffe, dann steht hier, wie weit du die Maus fürs ganze Magazin ziehen musst.';return;}
   const down=Math.max(0,...pts.map(p=>-p[1]))/M.UNITS_PER_DEGREE,xs=pts.map(p=>p[0]),side=(Math.max(...xs)-Math.min(...xs))/M.UNITS_PER_DEGREE;
   const cm=v=>M.mouseCm(v,motionDraft.sens,motionDraft.dpi).toLocaleString('de-DE',{maximumFractionDigits:1});
-  out.textContent=`${edpi}. Ganzes ${choice.spray.label}-Magazin: etwa ${cm(down)} cm nach unten ziehen und seitlich ${cm(side)} cm hin und her (Schätzung aus dem Muster). Sensitivity steht in CS2 unter Einstellungen › Tastatur/Maus oder in der Konsole mit „sensitivity“.`;
+  out.textContent=`${edpi}. Ganzes ${choice.spray.label}-Magazin: etwa ${cm(down)} cm nach unten ziehen und seitlich ${cm(side)} cm hin und her (Schätzung aus dem Muster). „Sensitivity aus CS2 lesen“ holt den Wert aus deinen CS2-Einstellungen; sonst steht er in CS2 unter Einstellungen › Tastatur/Maus.`;
 }
 function showRecoil(m){
   showPatternReset(m);
@@ -561,12 +561,22 @@ $('recoil-setup')?.addEventListener('click',async()=>{if(!motionDraft)return;con
     notice({message});
   }catch(error){notice(error);}finally{button.disabled=false;}});
 $('recoil-sens')?.addEventListener('change',e=>{if(!motionDraft)return;const v=Number(String(e.target.value).replace(',','.'));if(Number.isFinite(v)&&v>0)motionDraft.sens=Math.round(Math.min(20,Math.max(0.01,v))*100);showRecoil(crosshairInfo.motion);});
+/* Sensitivity aus CS2s eigener Einstellungsdatei (Nutzerentscheid 09.12.2026): der Dienst liest nur den Wert
+   „sensitivity“; er landet im Entwurf und wird erst mit „Für CS2 einrichten“ gespeichert. Beim ersten Öffnen der Karte
+   einmal still versuchen, solange noch der Standard 1,00 eingetragen ist. */
+let recoilSensTried=false;
+async function readCs2Sens(quiet){
+  if(!motionDraft)return;recoilSensTried=true;const button=$('recoil-sens-read');if(button)button.disabled=true;
+  try{const result=await api('/api/crosshair/cs2-sens',{});if(result.sens&&motionDraft){motionDraft.sens=result.sens;showRecoil(crosshairInfo.motion);}if(!quiet||result.sens)notice({message:result.message});}
+  catch(error){if(!quiet)notice(error);}finally{if(button)button.disabled=false;}
+}
+$('recoil-sens-read')?.addEventListener('click',()=>readCs2Sens(false));
 $('recoil-dpi')?.addEventListener('change',e=>{if(!motionDraft)return;const v=Number(e.target.value);if(Number.isFinite(v)&&v>0)motionDraft.dpi=Math.round(Math.min(32000,Math.max(100,v)));showRecoil(crosshairInfo.motion);});
 $('recoil-exact')?.addEventListener('change',e=>{if(motionDraft)motionDraft.exact=e.target.checked;});
 $('recoil-stretch')?.addEventListener('change',e=>{if(motionDraft)motionDraft.stretch=e.target.checked;});
 $('motion-pattern-general')?.addEventListener('click',()=>{if(!motionDraft)return;recoilPick=null;motionDraft.pattern='';const pick=$('motion-pattern');if(pick)pick.value='';showRecoil(crosshairInfo.motion);notice({message:'Allgemeine Schätzung gewählt. Mit „Bewegung speichern“ übernehmen.'});});
 $('recoil-motion')?.addEventListener('click',()=>{const box=$('motion-box');if(box){box.open=true;box.scrollIntoView({behavior:'smooth'});}});
-document.addEventListener('toggle',e=>{if(e.target instanceof HTMLDetailsElement&&e.target.open&&e.target.querySelector(':scope>#cs2-recoil')&&crosshairInfo?.motion)showRecoil(crosshairInfo.motion);},true);
+document.addEventListener('toggle',e=>{if(e.target instanceof HTMLDetailsElement&&e.target.open&&e.target.querySelector(':scope>#cs2-recoil')&&crosshairInfo?.motion){showRecoil(crosshairInfo.motion);if(!recoilSensTried&&(motionDraft?.sens??100)===100)readCs2Sens(true);}},true);
 for(const k of motionNumeric)$('motion-'+k)?.addEventListener('input',e=>{if(!motionDraft)return;motionDraft[k]=Number(e.target.value);e.target.nextElementSibling.textContent=e.target.value;});
 $('motion-hideOnAds')?.addEventListener('change',e=>{if(motionDraft)motionDraft.hideOnAds=e.target.checked;});
 $('motion-app')?.addEventListener('input',e=>{if(!motionDraft)return;motionDraft.app=e.target.value;showPatternReset(crosshairInfo?.motion);});
