@@ -43,7 +43,7 @@ import { createScopeGsi } from "./scope-gsi.mjs";
 import { createGsiSettings, installGsiConfig, removeGsiConfig, gsiConfigPath } from "./gsi-config.mjs";
 import { createPet, quizQuestion } from "./personality.mjs";
 import { createCfgLibrary } from "./cfg-library.mjs";
-import { parseCrosshairConfig, crosshairConfigText, cleanOverlayOptions, DEFAULT_OVERLAY, createCrosshairSettings, crosshairCommands, crosshairConfigPath, decodeCrosshairCode, createOverlaySettings, cs2WindowMode, cs2Sensitivity, OVERLAY_NOTICE, OVERLAY_NOTICE_VERSION, CROSSHAIR_EXEC, PRESETS as CROSSHAIR_PRESETS, STYLES as CROSSHAIR_STYLES } from "./crosshair.mjs";
+import { parseCrosshairConfig, crosshairConfigText, cleanOverlayOptions, DEFAULT_OVERLAY, createCrosshairSettings, crosshairCommands, crosshairConfigPath, decodeCrosshairCode, createOverlaySettings, cs2WindowMode, cs2Sensitivity, steamClientDir, OVERLAY_NOTICE, OVERLAY_NOTICE_VERSION, CROSSHAIR_EXEC, PRESETS as CROSSHAIR_PRESETS, STYLES as CROSSHAIR_STYLES } from "./crosshair.mjs";
 import { createMotionSettings, MOTION_NOTICE, MOTION_NOTICE_VERSION, MOTION_RANGES, DEFAULT_MOTION, SPRAY_LIST, sprayFor } from "./crosshair-motion.mjs";
 import { checkUpdate, downloadUpdate, VERSION } from "./updater.mjs";
 import { verifyCs2 } from "./cs2-verify.mjs";
@@ -1469,7 +1469,7 @@ export async function createCompanion({
         // Nutzerentscheid 09.12.2026: nur den Wert „sensitivity“ aus CS2s eigener Einstellungsdatei lesen, nichts ändern.
         if (!games.has("cs2")) throw new Error("Das CS2-Paket ist nicht installiert. Unter „Games“ installieren.");
         const library = detected.cs2 ? detected.cs2.split(/[\\/]steamapps[\\/]/i)[0] : "";
-        const sens = await cs2Sensitivity([path.join(process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)", "Steam"), library]);
+        const sens = await cs2Sensitivity([await steamClientDir(), path.join(process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)", "Steam"), library]);
         return json(res, 200, sens
           ? { sens, message: `Sensitivity ${(sens / 100).toFixed(2).replace(".", ",")} aus deinen CS2-Einstellungen übernommen. Zum Behalten speichern.` }
           : { sens: null, message: "CS2-Sensitivity nicht gefunden. Starte CS2 einmal oder trage den Wert selbst ein." });

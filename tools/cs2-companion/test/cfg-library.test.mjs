@@ -4,7 +4,7 @@ import { mkdtemp, readFile, readdir, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { BIND_KEYS, CFG_CATALOG, CFG_GROUPS, cfgCommands, cfgText, createCfgLibrary, cleanKey } from "../cfg-library.mjs";
-import { DEFAULT_OVERLAY, createOverlaySettings, cs2WindowMode, cs2Sensitivity, OVERLAY_NOTICE_VERSION, sensFromConvars, windowModeFromVideo } from "../crosshair.mjs";
+import { DEFAULT_OVERLAY, createOverlaySettings, cs2WindowMode, cs2Sensitivity, OVERLAY_NOTICE_VERSION, sensFromConvars, steamPathFromReg, windowModeFromVideo } from "../crosshair.mjs";
 
 /** Erlaubte CS2-Befehle der Sammlung: nur Einstellungen, Binds und Trainings-Befehle. */
 const ALLOWED = /^(bind "[a-z0-9_]+" "[a-z0-9_ ;.+-]+"|(cl|snd|viewmodel|voice|fps|mp|sv|bot|ammo)_[a-z0-9_]+( [-0-9.]+)?|sv_cheats 1|bot_kick|mp_warmup_end)$/;
@@ -98,4 +98,10 @@ test("CS2-Sensitivity: nur der Wert „sensitivity“ aus cs2_user_convars, jün
   await writeFile(path.join(cfg, "cs2_user_convars_0_slot0.vcfg"), '"Config"\n{\n\t"zoom_sensitivity_ratio"\t\t"1"\n\t"sensitivity"\t\t"0.8"\n}\n');
   await writeFile(path.join(cfg, "other.vcfg"), '"sensitivity" "9"');
   assert.equal(await cs2Sensitivity([steam, "", path.join(steam, "fehlt")]), 80);
+});
+
+test("Steam-Ordner aus reg query", () => {
+  assert.equal(steamPathFromReg("\r\nHKEY_CURRENT_USER\\Software\\Valve\\Steam\r\n    SteamPath    REG_SZ    d:/steam\r\n"), "d:\\steam");
+  assert.equal(steamPathFromReg("    SteamPath    REG_SZ    relativ\\steam"), "");
+  assert.equal(steamPathFromReg(""), "");
 });

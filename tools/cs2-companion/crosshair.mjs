@@ -1,4 +1,5 @@
-import { readFile, writeFile, rename, mkdir, unlink, readdir, stat } from "node:fs/promises";
+import { readFile, writeFile, rename, mkdir, unlink, readdir, stat, open } from "node:fs/promises";
+import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { MENU_KEYS } from "./desktop-settings.mjs";
@@ -312,6 +313,7 @@ export function windowModeFromVideo(text) {
  * `cs2_user_convars*.vcfg` in Steam\userdata\<id>\730\local\cfg, jüngste Datei gewinnt. Nur lesen, nur den Wert
  * `sensitivity`, als Ganzzahl × 100 (1–2000) oder null. Keine anderen Werte, nichts schreiben oder weitergeben.
  */
+const SENS_FILE_MAX = 1024 * 1024;
 export function sensFromConvars(text) {
   const m = String(text || "").match(/^\s*"sensitivity"\s+"([0-9]+(?:\.[0-9]+)?)"/m);
   if (!m) return null;
@@ -333,13 +335,34 @@ export async function cs2Sensitivity(steamRoots = [path.join(process.env["Progra
         if (!/^cs2_user_convars[\w]*\.vcfg$/i.test(name)) continue;
         try {
           const info = await stat(path.join(dir, name));
-          if (info.isFile() && info.size <= 1024 * 1024 && (!best || info.mtimeMs > best.time)) best = { file: path.join(dir, name), time: info.mtimeMs };
+          if (info.isFile() && info.size <= SENS_FILE_MAX && (!best || info.mtimeMs > best.time)) best = { file: path.join(dir, name), time: info.mtimeMs };
         } catch { /* nicht lesbar */ }
       }
     }
   }
   if (!best) return null;
-  try { return sensFromConvars(await readFile(best.file, "utf8")); } catch { return null; }
+  // Höchstens 1 MB lesen, auch wenn die Datei zwischen Auswahl und Lesen wächst.
+  let handle;
+  try {
+    handle = await open(best.file, "r");
+    const buffer = Buffer.alloc(SENS_FILE_MAX);
+    const { bytesRead } = await handle.read(buffer, 0, SENS_FILE_MAX, 0);
+    return sensFromConvars(buffer.subarray(0, bytesRead).toString("utf8"));
+  } catch { return null; } finally { await handle?.close().catch(() => {}); }
+}
+
+/** Steam-Programmordner aus `reg query` (HKCU\Software\Valve\Steam, Wert SteamPath); nur lesen, Pfad bleibt lokal. */
+export function steamPathFromReg(text) {
+  const m = String(text || "").match(/SteamPath\s+REG_(?:EXPAND_)?SZ\s+(.+?)\s*$/m);
+  return m && path.win32.isAbsolute(m[1]) ? path.win32.normalize(m[1]) : "";
+}
+
+export function steamClientDir() {
+  if (process.platform !== "win32") return Promise.resolve("");
+  return new Promise((resolve) => {
+    execFile("reg", ["query", "HKCU\\Software\\Valve\\Steam", "/v", "SteamPath"], { windowsHide: true, timeout: 5000 },
+      (error, stdout) => resolve(error ? "" : steamPathFromReg(stdout)));
+  });
 }
 
 export async function cs2WindowMode(steamRoot = path.join(process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)", "Steam")) {

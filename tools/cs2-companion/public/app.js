@@ -559,14 +559,18 @@ $('recoil-setup')?.addEventListener('click',async()=>{if(!motionDraft)return;con
     else if(!o?.enabled)message='Gespeichert und Experiment an. Schalte unter Anpassen › Fadenkreuz-Overlay noch das Overlay ein (App-Feld „cs2“ zeigt es nur in CS2).';
     notice({message});
   }catch(error){notice(error);}finally{button.disabled=false;}});
-$('recoil-sens')?.addEventListener('change',e=>{if(!motionDraft)return;const v=Number(String(e.target.value).replace(',','.'));if(Number.isFinite(v)&&v>0)motionDraft.sens=Math.round(Math.min(20,Math.max(0.01,v))*100);showRecoil(crosshairInfo.motion);});
+$('recoil-sens')?.addEventListener('change',e=>{if(!motionDraft)return;recoilSensEdits++;const v=Number(String(e.target.value).replace(',','.'));if(Number.isFinite(v)&&v>0)motionDraft.sens=Math.round(Math.min(20,Math.max(0.01,v))*100);showRecoil(crosshairInfo.motion);});
 /* Sensitivity aus CS2s eigener Einstellungsdatei (Nutzerentscheid 09.12.2026): der Dienst liest nur den Wert
    „sensitivity“; er landet im Entwurf und wird erst mit „Für CS2 einrichten“ gespeichert. Beim ersten Öffnen der Karte
    einmal still versuchen, solange noch der Standard 1,00 eingetragen ist. */
-let recoilSensTried=false;
+let recoilSensTried=false,recoilSensEdits=0;
 async function readCs2Sens(quiet){
   if(!motionDraft)return;recoilSensTried=true;const button=$('recoil-sens-read');if(button)button.disabled=true;
-  try{const result=await api('/api/crosshair/cs2-sens',{});if(result.sens&&motionDraft){motionDraft.sens=result.sens;showRecoil(crosshairInfo.motion);}if(!quiet||result.sens)notice({message:result.message});}
+  /* Antwort nur übernehmen, wenn derselbe Entwurf noch gilt und niemand die Sensitivity inzwischen selbst geändert hat. */
+  const draft=motionDraft,edits=recoilSensEdits;
+  try{const result=await api('/api/crosshair/cs2-sens',{});const fresh=motionDraft===draft&&recoilSensEdits===edits;
+    if(result.sens&&fresh){motionDraft.sens=result.sens;showRecoil(crosshairInfo.motion);}
+    if(fresh&&(!quiet||result.sens))notice({message:result.message});}
   catch(error){if(!quiet)notice(error);}finally{if(button)button.disabled=false;}
 }
 $('recoil-sens-read')?.addEventListener('click',()=>readCs2Sens(false));
