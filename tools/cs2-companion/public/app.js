@@ -549,9 +549,10 @@ function showRecoil(m){
 }
 $('recoil-setup')?.addEventListener('click',async()=>{if(!motionDraft)return;const button=$('recoil-setup');button.disabled=true;const motion={...motionDraft,pattern:recoilPick??motionDraft.pattern,app:'cs2',exact:true};
   try{
-    let result=await api('/api/crosshair/motion',{motion});
-    /* Schon bestätigte Hinweise: gleich einschalten. Sonst zum Hinweis springen, nie ohne Zustimmung. */
-    if(!result.motion.enabled&&result.motion.accepted)result=await api('/api/crosshair/motion',{motion:result.motion,enabled:true,accept:result.motion.noticeVersion});
+    /* Ein einziger Auftrag: Werte speichern und bei schon bestätigtem Hinweis zugleich einschalten (keine zweite,
+       verspätete Einschaltanfrage). Ohne Zustimmung nur speichern und zum Hinweis springen. */
+    const m=crosshairInfo?.motion,body={motion};if(m?.accepted&&!m.enabled){body.enabled=true;body.accept=m.noticeVersion;}
+    const result=await api('/api/crosshair/motion',body);
     /* Das Fadenkreuz-Overlay ist ein allgemeines Werkzeug (auch außerhalb von CS2): nie stillschweigend mit einschalten. */
     const o=result.overlay||crosshairInfo?.overlay;let message=result.message;
     showMotion(result.motion,true);
