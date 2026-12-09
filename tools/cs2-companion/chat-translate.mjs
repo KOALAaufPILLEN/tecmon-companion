@@ -772,12 +772,16 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
   /** Eigene Seite aus der offiziellen CS2-GSI (nur der eigene Spieler, keine Gegnerdaten). Neue Map = neue Mitspieler. */
   function observeSide(payload) {
     const p = payload?.player, provider = payload?.provider;
-    if (provider?.appid !== 730 || !provider.steamid || p?.steamid !== provider.steamid) return;
+    if (provider?.appid !== 730 || !provider.steamid) return;
+    // Mapwechsel zuerst auswerten, auch wenn die Nachricht keinen eigenen Spieler enthält.
     const map = cleanText(payload?.map?.name, 48);
-    if (map && side.map && map !== side.map) { mates.clear(); teamChatSide = ""; }
+    if (map && side.map && map !== side.map) { mates.clear(); teamChatSide = ""; side = { ...side, team: "", time: 0 }; }
     if (map) side.map = map;
+    if (p?.steamid !== provider.steamid) return;
     const team = p.team === "CT" ? "ct" : p.team === "T" ? "t" : "";
     if (!team) return;
+    // Die neuere eigene Beobachtung ersetzt eine ältere Team-Chat-Kennung (sonst käme nach 10 min die alte Seite zurück).
+    teamChatSide = team;
     side = { ...side, team, name: cleanText(p.name, NAME_MAX), time: now() };
   }
   const tail = logFile ? createTail(logFile, onLine, { backlog: BACKLOG_BYTES }) : null;

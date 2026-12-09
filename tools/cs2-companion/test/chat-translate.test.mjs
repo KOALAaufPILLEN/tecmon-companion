@@ -286,7 +286,14 @@ test("Chat-Übersetzer: Teamfarbe im Allchat nur für bekannte Mitspieler", asyn
   chat.feed("[ALL] Mate\u200e: nt");
   assert.equal(chat.messages().find((m) => m.name === "Ich").team, "ct");
   assert.equal(chat.messages()[0].team, "ct");
-  // Neue Map: Mitspieler vergessen.
+  // Neue eigene Seite ersetzt die ältere Team-Chat-Kennung, auch wenn die GSI später veraltet.
+  chat.observeSide({ provider: { appid: 730, steamid: "76561198000000001" }, player: { steamid: "76561198000000001", team: "T", name: "Ich" }, map: { name: "de_mirage" } });
+  chat.feed("[ALL] Mate\u200e: wp");
+  assert.equal(chat.messages()[0].team, "t");
+  // Neue Map: Mitspieler vergessen, auch wenn die Nachricht keinen eigenen Spieler enthält.
+  chat.observeSide({ provider: { appid: 730, steamid: "76561198000000001" }, map: { name: "de_nuke" } });
+  chat.feed("[ALL] Mate\u200e: hey");
+  assert.equal(chat.messages()[0].team, "");
   chat.observeSide({ provider: { appid: 730, steamid: "76561198000000001" }, player: { steamid: "76561198000000001", team: "T", name: "Ich" }, map: { name: "de_inferno" } });
   chat.feed("[ALL] Mate\u200e: hi");
   assert.equal(chat.messages()[0].team, "");
