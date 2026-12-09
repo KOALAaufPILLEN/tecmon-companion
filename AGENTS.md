@@ -58,7 +58,7 @@
   (`POST /api/crosshair/cs2-sens`, `cs2Sensitivity()` in `crosshair.mjs`, nur mit CS2-Paket) liest ausschließlich den Wert
   `sensitivity` aus der jüngsten `cs2_user_convars*.vcfg` unter `userdata\<id>\730\local\cfg` (höchstens 1 MB), nur
   lesend, einmal still beim ersten Öffnen der Karte und per Knopf, nur in den Entwurf (gespeichert mit dem nächsten
-  Speichern der Bewegung). Steam-Ordner aus `HKCU\Software\Valve\Steam` `SteamPath` (`steamClientDir()`), Standardpfad als Rückfall. Weitere CS2-Werte nur mit eigenem Nutzerentscheid.
+  Speichern der Bewegung). Steam-Ordner aus `HKCU\Software\Valve\Steam` `SteamPath` (`steamClientDir()`, nur lokale Laufwerkspfade, nie Netzfreigaben), Standardpfad als Rückfall. Weitere CS2-Werte nur mit eigenem Nutzerentscheid.
   DPI nur für den angezeigten Mausweg in cm. Alles als Schätzung beschriften.
 - `public/crosshair-motion.js` und `CrosshairMotion` in `TecMon.cs` rechnen gleich (Standards, Formeln, Grenzen);
   Änderungen in beiden Dateien und in `test/crosshair-motion.test.mjs`. Neue Eingaben nur mit eigenem Nutzerentscheid.

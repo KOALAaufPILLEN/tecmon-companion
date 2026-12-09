@@ -314,6 +314,7 @@ export function windowModeFromVideo(text) {
  * `sensitivity`, als Ganzzahl × 100 (1–2000) oder null. Keine anderen Werte, nichts schreiben oder weitergeben.
  */
 const SENS_FILE_MAX = 1024 * 1024;
+const LOCAL_ROOT = /^[A-Za-z]:[\\/]/;
 export function sensFromConvars(text) {
   const m = String(text || "").match(/^\s*"sensitivity"\s+"([0-9]+(?:\.[0-9]+)?)"/m);
   if (!m) return null;
@@ -324,6 +325,7 @@ export function sensFromConvars(text) {
 export async function cs2Sensitivity(steamRoots = [path.join(process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)", "Steam")]) {
   let best = null;
   for (const root of [...new Set(steamRoots.filter(Boolean))]) {
+    if (/^[\\/]{2}/.test(root)) continue; // Netzfreigaben nie anfassen
     let ids = [];
     try { ids = await readdir(path.join(root, "userdata")); } catch { continue; }
     for (const id of ids) {
@@ -354,7 +356,8 @@ export async function cs2Sensitivity(steamRoots = [path.join(process.env["Progra
 /** Steam-Programmordner aus `reg query` (HKCU\Software\Valve\Steam, Wert SteamPath); nur lesen, Pfad bleibt lokal. */
 export function steamPathFromReg(text) {
   const m = String(text || "").match(/SteamPath\s+REG_(?:EXPAND_)?SZ\s+(.+?)\s*$/m);
-  return m && path.win32.isAbsolute(m[1]) ? path.win32.normalize(m[1]) : "";
+  // Nur lokale Laufwerkspfade: keine Netzfreigaben (\\server\share) durchsuchen.
+  return m && LOCAL_ROOT.test(m[1]) ? path.win32.normalize(m[1]) : "";
 }
 
 export function steamClientDir() {

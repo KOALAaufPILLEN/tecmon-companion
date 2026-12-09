@@ -100,8 +100,10 @@ test("CS2-Sensitivity: nur der Wert „sensitivity“ aus cs2_user_convars, jün
   assert.equal(await cs2Sensitivity([steam, "", path.join(steam, "fehlt")]), 80);
 });
 
-test("Steam-Ordner aus reg query", () => {
+test("Steam-Ordner aus reg query", async () => {
   assert.equal(steamPathFromReg("\r\nHKEY_CURRENT_USER\\Software\\Valve\\Steam\r\n    SteamPath    REG_SZ    d:/steam\r\n"), "d:\\steam");
   assert.equal(steamPathFromReg("    SteamPath    REG_SZ    relativ\\steam"), "");
   assert.equal(steamPathFromReg(""), "");
+  assert.equal(steamPathFromReg("    SteamPath    REG_SZ    \\\\nas\\steam"), "");
+  assert.equal(await cs2Sensitivity(["\\\\nas\\steam", "//nas/steam"]), null);
 });
