@@ -3,9 +3,20 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.70.2 · Chat-Übersetzer wie der CS2-Chat (09.12.2026)
+
+Stand: offener PR, Version 0.70.2 auf Nutzerwunsch, damit das Update nach dem Merge ausrollt.
+
+- Overlay und Chat-Fenster zeigen alle Nachrichten in einem Kasten direkt untereinander, ohne Leerraum dazwischen.
+- Kennung wie in CS2 ganz vorn: „[ALLE] Name: …“, „[TEAM] Name: …“ (vorher „Name [CT]: …“), auch in der Sprechblase
+  und in der Liste der Companion-Seite.
+- Namen in der Teamfarbe (CT blau, T gelb). Die Sprechblase kann keine Farben und schreibt „(CT)“/„(T)“ dahinter.
+- Grenze: console.log nennt im Allchat kein Team. Gefärbt werden nur du selbst (eigene GSI) und Mitspieler, die im
+  Team-Chat geschrieben haben; neue Map setzt das zurück. Andere Namen behalten die gewählte Namensfarbe.
+
 ## 0.70.1 · „Recoil nachzeichnen“ CS2-genau mit Sensitivity und DPI (09.12.2026)
 
-Stand: Code mit [#200](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/200) am 09.12.2026 gemergt (Merge `c5cb0b6`).
+Stand: Code mit [#200](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/200) am 09.12.2026 gemergt (Merge `c5cb0b6`), Version 0.70.1 mit [#202](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/202) gemergt (`878557d`).
 Version 0.70.1 auf Nutzerwunsch, damit das Update ausrollt; der Merge auf `main` startet das Release, erst nach dem
 Workflow-Lauf veröffentlicht. Der normale Modus des bewegten
 Fadenkreuzes (Schwanken, Laufen, Maus) bleibt unverändert; „CS2-genau“ ist nur eine zusätzliche Wahl. Nutzerwunsch: Recoil in CS2 nicht nur zusammen mit der

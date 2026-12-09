@@ -269,6 +269,30 @@ async function translatorWithFakes(dir, cs2Exe) {
   return { chat, calls };
 }
 
+test("Chat-Übersetzer: Teamfarbe im Allchat nur für bekannte Mitspieler", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "tecmon-chat-"));
+  const exe = path.join(root, "game", "bin", "win64", "cs2.exe");
+  await mkdir(path.dirname(exe), { recursive: true });
+  const { chat } = await translatorWithFakes(path.join(root, "profil"), exe);
+  // Teamfarbe (09.12.2026): Allchat-Team nur für Mitspieler aus dem Team-Chat und sich selbst (eigene GSI), sonst leer.
+  chat.observeSide({ provider: { appid: 730, steamid: "76561198000000001" }, player: { steamid: "76561198000000002", team: "CT", name: "Fremd" }, map: { name: "de_mirage" } });
+  chat.feed("[T] Mate\u200e: go b");
+  chat.feed("[ALL] Mate\u200e: gg");
+  chat.feed("[ALL] Gegner\u200e: gg");
+  assert.equal(chat.messages().find((m) => m.name === "Mate" && m.channel === "all").team, "t");
+  assert.equal(chat.messages().find((m) => m.name === "Gegner").team, "");
+  chat.observeSide({ provider: { appid: 730, steamid: "76561198000000001" }, player: { steamid: "76561198000000001", team: "CT", name: "Ich" }, map: { name: "de_mirage" } });
+  chat.feed("[ALL] Ich\u200e: hallo");
+  chat.feed("[ALL] Mate\u200e: nt");
+  assert.equal(chat.messages().find((m) => m.name === "Ich").team, "ct");
+  assert.equal(chat.messages()[0].team, "ct");
+  // Neue Map: Mitspieler vergessen.
+  chat.observeSide({ provider: { appid: 730, steamid: "76561198000000001" }, player: { steamid: "76561198000000001", team: "T", name: "Ich" }, map: { name: "de_inferno" } });
+  chat.feed("[ALL] Mate\u200e: hi");
+  assert.equal(chat.messages()[0].team, "");
+  await chat.idle();
+});
+
 test("Chat-Übersetzer: aus, an, Nachrichten, Antwort-cfg, Reset", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "tecmon-chat-"));
   const exe = path.join(root, "game", "bin", "win64", "cs2.exe");

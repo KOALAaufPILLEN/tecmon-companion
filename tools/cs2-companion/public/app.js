@@ -1095,7 +1095,7 @@ setInterval(()=>{if(!restarting)loadWardogs().catch(()=>{});},5000);setTimeout((
 let chatState=null,chatSignature='',chatOptions='';
 const CHAT_STATUS={off:'',missing:'Wartet auf CS2: console.log fehlt. -condebug gehört in Steam unter Eigenschaften → Startoptionen, nicht in die CS2-Konsole.',stale:'console.log ist älter als 10 Minuten. Läuft CS2 mit -condebug?',active:'Liest mit.','no-cs2':'CS2 wurde auf diesem PC nicht gefunden.'};
 const CHAT_ENGINE={download:' · Modell wird geladen …',loading:' · Übersetzung startet …',error:' · Übersetzung fehlgeschlagen'};
-function chatLabel(m){return m.channel==='team'?(m.team==='ct'?'[CT]':m.team==='t'?'[T]':'[Team]'):m.channel==='spec'?'[Zuschauer]':'[Alle]';}
+function chatLabel(m){return m.channel==='team'?'[TEAM]':m.channel==='spec'?'[ZUSCHAUER]':'[ALLE]';}
 function fillSelect(select,entries,value){if(!select)return;select.replaceChildren(...entries.map(([v,t])=>{const o=el('option',t);o.value=v;return o;}));select.value=value;}
 async function loadChat(){
   const card=$('chat');if(!card||card.hidden)return;
@@ -1128,7 +1128,8 @@ async function loadChat(){
   if(!messages.length){list.append(el('li',chat.enabled?'Noch keine Chatnachrichten.':'Einschalten, dann erscheinen hier die Chats aus CS2.','recent-empty'));return;}
   for(const m of messages){
     const row=el('li','',m.channel==='team'?'chat-team':'');
-    row.append(el('b',`${chatLabel(m)} ${m.name}${m.dead?' ✝':''}${m.lang?` (${m.lang.toUpperCase()})`:''}: `));
+    row.append(el('b',`${chatLabel(m)} `));
+    row.append(el('b',`${m.name}${m.dead?' ✝':''}${m.lang?` (${m.lang.toUpperCase()})`:''}: `,m.team==='ct'?'chat-ct':m.team==='t'?'chat-t':''));
     const main=m.status==='done'?m.translated:m.text;row.append(el('span',main));
     if(m.status==='done')row.append(el('small',`Original: ${m.text}`));
     else if(m.status==='pending')row.append(el('small','wird übersetzt …'));
