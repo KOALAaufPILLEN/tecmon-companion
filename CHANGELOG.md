@@ -16,8 +16,9 @@ geschätzten Laufbewegung, Größe passend zu DPI und Sensitivity, „man muss d
   die eigene Mausbewegung gewandert ist: Raw-Input-Zählschritte × 0,022 × Sensitivity. Liegt er auf dem Fadenkreuz, ist
   der Ausgleich richtig. Keine neuen Eingaben: dieselbe relative Mausbewegung wie bisher.
 - „Recoil nachzeichnen“ bekommt Felder für CS2-Sensitivity und Maus-DPI (`sens` × 100, `dpi`) und zeigt eDPI und den
-  geschätzten Mausweg fürs ganze Magazin in cm. „Für CS2 einrichten“ schaltet „CS2-genau“ ein und bei schon bestätigten
-  Hinweisen Overlay und Experiment gleich mit. `MOTION_NOTICE_VERSION` 3 (neuer Hinweisabsatz, einmal neu bestätigen).
+  geschätzten Mausweg fürs ganze Magazin in cm. „Für CS2 einrichten“ schaltet „CS2-genau“ ein und bei schon bestätigtem
+  Hinweis das Experiment gleich mit; das allgemeine Fadenkreuz-Overlay bleibt eine eigene Wahl. Versatz im Fenstermodus
+  nach der Höhe des CS2-Fensters. `MOTION_NOTICE_VERSION` 3 (neuer Hinweisabsatz, einmal neu bestätigen).
 - Grenzen: Muster bleiben Schätzungen ohne Zufallsstreuung; `view_recoil_tracking` 0,45 und `m_yaw` 0,022 sind
   CS2-Standards, die TecMon nicht ausliest; Sensitivity wird nicht aus CS2-Dateien gelesen. Nur Node- und Mono-Prüfung;
   im echten CS2 unter Windows noch ungeprüft.

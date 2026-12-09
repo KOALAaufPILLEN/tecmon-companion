@@ -536,7 +536,7 @@ function showRecoil(m){
   const points=choice.spray?.points||null,overlayOn=!!crosshairInfo.overlay?.enabled,cs2App=/^cs2/i.test(String(m.app||'')),overlayApp=String(crosshairInfo.overlay?.app||'').trim(),overlayCs2=!overlayApp||!!crosshairInfo.overlay?.autoSniper||/^cs2(\.exe)?$/i.test(overlayApp);
   $('recoil-caption').textContent=choice.id==='auto'?(choice.spray?'Automatisch · gerade '+choice.spray.label:'Automatisch · noch keine Waffe gemeldet'):choice.spray?choice.spray.label+' · '+choice.spray.rpm+' Schuss/min':'Allgemein · ohne festes Muster';
   const on=m.enabled&&overlayOn&&cs2App&&overlayCs2;$('recoil-status').textContent=on?'An':'Aus';$('recoil-status').classList.toggle('on',on);
-  $('recoil-runtime').textContent=!m.enabled?'Noch aus. „Für CS2 einrichten“ trägt CS2 als App ein, schaltet „CS2-genau“ ein und speichert Waffe und Werte. Sind die Hinweise schon bestätigt, schaltet es Overlay und Experiment gleich mit ein.':!overlayOn?'Das Experiment ist an, aber das Fadenkreuz-Overlay ist aus.':!cs2App?`Das bewegte Fadenkreuz ist gerade für „${m.app||'keine App'}“ eingestellt, nicht für CS2.`:!overlayCs2?`Das Fadenkreuz-Overlay zeigt sich nur bei „${overlayApp}“. Unter Anpassen › Fadenkreuz das App-Feld leeren oder „cs2“ eintragen.`:'Bereit: in CS2 Linksklick halten. Nur eine Schätzung zum Üben.';
+  $('recoil-runtime').textContent=!m.enabled?'Noch aus. „Für CS2 einrichten“ trägt CS2 als App ein, schaltet „CS2-genau“ ein und speichert Waffe und Werte. Ist der Hinweis schon bestätigt, schaltet es das Experiment gleich mit ein; das Fadenkreuz-Overlay schaltest du selbst ein.':!overlayOn?'Das Experiment ist an, aber das Fadenkreuz-Overlay ist aus.':!cs2App?`Das bewegte Fadenkreuz ist gerade für „${m.app||'keine App'}“ eingestellt, nicht für CS2.`:!overlayCs2?`Das Fadenkreuz-Overlay zeigt sich nur bei „${overlayApp}“. Unter Anpassen › Fadenkreuz das App-Feld leeren oder „cs2“ eintragen.`:'Bereit: in CS2 Linksklick halten. Nur eine Schätzung zum Üben.';
   /* Abfragen alle 2 s aktualisieren nur den Status; die Vorschau startet nur bei anderem Muster neu. */
   const anim=choice.id+'|'+(choice.spray?.weapon||choice.spray?.id||'')+'|'+(choice.spray?.rpm||0)+'|'+(points?points.length:0);
   const still=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -552,10 +552,11 @@ $('recoil-setup')?.addEventListener('click',async()=>{if(!motionDraft)return;con
     let result=await api('/api/crosshair/motion',{motion});
     /* Schon bestätigte Hinweise: gleich einschalten. Sonst zum Hinweis springen, nie ohne Zustimmung. */
     if(!result.motion.enabled&&result.motion.accepted)result=await api('/api/crosshair/motion',{motion:result.motion,enabled:true,accept:result.motion.noticeVersion});
-    const o=result.overlay||crosshairInfo?.overlay;let message=result.message,overlayOn=!!o?.enabled;
-    if(result.motion.enabled&&o&&!o.enabled&&o.accepted){const r=await api('/api/crosshair/overlay',{enabled:true,accept:o.noticeVersion});showOverlay(r.overlay);overlayOn=!!r.overlay?.enabled;message=r.message||message;}
+    /* Das Fadenkreuz-Overlay ist ein allgemeines Werkzeug (auch außerhalb von CS2): nie stillschweigend mit einschalten. */
+    const o=result.overlay||crosshairInfo?.overlay;let message=result.message;
     showMotion(result.motion,true);
-    if(!result.motion.enabled||!overlayOn){$('recoil-motion')?.click();message='Gespeichert. Bitte unter „Overlay und Bewegung“ die Hinweise lesen und einschalten.';}
+    if(!result.motion.enabled){$('recoil-motion')?.click();message='Gespeichert. Bitte unter „Overlay und Bewegung“ den Hinweis lesen und das Experiment einschalten.';}
+    else if(!o?.enabled)message='Gespeichert und Experiment an. Schalte unter Anpassen › Fadenkreuz-Overlay noch das Overlay ein (App-Feld „cs2“ zeigt es nur in CS2).';
     notice({message});
   }catch(error){notice(error);}finally{button.disabled=false;}});
 $('recoil-sens')?.addEventListener('change',e=>{if(!motionDraft)return;const v=Number(String(e.target.value).replace(',','.'));if(Number.isFinite(v)&&v>0)motionDraft.sens=Math.round(Math.min(20,Math.max(0.01,v))*100);showRecoil(crosshairInfo.motion);});

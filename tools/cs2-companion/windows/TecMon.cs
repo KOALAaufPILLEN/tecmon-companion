@@ -2200,18 +2200,21 @@ class CrosshairOverlay : Form {
     Place();
   }
   /* Ohne Bewegung wie bisher; mit Bewegung nur verschieben und erst bei geändertem Abstand neu zeichnen. */
+  /* CS2-genau rechnet in 1080p-Einheiten des Spielbilds: auf die Höhe des Zielfensters skalieren (Fenstermodus),
+     sonst wie bisher auf die Bildschirmhöhe. */
+  float OffsetScale(){object v;var m=MotionOptions();return m!=null&&m.TryGetValue("exact",out v)&&v is bool&&(bool)v&&lastBounds.Height>0?lastBounds.Height/1080f:screenScale;}
   void HideMark(){if(mark!=null&&mark.Visible)mark.Hide();}
   /* CS2-genau: zweiter Punkt = wohin das zuerst anvisierte Ziel durch die eigene Mausbewegung gewandert ist. */
   void PlaceMark(){
     if(!motionLive||!motion.Anchor||motion.Hidden||!Visible){HideMark();return;}
     if(mark==null){mark=new AimMark();mark.CreateControl();var ignored=mark.Handle;}
-    var at=new Point(baseAt.X+Box/2-AimMark.Size2/2+(int)Math.Round(motion.Ax*screenScale),baseAt.Y+Box/2-AimMark.Size2/2+(int)Math.Round(motion.Ay*screenScale));
+    float k=OffsetScale();var at=new Point(baseAt.X+Box/2-AimMark.Size2/2+(int)Math.Round(motion.Ax*k),baseAt.Y+Box/2-AimMark.Size2/2+(int)Math.Round(motion.Ay*k));
     mark.MoveTo(at);
   }
   void Place(){
     if(motionLive&&motion.Hidden){if(Visible)Hide();HideMark();return;}
     var at=baseAt;
-    if(motionLive)at.Offset((int)Math.Round(motion.X*screenScale),(int)Math.Round(motion.Y*screenScale));
+    if(motionLive){float k=OffsetScale();at.Offset((int)Math.Round(motion.X*k),(int)Math.Round(motion.Y*k));}
     string key=optionsKey+lastBounds+"/"+(motionLive?spreadPx:0);
     if(!Visible){Location=at;Show();drawn="";}
     if(key==drawn){if(Location!=at)Location=at;PlaceMark();return;}
