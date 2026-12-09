@@ -5,7 +5,11 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.70.2 · Chat-Übersetzer wie der CS2-Chat (09.12.2026)
 
-Stand: offener PR, Version 0.70.2 auf Nutzerwunsch, damit das Update nach dem Merge ausrollt.
+Stand: mit [#203](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/203) am 09.12.2026 gemergt (`8ade0fc`). Der
+Release-Bau für 0.70.1 und 0.70.2 brach ab, weil Microsoft die Datei hinter `aka.ms/vc14/vc_redist.x64.exe` ausgetauscht
+hat (Prüfsumme passte nicht mehr). 0.70.1 wurde deshalb nie veröffentlicht; 0.70.2 enthält dessen Änderungen. Der Fix (offener
+PR [#204](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/204)) trägt die neue Prüfsumme ein, prüft zusätzlich die
+Microsoft-Signatur und lädt eine veraltete Datei im lokalen Cache einmal neu. Release erst nach erfolgreichem Workflow.
 
 - Overlay und Chat-Fenster zeigen alle Nachrichten in einem Kasten direkt untereinander, ohne Leerraum dazwischen.
 - Kennung wie in CS2 ganz vorn: „[ALLE] Name: …“, „[TEAM] Name: …“ (vorher „Name [CT]: …“), auch in der Sprechblase

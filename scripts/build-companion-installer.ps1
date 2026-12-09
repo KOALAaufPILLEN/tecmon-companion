@@ -15,7 +15,14 @@ foreach($entry in $manifest.PSObject.Properties) {
   $dependency=$entry.Value
   $file=Join-Path $DependenciesCache $dependency.file
   if(-not(Test-Path -LiteralPath $file)) { Invoke-WebRequest $dependency.url -OutFile $file }
+  # Veralteter Cache (Prüfsumme im Manifest geändert): einmal frisch laden, dann streng prüfen.
+  elseif((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ine $dependency.sha256) { Remove-Item -LiteralPath $file -Force; Invoke-WebRequest $dependency.url -OutFile $file }
   if((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ine $dependency.sha256) { throw ('Checksum mismatch: '+$entry.Name+' (erwartet '+$dependency.sha256+', erhalten '+(Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()+')') }
+  # Microsoft tauscht die Datei hinter aka.ms bei neuen Runtime-Versionen aus: zusätzlich die Microsoft-Signatur prüfen.
+  if($entry.Name -eq 'vcruntime') {
+    $signature=Get-AuthenticodeSignature -LiteralPath $file
+    if($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { throw ('vc_redist ist nicht gültig von Microsoft signiert: '+$signature.Status) }
+  }
 }
 $seven=Join-Path $DependenciesCache '7zip/7z.exe'
 if(-not(Test-Path -LiteralPath $seven)) { throw '7-Zip CLI aus der offiziellen Distribution im Cache unter 7zip/7z.exe bereitstellen.' }
