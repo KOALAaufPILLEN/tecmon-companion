@@ -51,6 +51,11 @@
   während Aufnahmen keine GSI-Waffe verwenden. `cl_crosshair_recoil` ohne bewusste Wahl im Editor halb gesetzt zeigen.
   Waffenwahl seit 08.12.2026 in der eigenen CS2-Option „Recoil nachzeichnen“ (`#cs2-recoil`, Kacheln mit gezeichnetem
   Muster, `drawRecoil()`), nur mit CS2-Paket; gespeichert bleibt `pattern` über `/api/crosshair/motion`.
+- CS2-genau (Nutzerwunsch 09.12.2026, `exact`): nur Rückstoß ohne geschätzte Lauf-/Mausbewegung. Einschlag = Muster in
+  Grad (18,5 Einheiten/Grad wie `lib/cs2RecoilSim.ts`) × (1 − 0,45 Kamera-Nachführung), Pixel über fov 90 (tan 0,75
+  vertikal) und echte Bildschirmhöhe; Zielpunkt (`AimMark`) aus Raw-Input-Zählschritten × 0,022 × Sensitivity.
+  Sensitivity (`sens` × 100) und DPI trägt der Nutzer ein; aus CS2-Dateien lesen nur mit eigenem Nutzerentscheid.
+  DPI nur für den angezeigten Mausweg in cm. Alles als Schätzung beschriften.
 - `public/crosshair-motion.js` und `CrosshairMotion` in `TecMon.cs` rechnen gleich (Standards, Formeln, Grenzen);
   Änderungen in beiden Dateien und in `test/crosshair-motion.test.mjs`. Neue Eingaben nur mit eigenem Nutzerentscheid.
 

@@ -43,7 +43,8 @@ test("model is bounded for extreme input and long frames", () => {
 test("defaults match between browser model, settings module and native renderer", async () => {
   for (const [key, [, , value]] of Object.entries(MOTION_RANGES)) assert.equal(M.DEFAULTS[key], value, key);
   const cs = await readFile(path.join(here, "../windows/TecMon.cs"), "utf8");
-  for (const [key, [, , value]] of Object.entries(MOTION_RANGES)) assert.match(cs, new RegExp(`P\\(p,"${key}",${value}\\)`), key);
+  // dpi only feeds the mouse-distance hint on the page; the native model never needs it.
+  for (const [key, [, , value]] of Object.entries(MOTION_RANGES)) if (key !== "dpi") assert.match(cs, new RegExp(`P\\(p,"${key}",${value}\\)`), key);
   // Only fixed virtual keys; no keyboard hook, no free key reading.
   assert.match(cs, /MotionKeys=\{0x57,0x41,0x53,0x44,0x10,0x11,0x43,0x01,0x02\}/);
   assert.doesNotMatch(cs, /SetWindowsHookEx|WH_KEYBOARD|WH_MOUSE|GetKeyboardState/);
@@ -152,6 +153,46 @@ test("spray pattern: holding fire walks the weapon's real pattern, release retur
   assert.ok(Math.abs(back.y) < 1 && mid.sprayShot === 0, "release resets the pattern");
   const cs = await readFile(path.join(here, "../windows/TecMon.cs"), "utf8");
   assert.match(cs, /SprayLimit=220/); assert.equal(M.SPRAY_LIMIT, 220);
+});
+
+test("CS2-exact: impact from CS2 angles, aim mark from sensitivity, same constants natively", async () => {
+  const { sprayFor, cleanMotion } = await import("../crosshair-motion.mjs");
+  const ak = sprayFor("weapon_ak47");
+  const base = { exact: true, smooth: 100, sens: 100, spray: ak, sway: 100, walk: 100, drag: 100, bloom: 100 };
+  // Exact mode ignores the estimated walk/sway/drag motion and the recoil slider.
+  const s = M.create(); let out;
+  for (let i = 0; i < 59; i++) out = M.step(s, { fire: true, w: true, shift: true, dx: 0 }, 1 / 60, { ...base, recoil: 5 });
+  const deg = ak.points[10][1] / M.UNITS_PER_DEGREE * (1 - M.VIEW_TRACKING);
+  const want = Math.tan(deg * Math.PI / 180) * 540 / 0.75;
+  assert.ok(Math.abs(out.y - want) < 3 && out.spread === 0, `impact ${out.y} ≈ ${want}`);
+  assert.ok(out.anchor, "aim mark only while firing");
+  // Perfect compensation (pull down/sideways by the full pattern angle) puts the aim mark on the impact point.
+  const sens = 250, t = M.create(); let last = [0, 0];
+  for (let i = 0; i < 60 * 2; i++) {
+    const o = M.step(t, { fire: true }, 1 / 60, { ...base, sens });
+    const thX = t.thX / M.UNITS_PER_DEGREE, thY = t.thY / M.UNITS_PER_DEGREE;
+    const counts = [(-thX - (-last[0])) / (M.M_YAW * sens / 100), (-thY - (-last[1])) / (M.M_YAW * sens / 100)];
+    last = [thX, thY];
+    t.aimX += counts[0] * M.M_YAW * sens / 100; t.aimY += counts[1] * M.M_YAW * sens / 100;
+    out = o;
+  }
+  out = M.step(t, { fire: true, dx: 0, dy: 0 }, 0, { ...base, sens });
+  assert.ok(Math.abs(out.ax - out.x) < 2 && Math.abs(out.ay - out.y) < 2, `mark ${out.ax},${out.ay} on impact ${out.x},${out.y}`);
+  // Raw mouse counts move the mark by counts × 0.022 × sensitivity degrees.
+  const u = M.create(); M.step(u, { fire: true }, 1 / 60, { ...base, spray: null, sens: 200 });
+  out = M.step(u, { fire: true, dx: 100 }, 1 / 60, { ...base, spray: { points: [[0, 0]], rpm: 600 }, sens: 200 });
+  assert.ok(Math.abs(out.ax - Math.tan(-100 * 0.022 * 2 * Math.PI / 180) * 720) < 2, "100 counts at sens 2 = 4.4°");
+  // 4:3 stretched widens horizontal pixels by aspect × 0.75; released fire hides the mark and returns.
+  assert.ok(Math.abs(M.toPx(1, 16 / 9 * 0.75) / M.toPx(1, 1) - 4 / 3) < 1e-9);
+  for (let i = 0; i < 240; i++) out = M.step(t, {}, 1 / 60, base);
+  assert.ok(!out.anchor && Math.abs(out.y) < 1);
+  // Mouse distance for the UI: 1° at sens 1 and 800 dpi = 1/0.022 counts = 0.144 cm.
+  assert.ok(Math.abs(M.mouseCm(1, 100, 800) - 2.54 / 0.022 / 800) < 1e-9);
+  assert.deepEqual([cleanMotion({ sens: 0 }).sens, cleanMotion({ sens: 99999 }).sens, cleanMotion({ dpi: 50 }).dpi], [1, 2000, 100]);
+  assert.equal(cleanMotion({}).exact, false, "bodycam setups keep the estimated motion");
+  const cs = await readFile(path.join(here, "../windows/TecMon.cs"), "utf8");
+  assert.match(cs, /UnitsPerDegree=18\.5,ViewTracking=0\.45,MYaw=0\.022,TanHalfVfov=0\.75,AimLimit=240,AimMaxDeg=45/);
+  assert.equal(M.UNITS_PER_DEGREE, 18.5); assert.equal(M.VIEW_TRACKING, 0.45); assert.equal(M.M_YAW, 0.022);
 });
 
 test("scope GSI reports only the local player's active weapon name", async () => {

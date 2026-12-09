@@ -109,6 +109,16 @@ static class CrosshairSelfTest {
         model=new CrosshairMotion();for(int i=0;i<12;i++)model.Step(new CrosshairMotion.Input{Fire=true},1/60.0,mp);Check(model.Y<-3&&model.Shots>=2,"Holding fire must kick upwards");
         model=new CrosshairMotion();for(int i=0;i<60;i++)model.Step(new CrosshairMotion.Input{W=true,Shift=true},1/60.0,mp);Check(model.Spread>3,"Sprinting must open the crosshair");
         model.Step(new CrosshairMotion.Input{Ads=true},1/60.0,mp);Check(model.Hidden,"Aiming must hide the overlay when chosen");
+        // CS2-exact: AK-like climb from angles, no walk motion, aim mark only while firing, compensating keeps mark on impact.
+        var pts=new System.Collections.ArrayList();for(int i=0;i<30;i++)pts.Add(new System.Collections.ArrayList{0,-10*i});
+        var ex=new Dictionary<string,object>{{"exact",true},{"sens",100},{"walk",100},{"sway",100},{"spray",new Dictionary<string,object>{{"points",pts},{"rpm",600}}}};
+        model=new CrosshairMotion();for(int i=0;i<59;i++)model.Step(new CrosshairMotion.Input{Fire=true,W=true,Shift=true},1/60.0,ex);
+        double want=CrosshairMotion.ToPx(-100/18.5*0.55,1);
+        Check(Math.Abs(model.Y-want)<3&&Math.Abs(model.X)<0.01&&model.Spread==0&&model.Anchor,"Exact mode must place the impact from CS2 angles");
+        double counts=100/18.5/0.022;model.Step(new CrosshairMotion.Input{Fire=true,Dy=counts},0,ex);
+        Check(Math.Abs(model.Ay-model.Y)<2,"Pulling down by the pattern angle must put the aim mark on the impact");
+        for(int i=0;i<120;i++)model.Step(new CrosshairMotion.Input(),1/60.0,ex);Check(!model.Anchor&&Math.Abs(model.Y)<1,"Release must hide the mark and return");
+        using(var mark=new Bitmap(AimMark.Size2,AimMark.Size2)){using(var g=Graphics.FromImage(mark))AimMark.Draw(g);Check(mark.GetPixel(AimMark.Size2/2,3).A>0,"Aim mark must draw");}
         form.Apply(false,look,options);Check(!form.Visible,"Disabling did not hide overlay");
       }
       File.WriteAllText(Path.Combine(output,"crosshair-native-test.txt"),"PASS: no CS2, click-through, no focus theft, center, offsets, glyphs, app/monitor filters, hotkey registration/conflict/pause/resume/disposal, motion gating, spread and model.");
