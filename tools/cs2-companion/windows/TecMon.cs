@@ -207,12 +207,12 @@ static class TecMon {
     } catch {}
   }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.70.1",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.70.2",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.70.1");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.70.2");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -227,7 +227,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.70.1"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.70.2"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -404,7 +404,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.70.1 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.70.2 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }
@@ -1878,40 +1878,45 @@ class ChatOverlay : Form {
     using(var nameFont=new Font("Segoe UI Semibold",12f*scale,FontStyle.Regular,GraphicsUnit.Pixel))
     using(var textFont=new Font("Segoe UI Semibold",lookFont*scale,FontStyle.Regular,GraphicsUnit.Pixel))
     using(var measure=new Bitmap(1,1))using(var mg=Graphics.FromImage(measure)){
-      var rows=new List<string[]>();var heights=new List<int>();int total=0;
+      var rows=new List<string[]>();var heights=new List<int>();int total=0;int gap=(int)Math.Max(1,pad*0.25f);
       if(source!=null)foreach(object raw in source){
         var d=raw as Dictionary<string,object>;if(d==null)continue;
         string channel=Str(d,"channel"),team=Str(d,"team");
-        string tag=channel=="team"?(team=="ct"?"CT":team=="t"?"T":"TEAM"):channel=="spec"?"ZUSCHAUER":"ALLE";
-        /* Eine Zeile je Nachricht (Nutzerwunsch 22.11.2026): „Name [CT]: Nachricht“, Name und Team in Gold. */
-        string head=Str(d,"name")+" ["+tag+"]"+(Str(d,"dead")=="True"?" †":"")+":";
+        /* Wie im CS2-Chat (Nutzerwunsch 09.12.2026): „[ALLE] Name: Nachricht“, Kennung vorn, Name in der Teamfarbe. */
+        string tag="["+ChatTag(channel)+"]";
+        string head=tag+" "+Str(d,"name")+(Str(d,"dead")=="True"?" †":"")+":";
         string text=head+" "+Str(d,"text");
         var size=mg.MeasureString(text,textFont,width-2*pad);
-        int h=(int)(pad*0.7f)+(int)Math.Ceiling(size.Height)+(int)(pad*0.7f);
-        rows.Add(new[]{head,text,channel});heights.Add(h);total+=h+(int)(4*scale);
+        int h=(int)Math.Ceiling(size.Height);
+        rows.Add(new[]{head,text,channel,team,tag});heights.Add(h);total+=h;
       }
+      int block=rows.Count>0?total+2*gap:0;
       int headH=title.Length>0?(int)(nameFont.GetHeight()+2*pad*0.6f):0;
       if(rows.Count==0&&headH==0)return null;
-      int height=Math.Max(1,total+headH);
+      int height=Math.Max(1,block+(rows.Count>0&&headH>0?(int)(4*scale):0)+headH);
       var bitmap=new Bitmap(width,height,System.Drawing.Imaging.PixelFormat.Format32bppArgb);{
         using(var g=Graphics.FromImage(bitmap)){
           g.Clear(Color.Transparent);g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
           int y=0;
-          for(int i=0;i<rows.Count;i++){
-            int h=heights[i];
-            bool teamChat=rows[i][2]=="team";
-            using(var shape=RowPath(lookShape,0,y,width,h,cut)){
-              /* Standard durchsichtig: nur ein Hauch Hintergrund in der gewählten Farbe; die Schrift trägt (abschaltbar) einen dunklen Schatten. */
+          /* Alle Nachrichten in einem Block direkt untereinander, ohne Leerraum dazwischen (Nutzerwunsch 09.12.2026). */
+          if(rows.Count>0){
+            using(var shape=RowPath(lookShape,0,0,width,block,cut)){
               using(var fill=new SolidBrush(Color.FromArgb(Math.Min(235,lookBackground*235/100),lookFill)))g.FillPath(fill,shape);
-              if(lookFrame)using(var edge=new Pen(teamChat?Color.FromArgb(170,lookName):Color.FromArgb(150,lookAccent),Math.Max(1f,scale)))g.DrawPath(edge,shape);
-              if(lookShape=="hud")using(var bar=new SolidBrush(teamChat?lookName:lookAccent))g.FillRectangle(bar,0,y+cut,Math.Max(2,(int)(2*scale)),Math.Max(1,h-2*cut));
+              if(lookFrame)using(var edge=new Pen(Color.FromArgb(150,lookAccent),Math.Max(1f,scale)))g.DrawPath(edge,shape);
             }
-            var line=new RectangleF(pad,y+pad*0.7f,width-2*pad,h);
-            Shadowed(g,rows[i][1],textFont,lookColor,line,scale,lookShadow);
-            /* Gleiche Schrift und Position: Name samt Team in der Namensfarbe darüber; gleicht sie der Schrift, hebt Weiß bzw. Gold ihn ab. */
-            Color nameInk=NameInk(lookName,lookColor);
-            using(var ink=new SolidBrush(nameInk))g.DrawString(rows[i][0],textFont,ink,line);
-            y+=h+(int)(4*scale);
+            y=gap;
+            for(int i=0;i<rows.Count;i++){
+              int h=heights[i];
+              Color nameInk=TeamInk(rows[i][3],NameInk(lookName,lookColor));
+              if(lookShape=="hud")using(var bar=new SolidBrush(nameInk))g.FillRectangle(bar,0,y,Math.Max(2,(int)(2*scale)),h);
+              var line=new RectangleF(pad,y,width-2*pad,h+gap);
+              Shadowed(g,rows[i][1],textFont,lookColor,line,scale,lookShadow);
+              /* Gleiche Schrift und Position: erst „[Kennung] Name:“ in Team- bzw. Namensfarbe, dann die Kennung in der Schriftfarbe. */
+              using(var ink=new SolidBrush(nameInk))g.DrawString(rows[i][0],textFont,ink,line);
+              using(var ink=new SolidBrush(lookColor))g.DrawString(rows[i][4],textFont,ink,line);
+              y+=h;
+            }
+            y=block+(headH>0?(int)(4*scale):0);
           }
           if(headH>0){
             using(var bar=RowPath(lookShape,0,y,width,headH,cut)){
@@ -1926,6 +1931,11 @@ class ChatOverlay : Form {
       }
     }
   }
+  /* Kanal-Kennung wie im deutschen CS2-Chat. */
+  public static string ChatTag(string channel){return channel=="team"?"TEAM":channel=="spec"?"ZUSCHAUER":"ALLE";}
+  /* Teamfarben wie im CS2-HUD: CT blau, T gelb-orange; ohne bekanntes Team die gewählte Namensfarbe. */
+  public static readonly Color CtInk=Color.FromArgb(255,110,170,235),TInk=Color.FromArgb(255,234,190,84);
+  public static Color TeamInk(string team,Color fallback){return team=="ct"?CtInk:team=="t"?TInk:fallback;}
   static Color Mix(Color a,Color b){return Color.FromArgb(255,(a.R+b.R)/2,(a.G+b.G)/2,(a.B+b.B)/2);}
   static int Distance(Color a,Color b){return Math.Abs(a.R-b.R)+Math.Abs(a.G-b.G)+Math.Abs(a.B-b.B);}
   public static Color NameInk(Color name,Color text){if(Distance(name,text)>=90)return name;var white=Color.FromArgb(255,243,241,247);var gold=Color.FromArgb(255,232,197,115);return Distance(text,white)>=Distance(text,gold)?white:gold;}
@@ -3474,15 +3484,14 @@ class DesktopPet : Form {
     if(!on){if(chatTip!=null&&!chatTip.IsDisposed)chatTip.Quiet();return;}
     if(busy)return;
     var lines=c.ContainsKey("lines")?c["lines"] as System.Collections.IList:null;if(lines==null)return;
-    /* Eine Zeile je Nachricht (Nutzerwunsch 22.11.2026): „Name [CT]: Nachricht“, höchstens 4 Zeilen in einer Blase. */
+    /* Eine Zeile je Nachricht: „[ALLE] Name (CT): Nachricht“ (Kennung vorn wie CS2, 09.12.2026), höchstens 4 Zeilen in einer Blase. */
     int added=0,letters=0;
     foreach(var item in lines){
       var line=item as Dictionary<string,object>;if(line==null)continue;
       long id=Convert.ToInt64(line["id"]);if(id<=lastChatBubble)continue;lastChatBubble=id;
       string name=Convert.ToString(line["name"])??"",text=Convert.ToString(line["text"])??"";if(text=="")continue;
       string channel=line.ContainsKey("channel")?Convert.ToString(line["channel"]):"",team=line.ContainsKey("team")?Convert.ToString(line["team"]):"";
-      string tag=channel=="team"?(team=="ct"?"CT":team=="t"?"T":"Team"):channel=="spec"?"Zuschauer":"Alle";
-      chatBubbleLines.Add(name+" ["+tag+"]"+(line.ContainsKey("dead")&&Convert.ToBoolean(line["dead"])?" †":"")+": "+text);
+      chatBubbleLines.Add("["+ChatOverlay.ChatTag(channel)+"] "+name+(team=="ct"?" (CT)":team=="t"?" (T)":"")+(line.ContainsKey("dead")&&Convert.ToBoolean(line["dead"])?" †":"")+": "+text);
       added++;letters+=text.Length;
     }
     if(added==0)return;

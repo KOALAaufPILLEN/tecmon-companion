@@ -10,7 +10,7 @@
   <a href="tools/cs2-companion/README.md">Setup guide</a>
 </p>
 
-**Current version: 0.70.1.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
+**Current version: 0.70.2.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
 
 I live on your Windows desktop. I help turn CS2 demos into highlight videos, translate your match chat locally and keep you company between rounds. You choose my look, my voice and which tools you want to use.
 
@@ -110,7 +110,7 @@ I also have a callout quiz, a weapon-price quiz, **16 ready-made configs**, and 
 
 I read CS2's `console.log`, enabled through the **`-condebug` launch option**, and translate with Bergamot on your PC. The selection covers [57 languages and 58 language variants](docs/chat-languages.md), including simplified and traditional Chinese. Models download once when needed; translation then works offline.
 
-I can show translated messages in my bubble, a movable chat window or an overlay. Write your own reply in TecMon, then copy it or use a configured CFG hotkey. I don't simulate typing into the game.
+I can show translated messages in my bubble, a movable chat window or an overlay. Like CS2, each line starts with `[ALLE]` or `[TEAM]`, and overlay and window list messages directly below each other with the name in its team colour (CT blue, T yellow). CS2's log names no team for all-chat, so I colour only you (from your own GSI) and teammates who used team chat; other names keep your chosen name colour. Write your own reply in TecMon, then copy it or use a configured CFG hotkey. I don't simulate typing into the game.
 
 Short Romanian greetings such as “salutare” and “te pup” are recognised too. Language detection is still a guess, and slang can trip up a model. Unknown messages stay in their original form. Chat text is neither saved nor sent to a translation service.
 

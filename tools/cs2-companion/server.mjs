@@ -564,6 +564,7 @@ export async function createCompanion({
     if (!gsi.matches(payload?.auth?.token)) return json(res, 401, { error: "Falsches Token." });
     // Während einer Demo-Aufnahme sendet CS2 die Daten des aufgenommenen Spielers: ignorieren.
     if (!active) scopeGsi.ingest(payload); else scopeGsi.clear();
+    if (!active) chatTranslator.observeSide(payload);
     if (gsi.enabled && !active) tips.ingest(payload);
     if (!active && games.has("cs2")) auto.observe(payload);
     return json(res, 200, { ok: true });

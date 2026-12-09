@@ -1045,7 +1045,12 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 - **Chat-Fenster** (Nutzerwunsch 22.11.2026, `window` in `chat-translate.json`, nur mit eingeschaltetem und bestätigtem
   Chat-Overlay): `ChatOverlay.Free` fängt in seiner Fläche die Maus, lässt sich jederzeit ziehen, wird nie aktiviert und steht nur,
   solange ein Prozess `cs2` läuft (Prozessliste höchstens alle 2 s, kein Zugriff auf den Prozess). Position wie beim Overlay in `chatPos`.
-  Chatzeilen in Overlay, Fenster und Sprechblase einzeilig als „Name [CT]: Nachricht“.
+  Chatzeilen wie im CS2-Chat (Nutzerwunsch 09.12.2026): Kennung vorn (`ChatTag()`: „[ALLE]“, „[TEAM]“, „[ZUSCHAUER]“),
+  dann der Name; Overlay und Fenster zeichnen alle Nachrichten in einem Block direkt untereinander ohne Leerraum und den
+  Namen in der Teamfarbe (`TeamInk()`, CT blau, T gelb), die Sprechblase schreibt „(CT)“/„(T)“ hinter den Namen.
+  console.log nennt bei „[ALL]“ kein Team: nur die eigene Seite (`observeSide()`, offizielle GSI des eigenen Spielers,
+  sonst Kennung des letzten Team-Chats) und Namen aus dem Team-Chat (Mitspieler, neue Map = vergessen) bekommen ein
+  Team. Andere Namen bleiben ohne Team, nie raten und keine Gegnerdaten aus GSI.
 - **Aussehen** (Nutzerwunsch 22.11.2026, `look` in `chat-translate.json`, `cleanLook()`): Breite, Zeilen, Schriftgröße,
   Hintergrund und Anzeigedauer nur als begrenzte Ganzzahlen (`LOOK_RANGES`); nie Schriftnamen, Ausdrücke oder Pfade aus
   der Oberfläche. Zeilen und Anzeigedauer der aktiven Gestaltung begrenzen `overlayLines()`.

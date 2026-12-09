@@ -106,6 +106,16 @@ class AppearanceSelfTest {
           }
           chat.SetLook(new Dictionary<string,object>{{"width",30},{"font",16},{"background",100},{"color","FFFFFF"},{"fill","800000"},{"accent","00FF00"},{"name","FFD60A"},{"shape","plain"},{"frame",true},{"shadow",false}});
           using(var image=chat.Paint(screen,out scale)){var edge=image.GetPixel(image.Width/2,0);Require(edge.G>110&&edge.R<200,"Chat frame colour ignored: "+edge);}
+          /* 09.12.2026: Nachrichten direkt untereinander (keine Lücke), „[TEAM]“ vorn und CT-Name in Teamblau. */
+          chat.SetLook(new Dictionary<string,object>{{"width",30},{"font",16},{"background",100},{"color","FFFFFF"},{"fill","800000"},{"accent","00FF00"},{"name","FFD60A"},{"shape","plain"},{"frame",false},{"shadow",false}});
+          using(var image=chat.Paint(screen,out scale)){
+            int stack=0;for(int yy=1;yy<image.Height&&image.GetPixel(2,yy).A>200;yy++)stack++;
+            Require(stack>=2*16,"Chat messages must sit directly below each other: "+stack);
+            bool blue=false;for(int yy=0;yy<image.Height&&!blue;yy++)for(int xx=0;xx<image.Width;xx++){var c=image.GetPixel(xx,yy);if(c.B>200&&c.R<150&&c.G>140&&c.G<200){blue=true;break;}}
+            Require(blue,"CT name must use the CT team colour");
+            image.Save(Path.Combine(args[0],"chat-teams.png"));
+          }
+          Require(ChatOverlay.ChatTag("team")=="TEAM"&&ChatOverlay.ChatTag("all")=="ALLE","Chat tags must match CS2");
           Require(ChatOverlay.NameInk(Color.FromArgb(255,243,241,247),Color.FromArgb(255,243,241,247)).G==197,"Name must stand out from equal text colour");
           Require(ChatOverlay.NameInk(Color.FromArgb(255,244,114,182),Color.White).R==244,"Chosen name colour ignored");
           chat.Close();

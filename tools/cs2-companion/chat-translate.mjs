@@ -70,6 +70,9 @@ export const TRANSLATE_TIMEOUT_MS = 60000;
 export const SAY_MAX = 120;
 const NAME_MAX = 40;
 const TEXT_MAX = 256;
+/** Eigene Seite aus GSI gilt so lange; Mitspieler aus dem Team-Chat bleiben höchstens so lange gemerkt. */
+const SIDE_MAX_AGE = 10 * 60 * 1000;
+const MATE_MAX_AGE = 3 * 60 * 60 * 1000;
 const MAX_READ = 256 * 1024;
 
 /** Unveränderliches npm-Paket der Bergamot-Engine, Prüfsumme aus der npm-Registry. */
@@ -662,6 +665,13 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
 
   /** Nur im Arbeitsspeicher: die letzten MAX_MESSAGES Chatzeilen. */
   let messages = [], serial = 0, lastForeign = "";
+  /*
+   * Teamfarbe (Nutzerwunsch 09.12.2026): console.log nennt bei „[ALL]“ kein Team. Bekannt ist nur die eigene Seite
+   * (offizielle GSI des eigenen Spielers, sonst die Kennung des letzten Team-Chats) und wer im Team-Chat schrieb –
+   * das sind immer Mitspieler. Andere Namen im Allchat bleiben ohne Team, nie geraten.
+   */
+  let side = { team: "", name: "", map: "", time: 0 }, teamChatSide = "";
+  const mates = new Map();
   let log = { exists: false, mtime: 0 }, engine = { status: "idle", error: "" };
   let paused = false, timer = null, translator = null, loading = null, queue = Promise.resolve();
   const registry = new Map();
@@ -727,6 +737,12 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
     if (backlog) { const t = lineTime(line, now()); if (!(Math.abs(now() - t) <= BACKLOG_MS)) return; }
     const chat = parseChatLine(line);
     if (!chat) return;
+    const mine = ownSide();
+    for (const [name, time] of mates) if (now() - time > MATE_MAX_AGE) mates.delete(name);
+    if (chat.channel === "team") {
+      mates.set(chat.name, now());
+      if (chat.team) teamChatSide = chat.team;
+    } else if (chat.channel === "all" && mine && (chat.name === side.name || mates.has(chat.name))) chat.team = mine;
     const lang = detectLanguage(chat.text, { assumeEnglish: settings.assumeEnglish });
     const message = { id: ++serial, time: now(), ...chat, lang, translated: "", status: "" };
     if (lang && lang !== settings.language) lastForeign = lang;
@@ -749,6 +765,25 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
     messages = [message, ...messages].slice(0, MAX_MESSAGES);
   }
 
+  function ownSide() {
+    if (side.team && now() - side.time <= SIDE_MAX_AGE) return side.team;
+    return teamChatSide;
+  }
+  /** Eigene Seite aus der offiziellen CS2-GSI (nur der eigene Spieler, keine Gegnerdaten). Neue Map = neue Mitspieler. */
+  function observeSide(payload) {
+    const p = payload?.player, provider = payload?.provider;
+    if (provider?.appid !== 730 || !provider.steamid) return;
+    // Mapwechsel zuerst auswerten, auch wenn die Nachricht keinen eigenen Spieler enthält.
+    const map = cleanText(payload?.map?.name, 48);
+    if (map && side.map && map !== side.map) { mates.clear(); teamChatSide = ""; side = { ...side, team: "", time: 0 }; }
+    if (map) side.map = map;
+    if (p?.steamid !== provider.steamid) return;
+    const team = p.team === "CT" ? "ct" : p.team === "T" ? "t" : "";
+    if (!team) return;
+    // Die neuere eigene Beobachtung ersetzt eine ältere Team-Chat-Kennung (sonst käme nach 10 min die alte Seite zurück).
+    teamChatSide = team;
+    side = { ...side, team, name: cleanText(p.name, NAME_MAX), time: now() };
+  }
   const tail = logFile ? createTail(logFile, onLine, { backlog: BACKLOG_BYTES }) : null;
   const tick = async () => { if (tail) log = await tail.poll().catch(() => ({ exists: false })); };
   const start = () => {
@@ -798,6 +833,7 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       if (engine.status === "download") return { text: `TECMON CHAT · lade Sprachmodell → ${target} …`, warn: false };
       return { text: `TECMON CHAT · übersetzt automatisch → ${target}`, warn: false };
     },
+    observeSide,
     /** Für das Overlay der Figur: nur frische Zeilen. */
     /** Aktive Gestaltung: Chat-Fenster und Overlay sind getrennt einstellbar. */
     activeLook: () => (settings.window ? settings.windowLook : settings.look),
