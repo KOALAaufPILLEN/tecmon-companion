@@ -114,6 +114,17 @@ jobs:
           $test.WaitForExit()
           if($test.ExitCode -ne 0){throw 'Eye gallery/bubble/size test failed'}
           Get-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'appearance-test/result.txt')
+      - name: Verify native chat replacement area
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $compiler=Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+          $native=(Resolve-Path -LiteralPath 'tools/cs2-companion/windows/TecMon.cs').Path
+          $exe=Join-Path $env:RUNNER_TEMP 'ChatOverlaySelfTest.exe'
+          & $compiler /nologo /langversion:5 /target:exe /main:ChatOverlaySelfTest /platform:x64 /optimize+ /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Web.Extensions.dll /r:Microsoft.CSharp.dll "/out:$exe" $native (Resolve-Path -LiteralPath 'tools/cs2-companion/windows/ChatOverlaySelfTest.cs').Path
+          if($LASTEXITCODE -ne 0){throw 'Chat overlay test compilation failed'}
+          & $exe (Join-Path $env:RUNNER_TEMP 'chat-overlay-test')
+          if($LASTEXITCODE -ne 0){throw 'Chat replacement area test failed'}
       # Galerie-Vorschauen nur aus echten Windows-Renderbildern: Ergebnis als Artefakt für finalize_skin_packs.py.
       # Läuft auch, wenn ein früherer Schritt (etwa veraltete previews.json) scheitert.
       - name: Render skin gallery natively

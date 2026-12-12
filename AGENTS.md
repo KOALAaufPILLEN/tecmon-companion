@@ -233,6 +233,13 @@
   Materialkacheln (seit 0.64 statt Menü) und bestehende Designs/Effekte. Nur eigene Offscreen-
   Fenster aufnehmen. `DesktopInteractionSelfTest.cs` prüft Pause, Show-Sperre und Wiederherstellung der Figur.
 
+## Basismodelle und bisherige Skins (Nutzerentscheid 12.12.2026)
+
+- Alle bisherigen Skins erhalten und im Malstudio unter „TecMon Original · bisheriges Basismodell“ zeigen.
+  Der Paketdienst kennzeichnet diese Atlanten mit `baseModel: "tecmon-original"`; IDs, Hashes und gespeicherte
+  Benutzerentwürfe bleiben erhalten. Neue Meshy-Basismodelle bekommen später jeweils eigene Textur-Skins;
+  alte UV-Atlanten nicht pauschal auf neue Geometrie übertragen. Kein neues Modell als bereits verfügbar darstellen.
+
 ## Nachladbare Companion-Skins (Nutzerwunsch 29.11.2026, ab 0.59.0)
 
 - 15 bisherige Themen neu auf dem sechsseitigen Bemal-Bogen plus zehn neue Themen. Quellen unverändert unter
@@ -988,8 +995,8 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 - Ausnahme von „keine Live-Auswertung des Bildschirms“: Nur das vom Nutzer markierte Chat-Rechteck eines Spiels darf
   laufend gelesen werden, nur solange der Übersetzer an und bestätigt ist (`SCREEN_CHAT_NOTICE_VERSION`, inhaltliche
   Änderung = Version erhöhen) und genau dieses Programm vorn liegt. Pause 0,5–3 s (`INTERVAL_RANGE`), während Aufnahmen
-  läuft der Helfer gar nicht. Doppelte Zeilen: ähnlich nur gegen das letzte Foto, ältere nur bei gleichem Text, je Spiel
-  getrennt. Die klare Mitte des Wählers ist durchklickbar; greifen nur über Innenrand und Verschiebe-Leiste.
+  läuft der Helfer gar nicht. Doppelte Zeilen: Sender und Kanal getrennt, ähnliche Lesungen höchstens zwei Bilder zurück; erkannte Varianten
+  als begrenzte Aliase merken (8 pro Zeile, 400 Zeilen, 15 Minuten), ältere nur bei gleichem Alias, je Spiel getrennt. Die klare Mitte des Wählers ist durchklickbar; greifen nur über Innenrand und Verschiebe-Leiste.
 - Lesen nur im PowerShell-Helfer `OCR_WORKER` (ohne Skriptdatei, Werte nur über `TECMON_SCREEN_CHAT`): GDI-Kopie des
   Rechtecks und Windows.Media.Ocr, Bilder nur im Arbeitsspeicher, nie auf die Platte, nie verschicken. Kein Hook, kein
   Speicherzugriff, keine Eingaben; Test in `test/screen-chat.test.mjs` nicht lockern. Helfer beendet sich ohne Companion.
@@ -1001,6 +1008,14 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Antworten nur übersetzen und in die Zwischenablage legen. Neue Erkennungswege (anderes OCR, Sprachchat) nur mit
   eigenem Nutzerentscheid und festen Hashes wie bei `CHAT_MODELS`; Gemma siehe „Genauer Übersetzer“.
 - Gehört zu keinem Spiel-Paket. Das Chat-Overlay zeigt die Zeilen nur über den Programmen mit Bereich (`apps`).
+- `/api/screen-chat/overlay` speichert nur `look` und startet den bewussten Verschiebe-/Größenmodus, ohne CS2-Paket.
+  `look.height` 0 = automatisch, sonst Prozent des Monitors; `cover` hält eine deckende Fläche auch ohne frische Zeilen.
+  Im Abdeckmodus nur fertige Übersetzungen/gleiche Sprache zeigen. Breite/Höhe nach Ziehen speichern, Position als
+  linke untere Ecke weiter in `desktop.json`; beim Polling keine laufende Ziehbewegung überschreiben.
+- `ChatOverlay` aus Bildschirmkopien ausschließen (WDA_EXCLUDEFROMCAPTURE erst ab Windows-Build 19041).
+  Ohne bestätigten Ausschluss bei OCR-Zielen nicht deckend zeichnen; der OCR-Helfer pausiert bei überlappendem,
+  sichtbarem TecMon-Chatfenster ohne Ausschluss (`overlay-overlap`). Keine Umgehung von Spiel-/Capture-Sperren.
+  Ein Game-Bar-Widget ist noch nicht implementiert; dessen Anzeige allein würde keine OCR-Kompatibilität garantieren.
 
 ## Genauer Übersetzer mit Gemma (`chat-gemma.mjs`, Nutzerentscheid 12.12.2026, ab 0.71.0)
 

@@ -5,6 +5,8 @@ import {cleanFigurePaint, PACK_ATLAS_IDS, FINISHES} from './figure-paint.mjs';
 
 export const SKIN_PACK_ROOT = 'https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/main/assets/figure-skins-v2/';
 export const MAX_SKIN_PACK = 1500000;
+// Existing atlases use the original TecMon mesh/UV layout. New Meshy bases need their own skin catalogues.
+export const SKIN_BASE_MODEL = Object.freeze({id: 'tecmon-original', name: 'TecMon Original', legacy: true});
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
 // The catalogue is shipped with the app. Network input never supplies paths, IDs or a manifest.
@@ -44,8 +46,8 @@ export async function createFigureSkinPacks(profile, {catalog, request = fetch, 
       return paint.set(clean);
     }); },
     async list() {
-      return {items: await Promise.all([...entries.values()].map(async item => ({
-        id: item.id, name: item.name, finish: item.finish, legacy: item.legacy ?? '', size: item.size,
+      return {baseModel: SKIN_BASE_MODEL, items: await Promise.all([...entries.values()].map(async item => ({
+        id: item.id, baseModel: SKIN_BASE_MODEL.id, name: item.name, finish: item.finish, legacy: item.legacy ?? '', size: item.size,
         installed: installed.has(item.id),
         preview: (await readFile(new URL(`${item.id}.jpg`, publicDir))).toString('base64'),
       })))};

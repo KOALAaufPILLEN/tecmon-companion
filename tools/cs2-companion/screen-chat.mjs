@@ -138,31 +138,37 @@ function similar(a, b) {
  * steht (Einblend-Animationen, halbe Buchstaben) und in den letzten SEEN_MS nicht schon so ähnlich da war.
  */
 export function createLineTracker({ now = Date.now } = {}) {
-  // Ähnlich (ein verlesener Buchstabe) zählt nur gegen eine Zeile, die im letzten Foto noch stand; ältere Zeilen
-  // nur bei genau gleichem Text. Sonst ginge eine neue Nachricht verloren, die sich von einer alten kaum unterscheidet.
-  let seen = [], previous = new Set(), frame = 0;
+  // Ähnlich zählt nur gegen kurz zuvor sichtbare Zeilen desselben Senders/Kanals (ein fehlendes Foto erlaubt).
+  // Bereits erkannte Schreibvarianten bleiben als Aliase erhalten; ältere unbekannte Varianten gelten als neu.
+  let seen = [], previous = [], frame = 0;
   return {
     take(messages) {
       const t = now();
       frame += 1;
       seen = seen.filter((s) => t - s.time <= SEEN_MS).slice(-SEEN_MAX);
-      const current = new Set(), fresh = [];
+      const current = [], fresh = [];
       for (const m of messages) {
         const key = lineKey(m);
         if (key.length < 2) continue;
-        current.add(key);
-        const known = seen.find((s) => s.key === key) || seen.find((s) => s.frame >= frame - 1 && similar(s.key, key));
-        if (known) { known.time = t; known.frame = frame; continue; }
-        if (![...previous].some((p) => similar(p, key))) continue;
-        seen.push({ key, time: t, frame });
+        const scope = JSON.stringify([m.channel, lineKey({ name: m.name, text: "" })]);
+        current.push({ key, scope });
+        const known = seen.find((s) => s.scope === scope && s.keys.includes(key)) || seen.find((s) => s.scope === scope && s.frame >= frame - 2 && s.keys.some((alias) => similar(alias, key)));
+        if (known) {
+          // Keep the observed OCR spellings together. Otherwise an old spelling returning after a blank frame
+          // becomes a second translation, even though we already recognised both readings of this line.
+          if (!known.keys.includes(key)) known.keys = [...known.keys.slice(-7), key];
+          known.time = t; known.frame = frame; continue;
+        }
+        if (!previous.some((p) => p.scope === scope && similar(p.key, key))) continue;
+        seen.push({ keys: [key], scope, time: t, frame });
         fresh.push(m);
       }
       previous = current;
       return fresh;
     },
     /** Programmwechsel: Folge der Fotos neu beginnen, bekannte Zeilen behalten. */
-    restart() { previous = new Set(); frame += 1; },
-    clear() { seen = []; previous = new Set(); },
+    restart() { previous = []; frame += 1; },
+    clear() { seen = []; previous = []; },
   };
 }
 
@@ -184,6 +190,10 @@ public static class TecMonScreenChat {
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, out uint pid);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string cls,string title);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window);
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window,out Rect rect);
+  [DllImport("user32.dll")] public static extern bool GetWindowDisplayAffinity(IntPtr window,out uint affinity);
   [DllImport("user32.dll")] public static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
   [DllImport("user32.dll")] public static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
   [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
@@ -230,6 +240,16 @@ while ($true) {
   $mw = $info.Monitor.Right - $info.Monitor.Left; $mh = $info.Monitor.Bottom - $info.Monitor.Top
   $x = $info.Monitor.Left + [int]($mw * $profile.region.x / 10000); $y = $info.Monitor.Top + [int]($mh * $profile.region.y / 10000)
   $w = [Math]::Max(8, [int]($mw * $profile.region.w / 10000)); $h = [Math]::Max(8, [int]($mh * $profile.region.h / 10000))
+  # Never OCR our own translations. On unsupported Windows/capture paths pause instead of creating a feedback loop.
+  $overlay = [TecMonScreenChat]::FindWindow($null, 'TecMon Chat')
+  if ($overlay -ne [IntPtr]::Zero -and [TecMonScreenChat]::IsWindowVisible($overlay)) {
+    $rect = New-Object TecMonScreenChat+Rect; $affinity = [uint32]0
+    if ([TecMonScreenChat]::GetWindowRect($overlay, [ref]$rect) -and $rect.Left -lt ($x+$w) -and $rect.Right -gt $x -and $rect.Top -lt ($y+$h) -and $rect.Bottom -gt $y) {
+      if (-not [TecMonScreenChat]::GetWindowDisplayAffinity($overlay, [ref]$affinity) -or $affinity -ne 17) {
+        [Console]::Out.WriteLine((ConvertTo-Json -Compress @{ error = 'overlay-overlap' })); continue
+      }
+    }
+  }
   $shot = New-Object System.Drawing.Bitmap $w, $h
   $memory = New-Object System.IO.MemoryStream
   try {
@@ -347,7 +367,7 @@ export async function createScreenChat({
     if (!data) return;
     if (data.langs) langs = data.langs;
     if (data.ready) error = "";
-    if (data.error) { error = data.error === "no-ocr" ? "no-ocr" : "capture"; return; }
+    if (data.error) { error = ["no-ocr", "overlay-overlap"].includes(data.error) ? data.error : "capture"; return; }
     if (data.front !== null) { if (data.front !== front) { trackers.get(data.front)?.restart(); seen = null; } front = data.front; active = data.active; }
     if (!data.active || busy()) return;
     error = ""; // ein gelungenes Foto beendet eine alte Fehlermeldung

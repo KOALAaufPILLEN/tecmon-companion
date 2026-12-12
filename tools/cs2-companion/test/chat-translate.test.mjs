@@ -563,7 +563,7 @@ test("Overlay und Chat-Fenster sind getrennt frei gestaltbar (Nutzerwunsch 04.12
   assert.equal(cleanLook({ color: "gold" }, look).text, "");
   assert.equal(nativeLook(cleanLook({ color: "gold" }, look)).color, CHAT_COLORS.gold);
   assert.equal(nativeLook(look).color, "FF00AA");
-  assert.deepEqual(Object.keys(nativeLook(look)).sort(), ["accent", "background", "color", "fill", "font", "frame", "name", "shadow", "shape", "width"]);
+  assert.deepEqual(Object.keys(nativeLook(look)).sort(), ["accent", "background", "color", "cover", "fill", "font", "frame", "height", "name", "shadow", "shape", "width"]);
 
   const dir = await mkdtemp(path.join(os.tmpdir(), "tecmon-chatlook-"));
   // Ältere Datei ohne windowLook: das Chat-Fenster übernimmt einmal die Gestaltung des Overlays.

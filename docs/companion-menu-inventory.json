@@ -218,6 +218,36 @@
           "kind": "button",
           "label": "Übersetzen & kopieren",
           "options": []
+        },
+        {
+          "id": "screen-overlay-move",
+          "kind": "button",
+          "label": "Verschieben & Größe ändern",
+          "options": []
+        },
+        {
+          "id": "screen-overlay-width",
+          "kind": "number",
+          "label": "Breite (% des Bildschirms)",
+          "options": []
+        },
+        {
+          "id": "screen-overlay-height",
+          "kind": "number",
+          "label": "Höhe (%, 0 = automatisch)",
+          "options": []
+        },
+        {
+          "id": "screen-overlay-font",
+          "kind": "number",
+          "label": "Schriftgröße (px)",
+          "options": []
+        },
+        {
+          "id": "screen-overlay-cover",
+          "kind": "checkbox",
+          "label": "Originalchat mit deckender Fläche abdecken",
+          "options": []
         }
       ]
     },
@@ -1565,6 +1595,12 @@
           "id": "motion-hideOnAds",
           "kind": "input",
           "label": "Beim Zielen ausblenden",
+          "options": []
+        },
+        {
+          "id": "motion-pattern-general",
+          "kind": "button",
+          "label": "Allgemeine Schätzung verwenden",
           "options": []
         }
       ]
@@ -3287,6 +3323,24 @@
           "id": "figure-follow-mouse",
           "kind": "input",
           "label": "Mit dem Blick der Maus folgen",
+          "options": []
+        }
+      ]
+    },
+    {
+      "id": "cs2-recoil",
+      "title": "Recoil nachzeichnen",
+      "controls": [
+        {
+          "id": "recoil-setup",
+          "kind": "button",
+          "label": "Recoil einrichten",
+          "options": []
+        },
+        {
+          "id": "recoil-motion",
+          "kind": "button",
+          "label": "Recoil einschalten",
           "options": []
         }
       ]
