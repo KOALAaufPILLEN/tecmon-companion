@@ -906,6 +906,8 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       if (settings.enabled && cfgDir && existsSync(cfgDir)) await writeAtomic(path.join(cfgDir, "tecmon_chat_keys.cfg"), keysCfg(settings.keys)).catch(() => {});
       return api.state();
     },
+    /** Nur die Sprechblase schalten (Chat-Übersetzer für alle Spiele, auch ohne CS2); lässt Chatzeilen und CS2-Zustand unberührt. */
+    async setBubble(value) { settings.bubble = Boolean(value); await persist(); return api.state(); },
     /** Während einer Demo-Aufnahme schreibt CS2 die Chats der Demo: dann nichts annehmen. */
     pause(value) { paused = Boolean(value); },
     /** Steam-Link mit den gespeicherten Startoptionen. */

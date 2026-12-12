@@ -131,6 +131,12 @@
           "options": []
         },
         {
+          "id": "screen-chat-bubble",
+          "kind": "checkbox",
+          "label": "In TecMons Sprechblase",
+          "options": []
+        },
+        {
           "id": "screen-chat-interval",
           "kind": "select",
           "label": "Lesen alle",

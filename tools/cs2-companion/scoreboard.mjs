@@ -252,7 +252,8 @@ export function parseScoreboard({ words = [], width = 0 } = {}, playerName, { hu
     for (const { r, match, relay } of rows) {
       const values = rowValues(lines[r], header, columns, tolerance, dollars);
       const count = Object.keys(values).length;
-      const score = count + columns.length * 0.1 + match;
+      // Genau passender Name schlägt immer eine ähnliche Zeile, auch wenn dort mehr Werte lesbar sind.
+      const score = count + columns.length * 0.1 + match + (match >= 1 ? 100 : 0);
       if (count && (!best || score > best.score))
         best = { score, values, columns, match, relay: !!relay, top: Math.min(...Object.values(header).map((s) => s.top)) };
     }
@@ -279,13 +280,13 @@ export function parseScoreboard({ words = [], width = 0 } = {}, playerName, { hu
   };
 }
 
-/** Bestes Foto einer Serie: das mit den meisten gelesenen Werten. */
+/** Bestes Foto einer Serie: genau passender Name zuerst, dann das mit den meisten gelesenen Werten. */
 export function pickBest(results, playerName, options) {
   let best = null;
   for (const result of results) {
     const parsed = parseScoreboard(result, playerName, options);
     if (!parsed) continue;
-    const count = Object.keys(parsed.values).length + parsed.confidence;
+    const count = Object.keys(parsed.values).length + parsed.confidence + (parsed.confidence >= 1 ? 100 : 0);
     if (!best || count > best.count) best = { ...parsed, count };
   }
   if (!best) return null;

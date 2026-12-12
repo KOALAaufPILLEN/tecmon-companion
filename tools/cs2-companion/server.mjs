@@ -396,7 +396,7 @@ export async function createCompanion({
     // Andere Spiele: Overlay nur über dem Programm, dessen Chat TecMon gerade liest (die Figur prüft den Vordergrund).
     if (!cs2On || (screen.reading && screen.front)) {
       const head = screenHeader();
-      return { enabled: true, cs2: false, apps: screenChat.apps(), look: nativeLook(c.look), lines: chatTranslator.overlayLines(), header: head.text, warn: head.warn, move: chatMoveRequest };
+      return { enabled: true, cs2: false, apps: screenChat.apps(), look: nativeLook(c.look), lines: chatTranslator.overlayLines(c.look.seconds * 1000, c.look.lines), header: head.text, warn: head.warn, move: chatMoveRequest };
     }
     const header = chatTranslator.overlayHeader();
     // Chat-Fenster: frei verschiebbar auf jedem Bildschirm, die Figur zeigt es nur, solange CS2 läuft; längerer Verlauf.
@@ -1581,6 +1581,8 @@ export async function createCompanion({
       }
       if (url.pathname === "/api/screen-chat/settings") {
         if (typeof input.language === "string") await chatTranslator.setLanguage(input.language);
+        // Sprechblase auch ohne CS2-Paket schaltbar (gleiche Einstellung wie beim CS2-Chat).
+        if (typeof input.bubble === "boolean") await chatTranslator.setBubble(input.bubble);
         const state = await screenChat.setSettings(input);
         return json(res, 200, { screen: state, message: state.enabled ? (state.profiles.length ? "Chat-Übersetzer für alle Spiele an." : `An. Jetzt im Spiel ${state.hotkey} drücken und den Chat markieren.`) : "Chat-Übersetzer für alle Spiele aus." });
       }

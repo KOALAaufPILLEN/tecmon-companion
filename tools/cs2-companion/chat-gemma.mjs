@@ -206,7 +206,11 @@ export async function createGemma({
     if (have && item.size && have === item.size) {
       // Teildatei schon vollständig (Abbruch nach dem letzten Stück): nur prüfen, keine leere Range-Anfrage.
       progress(have);
-      if ((await sha256File(target)) === item.sha256) return;
+      // Abbrechen gilt auch hier: die geprüfte Teildatei bleibt für den nächsten Versuch liegen.
+      if (abort.signal.aborted) throw new Error("Download abgebrochen.");
+      const whole = (await sha256File(target)) === item.sha256;
+      if (abort.signal.aborted) throw new Error("Download abgebrochen.");
+      if (whole) return;
       await rm(target, { force: true });
       have = 0;
     }
@@ -265,6 +269,7 @@ export async function createGemma({
     const item = packages.model;
     download = { part: "model", bytes: 0, total: item.size };
     await fetchTo(item, modelPart(), (b) => { download.bytes = b; }, { resume: true });
+    if (abort.signal.aborted) throw new Error("Download abgebrochen.");
     await rename(modelPart(), modelFile());
   }
 

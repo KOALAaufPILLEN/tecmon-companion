@@ -18,6 +18,7 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt und nic
   trotz OCR-Schwankungen nicht doppelt übersetzt. Übersetzung mit dem vorhandenen Bergamot; Anzeige im Chat-Overlay über
   dem jeweiligen Spiel und in der Sprechblase, ohne „[ALLE]“-Kennung, wenn das Spiel keinen Kanal zeigt.
 - Antworten: übersetzen und in die Zwischenablage, TecMon drückt keine Tasten im Spiel.
+- Zweite Code-Prüfung: Die Chatliste im Menü aktualisiert sich wieder (Fehler beim Neuzeichnen), die Sprechblase lässt sich beim Chat-Übersetzer für alle Spiele auch ohne CS2-Paket schalten, das Overlay nutzt dort seine eigene Anzeigedauer, ein genau passender Name gewinnt im Scoreboard gegen ähnliche Namen, Abbrechen stoppt auch die Prüfung eines fertigen Gemma-Teildownloads, und eine Aufnahme beendet den Texterkennungs-Helfer nach spätestens 0,5 s.
 - Nach der Code-Prüfung: Eine neue Nachricht, die sich nur in einem Buchstaben von einer älteren unterscheidet, geht nicht
   mehr verloren; bekannte Zeilen gelten je Spiel weiter, auch nach einem Wechsel ins Menü. Während Aufnahmen läuft der
   Lesehelfer nicht. Der Bereichswähler hat eine Verschiebe-Leiste, weil Klicks in die klare Mitte ans Spiel gehen.

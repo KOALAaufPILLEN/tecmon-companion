@@ -391,7 +391,7 @@ export async function createScreenChat({
     proc.on("close", ended);
   }
   const restart = () => { stop(); restartAt = 0; start(); };
-  const timer = setInterval(() => { if (wanted()) start(); else if (child) stop(); }, 2000);
+  const timer = setInterval(() => { if (wanted()) start(); else if (child) stop(); }, 500); // Aufnahme beginnt: Helfer spätestens nach 0,5 s beendet.
   timer.unref?.();
   start();
 

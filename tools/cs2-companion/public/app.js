@@ -1145,6 +1145,7 @@ $('chat-key-all')?.addEventListener('change',e=>chatSettings({keys:{all:e.target
 $('chat-key-team')?.addEventListener('change',e=>chatSettings({keys:{all:$('chat-key-all').value,team:e.target.value}}));
 $('chat-english')?.addEventListener('change',e=>chatSettings({assumeEnglish:e.target.checked}));
 $('chat-bubble')?.addEventListener('change',e=>chatSettings({bubble:e.target.checked}));
+$('screen-chat-bubble')?.addEventListener('change',e=>screenSettings({bubble:e.target.checked}));
 $('chat-window')?.addEventListener('change',e=>chatSettings({window:e.target.checked}));
 /* Overlay und Chat-Fenster getrennt gestalten (Nutzerwunsch 04.12.2026): die Regler bearbeiten die gewählte Gestaltung. */
 const chatLookDefault={width:30,lines:6,font:15,color:'weiss',background:30,seconds:30,text:'',fill:'0F0C16',accent:'A78BFA',name:'E8C573',shape:'cut',frame:true,shadow:true};
@@ -1239,6 +1240,7 @@ async function loadScreenChat(){
   $('screen-chat-pick').disabled=!screen.enabled;
   $('screen-chat-status').textContent=!screen.available?'Braucht den installierten Windows-Companion.':(SCREEN_ERRORS[screen.error]||'')+(screen.enabled?(CHAT_ENGINE[chat.engine]||''):'');
   if(document.activeElement!==$('screen-chat-interval'))$('screen-chat-interval').value=String(screen.interval);
+  if($('screen-chat-bubble'))$('screen-chat-bubble').checked=Boolean(chat.bubble);
   const langs=Object.entries(chat.languages).sort((a,b)=>a[1].localeCompare(b[1],'de'));
   const options=JSON.stringify([chat.language,Object.keys(chat.languages)]);
   if(options!==screenOptions&&!['screen-chat-language','screen-chat-reply-to'].includes(document.activeElement?.id)){
@@ -1248,13 +1250,13 @@ async function loadScreenChat(){
   const auto=$('screen-chat-reply-to').querySelector('option[value="auto"]');if(auto)auto.textContent=`Sprache der letzten Nachricht (${chat.languages[chat.replyLanguage]||chat.replyLanguage})`;
   const seen=$('screen-chat-seen');
   if(seen){const s=screen.seen;seen.hidden=!s;if(s){const p=screen.profiles.find(x=>x.app===s.app);$('screen-chat-seen-title').textContent=`Gerade erkannt bei ${p?.label||s.app}`;$('screen-chat-seen-text').textContent=s.lines.length?s.lines.join('\n'):'(kein Text im Bereich)';}}
+  let names=null;try{names=new Intl.DisplayNames(['de'],{type:'language'});}catch{}
+  const langName=l=>{try{return names?names.of(l):l;}catch{return l;}};
   // Spielzeilen nur neu bauen, wenn sich die Spiele ändern; neue Nachrichten dürfen ein offenes Namensfeld nicht ersetzen.
   const signature=JSON.stringify([screen.profiles,screen.ocrLangs]);
   if(signature!==screenSignature&&!$('screen-chat-profiles').contains(document.activeElement)){screenSignature=signature;
   const profiles=$('screen-chat-profiles');profiles.replaceChildren();
   if(!screen.profiles.length)profiles.append(el('li','Noch kein Spiel markiert.','recent-empty'));
-  let names=null;try{names=new Intl.DisplayNames(['de'],{type:'language'});}catch{}
-  const langName=l=>{try{return names?names.of(l):l;}catch{return l;}};
   for(const p of screen.profiles){
     const row=el('li');
     const name=el('input');name.value=p.label;name.maxLength=48;name.title='Name des Spiels';name.setAttribute('aria-label',`Name für ${p.app}.exe`);
