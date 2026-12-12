@@ -7,6 +7,7 @@ import { ensureVideoTools } from "./download-tools.mjs";
 import { verifyCs2 } from "./cs2-verify.mjs";
 import { createGamePackages, GAME_CATALOG } from "./games.mjs";
 import { createDesktopSettings, UI_MODES } from "./desktop-settings.mjs";
+import { requestGemmaInstall } from "./chat-gemma.mjs";
 
 /**
  * Antworten aus den Setup-Fragen (Nutzerwunsch 25.11.2026). Ohne Angabe gilt das alte Verhalten:
@@ -36,6 +37,9 @@ export async function applySetupChoices(profileDir, options = {}) {
     }
   }
   if (UI_MODES.includes(options.ui)) await (await createDesktopSettings(profileDir)).set({ ui: options.ui, tutorial: 0 });
+  // Genauer Übersetzer (Gemma, rund 5 GB): nur vormerken. Der Companion lädt nach dem Start im Hintergrund,
+  // damit ein Abbruch die Installation nie scheitern lässt; nachholen und löschen in den Einstellungen.
+  if (options.gemma === true) await requestGemmaInstall(path.join(path.dirname(profileDir), "engine"));
 }
 
 export async function readInstallation(root) {

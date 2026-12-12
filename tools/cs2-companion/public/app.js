@@ -1230,7 +1230,8 @@ let screenState=null,screenSignature='',screenOptions='';
 const SCREEN_ERRORS={'no-ocr':'Windows hat für diese Sprache keine Texterkennung. Unter Windows-Einstellungen → Zeit und Sprache → Sprache die passende Sprache mit „Optische Zeichenerkennung“ hinzufügen.',capture:'Der Chatbereich konnte nicht gelesen werden. Läuft das Spiel im echten Vollbild? Dann auf randloses Fenster umstellen.',worker:'Die Texterkennung startet gerade neu.'};
 async function loadScreenChat(){
   const card=$('screen-chat');if(!card||card.hidden)return;
-  const {screen,chat,messages}=await api('/api/screen-chat');screenState=screen;
+  const {screen,chat,gemma,messages}=await api('/api/screen-chat');screenState=screen;
+  if(gemma)renderGemma(gemma);
   const reading=screen.reading?screen.profiles.find(p=>p.app===screen.front):null;
   $('screen-chat-heading').textContent=!screen.enabled?'Chat-Übersetzer für alle Spiele ist aus':reading?`Liest den Chat von ${reading.label}`:screen.profiles.length?'Chat-Übersetzer an · wartet auf ein markiertes Spiel':'Chat-Übersetzer an · Chatbereich markieren';
   const toggle=$('screen-chat-toggle');toggle.textContent=screen.enabled?'Ausschalten':screen.accepted?'Einschalten':'Einschalten …';toggle.className=screen.enabled?'subtle':'';toggle.disabled=!screen.enabled&&!screen.available;
@@ -1278,6 +1279,21 @@ async function loadScreenChat(){
     list.append(row);
   }
 }
+function renderGemma(g){
+  const sel=$('screen-chat-quality');if(!sel)return;
+  if(document.activeElement!==sel)sel.value=g.mode;
+  sel.querySelector('option[value="exact"]').disabled=!g.installed;
+  const mb=n=>`${Math.round(n/1048576).toLocaleString('de-DE')} MB`;
+  $('screen-chat-gemma-state').textContent=!g.offered?'Genau: noch nicht freigegeben':g.download?`lädt ${g.download.part==='model'?'Modell':'llama.cpp'} ${mb(g.download.bytes)} / ${mb(g.download.total)}`:g.installed?(g.noDevice?'keine passende Grafikkarte, Bergamot übersetzt':g.running?`Gemma läuft${g.device?' auf '+g.device:''}`:'Gemma bereit'):g.pending?'Gemma wird gleich geladen':'Gemma nicht geladen';
+  $('screen-chat-gemma-install').hidden=!g.offered||g.installed;$('screen-chat-gemma-install').disabled=!!g.download;
+  $('screen-chat-gemma-remove').hidden=!g.installed||!!g.download;$('screen-chat-gemma-cancel').hidden=!g.download;
+  const note=$('screen-chat-gemma-note');note.dataset.base??=note.textContent;
+  note.textContent=(g.error?`Gemma: ${g.error} `:'')+(g.offered?'':'Genau (Gemma) gibt es nur im installierten Windows-Companion. ')+note.dataset.base;
+}
+$('screen-chat-quality')?.addEventListener('change',e=>api('/api/gemma/mode',{mode:e.target.value}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(err=>{notice(err);loadScreenChat().catch(()=>{});}));
+$('screen-chat-gemma-install')?.addEventListener('click',()=>api('/api/gemma/install',{}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));
+$('screen-chat-gemma-cancel')?.addEventListener('click',()=>api('/api/gemma/cancel',{}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));
+$('screen-chat-gemma-remove')?.addEventListener('click',()=>api('/api/gemma/remove',{}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));
 const screenSettings=body=>api('/api/screen-chat/settings',body).then(r=>{if(r.message)$('notice').textContent=r.message;screenSignature='';return loadScreenChat();}).catch(notice);
 $('screen-chat-toggle')?.addEventListener('click',()=>{
   if(screenState?.enabled)return screenSettings({enabled:false});

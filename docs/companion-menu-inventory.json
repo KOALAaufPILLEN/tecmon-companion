@@ -143,6 +143,33 @@
           ]
         },
         {
+          "id": "screen-chat-quality",
+          "kind": "select",
+          "label": "Stufe",
+          "options": [
+            "Schnell (Bergamot)",
+            "Genau (Gemma)"
+          ]
+        },
+        {
+          "id": "screen-chat-gemma-install",
+          "kind": "button",
+          "label": "Gemma laden",
+          "options": []
+        },
+        {
+          "id": "screen-chat-gemma-cancel",
+          "kind": "button",
+          "label": "Abbrechen",
+          "options": []
+        },
+        {
+          "id": "screen-chat-gemma-remove",
+          "kind": "button",
+          "label": "Gemma entfernen",
+          "options": []
+        },
+        {
           "id": "screen-chat-reply-text",
           "kind": "textarea",
           "label": "Deine Antwort",

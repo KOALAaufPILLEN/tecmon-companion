@@ -31,6 +31,7 @@ import { createClips, CLIP_CAPABILITY } from "./clips.mjs";
 import { createChatTranslator, nativeLook } from "./chat-translate.mjs";
 import { createScreenChat } from "./screen-chat.mjs";
 import { createGameScoreboard } from "./game-scoreboard.mjs";
+import { createGemma } from "./chat-gemma.mjs";
 import { createScoreboard, SCOREBOARD_CAPABILITY, summary as scoreboardSummary } from "./scoreboard.mjs";
 import { createStatsProgress, STATS_PROGRESS_CAPABILITY } from "./stats-progress.mjs";
 import { createFigurePaint } from "./figure-paint.mjs";
@@ -592,7 +593,10 @@ export async function createCompanion({
   /* Eigene TecMon-Engine: Download und Aufnahme ohne CS Demo Manager und ohne Datenbank. */
   const engineCache = installation ? path.join(path.dirname(installation.profileDir), "engine") : path.join(dataDir, "engine");
   // CS2-Chat-Übersetzer: liest nur console.log (-condebug), übersetzt lokal (Bergamot), nichts verlässt den PC.
+  // Genauer Übersetzer (Nutzerentscheid 12.12.2026): Gemma über llama.cpp, nur als freiwilliger Download, sonst Bergamot.
+  const gemma = await createGemma({ dir: engineCache, run: runTool, ...(engineSystem.gemma || {}) });
   const chatTranslator = await createChatTranslator({
+    precise: gemma,
     dir: installation?.profileDir || dataDir,
     cacheDir: engineCache,
     cs2Exe: detected.cs2,
@@ -1300,8 +1304,9 @@ export async function createCompanion({
       if (req.method === "GET" && url.pathname === "/api/crosshair") return json(res, 200, crosshairState());
       if (req.method === "GET" && url.pathname === "/api/game-scoreboard")
         return json(res, 200, { scoreboard: gameScoreboard.state(), snapshots: gameScoreboard.list().slice(0, 100) });
+      if (req.method === "GET" && url.pathname === "/api/gemma") return json(res, 200, gemma.state());
       if (req.method === "GET" && url.pathname === "/api/screen-chat")
-        return json(res, 200, { screen: screenChat.state(), chat: { language: chatTranslator.state().language, languages: chatTranslator.state().languages, engine: chatTranslator.state().engine, replyLanguage: chatTranslator.state().replyLanguage }, messages: chatTranslator.messages().filter((m) => m.source === "screen") });
+        return json(res, 200, { screen: screenChat.state(), chat: { language: chatTranslator.state().language, languages: chatTranslator.state().languages, engine: chatTranslator.state().engine, replyLanguage: chatTranslator.state().replyLanguage }, gemma: gemma.state(), messages: chatTranslator.messages().filter((m) => m.source === "screen") });
       if (req.method === "GET" && url.pathname === "/api/chat") {
         if (!games.has("cs2")) throw new Error("Das CS2-Paket ist nicht installiert. Unter „Games“ installieren.");
         if (chatTranslator.state().overlay) refreshWindowMode(true);
@@ -1533,6 +1538,16 @@ export async function createCompanion({
             : "Fadenkreuz gespeichert. CS2 wurde nicht gefunden: Befehle kopieren und in die CS2-Konsole einfügen.",
         });
       }
+      if (url.pathname === "/api/gemma/mode") {
+        const state = await gemma.setMode(input.mode);
+        return json(res, 200, { gemma: state, message: state.mode === "exact" ? "Genau (Gemma) an. Bergamot springt bei Fehlern ein." : "Schnell (Bergamot) an." });
+      }
+      if (url.pathname === "/api/gemma/install") {
+        gemma.install().catch(() => {});
+        return json(res, 200, { gemma: gemma.state(), message: "Gemma wird geladen …" });
+      }
+      if (url.pathname === "/api/gemma/cancel") return json(res, 200, { gemma: gemma.cancel(), message: "Download wird abgebrochen. „Gemma laden“ setzt ihn später fort." });
+      if (url.pathname === "/api/gemma/remove") return json(res, 200, { gemma: await gemma.remove(), message: "Gemma entfernt. Bergamot übersetzt." });
       if (url.pathname === "/api/game-scoreboard/settings") {
         const state = await gameScoreboard.setSettings(input);
         return json(res, 200, { scoreboard: state, message: state.enabled ? (state.games.length ? "Scoreboard für alle Spiele an." : "An. Jetzt „Spiel hinzufügen“ drücken und ins Spiel wechseln.") : "Scoreboard für alle Spiele aus." });
@@ -1999,6 +2014,7 @@ export async function createCompanion({
     clearInterval(autoTimer);
     clips.stop().catch(() => {});
     chatTranslator.close();
+    gemma.close();
     screenChat.close();
     if (updateTimer) clearTimeout(updateTimer);
     if (externalTimer) clearTimeout(externalTimer);

@@ -496,18 +496,19 @@ class ChoiceCard : Control {
 /*
  * Setup-Assistent (Nutzerwunsch 25.11.2026): wenige einfache Fragen statt einer Seite voller Pfade.
  * 1. Spiele, 2. mit Video-Aufnahme (Demo-Manager) oder nur Stats und Tipps (nur mit CS2), 3. Ansicht Einfach/Erweitert,
- * 4. Speicherort und Lizenzen (Ordner erst nach „Ordner ändern“), 5. Einrichtung. Die Antworten gehen als
- * `games`, `videoTools` und `ui` an install-backend.mjs (managed-installation.mjs).
+ * 4. Chat-Übersetzer schnell (Bergamot) oder zusätzlich genau (Gemma, freiwilliger Download nach dem Start, Nutzerentscheid
+ * 12.12.2026), 5. Speicherort und Lizenzen (Ordner erst nach „Ordner ändern“), 6. Einrichtung. Die Antworten gehen als
+ * `games`, `videoTools`, `ui` und `gemma` an install-backend.mjs (managed-installation.mjs).
  */
 class SetupWindow : Form {
   TextBox app = new TextBox(), data = new TextBox(), demo = new TextBox(), game = new TextBox(), log = new TextBox();
   CheckBox accept = new CheckBox(); Button install = new Button(), back = new Button(); ProgressBar progress = new ProgressBar(); bool busy=false, complete=false;
   readonly List<Panel> pages=new List<Panel>();int page;
   readonly Label step=new Label(),heading=new Label(),lead=new Label(),summary=new Label(),cs2Hint=new Label();
-  readonly ChoiceCard cs2=new ChoiceCard(),dota=new ChoiceCard(),wardogs=new ChoiceCard(),full=new ChoiceCard(),slim=new ChoiceCard(),simple=new ChoiceCard(),expert=new ChoiceCard();
+  readonly ChoiceCard cs2=new ChoiceCard(),dota=new ChoiceCard(),wardogs=new ChoiceCard(),full=new ChoiceCard(),slim=new ChoiceCard(),simple=new ChoiceCard(),expert=new ChoiceCard(),quick=new ChoiceCard(),exact=new ChoiceCard();
   readonly Panel folders=new Panel();LinkLabel changeFolders;
   static readonly Color Muted=Color.FromArgb(178,170,198);
-  const int PageGames=0,PagePurpose=1,PageView=2,PageFinish=3,PageInstall=4;
+  const int PageGames=0,PagePurpose=1,PageView=2,PageTranslate=3,PageFinish=4,PageInstall=5;
   public SetupWindow() {
     Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
     Text="TecMon Companion · Installation"; Size=new Size(850,640); MinimumSize=new Size(850,640); StartPosition=FormStartPosition.CenterScreen; BackColor=TecMon.Background; ForeColor=Color.White; Font=new Font("Segoe UI",10); AutoScaleMode=AutoScaleMode.Dpi;
@@ -532,7 +533,11 @@ class SetupWindow : Form {
     var view=Page();
     Card(view,simple,"Einfach","Nur das Wichtigste, mit kurzen Erklärungen. Beim ersten Start zeigt dir TecMon in einem kurzen Rundgang, wo du was findest.","EMPFOHLEN",true,0,110);simple.Checked=true;
     Card(view,expert,"Erweitert","Alle Optionen einzeln: jede Tipp-Art, Overlays, Configs, Clip-Puffer und mehr. Für alle, die genau wissen, was sie wollen.","",true,120,100);
-    /* Seite 4: Zusammenfassung, Speicherort, Lizenzen */
+    /* Seite 4: Chat-Übersetzer. Gemma wird nicht vom Installer geladen, sondern danach im Hintergrund (EXE bleibt klein). */
+    var translate=Page();
+    Card(translate,quick,"Schneller Übersetzer","Bergamot übersetzt Chatnachrichten sofort und offline auf deinem PC. Braucht nichts extra.","EMPFOHLEN",true,0,96);quick.Checked=true;
+    Card(translate,exact,"Zusätzlich genauer Übersetzer (Gemma, rund 5 GB)","Lädt nach der Installation im Hintergrund das KI-Modell Gemma 4 E4B (Google, Apache 2.0) und llama.cpp direkt von den Herstellern und prüft die Prüfsummen. Versteht Slang und Tippfehler besser. Braucht eine eigene Grafikkarte mit mindestens 5 GB Speicher; ohne bleibt TecMon beim schnellen Übersetzer. Ein Abbruch stört die Installation nicht, du kannst Gemma später in den Einstellungen laden oder löschen.","",true,106,150);
+    /* Seite 5: Zusammenfassung, Speicherort, Lizenzen */
     var finish=Page();
     summary.SetBounds(0,0,740,76);summary.ForeColor=Color.White;finish.Controls.Add(summary);
     cs2Hint.SetBounds(0,80,740,38);cs2Hint.ForeColor=TecMon.Gold;finish.Controls.Add(cs2Hint);
@@ -544,7 +549,7 @@ class SetupWindow : Form {
     accept.Text="Ich habe die Lizenzhinweise der enthaltenen Programme gelesen und akzeptiere sie";accept.ForeColor=Color.White;finish.Controls.Add(accept);
     var licenses=new LinkLabel { Text="Lizenzen und Paketversionen ansehen",Width=400,Height=24,LinkColor=TecMon.Gold,Name="licenses" }; licenses.LinkClicked+=(s,e)=>ShowLicenses(); finish.Controls.Add(licenses);
     PlaceConsent();
-    /* Seite 5: Einrichtung */
+    /* Seite 6: Einrichtung */
     var running=Page();
     log.SetBounds(0,0,740,300); log.Multiline=true; log.ReadOnly=true; log.ScrollBars=ScrollBars.Vertical; log.BackColor=Color.FromArgb(21,22,35); log.ForeColor=Color.White; log.BorderStyle=BorderStyle.FixedSingle; log.Text="Einrichtung startet …"; running.Controls.Add(log);
     progress.SetBounds(0,316,740,10); running.Controls.Add(progress);
@@ -564,28 +569,35 @@ class SetupWindow : Form {
     accept.SetBounds(0,y,740,28);foreach(Control c in pages[PageFinish].Controls)if(c.Name=="licenses")c.SetBounds(20,y+28,400,24);
   }
   bool Cs2(){return cs2.Checked;}
+  /* Freier Platz für Gemma (Download rund 5 GB plus Puffer) auf dem Laufwerk des Datenordners, nur als Hinweis. */
+  string GemmaSpace(){
+    try{var root=Path.GetPathRoot(Path.GetFullPath(data.Text));var free=new DriveInfo(root).AvailableFreeSpace;
+      return free<6L*1024*1024*1024?" · Achtung: auf "+root+" sind nur "+(free/1073741824)+" GB frei":"";}
+    catch{return "";}
+  }
   void UpdateTexts(){
     var chosen=new List<string>();if(cs2.Checked)chosen.Add("CS2");if(dota.Checked)chosen.Add("Dota 2");if(wardogs.Checked)chosen.Add("Wardogs");
     string video=!Cs2()?"ohne Video-Aufnahme":full.Checked?"mit Video-Aufnahme (Demo-Manager)":"nur Stats und Tipps, Video-Aufnahme später nachinstallierbar";
-    summary.Text="Spiele: "+(chosen.Count>0?String.Join(", ",chosen.ToArray()):"keine")+"\nPaket: "+video+"\nAnsicht: "+(simple.Checked?"Einfach, mit kurzem Rundgang beim ersten Start":"Erweitert")+"\nSteam muss installiert sein."+(Cs2()&&full.Checked?" Die Einrichtung braucht ca. 1 GB freien Speicher.":"");
+    summary.Text="Spiele: "+(chosen.Count>0?String.Join(", ",chosen.ToArray()):"keine")+" · Steam muss installiert sein.\nPaket: "+video+(Cs2()&&full.Checked?" · ca. 1 GB":"")+"\nAnsicht: "+(simple.Checked?"Einfach, mit kurzem Rundgang beim ersten Start":"Erweitert")+"\nChat-Übersetzer: "+(exact.Checked?"schnell, dazu Gemma (rund 5 GB, lädt nach dem Start)"+GemmaSpace():"schnell (Bergamot)");
     cs2Hint.Text=Cs2()&&String.IsNullOrWhiteSpace(game.Text)?"CS2 wurde nicht automatisch gefunden. Unter „Speicherorte ändern“ kannst du die cs2.exe selbst wählen oder das später im Companion erledigen.":"";
     PlaceConsent();
   }
   void ShowPage(int index){
     page=index;for(int i=0;i<pages.Count;i++)pages[i].Visible=i==index;UpdateTexts();
-    int total=Cs2()?4:3,number=index==PageGames?1:index==PagePurpose?2:index==PageView?(Cs2()?3:2):total;
+    int total=Cs2()?5:4,number=index==PageGames?1:index==PagePurpose?2:index==PageView?(Cs2()?3:2):index==PageTranslate?(Cs2()?4:3):total;
     step.Text=index==PageInstall?"EINRICHTUNG":"SCHRITT "+number+" VON "+total;
     switch(index){
       case PageGames:heading.Text="Welche Spiele spielst du?";lead.Text="Wähle alles, wofür TecMon dir helfen soll. Du kannst später jederzeit Spiele hinzufügen oder entfernen.";break;
       case PagePurpose:heading.Text="Was soll TecMon für dich machen?";lead.Text="Möchtest du Highlight-Videos aus deinen CS2-Matches oder reichen dir Stats und Tipps?";break;
       case PageView:heading.Text="Wie viel möchtest du sehen?";lead.Text="Du kannst das jederzeit unter Einstellungen umstellen.";break;
+      case PageTranslate:heading.Text="Wie genau soll der Chat-Übersetzer sein?";lead.Text="Der schnelle Übersetzer ist immer dabei. Den genauen kannst du jederzeit in den Einstellungen nachladen oder löschen.";break;
       case PageFinish:heading.Text="Fast fertig";lead.Text="So richtet TecMon sich ein. Speicherorte musst du nur ändern, wenn du etwas Bestimmtes möchtest.";break;
       default:heading.Text=complete?"Fertig!":"TecMon wird eingerichtet …";lead.Text=complete?"Alles bereit. Beim ersten Start zeigt dir TecMon kurz, wo du was findest.":"Das dauert je nach Internet ein paar Minuten. Du kannst dieses Fenster offen lassen.";break;
     }
     back.Visible=index!=PageGames&&!(index==PageInstall&&(busy||complete));
     install.Text=index==PageFinish?"Installieren":index==PageInstall?(complete?"TecMon starten":"Erneut versuchen"):"Weiter";
     install.Enabled=!(index==PageInstall&&busy);
-    var focus=index==PageGames?(Control)cs2:index==PagePurpose?(Control)(full.Checked?full:slim):index==PageView?(Control)(simple.Checked?simple:expert):install;
+    var focus=index==PageGames?(Control)cs2:index==PagePurpose?(Control)(full.Checked?full:slim):index==PageView?(Control)(simple.Checked?simple:expert):index==PageTranslate?(Control)(quick.Checked?quick:exact):install;
     if(focus.CanFocus)focus.Focus();
   }
   void Go(int direction){
@@ -634,7 +646,7 @@ class SetupWindow : Form {
       if(dataDir.Equals(target,StringComparison.OrdinalIgnoreCase) || dataDir.StartsWith(target+"\\",StringComparison.OrdinalIgnoreCase)) throw new Exception("Der Datenordner muss außerhalb des Programmordners liegen.");
     } catch(Exception e) { MessageBox.Show(this,e.Message,"TecMon Setup"); if(page!=PageFinish)ShowPage(PageFinish); folders.Visible=true; PlaceConsent(); return; }
     var chosen=new List<string>();if(cs2.Checked)chosen.Add("cs2");if(dota.Checked)chosen.Add("dota2");if(wardogs.Checked)chosen.Add("wardogs");
-    var options=TecMon.Json.Serialize(new { dataDir=dataDir,demoDir=demo.Text,cs2Exe=cs2.Checked?game.Text:"",acceptLicenses=true,games=chosen.ToArray(),videoTools=cs2.Checked&&full.Checked,ui=simple.Checked?"simple":"advanced" });
+    var options=TecMon.Json.Serialize(new { dataDir=dataDir,demoDir=demo.Text,cs2Exe=cs2.Checked?game.Text:"",acceptLicenses=true,games=chosen.ToArray(),videoTools=cs2.Checked&&full.Checked,ui=simple.Checked?"simple":"advanced",gemma=exact.Checked });
     busy=true; log.Text="Einrichtung startet …"; ShowPage(PageInstall); progress.Style=ProgressBarStyle.Marquee;
     bool success=false;
     try {

@@ -996,9 +996,25 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   alten Bereich, erlaubt Verschieben/Ziehen und speichert erst bei Bestätigung. Profile: Name, `on`, `ocrLang`; nur
   eingeschaltete gehen an den Helfer. „Gerade erkannt“ (`seen`) nur im Arbeitsspeicher und nur zur Anzeige.
 - Nur Name und Text gehen an den vorhandenen Bergamot-Übersetzer (`addChat()`), Chattexte nur im Arbeitsspeicher.
-  Antworten nur übersetzen und in die Zwischenablage legen. Neue Erkennungswege (anderes OCR, Gemma/llama.cpp,
-  Sprachchat) nur mit eigenem Nutzerentscheid und festen Hashes wie bei `CHAT_MODELS`.
+  Antworten nur übersetzen und in die Zwischenablage legen. Neue Erkennungswege (anderes OCR, Sprachchat) nur mit
+  eigenem Nutzerentscheid und festen Hashes wie bei `CHAT_MODELS`; Gemma siehe „Genauer Übersetzer“.
 - Gehört zu keinem Spiel-Paket. Das Chat-Overlay zeigt die Zeilen nur über den Programmen mit Bereich (`apps`).
+
+## Genauer Übersetzer mit Gemma (`chat-gemma.mjs`, Nutzerentscheid 12.12.2026, ab 0.71.0)
+
+- Bergamot bleibt die schnelle Standard-Stufe („Schnell“) und der Rückfall. „Genau“ (`mode: "exact"` in
+  `engine/gemma/gemma.json`) fragt zuerst Gemma 4 E4B über `llama-server.exe` (llama.cpp, Vulkan); jeder Fehler, jede
+  Zeitüberschreitung (`TRANSLATE_TIMEOUT_MS`) und fehlende Grafikkarte = Bergamot übersetzt. Gilt für CS2-Chat,
+  Chat aller Spiele und eigene Antworten. Zeilen mit unklarer Sprache gehen ab drei Wörtern nur an Gemma.
+- Downloads nie in EXE, Update oder Installer packen: nur auf Wunsch (Knopf oder Installer-Frage, die nur
+  `pending` vormerkt; der Companion lädt danach im Hintergrund, Fehler stören die Installation nicht). Nur die festen
+  Einträge in `GEMMA_PACKAGES` (feste Revision/Release, SHA-256; Modell mit exakter Größe, Laufzeit mit Obergrenze),
+  freien Platz prüfen, Modell per Range fortsetzen, abbrechbar, löschbar. Neue Versionen nur mit auf echtem Windows
+  geprüfter Prüfsumme; Quellen und Lizenzen in `docs/licenses/translation.md` und den Drittanbieterhinweisen.
+- `llama-server` nur auf 127.0.0.1, freier Port, `--offline`, ohne Web-Oberfläche, nur solange gebraucht (`IDLE_MS`).
+  Nur eine eigene Grafikkarte mit mindestens `MIN_VRAM_MIB` aus `--list-devices` (`pickDevice()`), nie eingebaute
+  Intel-/AMD-Grafik (dort 13 s je Zeile gemessen). Chattext nur als JSON-String-Daten mit fester Anweisung, Antwort
+  auf eine Zeile gekürzt (`cleanAnswer()`). Chattexte nie speichern oder protokollieren.
 
 ## Scoreboard für alle Spiele (`game-scoreboard.mjs`, Nutzerentscheid 12.12.2026, ab 0.71.0)
 

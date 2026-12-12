@@ -624,7 +624,7 @@ export function nativeLook(look) {
 
 /* ---------- Gesamtfunktion ---------- */
 
-export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request = fetch, now = Date.now, loadEngine, busy = () => false, defaultEnabled = false } = {}) {
+export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request = fetch, now = Date.now, loadEngine, busy = () => false, defaultEnabled = false, precise = null } = {}) {
   const file = path.join(dir, "chat-translate.json");
   /* Seit 23.11.2026 standardmäßig an (Nutzerentscheid: in CS2 alles an außer Fadenkreuz-Overlay): Übersetzer und
      Sprechblase. Overlay und Chat-Fenster brauchen weiter den bestätigten Hinweis und bleiben bis dahin aus. */
@@ -723,6 +723,17 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       throw error;
     } finally { clearTimeout(timeout); }
   }
+  /** „Genau“ (Gemma) zuerst, wenn gewählt und installiert; bei jedem Fehler übersetzt Bergamot. */
+  async function translateBest(text, from, to, message = null) {
+    if (precise?.wanted()) {
+      try {
+        const out = cleanText(await precise.translate(text, from, to), TEXT_MAX);
+        if (out) { if (message) message.engine = "gemma"; return out; }
+      } catch { /* Rückfall auf Bergamot */ }
+    }
+    if (message) message.engine = "bergamot";
+    return translate(text, from, to);
+  }
   function resetEngine() {
     const old = translator;
     translator = null; loading = null;
@@ -751,7 +762,18 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
     const lang = detectLanguage(chat.text, { assumeEnglish: settings.assumeEnglish });
     const message = { id: ++serial, time: now(), ...chat, lang, translated: "", status: "" };
     if (lang && lang !== settings.language) lastForeign = lang;
-    if (!lang) message.status = "unknown";
+    if (!lang && precise?.wanted() && chat.text.trim().split(/\s+/).length >= 3) {
+      // Sprache unklar (etwa kurze es/pt-Sätze): „Genau“ fragt Gemma ohne Quellsprache. Kein Bergamot-Rückfall möglich.
+      message.status = "pending";
+      enqueue(async () => {
+        try {
+          const out = keepEmotes(chat.text, await precise.translate(chat.text, "", settings.language));
+          if (sameText(out, chat.text)) message.status = "unknown";
+          else { message.translated = out; message.status = "done"; message.engine = "gemma"; }
+        } catch { message.status = "unknown"; }
+      });
+    }
+    else if (!lang) message.status = "unknown";
     else if (lang === settings.language) message.status = "same";
     else if (!modelsFor(lang, settings.language).length) message.status = "unsupported";
     else {
@@ -759,7 +781,7 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       enqueue(async () => {
         try {
           const prepared = sourceText(chat.text, lang);
-          const out = keepEmotes(chat.text, await translate(prepared, lang, settings.language));
+          const out = keepEmotes(chat.text, await translateBest(prepared, lang, settings.language, message));
           // Gibt das Modell den Text unverändert zurück (Dialekt, Namen), ist das keine Übersetzung.
           if (sameText(out, chat.text) || sameText(out, prepared)) message.status = "unknown";
           else { message.translated = out; message.status = "done"; }
@@ -927,7 +949,7 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       if (!source) throw new Error("Bitte erst eine Nachricht schreiben.");
       const target = to === "auto" ? lastForeign || "en" : to;
       if (!LANGUAGES[target]) throw new Error("Unbekannte Zielsprache.");
-      const translated = target === settings.language ? source : cleanText(await enqueue(() => translate(sourceText(source, settings.language), settings.language, target)), TEXT_MAX);
+      const translated = target === settings.language ? source : cleanText(await enqueue(() => translateBest(sourceText(source, settings.language), settings.language, target)), TEXT_MAX);
       return { text: translated, to: target };
     },
     /** Beim Entfernen des CS2-Pakets: Einstellungen und eigene cfgs löschen. */

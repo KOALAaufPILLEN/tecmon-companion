@@ -19,7 +19,7 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt und nic
   dem jeweiligen Spiel und in der Sprechblase, ohne „[ALLE]“-Kennung, wenn das Spiel keinen Kanal zeigt.
 - Antworten: übersetzen und in die Zwischenablage, TecMon drückt keine Tasten im Spiel.
 - Grenzen: Texterkennung kann Namen/Buchstaben falsch lesen; echtes Vollbild geht nicht; Windows liest nur Schriften mit
-  installierter OCR-Sprache. Gemma (großes Modell) und Sprachchat sind nicht dabei.
+  installierter OCR-Sprache. Sprachchat ist nicht dabei.
 - Scoreboard für alle Spiele (Nutzerentscheid 12.12.2026, `game-scoreboard.mjs`): Spiel per Knopf eintragen, Scoreboard-Taste je
   Spiel wählen (Standard Tab, Halten oder Umschalten). Nur solange an, bestätigt und dieses Spiel vorn liegt, prüft die
   Figur genau diese Taste; beim Öffnen bis zu drei GDI-Fotos, Windows-Texterkennung liest nur die eigene Zeile, Fotos
@@ -31,6 +31,16 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt und nic
 - Spracherkennung: einfache spanische, portugiesische und englische Spielsätze („no tengo munición …“, „estou quase morto“,
   „finish him behind …“) blieben im Windows-Test ohne Sprache und damit unübersetzt; die Wortlisten kennen jetzt typische
   Spielwörter.
+- Genauer Übersetzer mit Gemma (Nutzerentscheid 12.12.2026, `chat-gemma.mjs`): Bergamot bleibt „Schnell“ und Standard,
+  „Genau“ nutzt Gemma 4 E4B (Q4_K_M, 4,98 GB, Apache-2.0) über llama.cpp b12418 (Vulkan, MIT). Beides ist nicht in EXE
+  oder Installer, sondern ein freiwilliger Download von den Originalquellen mit fester Prüfsumme (auf dem Nutzer-PC
+  geprüft), fortsetzbar, abbrechbar und löschbar; Platz wird vorher geprüft. Der Installer hat eine neue Frage
+  „Schneller Übersetzer“ oder „zusätzlich genauer Übersetzer“; gewählt lädt der Companion nach dem Start im Hintergrund,
+  ein Fehler stört die Installation nicht. Gemma läuft nur lokal (127.0.0.1), nur auf einer eigenen Grafikkarte ab 5 GB
+  (eingebaute Grafik: rund 13 s je Zeile gemessen), nur solange gebraucht; bei jedem Fehler übersetzt Bergamot. Gilt für
+  CS2-Chat, alle Spiele und eigene Antworten. Messung auf dem Nutzer-PC (RTX 4080 Laptop, Vulkan): Median 0,22 s je
+  Zeile, Laden 15 s, +3,1 GB Grafikspeicher. Der Download- und Übersetzungsweg im Companion ist auf echtem Windows noch
+  nicht getestet.
 - Windows-Test des OCR-Helfers mit einem Testfenster (12.12.2026): Umlaute kamen kaputt an (Ausgabe jetzt UTF-8, ebenso
   im Wardogs-Scoreboard), und bei ruhigem Bild blieben neue Zeilen liegen (das letzte Ergebnis wird jetzt einmal
   wiederholt, damit die zweite Lesung zustande kommt). Overlay, Strg+Alt+C und echte Spiele sind noch ungetestet.
