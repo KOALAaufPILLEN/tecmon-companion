@@ -1308,7 +1308,7 @@ export async function createCompanion({
       if (req.method === "GET" && url.pathname === "/api/gemma") return json(res, 200, gemma.state());
       if (req.method === "GET" && url.pathname === "/api/gemma/devices") return json(res, 200, { devices: await gemma.devices(), gemma: gemma.state() });
       if (req.method === "GET" && url.pathname === "/api/screen-chat")
-        return json(res, 200, { screen: screenChat.state(), chat: { language: chatTranslator.state().language, languages: chatTranslator.state().languages, engine: chatTranslator.state().engine, replyLanguage: chatTranslator.state().replyLanguage }, gemma: gemma.state(), messages: chatTranslator.messages().filter((m) => m.source === "screen") });
+        return json(res, 200, { screen: screenChat.state(), chat: { language: chatTranslator.state().language, languages: chatTranslator.state().languages, engine: chatTranslator.state().engine, replyLanguage: chatTranslator.state().replyLanguage, bubble: chatTranslator.state().bubble }, gemma: gemma.state(), messages: chatTranslator.messages().filter((m) => m.source === "screen") });
       if (req.method === "GET" && url.pathname === "/api/chat") {
         if (!games.has("cs2")) throw new Error("Das CS2-Paket ist nicht installiert. Unter „Games“ installieren.");
         if (chatTranslator.state().overlay) refreshWindowMode(true);

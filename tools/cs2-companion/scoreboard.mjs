@@ -171,6 +171,20 @@ function nameMatch(line, name) {
   return best;
 }
 
+/** Genau der eingestellte Name (auch über bis zu 3 Wörter verteilt), nicht nur enthalten oder ähnlich. */
+function exactName(line, name) {
+  const wanted = norm(name);
+  if (wanted.length < 2) return false;
+  for (let i = 0; i < line.words.length; i++) {
+    let text = "";
+    for (let j = i; j < Math.min(line.words.length, i + 3); j++) {
+      text += norm(line.words[j].t);
+      if (text === wanted) return true;
+    }
+  }
+  return false;
+}
+
 /** Kennung so vereinheitlichen, wie die Texterkennung sie verwechselt (O/0, I/l/1). */
 const codeNorm = (text) =>
   String(text || "")
@@ -243,19 +257,19 @@ export function parseScoreboard({ words = [], width = 0 } = {}, playerName, { hu
     const rows = [];
     for (let r = h + 1; r < lines.length; r++) {
       const match = nameMatch(lines[r], playerName);
-      if (match) rows.push({ r, match });
+      if (match) rows.push({ r, match, exact: exactName(lines[r], playerName) });
     }
     if (!rows.length && useRelay) {
       const r = relayRow(lines, h + 1);
       if (r >= 0) rows.push({ r, match: 0.6, relay: true });
     }
-    for (const { r, match, relay } of rows) {
+    for (const { r, match, relay, exact } of rows) {
       const values = rowValues(lines[r], header, columns, tolerance, dollars);
       const count = Object.keys(values).length;
-      // Genau passender Name schlägt immer eine ähnliche Zeile, auch wenn dort mehr Werte lesbar sind.
-      const score = count + columns.length * 0.1 + match + (match >= 1 ? 100 : 0);
+      // Genau gleicher Name schlägt immer eine ähnliche oder nur enthaltende Zeile, auch wenn dort mehr Werte lesbar sind.
+      const score = count + columns.length * 0.1 + match + (exact ? 100 : 0);
       if (count && (!best || score > best.score))
-        best = { score, values, columns, match, relay: !!relay, top: Math.min(...Object.values(header).map((s) => s.top)) };
+        best = { score, values, columns, match, exact: !!exact, relay: !!relay, top: Math.min(...Object.values(header).map((s) => s.top)) };
     }
   }
   if (!best) return null;
@@ -277,6 +291,7 @@ export function parseScoreboard({ words = [], width = 0 } = {}, playerName, { hu
     confidence: Math.round(Math.min(1, best.match) * 100) / 100,
     moneySource,
     ...(best.relay ? { matchedBy: "relay" } : {}),
+    ...(best.exact ? { exactName: true } : {}),
   };
 }
 
@@ -286,11 +301,12 @@ export function pickBest(results, playerName, options) {
   for (const result of results) {
     const parsed = parseScoreboard(result, playerName, options);
     if (!parsed) continue;
-    const count = Object.keys(parsed.values).length + parsed.confidence + (parsed.confidence >= 1 ? 100 : 0);
+    const count = Object.keys(parsed.values).length + parsed.confidence + (parsed.exactName ? 100 : 0);
     if (!best || count > best.count) best = { ...parsed, count };
   }
   if (!best) return null;
   delete best.count;
+  delete best.exactName;
   return best;
 }
 

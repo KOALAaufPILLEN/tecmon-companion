@@ -94,6 +94,19 @@ test("Andere Spiele: genau passender Name schlägt eine ähnliche Zeile mit mehr
   assert.deepEqual(pickBest([fuzzyOnly, frame], "Koala", options).values, { kills: 5, deaths: 2 });
 });
 
+test("Andere Spiele: ein Name, der den eigenen nur enthält, bekommt keinen Vorrang", () => {
+  // „KoalaFan“ enthält „KOALA“ (ein Wert), die eigene Zeile ist als „K0ALA“ verlesen (drei Werte).
+  const words = [
+    word("Name", 200, 100), word("K", 800, 100, 14), word("D", 880, 100, 14), word("A", 960, 100, 14),
+    word("KoalaFan", 200, 140, 90), word("9", 802, 141, 12),
+    word("K0ALA", 200, 180, 80), word("5", 802, 181, 12), word("2", 882, 181, 12), word("3", 962, 181, 12),
+  ];
+  const frame = { width: 1920, height: 1080, words };
+  const options = { hud: false, relay: false };
+  assert.deepEqual(parseScoreboard(frame, "KOALA", options).values, { kills: 5, deaths: 2, assists: 3 });
+  assert.equal(pickBest([frame], "KOALA", options).exactName, undefined, "Hilfsfeld wird nicht gespeichert");
+});
+
 /**
  * Wardogs-„PUNKTELISTE“ mit den Koordinaten aus echten Screenshots (1920×1080): zweizeilige
  * Kopfzeile, abgeschnittenes „WIEDERBELEBUN…“, „VERDIENTES GELD“ aus zwei Wörtern, „$“ als
