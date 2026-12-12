@@ -4681,6 +4681,7 @@ sealed class FigurePaintStudio : Form {
   readonly FlowLayoutPanel side=new FlowLayoutPanel(),gallery=new FlowLayoutPanel();
   readonly Label note=new Label(),brushLabel=new Label(),opacityLabel=new Label(),toolHelp=new Label(),partInfo=new Label(),scaleLabel=new Label(),glowLabel=new Label(),strengthLabel=new Label(),speedLabel=new Label();
   readonly TrackBar turn=new TrackBar(),tilt=new TrackBar(),brush=new TrackBar(),opacity=new TrackBar(),patternScale=new TrackBar(),glow=new TrackBar(),strength=new TrackBar(),speed=new TrackBar();
+  readonly Label galleryBaseModel=new Label();
   readonly TextBox hex=new TextBox(),designName=new TextBox();readonly ColorField picker=new ColorField();readonly Panel swatch=new Panel(),swatch2=new Panel();
   readonly Stack<FigureLook> undo=new Stack<FigureLook>(),redo=new Stack<FigureLook>();readonly List<Color> recent=new List<Color>();readonly List<Button> recentButtons=new List<Button>();
   /* Sichtbarkeit je Reiter/Malweg: Zeilen im rechten Bereich und Elemente in der Mitte. */
@@ -4727,6 +4728,9 @@ sealed class FigurePaintStudio : Form {
     int eyeW=(int)(centerW*0.6);
     eyes.Location=new Point(18,60);eyes.Size=new Size(eyeW-10,H-60-176+40);eyes.Anchor=AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Bottom|AnchorStyles.Right;eyes.BackColor=Surface;eyes.Cursor=Cursors.Cross;eyes.Paint+=(s,e)=>PaintEyes(e.Graphics);Controls.Add(eyes);
     eyePreview.Location=new Point(18+eyeW,60);eyePreview.Size=new Size(centerW-eyeW,H-60-176+40);eyePreview.Anchor=AnchorStyles.Top|AnchorStyles.Right|AnchorStyles.Bottom;eyePreview.BackColor=Surface;eyePreview.SizeMode=PictureBoxSizeMode.Zoom;Controls.Add(eyePreview);
+    galleryBaseModel.Text="BASISMODELL · TECMON ORIGINAL\nBisheriges Basismodell · alle bisherigen Skins bleiben hier erhalten.";
+    galleryBaseModel.Location=new Point(28,66);galleryBaseModel.Size=new Size(centerW-20,54);galleryBaseModel.Anchor=AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Right;
+    galleryBaseModel.ForeColor=TecMon.Gold;galleryBaseModel.Font=new Font("Segoe UI",10,FontStyle.Bold);galleryBaseModel.AccessibleName="TecMon Original · bisheriges Basismodell";galleryBaseModel.Visible=false;Controls.Add(galleryBaseModel);
     gallery.Location=new Point(18,60);gallery.Size=new Size(centerW,H-60-96);gallery.Anchor=AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Bottom;gallery.BackColor=Surface;gallery.AutoScroll=true;gallery.Padding=new Padding(10);Controls.Add(gallery);
     /* Rechte Spalte: scrollbare Liste von Zeilen; ausgeblendete Zeilen rücken von selbst nach. */
     side.Location=new Point(sx,58);side.Size=new Size(SideW,H-58-96);side.Anchor=AnchorStyles.Top|AnchorStyles.Right|AnchorStyles.Bottom;side.FlowDirection=FlowDirection.TopDown;side.WrapContents=false;side.AutoScroll=true;side.BackColor=TecMon.Background;Controls.Add(side);
@@ -5023,6 +5027,7 @@ sealed class FigurePaintStudio : Form {
     foreach(var c in eyeRows)c.Visible=eye;foreach(var c in designRows)c.Visible=tab==0;toolHelp.Visible=hull;
     side.ResumeLayout();
     foreach(var c in modeOnly)c.Visible=hull;view.Visible=hull||fx;view.Cursor=fx?Cursors.Default:Cursors.Cross;foreach(var c in rotateOnly)c.Visible=(hull&&!Is2D)||fx;
+    galleryBaseModel.Visible=tab==0;int galleryTop=tab==0?124:60;gallery.SetBounds(gallery.Left,galleryTop,gallery.Width,ClientSize.Height-galleryTop-96);
     foreach(var b in sideButtons)b.Visible=hull&&mode==Mode.Sides;eyes.Visible=eye;eyePreview.Visible=eye;gallery.Visible=designs;if(designs)BuildGallery();
     UpdateHelp();Hint();needRender=true;eyes.Invalidate();
   }
@@ -5086,7 +5091,7 @@ sealed class FigurePaintStudio : Form {
   void ApplyHex(){string t=hex.Text.Trim().TrimStart('#');int v;if(t.Length==6&&int.TryParse(t,System.Globalization.NumberStyles.HexNumber,null,out v))SetColor(Color.FromArgb(v>>16&255,v>>8&255,v&255),true);else hex.Text="#"+color.R.ToString("X2")+color.G.ToString("X2")+color.B.ToString("X2");}
   void UseColor(){if(eraser)return;recent.RemoveAll(c=>c.ToArgb()==color.ToArgb());recent.Insert(0,color);if(recent.Count>8)recent.RemoveAt(8);for(int i=0;i<recentButtons.Count;i++){var b=recentButtons[i];b.Visible=i<recent.Count;if(i<recent.Count){b.BackColor=recent[i];b.FlatAppearance.MouseOverBackColor=recent[i];b.FlatAppearance.MouseDownBackColor=recent[i];}}}
   void ShowSliders(){brushLabel.Text=brush.Value+" px";opacityLabel.Text=opacity.Value*10+" %";scaleLabel.Text=patternScale.Value+" / 8";glowLabel.Text=glow.Value+" / 10";strengthLabel.Text=strength.Value+" / 10";speedLabel.Text=speed.Value+" / 10";}
-  void Hint(){note.Text=tab==4?"Augen-Design herunterladen und auswählen · danach bearbeiten · erst Speichern ändert deine Figur.":dirty?"Entwurf geändert · Speichern übernimmt ihn für deine Figur.":tab==3?"Effekte für die ganze Figur · Original erhält Materialien je Teil · rechts ziehen zum Drehen.":tab==2?"Male Pixel ins Raster · rechts siehst du TecMon live · leer = Original-Augen.":tab==0?"Klick auf ein Design übernimmt es als Entwurf · danach weiter bemalen oder speichern.":"Bereiche oben wählen (auch mehrere), dann malen oder unter „Effekte“ umfärben · erst Speichern übernimmt alles.";}
+  void Hint(){note.Text=tab==4?"Augen-Design herunterladen und auswählen · danach bearbeiten · erst Speichern ändert deine Figur.":dirty?"Entwurf geändert · Speichern übernimmt ihn für deine Figur.":tab==3?"Effekte für die ganze Figur · Original erhält Materialien je Teil · rechts ziehen zum Drehen.":tab==2?"Male Pixel ins Raster · rechts siehst du TecMon live · leer = Original-Augen.":tab==0?"TecMon Original · bisheriges Basismodell. Klick auf einen Skin übernimmt ihn als Entwurf · danach weiter bemalen oder speichern.":"Bereiche oben wählen (auch mehrere), dann malen oder unter „Effekte“ umfärben · erst Speichern übernimmt alles.";}
   void UpdateHistory(){undoButton.Enabled=undo.Count>0;redoButton.Enabled=redo.Count>0;Text=dirty?"TecMon · Malstudio *":"TecMon · Malstudio";}
   FigureLook Snapshot(){var l=FigureLook.From(model,face);l.Name=designName.Text;return l;}
   void Restore(FigureLook look){look.ApplyTo(model);face=look.Face==null?new byte[face.Length]:(byte[])look.Face.Clone();FaceChanged(false);SyncStyle();SyncModelEffects();}
@@ -5133,7 +5138,7 @@ sealed class FigurePaintStudio : Form {
         if(installed){var remove=ToolButton(card,"Entfernen",140,214,88,()=>PackAction(id,name,legacy,finish,"remove"));remove.Height=40;}
         gallery.Controls.Add(card);
       }
-      note.Text=gallery.Controls.Count+" Skins als einzelne Pakete · Vorschau ansehen, herunterladen und auswählen. Entfernen gibt den Speicher wieder frei. Erst Speichern ändert deine Figur.";
+      note.Text=gallery.Controls.Count+" Skins für TecMon Original (bisheriges Basismodell) als einzelne Pakete · Vorschau ansehen, herunterladen und auswählen. Entfernen gibt den Speicher wieder frei. Erst Speichern ändert deine Figur.";
     }catch(Exception error){galleryBuilt=false;note.Text="Skin-Katalog nicht verfügbar: "+error.Message;}
     finally{Cursor=Cursors.Default;}
   }

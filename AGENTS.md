@@ -233,6 +233,13 @@
   Materialkacheln (seit 0.64 statt Menü) und bestehende Designs/Effekte. Nur eigene Offscreen-
   Fenster aufnehmen. `DesktopInteractionSelfTest.cs` prüft Pause, Show-Sperre und Wiederherstellung der Figur.
 
+## Basismodelle und bisherige Skins (Nutzerentscheid 12.12.2026)
+
+- Alle bisherigen Skins erhalten und im Malstudio unter „TecMon Original · bisheriges Basismodell“ zeigen.
+  Der Paketdienst kennzeichnet diese Atlanten mit `baseModel: "tecmon-original"`; IDs, Hashes und gespeicherte
+  Benutzerentwürfe bleiben erhalten. Neue Meshy-Basismodelle bekommen später jeweils eigene Textur-Skins;
+  alte UV-Atlanten nicht pauschal auf neue Geometrie übertragen. Kein neues Modell als bereits verfügbar darstellen.
+
 ## Nachladbare Companion-Skins (Nutzerwunsch 29.11.2026, ab 0.59.0)
 
 - 15 bisherige Themen neu auf dem sechsseitigen Bemal-Bogen plus zehn neue Themen. Quellen unverändert unter

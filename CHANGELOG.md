@@ -16,6 +16,8 @@ Stand: Ergänzung zum offenen PR #206, noch nicht gemergt und nicht veröffentli
   die Abdeckung deaktivieren. So liest TecMon seine eigene Ausgabe nicht immer wieder ein.
 - Änderungen am Aussehen löschen bei deaktiviertem CS2-Übersetzer keine OCR-Nachrichten mehr. Der OCR-Sprachhinweis
   bleibt auch beim erneuten Laden ohne JavaScript-Fehler sichtbar.
+- Bisherige Skins bleiben im Malstudio unter „TecMon Original · bisheriges Basismodell“ erhalten.
+  Der Katalog ordnet sie diesem Modell zu; neue Meshy-Basen erhalten später getrennte Textur-Skins.
 - Technische Prüfung der gelieferten GLBs und Xbox-Game-Bar-Konzept dokumentiert. Kein Game-Bar-Widget in diesem Build.
 
 ## 0.71.0 · Chat-Übersetzer für alle Spiele (12.12.2026)

@@ -158,6 +158,8 @@ I can float as a live 3D figure or use pre-rendered sprites in **Low process** m
 | Info field | Optional movable panel with recent messages, live values and analysis progress. It hides during a live round while you're alive. |
 | Personality | Super Nice, Normal, Nerdy or the opt-in **18+ HUAN mode**. This changes my tone, not when I speak or which information I use. |
 
+My existing skins stay under **TecMon Original · previous base model** in the paint studio. Each new base model will get its own texture skins later.
+
 The paint studio keeps changes as a draft until **Save**. You can share a design as a `.tecmon-design` file. While you're painting, my desktop figure pauses and hides so the studio has room to work.
 
 I keep level, mood, energy and friendship locally. Give me an energy snack or try a reaction test, rock-paper-scissors or guess-the-number between matches.
