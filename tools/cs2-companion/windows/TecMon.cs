@@ -207,12 +207,12 @@ static class TecMon {
     } catch {}
   }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.71.1",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.72.0",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.71.1");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.72.0");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -227,7 +227,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.71.1"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.72.0"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -404,7 +404,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.71.1 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.72.0 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }
@@ -1572,7 +1572,7 @@ sealed class FigureModel : IDisposable {
     dr=dr*(1-alpha)+pr;dg=dg*(1-alpha)+pg;db=db*(1-alpha)+pb;return alpha;
   }
   /* Einen Bemalungs-Texel mit Deckkraft setzen oder radieren; Teilwahl wird mitgemerkt. */
-  bool Dab(int q,Color color,bool erase,int part,float opacity){
+  internal bool Dab(int q,Color color,bool erase,int part,float opacity){
     if(touched[q])return false;touched[q]=true;int o=q*4;
     paintChanged=true;int px=q%256,py=q/256;for(int yy=Math.Max(0,py-1);yy<=Math.Min(255,py+1);yy++)for(int xx=Math.Max(0,px-1);xx<=Math.Min(255,px+1);xx++)dirtyPaint[yy*256+xx]=true;
     if(erase){int a=(int)Math.Round(paint[o+3]*(1-opacity));paint[o+3]=(byte)a;if(a==0){paint[o]=0;paint[o+1]=0;paint[o+2]=0;paintPart[q]=0;}return true;}
@@ -1615,16 +1615,16 @@ sealed class FigureModel : IDisposable {
   }
   /* Vorlage zum flachen Malen: Originaltextur, gewähltes Teil hell, Rest abgedunkelt, Bemalung darüber. */
   // Orthographic screen-to-UV maps are built once. Brush movement never rasterizes the mesh.
-  sealed class PaintView {
-    public int Version=-1;public int[] Fine,Pixels,Triangle;public float[] U,V,W0,W1,Surface;
+  internal sealed class PaintView {
+    public int Version=-1;public int[] Fine,Pixels,Triangle;public float[] U,V,W0,W1,Surface,Depth,World,Normal;public float Scale,CenterX,CenterY;
     public PaintView(int size){Fine=Enumerable.Repeat(-1,size*size).ToArray();Triangle=Enumerable.Repeat(-1,size*size).ToArray();Surface=new float[size*size*6];Pixels=new int[size*size];U=new float[size*size];V=new float[size*size];W0=new float[size*size];W1=new float[size*size];}
   }
   readonly Dictionary<int,PaintView> paintViews=new Dictionary<int,PaintView>();
-  PaintView GetPaintView(int side,int size){
+  internal PaintView GetPaintView(int side,int size){
     int key=(side+2)*2048+size;PaintView view;
     if(paintViews.TryGetValue(key,out view))return view;
     view=new PaintView(size);paintViews.Add(key,view);Parts();
-    if(side<0){for(int y=0;y<size;y++)for(int x=0;x<size;x++){int q=y*size+x;view.U[q]=(x+0.5f)/size;view.V[q]=(y+0.5f)/size;view.Fine[q]=FinePart(view.U[q],view.V[q]);}}
+    if(side<0){view.World=new float[size*size*3];view.Normal=new float[size*size*3];for(int y=0;y<size;y++)for(int x=0;x<size;x++){int q=y*size+x;view.U[q]=(x+0.5f)/size;view.V[q]=(y+0.5f)/size;view.Fine[q]=FinePart(view.U[q],view.V[q]);}}
     // Same axes as paint_sheet.py: front, left, back, right, top, bottom.
     int[,] right={{1,0,0},{0,0,1},{-1,0,0},{0,0,-1},{1,0,0},{1,0,0}};
     int[,] up={{0,1,0},{0,1,0},{0,1,0},{0,1,0},{0,0,-1},{0,0,1}};
@@ -1634,15 +1634,17 @@ sealed class FigureModel : IDisposable {
     for(int i=0;i<vertices;i++){if(side<0){xPos[i]=uv[i*2]*size;yPos[i]=uv[i*2+1]*size;continue;}for(int k=0;k<3;k++){xPos[i]+=pos[i*3+k]*right[side,k];yPos[i]+=pos[i*3+k]*up[side,k];zPos[i]+=pos[i*3+k]*forward[side,k];}minX=Math.Min(minX,xPos[i]);maxX=Math.Max(maxX,xPos[i]);minY=Math.Min(minY,yPos[i]);maxY=Math.Max(maxY,yPos[i]);}
     float scale=0.94f*size/Math.Max(maxX-minX,maxY-minY),cx=(maxX+minX)/2,cy=(maxY+minY)/2;
     if(side>=0)for(int i=0;i<vertices;i++){xPos[i]=size/2f+(xPos[i]-cx)*scale;yPos[i]=size/2f-(yPos[i]-cy)*scale;}
-    var zbuf=Enumerable.Repeat(float.PositiveInfinity,size*size).ToArray();
+    view.Scale=scale;view.CenterX=cx;view.CenterY=cy;var zbuf=Enumerable.Repeat(float.PositiveInfinity,size*size).ToArray();view.Depth=zbuf;
     for(int t=0;t<index.Length;t+=3){int a=index[t],b=index[t+1],c=index[t+2];float ax=xPos[a],ay=yPos[a],bx=xPos[b],by=yPos[b],cx1=xPos[c],cy1=yPos[c];
       float area=(bx-ax)*(cy1-ay)-(by-ay)*(cx1-ax);if(Math.Abs(area)<0.00001f)continue;
+      float nx=0,ny=0,nz=0;if(side<0){float ex=pos[b*3]-pos[a*3],ey=pos[b*3+1]-pos[a*3+1],ez=pos[b*3+2]-pos[a*3+2],fx=pos[c*3]-pos[a*3],fy=pos[c*3+1]-pos[a*3+1],fz=pos[c*3+2]-pos[a*3+2];nx=ey*fz-ez*fy;ny=ez*fx-ex*fz;nz=ex*fy-ey*fx;float length=(float)Math.Sqrt(nx*nx+ny*ny+nz*nz);if(length>1e-10f){nx/=length;ny/=length;nz/=length;}}
       int x0=Math.Max(0,(int)Math.Floor(Math.Min(ax,Math.Min(bx,cx1)))),x1=Math.Min(size-1,(int)Math.Ceiling(Math.Max(ax,Math.Max(bx,cx1))));
       int y0=Math.Max(0,(int)Math.Floor(Math.Min(ay,Math.Min(by,cy1)))),y1=Math.Min(size-1,(int)Math.Ceiling(Math.Max(ay,Math.Max(by,cy1))));
       for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){float px=x+0.5f,py=y+0.5f,w0=((bx-px)*(cy1-py)-(by-py)*(cx1-px))/area,w1=((cx1-px)*(ay-py)-(cy1-py)*(ax-px))/area,w2=1-w0-w1;if(w0<0||w1<0||w2<0)continue;
         int q=y*size+x;float z=w0*zPos[a]+w1*zPos[b]+w2*zPos[c];if(z>=zbuf[q])continue;zbuf[q]=z;
         float u=w0*uv[a*2]+w1*uv[b*2]+w2*uv[c*2],v=w0*uv[a*2+1]+w1*uv[b*2+1]+w2*uv[c*2+1];view.U[q]=u;view.V[q]=v;view.Fine[q]=FinePart(u,v);
         view.Triangle[q]=t;view.W0[q]=w0;view.W1[q]=w1;
+        if(side<0){int o=q*3;for(int k=0;k<3;k++)view.World[o+k]=w0*pos[a*3+k]+w1*pos[b*3+k]+w2*pos[c*3+k];view.Normal[o]=nx;view.Normal[o+1]=ny;view.Normal[o+2]=nz;}
       }
     }return view;
   }
@@ -4593,7 +4595,7 @@ sealed class FigurePaintStudio : Form {
     }
     Dictionary<string,object> saved=null;int saveCalls=0;
     using(var studio=new FigurePaintStudio(new FigureLook(),d=>{saved=d;saveCalls++;return Task.FromResult(0);})){studio.StartPosition=FormStartPosition.Manual;studio.ShowInTaskbar=false;studio.Location=new Point(-30000,-30000);studio.Show();Application.DoEvents();
-      if(studio.mode!=Mode.Model||studio.modeButtons[0].Text!="3D-Modell"||studio.modeButtons[1].Text!="2D-Seitenansichten"||studio.modeButtons[2].Text!="UV-Abwicklung"||studio.modeButtons[3].Text!="3D-Striche")throw new Exception("Ansichten sind nicht von 3D bis zu den Profi-Werkzeugen sortiert.");
+      if(studio.mode!=Mode.Model||studio.modeButtons[0].Text!="3D-Modell"||studio.modeButtons[1].Text!="2D-Seitenansichten"||studio.modeButtons[2].Text!="Bilder auftragen"||studio.modeButtons[3].Text!="3D-Striche")throw new Exception("Ansichten sind nicht von 3D bis zu den Profi-Werkzeugen sortiert.");
       studio.modeButtons[1].PerformClick();for(int side=0;side<6;side++){studio.sideButtons[side].PerformClick();studio.DrawModel();Shot(studio,Path.Combine(dir,"studio-side-"+side+".png"));}
       var before=studio.Snapshot();studio.BeginGesture();studio.Stroke(new PointF(80,256),new PointF(430,256));studio.EndGesture();var after=studio.Snapshot();
       if(before.Paint.SequenceEqual(after.Paint))throw new Exception("2D-Studio-Pinsel verändert keinen Entwurf.");studio.Undo();if(!studio.Snapshot().Paint.SequenceEqual(before.Paint))throw new Exception("2D Undo fehlerhaft.");studio.Redo();if(!studio.Snapshot().Paint.SequenceEqual(after.Paint))throw new Exception("2D Redo fehlerhaft.");
@@ -4673,10 +4675,16 @@ sealed class FigurePaintStudio : Form {
   /* Feste Palette: TecMon-Farben zuerst, dann kräftige Grundtöne. */
   static readonly Color[] Palette={TecMon.Gold,TecMon.Violet,Color.FromArgb(124,58,237),Color.FromArgb(236,72,153),Color.FromArgb(239,68,68),Color.FromArgb(249,115,22),Color.FromArgb(250,204,21),Color.FromArgb(34,197,94),Color.FromArgb(20,184,166),Color.FromArgb(59,130,246),Color.FromArgb(243,241,247),Color.FromArgb(24,22,32)};
   static readonly Color Surface=Color.FromArgb(21,19,34),Raised=Color.FromArgb(35,27,53),Muted=Color.FromArgb(160,150,190);
-  public enum Mode{Model,Sides,Flat,Strokes}
+  public enum Mode{Model,Sides,Flat,Strokes,Images}
   enum Tool{Brush,Eraser,Picker}
   const int SideW=272,RowW=250;
   readonly FigureModel model;readonly Func<Dictionary<string,object>,Task> save;
+  readonly FigureImageProjection.Placement[] imagePlacements=new FigureImageProjection.Placement[6];
+  readonly List<Control> imageRows=new List<Control>();readonly Dictionary<string,TrackBar> imageSliders=new Dictionary<string,TrackBar>();
+  readonly Label imageInfo=new Label();readonly CheckBox imageMirror=new CheckBox();bool syncingImage,imageDragging;Point imageDragStart;int imageDragX,imageDragY;
+  bool ImagesPending{get{return imagePlacements.Any(p=>p!=null);}}
+  int imageRevision,projectionRevision=-1,projectionSide=-2;byte[] projectionPaint,projectionParts;
+  void ProjectionChanged(){imageRevision++;needRender=true;}
   readonly PictureBox view=new PictureBox(),eyes=new PictureBox(),eyePreview=new PictureBox(),brand=new PictureBox();
   readonly FlowLayoutPanel side=new FlowLayoutPanel(),gallery=new FlowLayoutPanel();
   readonly Label note=new Label(),brushLabel=new Label(),opacityLabel=new Label(),toolHelp=new Label(),partInfo=new Label(),scaleLabel=new Label(),glowLabel=new Label(),strengthLabel=new Label(),speedLabel=new Label();
@@ -4694,7 +4702,7 @@ sealed class FigurePaintStudio : Form {
   readonly CheckBox mirror=new CheckBox();
   readonly List<Control> modelFxRows=new List<Control>();readonly Dictionary<string,TrackBar> modelFxSliders=new Dictionary<string,TrackBar>();readonly Dictionary<string,Label> modelFxLabels=new Dictionary<string,Label>();
   readonly List<Button> sideButtons=new List<Button>();int sideIndex,renderedSide=-1;
-  bool Is2D{get{return mode==Mode.Flat||mode==Mode.Sides;}}
+  bool Is2D{get{return mode==Mode.Flat||mode==Mode.Sides||mode==Mode.Images;}}
   readonly ComboBox modelFinish=new ComboBox();readonly List<Button> modelFinishButtons=new List<Button>();readonly Label materialHint=new Label();readonly ToolTip tips=new ToolTip();
   Button saveButton,undoButton,redoButton;byte[] face=new byte[FigureModel.FaceW*FigureModel.FaceH*4];
   Color color=TecMon.Gold,color2=Color.Empty;bool drawing,rotating,dirty,saving,needRender,changedInGesture,galleryBuilt;Mode mode=Mode.Model;Tool tool=Tool.Brush;
@@ -4721,8 +4729,9 @@ sealed class FigurePaintStudio : Form {
     var tabs=new[]{"Designs","Hülle bemalen","Augen entwerfen","Modell-Effekte","Augen-Designs"};
     for(int i=0;i<tabs.Length;i++){int k=i;var b=Chip(this,tabs[i],200+i*158,12,150,36,()=>SetTab(k));tabButtons.Add(b);}
     /* Malweg der Hülle. */
-    var modes=new[]{"3D-Modell","2D-Seitenansichten","UV-Abwicklung","3D-Striche"};
-    for(int i=0;i<modes.Length;i++){int k=i;var b=Chip(this,modes[i],18+i*150,58,142,32,()=>SetMode((Mode)k));modeButtons.Add(b);modeOnly.Add(b);}
+    var modes=new[]{"3D-Modell","2D-Seitenansichten","Bilder auftragen","3D-Striche"};
+    var modeKinds=new[]{Mode.Model,Mode.Sides,Mode.Images,Mode.Strokes};
+    for(int i=0;i<modes.Length;i++){int k=i;var b=Chip(this,modes[i],18+i*150,58,142,32,()=>SetMode(modeKinds[k]));modeButtons.Add(b);modeOnly.Add(b);}
     view.Location=new Point(18,100);view.Size=new Size(centerW,H-100-176);view.Anchor=AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Bottom;view.BackColor=Surface;view.SizeMode=PictureBoxSizeMode.Zoom;view.Cursor=Cursors.Cross;Controls.Add(view);
     var directions=new[]{"Vorn","Links","Hinten","Rechts","Oben","Unten"};for(int i=0;i<directions.Length;i++){int k=i;var b=Chip(this,directions[i],18+i*106,H-160,100,40,()=>SetSide(k));b.Anchor=AnchorStyles.Bottom|AnchorStyles.Left;b.AccessibleName="2D-Ansicht "+directions[i];sideButtons.Add(b);}SetSide(0);
     int eyeW=(int)(centerW*0.6);
@@ -4734,7 +4743,7 @@ sealed class FigurePaintStudio : Form {
     gallery.Location=new Point(18,60);gallery.Size=new Size(centerW,H-60-96);gallery.Anchor=AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Bottom;gallery.BackColor=Surface;gallery.AutoScroll=true;gallery.Padding=new Padding(10);Controls.Add(gallery);
     /* Rechte Spalte: scrollbare Liste von Zeilen; ausgeblendete Zeilen rücken von selbst nach. */
     side.Location=new Point(sx,58);side.Size=new Size(SideW,H-58-96);side.Anchor=AnchorStyles.Top|AnchorStyles.Right|AnchorStyles.Bottom;side.FlowDirection=FlowDirection.TopDown;side.WrapContents=false;side.AutoScroll=true;side.BackColor=TecMon.Background;Controls.Add(side);
-    BuildModelEffects();BuildParts();BuildColor();BuildTools();BuildPartAppearance();BuildStrokes();BuildEyes();BuildDesigns();
+    BuildModelEffects();BuildImageTools();BuildParts();BuildColor();BuildTools();BuildPartAppearance();BuildStrokes();BuildEyes();BuildDesigns();
     toolHelp.Size=new Size(RowW,110);toolHelp.ForeColor=Muted;toolHelp.Font=new Font("Segoe UI",9);toolHelp.Margin=new Padding(0,6,0,0);side.Controls.Add(toolHelp);
     /* Unter der Vorschau: Drehen und Neigen (nur auf dem Modell und bei 3D-Strichen). */
     int by=H-170;
@@ -4754,7 +4763,7 @@ sealed class FigurePaintStudio : Form {
     view.MouseUp+=(s,e)=>{if(e.Button==MouseButtons.Right)EndRotate();else EndGesture();};
     view.MouseCaptureChanged+=(s,e)=>{if(!view.Capture){EndGesture();EndRotate();}};
     view.MouseLeave+=(s,e)=>{hoverAt=new Point(-1,-1);hoverPart=0;view.Invalidate();};
-    view.MouseWheel+=(s,e)=>{if(tab==3)return;brush.Value=Math.Max(brush.Minimum,Math.Min(brush.Maximum,brush.Value+(e.Delta>0?1:-1)));};
+    view.MouseWheel+=(s,e)=>{if(tab==3||mode==Mode.Images)return;brush.Value=Math.Max(brush.Minimum,Math.Min(brush.Maximum,brush.Value+(e.Delta>0?1:-1)));};
     view.MouseEnter+=(s,e)=>view.Focus();view.Paint+=(s,e)=>PaintCursor(e.Graphics);
     eyes.MouseDown+=(s,e)=>{if(e.Button!=MouseButtons.Left)return;if(tool==Tool.Picker){SetTool(Tool.Brush);}BeginGesture();drawing=true;eyes.Capture=true;EyePixel(e.Location);};
     eyes.MouseMove+=(s,e)=>{if(drawing&&(Control.MouseButtons&MouseButtons.Left)!=0)EyePixel(e.Location);};
@@ -4763,7 +4772,7 @@ sealed class FigurePaintStudio : Form {
     /* Mit Effekten läuft die Vorschau mit etwa 15 Bildern je Sekunde weiter, sonst nur bei Änderungen. */
     int animTick=0;renderTimer.Tick+=(s,e)=>{bool anim=animatePreview&&model.Animated&&tab!=0&&tab!=4&&!Is2D&&!drawing&&!rotating&&WindowState!=FormWindowState.Minimized;if(needRender||(anim&&++animTick%2==0))DrawModel();};renderTimer.Start();
     KeyDown+=(s,e)=>Shortcut(e);
-    FormClosing+=(s,e)=>{if(saving){e.Cancel=true;return;}if(dirty&&MessageBox.Show(this,"Ungespeicherte Änderungen verwerfen?","TecMon",MessageBoxButtons.YesNo)!=DialogResult.Yes)e.Cancel=true;};
+    FormClosing+=(s,e)=>{if(saving){e.Cancel=true;return;}if((dirty||ImagesPending)&&MessageBox.Show(this,"Ungespeicherte Änderungen und Bild-Vorschauen verwerfen?","TecMon",MessageBoxButtons.YesNo)!=DialogResult.Yes)e.Cancel=true;};
     SetColor(color,false);ShowSliders();SetEffect(0);SetShape(0);SetTool(Tool.Brush);SetPart(0);SetMode(Mode.Model);SetTab(1);UpdateHistory();DrawModel();
   }
   /* ---------- Aufbau der rechten Spalte ---------- */
@@ -4871,6 +4880,53 @@ sealed class FigurePaintStudio : Form {
     if(modelFxSliders.Count==0)return;syncing=true;var fx=model.Effects;
     var values=new Dictionary<string,int>{{"brightness",fx.Brightness},{"contrast",fx.Contrast},{"saturation",fx.Saturation},{"glow",fx.Glow},{"roughness",fx.Roughness+1},{"metal",fx.Metal+1},{"rim",fx.Rim}};
     foreach(var pair in values){var bar=modelFxSliders[pair.Key];bar.Value=pair.Value;string label=bar.AccessibleName;modelFxLabels[pair.Key].Text=(pair.Key=="roughness"||pair.Key=="metal"?(bar.Value==0?"Original":(bar.Value-1)+" %"):bar.Value+" %");}modelFinish.SelectedIndex=fx.Finish;syncing=false;ShowModelFinish();
+  }
+  static readonly string[] ImageSides={"Vorn","Links","Hinten","Rechts","Oben","Unten"};
+  void BuildImageTools(){
+    Header("BILD AUF DIESE SEITE",imageRows);var row=Row(54,imageRows);
+    imageInfo.Location=new Point(0,0);imageInfo.Size=new Size(RowW,54);imageInfo.ForeColor=Muted;imageInfo.Font=new Font("Segoe UI",9);row.Controls.Add(imageInfo);
+    row=Row(44,imageRows);ToolButton(row,"PNG / JPEG laden …",0,0,RowW,LoadProjectionImage).Height=40;
+    row=Row(38,imageRows);ToolButton(row,"Ladebild entfernen",0,0,RowW,()=>{imagePlacements[sideIndex]=null;SyncImageTools();ProjectionChanged();Hint();});
+    foreach(var key in new[]{"scale","angle","x","y","opacity"}){
+      var bar=new TrackBar();var label=new Label();imageSliders[key]=bar;row=Row(50,imageRows);
+      string title=key=="scale"?"GRÖSSE":key=="angle"?"DREHEN":key=="x"?"LINKS / RECHTS":key=="y"?"HOCH / RUNTER":"DECKKRAFT";
+      Slider(row,bar,label,title,key=="scale"?10:key=="opacity"?0:key=="angle"?-180:-100,key=="scale"?300:key=="angle"?180:100,key=="scale"||key=="opacity"?100:0,0);
+      string field=key;bar.ValueChanged+=(a,b)=>{label.Text=bar.Value+(field=="angle"?"°":" %");if(syncingImage)return;var placement=imagePlacements[sideIndex];if(placement==null)return;switch(field){case "scale":placement.Scale=bar.Value;break;case "angle":placement.Angle=bar.Value;break;case "x":placement.X=bar.Value;break;case "y":placement.Y=bar.Value;break;case "opacity":placement.Opacity=bar.Value;break;}ProjectionChanged();};
+      label.Text=bar.Value+(key=="angle"?"°":" %");
+    }
+    row=Row(32,imageRows);imageMirror.Text="Bild spiegeln";imageMirror.AutoSize=true;imageMirror.CheckedChanged+=(a,b)=>{if(syncingImage||imagePlacements[sideIndex]==null)return;imagePlacements[sideIndex].Mirror=imageMirror.Checked;ProjectionChanged();};row.Controls.Add(imageMirror);
+    row=Row(46,imageRows);ToolButton(row,"Alle Bilder übernehmen",0,0,RowW,()=>{if(ApplyImages())SetMode(Mode.Model);}).Height=42;
+    row=Row(135,imageRows);row.Controls.Add(new Label{Text="Vorn, links, hinten und rechts getrennt laden; oben/unten sind optional. Ziehen verschiebt das Bild. Transparente PNGs eignen sich als Sticker. Nur sichtbare Hülle; das LED-Gesicht bleibt frei. Bei Überlappungen zählt die am direktesten sichtbare Seite. Erst Speichern ändert die Desktopfigur.",Size=new Size(RowW,135),ForeColor=Muted,Font=new Font("Segoe UI",9)});
+  }
+  void SyncImageTools(){
+    var p=imagePlacements[sideIndex];imageInfo.Text=ImageSides[sideIndex]+" · "+(p==null?"noch kein Bild":p.Name)+"\n"+imagePlacements.Count(x=>x!=null)+" Seiten vorbereitet";
+    syncingImage=true;try{foreach(var pair in imageSliders){int value=pair.Key=="scale"?(p==null?100:p.Scale):pair.Key=="angle"?(p==null?0:p.Angle):pair.Key=="x"?(p==null?0:p.X):pair.Key=="y"?(p==null?0:p.Y):(p==null?100:p.Opacity);pair.Value.Value=value;pair.Value.Enabled=p!=null;}imageMirror.Checked=p!=null&&p.Mirror;imageMirror.Enabled=p!=null;}finally{syncingImage=false;}
+  }
+  void LoadProjectionImage(){
+    using(var dialog=new OpenFileDialog{Title="Bild für "+ImageSides[sideIndex]+" laden",Filter="PNG / JPEG|*.png;*.jpg;*.jpeg",CheckFileExists=true}){
+      if(dialog.ShowDialog(this)!=DialogResult.OK)return;
+      try{var data=FigureImageProjection.ImageData.Read(dialog.FileName);imagePlacements[sideIndex]=new FigureImageProjection.Placement{Image=data,Name=Path.GetFileName(dialog.FileName)};SyncImageTools();ProjectionChanged();note.Text="Bildvorschau · ziehen, skalieren und drehen · noch nicht übernommen.";}catch(Exception error){note.Text="Bild konnte nicht geladen werden: "+error.Message;}
+    }
+  }
+  Bitmap ImageProjectionPreview(bool all){
+    int which=all?-1:sideIndex;var before=model.PaintData;var parts=model.PaintParts;
+    try{
+      if(projectionRevision!=imageRevision||projectionSide!=which){
+        if(all){FigureImageProjection.ApplyBatch(model,FlatSize,imagePlacements,new[]{0});}
+        else FigureImageProjection.Apply(model,sideIndex,FlatSize,imagePlacements[sideIndex],new[]{0});
+        projectionPaint=model.PaintData;projectionParts=model.PaintParts;projectionRevision=imageRevision;projectionSide=which;
+      }
+      model.SetPaint(projectionPaint,projectionParts);
+      return all?model.Render(turn.Value,tilt.Value):model.SideImage(sideIndex,FlatSize,0);
+    }finally{model.SetPaint(before,parts);}
+  }
+  bool ApplyImages(){
+    if(!ImagesPending)return false;EndGesture();var before=Snapshot();
+    try{FigureImageProjection.ApplyBatch(model,FlatSize,imagePlacements,new[]{0});}
+    catch{Restore(before);throw;}
+    bool changed=!before.Paint.SequenceEqual(model.PaintData)||!before.PaintParts.SequenceEqual(model.PaintParts);
+    if(changed){Remember(before);Changed();for(int side=0;side<6;side++)imagePlacements[side]=null;SyncImageTools();ProjectionChanged();}
+    note.Text=changed?"Bilder als Bemalung übernommen · Rückgängig bleibt möglich · Speichern ändert deine Figur.":"Bild transparent oder außerhalb der Hülle · bitte anpassen oder Ladebild entfernen.";return changed;
   }
   void BuildTools(){
     Header("WERKZEUG",hullRows);
@@ -5022,17 +5078,17 @@ sealed class FigurePaintStudio : Form {
     bool hull=tab==1,eye=tab==2,designs=tab==0||tab==4,fx=tab==3;
     if(fx){mode=Mode.Model;for(int i=0;i<modeButtons.Count;i++)Mark(modeButtons[i],i==0);SyncModelEffects();}
     side.SuspendLayout();
-    foreach(var c in colorRows)c.Visible=hull||eye;foreach(var c in hullRows)c.Visible=hull;foreach(var c in paintRows)c.Visible=hull&&mode!=Mode.Strokes&&(Convert.ToString(c.Tag)!="part-details"&&Convert.ToString(c.Tag)!="menu-details"||c.AccessibleDescription=="open");foreach(var c in strokeRows)c.Visible=hull&&mode==Mode.Strokes;
+    foreach(var c in imageRows)c.Visible=hull&&mode==Mode.Images;foreach(var c in colorRows)c.Visible=(hull&&mode!=Mode.Images)||eye;foreach(var c in hullRows)c.Visible=hull&&mode!=Mode.Images;foreach(var c in paintRows)c.Visible=hull&&mode!=Mode.Images&&mode!=Mode.Strokes&&(Convert.ToString(c.Tag)!="part-details"&&Convert.ToString(c.Tag)!="menu-details"||c.AccessibleDescription=="open");foreach(var c in strokeRows)c.Visible=hull&&mode==Mode.Strokes;
     foreach(var c in modelFxRows)c.Visible=fx&&(Convert.ToString(c.Tag)!="fx-details"||c.AccessibleDescription=="open");
-    foreach(var c in eyeRows)c.Visible=eye;foreach(var c in designRows)c.Visible=tab==0;toolHelp.Visible=hull;
+    foreach(var c in eyeRows)c.Visible=eye;foreach(var c in designRows)c.Visible=tab==0;toolHelp.Visible=hull&&mode!=Mode.Images;
     side.ResumeLayout();
-    foreach(var c in modeOnly)c.Visible=hull;view.Visible=hull||fx;view.Cursor=fx?Cursors.Default:Cursors.Cross;foreach(var c in rotateOnly)c.Visible=(hull&&!Is2D)||fx;
+    foreach(var c in modeOnly)c.Visible=hull;view.Visible=hull||fx;view.Cursor=fx?Cursors.Default:mode==Mode.Images?Cursors.SizeAll:Cursors.Cross;foreach(var c in rotateOnly)c.Visible=(hull&&!Is2D)||fx;
     galleryBaseModel.Visible=tab==0;int galleryTop=tab==0?124:60;gallery.SetBounds(gallery.Left,galleryTop,gallery.Width,ClientSize.Height-galleryTop-96);
-    foreach(var b in sideButtons)b.Visible=hull&&mode==Mode.Sides;eyes.Visible=eye;eyePreview.Visible=eye;gallery.Visible=designs;if(designs)BuildGallery();
+    foreach(var b in sideButtons)b.Visible=hull&&(mode==Mode.Sides||mode==Mode.Images);eyes.Visible=eye;eyePreview.Visible=eye;gallery.Visible=designs;if(designs)BuildGallery();
     UpdateHelp();Hint();needRender=true;eyes.Invalidate();
   }
-  public void SetMode(Mode next){EndGesture();mode=next;int limit=mode==Mode.Strokes?12:48;brush.Value=Math.Min(brush.Value,limit);brush.Maximum=limit;for(int i=0;i<modeButtons.Count;i++)Mark(modeButtons[i],i==(int)next);SetTab(1);DrawModel();}
-  void SetSide(int next){EndGesture();sideIndex=next;for(int i=0;i<sideButtons.Count;i++)Mark(sideButtons[i],i==next);needRender=true;}
+  public void SetMode(Mode next){EndGesture();mode=next;int limit=mode==Mode.Strokes?12:48;brush.Value=Math.Min(brush.Value,limit);brush.Maximum=limit;for(int i=0;i<modeButtons.Count;i++)Mark(modeButtons[i],(next==Mode.Images?2:(int)next)==i);SetTab(1);DrawModel();}
+  void SetSide(int next){EndGesture();sideIndex=next;SyncImageTools();for(int i=0;i<sideButtons.Count;i++)Mark(sideButtons[i],i==next);needRender=true;}
   void SetTool(Tool next){tool=next;for(int i=0;i<toolButtons.Count;i++)Mark(toolButtons[i],i==(int)next);swatch.Invalidate();Invalidate(true);view.Cursor=next==Tool.Picker?Cursors.Hand:Cursors.Cross;UpdateHelp();if(next==Tool.Picker)note.Text="Pipette: Klick auf die Figur übernimmt die Farbe.";}
   void SetEffect(int k){effect=k;for(int i=0;i<effectButtons.Count;i++)Mark(effectButtons[i],i==k);UpdateHelp();}
   void SetShape(int k){shape=k;for(int i=0;i<shapeButtons.Count;i++)Mark(shapeButtons[i],i==k);}
@@ -5091,11 +5147,11 @@ sealed class FigurePaintStudio : Form {
   void ApplyHex(){string t=hex.Text.Trim().TrimStart('#');int v;if(t.Length==6&&int.TryParse(t,System.Globalization.NumberStyles.HexNumber,null,out v))SetColor(Color.FromArgb(v>>16&255,v>>8&255,v&255),true);else hex.Text="#"+color.R.ToString("X2")+color.G.ToString("X2")+color.B.ToString("X2");}
   void UseColor(){if(eraser)return;recent.RemoveAll(c=>c.ToArgb()==color.ToArgb());recent.Insert(0,color);if(recent.Count>8)recent.RemoveAt(8);for(int i=0;i<recentButtons.Count;i++){var b=recentButtons[i];b.Visible=i<recent.Count;if(i<recent.Count){b.BackColor=recent[i];b.FlatAppearance.MouseOverBackColor=recent[i];b.FlatAppearance.MouseDownBackColor=recent[i];}}}
   void ShowSliders(){brushLabel.Text=brush.Value+" px";opacityLabel.Text=opacity.Value*10+" %";scaleLabel.Text=patternScale.Value+" / 8";glowLabel.Text=glow.Value+" / 10";strengthLabel.Text=strength.Value+" / 10";speedLabel.Text=speed.Value+" / 10";}
-  void Hint(){note.Text=tab==4?"Augen-Design herunterladen und auswählen · danach bearbeiten · erst Speichern ändert deine Figur.":dirty?"Entwurf geändert · Speichern übernimmt ihn für deine Figur.":tab==3?"Effekte für die ganze Figur · Original erhält Materialien je Teil · rechts ziehen zum Drehen.":tab==2?"Male Pixel ins Raster · rechts siehst du TecMon live · leer = Original-Augen.":tab==0?"TecMon Original · bisheriges Basismodell. Klick auf einen Skin übernimmt ihn als Entwurf · danach weiter bemalen oder speichern.":"Bereiche oben wählen (auch mehrere), dann malen oder unter „Effekte“ umfärben · erst Speichern übernimmt alles.";}
+  void Hint(){note.Text=tab==4?"Augen-Design herunterladen und auswählen · danach bearbeiten · erst Speichern ändert deine Figur.":dirty?"Entwurf geändert · Speichern übernimmt ihn für deine Figur.":tab==3?"Effekte für die ganze Figur · Original erhält Materialien je Teil · rechts ziehen zum Drehen.":tab==1&&mode==Mode.Images?"Bild pro Seite laden und ziehen · Vorschau ist lokal · Bilder übernehmen oder Speichern trägt sie auf.":tab==2?"Male Pixel ins Raster · rechts siehst du TecMon live · leer = Original-Augen.":tab==0?"TecMon Original · bisheriges Basismodell. Klick auf einen Skin übernimmt ihn als Entwurf · danach weiter bemalen oder speichern.":"Bereiche oben wählen (auch mehrere), dann malen oder unter „Effekte“ umfärben · erst Speichern übernimmt alles.";}
   void UpdateHistory(){undoButton.Enabled=undo.Count>0;redoButton.Enabled=redo.Count>0;Text=dirty?"TecMon · Malstudio *":"TecMon · Malstudio";}
   FigureLook Snapshot(){var l=FigureLook.From(model,face);l.Name=designName.Text;return l;}
   void Restore(FigureLook look){look.ApplyTo(model);face=look.Face==null?new byte[face.Length]:(byte[])look.Face.Clone();FaceChanged(false);SyncStyle();SyncModelEffects();}
-  void Changed(){dirty=true;needRender=true;Hint();UpdateHistory();}
+  void Changed(){imageRevision++;dirty=true;needRender=true;Hint();UpdateHistory();}
   /* Höchstens 30 Schritte merken; älteste fallen heraus. */
   void Remember(){Remember(Snapshot());}
   void Remember(FigureLook look){if(undo.Count>=30){var items=undo.ToArray().Take(29).Reverse().ToArray();undo.Clear();foreach(var item in items)undo.Push(item);}undo.Push(look);redo.Clear();UpdateHistory();}
@@ -5103,12 +5159,13 @@ sealed class FigurePaintStudio : Form {
   void Redo(){if(redo.Count==0)return;EndGesture();undo.Push(Snapshot());Restore(redo.Pop());Changed();}
   void BeginGesture(){gestureStart=Snapshot();changedInGesture=false;UseColor();model.BeginStroke();}
   void EndGesture(){
+    if(imageDragging){imageDragging=false;view.Capture=false;}
     if(current!=null){var done=current;current=null;if(done.Points.Count>=6){model.SetStrokes(committed);if(model.AddStroke(done))changedInGesture=true;else note.Text="Zu viele 3D-Striche (höchstens "+FigureModel.MaxStrokes+").";}else model.SetStrokes(committed);needRender=true;}
     if(drawing){drawing=false;view.Capture=false;eyes.Capture=false;}
     if(gestureStart!=null){if(changedInGesture){Remember(gestureStart);Changed();}gestureStart=null;}
   }
   void EndRotate(){if(!rotating)return;rotating=false;view.Capture=false;view.Cursor=tool==Tool.Picker?Cursors.Hand:Cursors.Cross;}
-  void ClearAll(){if(MessageBox.Show(this,(tab==2||tab==4)?"Eigene Augen entfernen und Original zurückholen?":"Bemalung, Teile, Muster und 3D-Striche entfernen? Bis zum Speichern bleibt die bisherige an deiner Figur.","TecMon",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;Remember();if(tab==2||tab==4){Array.Clear(face,0,face.Length);FaceChanged();}else{model.SetPaint(new byte[256*256*4]);model.SetStrokes(null);model.SetStyles(null);model.Effects=new FigureEffects();SyncModelEffects();FaceChanged(false);SyncStyle();SyncModelEffects();}Changed();}
+  void ClearAll(){if(MessageBox.Show(this,(tab==2||tab==4)?"Eigene Augen entfernen und Original zurückholen?":"Bemalung, vorbereitete Bilder, Teile, Muster und 3D-Striche entfernen? Bis zum Speichern bleibt die bisherige an deiner Figur.","TecMon",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;Remember();if(tab==2||tab==4){Array.Clear(face,0,face.Length);FaceChanged();}else{for(int side=0;side<6;side++)imagePlacements[side]=null;SyncImageTools();ProjectionChanged();model.SetPaint(new byte[256*256*4]);model.SetStrokes(null);model.SetStyles(null);model.Effects=new FigureEffects();SyncModelEffects();FaceChanged(false);SyncStyle();SyncModelEffects();}Changed();}
   void ApplyTemplate(string name){Remember();UseColor();face=Template(name,eraser?Palette[1]:color);FaceChanged();note.Text="Vorlage „"+name+"“ · passe sie im Raster an.";}
   void FaceChanged(){FaceChanged(true);}
   void FaceChanged(bool mark){model.SetCustomFace(face);model.SetFace("",0,0);model.SetFace("idle",0,0);eyes.Invalidate();if(mark)Changed();else needRender=true;}
@@ -5220,7 +5277,7 @@ sealed class FigurePaintStudio : Form {
     finally{Cursor=Cursors.Default;}
   }
   void ExportDesign(){
-    EndGesture();var look=Snapshot();look.Name=FigureLook.CleanName(designName.Text);if(look.Name.Length==0)look.Name="Mein TecMon";
+    EndGesture();if(ImagesPending&&!ApplyImages())return;var look=Snapshot();look.Name=FigureLook.CleanName(designName.Text);if(look.Name.Length==0)look.Name="Mein TecMon";
     string fileName=new string(look.Name.Select(ch=>Path.GetInvalidFileNameChars().Contains(ch)?'-':ch).ToArray());
     using(var dialog=new SaveFileDialog{Title="Design speichern",Filter="TecMon-Design (*"+FigureLook.DesignExtension+")|*"+FigureLook.DesignExtension,FileName=fileName+FigureLook.DesignExtension,OverwritePrompt=true}){
       if(dialog.ShowDialog(this)!=DialogResult.OK)return;
@@ -5234,7 +5291,7 @@ sealed class FigurePaintStudio : Form {
     }
   }
   async void SaveNow(){
-    if(saving)return;EndGesture();saving=true;saveButton.Enabled=false;note.Text="Speichern …";
+    if(saving)return;EndGesture();if(ImagesPending&&!ApplyImages())return;saving=true;saveButton.Enabled=false;note.Text="Speichern …";
     try{await save(Snapshot().ToJson());dirty=false;UpdateHistory();note.Text="Gespeichert. Bemalung, Teile, Augen und 3D-Striche bleiben an deiner Figur, auch nach Neustart und Update.";}
     catch(Exception error){note.Text="Speichern fehlgeschlagen: "+error.Message;}
     finally{saving=false;saveButton.Enabled=true;}
@@ -5259,7 +5316,7 @@ sealed class FigurePaintStudio : Form {
   float BrushRadius(){return mode==Mode.Flat?brush.Value*0.45f+0.5f:mode==Mode.Sides?brush.Value*FlatSize/(float)model.OutW/2+0.5f:brush.Value*RenderScale/2f+0.5f;}
   float CursorRadius(){var r=ImageRect();return mode==Mode.Flat?BrushRadius()*r.Width/FigureModel.PaintSize:mode==Mode.Sides?BrushRadius()*r.Width/FlatSize:mode==Mode.Strokes?Math.Max(3,brush.Value*1.2f*r.Width/model.OutW):BrushRadius()*r.Width/model.OutW;}
   void PaintCursor(Graphics g){
-    if(hoverAt.X<0||rotating||tab!=1)return;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+    if(hoverAt.X<0||rotating||tab!=1||mode==Mode.Images)return;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
     if(tool!=Tool.Picker){float radius=CursorRadius();
       using(var dark=new Pen(Color.FromArgb(160,0,0,0),3))g.DrawEllipse(dark,hoverAt.X-radius,hoverAt.Y-radius,radius*2,radius*2);
       using(var pen=new Pen(eraser?Color.White:color,1.5f))g.DrawEllipse(pen,hoverAt.X-radius,hoverAt.Y-radius,radius*2,radius*2);}
@@ -5280,6 +5337,7 @@ sealed class FigurePaintStudio : Form {
     SetColor(picked,true);note.Text="Farbe übernommen: "+hex.Text;
   }
   void ViewDown(MouseEventArgs e){
+    if(mode==Mode.Images){if(e.Button==MouseButtons.Left&&imagePlacements[sideIndex]!=null){imageDragging=true;imageDragStart=e.Location;imageDragX=imagePlacements[sideIndex].X;imageDragY=imagePlacements[sideIndex].Y;view.Capture=true;}return;}
     if(e.Button==MouseButtons.Right&&!Is2D){rotating=true;rotateFrom=e.Location;rotateYaw=turn.Value;rotatePitch=tilt.Value;view.Capture=true;view.Cursor=Cursors.SizeAll;return;}
     if(e.Button!=MouseButtons.Left||tab==3)return;
     if(tool==Tool.Picker){PickColor(e.Location);return;}
@@ -5296,6 +5354,7 @@ sealed class FigurePaintStudio : Form {
   /* Effekt, Form, Stärke, Tempo und zweite Farbe aus den Reglern; Farbe/Breite nur bei neuen Strichen. */
   void Configure(FigureModel.Stroke3D s,bool fresh){s.Effect=effect;s.Shape=shape;s.Strength=strength.Value;s.Speed=speed.Value;s.HasColor2=!color2.IsEmpty;s.Color2=color2.IsEmpty?Color.Empty:color2;if(fresh)s.Color=color;}
   void ViewMove(MouseEventArgs e){
+    if(imageDragging){var rect=ImageRect(FlatSize,FlatSize);imageSliders["x"].Value=Math.Max(-100,Math.Min(100,imageDragX+(int)((e.X-imageDragStart.X)*100/rect.Width)));imageSliders["y"].Value=Math.Max(-100,Math.Min(100,imageDragY+(int)((e.Y-imageDragStart.Y)*100/rect.Height)));return;}
     hoverAt=e.Location;
     if(mode==Mode.Model&&!drawing&&!rotating){var at=ModelPoint(e.Location);hoverPart=model.PartAt(at.X,at.Y);}else hoverPart=0;
     if(rotating){if((Control.MouseButtons&MouseButtons.Right)==0){EndRotate();return;}int yawNext=rotateYaw+(e.X-rotateFrom.X)/2,pitchNext=rotatePitch+(e.Y-rotateFrom.Y)/3;while(yawNext>180)yawNext-=360;while(yawNext<-180)yawNext+=360;turn.Value=yawNext;tilt.Value=Math.Max(tilt.Minimum,Math.Min(tilt.Maximum,pitchNext));return;}
@@ -5340,7 +5399,74 @@ sealed class FigurePaintStudio : Form {
     needRender=false;model.Time=animatePreview?clock.Elapsed.TotalSeconds-previewOffset:pausedTime;renderedYaw=turn.Value;renderedPitch=tilt.Value;renderedMode=mode;renderedSide=sideIndex;
     if(tab==0||tab==4)return;
     if(tab==2){var front=model.Render(0,0);var oldPreview=eyePreview.Image;eyePreview.Image=front;if(oldPreview!=null)oldPreview.Dispose();return;}
-    Bitmap image=mode==Mode.Flat?model.Flat(FlatSize,Selection):mode==Mode.Sides?model.SideImage(sideIndex,FlatSize,Selection):model.Render(turn.Value,tilt.Value);var old=view.Image;view.Image=image;if(old!=null)old.Dispose();
+    Bitmap image=mode==Mode.Flat?model.Flat(FlatSize,Selection):mode==Mode.Images?ImageProjectionPreview(false):mode==Mode.Sides?model.SideImage(sideIndex,FlatSize,Selection):mode==Mode.Model&&ImagesPending?ImageProjectionPreview(true):model.Render(turn.Value,tilt.Value);var old=view.Image;view.Image=image;if(old!=null)old.Dispose();
   }
   protected override void Dispose(bool disposing){if(disposing){renderTimer.Stop();renderTimer.Dispose();tips.Dispose();modelFinish.Dispose();foreach(var b in finishButtons.Concat(modelFinishButtons))if(b.BackgroundImage!=null)b.BackgroundImage.Dispose();if(brand.Image!=null)brand.Image.Dispose();if(view.Image!=null)view.Image.Dispose();if(eyePreview.Image!=null)eyePreview.Image.Dispose();foreach(var b in patternButtons)if(b.BackgroundImage!=null)b.BackgroundImage.Dispose();model.Dispose();}base.Dispose(disposing);}
+}
+
+/* Local image decals: screenshots/artwork become paint through the current model's visible side map.
+   Source files/paths never leave this process or enter saved designs. */
+static class FigureImageProjection {
+  public sealed class ImageData {
+    public readonly int Width,Height;public readonly int[] Pixels;
+    public ImageData(Bitmap source){
+      if(source.Width<1||source.Height<1||source.Width>4096||source.Height>4096)throw new InvalidDataException("Bild höchstens 4096 × 4096 Pixel.");
+      double scale=Math.Min(1,2048.0/Math.Max(source.Width,source.Height));Width=Math.Max(1,(int)Math.Round(source.Width*scale));Height=Math.Max(1,(int)Math.Round(source.Height*scale));
+      using(var bitmap=new Bitmap(Width,Height,System.Drawing.Imaging.PixelFormat.Format32bppArgb)){
+        using(var g=Graphics.FromImage(bitmap)){g.CompositingMode=System.Drawing.Drawing2D.CompositingMode.SourceCopy;g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;g.DrawImage(source,new Rectangle(0,0,Width,Height));}
+        var bits=bitmap.LockBits(new Rectangle(0,0,Width,Height),System.Drawing.Imaging.ImageLockMode.ReadOnly,System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        try{Pixels=new int[Width*Height];for(int y=0;y<Height;y++)System.Runtime.InteropServices.Marshal.Copy(IntPtr.Add(bits.Scan0,y*bits.Stride),Pixels,y*Width,Width);}finally{bitmap.UnlockBits(bits);}
+      }
+    }
+    public static ImageData Read(string file){
+      var info=new FileInfo(file);if(!info.Exists||info.Length<1||info.Length>32*1024*1024)throw new InvalidDataException("Bild fehlt oder ist größer als 32 MB.");
+      using(var stream=File.OpenRead(file))using(var decoded=Image.FromStream(stream,true,true)){
+        if(decoded.RawFormat.Guid!=System.Drawing.Imaging.ImageFormat.Png.Guid&&decoded.RawFormat.Guid!=System.Drawing.Imaging.ImageFormat.Jpeg.Guid)throw new InvalidDataException("Bitte ein PNG- oder JPEG-Bild wählen.");
+        if(decoded.Width>4096||decoded.Height>4096)throw new InvalidDataException("Bild höchstens 4096 × 4096 Pixel.");
+        using(var bitmap=new Bitmap(decoded))return new ImageData(bitmap);
+      }
+    }
+  }
+  public sealed class Placement {public ImageData Image;public string Name="";public int Scale=100,X,Y,Angle,Opacity=100;public bool Mirror;}
+  public static int Apply(FigureModel model,int side,int size,Placement placement,int[] parts){
+    if(side<0||side>5)throw new ArgumentOutOfRangeException("side");var images=new Placement[6];images[side]=placement;return ApplyBatch(model,size,images,parts);
+  }
+  public static int ApplyBatch(FigureModel model,int size,Placement[] placements,int[] parts){
+    if(size<64||size>1024||placements==null||placements.Length!=6)throw new ArgumentOutOfRangeException("placements");
+    int count=FigureModel.PaintSize*FigureModel.PaintSize;var best=new float[count];var colors=new Color[count];var alpha=new float[count];var region=new int[count];
+    var uv=model.GetPaintView(-1,FigureModel.PaintSize);
+    int[,] right={{1,0,0},{0,0,1},{-1,0,0},{0,0,-1},{1,0,0},{1,0,0}};
+    int[,] up={{0,1,0},{0,1,0},{0,1,0},{0,1,0},{0,0,-1},{0,0,1}};
+    int[,] forward={{0,0,-1},{1,0,0},{0,0,1},{-1,0,0},{0,-1,0},{0,1,0}};
+    // Inverse bake: every destination texel is projected into the source view, then checked against its depth map.
+    // The strongest facing direction owns overlaps; a grazing side cannot overwrite a front-facing texel.
+    for(int side=0;side<6;side++){
+      var placement=placements[side];if(placement==null||placement.Image==null||placement.Opacity<=0)continue;var image=placement.Image;var view=model.GetPaintView(side,size);
+      double aspect=image.Width/(double)image.Height,width=size*Math.Max(10,Math.Min(300,placement.Scale))/100.0*Math.Min(1,aspect),height=width/aspect;
+      double cx=size*(0.5+Math.Max(-100,Math.Min(100,placement.X))/100.0),cy=size*(0.5+Math.Max(-100,Math.Min(100,placement.Y))/100.0);
+      double radians=placement.Angle*Math.PI/180,cos=Math.Cos(radians),sin=Math.Sin(radians);float opacity=Math.Max(0,Math.Min(100,placement.Opacity))/100f;
+      for(int q=0;q<count;q++){
+        int k=uv.Fine[q],o=q*3;if(uv.Triangle[q]<0||!FigureModel.PartMatches(parts,k))continue;
+        float x=0,y=0,z=0,facing=0;for(int axis=0;axis<3;axis++){x+=uv.World[o+axis]*right[side,axis];y+=uv.World[o+axis]*up[side,axis];z+=uv.World[o+axis]*forward[side,axis];facing+=uv.Normal[o+axis]*forward[side,axis];}
+        facing=Math.Abs(facing);if(facing<0.03f||facing<=best[q])continue;
+        float sx=size/2f+(x-view.CenterX)*view.Scale,sy=size/2f-(y-view.CenterY)*view.Scale;
+        int ix=(int)Math.Floor(sx),iy=(int)Math.Floor(sy);if(ix<0||iy<0||ix>=size||iy>=size)continue;int screen=iy*size+ix;
+        if(view.Triangle[screen]<0||Math.Abs(z-view.Depth[screen])>1.5f/view.Scale)continue;
+        double dx=sx-cx,dy=sy-cy,u=(dx*cos+dy*sin)/width+0.5,v=(-dx*sin+dy*cos)/height+0.5;
+        if(u<0||v<0||u>=1||v>=1)continue;if(placement.Mirror)u=1-u;
+        int pixel=image.Pixels[Math.Min(image.Height-1,(int)(v*image.Height))*image.Width+Math.Min(image.Width-1,(int)(u*image.Width))];int a=(int)((uint)pixel>>24);if(a==0)continue;
+        best[q]=facing;region[q]=parts!=null&&parts.Length==1?parts[0]:k;colors[q]=Color.FromArgb((pixel>>16)&255,(pixel>>8)&255,pixel&255);alpha[q]=opacity*a/255f;
+      }
+      // Tiny UV islands can miss a texel centre. Fill only those holes from an actually visible surface sample.
+      for(int y=0;y<size;y++)for(int x=0;x<size;x++){
+        int screen=y*size+x,k=view.Fine[screen];if(!FigureModel.PartMatches(parts,k))continue;
+        int q=Math.Max(0,Math.Min(255,(int)(view.V[screen]*256)))*256+Math.Max(0,Math.Min(255,(int)(view.U[screen]*256)));if(best[q]>0)continue;
+        double dx=x+0.5-cx,dy=y+0.5-cy,u=(dx*cos+dy*sin)/width+0.5,v=(-dx*sin+dy*cos)/height+0.5;
+        if(u<0||v<0||u>=1||v>=1)continue;if(placement.Mirror)u=1-u;
+        int pixel=image.Pixels[Math.Min(image.Height-1,(int)(v*image.Height))*image.Width+Math.Min(image.Width-1,(int)(u*image.Width))];int a=(int)((uint)pixel>>24);if(a==0)continue;
+        best[q]=0.001f;region[q]=parts!=null&&parts.Length==1?parts[0]:k;colors[q]=Color.FromArgb((pixel>>16)&255,(pixel>>8)&255,pixel&255);alpha[q]=opacity*a/255f;
+      }
+    }
+    model.BeginStroke();int hits=0;for(int q=0;q<count;q++)if(best[q]>0&&model.Dab(q,colors[q],false,region[q],alpha[q]))hits++;return hits;
+  }
 }

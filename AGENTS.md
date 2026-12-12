@@ -233,6 +233,21 @@
   Materialkacheln (seit 0.64 statt Menü) und bestehende Designs/Effekte. Nur eigene Offscreen-
   Fenster aufnehmen. `DesktopInteractionSelfTest.cs` prüft Pause, Show-Sperre und Wiederherstellung der Figur.
 
+## Lokale Bildprojektion statt UV-Bedienung (Nutzerentscheid 12.12.2026, ab 0.72.0)
+
+- „Bilder auftragen“ ersetzt den sichtbaren UV-Modus, intern `Mode.Flat` und UV-Zuordnung für Altformate/Tests erhalten.
+  Ein lokales PNG/JPEG pro Seite, vier Hauptseiten und optional oben/unten. Bilder bleiben im nativen Prozess;
+  keine Server-Uploadroute, keine freien URLs, keine KI-Anfrage. Maximal 32 MB und 4096², danach auf maximal 2048²
+  begrenzt. Pfade/Quelldateien nie in Entwürfe schreiben. Der Nutzer erstellt seine Texturen selbst in Meshy.
+- `FigureImageProjection` projiziert pro Zieltexel über die aktuelle Modellgeometrie und prüft den Tiefenpuffer;
+  stärkste normale Ausrichtung entscheidet Seiten-Überlappungen. Ergänzungen kleiner UV-Inseln nur aus tatsächlich
+  sichtbaren Oberflächen. Transparenz und LED-Schutz erhalten. Basismodell/UV-Version niemals pauschal austauschen.
+- Vorschau 2D/3D muss Malpixel/Teilmaske vollständig zurücksetzen; projizierte Daten nach Eingabeänderungen neu
+  berechnen, sonst wiederverwenden. Übernehmen aller Ansichten = ein Undo-Schritt; Speichern und Export übernehmen
+  offene Ansichten. Speicherung im bestehenden 256²-RGBA-Format; keine höhere Ausgabeschärfe versprechen.
+- `ImageProjectionSelfTest.cs` prüft Sichtbarkeit/Rückseite, Alpha, Ausrichtung, vier Seiten, LED-Schutz, Dateigrenzen,
+  Vorschau ohne Entwurfsänderung und Undo/Redo/Speichern. Keine echten Nutzerbilder oder Bildschirmfotos in Tests.
+
 ## Basismodelle und bisherige Skins (Nutzerentscheid 12.12.2026)
 
 - Alle bisherigen Skins erhalten und im Malstudio unter „TecMon Original · bisheriges Basismodell“ zeigen.

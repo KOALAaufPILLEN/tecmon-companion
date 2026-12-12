@@ -3,6 +3,23 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.72.0 · Lokale Bilder auf das Modell projizieren (12.12.2026)
+
+Stand: Ergänzung zu PR #207, noch nicht gemergt und nicht veröffentlicht.
+
+- „Bilder auftragen“ ersetzt die UV-Abwicklung in der Bedienung. 3D-Malen, Seitenansichten, 3D-Striche und
+  bisherige Designs bleiben erhalten; UVs dienen weiterhin intern der Zuordnung.
+- PNG/JPEG je Ansicht (vorn, links, hinten, rechts; oben/unten optional), lokal laden, ziehen, skalieren, drehen,
+  spiegeln und mit Deckkraft platzieren. Die Vorschau verändert keinen Entwurf; sie ist auch in 3D sichtbar.
+- Sichtbare Oberflächen mit Tiefentest projizieren. Bei überlappenden Seiten entscheidet die stärkste Ausrichtung
+  zur Kamera. Kleine UV-Inseln durch tatsächlich sichtbare Oberflächenproben ergänzen; LED-Gesicht schützen.
+- Alle Seiten zusammen als einen rückgängig machbaren Malschritt übernehmen. Speichern/Design-Export übernehmen
+  vorbereitete Bilder ebenfalls. Gespeichert werden nur die bisherigen 256²-Malpixel; feine Fotodetails sind begrenzt.
+- Kein Bild-Upload an einen Dienst, keine neue Geometrie, keine Aktivierung weiterer Meshy-Basismodelle in diesem PR.
+  Eingaben: PNG/JPEG, höchstens 32 MB/4096² Pixel, interne Bildvorschau höchstens 2048².
+- 219 native Galerie-/UV-/Gesichts-Renderbilder vor/nach der Renderer-Ergänzung pixelgleich; bestehende Paketbytes
+  und Galeriebilder bleiben erhalten, nur der Renderer-Fingerabdruck wird mit diesem Nachweis aktualisiert.
+
 ## 0.71.1 · Chat-Overlay verschieben, vergrößern und abdecken (12.12.2026)
 
 Stand: Ergänzung zum offenen PR #206, noch nicht gemergt und nicht veröffentlicht.

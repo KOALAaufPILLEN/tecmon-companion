@@ -151,7 +151,7 @@ I can float as a live 3D figure or use pre-rendered sprites in **Low process** m
 
 | Part of me | Things you can change |
 | --- | --- |
-| Shell | Paint on the 3D model, use six orthogonal side views or work on the flat UV layout. |
+| Shell | Paint on the 3D model, use six orthogonal side views or project PNG/JPEG pictures onto my shell. |
 | Materials & effects | **20 materials**, **24 part effects**, patterns, glow and model effects. Select several areas together, then undo or redo a change. |
 | Skins & eyes | **42 downloadable skins** and **10 eye designs**, plus your own eyes and editable designs. |
 | Speech bubble | Six shapes, nine presets, your own colours and glow, 40–100% opacity, size and position. Drag it to detach it; click it to dismiss it. |
@@ -159,6 +159,8 @@ I can float as a live 3D figure or use pre-rendered sprites in **Low process** m
 | Personality | Super Nice, Normal, Nerdy or the opt-in **18+ HUAN mode**. This changes my tone, not when I speak or which information I use. |
 
 My existing skins stay under **TecMon Original · previous base model** in the paint studio. Each new base model will get its own texture skins later.
+
+In **Bilder auftragen**, choose front, left, back or right and load a separate picture for each view. Top and bottom are optional. Drag a picture into place, adjust its size, rotation, opacity or mirroring, and check the result in 3D. Transparent PNGs work as stickers. **Alle Bilder übernehmen** bakes the prepared views into one editable paint draft; you can undo it or keep painting. My LED face stays free for your eye designs. The file picker accepts local PNG/JPEG files up to 32 MB and 4096 × 4096 pixels. Pictures are processed on your PC; saved designs contain the baked paint, not the source file or its path. The current paint format has 256 × 256 texels, so very small details are simplified.
 
 The paint studio keeps changes as a draft until **Save**. You can share a design as a `.tecmon-design` file. While you're painting, my desktop figure pauses and hides so the studio has room to work.
 

@@ -3344,6 +3344,103 @@
           "options": []
         }
       ]
+    },
+    {
+      "id": "studio-image-projection",
+      "title": "Malstudio · Bilder auftragen",
+      "controls": [
+        {
+          "id": "studio-image-mode",
+          "kind": "button",
+          "label": "Bilder auftragen",
+          "options": []
+        },
+        {
+          "id": "studio-image-side",
+          "kind": "select",
+          "label": "Seite",
+          "options": [
+            {
+              "value": "0",
+              "label": "Vorn"
+            },
+            {
+              "value": "1",
+              "label": "Links"
+            },
+            {
+              "value": "2",
+              "label": "Hinten"
+            },
+            {
+              "value": "3",
+              "label": "Rechts"
+            },
+            {
+              "value": "4",
+              "label": "Oben"
+            },
+            {
+              "value": "5",
+              "label": "Unten"
+            }
+          ]
+        },
+        {
+          "id": "studio-image-file",
+          "kind": "button",
+          "label": "PNG / JPEG laden …",
+          "options": []
+        },
+        {
+          "id": "studio-image-remove",
+          "kind": "button",
+          "label": "Ladebild entfernen",
+          "options": []
+        },
+        {
+          "id": "studio-image-scale",
+          "kind": "number",
+          "label": "Größe",
+          "options": []
+        },
+        {
+          "id": "studio-image-angle",
+          "kind": "number",
+          "label": "Drehen",
+          "options": []
+        },
+        {
+          "id": "studio-image-x",
+          "kind": "number",
+          "label": "Links / rechts",
+          "options": []
+        },
+        {
+          "id": "studio-image-y",
+          "kind": "number",
+          "label": "Hoch / runter",
+          "options": []
+        },
+        {
+          "id": "studio-image-opacity",
+          "kind": "number",
+          "label": "Deckkraft",
+          "options": []
+        },
+        {
+          "id": "studio-image-mirror",
+          "kind": "checkbox",
+          "label": "Bild spiegeln",
+          "options": []
+        },
+        {
+          "id": "studio-image-apply",
+          "kind": "button",
+          "label": "Alle Bilder übernehmen",
+          "options": []
+        }
+      ]
     }
   ]
 }
