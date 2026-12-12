@@ -642,3 +642,11 @@ test("Neue Modelle starten den Worker neu, Abstürze werden aufgefangen (Failed 
     for (const key of Object.keys(original)) CHAT_MODELS[key] = original[key];
   }
 });
+
+test("Einfache Spielsätze auf Spanisch, Portugiesisch und Englisch werden erkannt (Windows-Test 12.12.2026)", () => {
+  assert.equal(detectLanguage("no tengo munición, cúbreme mientras recargo"), "es");
+  assert.equal(detectLanguage("alguém me cura por favor, estou quase morto"), "pt");
+  assert.equal(detectLanguage("estou sem bala"), "pt");
+  assert.equal(detectLanguage("he's one shot, finish him behind the crates", { assumeEnglish: false }), "en");
+  assert.equal(detectLanguage("gg"), "");
+});
