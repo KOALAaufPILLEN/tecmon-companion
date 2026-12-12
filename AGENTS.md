@@ -746,7 +746,8 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   nie Rohclips. Capability `clips-v1`: `GET /bridge/clips`,
   `GET /bridge/clip?id=`, `POST /bridge/clips/brand` (`id`, `game` aus
   `CLIP_GAMES`, `title` max. 80 Zeichen).
-- Keine Live-Auswertung des Bildschirms im Spiel. Eine spätere KI-Analyse nur
+- Keine Live-Auswertung des Bildschirms im Spiel (einzige Daueraufnahme: der markierte Chatbereich, siehe
+  „Chat-Übersetzer für alle Spiele“). Eine spätere KI-Analyse nur
   für fertige Clips, nur mit dem eigenen API-Schlüssel des Nutzers und nur
   nach ausdrücklichem Einschalten.
 
@@ -980,6 +981,21 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   synchronisieren, beim Ausblenden und Dispose beide schließen. GSI-quiet und bestehende
   Anzeigedauer erhalten; übersetzten Spielerchat und dessen Optionen nicht verändern.
   Fenster-/Prozessabfrage für die Kopie höchstens alle 250 ms, kein Polling pro Frame.
+
+## Chat-Übersetzer für alle Spiele (`screen-chat.mjs`, Nutzerentscheid 12.12.2026, ab 0.71.0)
+
+- Ausnahme von „keine Live-Auswertung des Bildschirms“: Nur das vom Nutzer markierte Chat-Rechteck eines Spiels darf
+  laufend gelesen werden, nur solange der Übersetzer an und bestätigt ist (`SCREEN_CHAT_NOTICE_VERSION`, inhaltliche
+  Änderung = Version erhöhen) und genau dieses Programm vorn liegt. Pause 0,5–3 s (`INTERVAL_RANGE`), während Aufnahmen nichts.
+- Lesen nur im PowerShell-Helfer `OCR_WORKER` (ohne Skriptdatei, Werte nur über `TECMON_SCREEN_CHAT`): GDI-Kopie des
+  Rechtecks und Windows.Media.Ocr, Bilder nur im Arbeitsspeicher, nie auf die Platte, nie verschicken. Kein Hook, kein
+  Speicherzugriff, keine Eingaben; Test in `test/screen-chat.test.mjs` nicht lockern. Helfer beendet sich ohne Companion.
+- Bereich nur als Anteile (Zehntausendstel, `cleanRegion()`) und Prozessname (`cleanApp()`), gewählt im nativen
+  `ChatRegionPicker` (Strg+Alt+C per `RegisterHotKey`, nur angemeldet, solange an). Kein Bild im Wähler.
+- Nur Name und Text gehen an den vorhandenen Bergamot-Übersetzer (`addChat()`), Chattexte nur im Arbeitsspeicher.
+  Antworten nur übersetzen und in die Zwischenablage legen. Neue Erkennungswege (anderes OCR, Gemma/llama.cpp,
+  Sprachchat) nur mit eigenem Nutzerentscheid und festen Hashes wie bei `CHAT_MODELS`.
+- Gehört zu keinem Spiel-Paket. Das Chat-Overlay zeigt die Zeilen nur über den Programmen mit Bereich (`apps`).
 
 ## Chat-Übersetzer für CS2 (`chat-translate.mjs`, `chat-models.mjs`)
 

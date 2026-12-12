@@ -103,6 +103,66 @@
       ]
     },
     {
+      "id": "screen-chat",
+      "title": "Chat-Übersetzer für alle Spiele ist aus",
+      "controls": [
+        {
+          "id": "screen-chat-toggle",
+          "kind": "button",
+          "label": "Einschalten …",
+          "options": []
+        },
+        {
+          "id": "screen-chat-accept",
+          "kind": "input",
+          "label": "Hinweis bestätigen",
+          "options": []
+        },
+        {
+          "id": "screen-chat-pick",
+          "kind": "button",
+          "label": "Chatbereich markieren",
+          "options": []
+        },
+        {
+          "id": "screen-chat-language",
+          "kind": "select",
+          "label": "Meine Sprache",
+          "options": []
+        },
+        {
+          "id": "screen-chat-interval",
+          "kind": "select",
+          "label": "Lesen alle",
+          "options": [
+            "0,5 s",
+            "1 s",
+            "1,5 s",
+            "2 s",
+            "3 s"
+          ]
+        },
+        {
+          "id": "screen-chat-reply-text",
+          "kind": "textarea",
+          "label": "Deine Antwort",
+          "options": []
+        },
+        {
+          "id": "screen-chat-reply-to",
+          "kind": "select",
+          "label": "in",
+          "options": []
+        },
+        {
+          "id": "screen-chat-reply-send",
+          "kind": "button",
+          "label": "Übersetzen & kopieren",
+          "options": []
+        }
+      ]
+    },
+    {
       "id": "clips",
       "title": "Clip-Puffer ist aus",
       "controls": [

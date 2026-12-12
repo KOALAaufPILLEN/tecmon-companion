@@ -72,6 +72,8 @@ I support [57 languages and 58 variants](../../docs/chat-languages.md) for incom
 
 For CS2, add **`-condebug` to Steam's launch options** so the game writes `console.log`. I read new chat lines from that file, without reading game memory. This is a launch option, not an in-game console command.
 
+For **any other game**, open Spiele › Alle Spiele › „Chat-Übersetzer für alle Spiele“, confirm the notice and turn it on. Switch to the game (borderless or windowed), press **Ctrl+Alt+C** and drag a box around the whole chat history. I store one box per game program. While that game is in front, I read only that box with the Windows text recognition and translate new lines; images stay in memory and are never saved. If a script such as Cyrillic or Japanese isn't recognised, add that language with “Optical character recognition” in Windows Settings › Time & language › Language, then pick it next to the game in my list. Replies go to the clipboard only; paste them with Ctrl+V.
+
 Use my bubble, chat window or optional chat overlay for the results. Replies can be copied or written to my own CFG files for a hotkey you configure. I don't simulate typing into CS2.
 
 Short Romanian greetings such as “salutare”, “te pup” and “vă pup” are recognised as whole phrases, including punctuation and emoticons. In “va pup”, only that phrase gets its missing Romanian “ă” restored. Detection and model quality remain limited; unknown messages stay original. Chat text isn't stored or sent to a translation service.

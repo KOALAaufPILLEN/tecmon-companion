@@ -743,6 +743,11 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       mates.set(chat.name, now());
       if (chat.team) teamChatSide = chat.team;
     } else if (chat.channel === "all" && mine && (chat.name === side.name || mates.has(chat.name))) chat.team = mine;
+    pushChat(chat);
+  }
+
+  /** Neue Chatnachricht übersetzen und vorn einreihen (CS2-console.log oder Texterkennung anderer Spiele). */
+  function pushChat(chat) {
     const lang = detectLanguage(chat.text, { assumeEnglish: settings.assumeEnglish });
     const message = { id: ++serial, time: now(), ...chat, lang, translated: "", status: "" };
     if (lang && lang !== settings.language) lastForeign = lang;
@@ -763,6 +768,7 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       });
     }
     messages = [message, ...messages].slice(0, MAX_MESSAGES);
+    return message;
   }
 
   function ownSide() {
@@ -896,6 +902,33 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
         written = true;
       }
       return { text: translated, to: target, team: Boolean(team), written, key: team ? settings.keys.team : settings.keys.all };
+    },
+    /**
+     * Chat aus anderen Spielen (screen-chat.mjs, Texterkennung des markierten Bereichs). Läuft unabhängig vom
+     * CS2-Schalter; nur Name und Text, Kanal ohne CS2-Kennung („screen“, wenn das Spiel keinen zeigt).
+     */
+    addChat(input = {}) {
+      if (paused || busy()) return null;
+      const text = cleanText(input.text, TEXT_MAX);
+      if (!text) return null;
+      const channel = input.channel === "team" || input.channel === "all" ? input.channel : "screen";
+      return pushChat({ channel, team: "", dead: false, location: "", name: cleanText(input.name, NAME_MAX), text, source: "screen", game: cleanText(input.game, 40) });
+    },
+    /** Eigene Sprache auch ohne CS2-Paket ändern (Chat-Übersetzer für alle Spiele). */
+    async setLanguage(language) {
+      if (!LANGUAGES[language]) throw new Error("Unbekannte Sprache.");
+      settings.language = language;
+      await persist();
+      return api.state();
+    },
+    /** Eigene Nachricht übersetzen, ohne cfg (andere Spiele: nur Zwischenablage). */
+    async translateOwn({ text, to = "auto" } = {}) {
+      const source = cleanText(text, TEXT_MAX);
+      if (!source) throw new Error("Bitte erst eine Nachricht schreiben.");
+      const target = to === "auto" ? lastForeign || "en" : to;
+      if (!LANGUAGES[target]) throw new Error("Unbekannte Zielsprache.");
+      const translated = target === settings.language ? source : cleanText(await enqueue(() => translate(sourceText(source, settings.language), settings.language, target)), TEXT_MAX);
+      return { text: translated, to: target };
     },
     /** Beim Entfernen des CS2-Pakets: Einstellungen und eigene cfgs löschen. */
     async reset() {

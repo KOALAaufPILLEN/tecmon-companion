@@ -3,6 +3,24 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.71.0 · Chat-Übersetzer für alle Spiele (12.12.2026)
+
+Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt und nicht veröffentlicht. Nutzerwunsch
+12.12.2026 nach dem Vorbild der Steam-App „Game Chat Translator“ (nur die Funktionsidee, kein Code und keine Grafiken
+übernommen). Nutzerentscheid 12.12.2026: Der markierte Chatbereich darf laufend gelesen werden.
+
+- Neue Karte „Chat-Übersetzer für alle Spiele“ unter Spiele › Alle Spiele (`screen-chat.mjs`): einschalten nach Hinweis,
+  im Spiel Strg+Alt+C drücken (oder „Chatbereich markieren“) und den Chat aufziehen. Je Spiel ein Bereich (Programmname,
+  bis 16 Spiele), wählbare Lese-Pause 0,5–3 s und OCR-Sprache je Spiel.
+- Ein dauerhaft laufender Windows-PowerShell-Helfer liest nur dieses Rechteck, nur wenn das Spiel vorn liegt
+  (GDI-Bildkopie im Arbeitsspeicher, Windows.Media.Ocr), und überspringt unveränderte Bilder. Nichts wird gespeichert.
+- Neue Zeilen („[Team] Name: Text“, „Name: Text“, Umbrüche) gelten erst nach zwei gleichen Lesungen als neu und werden
+  trotz OCR-Schwankungen nicht doppelt übersetzt. Übersetzung mit dem vorhandenen Bergamot; Anzeige im Chat-Overlay über
+  dem jeweiligen Spiel und in der Sprechblase, ohne „[ALLE]“-Kennung, wenn das Spiel keinen Kanal zeigt.
+- Antworten: übersetzen und in die Zwischenablage, TecMon drückt keine Tasten im Spiel.
+- Grenzen: Texterkennung kann Namen/Buchstaben falsch lesen; echtes Vollbild geht nicht; Windows liest nur Schriften mit
+  installierter OCR-Sprache. Auf echtem Windows noch nicht getestet. Gemma (großes Modell) und Sprachchat sind nicht dabei.
+
 ## 0.70.2 · Chat-Übersetzer wie der CS2-Chat (09.12.2026)
 
 Stand: mit [#203](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/203) am 09.12.2026 gemergt (`8ade0fc`). Der
