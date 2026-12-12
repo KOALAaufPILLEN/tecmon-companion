@@ -171,13 +171,18 @@ function nameMatch(line, name) {
   return best;
 }
 
-/** Genau der eingestellte Name (auch über bis zu 3 Wörter verteilt), nicht nur enthalten oder ähnlich. */
-function exactName(line, name) {
+/**
+ * Genau der eingestellte Name (auch über bis zu 3 Wörter verteilt), nicht nur enthalten oder ähnlich.
+ * Zahlen unter einer Spalte sind Werte, kein Name: Spieler „10“ darf nicht die Kills „10“ eines anderen treffen.
+ */
+function exactName(line, name, header, columns, tolerance) {
   const wanted = norm(name);
   if (wanted.length < 2) return false;
+  const cell = (word) => readNumber(word.t) !== null && columns.some((column) => gapTo(word, header[column]) <= tolerance);
   for (let i = 0; i < line.words.length; i++) {
     let text = "";
     for (let j = i; j < Math.min(line.words.length, i + 3); j++) {
+      if (cell(line.words[j])) break;
       text += norm(line.words[j].t);
       if (text === wanted) return true;
     }
@@ -257,7 +262,7 @@ export function parseScoreboard({ words = [], width = 0 } = {}, playerName, { hu
     const rows = [];
     for (let r = h + 1; r < lines.length; r++) {
       const match = nameMatch(lines[r], playerName);
-      if (match) rows.push({ r, match, exact: exactName(lines[r], playerName) });
+      if (match) rows.push({ r, match, exact: exactName(lines[r], playerName, header, columns, tolerance) });
     }
     if (!rows.length && useRelay) {
       const r = relayRow(lines, h + 1);

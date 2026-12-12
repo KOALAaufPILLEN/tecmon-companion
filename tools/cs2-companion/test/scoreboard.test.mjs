@@ -263,3 +263,17 @@ test("Wardogs-Paket: API nur installiert, Entfernen löscht die Werte", async (t
   await post("/api/games/install", { id: "wardogs" });
   assert.equal((await (await fetch(base + "/api/wardogs/scoreboard", { headers })).json()).scoreboard.playerName, "", "Werte wurden gelöscht");
 });
+
+test("Andere Spiele: Zahlen in den Spalten zählen nie als genauer Name", () => {
+  // Spieler heißt „10“: die Kills „10“ eines Gegners sind kein Name, die eigene Zeile ist als „1O“ verlesen.
+  const words = [
+    word("Name", 200, 100), word("K", 800, 100, 14), word("D", 880, 100, 14), word("A", 960, 100, 14),
+    word("Gegner", 200, 140, 90), word("10", 802, 141, 20),
+    word("1O", 200, 180, 40), word("5", 802, 181, 12), word("2", 882, 181, 12), word("3", 962, 181, 12),
+  ];
+  const frame = { width: 1920, height: 1080, words };
+  const options = { hud: false, relay: false };
+  const parsed = parseScoreboard(frame, "10", options);
+  assert.deepEqual(parsed.values, { kills: 5, deaths: 2, assists: 3 });
+  assert.equal(parsed.exactName, undefined);
+});
