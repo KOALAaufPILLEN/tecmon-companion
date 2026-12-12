@@ -135,11 +135,26 @@
           "kind": "select",
           "label": "Lesen alle",
           "options": [
-            "0,5 s",
-            "1 s",
-            "1,5 s",
-            "2 s",
-            "3 s"
+            {
+              "value": "500",
+              "label": "0,5 s"
+            },
+            {
+              "value": "1000",
+              "label": "1 s"
+            },
+            {
+              "value": "1500",
+              "label": "1,5 s"
+            },
+            {
+              "value": "2000",
+              "label": "2 s"
+            },
+            {
+              "value": "3000",
+              "label": "3 s"
+            }
           ]
         },
         {
@@ -147,8 +162,14 @@
           "kind": "select",
           "label": "Stufe",
           "options": [
-            "Schnell (Bergamot)",
-            "Genau (Gemma)"
+            {
+              "value": "fast",
+              "label": "Schnell (Bergamot)"
+            },
+            {
+              "value": "exact",
+              "label": "Genau (Gemma)"
+            }
           ]
         },
         {
@@ -156,7 +177,10 @@
           "kind": "select",
           "label": "Grafikkarte",
           "options": [
-            "Automatisch (beste eigene Karte)"
+            {
+              "value": "",
+              "label": "Automatisch (beste eigene Karte)"
+            }
           ]
         },
         {
@@ -236,11 +260,26 @@
           "kind": "select",
           "label": "Halten ab",
           "options": [
-            "0,15 s",
-            "0,3 s",
-            "0,5 s",
-            "0,8 s",
-            "1,2 s"
+            {
+              "value": "150",
+              "label": "0,15 s"
+            },
+            {
+              "value": "300",
+              "label": "0,3 s"
+            },
+            {
+              "value": "500",
+              "label": "0,5 s"
+            },
+            {
+              "value": "800",
+              "label": "0,8 s"
+            },
+            {
+              "value": "1200",
+              "label": "1,2 s"
+            }
           ]
         },
         {
@@ -248,11 +287,26 @@
           "kind": "select",
           "label": "Pause danach",
           "options": [
-            "5 s",
-            "15 s",
-            "30 s",
-            "1 min",
-            "2 min"
+            {
+              "value": "5",
+              "label": "5 s"
+            },
+            {
+              "value": "15",
+              "label": "15 s"
+            },
+            {
+              "value": "30",
+              "label": "30 s"
+            },
+            {
+              "value": "60",
+              "label": "1 min"
+            },
+            {
+              "value": "120",
+              "label": "2 min"
+            }
           ]
         }
       ]

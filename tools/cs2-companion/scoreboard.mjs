@@ -46,6 +46,9 @@ const norm = (text) =>
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9$]/g, "");
 
+/** Name so vergleichen, wie die Zeilensuche ihn sieht (Ö → o, Zeichen ohne Buchstaben/Ziffern fallen weg). */
+export const nameKey = (text) => norm(text).replace(/\$/g, "");
+
 export function cleanName(value) {
   return String(value || "")
     .replace(/[\x00-\x1f"\\<>]/g, "")
@@ -228,7 +231,7 @@ function rowValues(line, header, columns, tolerance, dollars) {
  * (`cash`); fehlt die Geld-Spalte, zählt ein „$1234“ außerhalb der Tabelle als Geld aus dem
  * HUD. Gibt `null` zurück, wenn kein Scoreboard mit eigener Zeile zu sehen ist.
  */
-export function parseScoreboard({ words = [], width = 0 } = {}, playerName) {
+export function parseScoreboard({ words = [], width = 0 } = {}, playerName, { hud = true, relay: useRelay = true } = {}) {
   const lines = groupLines(words);
   const tolerance = Math.max(40, (width || 1920) * 0.04);
   let best = null;
@@ -242,7 +245,7 @@ export function parseScoreboard({ words = [], width = 0 } = {}, playerName) {
       const match = nameMatch(lines[r], playerName);
       if (match) rows.push({ r, match });
     }
-    if (!rows.length) {
+    if (!rows.length && useRelay) {
       const r = relayRow(lines, h + 1);
       if (r >= 0) rows.push({ r, match: 0.6, relay: true });
     }
@@ -256,7 +259,7 @@ export function parseScoreboard({ words = [], width = 0 } = {}, playerName) {
   }
   if (!best) return null;
   let moneySource = best.values.money !== undefined ? "scoreboard" : "";
-  for (const word of [...words].sort((a, b) => a.y - b.y)) {
+  for (const word of hud ? [...words].sort((a, b) => a.y - b.y) : []) {
     if (!/^\$\s?\d/.test(String(word.t || "").trim())) continue;
     const value = readNumber(word.t);
     if (value === null) continue;
@@ -277,10 +280,10 @@ export function parseScoreboard({ words = [], width = 0 } = {}, playerName) {
 }
 
 /** Bestes Foto einer Serie: das mit den meisten gelesenen Werten. */
-export function pickBest(results, playerName) {
+export function pickBest(results, playerName, options) {
   let best = null;
   for (const result of results) {
-    const parsed = parseScoreboard(result, playerName);
+    const parsed = parseScoreboard(result, playerName, options);
     if (!parsed) continue;
     const count = Object.keys(parsed.values).length + parsed.confidence;
     if (!best || count > best.count) best = { ...parsed, count };

@@ -1992,10 +1992,14 @@ class ChatRegionPicker : Form {
   Rectangle SaveButton{get{return new Rectangle(Width-24-150,Height-24-44,150,44);}}
   Rectangle CancelButton{get{return new Rectangle(Width-24-150-12-150,Height-24-44,150,44);}}
   bool Ready{get{return box.Width>=40&&box.Height>=30;}}
+  /* Die klare Mitte ist per TransparencyKey durchklickbar (Windows leitet Klicks dort ans Spiel). Darum bleiben
+     ein Rand innen (Grip) und eine Verschiebe-Leiste ueber dem Rahmen undurchsichtig und greifbar. */
+  Rectangle ClearInside{get{var r=box;r.Inflate(-Grip,-Grip);return r.Width>0&&r.Height>0?r:Rectangle.Empty;}}
+  Rectangle MoveBar{get{int w=Math.Min(220,Math.Max(80,box.Width));int y=box.Top-34>=0?box.Top-34:Math.Min(Height-28,box.Bottom+6);return new Rectangle(box.Left,y,w,28);}}
   void Save(){if(!Ready)return;Chosen=new Rectangle(box.X+area.X,box.Y+area.Y,box.Width,box.Height);Close();}
   /* 0 neu, 1 verschieben, sonst Bits: 2 links, 4 oben, 8 rechts, 16 unten. */
   int HitMode(Point p){
-    if(!Ready)return 0;var grow=box;grow.Inflate(Grip,Grip);if(!grow.Contains(p))return 0;
+    if(!Ready)return 0;if(MoveBar.Contains(p))return 1;var grow=box;grow.Inflate(Grip,Grip);if(!grow.Contains(p))return 0;
     int m=0;if(Math.Abs(p.X-box.Left)<=Grip)m|=2;if(Math.Abs(p.Y-box.Top)<=Grip)m|=4;if(Math.Abs(p.X-box.Right)<=Grip)m|=8;if(Math.Abs(p.Y-box.Bottom)<=Grip)m|=16;
     return m!=0?m:box.Contains(p)?1:0;
   }
@@ -2023,10 +2027,12 @@ class ChatRegionPicker : Form {
   protected override void OnPaint(PaintEventArgs e){
     base.OnPaint(e);var g=e.Graphics;var gold=Color.FromArgb(255,232,197,115);
     using(var font=new Font("Segoe UI Semibold",18f,FontStyle.Regular,GraphicsUnit.Pixel))using(var ink=new SolidBrush(gold))
-      g.DrawString(Ready?"TECMON CHAT · Rahmen verschieben oder an Ecken ziehen · Enter oder Doppelklick speichert · Esc bricht ab":"TECMON CHAT · Chatbereich mit der Maus aufziehen (ganzer Chatverlauf) · Esc bricht ab",font,ink,24,24);
+      g.DrawString(Ready?"TECMON CHAT · An der Leiste verschieben, an Rand und Ecken ziehen · Enter oder „Speichern“ übernimmt · Esc bricht ab":"TECMON CHAT · Chatbereich mit der Maus aufziehen (ganzer Chatverlauf) · Esc bricht ab",font,ink,24,24);
     if(box.Width>0&&box.Height>0){
-      using(var fill=new SolidBrush(Clear))g.FillRectangle(fill,box);
+      var inside=ClearInside;if(inside.Width>0)using(var fill=new SolidBrush(Clear))g.FillRectangle(fill,inside);
       using(var edge=new Pen(gold,3f))g.DrawRectangle(edge,box.X-2,box.Y-2,box.Width+3,box.Height+3);
+      if(Ready){var bar=MoveBar;using(var b=new SolidBrush(gold))g.FillRectangle(b,bar);
+        using(var small=new Font("Segoe UI Semibold",13f,FontStyle.Regular,GraphicsUnit.Pixel))TextRenderer.DrawText(g,"Verschieben",small,bar,Color.FromArgb(255,18,10,30),TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);}
       if(Ready)using(var knob=new SolidBrush(gold))foreach(var p in new[]{new Point(box.Left,box.Top),new Point(box.Right,box.Top),new Point(box.Left,box.Bottom),new Point(box.Right,box.Bottom)})g.FillRectangle(knob,p.X-5,p.Y-5,10,10);
     }
     if(Ready){
@@ -3671,7 +3677,9 @@ class DesktopPet : Form {
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
   System.Windows.Forms.Timer scoreKeyTimer;string scoreProfileDir="";
   int scoreHold=300,scoreCooldown=15,scoreShots=3;long lastScorePick=-1;bool capturingGameScore,pickingScoreGame,scoreWasDown,scoreToggled;
-  long scoreDownSince,scoreNextAllowed;int scorePid;string scorePidName="";
+  long scoreDownSince,scoreNextAllowed;int scorePid;
+  /* Stopwatch statt Environment.TickCount: laeuft nicht nach 24,9 Tagen ueber. +1, weil 0 „nicht gedrueckt“ heisst. */
+  static readonly Stopwatch scoreClock=Stopwatch.StartNew();string scorePidName="";
   readonly Dictionary<string,int[]> scoreGames=new Dictionary<string,int[]>();
   void ShowGameScoreboard(Dictionary<string,object> state){
     object raw;var gs=state.TryGetValue("gameScoreboard",out raw)?raw as Dictionary<string,object>:null;
@@ -3707,7 +3715,7 @@ class DesktopPet : Form {
     if(capturingGameScore||scoreProfileDir.Length==0)return;
     IntPtr window;string app=ForegroundApp(out window);int[] game;
     if(app.Length==0||!scoreGames.TryGetValue(app,out game)){scoreWasDown=false;scoreToggled=false;scoreDownSince=0;return;}
-    bool down=(GetAsyncKeyState(game[0])&0x8000)!=0;long t=Environment.TickCount;
+    bool down=(GetAsyncKeyState(game[0])&0x8000)!=0;long t=scoreClock.ElapsedMilliseconds+1;
     bool toggle=game[1]==1;bool start=false;
     if(toggle){if(down&&!scoreWasDown){scoreToggled=!scoreToggled;start=scoreToggled;}}
     else if(down){if(scoreDownSince==0)scoreDownSince=t;else if(t-scoreDownSince>=scoreHold&&scoreDownSince>0){start=true;scoreDownSince=-1;}}
@@ -3716,28 +3724,34 @@ class DesktopPet : Form {
     if(start&&t>=scoreNextAllowed){scoreNextAllowed=t+scoreCooldown*1000L;var ignored=CaptureGameScore(app,window,game[0],toggle);}
   }
   async Task CaptureGameScore(string app,IntPtr window,int vk,bool toggle){
-    capturingGameScore=true;
+    capturingGameScore=true;string work=null;
     try{
       /* Beim Umschalten erst die Einblendung abwarten. */
       if(toggle)await Task.Delay(scoreHold);
       var prepared=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/game-scoreboard/prepare",true,TecMon.Json.Serialize(new Dictionary<string,object>{{"app",app}})));
       string folder=Convert.ToString(prepared["folder"]);
       if(!System.Text.RegularExpressions.Regex.IsMatch(folder,"^foto-[0-9a-f-]{36}$"))return;
-      string work=Path.Combine(scoreProfileDir,"scoreboard",folder);
+      work=Path.Combine(scoreProfileDir,"scoreboard",folder);
       var bounds=Screen.FromHandle(window).Bounds;int taken=0;
       for(int i=0;i<scoreShots;i++){
-        if(i>0){await Task.Delay(450);if(!toggle&&(GetAsyncKeyState(vk)&0x8000)==0)break;}
+        if(i>0)await Task.Delay(450);
+        /* Vor jedem Foto: Taste beim Halten noch gedrueckt und dasselbe Fenster vorn. */
+        if(!toggle&&(GetAsyncKeyState(vk)&0x8000)==0)break;
         if(GetForegroundWindow()!=window)break;
         string file=Path.Combine(work,"foto"+(i+1).ToString("00")+".png");
         await Task.Run(()=>{using(var shot=new Bitmap(bounds.Width,bounds.Height)){using(var g=Graphics.FromImage(shot))g.CopyFromScreen(bounds.X,bounds.Y,0,0,bounds.Size);shot.Save(file,System.Drawing.Imaging.ImageFormat.Png);}});
         taken++;
       }
-      if(taken==0){try{Directory.Delete(work,true);}catch(Exception){}return;}
+      if(taken==0)return;
       var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/game-scoreboard/read",true,TecMon.Json.Serialize(new Dictionary<string,object>{{"app",app},{"folder",folder}})));
       if(tray!=null)tray.ShowBalloonTip(4000,"TecMon Scoreboard",Convert.ToString(result["message"]),ToolTipIcon.Info);
     }
     catch(Exception){/* Kein Scoreboard erkannt oder Taste nur kurz: still bleiben, die Seite zeigt den letzten Fehler. */}
-    finally{capturingGameScore=false;}
+    finally{
+      /* Der Dienst loescht den Ordner beim Lesen; bei Abbruch, Fehler oder ohne Fotos raeumt die Figur selbst auf. */
+      if(work!=null)try{if(Directory.Exists(work))Directory.Delete(work,true);}catch(Exception){}
+      capturingGameScore=false;
+    }
   }
   async Task PickScoreGame(){
     if(pickingScoreGame)return;pickingScoreGame=true;

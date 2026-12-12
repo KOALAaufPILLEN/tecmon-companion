@@ -41,6 +41,21 @@ test("Nur neue, zweimal gelesene Zeilen gelten als neu; OCR-Schwankungen zählen
   assert.deepEqual(tracker.take([a, b]), [b]);
 });
 
+test("Fast gleiche neue Nachricht später geht nicht verloren, Programmwechsel behält Bekanntes", () => {
+  let t = 0;
+  const tracker = createLineTracker({ now: () => t });
+  const a = { channel: "", name: "Juan", text: "go b now" };
+  tracker.take([a]);
+  assert.deepEqual(tracker.take([a]), [a]);
+  t += 1000; tracker.take([]); tracker.take([]); // Zeile ist weggescrollt
+  const later = { ...a, text: "go a now" };
+  tracker.take([later]);
+  assert.deepEqual(tracker.take([later]), [later]);
+  tracker.restart();
+  tracker.take([a, later]);
+  assert.deepEqual(tracker.take([a, later]), []);
+});
+
 test("Eingaben werden streng geprüft", () => {
   assert.equal(cleanApp("Valorant-Win64-Shipping.exe"), "valorant-win64-shipping");
   assert.equal(cleanApp("..\\evil"), "");

@@ -194,7 +194,7 @@ export async function createGemma({
   let download = null; // { part, bytes, total }
   let abort = null;
   let downloadError = "";
-  let child = null, port = 0, starting = null, lastUse = 0, serverError = "", device = undefined, devices = null;
+  let child = null, port = 0, starting = null, launch = 0, lastUse = 0, serverError = "", device = undefined, devices = null;
   const ready = () => installed.runtime && installed.model;
   const offered = () => platform === "win32" && packageReady(packages.runtime) && packageReady(packages.model);
   const save = async () => { await mkdir(root, { recursive: true }); await writeAtomic(settingsFile, JSON.stringify(settings)); };
@@ -203,6 +203,13 @@ export async function createGemma({
   async function fetchTo(item, target, progress, { resume = false } = {}) {
     let have = resume ? await stat(target).then((s) => s.size, () => 0) : 0;
     if (have > limitOf(item)) { await rm(target, { force: true }); have = 0; }
+    if (have && item.size && have === item.size) {
+      // Teildatei schon vollständig (Abbruch nach dem letzten Stück): nur prüfen, keine leere Range-Anfrage.
+      progress(have);
+      if ((await sha256File(target)) === item.sha256) return;
+      await rm(target, { force: true });
+      have = 0;
+    }
     const headers = have ? { range: `bytes=${have}-` } : {};
     const response = await fetchImpl(item.url, { redirect: "follow", headers, signal: abort.signal });
     if (have && response.status !== 206) have = 0; // Server setzt nicht fort: neu anfangen.
@@ -263,7 +270,7 @@ export async function createGemma({
 
   function stopServer() {
     const old = child;
-    child = null; port = 0; starting = null;
+    child = null; port = 0; starting = null; launch += 1; // laufende Starts verfallen
     if (old) try { old.kill(); } catch { /* schon weg */ }
   }
 
@@ -294,11 +301,13 @@ export async function createGemma({
   async function startServer() {
     if (child && port) return port;
     if (starting) return starting;
+    const mine = ++launch;
     starting = (async () => {
       const exe = path.join(runtimeDir(), packages.runtime.exe);
       const gpu = await chooseDevice();
       if (!gpu) throw new Error(settings.device ? "Die gewählte Grafikkarte ist nicht da. Bergamot übersetzt." : "Keine passende Grafikkarte gefunden (eigene Karte mit mindestens 5 GB). Bergamot übersetzt.");
       const p = await freePort();
+      if (mine !== launch) throw new Error("Gemma-Start abgebrochen.");
       const place = gpu.cpu ? ["--device", "none", "-ngl", "0", "-t", String(CPU_THREADS)] : ["--device", gpu.id, "-ngl", "99"];
       const args = ["-m", modelFile(), "--host", "127.0.0.1", "--port", String(p), ...place, "-c", "2048", "-np", "1", "--offline", "--no-webui"];
       const proc = spawnProcess(exe, args, { cwd: runtimeDir(), windowsHide: true, stdio: ["ignore", "ignore", "pipe"] });
@@ -309,7 +318,7 @@ export async function createGemma({
       proc.on("error", (e) => { if (child === proc) { child = null; port = 0; starting = null; serverError = e.message; } });
       const deadline = now() + START_TIMEOUT_MS;
       while (now() < deadline) {
-        if (child !== proc) throw new Error(serverError || "Gemma startet nicht.");
+        if (child !== proc || mine !== launch) throw new Error(serverError || "Gemma startet nicht.");
         try {
           const r = await request(`http://127.0.0.1:${p}/health`, { signal: AbortSignal.timeout(2000) });
           if (r.ok) { port = p; serverError = ""; return p; }
@@ -319,7 +328,8 @@ export async function createGemma({
       stopServer();
       throw new Error("Gemma hat zu lange zum Laden gebraucht.");
     })();
-    try { return await starting; } finally { starting = null; }
+    const run = starting;
+    try { return await run; } finally { if (starting === run) starting = null; }
   }
 
   const idle = setInterval(() => { if (child && now() - lastUse > IDLE_MS) stopServer(); }, 30000);
@@ -431,7 +441,10 @@ export async function createGemma({
     close() { clearInterval(idle); if (abort) abort.abort(); stopServer(); },
   };
   // Im Installer gewählt: im Hintergrund laden. Ein Fehler stört nichts und lässt sich in den Einstellungen nachholen.
-  if (autoInstall && settings.pending && offered() && !ready()) api.install().catch(() => {});
+  if (autoInstall && settings.pending && offered()) {
+    if (ready()) { settings = { ...settings, pending: false, mode: "exact" }; save().catch(() => {}); }
+    else api.install().catch(() => {});
+  }
   return api;
 }
 
@@ -441,5 +454,5 @@ export async function requestGemmaInstall(dir) {
   await mkdir(root, { recursive: true });
   let saved = {};
   try { saved = JSON.parse(await readFile(path.join(root, "gemma.json"), "utf8")); } catch { /* neu */ }
-  await writeAtomic(path.join(root, "gemma.json"), JSON.stringify({ mode: GEMMA_MODES.includes(saved.mode) ? saved.mode : "fast", pending: true }));
+  await writeAtomic(path.join(root, "gemma.json"), JSON.stringify({ ...saved, mode: GEMMA_MODES.includes(saved.mode) ? saved.mode : "fast", pending: true }));
 }

@@ -1226,7 +1226,7 @@ setInterval(()=>{if(!restarting)loadChat().catch(()=>{});},1500);setTimeout(()=>
 
 /* Chat-Übersetzer für alle Spiele (screen-chat.mjs, Nutzerentscheid 12.12.2026): markierter Chatbereich, Windows-Texterkennung,
    lokale Übersetzung. Antworten nur über die Zwischenablage, TecMon drückt keine Tasten im Spiel. */
-let screenState=null,screenSignature='',screenOptions='';
+let screenState=null,screenSignature='',screenMessages='',screenOptions='';
 const SCREEN_ERRORS={'no-ocr':'Windows hat für diese Sprache keine Texterkennung. Unter Windows-Einstellungen → Zeit und Sprache → Sprache die passende Sprache mit „Optische Zeichenerkennung“ hinzufügen.',capture:'Der Chatbereich konnte nicht gelesen werden. Läuft das Spiel im echten Vollbild? Dann auf randloses Fenster umstellen.',worker:'Die Texterkennung startet gerade neu.'};
 async function loadScreenChat(){
   const card=$('screen-chat');if(!card||card.hidden)return;
@@ -1248,7 +1248,9 @@ async function loadScreenChat(){
   const auto=$('screen-chat-reply-to').querySelector('option[value="auto"]');if(auto)auto.textContent=`Sprache der letzten Nachricht (${chat.languages[chat.replyLanguage]||chat.replyLanguage})`;
   const seen=$('screen-chat-seen');
   if(seen){const s=screen.seen;seen.hidden=!s;if(s){const p=screen.profiles.find(x=>x.app===s.app);$('screen-chat-seen-title').textContent=`Gerade erkannt bei ${p?.label||s.app}`;$('screen-chat-seen-text').textContent=s.lines.length?s.lines.join('\n'):'(kein Text im Bereich)';}}
-  const signature=JSON.stringify([screen.profiles,screen.ocrLangs,messages.map(m=>[m.id,m.status])]);if(signature===screenSignature)return;screenSignature=signature;
+  // Spielzeilen nur neu bauen, wenn sich die Spiele ändern; neue Nachrichten dürfen ein offenes Namensfeld nicht ersetzen.
+  const signature=JSON.stringify([screen.profiles,screen.ocrLangs]);
+  if(signature!==screenSignature&&!$('screen-chat-profiles').contains(document.activeElement)){screenSignature=signature;
   const profiles=$('screen-chat-profiles');profiles.replaceChildren();
   if(!screen.profiles.length)profiles.append(el('li','Noch kein Spiel markiert.','recent-empty'));
   let names=null;try{names=new Intl.DisplayNames(['de'],{type:'language'});}catch{}
@@ -1267,7 +1269,9 @@ async function loadScreenChat(){
     remove.addEventListener('click',()=>api('/api/screen-chat/remove',{app:p.app}).then(()=>{screenSignature='';loadScreenChat();}).catch(notice));
     row.append(' ',again,' ',remove);profiles.append(row);
   }
+  }
   const hint=$('screen-chat-ocr-hint');if(hint){hint.hidden=!screen.ocrLangs.length;hint.textContent=`Texterkennung installiert für: ${screen.ocrLangs.map(langName).join(', ')}. Für andere Schriften (etwa Russisch, Japanisch, Koreanisch, Chinesisch) die Sprache in Windows unter Einstellungen › Zeit und Sprache › Sprache und Region hinzufügen, dann hier beim Spiel auswählen.`;}
+  const said=JSON.stringify(messages.map(m=>[m.id,m.status]));if(said===screenMessages)return;screenMessages=said;
   const list=$('screen-chat-list');list.replaceChildren();
   if(!messages.length)list.append(el('li','Noch keine Chatnachrichten.','recent-empty'));
   for(const m of messages.slice(0,20)){
@@ -1290,9 +1294,11 @@ function renderGemma(g){
   $('screen-chat-gemma-remove').hidden=!g.installed||!!g.download;$('screen-chat-gemma-cancel').hidden=!g.download;
   const row=$('screen-chat-gpu-row'),gpu=$('screen-chat-gpu');row.hidden=!g.installed;
   if(g.installed&&!g.devices&&!gemmaDevicesAsked){gemmaDevicesAsked=true;api('/api/gemma/devices').then(r=>renderGemma(r.gemma)).catch(()=>{});}
-  const list=JSON.stringify([g.devices,g.chosenDevice]);
-  if(g.devices&&list!==gemmaDeviceList&&document.activeElement!==gpu){gemmaDeviceList=list;
-    gpu.replaceChildren(el('option','Automatisch (beste eigene Karte)'),...g.devices.map(d=>{const o=el('option',d.cpu?'Prozessor (CPU) · Grafikkarte bleibt frei, etwas langsamer':`${d.name} · ${(d.mib/1024).toFixed(1).replace('.',',')} GB${d.integrated?' · eingebaut, sehr langsam':''}`);o.value=d.id;return o;}));
+  // Prozessor steht immer zur Wahl, auch wenn nur die Grafikkarten-Liste aus dem Zustand kommt.
+  const devs=g.devices?[...g.devices.filter(d=>!d.cpu),{id:'cpu',cpu:true}]:null;
+  const list=JSON.stringify([devs,g.chosenDevice]);
+  if(devs&&list!==gemmaDeviceList&&document.activeElement!==gpu){gemmaDeviceList=list;
+    gpu.replaceChildren(el('option','Automatisch (beste eigene Karte)'),...devs.map(d=>{const o=el('option',d.cpu?'Prozessor (CPU) · Grafikkarte bleibt frei, etwas langsamer':`${d.name} · ${(d.mib/1024).toFixed(1).replace('.',',')} GB${d.integrated?' · eingebaut, sehr langsam':''}`);o.value=d.id;return o;}));
     gpu.firstChild.value='';gpu.value=g.chosenDevice||'';}
   const note=$('screen-chat-gemma-note');note.dataset.base??=note.textContent;
   note.textContent=(g.error?`Gemma: ${g.error} `:'')+(g.offered?'':'Genau (Gemma) gibt es nur im installierten Windows-Companion. ')+note.dataset.base;

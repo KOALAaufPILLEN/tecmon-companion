@@ -987,7 +987,9 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 
 - Ausnahme von „keine Live-Auswertung des Bildschirms“: Nur das vom Nutzer markierte Chat-Rechteck eines Spiels darf
   laufend gelesen werden, nur solange der Übersetzer an und bestätigt ist (`SCREEN_CHAT_NOTICE_VERSION`, inhaltliche
-  Änderung = Version erhöhen) und genau dieses Programm vorn liegt. Pause 0,5–3 s (`INTERVAL_RANGE`), während Aufnahmen nichts.
+  Änderung = Version erhöhen) und genau dieses Programm vorn liegt. Pause 0,5–3 s (`INTERVAL_RANGE`), während Aufnahmen
+  läuft der Helfer gar nicht. Doppelte Zeilen: ähnlich nur gegen das letzte Foto, ältere nur bei gleichem Text, je Spiel
+  getrennt. Die klare Mitte des Wählers ist durchklickbar; greifen nur über Innenrand und Verschiebe-Leiste.
 - Lesen nur im PowerShell-Helfer `OCR_WORKER` (ohne Skriptdatei, Werte nur über `TECMON_SCREEN_CHAT`): GDI-Kopie des
   Rechtecks und Windows.Media.Ocr, Bilder nur im Arbeitsspeicher, nie auf die Platte, nie verschicken. Kein Hook, kein
   Speicherzugriff, keine Eingaben; Test in `test/screen-chat.test.mjs` nicht lockern. Helfer beendet sich ohne Companion.
@@ -1032,7 +1034,8 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   nichts über Tasten speichern oder senden. Halten-Schwelle und Pause nur als begrenzte Ganzzahlen.
 - Fotos nur per GDI von der Figur, höchstens `SHOTS`, nur solange die Taste gehalten bzw. nach dem Umschalten, nur bei
   gleichem Vordergrundfenster; Ordner nur `scoreboard/foto-<uuid>` aus `prepare()`. Der Dienst liest sie mit `OCR_SCRIPT`
-  und löscht den Ordner immer, auch beim Start. Gespeichert nur die eigene Zeile wie beim Wardogs-Scoreboard, nie Werte
+  und löscht den Ordner immer, auch beim Start (die Figur räumt bei Abbruch selbst auf). Gespeichert nur die eigene Zeile
+  über den Namen (`nameKey()` wie die Zeilensuche), ohne RELAY-Abgleich und HUD-Geld von Wardogs, nie Werte
   anderer Spieler; als „per Texterkennung gelesen“ kennzeichnen. Fehlversuche still, nur Erfolg als Windows-Hinweis.
 - Gehört zu keinem Spiel-Paket; Wardogs behält sein eigenes Strg+Alt+S. Spiele nur über `cleanApp()`, höchstens `MAX_GAMES`.
 

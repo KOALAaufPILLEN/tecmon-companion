@@ -138,25 +138,30 @@ function similar(a, b) {
  * steht (Einblend-Animationen, halbe Buchstaben) und in den letzten SEEN_MS nicht schon so ähnlich da war.
  */
 export function createLineTracker({ now = Date.now } = {}) {
-  let seen = [], previous = new Set();
+  // Ähnlich (ein verlesener Buchstabe) zählt nur gegen eine Zeile, die im letzten Foto noch stand; ältere Zeilen
+  // nur bei genau gleichem Text. Sonst ginge eine neue Nachricht verloren, die sich von einer alten kaum unterscheidet.
+  let seen = [], previous = new Set(), frame = 0;
   return {
     take(messages) {
       const t = now();
+      frame += 1;
       seen = seen.filter((s) => t - s.time <= SEEN_MS).slice(-SEEN_MAX);
       const current = new Set(), fresh = [];
       for (const m of messages) {
         const key = lineKey(m);
         if (key.length < 2) continue;
         current.add(key);
-        const known = seen.find((s) => similar(s.key, key));
-        if (known) { known.time = t; continue; }
+        const known = seen.find((s) => s.key === key) || seen.find((s) => s.frame >= frame - 1 && similar(s.key, key));
+        if (known) { known.time = t; known.frame = frame; continue; }
         if (![...previous].some((p) => similar(p, key))) continue;
-        seen.push({ key, time: t });
+        seen.push({ key, time: t, frame });
         fresh.push(m);
       }
       previous = current;
       return fresh;
     },
+    /** Programmwechsel: Folge der Fotos neu beginnen, bekannte Zeilen behalten. */
+    restart() { previous = new Set(); frame += 1; },
     clear() { seen = []; previous = new Set(); },
   };
 }
@@ -234,7 +239,6 @@ while ($true) {
     $hash = [BitConverter]::ToString($md5.ComputeHash($memory.ToArray()))
     # Der Tracker braucht zwei Lesungen; bei ruhigem Bild das letzte Ergebnis einmal wiederholen.
     if ($hash -eq $lastHash) { if ($repeat) { [Console]::Out.WriteLine($repeat); $repeat = '' }; continue }
-    $lastHash = $hash
     # Kleine Chatschrift liest die Windows-Texterkennung doppelt so groß deutlich besser.
     $scale = if ($h -lt 700) { 2 } else { 1 }
     $source = $shot
@@ -256,6 +260,7 @@ while ($true) {
       $lines = @(foreach ($line in $result.Lines) { $line.Text })
       $repeat = (ConvertTo-Json -Compress -Depth 3 @{ front = $app; active = $true; lines = $lines })
       [Console]::Out.WriteLine($repeat)
+      $lastHash = $hash # erst nach gelungener Texterkennung: ein Fehler wird beim nächsten Foto erneut versucht
       $bitmap.Dispose()
     } finally { $png.Dispose(); if ($source -ne $shot) { $source.Dispose() } }
   } catch {
@@ -319,13 +324,19 @@ export async function createScreenChat({
   // Neue Hinweisversion: erst nach erneuter Bestätigung wieder lesen.
   if (settings.accepted !== SCREEN_CHAT_NOTICE_VERSION) settings.enabled = false;
 
-  const tracker = createLineTracker({ now });
+  /** Je Spiel eigene Liste schon gesehener Zeilen: ein Wechsel ins Menü und zurück meldet alte Zeilen nicht neu. */
+  const trackers = new Map();
+  const trackerFor = (app) => {
+    if (!trackers.has(app)) trackers.set(app, createLineTracker({ now }));
+    return trackers.get(app);
+  };
   let child = null, front = "", active = false, langs = [], error = "", restartAt = 0, pickRequest = 0, paused = false;
   /** Zuletzt erkannter Text (nur Arbeitsspeicher), damit man auf der Seite sieht, ob der Bereich passt. */
   let seen = null;
   const available = () => platform === "win32" && Boolean(powershell);
   const live = () => settings.profiles.filter((p) => p.on);
-  const wanted = () => settings.enabled && live().length > 0 && available() && !paused;
+  // Während Aufnahmen (busy) läuft der Helfer gar nicht, nicht nur seine Ausgabe wird verworfen.
+  const wanted = () => settings.enabled && live().length > 0 && available() && !paused && !busy();
 
   const persist = async () => {
     await mkdir(dir, { recursive: true });
@@ -337,17 +348,18 @@ export async function createScreenChat({
     if (data.langs) langs = data.langs;
     if (data.ready) error = "";
     if (data.error) { error = data.error === "no-ocr" ? "no-ocr" : "capture"; return; }
-    if (data.front !== null) { if (data.front !== front) { tracker.clear(); seen = null; } front = data.front; active = data.active; }
+    if (data.front !== null) { if (data.front !== front) { trackers.get(data.front)?.restart(); seen = null; } front = data.front; active = data.active; }
     if (!data.active || busy()) return;
+    error = ""; // ein gelungenes Foto beendet eine alte Fehlermeldung
     seen = { app: front, time: now(), lines: (data.lines || []).slice(-SEEN_LINES).map((l) => l.slice(0, 200)) };
     const profile = settings.profiles.find((p) => p.app === front);
-    for (const m of tracker.take(screenMessages(data.lines))) onChat({ ...m, game: profile?.label || front });
+    for (const m of trackerFor(front).take(screenMessages(data.lines))) onChat({ ...m, game: profile?.label || front });
   }
 
   function stop() {
     const old = child;
     child = null; active = false; front = ""; seen = null;
-    tracker.clear();
+    for (const t of trackers.values()) t.restart();
     if (old) try { old.kill(); } catch { /* schon weg */ }
   }
 
@@ -363,10 +375,11 @@ export async function createScreenChat({
     let buffer = "", errors = "";
     proc.stdout?.setEncoding?.("utf8");
     proc.stdout?.on("data", (chunk) => {
+      if (child !== proc) return; // alter Helfer nach Neustart: nichts mehr annehmen
       buffer += chunk;
       if (buffer.length > 1024 * 1024) buffer = "";
       let at;
-      while ((at = buffer.indexOf("\n")) >= 0) { const line = buffer.slice(0, at); buffer = buffer.slice(at + 1); handle(parseWorkerLine(line)); }
+      while (child === proc && (at = buffer.indexOf("\n")) >= 0) { const line = buffer.slice(0, at); buffer = buffer.slice(at + 1); handle(parseWorkerLine(line)); }
     });
     proc.stderr?.on("data", (d) => { errors = (errors + d).slice(-2000); });
     const ended = () => {
@@ -449,6 +462,7 @@ export async function createScreenChat({
     },
     async removeProfile(app) {
       settings.profiles = settings.profiles.filter((p) => p.app !== cleanApp(app));
+      trackers.delete(cleanApp(app));
       await persist();
       restart();
       return api.state();
@@ -464,6 +478,7 @@ export async function createScreenChat({
     async reset() {
       stop();
       settings = { enabled: false, accepted: 0, interval: 1000, profiles: [] };
+      trackers.clear();
       try { await unlink(file); } catch (e) { if (e.code !== "ENOENT") throw e; }
     },
     close() { clearInterval(timer); stop(); },

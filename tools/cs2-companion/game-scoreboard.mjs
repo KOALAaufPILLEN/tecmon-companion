@@ -3,7 +3,7 @@ import { spawn as nodeSpawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { powershellArgs } from "./powershell.mjs";
-import { OCR_SCRIPT, parseOcrOutput, pickBest, cleanName, run, writeAtomic } from "./scoreboard.mjs";
+import { OCR_SCRIPT, parseOcrOutput, pickBest, cleanName, nameKey, run, writeAtomic } from "./scoreboard.mjs";
 import { cleanApp } from "./screen-chat.mjs";
 
 /**
@@ -213,21 +213,23 @@ export async function createGameScoreboard({
     async read(app, folder) {
       if (!FOLDER.test(String(folder || ""))) throw new Error("Ungültiger Fotoordner.");
       const work = path.join(dir, folder);
+      let owner = false;
       try {
         if (!settings.enabled) throw new Error("Scoreboard für alle Spiele ist aus.");
         const game = findGame(app);
         if (!game || !game.on) throw new Error("Dieses Spiel ist nicht eingetragen.");
         if (!available()) throw new Error("Das Scoreboard braucht den Windows-Companion.");
         if (busy) throw new Error("Scoreboard wird gerade gelesen.");
+        busy = true; owner = true; // vor dem ersten await belegen, sonst laufen zwei Lesungen parallel
         const name = game.playerName || settings.playerName;
-        if (name.replace(/\W/g, "").length < 2) throw new Error("Bitte zuerst deinen Ingame-Namen eintragen.");
+        if (nameKey(name).length < 2) throw new Error("Bitte zuerst deinen Ingame-Namen eintragen.");
         const files = (await readdir(work)).filter((f) => /^foto\d{2}\.png$/.test(f));
         if (!files.length) throw new Error("Keine Fotos.");
         if (files.length > SHOTS) throw new Error("Zu viele Fotos.");
         for (const f of files) if ((await stat(path.join(work, f))).size > SHOT_BYTES) throw new Error("Foto zu groß.");
-        busy = true;
         const output = await run(spawnProcess, powershell, powershellArgs(`& {\n${OCR_SCRIPT}\n} -Folder (Get-Location).ProviderPath`), work, 60000);
-        const parsed = pickBest(parseOcrOutput(output), name);
+        // Nur die eigene Zeile über den Namen: kein RELAY-Abgleich und kein HUD-Geld wie bei Wardogs.
+        const parsed = pickBest(parseOcrOutput(output), name, { hud: false, relay: false });
         if (!parsed) throw new Error(`Kein Scoreboard mit „${name}“ erkannt.`);
         const snapshot = { time: now(), game: game.app, label: game.label, ...parsed };
         snapshots.push(snapshot);
@@ -241,7 +243,7 @@ export async function createGameScoreboard({
         lastResult = { time: now(), game: cleanApp(app), ok: false };
         throw error;
       } finally {
-        busy = false;
+        if (owner) busy = false;
         await rm(work, { recursive: true, force: true }).catch(() => {});
       }
     },

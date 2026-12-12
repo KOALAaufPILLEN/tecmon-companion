@@ -916,7 +916,8 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       if (!source) throw new Error("Bitte erst eine Nachricht schreiben.");
       const target = to === "auto" ? lastForeign || "en" : to;
       if (!LANGUAGES[target]) throw new Error("Unbekannte Zielsprache.");
-      const translated = target === settings.language ? source : cleanSay(await enqueue(() => translate(sourceText(source, settings.language), settings.language, target)));
+      const own = settings.language;
+      const translated = target === own ? source : cleanSay(await enqueue(() => translateBest(sourceText(source, own), own, target)));
       let written = false;
       if (cfgDir && existsSync(cfgDir)) {
         await writeAtomic(path.join(cfgDir, team ? "tecmon_chat_team.cfg" : "tecmon_chat_all.cfg"), chatCfg(translated, team));
@@ -949,7 +950,8 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       if (!source) throw new Error("Bitte erst eine Nachricht schreiben.");
       const target = to === "auto" ? lastForeign || "en" : to;
       if (!LANGUAGES[target]) throw new Error("Unbekannte Zielsprache.");
-      const translated = target === settings.language ? source : cleanText(await enqueue(() => translateBest(sourceText(source, settings.language), settings.language, target)), TEXT_MAX);
+      const own = settings.language; // Sprache beim Absenden festhalten, nicht erst wenn die Warteschlange dran ist.
+      const translated = target === own ? source : cleanText(await enqueue(() => translateBest(sourceText(source, own), own, target)), TEXT_MAX);
       return { text: translated, to: target };
     },
     /** Beim Entfernen des CS2-Pakets: Einstellungen und eigene cfgs löschen. */

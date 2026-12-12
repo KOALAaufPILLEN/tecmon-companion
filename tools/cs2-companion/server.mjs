@@ -409,7 +409,8 @@ export async function createCompanion({
   /** Für die Figur: übersetzte Chatzeilen in der Sprechblase, unabhängig vom Overlay und vom Fenstermodus. */
   const chatBubbleState = () => {
     const c = chatTranslator.state();
-    if (!games.has("cs2") || !c.enabled || !c.bubble) return { enabled: false };
+    // Auch ohne CS2-Paket, wenn der Chat-Übersetzer für alle Spiele läuft.
+    if (!c.bubble || !((games.has("cs2") && c.enabled) || screenChat.state().enabled)) return { enabled: false };
     return { enabled: true, lines: chatTranslator.bubbleLines() };
   };
   const radarPath = (map) => radarFile(radarDir, map);

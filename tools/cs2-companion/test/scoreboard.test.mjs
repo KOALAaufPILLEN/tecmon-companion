@@ -72,6 +72,13 @@ test("Scoreboard: ohne Geld-Spalte zählt das Geld aus dem HUD", () => {
   assert.equal(summary(parsed.values), "Kills 5 · Tode 2 · Assists 3 · Punkte 1250 · Geld 4800");
 });
 
+test("Andere Spiele: kein HUD-Geld und keine RELAY-Zeile, nur die eigene Zeile über den Namen", () => {
+  const parsed = parseScoreboard(board({ withMoneyColumn: false }), "KOALA", { hud: false, relay: false });
+  assert.equal(parsed.values.money, undefined);
+  assert.equal(parsed.moneySource, "");
+  assert.equal(parseScoreboard(wardogs({ name: "K#@!%" }), "KOALA", { hud: false, relay: false }), null);
+});
+
 /**
  * Wardogs-„PUNKTELISTE“ mit den Koordinaten aus echten Screenshots (1920×1080): zweizeilige
  * Kopfzeile, abgeschnittenes „WIEDERBELEBUN…“, „VERDIENTES GELD“ aus zwei Wörtern, „$“ als
