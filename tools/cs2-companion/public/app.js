@@ -1224,6 +1224,159 @@ $('chat-reply')?.addEventListener('submit',async e=>{
 $('chat-reply-text')?.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('chat-reply').requestSubmit();}});
 setInterval(()=>{if(!restarting)loadChat().catch(()=>{});},1500);setTimeout(()=>loadChat().catch(()=>{}),900);
 
+/* Chat-Übersetzer für alle Spiele (screen-chat.mjs, Nutzerentscheid 12.12.2026): markierter Chatbereich, Windows-Texterkennung,
+   lokale Übersetzung. Antworten nur über die Zwischenablage, TecMon drückt keine Tasten im Spiel. */
+let screenState=null,screenSignature='',screenMessages='',screenOptions='';
+const SCREEN_ERRORS={'no-ocr':'Windows hat für diese Sprache keine Texterkennung. Unter Windows-Einstellungen → Zeit und Sprache → Sprache die passende Sprache mit „Optische Zeichenerkennung“ hinzufügen.',capture:'Der Chatbereich konnte nicht gelesen werden. Läuft das Spiel im echten Vollbild? Dann auf randloses Fenster umstellen.',worker:'Die Texterkennung startet gerade neu.'};
+async function loadScreenChat(){
+  const card=$('screen-chat');if(!card||card.hidden)return;
+  const {screen,chat,gemma,messages}=await api('/api/screen-chat');screenState=screen;
+  if(gemma)renderGemma(gemma);
+  const reading=screen.reading?screen.profiles.find(p=>p.app===screen.front):null;
+  $('screen-chat-heading').textContent=!screen.enabled?'Chat-Übersetzer für alle Spiele ist aus':reading?`Liest den Chat von ${reading.label}`:screen.profiles.length?'Chat-Übersetzer an · wartet auf ein markiertes Spiel':'Chat-Übersetzer an · Chatbereich markieren';
+  const toggle=$('screen-chat-toggle');toggle.textContent=screen.enabled?'Ausschalten':screen.accepted?'Einschalten':'Einschalten …';toggle.className=screen.enabled?'subtle':'';toggle.disabled=!screen.enabled&&!screen.available;
+  $('screen-chat-notice').replaceChildren(...screen.notice.map(t=>el('li',t)));
+  $('screen-chat-pick').disabled=!screen.enabled;
+  $('screen-chat-status').textContent=!screen.available?'Braucht den installierten Windows-Companion.':(SCREEN_ERRORS[screen.error]||'')+(screen.enabled?(CHAT_ENGINE[chat.engine]||''):'');
+  if(document.activeElement!==$('screen-chat-interval'))$('screen-chat-interval').value=String(screen.interval);
+  const langs=Object.entries(chat.languages).sort((a,b)=>a[1].localeCompare(b[1],'de'));
+  const options=JSON.stringify([chat.language,Object.keys(chat.languages)]);
+  if(options!==screenOptions&&!['screen-chat-language','screen-chat-reply-to'].includes(document.activeElement?.id)){
+    screenOptions=options;fillSelect($('screen-chat-language'),langs,chat.language);
+    const to=$('screen-chat-reply-to').value||'auto';fillSelect($('screen-chat-reply-to'),[['auto','Sprache der letzten Nachricht'],...langs],to);
+  }
+  const auto=$('screen-chat-reply-to').querySelector('option[value="auto"]');if(auto)auto.textContent=`Sprache der letzten Nachricht (${chat.languages[chat.replyLanguage]||chat.replyLanguage})`;
+  const seen=$('screen-chat-seen');
+  if(seen){const s=screen.seen;seen.hidden=!s;if(s){const p=screen.profiles.find(x=>x.app===s.app);$('screen-chat-seen-title').textContent=`Gerade erkannt bei ${p?.label||s.app}`;$('screen-chat-seen-text').textContent=s.lines.length?s.lines.join('\n'):'(kein Text im Bereich)';}}
+  // Spielzeilen nur neu bauen, wenn sich die Spiele ändern; neue Nachrichten dürfen ein offenes Namensfeld nicht ersetzen.
+  const signature=JSON.stringify([screen.profiles,screen.ocrLangs]);
+  if(signature!==screenSignature&&!$('screen-chat-profiles').contains(document.activeElement)){screenSignature=signature;
+  const profiles=$('screen-chat-profiles');profiles.replaceChildren();
+  if(!screen.profiles.length)profiles.append(el('li','Noch kein Spiel markiert.','recent-empty'));
+  let names=null;try{names=new Intl.DisplayNames(['de'],{type:'language'});}catch{}
+  const langName=l=>{try{return names?names.of(l):l;}catch{return l;}};
+  for(const p of screen.profiles){
+    const row=el('li');
+    const name=el('input');name.value=p.label;name.maxLength=48;name.title='Name des Spiels';name.setAttribute('aria-label',`Name für ${p.app}.exe`);
+    name.addEventListener('change',()=>screenSettings({profile:{app:p.app,label:name.value}}));
+    const on=el('input');on.type='checkbox';on.checked=p.on!==false;on.title='Chat dieses Spiels lesen';on.addEventListener('change',()=>screenSettings({profile:{app:p.app,on:on.checked}}));
+    const onLabel=el('label');onLabel.className='chat-check';onLabel.append(on,' an');
+    row.append(name,el('span',` ${p.app}.exe `,'muted'),onLabel);
+    if(screen.ocrLangs.length){const select=el('select');select.title='Sprache der Texterkennung';fillSelect(select,[['','Alle Windows-Sprachen'],...screen.ocrLangs.map(l=>[l,langName(l)])],p.ocrLang||'');select.addEventListener('change',()=>screenSettings({profile:{app:p.app,ocrLang:select.value}}));row.append(' ',select);}
+    const again=el('button','Neu markieren','subtle');again.type='button';again.title='In 5 Sekunden den Bereich für dieses Spiel neu aufziehen (alter Bereich wird angezeigt)';
+    again.addEventListener('click',()=>api('/api/screen-chat/pick',{}).then(r=>{$('notice').textContent=r.message;}).catch(notice));
+    const remove=el('button','×','subtle');remove.type='button';remove.title='Bereich für dieses Spiel löschen';remove.setAttribute('aria-label',`Bereich für ${p.label} löschen`);
+    remove.addEventListener('click',()=>api('/api/screen-chat/remove',{app:p.app}).then(()=>{screenSignature='';loadScreenChat();}).catch(notice));
+    row.append(' ',again,' ',remove);profiles.append(row);
+  }
+  }
+  const hint=$('screen-chat-ocr-hint');if(hint){hint.hidden=!screen.ocrLangs.length;hint.textContent=`Texterkennung installiert für: ${screen.ocrLangs.map(langName).join(', ')}. Für andere Schriften (etwa Russisch, Japanisch, Koreanisch, Chinesisch) die Sprache in Windows unter Einstellungen › Zeit und Sprache › Sprache und Region hinzufügen, dann hier beim Spiel auswählen.`;}
+  const said=JSON.stringify(messages.map(m=>[m.id,m.status]));if(said===screenMessages)return;screenMessages=said;
+  const list=$('screen-chat-list');list.replaceChildren();
+  if(!messages.length)list.append(el('li','Noch keine Chatnachrichten.','recent-empty'));
+  for(const m of messages.slice(0,20)){
+    const row=el('li');row.append(el('b',`${m.game?m.game+' · ':''}${m.name||'?'}: `));
+    row.append(el('span',m.status==='done'?m.translated:m.text));
+    if(m.status==='done')row.append(el('small',` (${m.lang}: ${m.text})`,'muted'));
+    else if(m.status==='pending')row.append(el('small',' · wird übersetzt …','muted'));
+    else if(m.status==='unsupported')row.append(el('small',' · noch nicht übersetzbar','muted'));
+    list.append(row);
+  }
+}
+let gemmaDevicesAsked=false,gemmaDeviceList='';
+function renderGemma(g){
+  const sel=$('screen-chat-quality');if(!sel)return;
+  if(document.activeElement!==sel)sel.value=g.mode;
+  sel.querySelector('option[value="exact"]').disabled=!g.installed;
+  const mb=n=>`${Math.round(n/1048576).toLocaleString('de-DE')} MB`;
+  $('screen-chat-gemma-state').textContent=!g.offered?'Genau: noch nicht freigegeben':g.download?`lädt ${g.download.part==='model'?'Modell':'llama.cpp'} ${mb(g.download.bytes)} / ${mb(g.download.total)}`:g.installed?(g.noDevice?'keine passende Grafikkarte, Bergamot übersetzt':g.running?`Gemma läuft${g.device?' auf '+g.device:''}`:'Gemma bereit'):g.pending?'Gemma wird gleich geladen':'Gemma nicht geladen';
+  $('screen-chat-gemma-install').hidden=!g.offered||g.installed;$('screen-chat-gemma-install').disabled=!!g.download;
+  $('screen-chat-gemma-remove').hidden=!g.installed||!!g.download;$('screen-chat-gemma-cancel').hidden=!g.download;
+  const row=$('screen-chat-gpu-row'),gpu=$('screen-chat-gpu');row.hidden=!g.installed;
+  if(g.installed&&!g.devices&&!gemmaDevicesAsked){gemmaDevicesAsked=true;api('/api/gemma/devices').then(r=>renderGemma(r.gemma)).catch(()=>{});}
+  // Prozessor steht immer zur Wahl, auch wenn nur die Grafikkarten-Liste aus dem Zustand kommt.
+  const devs=g.devices?[...g.devices.filter(d=>!d.cpu),{id:'cpu',cpu:true}]:null;
+  const list=JSON.stringify([devs,g.chosenDevice]);
+  if(devs&&list!==gemmaDeviceList&&document.activeElement!==gpu){gemmaDeviceList=list;
+    gpu.replaceChildren(el('option','Automatisch (beste eigene Karte)'),...devs.map(d=>{const o=el('option',d.cpu?'Prozessor (CPU) · Grafikkarte bleibt frei, etwas langsamer':`${d.name} · ${(d.mib/1024).toFixed(1).replace('.',',')} GB${d.integrated?' · eingebaut, sehr langsam':''}`);o.value=d.id;return o;}));
+    gpu.firstChild.value='';gpu.value=g.chosenDevice||'';}
+  const note=$('screen-chat-gemma-note');note.dataset.base??=note.textContent;
+  note.textContent=(g.error?`Gemma: ${g.error} `:'')+(g.offered?'':'Genau (Gemma) gibt es nur im installierten Windows-Companion. ')+note.dataset.base;
+}
+$('screen-chat-quality')?.addEventListener('change',e=>api('/api/gemma/mode',{mode:e.target.value}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(err=>{notice(err);loadScreenChat().catch(()=>{});}));
+$('screen-chat-gemma-install')?.addEventListener('click',()=>api('/api/gemma/install',{}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));
+$('screen-chat-gpu')?.addEventListener('change',e=>api('/api/gemma/device',{device:e.target.value}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));
+$('screen-chat-gemma-cancel')?.addEventListener('click',()=>api('/api/gemma/cancel',{}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));
+$('screen-chat-gemma-remove')?.addEventListener('click',()=>api('/api/gemma/remove',{}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));
+const screenSettings=body=>api('/api/screen-chat/settings',body).then(r=>{if(r.message)$('notice').textContent=r.message;screenSignature='';return loadScreenChat();}).catch(notice);
+$('screen-chat-toggle')?.addEventListener('click',()=>{
+  if(screenState?.enabled)return screenSettings({enabled:false});
+  if(!screenState?.accepted&&!$('screen-chat-accept').checked){$('screen-chat-consent').hidden=false;$('notice').textContent='Bitte den Hinweis lesen und bestätigen.';return;}
+  screenSettings({enabled:true,accept:screenState?.noticeVersion});
+});
+$('screen-chat-pick')?.addEventListener('click',()=>api('/api/screen-chat/pick',{}).then(r=>{$('notice').textContent=r.message;}).catch(notice));
+$('screen-chat-language')?.addEventListener('change',e=>screenSettings({language:e.target.value}));
+$('screen-chat-interval')?.addEventListener('change',e=>screenSettings({interval:Number(e.target.value)}));
+$('screen-chat-reply')?.addEventListener('submit',async e=>{
+  e.preventDefault();const button=$('screen-chat-reply-send');button.disabled=true;const out=$('screen-chat-reply-out');
+  try{
+    const r=await api('/api/screen-chat/reply',{text:$('screen-chat-reply-text').value,to:$('screen-chat-reply-to').value});
+    let copied=false;try{await navigator.clipboard.writeText(r.reply.text);copied=true;}catch{}
+    out.textContent=r.reply.text;out.hidden=false;$('notice').textContent=copied?'Kopiert: im Spielchat mit Strg+V einfügen.':'Übersetzt. Bitte den Text markieren und kopieren.';
+  }catch(error){notice(error);}finally{button.disabled=false;}
+});
+setInterval(()=>{if(!restarting)loadScreenChat().catch(()=>{});},2500);setTimeout(()=>loadScreenChat().catch(()=>{}),900);
+
+/* Scoreboard für alle Spiele (game-scoreboard.mjs): eigene Taste je Spiel, nur eigene Werte. */
+let gameScoreState=null,gameScoreSignature='';
+const VALUE_NAMES={kills:'Kills',deaths:'Tode',assists:'Assists',revives:'Wiederbelebungen',score:'Punkte',money:'Geld',cash:'Kontostand'};
+const gameScoreValues=v=>Object.keys(VALUE_NAMES).filter(k=>v[k]!==undefined).map(k=>`${VALUE_NAMES[k]} ${v[k]}`).join(' · ');
+async function loadGameScoreboard(){
+  const card=$('game-scoreboard');if(!card||card.hidden)return;
+  const {scoreboard:sb,snapshots}=await api('/api/game-scoreboard');gameScoreState=sb;
+  $('game-scoreboard-heading').textContent=!sb.enabled?'Scoreboard für alle Spiele ist aus':sb.games.length?`Scoreboard an · ${sb.games.filter(g=>g.on).length} Spiel(e)`:'Scoreboard an · Spiel hinzufügen';
+  const toggle=$('game-scoreboard-toggle');toggle.textContent=sb.enabled?'Ausschalten':sb.accepted?'Einschalten':'Einschalten …';toggle.className=sb.enabled?'subtle':'';toggle.disabled=!sb.enabled&&!sb.available;
+  $('game-scoreboard-notice').textContent=sb.notice;
+  $('game-scoreboard-pick').disabled=!sb.enabled;
+  $('game-scoreboard-status').textContent=!sb.available?'Braucht den installierten Windows-Companion.':sb.busy?'Liest gerade ein Scoreboard …':sb.error?`Zuletzt: ${sb.error}`:'';
+  if(document.activeElement!==$('game-scoreboard-name')&&!$('game-scoreboard-name').value)$('game-scoreboard-name').value=sb.playerName;
+  if(document.activeElement!==$('game-scoreboard-hold'))$('game-scoreboard-hold').value=String(sb.hold);
+  if(document.activeElement!==$('game-scoreboard-cooldown'))$('game-scoreboard-cooldown').value=String(sb.cooldown);
+  const signature=JSON.stringify([sb.games,snapshots.map(s=>s.time)]);if(signature===gameScoreSignature)return;gameScoreSignature=signature;
+  const games=$('game-scoreboard-games');games.replaceChildren();
+  if(!sb.games.length)games.append(el('li','Noch kein Spiel eingetragen.','recent-empty'));
+  for(const g of sb.games){
+    const row=el('li');row.append(el('b',g.label),el('span',` · ${g.app}.exe `,'muted'));
+    const key=el('select');key.title='Scoreboard-Taste';fillSelect(key,sb.keys.map(k=>[k.key,k.label]),g.key);
+    const mode=el('select');mode.title='Wie öffnet das Spiel sein Scoreboard?';fillSelect(mode,[['hold','Halten'],['toggle','Umschalten']],g.mode);
+    const on=el('input');on.type='checkbox';on.checked=g.on;on.title='Für dieses Spiel lesen';
+    const save=patch=>api('/api/game-scoreboard/game',{app:g.app,...patch}).then(r=>{$('notice').textContent=r.message;gameScoreSignature='';loadGameScoreboard();}).catch(notice);
+    key.addEventListener('change',()=>save({key:key.value}));mode.addEventListener('change',()=>save({mode:mode.value}));on.addEventListener('change',()=>save({on:on.checked}));
+    const label=el('label');label.className='chat-check';label.append(on,' an');
+    const remove=el('button','×','subtle');remove.type='button';remove.title='Spiel austragen';remove.setAttribute('aria-label',`${g.label} austragen`);
+    remove.addEventListener('click',()=>api('/api/game-scoreboard/remove-game',{app:g.app}).then(()=>{gameScoreSignature='';loadGameScoreboard();}).catch(notice));
+    row.append(key,' ',mode,' ',label,' ',remove);games.append(row);
+  }
+  const list=$('game-scoreboard-list');list.replaceChildren();
+  if(!snapshots.length)list.append(el('li','Noch keine Werte.','recent-empty'));
+  for(const s of snapshots.slice(0,30)){
+    const row=el('li');row.append(el('b',`${s.label||s.game} · ${new Date(s.time).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})}: `),el('span',gameScoreValues(s.values||{})),el('small',' · per Texterkennung gelesen','muted'));
+    const remove=el('button','×','subtle');remove.type='button';remove.title='Eintrag löschen';remove.setAttribute('aria-label','Eintrag löschen');
+    remove.addEventListener('click',()=>api('/api/game-scoreboard/remove',{time:s.time}).then(()=>{gameScoreSignature='';loadGameScoreboard();}).catch(notice));
+    row.append(' ',remove);list.append(row);
+  }
+}
+const gameScoreSettings=body=>api('/api/game-scoreboard/settings',body).then(r=>{if(r.message)$('notice').textContent=r.message;gameScoreSignature='';return loadGameScoreboard();}).catch(notice);
+$('game-scoreboard-toggle')?.addEventListener('click',()=>{
+  if(gameScoreState?.enabled)return gameScoreSettings({enabled:false});
+  if(!gameScoreState?.accepted&&!$('game-scoreboard-accept').checked){$('game-scoreboard-consent').hidden=false;$('notice').textContent='Bitte den Hinweis lesen und bestätigen.';return;}
+  gameScoreSettings({enabled:true,accept:gameScoreState?.noticeVersion,playerName:$('game-scoreboard-name').value});
+});
+$('game-scoreboard-save')?.addEventListener('click',()=>gameScoreSettings({playerName:$('game-scoreboard-name').value}));
+$('game-scoreboard-pick')?.addEventListener('click',()=>api('/api/game-scoreboard/pick',{}).then(r=>{$('notice').textContent=r.message;}).catch(notice));
+$('game-scoreboard-hold')?.addEventListener('change',e=>gameScoreSettings({hold:Number(e.target.value)}));
+$('game-scoreboard-cooldown')?.addEventListener('change',e=>gameScoreSettings({cooldown:Number(e.target.value)}));
+setInterval(()=>{if(!restarting)loadGameScoreboard().catch(()=>{});},4000);setTimeout(()=>loadGameScoreboard().catch(()=>{}),1100);
 function renderExternalUpdates(state) {
   $('external-updates').hidden=!state;
   if(!state)return;
@@ -1261,3 +1414,4 @@ function renderWorkFooter(state){
 $('figure-paint-open').addEventListener('click',()=>api('/api/figure-paint/open',{}).catch(notice));
 $('figure-follow-mouse').addEventListener('change',e=>figureSettings({followMouse:e.target.checked},e.target));
 if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>document.documentElement.style.setProperty('--work-footer-height',$('work-footer').getBoundingClientRect().height+'px')).observe($('work-footer'));
+

@@ -23,3 +23,17 @@ TecMon downloads unchanged model, vocabulary and shortlist files from the Bergam
 The [MPL-2.0 text](https://www.mozilla.org/en-US/MPL/2.0/) is authoritative. In particular, sections 3.1–3.4 require the applicable source to remain available under MPL, recipients to be told how to obtain it, and licence notices to be preserved. Section 3.3 allows a larger work to use other terms for its separate files. Mozilla explains this file-level scope in its [MPL FAQ](https://www.mozilla.org/en-US/MPL/2.0/FAQ/).
 
 Keep the [shipped third-party notices](../../tools/cs2-companion/windows/THIRD-PARTY-NOTICES.txt), the complete licence and the modified wrapper source available when redistributing TecMon. If the engine version, patch or model provider changes, update the corresponding provenance and notices with that change. These notes cover local translation; other bundled tools retain their own licences.
+
+## Optional: precise translation with Gemma (since 0.71.0)
+
+Only downloaded when the user picks “Genau (Gemma)” in the Companion or the matching setup option. Nothing of it is in
+the TecMon executables.
+
+| Part | Source (fixed) | Licence | Check |
+| --- | --- | --- | --- |
+| Gemma 4 E4B, Q4_K_M GGUF (4,977,171,584 bytes) | `huggingface.co/unsloth/gemma-4-E4B-it-GGUF`, revision `bfc15c382204943c3a8fff0c750b94ae2364d7a3` | Apache-2.0 (Google; Unsloth quantisation) | SHA-256 `85a896a0…cd1fab87` |
+| llama.cpp `b12418`, `llama-b12418-bin-win-vulkan-x64.zip` | `github.com/ggml-org/llama.cpp/releases` | MIT | SHA-256 `528df34c…f36034a4` |
+
+Full values are in `tools/cs2-companion/chat-gemma.mjs` (`GEMMA_PACKAGES`). Both are used unchanged. The Apache-2.0
+licence requires passing on the licence text and notices when redistributing; TecMon does not redistribute the model,
+the user downloads it from the original source, and the shipped third-party notices name source and licence.

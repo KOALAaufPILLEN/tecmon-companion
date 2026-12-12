@@ -72,6 +72,13 @@ test("Scoreboard: ohne Geld-Spalte zählt das Geld aus dem HUD", () => {
   assert.equal(summary(parsed.values), "Kills 5 · Tode 2 · Assists 3 · Punkte 1250 · Geld 4800");
 });
 
+test("Andere Spiele: kein HUD-Geld und keine RELAY-Zeile, nur die eigene Zeile über den Namen", () => {
+  const parsed = parseScoreboard(board({ withMoneyColumn: false }), "KOALA", { hud: false, relay: false });
+  assert.equal(parsed.values.money, undefined);
+  assert.equal(parsed.moneySource, "");
+  assert.equal(parseScoreboard(wardogs({ name: "K#@!%" }), "KOALA", { hud: false, relay: false }), null);
+});
+
 /**
  * Wardogs-„PUNKTELISTE“ mit den Koordinaten aus echten Screenshots (1920×1080): zweizeilige
  * Kopfzeile, abgeschnittenes „WIEDERBELEBUN…“, „VERDIENTES GELD“ aus zwei Wörtern, „$“ als
@@ -136,6 +143,7 @@ test("Scoreboard: nur Bildschirmfotos, Texterkennung von Windows, Ausgabe robust
   assert.ok(args.includes("foto%02d.png"));
   assert.match(OCR_SCRIPT, /Windows\.Media\.Ocr\.OcrEngine/);
   assert.match(OCR_SCRIPT, /IAsyncOperation`1/);
+  assert.match(OCR_SCRIPT, /OutputEncoding = New-Object System\.Text\.UTF8Encoding \$false/, "Umlaute in Spaltenköpfen");
   assert.doesNotMatch(OCR_SCRIPT, /Invoke-WebRequest|Net\.WebClient|Start-Process/, "nichts nachladen, nichts starten");
   const out = parseOcrOutput('Warnung\n{"file":"foto01.png","width":1920,"height":1080,"words":{"t":"K","x":1,"y":2,"w":3,"h":4}}\n{kaputt');
   assert.equal(out.length, 1);

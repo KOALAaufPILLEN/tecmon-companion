@@ -148,11 +148,11 @@ export function parseChatLine(raw) {
 /** Häufige Chatwörter je Sprache mit lateinischer Schrift. Bosnisch fehlt bewusst: von Kroatisch/Serbisch kaum zu trennen. */
 const WORDS = {
   de: "ich du er wir ihr und nicht ist das der die den dem ein eine ja nein bitte danke gut mal kein keine was wie warum wo geh los schnell hab habe bin bist sind auch noch nur schon jetzt hier da mit für auf von zu aber oder wenn dann sorry geil alter digga junge leute komm kommt gegen ficken fick scheiße scheisse hallo moin servus geht spast hurensohn",
-  en: "the you your is are and not i we me my it to of in on for that this what why where how please thanks thank nice good bad go come lol wtf guys rush push noob bro dont don't can't cant im i'm its it's they he she was have has just no yes yeah ok okay sorry man stop wait team fuck fucking aimbot cheat cheats cheater cheating hack hacker hacking wallhack",
-  es: "que el la los las es no por para hola vamos gracias bien pero muy porque como donde estoy esta está yo tu tú eres soy hermano amigo jaja malo bueno equipo",
+  en: "the you your is are and not i we me my it to of in on for that this what why where how please thanks thank nice good bad go come lol wtf guys rush push noob bro dont don't can't cant im i'm its it's they he she was have has just no yes yeah ok okay sorry man stop wait team fuck fucking aimbot cheat cheats cheater cheating hack hacker hacking wallhack one shot finish him behind he's he him them there here with from gonna got low last",
+  es: "que el la los las es no por para hola vamos gracias bien pero muy porque como donde estoy esta está yo tu tú eres soy hermano amigo jaja malo bueno equipo tengo mientras munición municion cúbreme cubreme recargo recargando ayuda ayúdame ahora cuidado detrás enemigo enemigos tiene tienen hay ellos quiero puedo necesito partida juego dale",
   fr: "je tu il le les est pas et oui non merci mais c'est vous nous suis une des du sur avec pour mec putain allez bien",
   it: "che il non sono perché perche grazie ciao andiamo bene io sei è gli della questo fratello cazzo dai",
-  pt: "não nao você voce obrigado vamos que é com uma eu tá ta mano cara isso aqui porra time boa",
+  pt: "não nao você voce obrigado vamos que é com uma eu tá ta mano cara isso aqui porra time boa alguém alguem estou quase morto ajuda agora inimigo inimigos tenho preciso posso eles também tambem bala balas jogo bora",
   cs: "je to ne ano jsem jak proč proc díky diky dobrý dobry kurva tady jsi máme",
   et: "ja ei on mina ma sina sa aitäh aitah tere kas mis miks see oled siin seal hästi halb tule mine kiiresti",
   tr: "ve bir bu ne mi mı mu mü ben sen biz siz onlar evet hayır hayir tamam teşekkürler tesekkurler sağol sagol abi kardeş kardes hadi gel git yok var çok cok iyi kötü kotu neden niye nasıl nasil ile için icin diye ama gibi şey sey oyna takım takim adam lan aferin sana bana sizi bizi kişi kisi oldu olur değil degil naber nbr haber selam slm merhaba kanka kanki olm oğlum oglum nasılsın nasilsin iyiyim napıyon napiyon noldu sikeyim siktir sik amk aq anan ananı anani gidelim oyun oyundu kardeşim kardesim bekle yardım yardim",
@@ -624,7 +624,7 @@ export function nativeLook(look) {
 
 /* ---------- Gesamtfunktion ---------- */
 
-export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request = fetch, now = Date.now, loadEngine, busy = () => false, defaultEnabled = false } = {}) {
+export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request = fetch, now = Date.now, loadEngine, busy = () => false, defaultEnabled = false, precise = null } = {}) {
   const file = path.join(dir, "chat-translate.json");
   /* Seit 23.11.2026 standardmäßig an (Nutzerentscheid: in CS2 alles an außer Fadenkreuz-Overlay): Übersetzer und
      Sprechblase. Overlay und Chat-Fenster brauchen weiter den bestätigten Hinweis und bleiben bis dahin aus. */
@@ -723,6 +723,17 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       throw error;
     } finally { clearTimeout(timeout); }
   }
+  /** „Genau“ (Gemma) zuerst, wenn gewählt und installiert; bei jedem Fehler übersetzt Bergamot. */
+  async function translateBest(text, from, to, message = null) {
+    if (precise?.wanted()) {
+      try {
+        const out = cleanText(await precise.translate(text, from, to), TEXT_MAX);
+        if (out) { if (message) message.engine = "gemma"; return out; }
+      } catch { /* Rückfall auf Bergamot */ }
+    }
+    if (message) message.engine = "bergamot";
+    return translate(text, from, to);
+  }
   function resetEngine() {
     const old = translator;
     translator = null; loading = null;
@@ -743,10 +754,26 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       mates.set(chat.name, now());
       if (chat.team) teamChatSide = chat.team;
     } else if (chat.channel === "all" && mine && (chat.name === side.name || mates.has(chat.name))) chat.team = mine;
+    pushChat(chat);
+  }
+
+  /** Neue Chatnachricht übersetzen und vorn einreihen (CS2-console.log oder Texterkennung anderer Spiele). */
+  function pushChat(chat) {
     const lang = detectLanguage(chat.text, { assumeEnglish: settings.assumeEnglish });
     const message = { id: ++serial, time: now(), ...chat, lang, translated: "", status: "" };
     if (lang && lang !== settings.language) lastForeign = lang;
-    if (!lang) message.status = "unknown";
+    if (!lang && precise?.wanted() && chat.text.trim().split(/\s+/).length >= 3) {
+      // Sprache unklar (etwa kurze es/pt-Sätze): „Genau“ fragt Gemma ohne Quellsprache. Kein Bergamot-Rückfall möglich.
+      message.status = "pending";
+      enqueue(async () => {
+        try {
+          const out = keepEmotes(chat.text, await precise.translate(chat.text, "", settings.language));
+          if (sameText(out, chat.text)) message.status = "unknown";
+          else { message.translated = out; message.status = "done"; message.engine = "gemma"; }
+        } catch { message.status = "unknown"; }
+      });
+    }
+    else if (!lang) message.status = "unknown";
     else if (lang === settings.language) message.status = "same";
     else if (!modelsFor(lang, settings.language).length) message.status = "unsupported";
     else {
@@ -754,7 +781,7 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       enqueue(async () => {
         try {
           const prepared = sourceText(chat.text, lang);
-          const out = keepEmotes(chat.text, await translate(prepared, lang, settings.language));
+          const out = keepEmotes(chat.text, await translateBest(prepared, lang, settings.language, message));
           // Gibt das Modell den Text unverändert zurück (Dialekt, Namen), ist das keine Übersetzung.
           if (sameText(out, chat.text) || sameText(out, prepared)) message.status = "unknown";
           else { message.translated = out; message.status = "done"; }
@@ -763,6 +790,7 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       });
     }
     messages = [message, ...messages].slice(0, MAX_MESSAGES);
+    return message;
   }
 
   function ownSide() {
@@ -888,7 +916,8 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       if (!source) throw new Error("Bitte erst eine Nachricht schreiben.");
       const target = to === "auto" ? lastForeign || "en" : to;
       if (!LANGUAGES[target]) throw new Error("Unbekannte Zielsprache.");
-      const translated = target === settings.language ? source : cleanSay(await enqueue(() => translate(sourceText(source, settings.language), settings.language, target)));
+      const own = settings.language;
+      const translated = target === own ? source : cleanSay(await enqueue(() => translateBest(sourceText(source, own), own, target)));
       let written = false;
       if (cfgDir && existsSync(cfgDir)) {
         await writeAtomic(path.join(cfgDir, team ? "tecmon_chat_team.cfg" : "tecmon_chat_all.cfg"), chatCfg(translated, team));
@@ -896,6 +925,34 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
         written = true;
       }
       return { text: translated, to: target, team: Boolean(team), written, key: team ? settings.keys.team : settings.keys.all };
+    },
+    /**
+     * Chat aus anderen Spielen (screen-chat.mjs, Texterkennung des markierten Bereichs). Läuft unabhängig vom
+     * CS2-Schalter; nur Name und Text, Kanal ohne CS2-Kennung („screen“, wenn das Spiel keinen zeigt).
+     */
+    addChat(input = {}) {
+      if (paused || busy()) return null;
+      const text = cleanText(input.text, TEXT_MAX);
+      if (!text) return null;
+      const channel = input.channel === "team" || input.channel === "all" ? input.channel : "screen";
+      return pushChat({ channel, team: "", dead: false, location: "", name: cleanText(input.name, NAME_MAX), text, source: "screen", game: cleanText(input.game, 40) });
+    },
+    /** Eigene Sprache auch ohne CS2-Paket ändern (Chat-Übersetzer für alle Spiele). */
+    async setLanguage(language) {
+      if (!LANGUAGES[language]) throw new Error("Unbekannte Sprache.");
+      settings.language = language;
+      await persist();
+      return api.state();
+    },
+    /** Eigene Nachricht übersetzen, ohne cfg (andere Spiele: nur Zwischenablage). */
+    async translateOwn({ text, to = "auto" } = {}) {
+      const source = cleanText(text, TEXT_MAX);
+      if (!source) throw new Error("Bitte erst eine Nachricht schreiben.");
+      const target = to === "auto" ? lastForeign || "en" : to;
+      if (!LANGUAGES[target]) throw new Error("Unbekannte Zielsprache.");
+      const own = settings.language; // Sprache beim Absenden festhalten, nicht erst wenn die Warteschlange dran ist.
+      const translated = target === own ? source : cleanText(await enqueue(() => translateBest(sourceText(source, own), own, target)), TEXT_MAX);
+      return { text: translated, to: target };
     },
     /** Beim Entfernen des CS2-Pakets: Einstellungen und eigene cfgs löschen. */
     async reset() {

@@ -29,6 +29,9 @@ import { createInsightsStore } from "./insights.mjs";
 import { createGamePackages } from "./games.mjs";
 import { createClips, CLIP_CAPABILITY } from "./clips.mjs";
 import { createChatTranslator, nativeLook } from "./chat-translate.mjs";
+import { createScreenChat } from "./screen-chat.mjs";
+import { createGameScoreboard } from "./game-scoreboard.mjs";
+import { createGemma } from "./chat-gemma.mjs";
 import { createScoreboard, SCOREBOARD_CAPABILITY, summary as scoreboardSummary } from "./scoreboard.mjs";
 import { createStatsProgress, STATS_PROGRESS_CAPABILITY } from "./stats-progress.mjs";
 import { createFigurePaint } from "./figure-paint.mjs";
@@ -374,21 +377,40 @@ export async function createCompanion({
   /** Für die Figur: Chat-Overlay wie das Fadenkreuz nur mit CS2-Paket, bestätigt und nicht im echten Vollbild. */
   // Knopf „Overlay verschieben“: die Figur startet das Verschieben, sobald der Zähler steigt.
   let chatMoveRequest = 0;
+  /* Chat-Übersetzer für alle Spiele (screen-chat.mjs): Kopfzeile für Programme ohne CS2-Chat-Datei. */
+  const screenHeader = () => {
+    const s = screenChat.state(), c = chatTranslator.state(), target = (c.language || "de").toUpperCase();
+    const profile = s.profiles.find((p) => p.app === s.front);
+    if (s.error === "no-ocr") return { text: "TECMON CHAT · Windows-Texterkennung fehlt für diese Sprache", warn: true };
+    if (s.error && !s.running) return { text: "TECMON CHAT · Texterkennung startet neu …", warn: true };
+    if (c.engine === "error") return { text: "TECMON CHAT · Übersetzung fehlgeschlagen", warn: true };
+    if (c.engine === "download") return { text: `TECMON CHAT · lade Sprachmodell → ${target} …`, warn: false };
+    return { text: `TECMON CHAT · liest ${profile ? profile.label : "Chat"} → ${target}`, warn: false };
+  };
   const chatOverlayState = () => {
     const c = chatTranslator.state();
-    if (!games.has("cs2") || !c.enabled || !c.overlay) return { enabled: false };
+    const screen = screenChat.state();
+    const screenOn = screen.enabled && screen.profiles.length > 0;
+    const cs2On = games.has("cs2") && c.enabled && c.overlay;
+    if (!cs2On && !screenOn) return { enabled: false };
+    // Andere Spiele: Overlay nur über dem Programm, dessen Chat TecMon gerade liest (die Figur prüft den Vordergrund).
+    if (!cs2On || (screen.reading && screen.front)) {
+      const head = screenHeader();
+      return { enabled: true, cs2: false, apps: screenChat.apps(), look: nativeLook(c.look), lines: chatTranslator.overlayLines(), header: head.text, warn: head.warn, move: chatMoveRequest };
+    }
     const header = chatTranslator.overlayHeader();
     // Chat-Fenster: frei verschiebbar auf jedem Bildschirm, die Figur zeigt es nur, solange CS2 läuft; längerer Verlauf.
     // Overlay und Chat-Fenster haben getrennte Gestaltung (seit 04.12.2026); nur geprüfte Zahlen, Hexfarben und feste Formen.
     const look = nativeLook(c.window ? c.windowLook : c.look);
     if (c.window) return { enabled: true, window: true, look, lines: chatTranslator.overlayLines(), header: header.text, warn: header.warn, move: chatMoveRequest };
     refreshWindowMode(true);
-    return { enabled: windowMode === "borderless" || windowMode === "unknown", mode: windowMode, look, lines: chatTranslator.overlayLines(), header: header.text, warn: header.warn, move: chatMoveRequest };
+    return { enabled: windowMode === "borderless" || windowMode === "unknown", cs2: true, apps: screenOn ? screenChat.apps() : [], mode: windowMode, look, lines: chatTranslator.overlayLines(), header: header.text, warn: header.warn, move: chatMoveRequest };
   };
   /** Für die Figur: übersetzte Chatzeilen in der Sprechblase, unabhängig vom Overlay und vom Fenstermodus. */
   const chatBubbleState = () => {
     const c = chatTranslator.state();
-    if (!games.has("cs2") || !c.enabled || !c.bubble) return { enabled: false };
+    // Auch ohne CS2-Paket, wenn der Chat-Übersetzer für alle Spiele läuft.
+    if (!c.bubble || !((games.has("cs2") && c.enabled) || screenChat.state().enabled)) return { enabled: false };
     return { enabled: true, lines: chatTranslator.bubbleLines() };
   };
   const radarPath = (map) => radarFile(radarDir, map);
@@ -572,13 +594,28 @@ export async function createCompanion({
   /* Eigene TecMon-Engine: Download und Aufnahme ohne CS Demo Manager und ohne Datenbank. */
   const engineCache = installation ? path.join(path.dirname(installation.profileDir), "engine") : path.join(dataDir, "engine");
   // CS2-Chat-Übersetzer: liest nur console.log (-condebug), übersetzt lokal (Bergamot), nichts verlässt den PC.
+  // Genauer Übersetzer (Nutzerentscheid 12.12.2026): Gemma über llama.cpp, nur als freiwilliger Download, sonst Bergamot.
+  const gemma = await createGemma({ dir: engineCache, run: runTool, ...(engineSystem.gemma || {}) });
   const chatTranslator = await createChatTranslator({
+    precise: gemma,
     dir: installation?.profileDir || dataDir,
     cacheDir: engineCache,
     cs2Exe: detected.cs2,
     busy: () => active,
     defaultEnabled: cs2Defaults,
     ...(engineSystem.chat || {}),
+  });
+  // Chat-Übersetzer für alle Spiele (Nutzerentscheid 12.12.2026): liest nur den markierten Chatbereich per Windows-Texterkennung.
+  const screenChat = await createScreenChat({
+    dir: installation?.profileDir || dataDir,
+    onChat: (chat) => chatTranslator.addChat(chat),
+    busy: () => active,
+    ...(engineSystem.screenChat || {}),
+  });
+  // Scoreboard für alle Spiele (Nutzerentscheid 12.12.2026): eigene Scoreboard-Taste je Spiel, nur eigene Werte.
+  const gameScoreboard = await createGameScoreboard({
+    dir: path.join(installation?.profileDir || dataDir, "scoreboard"),
+    ...(engineSystem.gameScoreboard || {}),
   });
   /** Skin-Tausch für Video-Szenen (skin-swap-v1): freiwilliges Addon, standardmäßig aus. */
   const skinSwap = await createSkinSwap({ dir: installation?.profileDir || dataDir });
@@ -1242,6 +1279,8 @@ export async function createCompanion({
           overlay: overlayState(),
           motionAutoSpray: motionSpray({ pattern: "auto" }),
           chat: chatOverlayState(),
+          gameScoreboard: gameScoreboard.runtime(),
+          screenChat: (() => { const s = screenChat.state(); return { enabled: s.enabled, pick: s.pick, hotkey: s.hotkey, apps: screenChat.apps() }; })(),
           chatBubble: chatBubbleState(),
           desktop: desktop.get(),
           desktopRuntime: { ...desktopRuntime, connected: Date.now() - desktopRuntimeAt < 15_000 },
@@ -1264,6 +1303,12 @@ export async function createCompanion({
       if (req.method === "POST" && url.pathname === "/api/figure-paint") return json(res, 200, await figureSkinPacks.save(await readInput(req, 700000)));
       if (req.method === "GET" && url.pathname === "/api/pet/quiz") return json(res, 200, quizQuestion());
       if (req.method === "GET" && url.pathname === "/api/crosshair") return json(res, 200, crosshairState());
+      if (req.method === "GET" && url.pathname === "/api/game-scoreboard")
+        return json(res, 200, { scoreboard: gameScoreboard.state(), snapshots: gameScoreboard.list().slice(0, 100) });
+      if (req.method === "GET" && url.pathname === "/api/gemma") return json(res, 200, gemma.state());
+      if (req.method === "GET" && url.pathname === "/api/gemma/devices") return json(res, 200, { devices: await gemma.devices(), gemma: gemma.state() });
+      if (req.method === "GET" && url.pathname === "/api/screen-chat")
+        return json(res, 200, { screen: screenChat.state(), chat: { language: chatTranslator.state().language, languages: chatTranslator.state().languages, engine: chatTranslator.state().engine, replyLanguage: chatTranslator.state().replyLanguage }, gemma: gemma.state(), messages: chatTranslator.messages().filter((m) => m.source === "screen") });
       if (req.method === "GET" && url.pathname === "/api/chat") {
         if (!games.has("cs2")) throw new Error("Das CS2-Paket ist nicht installiert. Unter „Games“ installieren.");
         if (chatTranslator.state().overlay) refreshWindowMode(true);
@@ -1494,6 +1539,63 @@ export async function createCompanion({
             ? `Fadenkreuz gespeichert. In CS2 einmal in die Konsole tippen: ${CROSSHAIR_EXEC}`
             : "Fadenkreuz gespeichert. CS2 wurde nicht gefunden: Befehle kopieren und in die CS2-Konsole einfügen.",
         });
+      }
+      if (url.pathname === "/api/gemma/mode") {
+        const state = await gemma.setMode(input.mode);
+        return json(res, 200, { gemma: state, message: state.mode === "exact" ? "Genau (Gemma) an. Bergamot springt bei Fehlern ein." : "Schnell (Bergamot) an." });
+      }
+      if (url.pathname === "/api/gemma/install") {
+        gemma.install().catch(() => {});
+        return json(res, 200, { gemma: gemma.state(), message: "Gemma wird geladen …" });
+      }
+      if (url.pathname === "/api/gemma/device") {
+        const state = await gemma.setDevice(input.device);
+        return json(res, 200, { gemma: state, message: state.chosenDevice ? "Gemma nutzt die gewählte Grafikkarte." : "Gemma wählt die Grafikkarte automatisch." });
+      }
+      if (url.pathname === "/api/gemma/cancel") return json(res, 200, { gemma: gemma.cancel(), message: "Download wird abgebrochen. „Gemma laden“ setzt ihn später fort." });
+      if (url.pathname === "/api/gemma/remove") return json(res, 200, { gemma: await gemma.remove(), message: "Gemma entfernt. Bergamot übersetzt." });
+      if (url.pathname === "/api/game-scoreboard/settings") {
+        const state = await gameScoreboard.setSettings(input);
+        return json(res, 200, { scoreboard: state, message: state.enabled ? (state.games.length ? "Scoreboard für alle Spiele an." : "An. Jetzt „Spiel hinzufügen“ drücken und ins Spiel wechseln.") : "Scoreboard für alle Spiele aus." });
+      }
+      if (url.pathname === "/api/game-scoreboard/game") {
+        const game = await gameScoreboard.setGame(input);
+        return json(res, 200, { scoreboard: gameScoreboard.state(), message: `${game.label}: Scoreboard mit ${game.key === "tab" ? "Tab" : game.key.toUpperCase()} ${game.mode === "toggle" ? "(Umschalten)" : "(Halten)"}${game.on ? "" : ", aus"}.` });
+      }
+      if (url.pathname === "/api/game-scoreboard/pick") {
+        gameScoreboard.requestPick();
+        return json(res, 200, { message: "In 5 Sekunden trägt TecMon das Spiel im Vordergrund ein: jetzt zum Spiel wechseln." });
+      }
+      if (url.pathname === "/api/game-scoreboard/remove-game") {
+        await gameScoreboard.removeGame(input.app);
+        return json(res, 200, { scoreboard: gameScoreboard.state() });
+      }
+      if (url.pathname === "/api/game-scoreboard/prepare") return json(res, 200, await gameScoreboard.prepare(input.app));
+      if (url.pathname === "/api/game-scoreboard/read") {
+        const snapshot = await gameScoreboard.read(input.app, input.folder);
+        return json(res, 200, { snapshot, message: `${snapshot.label}: ${scoreboardSummary(snapshot.values)}` });
+      }
+      if (url.pathname === "/api/game-scoreboard/remove") {
+        await gameScoreboard.remove(input.time);
+        return json(res, 200, { snapshots: gameScoreboard.list().slice(0, 100) });
+      }
+      if (url.pathname === "/api/screen-chat/settings") {
+        if (typeof input.language === "string") await chatTranslator.setLanguage(input.language);
+        const state = await screenChat.setSettings(input);
+        return json(res, 200, { screen: state, message: state.enabled ? (state.profiles.length ? "Chat-Übersetzer für alle Spiele an." : `An. Jetzt im Spiel ${state.hotkey} drücken und den Chat markieren.`) : "Chat-Übersetzer für alle Spiele aus." });
+      }
+      if (url.pathname === "/api/screen-chat/region") {
+        const profile = await screenChat.setRegion(input);
+        return json(res, 200, { profile, message: `Chatbereich für ${profile.label} gespeichert.` });
+      }
+      if (url.pathname === "/api/screen-chat/pick") {
+        screenChat.requestPick();
+        return json(res, 200, { message: "In 5 Sekunden kannst du den Chat markieren: jetzt zum Spiel wechseln." });
+      }
+      if (url.pathname === "/api/screen-chat/remove") return json(res, 200, { screen: await screenChat.removeProfile(input.app) });
+      if (url.pathname === "/api/screen-chat/reply") {
+        const result = await chatTranslator.translateOwn({ text: String(input.text || ""), to: String(input.to || "auto") });
+        return json(res, 200, { reply: result, message: "Übersetzt. Mit Kopieren in die Zwischenablage legen und im Spiel einfügen." });
       }
       if (url.pathname.startsWith("/api/chat/") && !games.has("cs2"))
         throw new Error("Das CS2-Paket ist nicht installiert. Unter „Games“ installieren.");
@@ -1918,6 +2020,8 @@ export async function createCompanion({
     clearInterval(autoTimer);
     clips.stop().catch(() => {});
     chatTranslator.close();
+    gemma.close();
+    screenChat.close();
     if (updateTimer) clearTimeout(updateTimer);
     if (externalTimer) clearTimeout(externalTimer);
   });

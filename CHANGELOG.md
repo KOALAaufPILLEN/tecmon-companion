@@ -3,6 +3,61 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.71.0 · Chat-Übersetzer für alle Spiele (12.12.2026)
+
+Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt und nicht veröffentlicht. Nutzerwunsch
+12.12.2026 nach dem Vorbild der Steam-App „Game Chat Translator“ (nur die Funktionsidee, kein Code und keine Grafiken
+übernommen). Nutzerentscheid 12.12.2026: Der markierte Chatbereich darf laufend gelesen werden.
+
+- Neue Karte „Chat-Übersetzer für alle Spiele“ unter Spiele › Alle Spiele (`screen-chat.mjs`): einschalten nach Hinweis,
+  im Spiel Strg+Alt+C drücken (oder „Chatbereich markieren“) und den Chat aufziehen. Je Spiel ein Bereich (Programmname,
+  bis 16 Spiele), wählbare Lese-Pause 0,5–3 s und OCR-Sprache je Spiel.
+- Ein dauerhaft laufender Windows-PowerShell-Helfer liest nur dieses Rechteck, nur wenn das Spiel vorn liegt
+  (GDI-Bildkopie im Arbeitsspeicher, Windows.Media.Ocr), und überspringt unveränderte Bilder. Nichts wird gespeichert.
+- Neue Zeilen („[Team] Name: Text“, „Name: Text“, Umbrüche) gelten erst nach zwei gleichen Lesungen als neu und werden
+  trotz OCR-Schwankungen nicht doppelt übersetzt. Übersetzung mit dem vorhandenen Bergamot; Anzeige im Chat-Overlay über
+  dem jeweiligen Spiel und in der Sprechblase, ohne „[ALLE]“-Kennung, wenn das Spiel keinen Kanal zeigt.
+- Antworten: übersetzen und in die Zwischenablage, TecMon drückt keine Tasten im Spiel.
+- Nach der Code-Prüfung: Eine neue Nachricht, die sich nur in einem Buchstaben von einer älteren unterscheidet, geht nicht
+  mehr verloren; bekannte Zeilen gelten je Spiel weiter, auch nach einem Wechsel ins Menü. Während Aufnahmen läuft der
+  Lesehelfer nicht. Der Bereichswähler hat eine Verschiebe-Leiste, weil Klicks in die klare Mitte ans Spiel gehen.
+  CS2-Antworten nutzen ebenfalls Gemma, wenn „Genau“ an ist. Die Sprechblase zeigt Übersetzungen auch ohne CS2-Paket.
+  Scoreboard: zwei Lesungen gleichzeitig ausgeschlossen, kein Wardogs-HUD-Geld bei anderen Spielen, Fotoordner auch bei
+  Abbruch gelöscht. Gemma: Prozessor-Auswahl erscheint in der Liste, der Installer-Wunsch behält die gewählte Karte.
+- Grenzen: Texterkennung kann Namen/Buchstaben falsch lesen; echtes Vollbild geht nicht; Windows liest nur Schriften mit
+  installierter OCR-Sprache. Sprachchat ist nicht dabei.
+- Scoreboard für alle Spiele (Nutzerentscheid 12.12.2026, `game-scoreboard.mjs`): Spiel per Knopf eintragen, Scoreboard-Taste je
+  Spiel wählen (Standard Tab, Halten oder Umschalten). Nur solange an, bestätigt und dieses Spiel vorn liegt, prüft die
+  Figur genau diese Taste; beim Öffnen bis zu drei GDI-Fotos, Windows-Texterkennung liest nur die eigene Zeile, Fotos
+  werden sofort gelöscht. Braucht kein FFmpeg. Auf echtem Windows noch nicht getestet.
+- Chatbereich wie gewohnt aus Chat-Übersetzer-Apps: Der Wähler zeigt einen schon markierten Bereich, der Rahmen lässt
+  sich verschieben und an Ecken/Kanten ziehen, gespeichert wird erst mit „Speichern“, Enter oder Doppelklick. Die Karte
+  zeigt „Gerade erkannt“ (nur Arbeitsspeicher), je Spiel Name ändern, an/aus, „Neu markieren“ und OCR-Sprachen mit
+  deutschen Namen samt Hinweis, wie man weitere Windows-Sprachen hinzufügt.
+- Spracherkennung: einfache spanische, portugiesische und englische Spielsätze („no tengo munición …“, „estou quase morto“,
+  „finish him behind …“) blieben im Windows-Test ohne Sprache und damit unübersetzt; die Wortlisten kennen jetzt typische
+  Spielwörter.
+- Genauer Übersetzer mit Gemma (Nutzerentscheid 12.12.2026, `chat-gemma.mjs`): Bergamot bleibt „Schnell“ und Standard,
+  „Genau“ nutzt Gemma 4 E4B (Q4_K_M, 4,98 GB, Apache-2.0) über llama.cpp b12418 (Vulkan, MIT). Beides ist nicht in EXE
+  oder Installer, sondern ein freiwilliger Download von den Originalquellen mit fester Prüfsumme (auf dem Nutzer-PC
+  geprüft), fortsetzbar, abbrechbar und löschbar; Platz wird vorher geprüft. Der Installer hat eine neue Frage
+  „Schneller Übersetzer“ oder „zusätzlich genauer Übersetzer“; gewählt lädt der Companion nach dem Start im Hintergrund,
+  ein Fehler stört die Installation nicht. Gemma läuft nur lokal (127.0.0.1), nur auf einer eigenen Grafikkarte ab 5 GB
+  (eingebaute Grafik: rund 13 s je Zeile gemessen), nur solange gebraucht; bei jedem Fehler übersetzt Bergamot. Gilt für
+  CS2-Chat, alle Spiele und eigene Antworten. Messung auf dem Nutzer-PC (RTX 4080 Laptop, Vulkan): Median 0,22 s je
+  Zeile, Laden 15 s, +3,1 GB Grafikspeicher. Nach dem Laden lässt sich die Grafikkarte wählen (Nutzerwunsch
+  12.12.2026): „Automatisch“ nimmt die beste eigene Karte, man kann aber jede gefundene Karte festlegen, etwa die
+  eingebaute Grafik, damit die Spiel-Grafikkarte frei bleibt (dort sehr langsam: TecMon wartet bis 30 s je Zeile,
+  danach übersetzt Bergamot), oder den Prozessor (4 Threads, auf dem Nutzer-PC 1,3–1,5 s je Zeile, kein Grafikspeicher).
+  Fehler behoben, auf dem Nutzer-PC gefunden: „Automatisch“ nahm die Intel-RaptorLake-Grafik, weil ihr Name nicht als
+  eingebaut erkannt wurde und sie 32 GB geteilten Speicher meldet; Intel zählt jetzt als eingebaut (außer Arc), und die
+  gewählte Karte wird zusätzlich über ihren Namen wiedergefunden. Ob das Vulkan-Paket den Prozessor-Betrieb enthält
+  und wie viel FPS beide Wege im Spiel kosten, ist noch nicht auf Windows geprüft. Der Download- und Übersetzungsweg im Companion ist auf echtem Windows noch
+  nicht getestet.
+- Windows-Test des OCR-Helfers mit einem Testfenster (12.12.2026): Umlaute kamen kaputt an (Ausgabe jetzt UTF-8, ebenso
+  im Wardogs-Scoreboard), und bei ruhigem Bild blieben neue Zeilen liegen (das letzte Ergebnis wird jetzt einmal
+  wiederholt, damit die zweite Lesung zustande kommt). Overlay, Strg+Alt+C und echte Spiele sind noch ungetestet.
+
 ## 0.70.2 · Chat-Übersetzer wie der CS2-Chat (09.12.2026)
 
 Stand: mit [#203](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/203) am 09.12.2026 gemergt (`8ade0fc`). Der

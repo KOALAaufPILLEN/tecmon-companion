@@ -103,6 +103,215 @@
       ]
     },
     {
+      "id": "screen-chat",
+      "title": "Chat-Übersetzer für alle Spiele ist aus",
+      "controls": [
+        {
+          "id": "screen-chat-toggle",
+          "kind": "button",
+          "label": "Einschalten …",
+          "options": []
+        },
+        {
+          "id": "screen-chat-accept",
+          "kind": "input",
+          "label": "Hinweis bestätigen",
+          "options": []
+        },
+        {
+          "id": "screen-chat-pick",
+          "kind": "button",
+          "label": "Chatbereich markieren",
+          "options": []
+        },
+        {
+          "id": "screen-chat-language",
+          "kind": "select",
+          "label": "Meine Sprache",
+          "options": []
+        },
+        {
+          "id": "screen-chat-interval",
+          "kind": "select",
+          "label": "Lesen alle",
+          "options": [
+            {
+              "value": "500",
+              "label": "0,5 s"
+            },
+            {
+              "value": "1000",
+              "label": "1 s"
+            },
+            {
+              "value": "1500",
+              "label": "1,5 s"
+            },
+            {
+              "value": "2000",
+              "label": "2 s"
+            },
+            {
+              "value": "3000",
+              "label": "3 s"
+            }
+          ]
+        },
+        {
+          "id": "screen-chat-quality",
+          "kind": "select",
+          "label": "Stufe",
+          "options": [
+            {
+              "value": "fast",
+              "label": "Schnell (Bergamot)"
+            },
+            {
+              "value": "exact",
+              "label": "Genau (Gemma)"
+            }
+          ]
+        },
+        {
+          "id": "screen-chat-gpu",
+          "kind": "select",
+          "label": "Grafikkarte",
+          "options": [
+            {
+              "value": "",
+              "label": "Automatisch (beste eigene Karte)"
+            }
+          ]
+        },
+        {
+          "id": "screen-chat-gemma-install",
+          "kind": "button",
+          "label": "Gemma laden",
+          "options": []
+        },
+        {
+          "id": "screen-chat-gemma-cancel",
+          "kind": "button",
+          "label": "Abbrechen",
+          "options": []
+        },
+        {
+          "id": "screen-chat-gemma-remove",
+          "kind": "button",
+          "label": "Gemma entfernen",
+          "options": []
+        },
+        {
+          "id": "screen-chat-reply-text",
+          "kind": "textarea",
+          "label": "Deine Antwort",
+          "options": []
+        },
+        {
+          "id": "screen-chat-reply-to",
+          "kind": "select",
+          "label": "in",
+          "options": []
+        },
+        {
+          "id": "screen-chat-reply-send",
+          "kind": "button",
+          "label": "Übersetzen & kopieren",
+          "options": []
+        }
+      ]
+    },
+    {
+      "id": "game-scoreboard",
+      "title": "Scoreboard für alle Spiele ist aus",
+      "controls": [
+        {
+          "id": "game-scoreboard-toggle",
+          "kind": "button",
+          "label": "Einschalten …",
+          "options": []
+        },
+        {
+          "id": "game-scoreboard-accept",
+          "kind": "input",
+          "label": "Hinweis bestätigen",
+          "options": []
+        },
+        {
+          "id": "game-scoreboard-name",
+          "kind": "input",
+          "label": "Ingame-Name",
+          "options": []
+        },
+        {
+          "id": "game-scoreboard-save",
+          "kind": "button",
+          "label": "Name speichern",
+          "options": []
+        },
+        {
+          "id": "game-scoreboard-pick",
+          "kind": "button",
+          "label": "Spiel hinzufügen",
+          "options": []
+        },
+        {
+          "id": "game-scoreboard-hold",
+          "kind": "select",
+          "label": "Halten ab",
+          "options": [
+            {
+              "value": "150",
+              "label": "0,15 s"
+            },
+            {
+              "value": "300",
+              "label": "0,3 s"
+            },
+            {
+              "value": "500",
+              "label": "0,5 s"
+            },
+            {
+              "value": "800",
+              "label": "0,8 s"
+            },
+            {
+              "value": "1200",
+              "label": "1,2 s"
+            }
+          ]
+        },
+        {
+          "id": "game-scoreboard-cooldown",
+          "kind": "select",
+          "label": "Pause danach",
+          "options": [
+            {
+              "value": "5",
+              "label": "5 s"
+            },
+            {
+              "value": "15",
+              "label": "15 s"
+            },
+            {
+              "value": "30",
+              "label": "30 s"
+            },
+            {
+              "value": "60",
+              "label": "1 min"
+            },
+            {
+              "value": "120",
+              "label": "2 min"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "clips",
       "title": "Clip-Puffer ist aus",
       "controls": [

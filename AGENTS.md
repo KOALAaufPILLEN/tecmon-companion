@@ -746,7 +746,8 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   nie Rohclips. Capability `clips-v1`: `GET /bridge/clips`,
   `GET /bridge/clip?id=`, `POST /bridge/clips/brand` (`id`, `game` aus
   `CLIP_GAMES`, `title` max. 80 Zeichen).
-- Keine Live-Auswertung des Bildschirms im Spiel. Eine spätere KI-Analyse nur
+- Keine Live-Auswertung des Bildschirms im Spiel (einzige Daueraufnahme: der markierte Chatbereich, siehe
+  „Chat-Übersetzer für alle Spiele“). Eine spätere KI-Analyse nur
   für fertige Clips, nur mit dem eigenen API-Schlüssel des Nutzers und nur
   nach ausdrücklichem Einschalten.
 
@@ -759,7 +760,8 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Hinweise aus den Werten während der Runde.
 - Nur Bildschirmfotos per FFmpeg `ddagrab`, nur die Texterkennung von Windows
   (`OCR_SCRIPT`, Windows PowerShell, nichts nachladen). Kein Hook, kein Speicherzugriff,
-  keine Eingaben. Tab+Taste geht nicht, weil das ein Mitlesen der Tastatur bräuchte.
+  keine Eingaben. Wardogs selbst bleibt bei Strg+Alt+S; das Auslesen per Scoreboard-Taste regelt
+  „Scoreboard für alle Spiele“ (Nutzerentscheid 12.12.2026).
 - Fotos liegen nur im Arbeitsordner `wardogs/foto-*` und werden danach immer gelöscht.
   Gespeichert werden nur Werte der eigenen Zeile (`VALUE_KEYS`), nie Namen oder Werte
   anderer Spieler. Standardmäßig aus; der Hotkey ist nur angemeldet, solange es an ist.
@@ -980,6 +982,62 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   synchronisieren, beim Ausblenden und Dispose beide schließen. GSI-quiet und bestehende
   Anzeigedauer erhalten; übersetzten Spielerchat und dessen Optionen nicht verändern.
   Fenster-/Prozessabfrage für die Kopie höchstens alle 250 ms, kein Polling pro Frame.
+
+## Chat-Übersetzer für alle Spiele (`screen-chat.mjs`, Nutzerentscheid 12.12.2026, ab 0.71.0)
+
+- Ausnahme von „keine Live-Auswertung des Bildschirms“: Nur das vom Nutzer markierte Chat-Rechteck eines Spiels darf
+  laufend gelesen werden, nur solange der Übersetzer an und bestätigt ist (`SCREEN_CHAT_NOTICE_VERSION`, inhaltliche
+  Änderung = Version erhöhen) und genau dieses Programm vorn liegt. Pause 0,5–3 s (`INTERVAL_RANGE`), während Aufnahmen
+  läuft der Helfer gar nicht. Doppelte Zeilen: ähnlich nur gegen das letzte Foto, ältere nur bei gleichem Text, je Spiel
+  getrennt. Die klare Mitte des Wählers ist durchklickbar; greifen nur über Innenrand und Verschiebe-Leiste.
+- Lesen nur im PowerShell-Helfer `OCR_WORKER` (ohne Skriptdatei, Werte nur über `TECMON_SCREEN_CHAT`): GDI-Kopie des
+  Rechtecks und Windows.Media.Ocr, Bilder nur im Arbeitsspeicher, nie auf die Platte, nie verschicken. Kein Hook, kein
+  Speicherzugriff, keine Eingaben; Test in `test/screen-chat.test.mjs` nicht lockern. Helfer beendet sich ohne Companion.
+- Bereich nur als Anteile (Zehntausendstel, `cleanRegion()`) und Prozessname (`cleanApp()`), gewählt im nativen
+  `ChatRegionPicker` (Strg+Alt+C per `RegisterHotKey`, nur angemeldet, solange an). Kein Bild im Wähler; er zeigt den
+  alten Bereich, erlaubt Verschieben/Ziehen und speichert erst bei Bestätigung. Profile: Name, `on`, `ocrLang`; nur
+  eingeschaltete gehen an den Helfer. „Gerade erkannt“ (`seen`) nur im Arbeitsspeicher und nur zur Anzeige.
+- Nur Name und Text gehen an den vorhandenen Bergamot-Übersetzer (`addChat()`), Chattexte nur im Arbeitsspeicher.
+  Antworten nur übersetzen und in die Zwischenablage legen. Neue Erkennungswege (anderes OCR, Sprachchat) nur mit
+  eigenem Nutzerentscheid und festen Hashes wie bei `CHAT_MODELS`; Gemma siehe „Genauer Übersetzer“.
+- Gehört zu keinem Spiel-Paket. Das Chat-Overlay zeigt die Zeilen nur über den Programmen mit Bereich (`apps`).
+
+## Genauer Übersetzer mit Gemma (`chat-gemma.mjs`, Nutzerentscheid 12.12.2026, ab 0.71.0)
+
+- Bergamot bleibt die schnelle Standard-Stufe („Schnell“) und der Rückfall. „Genau“ (`mode: "exact"` in
+  `engine/gemma/gemma.json`) fragt zuerst Gemma 4 E4B über `llama-server.exe` (llama.cpp, Vulkan); jeder Fehler, jede
+  Zeitüberschreitung (`TRANSLATE_TIMEOUT_MS`) und fehlende Grafikkarte = Bergamot übersetzt. Gilt für CS2-Chat,
+  Chat aller Spiele und eigene Antworten. Zeilen mit unklarer Sprache gehen ab drei Wörtern nur an Gemma.
+- Downloads nie in EXE, Update oder Installer packen: nur auf Wunsch (Knopf oder Installer-Frage, die nur
+  `pending` vormerkt; der Companion lädt danach im Hintergrund, Fehler stören die Installation nicht). Nur die festen
+  Einträge in `GEMMA_PACKAGES` (feste Revision/Release, SHA-256; Modell mit exakter Größe, Laufzeit mit Obergrenze),
+  freien Platz prüfen, Modell per Range fortsetzen, abbrechbar, löschbar. Neue Versionen nur mit auf echtem Windows
+  geprüfter Prüfsumme; Quellen und Lizenzen in `docs/licenses/translation.md` und den Drittanbieterhinweisen.
+- `llama-server` nur auf 127.0.0.1, freier Port, `--offline`, ohne Web-Oberfläche, nur solange gebraucht (`IDLE_MS`).
+  „Automatisch“ (Standard, `device: ""`) nimmt nur die größte eigene Grafikkarte mit mindestens `MIN_VRAM_MIB` aus
+  `--list-devices` (`pickDevice()`), nie eingebaute Intel-/AMD-Grafik (dort 13 s je Zeile gemessen). Nutzerwunsch
+  12.12.2026: Die Karte ist wählbar (`setDevice()`, `POST /api/gemma/device`), damit eine zweite Karte frei bleibt,
+  während das Spiel auf der anderen läuft; erlaubt sind nur Kennungen aus der aktuellen Liste, auch eingebaute Grafik,
+  dann mit sichtbarem Hinweis „sehr langsam“ und `SLOW_TIMEOUT_MS` statt `TRANSLATE_TIMEOUT_MS`. Fehlt die gewählte Karte, übersetzt Bergamot.
+  Intel gilt als eingebaut außer Arc A/B (`isIntegrated()`; eingebaute Grafik meldet geteilten Arbeitsspeicher und darf
+  nie über den Speicher gewinnen, echte Liste mit RaptorLake im Test). Gewählte Karten speichern Kennung und Namen
+  (`deviceName`), der Name gilt vor der Nummer. Zusätzlich „Prozessor“ (`device: "cpu"`, `--device none -ngl 0 -t 4`,
+  `CPU_THREADS`), gemessen 1,3–1,5 s je Zeile ohne Grafikspeicher. Chattext nur als JSON-String-Daten mit fester Anweisung, Antwort
+  auf eine Zeile gekürzt (`cleanAnswer()`). Chattexte nie speichern oder protokollieren.
+
+## Scoreboard für alle Spiele (`game-scoreboard.mjs`, Nutzerentscheid 12.12.2026, ab 0.71.0)
+
+- Zweite Ausnahme von „keine Tastaturabfrage“ (neben dem bewegten Fadenkreuz): Nur solange eingeschaltet und bestätigt
+  (`GAME_SCOREBOARD_NOTICE_VERSION`, inhaltliche Änderung = Version erhöhen) und ein selbst eingetragenes, eingeschaltetes
+  Spiel vorn liegt, prüft die Figur per `GetAsyncKeyState` genau eine Taste dieses Spiels. Taste nur aus `SCORE_KEYS`
+  (Standard Tab, nie Esc/Enter/Alt/Windows; nur anhängen), Modus `hold` oder `toggle`. Kein Hook, keine Eingaben ans Spiel,
+  nichts über Tasten speichern oder senden. Halten-Schwelle und Pause nur als begrenzte Ganzzahlen.
+- Fotos nur per GDI von der Figur, höchstens `SHOTS`, nur solange die Taste gehalten bzw. nach dem Umschalten, nur bei
+  gleichem Vordergrundfenster; Ordner nur `scoreboard/foto-<uuid>` aus `prepare()`. Der Dienst liest sie mit `OCR_SCRIPT`
+  und löscht den Ordner immer, auch beim Start (die Figur räumt bei Abbruch selbst auf). Gespeichert nur die eigene Zeile
+  über den Namen (`nameKey()` wie die Zeilensuche), ohne RELAY-Abgleich und HUD-Geld von Wardogs, nie Werte
+  anderer Spieler; als „per Texterkennung gelesen“ kennzeichnen. Fehlversuche still, nur Erfolg als Windows-Hinweis.
+- Gehört zu keinem Spiel-Paket; Wardogs behält sein eigenes Strg+Alt+S. Spiele nur über `cleanApp()`, höchstens `MAX_GAMES`.
 
 ## Chat-Übersetzer für CS2 (`chat-translate.mjs`, `chat-models.mjs`)
 

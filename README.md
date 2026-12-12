@@ -10,7 +10,7 @@
   <a href="tools/cs2-companion/README.md">Setup guide</a>
 </p>
 
-**Current version: 0.70.2.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
+**Current version: 0.71.0.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
 
 I live on your Windows desktop. I help turn CS2 demos into highlight videos, translate your match chat locally and keep you company between rounds. You choose my look, my voice and which tools you want to use.
 
@@ -112,6 +112,8 @@ I read CS2's `console.log`, enabled through the **`-condebug` launch option**, a
 
 I can show translated messages in my bubble, a movable chat window or an overlay. Like CS2, each line starts with `[ALLE]` or `[TEAM]`, and overlay and window list messages directly below each other with the name in its team colour (CT blue, T yellow). CS2's log names no team for all-chat, so I colour only you (from your own GSI) and teammates who used team chat; other names keep your chosen name colour. Write your own reply in TecMon, then copy it or use a configured CFG hotkey. I don't simulate typing into the game.
 
+**Every other game:** turn on „Chat-Übersetzer für alle Spiele“ (Spiele › Alle Spiele), switch to your game and press **Ctrl+Alt+C**, then drag a box around its chat. I remember one box per game, recognised by its program name. While that game is in front, I photograph only that box every 0.5 to 3 seconds, read it with the **Windows text recognition** (Windows.Media.Ocr) and translate new lines with the same offline Bergamot models. The images stay in memory and are never saved. Translations appear in the chat overlay above the game and in my bubble. For replies I translate your text and put it on the clipboard; you paste it into the game chat yourself, because I never press keys in a game. Limits: text recognition can misread names or letters, it needs borderless or windowed mode, and Windows reads only scripts whose OCR language is installed (Settings › Time & language › Language). Some anti-cheat systems or tournaments forbid overlays or screen reading, so you confirm a notice first.
+
 Short Romanian greetings such as “salutare” and “te pup” are recognised too. Language detection is still a guess, and slang can trip up a model. Unknown messages stay in their original form. Chat text is neither saved nor sent to a translation service.
 
 ### Other games and overlays
@@ -120,6 +122,8 @@ Short Romanian greetings such as “salutare” and “te pup” are recognised 
 | --- | --- |
 | Dota 2 package | Optional tips from official GSI, such as last-hit pace, buyback gold and unspent gold. Your own data, during pauses, after death and at match end. Requires Steam's `-gamestateintegration` launch option. |
 | Wardogs package | **Ctrl+Alt+S** reads your own scoreboard row with local Windows OCR. Images are deleted afterwards and the resulting values are marked as OCR-derived. |
+| Precise chat translation (optional) | Bergamot stays my fast default. If you want, I download Gemma 4 E4B (about 5 GB, Apache-2.0) and llama.cpp (MIT) from their original sources, check fixed checksums and then translate chat lines more naturally, slang and typos included, on your own graphics card (5 GB or more; integrated graphics stay on Bergamot unless you pick a card yourself). Choose it in the setup or later under Spiele › Alle Spiele › Übersetzung; you can pause, resume or delete the download. Nothing leaves your PC, and if Gemma fails, Bergamot translates. |
+| Scoreboard for every game | Add a game and pick its scoreboard key (Tab by default, hold or toggle). While that game is in front I check only that one key; when you open the scoreboard I take up to three screenshots, read only your own row with Windows OCR and delete the images at once. Off by default, with a notice first. |
 | Crosshair overlay | Optional click-through window with shapes, game templates, pixel editing, a pause hotkey and optional CS2 sniper behaviour. |
 | Moving crosshair experiment | Input-based sway, lag, movement, sprint, crouch, aim and recoil estimates for games such as Bodycam. Holding the left mouse button can walk a real CS2 spray pattern for practice. You pick the weapon under Games › CS2 › „Recoil nachzeichnen“, where every pattern is drawn as a tile; „Automatisch“ follows your active weapon via your own GSI data. „CS2-genau“ drops the estimated movement and shows where the next bullet lands, calculated from CS2's field of view and your screen; a purple diamond shows where your target moved through your own mouse movement (from your CS2 sensitivity, which I can read on request from CS2's own settings file without changing it, or you enter it), and the card estimates the mouse distance per magazine from sensitivity and DPI. Off by default, with its own notice and calibration area. |
 | Valorant and Deadlock | Planned Companion packages; not implemented. |
@@ -177,7 +181,7 @@ The visual language is shared with the website: dark starfields, violet edges, g
 
 I run with your Windows account's permissions. My local API listens on **`127.0.0.1:31977`**, checks the host, origin and session token, and asks you to approve each browser connection. Your demo files, recording and encoding stay on your PC; the website only receives results through the permitted workflow.
 
-I don't ship website secrets, YouTube credentials or personal installation files. My chat translator works locally. Round tips use your own official GSI data, without reading game memory or injecting into the game. The optional moving-crosshair input behaviour is described above.
+I don't ship website secrets, YouTube credentials or personal installation files. My chat translators work locally; the one for every game reads only the screen box you marked, keeps it in memory and never saves it. Round tips use your own official GSI data, without reading game memory or injecting into the game. The optional moving-crosshair input behaviour is described above.
 
 **Open source and automated tests aren't an independent security audit.** My [security notes](SECURITY.md) explain the trust boundaries, reporting route and limits in detail.
 
