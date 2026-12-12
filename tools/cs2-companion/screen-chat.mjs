@@ -24,6 +24,7 @@ export const SCREEN_CHAT_NOTICE = [
   "Manche Anti-Cheat-Systeme oder Turniere verbieten Overlays oder Bildschirmauswertung. Nutzung auf eigenes Risiko, keine Haftung.",
 ];
 export const SCREEN_CHAT_HOTKEY = "Strg+Alt+C";
+const SEEN_LINES = 12;
 export const MAX_PROFILES = 16;
 export const INTERVAL_RANGE = [500, 3000];
 const REGION_MAX = 10000;
@@ -58,7 +59,7 @@ export function cleanProfile(p) {
   const app = cleanApp(p?.app);
   const region = cleanRegion(p?.region);
   if (!app || !region) return null;
-  return { app, label: cleanLabel(p?.label, app), region, ocrLang: cleanOcrLang(p?.ocrLang) };
+  return { app, label: cleanLabel(p?.label, app), region, ocrLang: cleanOcrLang(p?.ocrLang), on: p?.on !== false };
 }
 
 /* ---------- Zeilen aus der Texterkennung ---------- */
@@ -320,8 +321,11 @@ export async function createScreenChat({
 
   const tracker = createLineTracker({ now });
   let child = null, front = "", active = false, langs = [], error = "", restartAt = 0, pickRequest = 0, paused = false;
+  /** Zuletzt erkannter Text (nur Arbeitsspeicher), damit man auf der Seite sieht, ob der Bereich passt. */
+  let seen = null;
   const available = () => platform === "win32" && Boolean(powershell);
-  const wanted = () => settings.enabled && settings.profiles.length > 0 && available() && !paused;
+  const live = () => settings.profiles.filter((p) => p.on);
+  const wanted = () => settings.enabled && live().length > 0 && available() && !paused;
 
   const persist = async () => {
     await mkdir(dir, { recursive: true });
@@ -333,22 +337,23 @@ export async function createScreenChat({
     if (data.langs) langs = data.langs;
     if (data.ready) error = "";
     if (data.error) { error = data.error === "no-ocr" ? "no-ocr" : "capture"; return; }
-    if (data.front !== null) { if (data.front !== front) tracker.clear(); front = data.front; active = data.active; }
+    if (data.front !== null) { if (data.front !== front) { tracker.clear(); seen = null; } front = data.front; active = data.active; }
     if (!data.active || busy()) return;
+    seen = { app: front, time: now(), lines: (data.lines || []).slice(-SEEN_LINES).map((l) => l.slice(0, 200)) };
     const profile = settings.profiles.find((p) => p.app === front);
     for (const m of tracker.take(screenMessages(data.lines))) onChat({ ...m, game: profile?.label || front });
   }
 
   function stop() {
     const old = child;
-    child = null; active = false; front = "";
+    child = null; active = false; front = ""; seen = null;
     tracker.clear();
     if (old) try { old.kill(); } catch { /* schon weg */ }
   }
 
   function start() {
     if (child || !wanted() || now() < restartAt) return;
-    const config = JSON.stringify({ parent: process.pid, interval: settings.interval, profiles: settings.profiles });
+    const config = JSON.stringify({ parent: process.pid, interval: settings.interval, profiles: live().map(({ app, region, ocrLang }) => ({ app, region, ocrLang })) });
     const proc = spawnProcess(powershell, powershellArgs(OCR_WORKER), {
       windowsHide: true,
       stdio: ["ignore", "pipe", "pipe"],
@@ -394,9 +399,10 @@ export async function createScreenChat({
       notice: SCREEN_CHAT_NOTICE,
       noticeVersion: SCREEN_CHAT_NOTICE_VERSION,
       pick: pickRequest,
+      seen,
     }),
     /** Für das Overlay: in welchen Programmen der Chat gerade übersetzt wird. */
-    apps: () => (settings.enabled ? settings.profiles.map((p) => p.app) : []),
+    apps: () => (settings.enabled ? live().map((p) => p.app) : []),
     profiles: () => settings.profiles,
     async setSettings(input = {}) {
       if (typeof input.enabled === "boolean") {
@@ -433,7 +439,7 @@ export async function createScreenChat({
       const region = cleanRegion(input.region);
       if (!region) throw new Error("Der markierte Bereich ist zu klein. Bitte den ganzen Chat aufziehen.");
       const old = settings.profiles.find((p) => p.app === app);
-      const profile = cleanProfile({ app, label: input.label || old?.label || app, region, ocrLang: old?.ocrLang || "" });
+      const profile = cleanProfile({ app, label: old?.label || input.label || app, region, ocrLang: old?.ocrLang || "", on: old ? old.on : true });
       const others = settings.profiles.filter((p) => p.app !== app);
       if (!old && others.length >= MAX_PROFILES) throw new Error(`Höchstens ${MAX_PROFILES} Spiele.`);
       settings.profiles = [...others, profile];

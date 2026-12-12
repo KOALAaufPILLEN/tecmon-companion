@@ -24,6 +24,10 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt und nic
   Spiel wählen (Standard Tab, Halten oder Umschalten). Nur solange an, bestätigt und dieses Spiel vorn liegt, prüft die
   Figur genau diese Taste; beim Öffnen bis zu drei GDI-Fotos, Windows-Texterkennung liest nur die eigene Zeile, Fotos
   werden sofort gelöscht. Braucht kein FFmpeg. Auf echtem Windows noch nicht getestet.
+- Chatbereich wie gewohnt aus Chat-Übersetzer-Apps: Der Wähler zeigt einen schon markierten Bereich, der Rahmen lässt
+  sich verschieben und an Ecken/Kanten ziehen, gespeichert wird erst mit „Speichern“, Enter oder Doppelklick. Die Karte
+  zeigt „Gerade erkannt“ (nur Arbeitsspeicher), je Spiel Name ändern, an/aus, „Neu markieren“ und OCR-Sprachen mit
+  deutschen Namen samt Hinweis, wie man weitere Windows-Sprachen hinzufügt.
 - Windows-Test des OCR-Helfers mit einem Testfenster (12.12.2026): Umlaute kamen kaputt an (Ausgabe jetzt UTF-8, ebenso
   im Wardogs-Scoreboard), und bei ruhigem Bild blieben neue Zeilen liegen (das letzte Ergebnis wird jetzt einmal
   wiederholt, damit die zweite Lesung zustande kommt). Overlay, Strg+Alt+C und echte Spiele sind noch ungetestet.

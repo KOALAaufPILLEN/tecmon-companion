@@ -284,6 +284,7 @@ body.holo .panel-cat>.cat-card::after{display:none}
 .chat-reply{margin:.8rem 0 .4rem}
 .chat-reply textarea{margin:6px 0 0}
 .chat-reply-out{display:block;padding:8px 12px;border-left:3px solid #e8c573;background:#e8c57312;font-weight:600;user-select:all}
+.chat-seen{margin:6px 0;padding:8px 12px;max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.4 ui-monospace,Consolas,monospace;background:#0000004d;border-left:3px solid #9b6dff}
 .chat-list li{display:block}
 .chat-list b.chat-ct,.chat-list li.chat-team b.chat-ct{color:#6eaaeb}
 .chat-list b.chat-t,.chat-list li.chat-team b.chat-t{color:#eabe54}

@@ -1245,16 +1245,28 @@ async function loadScreenChat(){
     const to=$('screen-chat-reply-to').value||'auto';fillSelect($('screen-chat-reply-to'),[['auto','Sprache der letzten Nachricht'],...langs],to);
   }
   const auto=$('screen-chat-reply-to').querySelector('option[value="auto"]');if(auto)auto.textContent=`Sprache der letzten Nachricht (${chat.languages[chat.replyLanguage]||chat.replyLanguage})`;
+  const seen=$('screen-chat-seen');
+  if(seen){const s=screen.seen;seen.hidden=!s;if(s){const p=screen.profiles.find(x=>x.app===s.app);$('screen-chat-seen-title').textContent=`Gerade erkannt bei ${p?.label||s.app}`;$('screen-chat-seen-text').textContent=s.lines.length?s.lines.join('\n'):'(kein Text im Bereich)';}}
   const signature=JSON.stringify([screen.profiles,screen.ocrLangs,messages.map(m=>[m.id,m.status])]);if(signature===screenSignature)return;screenSignature=signature;
   const profiles=$('screen-chat-profiles');profiles.replaceChildren();
   if(!screen.profiles.length)profiles.append(el('li','Noch kein Spiel markiert.','recent-empty'));
+  let names=null;try{names=new Intl.DisplayNames(['de'],{type:'language'});}catch{}
+  const langName=l=>{try{return names?names.of(l):l;}catch{return l;}};
   for(const p of screen.profiles){
-    const row=el('li');row.append(el('b',p.label),el('span',` · ${p.app}.exe`,'muted'));
-    if(screen.ocrLangs.length){const select=el('select');select.title='Sprache der Texterkennung';fillSelect(select,[['','Windows-Sprachen'],...screen.ocrLangs.map(l=>[l,l])],p.ocrLang||'');select.addEventListener('change',()=>screenSettings({profile:{app:p.app,ocrLang:select.value}}));row.append(' ',select);}
+    const row=el('li');
+    const name=el('input');name.value=p.label;name.maxLength=48;name.title='Name des Spiels';name.setAttribute('aria-label',`Name für ${p.app}.exe`);
+    name.addEventListener('change',()=>screenSettings({profile:{app:p.app,label:name.value}}));
+    const on=el('input');on.type='checkbox';on.checked=p.on!==false;on.title='Chat dieses Spiels lesen';on.addEventListener('change',()=>screenSettings({profile:{app:p.app,on:on.checked}}));
+    const onLabel=el('label');onLabel.className='chat-check';onLabel.append(on,' an');
+    row.append(name,el('span',` ${p.app}.exe `,'muted'),onLabel);
+    if(screen.ocrLangs.length){const select=el('select');select.title='Sprache der Texterkennung';fillSelect(select,[['','Alle Windows-Sprachen'],...screen.ocrLangs.map(l=>[l,langName(l)])],p.ocrLang||'');select.addEventListener('change',()=>screenSettings({profile:{app:p.app,ocrLang:select.value}}));row.append(' ',select);}
+    const again=el('button','Neu markieren','subtle');again.type='button';again.title='In 5 Sekunden den Bereich für dieses Spiel neu aufziehen (alter Bereich wird angezeigt)';
+    again.addEventListener('click',()=>api('/api/screen-chat/pick',{}).then(r=>{$('notice').textContent=r.message;}).catch(notice));
     const remove=el('button','×','subtle');remove.type='button';remove.title='Bereich für dieses Spiel löschen';remove.setAttribute('aria-label',`Bereich für ${p.label} löschen`);
     remove.addEventListener('click',()=>api('/api/screen-chat/remove',{app:p.app}).then(()=>{screenSignature='';loadScreenChat();}).catch(notice));
-    row.append(' ',remove);profiles.append(row);
+    row.append(' ',again,' ',remove);profiles.append(row);
   }
+  const hint=$('screen-chat-ocr-hint');if(hint){hint.hidden=!screen.ocrLangs.length;hint.textContent=`Texterkennung installiert für: ${screen.ocrLangs.map(langName).join(', ')}. Für andere Schriften (etwa Russisch, Japanisch, Koreanisch, Chinesisch) die Sprache in Windows unter Einstellungen › Zeit und Sprache › Sprache und Region hinzufügen, dann hier beim Spiel auswählen.`;}
   const list=$('screen-chat-list');list.replaceChildren();
   if(!messages.length)list.append(el('li','Noch keine Chatnachrichten.','recent-empty'));
   for(const m of messages.slice(0,20)){

@@ -1966,22 +1966,65 @@ class ChatOverlay : Form {
 /* Bereichswähler für den Chat-Übersetzer aller Spiele: dunkler, durchsichtiger Schleier über dem Spielbildschirm,
    der aufgezogene Bereich wird klar mit goldenem Rahmen. Esc oder Rechtsklick bricht ab. Kein Bild wird aufgenommen. */
 class ChatRegionPicker : Form {
-  public Rectangle Chosen=Rectangle.Empty;Point start;Rectangle box;bool drag;readonly Rectangle area;
+  /* Rahmen aufziehen, danach verschieben oder an Ecken/Kanten ziehen; Enter, Doppelklick oder „Speichern“ uebernimmt.
+     Ein vorhandener Bereich wird gleich angezeigt. Kein Bild, nur ein durchsichtiges Fenster ueber dem Spiel. */
+  public Rectangle Chosen=Rectangle.Empty;Point start;Rectangle box,origin;int mode;readonly Rectangle area;
   static readonly Color Clear=Color.FromArgb(255,255,0,255);
-  public ChatRegionPicker(Rectangle bounds){
+  const int Grip=12;
+  public ChatRegionPicker(Rectangle bounds):this(bounds,Rectangle.Empty){}
+  public ChatRegionPicker(Rectangle bounds,Rectangle current){
     area=bounds;Text="TecMon Chatbereich";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;
     Bounds=bounds;TopMost=true;BackColor=Color.FromArgb(255,12,8,20);TransparencyKey=Clear;Opacity=0.62;Cursor=Cursors.Cross;DoubleBuffered=true;KeyPreview=true;
+    if(current.Width>0&&current.Height>0){box=new Rectangle(current.X-bounds.X,current.Y-bounds.Y,current.Width,current.Height);box.Intersect(new Rectangle(0,0,bounds.Width,bounds.Height));}
+  }
+  Rectangle SaveButton{get{return new Rectangle(Width-24-150,Height-24-44,150,44);}}
+  Rectangle CancelButton{get{return new Rectangle(Width-24-150-12-150,Height-24-44,150,44);}}
+  bool Ready{get{return box.Width>=40&&box.Height>=30;}}
+  void Save(){if(!Ready)return;Chosen=new Rectangle(box.X+area.X,box.Y+area.Y,box.Width,box.Height);Close();}
+  /* 0 neu, 1 verschieben, sonst Bits: 2 links, 4 oben, 8 rechts, 16 unten. */
+  int HitMode(Point p){
+    if(!Ready)return 0;var grow=box;grow.Inflate(Grip,Grip);if(!grow.Contains(p))return 0;
+    int m=0;if(Math.Abs(p.X-box.Left)<=Grip)m|=2;if(Math.Abs(p.Y-box.Top)<=Grip)m|=4;if(Math.Abs(p.X-box.Right)<=Grip)m|=8;if(Math.Abs(p.Y-box.Bottom)<=Grip)m|=16;
+    return m!=0?m:box.Contains(p)?1:0;
   }
   protected override void OnShown(EventArgs e){base.OnShown(e);Activate();}
-  protected override void OnKeyDown(KeyEventArgs e){base.OnKeyDown(e);if(e.KeyCode==Keys.Escape)Close();}
-  protected override void OnMouseDown(MouseEventArgs e){base.OnMouseDown(e);if(e.Button==MouseButtons.Right){Close();return;}if(e.Button!=MouseButtons.Left)return;drag=true;start=e.Location;box=Rectangle.Empty;}
-  protected override void OnMouseMove(MouseEventArgs e){base.OnMouseMove(e);if(!drag)return;box=Rectangle.FromLTRB(Math.Min(start.X,e.X),Math.Min(start.Y,e.Y),Math.Max(start.X,e.X),Math.Max(start.Y,e.Y));Invalidate();}
-  protected override void OnMouseUp(MouseEventArgs e){base.OnMouseUp(e);if(!drag)return;drag=false;if(box.Width>=40&&box.Height>=30){Chosen=new Rectangle(box.X+area.X,box.Y+area.Y,box.Width,box.Height);Close();}else{box=Rectangle.Empty;Invalidate();}}
+  protected override void OnKeyDown(KeyEventArgs e){base.OnKeyDown(e);if(e.KeyCode==Keys.Escape)Close();else if(e.KeyCode==Keys.Enter)Save();}
+  protected override void OnMouseDoubleClick(MouseEventArgs e){base.OnMouseDoubleClick(e);if(e.Button==MouseButtons.Left&&box.Contains(e.Location))Save();}
+  protected override void OnMouseDown(MouseEventArgs e){
+    base.OnMouseDown(e);if(e.Button==MouseButtons.Right){Close();return;}if(e.Button!=MouseButtons.Left)return;
+    if(SaveButton.Contains(e.Location)){Save();return;}if(CancelButton.Contains(e.Location)){Close();return;}
+    start=e.Location;origin=box;mode=HitMode(e.Location);if(mode==0){box=Rectangle.Empty;mode=-1;}
+  }
+  protected override void OnMouseMove(MouseEventArgs e){
+    base.OnMouseMove(e);
+    if(e.Button!=MouseButtons.Left||mode==0){int h=HitMode(e.Location);Cursor=SaveButton.Contains(e.Location)||CancelButton.Contains(e.Location)?Cursors.Hand:h==1?Cursors.SizeAll:(h==6||h==24)?Cursors.SizeNWSE:(h==12||h==18)?Cursors.SizeNESW:(h==2||h==8)?Cursors.SizeWE:(h==4||h==16)?Cursors.SizeNS:Cursors.Cross;return;}
+    int dx=e.X-start.X,dy=e.Y-start.Y;
+    if(mode==-1)box=Rectangle.FromLTRB(Math.Min(start.X,e.X),Math.Min(start.Y,e.Y),Math.Max(start.X,e.X),Math.Max(start.Y,e.Y));
+    else if(mode==1){box=origin;box.Offset(Math.Max(-origin.X,Math.Min(Width-origin.Right,dx)),Math.Max(-origin.Y,Math.Min(Height-origin.Bottom,dy)));}
+    else{int l=origin.Left,t=origin.Top,r=origin.Right,b=origin.Bottom;
+      if((mode&2)!=0)l=Math.Min(r-40,Math.Max(0,l+dx));if((mode&8)!=0)r=Math.Max(l+40,Math.Min(Width,r+dx));
+      if((mode&4)!=0)t=Math.Min(b-30,Math.Max(0,t+dy));if((mode&16)!=0)b=Math.Max(t+30,Math.Min(Height,b+dy));
+      box=Rectangle.FromLTRB(l,t,r,b);}
+    Invalidate();
+  }
+  protected override void OnMouseUp(MouseEventArgs e){base.OnMouseUp(e);if(mode==-1&&!Ready)box=Rectangle.Empty;mode=0;Invalidate();}
   protected override void OnPaint(PaintEventArgs e){
-    base.OnPaint(e);var g=e.Graphics;
-    using(var font=new Font("Segoe UI Semibold",18f,FontStyle.Regular,GraphicsUnit.Pixel))using(var ink=new SolidBrush(Color.FromArgb(255,232,197,115)))
-      g.DrawString("TECMON CHAT · Chatbereich mit der Maus aufziehen (ganzer Chatverlauf) · Esc bricht ab",font,ink,24,24);
-    if(box.Width>0&&box.Height>0){using(var fill=new SolidBrush(Clear))g.FillRectangle(fill,box);using(var edge=new Pen(Color.FromArgb(255,232,197,115),3f))g.DrawRectangle(edge,box.X-2,box.Y-2,box.Width+3,box.Height+3);}
+    base.OnPaint(e);var g=e.Graphics;var gold=Color.FromArgb(255,232,197,115);
+    using(var font=new Font("Segoe UI Semibold",18f,FontStyle.Regular,GraphicsUnit.Pixel))using(var ink=new SolidBrush(gold))
+      g.DrawString(Ready?"TECMON CHAT · Rahmen verschieben oder an Ecken ziehen · Enter oder Doppelklick speichert · Esc bricht ab":"TECMON CHAT · Chatbereich mit der Maus aufziehen (ganzer Chatverlauf) · Esc bricht ab",font,ink,24,24);
+    if(box.Width>0&&box.Height>0){
+      using(var fill=new SolidBrush(Clear))g.FillRectangle(fill,box);
+      using(var edge=new Pen(gold,3f))g.DrawRectangle(edge,box.X-2,box.Y-2,box.Width+3,box.Height+3);
+      if(Ready)using(var knob=new SolidBrush(gold))foreach(var p in new[]{new Point(box.Left,box.Top),new Point(box.Right,box.Top),new Point(box.Left,box.Bottom),new Point(box.Right,box.Bottom)})g.FillRectangle(knob,p.X-5,p.Y-5,10,10);
+    }
+    if(Ready){
+      using(var font=new Font("Segoe UI Semibold",16f,FontStyle.Regular,GraphicsUnit.Pixel)){
+        var save=SaveButton;using(var b=new SolidBrush(gold))g.FillRectangle(b,save);
+        TextRenderer.DrawText(g,"Speichern",font,save,Color.FromArgb(255,18,10,30),TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);
+        var cancel=CancelButton;using(var b=new SolidBrush(Color.FromArgb(255,40,24,64)))g.FillRectangle(b,cancel);using(var edge=new Pen(Color.FromArgb(255,155,109,255),2f))g.DrawRectangle(edge,cancel);
+        TextRenderer.DrawText(g,"Abbrechen",font,cancel,gold,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);
+      }
+    }
   }
 }
 class CrosshairMotion {
@@ -3570,8 +3613,16 @@ class DesktopPet : Form {
       if(id>0)try{using(var p=Process.GetProcessById(id))app=p.ProcessName;}catch(Exception){}
       if(id==Process.GetCurrentProcess().Id||app.Length==0){if(tray!=null)tray.ShowBalloonTip(5000,"TecMon Chat","Kein Spiel im Vordergrund. Spiel anklicken und Strg+Alt+C drücken.",ToolTipIcon.Warning);return;}
       var title=new StringBuilder(128);GetWindowText(game,title,128);
-      var screen=Screen.FromHandle(game).Bounds;Rectangle chosen;
-      using(var picker=new ChatRegionPicker(screen)){picker.ShowDialog();chosen=picker.Chosen;}
+      var screen=Screen.FromHandle(game).Bounds;Rectangle chosen;Rectangle current=Rectangle.Empty;
+      /* Vorhandenen Bereich dieses Spiels zum Nachziehen anzeigen. */
+      try{
+        var info=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/screen-chat",false));
+        var sc=info["screen"] as Dictionary<string,object>;var list=sc!=null?sc["profiles"] as System.Collections.ArrayList:null;
+        if(list!=null)foreach(var item in list){var p=item as Dictionary<string,object>;if(p==null||Convert.ToString(p["app"])!=app.ToLowerInvariant())continue;
+          var r=p["region"] as Dictionary<string,object>;if(r==null)continue;
+          current=new Rectangle(screen.X+(int)(Convert.ToInt64(r["x"])*screen.Width/10000),screen.Y+(int)(Convert.ToInt64(r["y"])*screen.Height/10000),(int)(Convert.ToInt64(r["w"])*screen.Width/10000),(int)(Convert.ToInt64(r["h"])*screen.Height/10000));}
+      }catch(Exception){}
+      using(var picker=new ChatRegionPicker(screen,current)){picker.ShowDialog();chosen=picker.Chosen;}
       SetForegroundWindow(game);
       if(chosen.Width<=0||chosen.Height<=0)return;
       var region=new Dictionary<string,object>{{"x",(chosen.X-screen.X)*10000L/screen.Width},{"y",(chosen.Y-screen.Y)*10000L/screen.Height},{"w",chosen.Width*10000L/screen.Width},{"h",chosen.Height*10000L/screen.Height}};

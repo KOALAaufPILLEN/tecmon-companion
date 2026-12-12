@@ -992,7 +992,9 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Rechtecks und Windows.Media.Ocr, Bilder nur im Arbeitsspeicher, nie auf die Platte, nie verschicken. Kein Hook, kein
   Speicherzugriff, keine Eingaben; Test in `test/screen-chat.test.mjs` nicht lockern. Helfer beendet sich ohne Companion.
 - Bereich nur als Anteile (Zehntausendstel, `cleanRegion()`) und Prozessname (`cleanApp()`), gewählt im nativen
-  `ChatRegionPicker` (Strg+Alt+C per `RegisterHotKey`, nur angemeldet, solange an). Kein Bild im Wähler.
+  `ChatRegionPicker` (Strg+Alt+C per `RegisterHotKey`, nur angemeldet, solange an). Kein Bild im Wähler; er zeigt den
+  alten Bereich, erlaubt Verschieben/Ziehen und speichert erst bei Bestätigung. Profile: Name, `on`, `ocrLang`; nur
+  eingeschaltete gehen an den Helfer. „Gerade erkannt“ (`seen`) nur im Arbeitsspeicher und nur zur Anzeige.
 - Nur Name und Text gehen an den vorhandenen Bergamot-Übersetzer (`addChat()`), Chattexte nur im Arbeitsspeicher.
   Antworten nur übersetzen und in die Zwischenablage legen. Neue Erkennungswege (anderes OCR, Gemma/llama.cpp,
   Sprachchat) nur mit eigenem Nutzerentscheid und festen Hashes wie bei `CHAT_MODELS`.

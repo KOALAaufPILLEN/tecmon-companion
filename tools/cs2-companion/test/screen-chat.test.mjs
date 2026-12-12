@@ -100,8 +100,18 @@ test("Übersetzer für alle Spiele: Hinweis, Bereich, Helfer und neue Zeilen", a
     assert.deepEqual(screen.apps(), ["valorant-win64-shipping"]);
     const saved = JSON.parse(await readFile(path.join(dir, "screen-chat.json"), "utf8"));
     assert.equal(saved.profiles[0].label, "Valorant");
+    assert.deepEqual(screen.state().seen.lines, ["[Team] Ivan: давай быстрее"], "erkannter Text nur zur Anzeige");
+    assert.ok(!JSON.stringify(saved).includes("Ivan"), "Chattext nie in der Datei");
+    // Name ändern bleibt beim erneuten Markieren erhalten; ausgeschaltete Spiele liest der Helfer nicht.
+    await screen.setSettings({ profile: { app: "valorant-win64-shipping", label: "Valo" } });
+    await screen.setRegion({ app: "valorant-win64-shipping", label: "VALORANT  ", region: { x: 200, y: 6000, w: 3000, h: 2500 } });
+    assert.equal(screen.profiles()[0].label, "Valo");
+    await screen.setSettings({ profile: { app: "valorant-win64-shipping", on: false } });
+    assert.deepEqual(screen.apps(), []);
+    assert.equal(screen.state().running, false, "ohne eingeschaltetes Spiel kein Helfer");
+    await screen.setSettings({ profile: { app: "valorant-win64-shipping", on: true } });
     await screen.setSettings({ enabled: false });
-    assert.equal(calls[1]?.child.killed ?? calls[0].child.killed, true);
+    assert.equal(calls.at(-1).child.killed, true);
     screen.close();
   } finally {
     await rm(dir, { recursive: true, force: true });
