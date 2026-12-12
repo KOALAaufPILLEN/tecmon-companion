@@ -760,7 +760,8 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Hinweise aus den Werten während der Runde.
 - Nur Bildschirmfotos per FFmpeg `ddagrab`, nur die Texterkennung von Windows
   (`OCR_SCRIPT`, Windows PowerShell, nichts nachladen). Kein Hook, kein Speicherzugriff,
-  keine Eingaben. Tab+Taste geht nicht, weil das ein Mitlesen der Tastatur bräuchte.
+  keine Eingaben. Wardogs selbst bleibt bei Strg+Alt+S; das Auslesen per Scoreboard-Taste regelt
+  „Scoreboard für alle Spiele“ (Nutzerentscheid 12.12.2026).
 - Fotos liegen nur im Arbeitsordner `wardogs/foto-*` und werden danach immer gelöscht.
   Gespeichert werden nur Werte der eigenen Zeile (`VALUE_KEYS`), nie Namen oder Werte
   anderer Spieler. Standardmäßig aus; der Hotkey ist nur angemeldet, solange es an ist.
@@ -996,6 +997,19 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Antworten nur übersetzen und in die Zwischenablage legen. Neue Erkennungswege (anderes OCR, Gemma/llama.cpp,
   Sprachchat) nur mit eigenem Nutzerentscheid und festen Hashes wie bei `CHAT_MODELS`.
 - Gehört zu keinem Spiel-Paket. Das Chat-Overlay zeigt die Zeilen nur über den Programmen mit Bereich (`apps`).
+
+## Scoreboard für alle Spiele (`game-scoreboard.mjs`, Nutzerentscheid 12.12.2026, ab 0.71.0)
+
+- Zweite Ausnahme von „keine Tastaturabfrage“ (neben dem bewegten Fadenkreuz): Nur solange eingeschaltet und bestätigt
+  (`GAME_SCOREBOARD_NOTICE_VERSION`, inhaltliche Änderung = Version erhöhen) und ein selbst eingetragenes, eingeschaltetes
+  Spiel vorn liegt, prüft die Figur per `GetAsyncKeyState` genau eine Taste dieses Spiels. Taste nur aus `SCORE_KEYS`
+  (Standard Tab, nie Esc/Enter/Alt/Windows; nur anhängen), Modus `hold` oder `toggle`. Kein Hook, keine Eingaben ans Spiel,
+  nichts über Tasten speichern oder senden. Halten-Schwelle und Pause nur als begrenzte Ganzzahlen.
+- Fotos nur per GDI von der Figur, höchstens `SHOTS`, nur solange die Taste gehalten bzw. nach dem Umschalten, nur bei
+  gleichem Vordergrundfenster; Ordner nur `scoreboard/foto-<uuid>` aus `prepare()`. Der Dienst liest sie mit `OCR_SCRIPT`
+  und löscht den Ordner immer, auch beim Start. Gespeichert nur die eigene Zeile wie beim Wardogs-Scoreboard, nie Werte
+  anderer Spieler; als „per Texterkennung gelesen“ kennzeichnen. Fehlversuche still, nur Erfolg als Windows-Hinweis.
+- Gehört zu keinem Spiel-Paket; Wardogs behält sein eigenes Strg+Alt+S. Spiele nur über `cleanApp()`, höchstens `MAX_GAMES`.
 
 ## Chat-Übersetzer für CS2 (`chat-translate.mjs`, `chat-models.mjs`)
 

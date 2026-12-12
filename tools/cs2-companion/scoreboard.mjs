@@ -335,7 +335,7 @@ Get-ChildItem -LiteralPath $Folder -Filter 'foto*.png' | Sort-Object Name | ForE
 }
 `;
 
-function run(spawnProcess, exe, args, cwd, timeout) {
+export function run(spawnProcess, exe, args, cwd, timeout) {
   return new Promise((resolve, reject) => {
     const child = spawnProcess(exe, args, { cwd, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
     let out = "";
@@ -374,7 +374,7 @@ export function parseOcrOutput(text) {
   return results;
 }
 
-async function writeAtomic(file, text) {
+export async function writeAtomic(file, text) {
   const temporary = `${file}.${randomUUID()}.tmp`;
   await writeFile(temporary, text, { mode: 0o600 });
   await rename(temporary, file);

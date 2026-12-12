@@ -163,6 +163,66 @@
       ]
     },
     {
+      "id": "game-scoreboard",
+      "title": "Scoreboard für alle Spiele ist aus",
+      "controls": [
+        {
+          "id": "game-scoreboard-toggle",
+          "kind": "button",
+          "label": "Einschalten …",
+          "options": []
+        },
+        {
+          "id": "game-scoreboard-accept",
+          "kind": "input",
+          "label": "Hinweis bestätigen",
+          "options": []
+        },
+        {
+          "id": "game-scoreboard-name",
+          "kind": "input",
+          "label": "Ingame-Name",
+          "options": []
+        },
+        {
+          "id": "game-scoreboard-save",
+          "kind": "button",
+          "label": "Name speichern",
+          "options": []
+        },
+        {
+          "id": "game-scoreboard-pick",
+          "kind": "button",
+          "label": "Spiel hinzufügen",
+          "options": []
+        },
+        {
+          "id": "game-scoreboard-hold",
+          "kind": "select",
+          "label": "Halten ab",
+          "options": [
+            "0,15 s",
+            "0,3 s",
+            "0,5 s",
+            "0,8 s",
+            "1,2 s"
+          ]
+        },
+        {
+          "id": "game-scoreboard-cooldown",
+          "kind": "select",
+          "label": "Pause danach",
+          "options": [
+            "5 s",
+            "15 s",
+            "30 s",
+            "1 min",
+            "2 min"
+          ]
+        }
+      ]
+    },
+    {
       "id": "clips",
       "title": "Clip-Puffer ist aus",
       "controls": [

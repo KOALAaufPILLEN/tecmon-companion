@@ -2992,7 +2992,7 @@ class DesktopPet : Form {
     KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape&&panel!=null)panel.Hide();else if(e.KeyCode==Keys.Enter||e.KeyCode==Keys.Space)Toggle();};
     /* Etwa 60 Bilder pro Sekunde; Bewegung nach vergangener Zeit statt pro Takt, damit sie gleichmäßig bleibt. */
     animation.Interval=15;animation.Tick+=(s,e)=>Tick();
-    poll.Interval=1500;poll.Tick+=async(s,e)=>{if(openSignal!=null&&openSignal.WaitOne(0)){Show();Toggle();}if(polling)return;polling=true;try{var state=await State();failures=0;ApplyBusyState(state);UpdateGameSession();bool onTop=OnTop();if(TopMost!=onTop){TopMost=onTop;if(tip!=null&&!tip.IsDisposed&&tip.Visible)tip.Raise();}ShowStatus(state);ShowWork(state);ShowTip(state);ShowPet(state);ShowGames(state);ShowClips(state);ShowScoreboard(state);ShowScreenChat(state);ShowAuto(state);ShowBacklog(state);ShowStatsActivity(state);ShowOverlay(state);ShowChat(state);ShowChatBubble(state);ShowDesktop(state);ShowFigurePaint(state);UpdateInfo(state);IdleChat();if(!updateChecked&&!busy){updateChecked=true;var ignored=CheckUpdate(true);}}catch(Exception error){if(statusItem!=null)statusItem.Text="○ Lokaler Dienst antwortet nicht";/* Nur beenden, wenn der lokale Dienst wirklich weg ist; ein langsamer Dienst waehrend der CS2-Aufnahme zaehlt nicht. */var web=error as System.Net.WebException;bool gone=web!=null&&web.Status==System.Net.WebExceptionStatus.ConnectFailure;if(gone?++failures>=3:++failures>=200)Close();}finally{polling=false;}};
+    poll.Interval=1500;poll.Tick+=async(s,e)=>{if(openSignal!=null&&openSignal.WaitOne(0)){Show();Toggle();}if(polling)return;polling=true;try{var state=await State();failures=0;ApplyBusyState(state);UpdateGameSession();bool onTop=OnTop();if(TopMost!=onTop){TopMost=onTop;if(tip!=null&&!tip.IsDisposed&&tip.Visible)tip.Raise();}ShowStatus(state);ShowWork(state);ShowTip(state);ShowPet(state);ShowGames(state);ShowClips(state);ShowScoreboard(state);ShowGameScoreboard(state);ShowScreenChat(state);ShowAuto(state);ShowBacklog(state);ShowStatsActivity(state);ShowOverlay(state);ShowChat(state);ShowChatBubble(state);ShowDesktop(state);ShowFigurePaint(state);UpdateInfo(state);IdleChat();if(!updateChecked&&!busy){updateChecked=true;var ignored=CheckUpdate(true);}}catch(Exception error){if(statusItem!=null)statusItem.Text="○ Lokaler Dienst antwortet nicht";/* Nur beenden, wenn der lokale Dienst wirklich weg ist; ein langsamer Dienst waehrend der CS2-Aufnahme zaehlt nicht. */var web=error as System.Net.WebException;bool gone=web!=null&&web.Status==System.Net.WebExceptionStatus.ConnectFailure;if(gone?++failures>=3:++failures>=200)Close();}finally{polling=false;}};
     Shown+=(s,e)=>{if(!preview&&!owns){openSignal.Set();BeginInvoke(new Action(Close));return;}if(startSettings!=null)ApplyDesktop(startSettings);else if(!preview)LoadFigure();Render();animation.Start();if(!preview)poll.Start();
       /* Erster Start nach dem Setup (desktop.json tutorial = 0): Fenster öffnen, dort startet der Rundgang. */
       object seen;bool firstTour=!preview&&startSettings!=null&&startSettings.TryGetValue("tutorial",out seen)&&seen is int&&(int)seen==0;
@@ -3602,6 +3602,95 @@ class DesktopPet : Form {
     catch(Exception error){if(tray!=null)tray.ShowBalloonTip(6000,"TecMon Wardogs",error.Message,ToolTipIcon.Warning);}
     finally{capturingScore=false;}
   }
+  /* Scoreboard fuer alle Spiele (Nutzerentscheid 12.12.2026): nur die eine eingestellte Taste des Spiels im Vordergrund,
+     per GetAsyncKeyState, nur solange eingeschaltet und bestaetigt. Kein Hook, keine Eingaben ans Spiel. Fotos per GDI in den
+     Arbeitsordner, der Dienst liest nur die eigene Zeile und loescht sie sofort. Rueckmeldung nur als Windows-Hinweis. */
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
+  System.Windows.Forms.Timer scoreKeyTimer;string scoreProfileDir="";
+  int scoreHold=300,scoreCooldown=15,scoreShots=3;long lastScorePick=-1;bool capturingGameScore,pickingScoreGame,scoreWasDown,scoreToggled;
+  long scoreDownSince,scoreNextAllowed;int scorePid;string scorePidName="";
+  readonly Dictionary<string,int[]> scoreGames=new Dictionary<string,int[]>();
+  void ShowGameScoreboard(Dictionary<string,object> state){
+    object raw;var gs=state.TryGetValue("gameScoreboard",out raw)?raw as Dictionary<string,object>:null;
+    if(preview||!IsHandleCreated||gs==null)return;
+    bool on=gs.ContainsKey("enabled")&&Convert.ToBoolean(gs["enabled"]);
+    long pick=gs.ContainsKey("pick")?Convert.ToInt64(gs["pick"]):0;
+    bool now=lastScorePick>=0&&pick>lastScorePick;lastScorePick=pick;
+    if(now){var ignored=PickScoreGame();}
+    scoreGames.Clear();
+    if(on){
+      if(gs.ContainsKey("hold"))scoreHold=Convert.ToInt32(gs["hold"]);
+      if(gs.ContainsKey("cooldown"))scoreCooldown=Convert.ToInt32(gs["cooldown"]);
+      if(gs.ContainsKey("shots"))scoreShots=Math.Max(1,Math.Min(3,Convert.ToInt32(gs["shots"])));
+      var list=gs.ContainsKey("games")?gs["games"] as System.Collections.ArrayList:null;
+      if(list!=null)foreach(var item in list){var g=item as Dictionary<string,object>;if(g==null)continue;
+        int vk=Convert.ToInt32(g["vk"]);if(vk<=0||vk>0xFE)continue;
+        scoreGames[Convert.ToString(g["app"])]=new[]{vk,Convert.ToString(g["mode"])=="toggle"?1:0};}
+    }
+    if(scoreGames.Count>0){
+      if(scoreProfileDir.Length==0)try{var config=TecMon.Json.Deserialize<Dictionary<string,object>>(File.ReadAllText(Path.Combine(TecMon.Root,"installation.json")));if(config.ContainsKey("profileDir"))scoreProfileDir=Convert.ToString(config["profileDir"]);}catch(Exception){}
+      if(scoreKeyTimer==null){scoreKeyTimer=new System.Windows.Forms.Timer();scoreKeyTimer.Interval=60;scoreKeyTimer.Tick+=(s,e)=>ScoreKeyTick();}
+      if(!scoreKeyTimer.Enabled)scoreKeyTimer.Start();
+    }
+    else if(scoreKeyTimer!=null&&scoreKeyTimer.Enabled){scoreKeyTimer.Stop();scoreWasDown=false;scoreToggled=false;scoreDownSince=0;}
+  }
+  string ForegroundApp(out IntPtr window){
+    window=GetForegroundWindow();int id;GetWindowThreadProcessId(window,out id);
+    if(id<=0)return "";
+    if(id!=scorePid){scorePid=id;scorePidName="";try{using(var p=Process.GetProcessById(id))scorePidName=p.ProcessName.ToLowerInvariant();}catch(Exception){}}
+    return scorePidName;
+  }
+  void ScoreKeyTick(){
+    if(capturingGameScore||scoreProfileDir.Length==0)return;
+    IntPtr window;string app=ForegroundApp(out window);int[] game;
+    if(app.Length==0||!scoreGames.TryGetValue(app,out game)){scoreWasDown=false;scoreToggled=false;scoreDownSince=0;return;}
+    bool down=(GetAsyncKeyState(game[0])&0x8000)!=0;long t=Environment.TickCount;
+    bool toggle=game[1]==1;bool start=false;
+    if(toggle){if(down&&!scoreWasDown){scoreToggled=!scoreToggled;start=scoreToggled;}}
+    else if(down){if(scoreDownSince==0)scoreDownSince=t;else if(t-scoreDownSince>=scoreHold&&scoreDownSince>0){start=true;scoreDownSince=-1;}}
+    else scoreDownSince=0;
+    scoreWasDown=down;
+    if(start&&t>=scoreNextAllowed){scoreNextAllowed=t+scoreCooldown*1000L;var ignored=CaptureGameScore(app,window,game[0],toggle);}
+  }
+  async Task CaptureGameScore(string app,IntPtr window,int vk,bool toggle){
+    capturingGameScore=true;
+    try{
+      /* Beim Umschalten erst die Einblendung abwarten. */
+      if(toggle)await Task.Delay(scoreHold);
+      var prepared=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/game-scoreboard/prepare",true,TecMon.Json.Serialize(new Dictionary<string,object>{{"app",app}})));
+      string folder=Convert.ToString(prepared["folder"]);
+      if(!System.Text.RegularExpressions.Regex.IsMatch(folder,"^foto-[0-9a-f-]{36}$"))return;
+      string work=Path.Combine(scoreProfileDir,"scoreboard",folder);
+      var bounds=Screen.FromHandle(window).Bounds;int taken=0;
+      for(int i=0;i<scoreShots;i++){
+        if(i>0){await Task.Delay(450);if(!toggle&&(GetAsyncKeyState(vk)&0x8000)==0)break;}
+        if(GetForegroundWindow()!=window)break;
+        string file=Path.Combine(work,"foto"+(i+1).ToString("00")+".png");
+        await Task.Run(()=>{using(var shot=new Bitmap(bounds.Width,bounds.Height)){using(var g=Graphics.FromImage(shot))g.CopyFromScreen(bounds.X,bounds.Y,0,0,bounds.Size);shot.Save(file,System.Drawing.Imaging.ImageFormat.Png);}});
+        taken++;
+      }
+      if(taken==0){try{Directory.Delete(work,true);}catch(Exception){}return;}
+      var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/game-scoreboard/read",true,TecMon.Json.Serialize(new Dictionary<string,object>{{"app",app},{"folder",folder}})));
+      if(tray!=null)tray.ShowBalloonTip(4000,"TecMon Scoreboard",Convert.ToString(result["message"]),ToolTipIcon.Info);
+    }
+    catch(Exception){/* Kein Scoreboard erkannt oder Taste nur kurz: still bleiben, die Seite zeigt den letzten Fehler. */}
+    finally{capturingGameScore=false;}
+  }
+  async Task PickScoreGame(){
+    if(pickingScoreGame)return;pickingScoreGame=true;
+    try{
+      if(tray!=null)tray.ShowBalloonTip(4000,"TecMon Scoreboard","Wechsle jetzt ins Spiel. In 5 Sekunden trägt TecMon es ein.",ToolTipIcon.Info);
+      await Task.Delay(5000);
+      IntPtr game=GetForegroundWindow();int id;GetWindowThreadProcessId(game,out id);string app="";
+      if(id>0)try{using(var p=Process.GetProcessById(id))app=p.ProcessName;}catch(Exception){}
+      if(id==Process.GetCurrentProcess().Id||app.Length==0){if(tray!=null)tray.ShowBalloonTip(5000,"TecMon Scoreboard","Kein Spiel im Vordergrund erkannt.",ToolTipIcon.Warning);return;}
+      var title=new StringBuilder(128);GetWindowText(game,title,128);
+      var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/game-scoreboard/game",true,TecMon.Json.Serialize(new Dictionary<string,object>{{"app",app},{"label",title.ToString().Trim()}})));
+      if(tray!=null)tray.ShowBalloonTip(4000,"TecMon Scoreboard",Convert.ToString(result["message"]),ToolTipIcon.Info);
+    }
+    catch(Exception error){if(tray!=null)tray.ShowBalloonTip(6000,"TecMon Scoreboard",error.Message,ToolTipIcon.Warning);}
+    finally{pickingScoreGame=false;}
+  }
   void ShowClips(Dictionary<string,object> state){object raw;var clips=state.TryGetValue("clips",out raw)?raw as Dictionary<string,object>:null;if(clips==null)return;clipsEnabled=clips.ContainsKey("recording")&&Convert.ToBoolean(clips["recording"]);if(clipsOn!=null)clipsOn.Checked=clipsEnabled;}
   /* Highlight-Video nach dem Match: Frage erst, wenn CS2 geschlossen ist (der Companion prueft das), daher darf ein Dialog erscheinen. */
   bool autoEnabled,autoAsking;string autoOffer="",autoRun="",autoStatus="";ToolStripMenuItem autoOn;
@@ -3768,7 +3857,7 @@ class DesktopPet : Form {
     }catch{}
     return error;
   }
-  async Task<string> RawRequest(string route,bool post,string body){var request=(System.Net.HttpWebRequest)System.Net.WebRequest.Create("http://127.0.0.1:31977"+route);request.Proxy=null;int timeout=(route.StartsWith("/api/figure-packs/")||route.StartsWith("/api/figure-eyes/"))?130000:route=="/api/figure-model/install"?200000:route=="/api/update/install"?960000:route=="/api/update/check"||route.StartsWith("/api/clips/")?45000:route=="/api/wardogs/capture"?90000:8000;request.Timeout=timeout;request.ReadWriteTimeout=timeout;if(token!="")request.Headers["x-tecmon-token"]=token;if(post){request.Method="POST";request.ContentType="application/json";byte[] bytes=Encoding.UTF8.GetBytes(body);using(var stream=await request.GetRequestStreamAsync())await stream.WriteAsync(bytes,0,bytes.Length);}var pending=request.GetResponseAsync();if(await Task.WhenAny(pending,Task.Delay(timeout))!=pending){request.Abort();throw new TimeoutException("Lokaler Dienst antwortet nicht.");}using(var response=await pending)using(var reader=new StreamReader(response.GetResponseStream()))return await reader.ReadToEndAsync();}
+  async Task<string> RawRequest(string route,bool post,string body){var request=(System.Net.HttpWebRequest)System.Net.WebRequest.Create("http://127.0.0.1:31977"+route);request.Proxy=null;int timeout=(route.StartsWith("/api/figure-packs/")||route.StartsWith("/api/figure-eyes/"))?130000:route=="/api/figure-model/install"?200000:route=="/api/update/install"?960000:route=="/api/update/check"||route.StartsWith("/api/clips/")?45000:route=="/api/wardogs/capture"||route=="/api/game-scoreboard/read"?90000:8000;request.Timeout=timeout;request.ReadWriteTimeout=timeout;if(token!="")request.Headers["x-tecmon-token"]=token;if(post){request.Method="POST";request.ContentType="application/json";byte[] bytes=Encoding.UTF8.GetBytes(body);using(var stream=await request.GetRequestStreamAsync())await stream.WriteAsync(bytes,0,bytes.Length);}var pending=request.GetResponseAsync();if(await Task.WhenAny(pending,Task.Delay(timeout))!=pending){request.Abort();throw new TimeoutException("Lokaler Dienst antwortet nicht.");}using(var response=await pending)using(var reader=new StreamReader(response.GetResponseStream()))return await reader.ReadToEndAsync();}
   static int Count(Dictionary<string,object> parent,string key){object value;return parent!=null&&parent.TryGetValue(key,out value)&&value is System.Collections.ICollection?((System.Collections.ICollection)value).Count:0;}
   // active reserves the tools for all jobs; only media work should hide the menu.
   void ApplyBusyState(Dictionary<string,object> state){

@@ -30,6 +30,7 @@ import { createGamePackages } from "./games.mjs";
 import { createClips, CLIP_CAPABILITY } from "./clips.mjs";
 import { createChatTranslator, nativeLook } from "./chat-translate.mjs";
 import { createScreenChat } from "./screen-chat.mjs";
+import { createGameScoreboard } from "./game-scoreboard.mjs";
 import { createScoreboard, SCOREBOARD_CAPABILITY, summary as scoreboardSummary } from "./scoreboard.mjs";
 import { createStatsProgress, STATS_PROGRESS_CAPABILITY } from "./stats-progress.mjs";
 import { createFigurePaint } from "./figure-paint.mjs";
@@ -605,6 +606,11 @@ export async function createCompanion({
     onChat: (chat) => chatTranslator.addChat(chat),
     busy: () => active,
     ...(engineSystem.screenChat || {}),
+  });
+  // Scoreboard für alle Spiele (Nutzerentscheid 12.12.2026): eigene Scoreboard-Taste je Spiel, nur eigene Werte.
+  const gameScoreboard = await createGameScoreboard({
+    dir: path.join(installation?.profileDir || dataDir, "scoreboard"),
+    ...(engineSystem.gameScoreboard || {}),
   });
   /** Skin-Tausch für Video-Szenen (skin-swap-v1): freiwilliges Addon, standardmäßig aus. */
   const skinSwap = await createSkinSwap({ dir: installation?.profileDir || dataDir });
@@ -1268,6 +1274,7 @@ export async function createCompanion({
           overlay: overlayState(),
           motionAutoSpray: motionSpray({ pattern: "auto" }),
           chat: chatOverlayState(),
+          gameScoreboard: gameScoreboard.runtime(),
           screenChat: (() => { const s = screenChat.state(); return { enabled: s.enabled, pick: s.pick, hotkey: s.hotkey, apps: screenChat.apps() }; })(),
           chatBubble: chatBubbleState(),
           desktop: desktop.get(),
@@ -1291,6 +1298,8 @@ export async function createCompanion({
       if (req.method === "POST" && url.pathname === "/api/figure-paint") return json(res, 200, await figureSkinPacks.save(await readInput(req, 700000)));
       if (req.method === "GET" && url.pathname === "/api/pet/quiz") return json(res, 200, quizQuestion());
       if (req.method === "GET" && url.pathname === "/api/crosshair") return json(res, 200, crosshairState());
+      if (req.method === "GET" && url.pathname === "/api/game-scoreboard")
+        return json(res, 200, { scoreboard: gameScoreboard.state(), snapshots: gameScoreboard.list().slice(0, 100) });
       if (req.method === "GET" && url.pathname === "/api/screen-chat")
         return json(res, 200, { screen: screenChat.state(), chat: { language: chatTranslator.state().language, languages: chatTranslator.state().languages, engine: chatTranslator.state().engine, replyLanguage: chatTranslator.state().replyLanguage }, messages: chatTranslator.messages().filter((m) => m.source === "screen") });
       if (req.method === "GET" && url.pathname === "/api/chat") {
@@ -1523,6 +1532,31 @@ export async function createCompanion({
             ? `Fadenkreuz gespeichert. In CS2 einmal in die Konsole tippen: ${CROSSHAIR_EXEC}`
             : "Fadenkreuz gespeichert. CS2 wurde nicht gefunden: Befehle kopieren und in die CS2-Konsole einfügen.",
         });
+      }
+      if (url.pathname === "/api/game-scoreboard/settings") {
+        const state = await gameScoreboard.setSettings(input);
+        return json(res, 200, { scoreboard: state, message: state.enabled ? (state.games.length ? "Scoreboard für alle Spiele an." : "An. Jetzt „Spiel hinzufügen“ drücken und ins Spiel wechseln.") : "Scoreboard für alle Spiele aus." });
+      }
+      if (url.pathname === "/api/game-scoreboard/game") {
+        const game = await gameScoreboard.setGame(input);
+        return json(res, 200, { scoreboard: gameScoreboard.state(), message: `${game.label}: Scoreboard mit ${game.key === "tab" ? "Tab" : game.key.toUpperCase()} ${game.mode === "toggle" ? "(Umschalten)" : "(Halten)"}${game.on ? "" : ", aus"}.` });
+      }
+      if (url.pathname === "/api/game-scoreboard/pick") {
+        gameScoreboard.requestPick();
+        return json(res, 200, { message: "In 5 Sekunden trägt TecMon das Spiel im Vordergrund ein: jetzt zum Spiel wechseln." });
+      }
+      if (url.pathname === "/api/game-scoreboard/remove-game") {
+        await gameScoreboard.removeGame(input.app);
+        return json(res, 200, { scoreboard: gameScoreboard.state() });
+      }
+      if (url.pathname === "/api/game-scoreboard/prepare") return json(res, 200, await gameScoreboard.prepare(input.app));
+      if (url.pathname === "/api/game-scoreboard/read") {
+        const snapshot = await gameScoreboard.read(input.app, input.folder);
+        return json(res, 200, { snapshot, message: `${snapshot.label}: ${scoreboardSummary(snapshot.values)}` });
+      }
+      if (url.pathname === "/api/game-scoreboard/remove") {
+        await gameScoreboard.remove(input.time);
+        return json(res, 200, { snapshots: gameScoreboard.list().slice(0, 100) });
       }
       if (url.pathname === "/api/screen-chat/settings") {
         if (typeof input.language === "string") await chatTranslator.setLanguage(input.language);

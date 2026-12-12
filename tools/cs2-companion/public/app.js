@@ -1285,6 +1285,56 @@ $('screen-chat-reply')?.addEventListener('submit',async e=>{
 });
 setInterval(()=>{if(!restarting)loadScreenChat().catch(()=>{});},2500);setTimeout(()=>loadScreenChat().catch(()=>{}),900);
 
+/* Scoreboard für alle Spiele (game-scoreboard.mjs): eigene Taste je Spiel, nur eigene Werte. */
+let gameScoreState=null,gameScoreSignature='';
+const VALUE_NAMES={kills:'Kills',deaths:'Tode',assists:'Assists',revives:'Wiederbelebungen',score:'Punkte',money:'Geld',cash:'Kontostand'};
+const gameScoreValues=v=>Object.keys(VALUE_NAMES).filter(k=>v[k]!==undefined).map(k=>`${VALUE_NAMES[k]} ${v[k]}`).join(' · ');
+async function loadGameScoreboard(){
+  const card=$('game-scoreboard');if(!card||card.hidden)return;
+  const {scoreboard:sb,snapshots}=await api('/api/game-scoreboard');gameScoreState=sb;
+  $('game-scoreboard-heading').textContent=!sb.enabled?'Scoreboard für alle Spiele ist aus':sb.games.length?`Scoreboard an · ${sb.games.filter(g=>g.on).length} Spiel(e)`:'Scoreboard an · Spiel hinzufügen';
+  const toggle=$('game-scoreboard-toggle');toggle.textContent=sb.enabled?'Ausschalten':sb.accepted?'Einschalten':'Einschalten …';toggle.className=sb.enabled?'subtle':'';toggle.disabled=!sb.enabled&&!sb.available;
+  $('game-scoreboard-notice').textContent=sb.notice;
+  $('game-scoreboard-pick').disabled=!sb.enabled;
+  $('game-scoreboard-status').textContent=!sb.available?'Braucht den installierten Windows-Companion.':sb.busy?'Liest gerade ein Scoreboard …':sb.error?`Zuletzt: ${sb.error}`:'';
+  if(document.activeElement!==$('game-scoreboard-name')&&!$('game-scoreboard-name').value)$('game-scoreboard-name').value=sb.playerName;
+  if(document.activeElement!==$('game-scoreboard-hold'))$('game-scoreboard-hold').value=String(sb.hold);
+  if(document.activeElement!==$('game-scoreboard-cooldown'))$('game-scoreboard-cooldown').value=String(sb.cooldown);
+  const signature=JSON.stringify([sb.games,snapshots.map(s=>s.time)]);if(signature===gameScoreSignature)return;gameScoreSignature=signature;
+  const games=$('game-scoreboard-games');games.replaceChildren();
+  if(!sb.games.length)games.append(el('li','Noch kein Spiel eingetragen.','recent-empty'));
+  for(const g of sb.games){
+    const row=el('li');row.append(el('b',g.label),el('span',` · ${g.app}.exe `,'muted'));
+    const key=el('select');key.title='Scoreboard-Taste';fillSelect(key,sb.keys.map(k=>[k.key,k.label]),g.key);
+    const mode=el('select');mode.title='Wie öffnet das Spiel sein Scoreboard?';fillSelect(mode,[['hold','Halten'],['toggle','Umschalten']],g.mode);
+    const on=el('input');on.type='checkbox';on.checked=g.on;on.title='Für dieses Spiel lesen';
+    const save=patch=>api('/api/game-scoreboard/game',{app:g.app,...patch}).then(r=>{$('notice').textContent=r.message;gameScoreSignature='';loadGameScoreboard();}).catch(notice);
+    key.addEventListener('change',()=>save({key:key.value}));mode.addEventListener('change',()=>save({mode:mode.value}));on.addEventListener('change',()=>save({on:on.checked}));
+    const label=el('label');label.className='chat-check';label.append(on,' an');
+    const remove=el('button','×','subtle');remove.type='button';remove.title='Spiel austragen';remove.setAttribute('aria-label',`${g.label} austragen`);
+    remove.addEventListener('click',()=>api('/api/game-scoreboard/remove-game',{app:g.app}).then(()=>{gameScoreSignature='';loadGameScoreboard();}).catch(notice));
+    row.append(key,' ',mode,' ',label,' ',remove);games.append(row);
+  }
+  const list=$('game-scoreboard-list');list.replaceChildren();
+  if(!snapshots.length)list.append(el('li','Noch keine Werte.','recent-empty'));
+  for(const s of snapshots.slice(0,30)){
+    const row=el('li');row.append(el('b',`${s.label||s.game} · ${new Date(s.time).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})}: `),el('span',gameScoreValues(s.values||{})),el('small',' · per Texterkennung gelesen','muted'));
+    const remove=el('button','×','subtle');remove.type='button';remove.title='Eintrag löschen';remove.setAttribute('aria-label','Eintrag löschen');
+    remove.addEventListener('click',()=>api('/api/game-scoreboard/remove',{time:s.time}).then(()=>{gameScoreSignature='';loadGameScoreboard();}).catch(notice));
+    row.append(' ',remove);list.append(row);
+  }
+}
+const gameScoreSettings=body=>api('/api/game-scoreboard/settings',body).then(r=>{if(r.message)$('notice').textContent=r.message;gameScoreSignature='';return loadGameScoreboard();}).catch(notice);
+$('game-scoreboard-toggle')?.addEventListener('click',()=>{
+  if(gameScoreState?.enabled)return gameScoreSettings({enabled:false});
+  if(!gameScoreState?.accepted&&!$('game-scoreboard-accept').checked){$('game-scoreboard-consent').hidden=false;$('notice').textContent='Bitte den Hinweis lesen und bestätigen.';return;}
+  gameScoreSettings({enabled:true,accept:gameScoreState?.noticeVersion,playerName:$('game-scoreboard-name').value});
+});
+$('game-scoreboard-save')?.addEventListener('click',()=>gameScoreSettings({playerName:$('game-scoreboard-name').value}));
+$('game-scoreboard-pick')?.addEventListener('click',()=>api('/api/game-scoreboard/pick',{}).then(r=>{$('notice').textContent=r.message;}).catch(notice));
+$('game-scoreboard-hold')?.addEventListener('change',e=>gameScoreSettings({hold:Number(e.target.value)}));
+$('game-scoreboard-cooldown')?.addEventListener('change',e=>gameScoreSettings({cooldown:Number(e.target.value)}));
+setInterval(()=>{if(!restarting)loadGameScoreboard().catch(()=>{});},4000);setTimeout(()=>loadGameScoreboard().catch(()=>{}),1100);
 function renderExternalUpdates(state) {
   $('external-updates').hidden=!state;
   if(!state)return;

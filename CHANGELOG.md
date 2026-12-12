@@ -20,6 +20,10 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt und nic
 - Antworten: übersetzen und in die Zwischenablage, TecMon drückt keine Tasten im Spiel.
 - Grenzen: Texterkennung kann Namen/Buchstaben falsch lesen; echtes Vollbild geht nicht; Windows liest nur Schriften mit
   installierter OCR-Sprache. Gemma (großes Modell) und Sprachchat sind nicht dabei.
+- Scoreboard für alle Spiele (Nutzerentscheid 12.12.2026, `game-scoreboard.mjs`): Spiel per Knopf eintragen, Scoreboard-Taste je
+  Spiel wählen (Standard Tab, Halten oder Umschalten). Nur solange an, bestätigt und dieses Spiel vorn liegt, prüft die
+  Figur genau diese Taste; beim Öffnen bis zu drei GDI-Fotos, Windows-Texterkennung liest nur die eigene Zeile, Fotos
+  werden sofort gelöscht. Braucht kein FFmpeg. Auf echtem Windows noch nicht getestet.
 - Windows-Test des OCR-Helfers mit einem Testfenster (12.12.2026): Umlaute kamen kaputt an (Ausgabe jetzt UTF-8, ebenso
   im Wardogs-Scoreboard), und bei ruhigem Bild blieben neue Zeilen liegen (das letzte Ergebnis wird jetzt einmal
   wiederholt, damit die zweite Lesung zustande kommt). Overlay, Strg+Alt+C und echte Spiele sind noch ungetestet.

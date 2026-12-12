@@ -9,7 +9,7 @@ window.TecMonCockpit=function(document){
      „Anpassen“ (Nutzerwunsch 08.12.2026, ersetzt „Overlays“) bündelt alles, was das Aussehen bestimmt. */
   const groups=[
     ['start','Start',[['.connection-summary','Verbindung zur Webseite'],['.activity-summary','Aktueller Auftrag'],['[data-panel="updates"]','Updates & Werkzeuge']]],
-    ['games','Spiele',[['#screen-chat','Chat-Übersetzer (alle Spiele)'],['#rundentipps','Rundentipps'],['#cs2-recoil','Recoil nachzeichnen'],['#cs2-fadenkreuz','CS2-Fadenkreuz'],['#chat','Chat-Übersetzer'],['#chat-overlay-card','Chat-Overlay',false,'auch'],['#stats-backlog','Stats nach dem Spielen'],['#quiz','Quiz'],['#dota-tipps','Dota-2-Tipps'],['#wardogs','Scoreboard-Foto'],['#games','Spiel-Pakete'],['#cfgs','Fertige Configs',true]]],
+    ['games','Spiele',[['#screen-chat','Chat-Übersetzer (alle Spiele)'],['#game-scoreboard','Scoreboard (alle Spiele)'],['#rundentipps','Rundentipps'],['#cs2-recoil','Recoil nachzeichnen'],['#cs2-fadenkreuz','CS2-Fadenkreuz'],['#chat','Chat-Übersetzer'],['#chat-overlay-card','Chat-Overlay',false,'auch'],['#stats-backlog','Stats nach dem Spielen'],['#quiz','Quiz'],['#dota-tipps','Dota-2-Tipps'],['#wardogs','Scoreboard-Foto'],['#games','Spiel-Pakete'],['#cfgs','Fertige Configs',true]]],
     ['videos','Videos',[['#auto-highlights','Highlight-Video nach dem Match'],['#clips','Clip-Puffer'],['#videos','Letzte Videos'],['#skin-tausch','Skins & Agenten für Videos',true],['[data-panel="setup"]','Aufnahme-Setup',true],['[data-panel="jobs"]','Aufträge & Szenen',true],['[data-panel="demos"]','Demos herunterladen',true]]],
     ['customize','Anpassen',[['#tecmon-gestalten','TecMon gestalten'],['#tecmon-sprechblase','Sprechblase & Größe'],['#fadenkreuz','Fadenkreuz-Overlay'],['#cs2-fadenkreuz','CS2-Fadenkreuz',false,'auch'],['#chat-overlay-card','Chat-Overlay'],['#chat-fenster','Chat-Fenster & Sprechblase'],['#skin-tausch','Skins & Agenten für Videos',true,'auch']]],
     ['tecmon','TecMon',[['#tecmon','Level und Persönlichkeit'],['#spiele','Minispiele'],['#tecmon-gestalten','TecMon gestalten',false,'auch']]],
@@ -18,14 +18,14 @@ window.TecMonCockpit=function(document){
   /* Hover-Untermenü (Nutzerwunsch 08.12.2026, wie die Spieleauswahl der Webseite): je Bereich Gruppen mit Einträgen.
      Ein Eintrag öffnet genau diese Karte im Bereich; bei Spiele wählt er zugleich das Spiel. Kurzer Hinweis je Eintrag. */
   const hints={'.connection-summary':'Webseite und Browser-Add-on','.activity-summary':'Was gerade läuft','[data-panel="updates"]':'Companion, HLAE und FFmpeg',
-    '#rundentipps':'Tipps in der Kaufzeit','#cs2-recoil':'Spraymuster zum Üben','#cs2-fadenkreuz':'Fadenkreuz im Spiel','#chat':'Chat in deine Sprache','#screen-chat':'Chat lesen und übersetzen','#chat-overlay-card':'Übersetzung über dem Chat',
+    '#rundentipps':'Tipps in der Kaufzeit','#cs2-recoil':'Spraymuster zum Üben','#cs2-fadenkreuz':'Fadenkreuz im Spiel','#chat':'Chat in deine Sprache','#screen-chat':'Chat lesen und übersetzen','#game-scoreboard':'Eigene Werte per Taste','#chat-overlay-card':'Übersetzung über dem Chat',
     '#stats-backlog':'Offene Matches auswerten','#quiz':'CS2-Wissen testen','#dota-tipps':'Tipps in Pausen','#wardogs':'Werte per Tastendruck','#games':'Installieren und entfernen','#cfgs':'Configs der Profis',
     '#auto-highlights':'Nach jedem Match fragen','#clips':'Letzte Sekunden sichern','#videos':'Fertige Videos','#skin-tausch':'Skins im Video tauschen','[data-panel="setup"]':'Ordner und Werkzeuge','[data-panel="jobs"]':'Aufträge der Webseite','[data-panel="demos"]':'Demos von Valve',
     '#tecmon-gestalten':'Farben, Skins und Augen','#tecmon-sprechblase':'Form, Farbe und Größe','#fadenkreuz':'Eigenes Fadenkreuz für alle Spiele','#chat-fenster':'Verschiebbares Chat-Fenster',
     '#tecmon':'Level, Werte und Ton','#spiele':'Kleine Spiele mit TecMon','#figur':'Bewegung, Ansicht, Autostart'};
   const sets={
     start:[['Überblick',['.connection-summary','.activity-summary','[data-panel="updates"]']]],
-    games:[['Alle Spiele',['#screen-chat']],['Counter-Strike 2',['#rundentipps','#cs2-recoil','#cs2-fadenkreuz','#chat','#chat-overlay-card','#stats-backlog','#quiz','#games','#cfgs'],'cs2'],['Dota 2',['#dota-tipps','#games'],'dota2'],['Wardogs',['#wardogs','#games'],'wardogs'],['Weitere Spiele',['#games'],'other']],
+    games:[['Alle Spiele',['#screen-chat','#game-scoreboard']],['Counter-Strike 2',['#rundentipps','#cs2-recoil','#cs2-fadenkreuz','#chat','#chat-overlay-card','#stats-backlog','#quiz','#games','#cfgs'],'cs2'],['Dota 2',['#dota-tipps','#games'],'dota2'],['Wardogs',['#wardogs','#games'],'wardogs'],['Weitere Spiele',['#games'],'other']],
     videos:[['Automatisch',['#auto-highlights','#clips']],['Videos',['#videos','#skin-tausch','[data-panel="setup"]','[data-panel="jobs"]','[data-panel="demos"]']]],
     customize:[['TecMon',['#tecmon-gestalten','#tecmon-sprechblase']],['Fadenkreuz',['#fadenkreuz','#cs2-fadenkreuz']],['Chat',['#chat-overlay-card','#chat-fenster']],['Videos',['#skin-tausch']]],
     tecmon:[['Begleiter',['#tecmon','#spiele','#tecmon-gestalten']]],
