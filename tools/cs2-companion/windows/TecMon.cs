@@ -207,12 +207,12 @@ static class TecMon {
     } catch {}
   }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.71.0",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.71.1",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.71.0");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.71.1");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -227,7 +227,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.71.0"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.71.1"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -404,7 +404,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.71.0 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.71.1 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }
@@ -1789,11 +1789,16 @@ class ChatOverlay : Form {
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern int GetWindowLong(IntPtr window,int index);
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern int SetWindowLong(IntPtr window,int index,int value);
   readonly System.Windows.Forms.Timer check=new System.Windows.Forms.Timer{Interval=250};
-  System.Collections.IList lines;string drawn="",header="";bool wanted,warn,moving,dragging;Point grab;Size shown;
+  System.Collections.IList lines;string drawn="",header="";bool wanted,warn,moving,dragging,resizing;Point grab;Size shown,resizeStart;Point resizeOrigin;
   /* Linke untere Ecke des Overlays in Bildschirmkoordinaten (auch auf einem zweiten Bildschirm); null = Standard unten mittig. */
   public Point? Anchor;
   /* Meldet die neue Position nach dem Verschieben, damit die Figur sie in desktop.json speichert. */
   public Action<Point?> Moved;
+  public Action<int,int> Resized;
+  public bool ScreenChat {get{return !cs2Target&&appTargets.Count>0;}}
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetWindowDisplayAffinity(IntPtr window,uint affinity);
+  public bool CaptureExcluded {get;private set;}
+  protected override void OnHandleCreated(EventArgs e){base.OnHandleCreated(e);try{int build;CaptureExcluded=int.TryParse(Convert.ToString(Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion","CurrentBuildNumber","0")),out build)&&build>=19041&&SetWindowDisplayAffinity(Handle,0x11);}catch{CaptureExcluded=false;}}
   /* Chat-Fenster (Nutzerwunsch 22.11.2026): fängt in seiner Fläche die Maus (nie den Fokus), lässt sich jederzeit ziehen,
      steht auf jedem Bildschirm, aber nur solange CS2 läuft. Sonst das durchklickbare Overlay über dem Spiel. */
   public bool Free;bool cs2Running;DateTime cs2Checked=DateTime.MinValue;
@@ -1821,18 +1826,19 @@ class ChatOverlay : Form {
   /* Aussehen aus den Einstellungen (Nutzerwunsch 22.11.2026, getrennt für Overlay und Chat-Fenster und frei gestaltbar seit 04.12.2026):
      Breite in %, Schrift in px bei 1080p, Farben nur als geprüfte Hexwerte, Hintergrund in %, Form aus Shapes, Rahmen und Schatten. */
   public static readonly string[] Shapes={"cut","plain","round","hud","pixel"};
-  int lookWidth=30,lookFont=15,lookBackground=30;Color lookColor=Color.FromArgb(255,243,241,247),lookFill=Color.FromArgb(255,15,12,22),lookAccent=Color.FromArgb(255,167,139,250),lookName=Color.FromArgb(255,232,197,115);
+  int lookWidth=30,lookHeight;bool lookCover;int lookFont=15,lookBackground=30;Color lookColor=Color.FromArgb(255,243,241,247),lookFill=Color.FromArgb(255,15,12,22),lookAccent=Color.FromArgb(255,167,139,250),lookName=Color.FromArgb(255,232,197,115);
   string lookShape="cut";bool lookFrame=true,lookShadow=true;
   public string Shape {get{return lookShape;}}
   public static Color Hex(string hex,Color fallback){if(hex==null||hex.Length!=6)return fallback;try{return Color.FromArgb(255,Convert.ToInt32(hex.Substring(0,2),16),Convert.ToInt32(hex.Substring(2,2),16),Convert.ToInt32(hex.Substring(4,2),16));}catch{return fallback;}}
   public void SetLook(Dictionary<string,object> look){
-    if(look==null)return;
+    if(look==null||dragging)return;
     int w=Num(look,"width",30,15,70),f=Num(look,"font",15,10,32),b=Num(look,"background",30,0,100);
     Color c=Hex(Str(look,"color"),lookColor),fill=Hex(Str(look,"fill"),Color.FromArgb(255,15,12,22)),accent=Hex(Str(look,"accent"),Color.FromArgb(255,167,139,250)),name=Hex(Str(look,"name"),Color.FromArgb(255,232,197,115));
     string shape=Str(look,"shape");if(Array.IndexOf(Shapes,shape)<0)shape="cut";
+    int height=Num(look,"height",0,0,70);bool cover=Str(look,"cover")=="True";
     bool frame=!look.ContainsKey("frame")||Str(look,"frame")=="True",shadow=!look.ContainsKey("shadow")||Str(look,"shadow")=="True";
-    if(w!=lookWidth||f!=lookFont||b!=lookBackground||c!=lookColor||fill!=lookFill||accent!=lookAccent||name!=lookName||shape!=lookShape||frame!=lookFrame||shadow!=lookShadow){
-      lookWidth=w;lookFont=f;lookBackground=b;lookColor=c;lookFill=fill;lookAccent=accent;lookName=name;lookShape=shape;lookFrame=frame;lookShadow=shadow;drawn="";
+    if(height!=lookHeight||cover!=lookCover||w!=lookWidth||f!=lookFont||b!=lookBackground||c!=lookColor||fill!=lookFill||accent!=lookAccent||name!=lookName||shape!=lookShape||frame!=lookFrame||shadow!=lookShadow){
+      lookWidth=w;lookHeight=height;lookCover=cover;lookFont=f;lookBackground=b;lookColor=c;lookFill=fill;lookAccent=accent;lookName=name;lookShape=shape;lookFrame=frame;lookShadow=shadow;drawn="";
     }
   }
   /* Umriss einer Chatzeile bzw. der Kopfzeile in der gewählten Form. */
@@ -1849,7 +1855,7 @@ class ChatOverlay : Form {
   public void Apply(bool on,System.Collections.IList next,string head,bool warning,bool free){if(free!=Free){Free=free;drawn="";if(!moving)ClickThrough(!free);}wanted=on;lines=next;header=head??"";warn=warning;if(wanted||moving)check.Start();else{check.Stop();if(Visible)Hide();}Update2();}
   /* Verschieben: Fenster fängt kurz die Maus (nie den Fokus), zeigt Beispielzeilen und steht auch ohne CS2 vorn. Rechtsklick oder Doppelklick beendet. */
   public void StartMove(){if(moving)return;moving=true;ClickThrough(false);check.Start();drawn="";Update2();}
-  public void StopMove(bool save){if(!moving)return;moving=false;dragging=false;ClickThrough(!Free);drawn="";if(save&&Moved!=null)Moved(Anchor);if(!wanted){check.Stop();if(Visible)Hide();}else Update2();}
+  public void StopMove(bool save){if(!moving)return;moving=false;dragging=false;resizing=false;if(save&&Resized!=null)Resized(lookWidth,lookHeight);ClickThrough(!Free);drawn="";if(save&&Moved!=null)Moved(Anchor);if(!wanted){check.Stop();if(Visible)Hide();}else Update2();}
   public void ResetPosition(){SetAnchor(null);}
   public void SetAnchor(Point? p){Anchor=p;drawn="";Update2();}
   void ClickThrough(bool on){if(!IsHandleCreated)return;int style=GetWindowLong(Handle,-20);SetWindowLong(Handle,-20,on?style|0x20:style&~0x20);}
@@ -1874,9 +1880,15 @@ class ChatOverlay : Form {
     if(!Visible)Show();
     if(moving||Free)ClickThrough(false);
   }
-  protected override void OnMouseDown(MouseEventArgs e){base.OnMouseDown(e);if(!moving&&!Free)return;if(!moving&&e.Button!=MouseButtons.Left)return;if(e.Button==MouseButtons.Right){StopMove(true);return;}if(e.Button==MouseButtons.Left){dragging=true;grab=new Point(Cursor.Position.X-Left,Cursor.Position.Y-Top);}}
-  protected override void OnMouseMove(MouseEventArgs e){base.OnMouseMove(e);if((!moving&&!Free)||!dragging)return;var at=new Point(Cursor.Position.X-grab.X,Cursor.Position.Y-grab.Y);Anchor=new Point(at.X,at.Y+shown.Height);Update2();}
-  protected override void OnMouseUp(MouseEventArgs e){base.OnMouseUp(e);bool was=dragging;dragging=false;if(was&&Free&&!moving&&Moved!=null)Moved(Anchor);}
+  protected override void OnMouseDown(MouseEventArgs e){base.OnMouseDown(e);if(!moving&&!Free)return;if(!moving&&e.Button!=MouseButtons.Left)return;if(e.Button==MouseButtons.Right){StopMove(true);return;}if(e.Button==MouseButtons.Left){dragging=true;resizing=e.X>=Width-24&&e.Y>=Height-24;resizeStart=Size;resizeOrigin=Cursor.Position;grab=new Point(Cursor.Position.X-Left,Cursor.Position.Y-Top);}}
+  protected override void OnMouseMove(MouseEventArgs e){base.OnMouseMove(e);if((!moving&&!Free)||!dragging)return;if(resizing){
+      var area=Screen.FromPoint(Location).Bounds;
+      int w=Math.Max(160,resizeStart.Width+Cursor.Position.X-resizeOrigin.X),h=Math.Max(70,resizeStart.Height+Cursor.Position.Y-resizeOrigin.Y);
+      lookWidth=Math.Max(15,Math.Min(70,(int)Math.Round(w*10000.0/area.Width/appearanceSize)));
+      lookHeight=Math.Max(5,Math.Min(70,(int)Math.Round(h*100.0/area.Height)));
+      Anchor=new Point(Left,Top+(int)(area.Height*lookHeight/100f));drawn="";
+    }else{var at=new Point(Cursor.Position.X-grab.X,Cursor.Position.Y-grab.Y);Anchor=new Point(at.X,at.Y+shown.Height);}Update2();}
+  protected override void OnMouseUp(MouseEventArgs e){base.OnMouseUp(e);bool was=dragging,wasResize=resizing;dragging=false;resizing=false;if(wasResize&&Resized!=null)Resized(lookWidth,lookHeight);if(was&&Free&&!moving&&Moved!=null)Moved(Anchor);}
   protected override void OnMouseDoubleClick(MouseEventArgs e){base.OnMouseDoubleClick(e);if(moving)StopMove(true);}
   void Push(Rectangle bounds){
     if(!IsHandleCreated)return;
@@ -1887,6 +1899,7 @@ class ChatOverlay : Form {
       Point at;int height=bitmap.Height,width=bitmap.Width;
       if(Anchor.HasValue&&OnScreen(Anchor.Value))at=new Point(Anchor.Value.X,Anchor.Value.Y-height);
       else at=new Point(bounds.Left+(bounds.Width-width)/2,bounds.Bottom-height-(int)(2*scale));
+      at=new Point(Math.Max(bounds.Left,Math.Min(bounds.Right-width,at.X)),Math.Max(bounds.Top,Math.Min(bounds.Bottom-height,at.Y)));
       shown=bitmap.Size;Location=at;Size=bitmap.Size;Layered.Push(this,bitmap,at);
     }
   }
@@ -1897,7 +1910,7 @@ class ChatOverlay : Form {
     var source=lines;string title=header;bool gold=warn;
     if(moving){
       source=new List<object>{new Dictionary<string,object>{{"channel","all"},{"name","Beispiel"},{"lang","en"},{"translated","True"},{"text","So sieht eine übersetzte Nachricht aus."}}};
-      title="VERSCHIEBEN: mit der Maus ziehen · Rechtsklick oder Doppelklick = fertig";gold=true;
+      title="ZIEHEN · unten rechts Größe ändern · Rechtsklick oder Doppelklick = fertig";gold=true;
     } else if(Free&&title.Length>0)title+=" · ziehen zum Verschieben";
     using(var nameFont=new Font("Segoe UI Semibold",12f*scale,FontStyle.Regular,GraphicsUnit.Pixel))
     using(var textFont=new Font("Segoe UI Semibold",lookFont*scale,FontStyle.Regular,GraphicsUnit.Pixel))
@@ -1917,16 +1930,22 @@ class ChatOverlay : Form {
       }
       int block=rows.Count>0?total+2*gap:0;
       int headH=title.Length>0?(int)(nameFont.GetHeight()+2*pad*0.6f):0;
-      if(rows.Count==0&&headH==0)return null;
+      if(rows.Count==0&&headH==0&&!lookCover)return null;
       int height=Math.Max(1,block+(rows.Count>0&&headH>0?(int)(4*scale):0)+headH);
+      bool cover=lookCover&&(!ScreenChat||CaptureExcluded);
+      if(lookHeight>0||cover){
+        height=Math.Max(70,Math.Min(bounds.Height-24,(int)(bounds.Height*(lookHeight>0?lookHeight:20)/100f)));
+        while(rows.Count>1&&total+2*gap+headH+4*scale>height){total-=heights[0];heights.RemoveAt(0);rows.RemoveAt(0);}
+        block=rows.Count>0?Math.Min(total+2*gap,Math.Max(1,height-headH-(int)(4*scale))):0;
+      }
       var bitmap=new Bitmap(width,height,System.Drawing.Imaging.PixelFormat.Format32bppArgb);{
         using(var g=Graphics.FromImage(bitmap)){
-          g.Clear(Color.Transparent);g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+          g.Clear(cover?Color.FromArgb(255,lookFill):Color.Transparent);g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
           int y=0;
           /* Alle Nachrichten in einem Block direkt untereinander, ohne Leerraum dazwischen (Nutzerwunsch 09.12.2026). */
           if(rows.Count>0){
             using(var shape=RowPath(lookShape,0,0,width,block,cut)){
-              using(var fill=new SolidBrush(Color.FromArgb(Math.Min(235,lookBackground*235/100),lookFill)))g.FillPath(fill,shape);
+              using(var fill=new SolidBrush(Color.FromArgb((cover?255:lookBackground*255/100),lookFill)))g.FillPath(fill,shape);
               if(lookFrame)using(var edge=new Pen(Color.FromArgb(150,lookAccent),Math.Max(1f,scale)))g.DrawPath(edge,shape);
             }
             y=gap;
@@ -1934,7 +1953,7 @@ class ChatOverlay : Form {
               int h=heights[i];
               Color nameInk=TeamInk(rows[i][3],NameInk(lookName,lookColor));
               if(lookShape=="hud")using(var bar=new SolidBrush(nameInk))g.FillRectangle(bar,0,y,Math.Max(2,(int)(2*scale)),h);
-              var line=new RectangleF(pad,y,width-2*pad,h+gap);
+              var line=new RectangleF(pad,y,width-2*pad,Math.Max(1,Math.Min(h+gap,block-y)));if(y>=block)break;
               Shadowed(g,rows[i][1],textFont,lookColor,line,scale,lookShadow);
               /* Gleiche Schrift und Position: erst „[Kennung] Name:“ in Team- bzw. Namensfarbe, dann die Kennung in der Schriftfarbe. */
               using(var ink=new SolidBrush(nameInk))g.DrawString(rows[i][0],textFont,ink,line);
@@ -1944,6 +1963,7 @@ class ChatOverlay : Form {
             y=block+(headH>0?(int)(4*scale):0);
           }
           if(headH>0){
+            if(lookHeight>0||cover)y=Math.Max(0,height-headH);
             using(var bar=RowPath(lookShape,0,y,width,headH,cut)){
               using(var fill=new SolidBrush(Color.FromArgb(moving?170:Free?170:60,lookFill)))g.FillPath(fill,bar);
               /* Warnungen bleiben gold, damit sie in jeder Farbwahl als Hinweis erkennbar sind. */
@@ -1952,6 +1972,7 @@ class ChatOverlay : Form {
             Shadowed(g,title,nameFont,gold?Color.FromArgb(255,232,197,115):Color.FromArgb(235,Mix(lookAccent,lookColor)),new RectangleF(pad,y+pad*0.6f,width-2*pad,headH),scale,lookShadow);
           }
         }
+        if(moving||Free)using(var grip=Graphics.FromImage(bitmap))using(var pen=new Pen(lookAccent,2)){grip.DrawLine(pen,width-17,height-4,width-4,height-17);grip.DrawLine(pen,width-10,height-4,width-4,height-10);}
         return bitmap;
       }
     }
@@ -3550,6 +3571,7 @@ class DesktopPet : Form {
   void EnsureChatOverlay(){
     if(chatOverlay!=null)return;
     chatOverlay=new ChatOverlay();chatOverlay.SetSize(chatSize);chatOverlay.CreateControl();var ignored=chatOverlay.Handle;chatOverlay.Anchor=chatAnchor;
+    chatOverlay.Resized=async(w,h)=>{if(preview)return;try{string field=chatOverlay.Free?"windowLook":"look";string route=chatOverlay.ScreenChat?"/api/screen-chat/overlay":"/api/chat/settings";await Request(route,true,TecMon.Json.Serialize(new Dictionary<string,object>{{field,new Dictionary<string,object>{{"width",w},{"height",h}}}}));}catch(Exception error){if(tray!=null)tray.ShowBalloonTip(4000,"TecMon",error.Message,ToolTipIcon.Warning);}};
     chatOverlay.Moved=p=>{bool window=chatOverlay.Free;if(window)chatWindowAnchor=p;else chatAnchor=p;SaveDesktop();if(tray!=null&&!window)tray.ShowBalloonTip(3000,"TecMon","Position des Chat-Overlays gespeichert.",ToolTipIcon.Info);};
   }
   void MoveChatOverlay(){EnsureChatOverlay();if(chatOverlay.Moving)chatOverlay.StopMove(true);else chatOverlay.StartMove();}

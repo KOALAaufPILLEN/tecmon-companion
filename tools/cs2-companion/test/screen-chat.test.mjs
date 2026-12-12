@@ -156,3 +156,51 @@ test("OCR-Helfer: UTF-8-Ausgabe und zweite Lesung bei ruhigem Bild", () => {
   assert.match(OCR_WORKER, /if \(\$hash -eq \$lastHash\) \{ if \(\$repeat\) \{ \[Console\]::Out\.WriteLine\(\$repeat\); \$repeat = '' \}; continue \}/);
   assert.match(OCR_WORKER, /\$lastApp = \$app; \$lastHash = ''; \$repeat = '';/);
 });
+
+test("OCR aliases survive a missed frame and returning readings without duplicate translations", () => {
+  const tracker = createLineTracker();
+  const a = {channel:'all',name:'Ana',text:'vamos rapido al punto B'};
+  const jitter = {...a,text:'vamos rapzdo al punto B'};
+  tracker.take([a]);assert.deepEqual(tracker.take([a]),[a]);
+  assert.deepEqual(tracker.take([jitter]),[]);
+  tracker.take([]);tracker.take([]);tracker.take([]);
+  tracker.take([jitter]);assert.deepEqual(tracker.take([jitter]),[]);
+  tracker.restart();tracker.take([a]);assert.deepEqual(tracker.take([a]),[]);
+});
+
+test("different speakers and channels remain distinct even with identical long text", () => {
+  const tracker=createLineTracker();
+  const a={channel:'all',name:'Ana',text:'please follow me to the other side of the map'};
+  const b={...a,name:'Anb'},c={...a,channel:'team'};
+  tracker.take([a,b,c]);assert.deepEqual(tracker.take([a,b,c]),[a,b,c]);
+});
+
+test("screen overlay settings preserve OCR history with CS2 disabled and persist cover size", async()=>{
+  const dir=await mkdtemp(path.join(os.tmpdir(),'screen-overlay-'));
+  try{
+    const chat=await createChatTranslator({dir,cacheDir:dir});
+    chat.addChat({name:'Tester',text:'Hallo zusammen',game:'Test'});
+    await chat.setSettings({look:{cover:true,height:22,width:45}});
+    assert.equal(chat.messages().length,1);
+    assert.equal(chat.state().look.cover,true);
+    assert.equal(chat.state().look.height,22);
+    const saved=JSON.parse(await readFile(path.join(dir,'chat-translate.json'),'utf8'));
+    assert.equal(saved.look.cover,true);assert.ok(!JSON.stringify(saved).includes('Hallo zusammen'));
+    chat.close();
+  }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+
+test("cover mode keeps untranslated and failed originals out of the replacement area", async () => {
+  const dir=await mkdtemp(path.join(os.tmpdir(),'screen-cover-'));
+  const chat=await createChatTranslator({dir,cacheDir:dir});
+  try {
+    chat.addChat({name:'A',text:'Hallo zusammen',game:'Test'});
+    chat.addChat({name:'B',text:'gg',game:'Test'});
+    assert.equal(chat.overlayLines().length,2);
+    await chat.setSettings({look:{cover:true}});
+    assert.deepEqual(chat.overlayLines().map(m=>m.name),['A']);
+    await chat.setSettings({window:true,windowLook:{cover:false}});
+    assert.equal(chat.overlayLines().length,2);
+  } finally {chat.close();await rm(dir,{recursive:true,force:true});}
+});

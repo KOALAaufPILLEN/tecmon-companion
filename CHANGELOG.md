@@ -3,6 +3,21 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.71.1 · Chat-Overlay verschieben, vergrößern und abdecken (12.12.2026)
+
+Stand: Ergänzung zum offenen PR #206, noch nicht gemergt und nicht veröffentlicht.
+
+- OCR merkt erkannte Schreibvarianten über kurze Aussetzer hinweg, damit eine stehengebliebene Nachricht nicht
+  immer wieder übersetzt wird. Sender/Kanal bleiben getrennt. Zwei Lesungen bestätigen weiterhin jede neue Zeile.
+- Unter „Chat-Übersetzer für alle Spiele“ Breite, Höhe und Schrift einstellen, das Overlay ziehen und unten rechts
+  vergrößern. Position und Größe bleiben gespeichert, auch ohne CS2-Paket.
+- Optional deckende Fläche über dem Originalchat, mit gleichbleibender Größe und nur fertigen Übersetzungen.
+  Chatfenster aus Bildschirmkopien ausschließen; gelingt das nicht, bei überlappendem Lesebereich pausieren und
+  die Abdeckung deaktivieren. So liest TecMon seine eigene Ausgabe nicht immer wieder ein.
+- Änderungen am Aussehen löschen bei deaktiviertem CS2-Übersetzer keine OCR-Nachrichten mehr. Der OCR-Sprachhinweis
+  bleibt auch beim erneuten Laden ohne JavaScript-Fehler sichtbar.
+- Technische Prüfung der gelieferten GLBs und Xbox-Game-Bar-Konzept dokumentiert. Kein Game-Bar-Widget in diesem Build.
+
 ## 0.71.0 · Chat-Übersetzer für alle Spiele (12.12.2026)
 
 Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt und nicht veröffentlicht. Nutzerwunsch

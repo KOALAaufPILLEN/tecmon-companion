@@ -593,8 +593,8 @@ export const CHAT_SHAPES = ["cut", "plain", "round", "hud", "pixel"];
 /** Stand der Standardwerte, siehe DEFAULTS_VERSION in gsi-config.mjs. */
 export const CHAT_DEFAULTS = 2;
 /* text leer = Schnellfarbe `color`. Farben nur als sechsstellige Hexwerte ohne #, nie Namen, Ausdrücke oder Schriftarten. */
-export const CHAT_LOOK_DEFAULT = { width: 30, lines: 6, font: 15, color: "weiss", background: 30, seconds: 30, text: "", fill: "0F0C16", accent: "A78BFA", name: "E8C573", shape: "cut", frame: true, shadow: true };
-const LOOK_RANGES = { width: [15, 70], lines: [1, 15], font: [10, 32], background: [0, 100], seconds: [5, 600] };
+export const CHAT_LOOK_DEFAULT = { width: 30, height: 0, cover: false, lines: 6, font: 15, color: "weiss", background: 30, seconds: 30, text: "", fill: "0F0C16", accent: "A78BFA", name: "E8C573", shape: "cut", frame: true, shadow: true };
+const LOOK_RANGES = { width: [15, 70], height: [0, 70], lines: [1, 15], font: [10, 32], background: [0, 100], seconds: [5, 600] };
 const HEX = /^[0-9a-f]{6}$/i;
 
 /** Breite (% des Bildschirms), Zeilen, Schriftgröße (px bei 1080p), Farben, Hintergrund (%), Anzeigedauer (s), Form, Rahmen, Schatten. */
@@ -609,7 +609,7 @@ export function cleanLook(input = {}, base = CHAT_LOOK_DEFAULT) {
   if (input?.text === "") look.text = "";
   for (const key of ["text", "fill", "accent", "name"]) if (typeof input?.[key] === "string" && HEX.test(input[key])) look[key] = input[key].toUpperCase();
   if (CHAT_SHAPES.includes(input?.shape)) look.shape = input.shape;
-  for (const key of ["frame", "shadow"]) if (typeof input?.[key] === "boolean") look[key] = input[key];
+  for (const key of ["frame", "shadow", "cover"]) if (typeof input?.[key] === "boolean") look[key] = input[key];
   for (const key of ["text", "fill", "accent", "name"]) if (!(key === "text" && look.text === "") && !HEX.test(String(look[key]))) look[key] = CHAT_LOOK_DEFAULT[key];
   if (!CHAT_SHAPES.includes(look.shape)) look.shape = CHAT_LOOK_DEFAULT.shape;
   if (!CHAT_COLORS[look.color]) look.color = CHAT_LOOK_DEFAULT.color;
@@ -619,7 +619,7 @@ export function cleanLook(input = {}, base = CHAT_LOOK_DEFAULT) {
 /** Für die Figur: nur geprüfte Zahlen, Hexfarben und eine Form aus CHAT_SHAPES. */
 export function nativeLook(look) {
   const l = cleanLook(look, look);
-  return { width: l.width, font: l.font, background: l.background, color: l.text || CHAT_COLORS[l.color], fill: l.fill, accent: l.accent, name: l.name, shape: l.shape, frame: l.frame, shadow: l.shadow };
+  return { width: l.width, height: l.height, cover: l.cover, font: l.font, background: l.background, color: l.text || CHAT_COLORS[l.color], fill: l.fill, accent: l.accent, name: l.name, shape: l.shape, frame: l.frame, shadow: l.shadow };
 }
 
 /* ---------- Gesamtfunktion ---------- */
@@ -865,8 +865,8 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
     /** Für das Overlay der Figur: nur frische Zeilen. */
     /** Aktive Gestaltung: Chat-Fenster und Overlay sind getrennt einstellbar. */
     activeLook: () => (settings.window ? settings.windowLook : settings.look),
-    overlayLines(maxAge = (settings.window ? settings.windowLook : settings.look).seconds * 1000, limit = (settings.window ? settings.windowLook : settings.look).lines) {
-      return messages.filter((m) => now() - m.time <= maxAge).slice(0, limit).reverse().map((m) => ({
+    overlayLines(maxAge = (settings.window ? settings.windowLook : settings.look).seconds * 1000, limit = (settings.window ? settings.windowLook : settings.look).lines, cover = (settings.window ? settings.windowLook : settings.look).cover) {
+      return messages.filter((m) => now() - m.time <= maxAge && (!cover || m.status === "done" || m.status === "same")).slice(0, limit).reverse().map((m) => ({
         id: m.id, channel: m.channel, team: m.team, dead: m.dead, name: m.name, lang: m.lang,
         text: m.status === "done" ? m.translated : m.text, translated: m.status === "done",
       }));
@@ -900,7 +900,7 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
         }
         settings.overlay = input.overlay;
       }
-      if (!settings.enabled) { stopTimer(); messages = []; }
+      if (!settings.enabled) { stopTimer(); if (input.enabled === false) messages = messages.filter((m) => m.source === "screen"); }
       await persist();
       if (settings.enabled) start();
       if (settings.enabled && cfgDir && existsSync(cfgDir)) await writeAtomic(path.join(cfgDir, "tecmon_chat_keys.cfg"), keysCfg(settings.keys)).catch(() => {});

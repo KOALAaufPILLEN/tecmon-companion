@@ -396,7 +396,7 @@ export async function createCompanion({
     // Andere Spiele: Overlay nur über dem Programm, dessen Chat TecMon gerade liest (die Figur prüft den Vordergrund).
     if (!cs2On || (screen.reading && screen.front)) {
       const head = screenHeader();
-      return { enabled: true, cs2: false, apps: screenChat.apps(), look: nativeLook(c.look), lines: chatTranslator.overlayLines(), header: head.text, warn: head.warn, move: chatMoveRequest };
+      return { enabled: true, cs2: false, apps: screenChat.apps(), look: nativeLook(c.look), lines: chatTranslator.overlayLines(c.look.seconds * 1000, c.look.lines, c.look.cover), header: head.text, warn: head.warn, move: chatMoveRequest };
     }
     const header = chatTranslator.overlayHeader();
     // Chat-Fenster: frei verschiebbar auf jedem Bildschirm, die Figur zeigt es nur, solange CS2 läuft; längerer Verlauf.
@@ -1308,7 +1308,7 @@ export async function createCompanion({
       if (req.method === "GET" && url.pathname === "/api/gemma") return json(res, 200, gemma.state());
       if (req.method === "GET" && url.pathname === "/api/gemma/devices") return json(res, 200, { devices: await gemma.devices(), gemma: gemma.state() });
       if (req.method === "GET" && url.pathname === "/api/screen-chat")
-        return json(res, 200, { screen: screenChat.state(), chat: { language: chatTranslator.state().language, languages: chatTranslator.state().languages, engine: chatTranslator.state().engine, replyLanguage: chatTranslator.state().replyLanguage }, gemma: gemma.state(), messages: chatTranslator.messages().filter((m) => m.source === "screen") });
+        return json(res, 200, { screen: screenChat.state(), chat: { look: chatTranslator.state().look, language: chatTranslator.state().language, languages: chatTranslator.state().languages, engine: chatTranslator.state().engine, replyLanguage: chatTranslator.state().replyLanguage }, gemma: gemma.state(), messages: chatTranslator.messages().filter((m) => m.source === "screen") });
       if (req.method === "GET" && url.pathname === "/api/chat") {
         if (!games.has("cs2")) throw new Error("Das CS2-Paket ist nicht installiert. Unter „Games“ installieren.");
         if (chatTranslator.state().overlay) refreshWindowMode(true);
@@ -1583,6 +1583,14 @@ export async function createCompanion({
         if (typeof input.language === "string") await chatTranslator.setLanguage(input.language);
         const state = await screenChat.setSettings(input);
         return json(res, 200, { screen: state, message: state.enabled ? (state.profiles.length ? "Chat-Übersetzer für alle Spiele an." : `An. Jetzt im Spiel ${state.hotkey} drücken und den Chat markieren.`) : "Chat-Übersetzer für alle Spiele aus." });
+      }
+      if (url.pathname === "/api/screen-chat/overlay") {
+        if (input.look && typeof input.look === "object") await chatTranslator.setSettings({ look: input.look });
+        if (input.move === true) {
+          if (!screenChat.state().enabled || !screenChat.apps().length) throw new Error("Erst den Chat-Übersetzer einschalten und einen Spielbereich markieren.");
+          chatMoveRequest += 1;
+        }
+        return json(res, 200, { chat: chatTranslator.state(), message: input.move ? "Overlay ziehen; unten rechts Größe ändern. Rechtsklick oder Doppelklick speichert." : "Chat-Overlay gespeichert." });
       }
       if (url.pathname === "/api/screen-chat/region") {
         const profile = await screenChat.setRegion(input);

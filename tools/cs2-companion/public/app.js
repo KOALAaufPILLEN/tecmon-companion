@@ -1227,11 +1227,13 @@ setInterval(()=>{if(!restarting)loadChat().catch(()=>{});},1500);setTimeout(()=>
 /* Chat-Übersetzer für alle Spiele (screen-chat.mjs, Nutzerentscheid 12.12.2026): markierter Chatbereich, Windows-Texterkennung,
    lokale Übersetzung. Antworten nur über die Zwischenablage, TecMon drückt keine Tasten im Spiel. */
 let screenState=null,screenSignature='',screenMessages='',screenOptions='';
-const SCREEN_ERRORS={'no-ocr':'Windows hat für diese Sprache keine Texterkennung. Unter Windows-Einstellungen → Zeit und Sprache → Sprache die passende Sprache mit „Optische Zeichenerkennung“ hinzufügen.',capture:'Der Chatbereich konnte nicht gelesen werden. Läuft das Spiel im echten Vollbild? Dann auf randloses Fenster umstellen.',worker:'Die Texterkennung startet gerade neu.'};
+const SCREEN_ERRORS={'overlay-overlap':'Das Overlay überlappt den Lesebereich und lässt sich auf diesem Windows nicht aus der Aufnahme ausschließen. Overlay daneben platzieren. ','no-ocr':'Windows hat für diese Sprache keine Texterkennung. Unter Windows-Einstellungen → Zeit und Sprache → Sprache die passende Sprache mit „Optische Zeichenerkennung“ hinzufügen.',capture:'Der Chatbereich konnte nicht gelesen werden. Läuft das Spiel im echten Vollbild? Dann auf randloses Fenster umstellen.',worker:'Die Texterkennung startet gerade neu.'};
 async function loadScreenChat(){
   const card=$('screen-chat');if(!card||card.hidden)return;
   const {screen,chat,gemma,messages}=await api('/api/screen-chat');screenState=screen;
   if(gemma)renderGemma(gemma);
+  for(const key of ['width','height','font']){const e=$('screen-overlay-'+key);if(e&&document.activeElement!==e)e.value=chat.look[key]??0;}
+  $('screen-overlay-cover').checked=chat.look.cover===true;
   const reading=screen.reading?screen.profiles.find(p=>p.app===screen.front):null;
   $('screen-chat-heading').textContent=!screen.enabled?'Chat-Übersetzer für alle Spiele ist aus':reading?`Liest den Chat von ${reading.label}`:screen.profiles.length?'Chat-Übersetzer an · wartet auf ein markiertes Spiel':'Chat-Übersetzer an · Chatbereich markieren';
   const toggle=$('screen-chat-toggle');toggle.textContent=screen.enabled?'Ausschalten':screen.accepted?'Einschalten':'Einschalten …';toggle.className=screen.enabled?'subtle':'';toggle.disabled=!screen.enabled&&!screen.available;
@@ -1249,12 +1251,12 @@ async function loadScreenChat(){
   const seen=$('screen-chat-seen');
   if(seen){const s=screen.seen;seen.hidden=!s;if(s){const p=screen.profiles.find(x=>x.app===s.app);$('screen-chat-seen-title').textContent=`Gerade erkannt bei ${p?.label||s.app}`;$('screen-chat-seen-text').textContent=s.lines.length?s.lines.join('\n'):'(kein Text im Bereich)';}}
   // Spielzeilen nur neu bauen, wenn sich die Spiele ändern; neue Nachrichten dürfen ein offenes Namensfeld nicht ersetzen.
+  let names=null;try{names=new Intl.DisplayNames(['de'],{type:'language'});}catch{}
+  const langName=l=>{try{return names?names.of(l):l;}catch{return l;}};
   const signature=JSON.stringify([screen.profiles,screen.ocrLangs]);
   if(signature!==screenSignature&&!$('screen-chat-profiles').contains(document.activeElement)){screenSignature=signature;
   const profiles=$('screen-chat-profiles');profiles.replaceChildren();
   if(!screen.profiles.length)profiles.append(el('li','Noch kein Spiel markiert.','recent-empty'));
-  let names=null;try{names=new Intl.DisplayNames(['de'],{type:'language'});}catch{}
-  const langName=l=>{try{return names?names.of(l):l;}catch{return l;}};
   for(const p of screen.profiles){
     const row=el('li');
     const name=el('input');name.value=p.label;name.maxLength=48;name.title='Name des Spiels';name.setAttribute('aria-label',`Name für ${p.app}.exe`);
@@ -1415,3 +1417,8 @@ $('figure-paint-open').addEventListener('click',()=>api('/api/figure-paint/open'
 $('figure-follow-mouse').addEventListener('change',e=>figureSettings({followMouse:e.target.checked},e.target));
 if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>document.documentElement.style.setProperty('--work-footer-height',$('work-footer').getBoundingClientRect().height+'px')).observe($('work-footer'));
 
+
+const screenOverlaySave=look=>api('/api/screen-chat/overlay',{look}).then(()=>loadScreenChat()).catch(notice);
+for(const key of ['width','height','font'])$('screen-overlay-'+key)?.addEventListener('change',e=>screenOverlaySave({[key]:Number(e.target.value)}));
+$('screen-overlay-cover')?.addEventListener('change',e=>screenOverlaySave({cover:e.target.checked}));
+$('screen-overlay-move')?.addEventListener('click',()=>api('/api/screen-chat/overlay',{move:true}).then(r=>{$('notice').textContent=r.message;}).catch(notice));
