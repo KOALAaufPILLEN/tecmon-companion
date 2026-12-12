@@ -239,3 +239,39 @@ test("Installer-Auswahl merkt Gemma nur vor; der Companion lädt danach im Hinte
   gemma.close();
   await requestGemmaInstall(path.join(root, "x"));
 });
+
+test("Gemma: Grafikkarte wählbar, auch die eingebaute; nur Karten aus der Liste", async () => {
+  const list = "  Vulkan0: Intel(R) UHD Graphics (16245 MiB, 1 MiB free)\n  Vulkan1: NVIDIA GeForce RTX 4080 Laptop GPU (12282 MiB, 1 MiB free)\n";
+  assert.equal(pickDevice(list, "Vulkan0").name, "Intel(R) UHD Graphics");
+  assert.equal(pickDevice(list, "Vulkan7"), null);
+  const root = await mkdtemp(path.join(os.tmpdir(), "tecmon-gemma-gpu-"));
+  const model = Buffer.from("model");
+  const packages = fakePackages(model);
+  await withRuntime(root, packages);
+  await writeFile(path.join(root, "gemma", packages.model.file), model);
+  const spawned = [];
+  const spawnProcess = (exe, args) => {
+    const proc = new EventEmitter();
+    proc.stdout = new EventEmitter(); proc.stderr = new EventEmitter(); proc.kill = () => proc.emit("close", 0);
+    spawned.push(args);
+    if (args[0] === "--list-devices") setImmediate(() => { proc.stdout.emit("data", list); proc.emit("close", 0); });
+    return proc;
+  };
+  const request = async (url) => url.endsWith("/health") ? { ok: true } : { ok: true, json: async () => ({ choices: [{ message: { content: "Hallo" } }] }) };
+  const gemma = await createGemma({ dir: root, packages, platform: "win32", spawnProcess, request });
+  const devices = await gemma.devices();
+  assert.deepEqual(devices.map((d) => [d.id, d.integrated]), [["Vulkan0", true], ["Vulkan1", false]]);
+  await assert.rejects(gemma.setDevice("Vulkan9"), /gibt es nicht/);
+  const state = await gemma.setDevice("Vulkan0");
+  assert.equal(state.chosenDevice, "Vulkan0");
+  assert.equal(JSON.parse(await readFile(path.join(root, "gemma", "gemma.json"), "utf8")).device, "Vulkan0");
+  await gemma.setMode("exact");
+  assert.equal(await gemma.translate("hola amigos", "es", "de"), "Hallo");
+  let server = spawned.filter((a) => a[0] === "-m").at(-1);
+  assert.equal(server[server.indexOf("--device") + 1], "Vulkan0", "gewählte Karte, auch eingebaute Grafik");
+  await gemma.setDevice("");
+  await gemma.translate("hola amigos", "es", "de");
+  server = spawned.filter((a) => a[0] === "-m").at(-1);
+  assert.equal(server[server.indexOf("--device") + 1], "Vulkan1", "Automatisch = beste eigene Karte");
+  gemma.close();
+});

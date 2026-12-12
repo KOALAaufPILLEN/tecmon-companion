@@ -39,7 +39,10 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt und nic
   ein Fehler stört die Installation nicht. Gemma läuft nur lokal (127.0.0.1), nur auf einer eigenen Grafikkarte ab 5 GB
   (eingebaute Grafik: rund 13 s je Zeile gemessen), nur solange gebraucht; bei jedem Fehler übersetzt Bergamot. Gilt für
   CS2-Chat, alle Spiele und eigene Antworten. Messung auf dem Nutzer-PC (RTX 4080 Laptop, Vulkan): Median 0,22 s je
-  Zeile, Laden 15 s, +3,1 GB Grafikspeicher. Der Download- und Übersetzungsweg im Companion ist auf echtem Windows noch
+  Zeile, Laden 15 s, +3,1 GB Grafikspeicher. Nach dem Laden lässt sich die Grafikkarte wählen (Nutzerwunsch
+  12.12.2026): „Automatisch“ nimmt die beste eigene Karte, man kann aber jede gefundene Karte festlegen, etwa die
+  eingebaute Grafik, damit die Spiel-Grafikkarte frei bleibt (dort sehr langsam: TecMon wartet bis 30 s je Zeile,
+  danach übersetzt Bergamot). Der Download- und Übersetzungsweg im Companion ist auf echtem Windows noch
   nicht getestet.
 - Windows-Test des OCR-Helfers mit einem Testfenster (12.12.2026): Umlaute kamen kaputt an (Ausgabe jetzt UTF-8, ebenso
   im Wardogs-Scoreboard), und bei ruhigem Bild blieben neue Zeilen liegen (das letzte Ergebnis wird jetzt einmal

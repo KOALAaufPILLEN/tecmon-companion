@@ -152,6 +152,14 @@
           ]
         },
         {
+          "id": "screen-chat-gpu",
+          "kind": "select",
+          "label": "Grafikkarte",
+          "options": [
+            "Automatisch (beste eigene Karte)"
+          ]
+        },
+        {
           "id": "screen-chat-gemma-install",
           "kind": "button",
           "label": "Gemma laden",

@@ -1305,6 +1305,7 @@ export async function createCompanion({
       if (req.method === "GET" && url.pathname === "/api/game-scoreboard")
         return json(res, 200, { scoreboard: gameScoreboard.state(), snapshots: gameScoreboard.list().slice(0, 100) });
       if (req.method === "GET" && url.pathname === "/api/gemma") return json(res, 200, gemma.state());
+      if (req.method === "GET" && url.pathname === "/api/gemma/devices") return json(res, 200, { devices: await gemma.devices(), gemma: gemma.state() });
       if (req.method === "GET" && url.pathname === "/api/screen-chat")
         return json(res, 200, { screen: screenChat.state(), chat: { language: chatTranslator.state().language, languages: chatTranslator.state().languages, engine: chatTranslator.state().engine, replyLanguage: chatTranslator.state().replyLanguage }, gemma: gemma.state(), messages: chatTranslator.messages().filter((m) => m.source === "screen") });
       if (req.method === "GET" && url.pathname === "/api/chat") {
@@ -1545,6 +1546,10 @@ export async function createCompanion({
       if (url.pathname === "/api/gemma/install") {
         gemma.install().catch(() => {});
         return json(res, 200, { gemma: gemma.state(), message: "Gemma wird geladen …" });
+      }
+      if (url.pathname === "/api/gemma/device") {
+        const state = await gemma.setDevice(input.device);
+        return json(res, 200, { gemma: state, message: state.chosenDevice ? "Gemma nutzt die gewählte Grafikkarte." : "Gemma wählt die Grafikkarte automatisch." });
       }
       if (url.pathname === "/api/gemma/cancel") return json(res, 200, { gemma: gemma.cancel(), message: "Download wird abgebrochen. „Gemma laden“ setzt ihn später fort." });
       if (url.pathname === "/api/gemma/remove") return json(res, 200, { gemma: await gemma.remove(), message: "Gemma entfernt. Bergamot übersetzt." });

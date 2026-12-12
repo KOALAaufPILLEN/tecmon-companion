@@ -1012,8 +1012,11 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   freien Platz prüfen, Modell per Range fortsetzen, abbrechbar, löschbar. Neue Versionen nur mit auf echtem Windows
   geprüfter Prüfsumme; Quellen und Lizenzen in `docs/licenses/translation.md` und den Drittanbieterhinweisen.
 - `llama-server` nur auf 127.0.0.1, freier Port, `--offline`, ohne Web-Oberfläche, nur solange gebraucht (`IDLE_MS`).
-  Nur eine eigene Grafikkarte mit mindestens `MIN_VRAM_MIB` aus `--list-devices` (`pickDevice()`), nie eingebaute
-  Intel-/AMD-Grafik (dort 13 s je Zeile gemessen). Chattext nur als JSON-String-Daten mit fester Anweisung, Antwort
+  „Automatisch“ (Standard, `device: ""`) nimmt nur die größte eigene Grafikkarte mit mindestens `MIN_VRAM_MIB` aus
+  `--list-devices` (`pickDevice()`), nie eingebaute Intel-/AMD-Grafik (dort 13 s je Zeile gemessen). Nutzerwunsch
+  12.12.2026: Die Karte ist wählbar (`setDevice()`, `POST /api/gemma/device`), damit eine zweite Karte frei bleibt,
+  während das Spiel auf der anderen läuft; erlaubt sind nur Kennungen aus der aktuellen Liste, auch eingebaute Grafik,
+  dann mit sichtbarem Hinweis „sehr langsam“ und `SLOW_TIMEOUT_MS` statt `TRANSLATE_TIMEOUT_MS`. Fehlt die gewählte Karte, übersetzt Bergamot. Chattext nur als JSON-String-Daten mit fester Anweisung, Antwort
   auf eine Zeile gekürzt (`cleanAnswer()`). Chattexte nie speichern oder protokollieren.
 
 ## Scoreboard für alle Spiele (`game-scoreboard.mjs`, Nutzerentscheid 12.12.2026, ab 0.71.0)

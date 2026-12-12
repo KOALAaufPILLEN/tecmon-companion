@@ -48,6 +48,8 @@ const ALLOWED_SOURCES = [
 ];
 export const IDLE_MS = 3 * 60 * 1000;
 export const TRANSLATE_TIMEOUT_MS = 8000;
+// Selbst gewählte eingebaute Grafik braucht rund 13 s je Zeile: länger warten, sonst übersetzt immer Bergamot.
+export const SLOW_TIMEOUT_MS = 30000;
 /** Mindestgröße des Grafikspeichers einer Karte, die Gemma nutzen darf (gemessen +3,1 GB). */
 export const MIN_VRAM_MIB = 5000;
 const START_TIMEOUT_MS = 90000;
@@ -99,15 +101,27 @@ export function cleanAnswer(value) {
  * Grafikkarte aus `llama-server --list-devices` wählen: nur eigene Karten (keine eingebaute Intel-/AMD-Grafik),
  * mit genug Speicher; die größte gewinnt. Auf eingebauter Grafik brauchte eine Zeile 13 s (Messung 12.12.2026).
  */
-export function pickDevice(output) {
+const INTEGRATED = /intel\(r\) (uhd|hd|iris)|intel\(r\) graphics|iris xe|radeon\(tm\) graphics|radeon graphics|microsoft basic/i;
+/** Alle Karten aus `llama-server --list-devices`: Kennung, Name, Speicher, eingebaut ja/nein. */
+export function listDevices(output) {
   const devices = [];
   for (const line of String(output || "").split(/\r?\n/)) {
     const m = line.match(/^\s*([A-Za-z]+\d+):\s*(.+?)\s*\((\d+)\s*MiB/);
-    if (m) devices.push({ id: m[1], name: m[2], mib: Number(m[3]) });
+    if (m) devices.push({ id: m[1], name: m[2].slice(0, 80), mib: Number(m[3]), integrated: INTEGRATED.test(m[2]) });
   }
-  const integrated = /intel\(r\) (uhd|hd|iris)|intel\(r\) graphics|iris xe|radeon\(tm\) graphics|radeon graphics|microsoft basic/i;
-  const usable = devices.filter((d) => !integrated.test(d.name) && d.mib >= MIN_VRAM_MIB).sort((a, b) => b.mib - a.mib);
-  return usable[0] || null;
+  return devices.slice(0, 8);
+}
+/**
+ * Karte wählen. Ohne Wahl („Automatisch“): nur eigene Karten mit genug Speicher, die größte gewinnt.
+ * Mit Wahl des Nutzers (Nutzerwunsch 12.12.2026, mehrere Grafikkarten): genau diese Karte, auch eingebaute Grafik.
+ */
+export function pickDevice(output, wanted = "") {
+  const devices = Array.isArray(output) ? output : listDevices(output);
+  if (wanted) return devices.find((d) => d.id === wanted) || null;
+  const usable = devices.filter((d) => !d.integrated && d.mib >= MIN_VRAM_MIB).sort((a, b) => b.mib - a.mib);
+  if (!usable[0]) return null;
+  const { integrated, ...pick } = usable[0];
+  return pick;
 }
 
 async function freePort() {
@@ -139,10 +153,11 @@ export async function createGemma({
 } = {}) {
   const root = path.join(dir, "gemma");
   const settingsFile = path.join(root, "gemma.json");
-  let settings = { mode: "fast", pending: false };
+  let settings = { mode: "fast", pending: false, device: "" };
   try {
     const saved = JSON.parse(await readFile(settingsFile, "utf8"));
     if (GEMMA_MODES.includes(saved.mode)) settings.mode = saved.mode;
+    if (typeof saved.device === "string" && /^[A-Za-z]{1,16}\d{1,2}$/.test(saved.device)) settings.device = saved.device;
     settings.pending = saved.pending === true;
   } catch { /* Standard: schnell */ }
   const runtimeDir = () => path.join(root, `runtime-${packages.runtime.sha256.slice(0, 12)}`);
@@ -163,7 +178,7 @@ export async function createGemma({
   let download = null; // { part, bytes, total }
   let abort = null;
   let downloadError = "";
-  let child = null, port = 0, starting = null, lastUse = 0, serverError = "", device = undefined;
+  let child = null, port = 0, starting = null, lastUse = 0, serverError = "", device = undefined, devices = null;
   const ready = () => installed.runtime && installed.model;
   const offered = () => platform === "win32" && packageReady(packages.runtime) && packageReady(packages.model);
   const save = async () => { await mkdir(root, { recursive: true }); await writeAtomic(settingsFile, JSON.stringify(settings)); };
@@ -236,8 +251,9 @@ export async function createGemma({
     if (old) try { old.kill(); } catch { /* schon weg */ }
   }
 
-  async function chooseDevice(exe) {
-    if (device !== undefined) return device;
+  async function readDevices() {
+    if (devices) return devices;
+    const exe = path.join(runtimeDir(), packages.runtime.exe);
     const output = await new Promise((resolve) => {
       const proc = spawnProcess(exe, ["--list-devices"], { cwd: runtimeDir(), windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
       let text = "";
@@ -247,7 +263,15 @@ export async function createGemma({
       proc.on("error", () => { clearTimeout(timer); resolve(""); });
       proc.on("close", () => { clearTimeout(timer); resolve(text); });
     });
-    device = pickDevice(output);
+    const found = listDevices(output);
+    devices = found.length ? found : null; // Nichts gefunden: beim nächsten Mal erneut fragen.
+    return found;
+  }
+  async function chooseDevice() {
+    if (device !== undefined) return device;
+    const found = await readDevices();
+    device = pickDevice(found, settings.device);
+    if (!found.length) { const none = device; device = undefined; return none; }
     return device;
   }
 
@@ -256,8 +280,8 @@ export async function createGemma({
     if (starting) return starting;
     starting = (async () => {
       const exe = path.join(runtimeDir(), packages.runtime.exe);
-      const gpu = await chooseDevice(exe);
-      if (!gpu) throw new Error("Keine passende Grafikkarte gefunden (eigene Karte mit mindestens 5 GB). Bergamot übersetzt.");
+      const gpu = await chooseDevice();
+      if (!gpu) throw new Error(settings.device ? "Die gewählte Grafikkarte ist nicht da. Bergamot übersetzt." : "Keine passende Grafikkarte gefunden (eigene Karte mit mindestens 5 GB). Bergamot übersetzt.");
       const p = await freePort();
       const args = ["-m", modelFile(), "--host", "127.0.0.1", "--port", String(p), "--device", gpu.id, "-ngl", "99", "-c", "2048", "-np", "1", "--offline", "--no-webui"];
       const proc = spawnProcess(exe, args, { cwd: runtimeDir(), windowsHide: true, stdio: ["ignore", "ignore", "pipe"] });
@@ -293,6 +317,8 @@ export async function createGemma({
       running: Boolean(child && port),
       device: device ? device.name : device === null ? "" : null,
       noDevice: device === null,
+      chosenDevice: settings.device,
+      devices: devices ? devices.map((d) => ({ ...d })) : null,
       download: download ? { ...download } : null,
       error: downloadError || serverError,
       model: { label: packages.model.label, size: packages.model.size, license: packages.model.license },
@@ -300,6 +326,21 @@ export async function createGemma({
     }),
     /** Soll eine Zeile genau übersetzt werden? Nur bei „Genau“, fertig installiert und nicht ohne passende Karte. */
     wanted: () => settings.mode === "exact" && ready() && device !== null,
+    /** Grafikkarten lesen (nur bei installiertem Gemma, auf Knopfdruck bzw. beim Öffnen der Karte). */
+    async devices() {
+      if (!ready()) return [];
+      return (await readDevices()).map((d) => ({ ...d }));
+    },
+    /** Karte für Gemma festlegen; "" = Automatisch. Nur Kennungen aus der gelesenen Liste. */
+    async setDevice(id) {
+      const wanted = typeof id === "string" ? id : "";
+      if (wanted && !(await api.devices()).some((d) => d.id === wanted)) throw new Error("Diese Grafikkarte gibt es nicht.");
+      settings = { ...settings, device: wanted };
+      device = undefined;
+      stopServer(); // Neustart auf der neuen Karte beim nächsten Satz.
+      await save();
+      return api.state();
+    },
     async setMode(mode) {
       if (!GEMMA_MODES.includes(mode)) throw new Error("Unbekannte Stufe.");
       if (mode === "exact" && !ready()) throw new Error("Zuerst Gemma herunterladen.");
@@ -345,8 +386,8 @@ export async function createGemma({
       stopServer();
       if (download || abort) throw new Error("Download läuft noch. Erst abbrechen.");
       await rm(root, { recursive: true, force: true });
-      settings = { mode: "fast", pending: false };
-      device = undefined;
+      settings = { mode: "fast", pending: false, device: "" };
+      device = undefined; devices = null;
       downloadError = "";
       await refresh();
       return api.state();
@@ -360,7 +401,7 @@ export async function createGemma({
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(buildRequest(text, from, to)),
-        signal: AbortSignal.timeout(TRANSLATE_TIMEOUT_MS),
+        signal: AbortSignal.timeout(device && device.integrated ? SLOW_TIMEOUT_MS : TRANSLATE_TIMEOUT_MS),
       });
       if (!response.ok) throw new Error(`Gemma antwortet nicht (${response.status}).`);
       const data = await response.json();
