@@ -7,7 +7,7 @@ import { mkdtemp, mkdir, writeFile, readFile, readdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import {
-  GEMMA_PACKAGES, packageReady, buildRequest, cleanAnswer, pickDevice, createGemma, requestGemmaInstall, MIN_VRAM_MIB,
+  GEMMA_PACKAGES, packageReady, buildRequest, cleanAnswer, pickDevice, listDevices, createGemma, requestGemmaInstall, MIN_VRAM_MIB,
 } from "../chat-gemma.mjs";
 import { createChatTranslator } from "../chat-translate.mjs";
 import { CHAT_MODELS } from "../chat-models.mjs";
@@ -260,7 +260,7 @@ test("Gemma: Grafikkarte wählbar, auch die eingebaute; nur Karten aus der Liste
   const request = async (url) => url.endsWith("/health") ? { ok: true } : { ok: true, json: async () => ({ choices: [{ message: { content: "Hallo" } }] }) };
   const gemma = await createGemma({ dir: root, packages, platform: "win32", spawnProcess, request });
   const devices = await gemma.devices();
-  assert.deepEqual(devices.map((d) => [d.id, d.integrated]), [["Vulkan0", true], ["Vulkan1", false]]);
+  assert.deepEqual(devices.map((d) => [d.id, d.integrated]), [["Vulkan0", true], ["Vulkan1", false], ["cpu", false]]);
   await assert.rejects(gemma.setDevice("Vulkan9"), /gibt es nicht/);
   const state = await gemma.setDevice("Vulkan0");
   assert.equal(state.chosenDevice, "Vulkan0");
@@ -273,5 +273,24 @@ test("Gemma: Grafikkarte wählbar, auch die eingebaute; nur Karten aus der Liste
   await gemma.translate("hola amigos", "es", "de");
   server = spawned.filter((a) => a[0] === "-m").at(-1);
   assert.equal(server[server.indexOf("--device") + 1], "Vulkan1", "Automatisch = beste eigene Karte");
+  assert.ok((await gemma.devices()).some((d) => d.cpu));
+  await gemma.setDevice("cpu");
+  await gemma.translate("hola amigos", "es", "de");
+  server = spawned.filter((a) => a[0] === "-m").at(-1);
+  assert.deepEqual(server.slice(server.indexOf("--device"), server.indexOf("--device") + 6), ["--device", "none", "-ngl", "0", "-t", "4"]);
+  await gemma.setDevice("Vulkan1");
+  assert.equal(JSON.parse(await readFile(path.join(root, "gemma", "gemma.json"), "utf8")).deviceName, "NVIDIA GeForce RTX 4080 Laptop GPU");
   gemma.close();
+});
+
+test("Gemma: echte Liste mit Intel RaptorLake (32 GB geteilt) wählt automatisch die NVIDIA; Prozessor wählbar; Name gilt vor Nummer", () => {
+  const real = "Vulkan0: NVIDIA GeForce RTX 4080 Laptop GPU (11995 MiB, 11063 MiB free)\nVulkan1: Intel(R) RaptorLake-S Mobile Graphics Controller (32619 MiB, 32619 MiB free)\n";
+  assert.deepEqual(listDevices(real).map((d) => d.integrated), [false, true]);
+  assert.equal(pickDevice(real).id, "Vulkan0");
+  assert.equal(listDevices("Vulkan0: Intel(R) Arc(TM) A770 Graphics (16032 MiB, 1 MiB free)")[0].integrated, false);
+  assert.equal(pickDevice(real, "cpu").cpu, true);
+  // Nummern vertauscht: gespeicherter Name gewinnt.
+  const swapped = "Vulkan0: Intel(R) RaptorLake-S Mobile Graphics Controller (32619 MiB, 1 MiB free)\nVulkan1: NVIDIA GeForce RTX 4080 Laptop GPU (11995 MiB, 1 MiB free)\n";
+  assert.equal(pickDevice(swapped, "Vulkan0", "NVIDIA GeForce RTX 4080 Laptop GPU").id, "Vulkan1");
+  assert.equal(pickDevice(swapped, "Vulkan0", "Weg GPU"), null);
 });

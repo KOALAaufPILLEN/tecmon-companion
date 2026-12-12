@@ -42,7 +42,11 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt und nic
   Zeile, Laden 15 s, +3,1 GB Grafikspeicher. Nach dem Laden lässt sich die Grafikkarte wählen (Nutzerwunsch
   12.12.2026): „Automatisch“ nimmt die beste eigene Karte, man kann aber jede gefundene Karte festlegen, etwa die
   eingebaute Grafik, damit die Spiel-Grafikkarte frei bleibt (dort sehr langsam: TecMon wartet bis 30 s je Zeile,
-  danach übersetzt Bergamot). Der Download- und Übersetzungsweg im Companion ist auf echtem Windows noch
+  danach übersetzt Bergamot), oder den Prozessor (4 Threads, auf dem Nutzer-PC 1,3–1,5 s je Zeile, kein Grafikspeicher).
+  Fehler behoben, auf dem Nutzer-PC gefunden: „Automatisch“ nahm die Intel-RaptorLake-Grafik, weil ihr Name nicht als
+  eingebaut erkannt wurde und sie 32 GB geteilten Speicher meldet; Intel zählt jetzt als eingebaut (außer Arc), und die
+  gewählte Karte wird zusätzlich über ihren Namen wiedergefunden. Ob das Vulkan-Paket den Prozessor-Betrieb enthält
+  und wie viel FPS beide Wege im Spiel kosten, ist noch nicht auf Windows geprüft. Der Download- und Übersetzungsweg im Companion ist auf echtem Windows noch
   nicht getestet.
 - Windows-Test des OCR-Helfers mit einem Testfenster (12.12.2026): Umlaute kamen kaputt an (Ausgabe jetzt UTF-8, ebenso
   im Wardogs-Scoreboard), und bei ruhigem Bild blieben neue Zeilen liegen (das letzte Ergebnis wird jetzt einmal

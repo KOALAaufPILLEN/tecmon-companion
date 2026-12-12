@@ -101,13 +101,22 @@ export function cleanAnswer(value) {
  * Grafikkarte aus `llama-server --list-devices` wählen: nur eigene Karten (keine eingebaute Intel-/AMD-Grafik),
  * mit genug Speicher; die größte gewinnt. Auf eingebauter Grafik brauchte eine Zeile 13 s (Messung 12.12.2026).
  */
-const INTEGRATED = /intel\(r\) (uhd|hd|iris)|intel\(r\) graphics|iris xe|radeon\(tm\) graphics|radeon graphics|microsoft basic/i;
+// Intel ist eingebaut, außer eindeutigen Arc-Karten der A-/B-Serie. Namen wie „RaptorLake-S Mobile Graphics
+// Controller“ melden geteilten Arbeitsspeicher (32 GB) und schlugen sonst die NVIDIA (Messung 12.12.2026).
+const INTEGRATED = /radeon\(tm\) graphics|radeon graphics|radeon \d{3,4}m\b|vega \d+ graphics|microsoft basic|llvmpipe/i;
+const DEDICATED_INTEL = /\barc\b.*\b[ab]\d{3}/i;
+function isIntegrated(name) {
+  return INTEGRATED.test(name) || (/intel/i.test(name) && !DEDICATED_INTEL.test(name));
+}
+/** Prozessor statt Grafikkarte (Nutzerwunsch 12.12.2026): kein Grafikspeicher, rund 1,3–1,5 s je Zeile. */
+export const CPU_DEVICE = Object.freeze({ id: "cpu", name: "Prozessor (CPU)", mib: 0, integrated: false, cpu: true });
+export const CPU_THREADS = 4;
 /** Alle Karten aus `llama-server --list-devices`: Kennung, Name, Speicher, eingebaut ja/nein. */
 export function listDevices(output) {
   const devices = [];
   for (const line of String(output || "").split(/\r?\n/)) {
     const m = line.match(/^\s*([A-Za-z]+\d+):\s*(.+?)\s*\((\d+)\s*MiB/);
-    if (m) devices.push({ id: m[1], name: m[2].slice(0, 80), mib: Number(m[3]), integrated: INTEGRATED.test(m[2]) });
+    if (m) devices.push({ id: m[1], name: m[2].slice(0, 80), mib: Number(m[3]), integrated: isIntegrated(m[2]) });
   }
   return devices.slice(0, 8);
 }
@@ -115,9 +124,15 @@ export function listDevices(output) {
  * Karte wählen. Ohne Wahl („Automatisch“): nur eigene Karten mit genug Speicher, die größte gewinnt.
  * Mit Wahl des Nutzers (Nutzerwunsch 12.12.2026, mehrere Grafikkarten): genau diese Karte, auch eingebaute Grafik.
  */
-export function pickDevice(output, wanted = "") {
+export function pickDevice(output, wanted = "", wantedName = "") {
   const devices = Array.isArray(output) ? output : listDevices(output);
-  if (wanted) return devices.find((d) => d.id === wanted) || null;
+  if (wanted === "cpu") return { ...CPU_DEVICE };
+  if (wanted) {
+    // Die Nummer kann sich ändern (Treiber, Dock): zuerst nach dem gespeicherten Namen suchen.
+    const byName = wantedName && devices.filter((d) => d.name === wantedName);
+    if (byName && byName.length) return byName.find((d) => d.id === wanted) || byName[0];
+    return wantedName ? null : devices.find((d) => d.id === wanted) || null;
+  }
   const usable = devices.filter((d) => !d.integrated && d.mib >= MIN_VRAM_MIB).sort((a, b) => b.mib - a.mib);
   if (!usable[0]) return null;
   const { integrated, ...pick } = usable[0];
@@ -157,7 +172,8 @@ export async function createGemma({
   try {
     const saved = JSON.parse(await readFile(settingsFile, "utf8"));
     if (GEMMA_MODES.includes(saved.mode)) settings.mode = saved.mode;
-    if (typeof saved.device === "string" && /^[A-Za-z]{1,16}\d{1,2}$/.test(saved.device)) settings.device = saved.device;
+    if (typeof saved.device === "string" && /^(cpu|[A-Za-z]{1,16}\d{1,2})$/.test(saved.device)) settings.device = saved.device;
+    if (settings.device && typeof saved.deviceName === "string") settings.deviceName = saved.deviceName.replace(/[\x00-\x1f\x7f]/g, "").slice(0, 80);
     settings.pending = saved.pending === true;
   } catch { /* Standard: schnell */ }
   const runtimeDir = () => path.join(root, `runtime-${packages.runtime.sha256.slice(0, 12)}`);
@@ -270,8 +286,8 @@ export async function createGemma({
   async function chooseDevice() {
     if (device !== undefined) return device;
     const found = await readDevices();
-    device = pickDevice(found, settings.device);
-    if (!found.length) { const none = device; device = undefined; return none; }
+    device = pickDevice(found, settings.device, settings.deviceName || "");
+    if (!found.length && !(device && device.cpu)) { const none = device; device = undefined; return none; }
     return device;
   }
 
@@ -283,7 +299,8 @@ export async function createGemma({
       const gpu = await chooseDevice();
       if (!gpu) throw new Error(settings.device ? "Die gewählte Grafikkarte ist nicht da. Bergamot übersetzt." : "Keine passende Grafikkarte gefunden (eigene Karte mit mindestens 5 GB). Bergamot übersetzt.");
       const p = await freePort();
-      const args = ["-m", modelFile(), "--host", "127.0.0.1", "--port", String(p), "--device", gpu.id, "-ngl", "99", "-c", "2048", "-np", "1", "--offline", "--no-webui"];
+      const place = gpu.cpu ? ["--device", "none", "-ngl", "0", "-t", String(CPU_THREADS)] : ["--device", gpu.id, "-ngl", "99"];
+      const args = ["-m", modelFile(), "--host", "127.0.0.1", "--port", String(p), ...place, "-c", "2048", "-np", "1", "--offline", "--no-webui"];
       const proc = spawnProcess(exe, args, { cwd: runtimeDir(), windowsHide: true, stdio: ["ignore", "ignore", "pipe"] });
       child = proc;
       let errors = "";
@@ -329,13 +346,14 @@ export async function createGemma({
     /** Grafikkarten lesen (nur bei installiertem Gemma, auf Knopfdruck bzw. beim Öffnen der Karte). */
     async devices() {
       if (!ready()) return [];
-      return (await readDevices()).map((d) => ({ ...d }));
+      return [...(await readDevices()).map((d) => ({ ...d })), { ...CPU_DEVICE }];
     },
     /** Karte für Gemma festlegen; "" = Automatisch. Nur Kennungen aus der gelesenen Liste. */
     async setDevice(id) {
       const wanted = typeof id === "string" ? id : "";
-      if (wanted && !(await api.devices()).some((d) => d.id === wanted)) throw new Error("Diese Grafikkarte gibt es nicht.");
-      settings = { ...settings, device: wanted };
+      const found = wanted ? (await api.devices()).find((d) => d.id === wanted) : null;
+      if (wanted && !found) throw new Error("Diese Grafikkarte gibt es nicht.");
+      settings = { ...settings, device: wanted, deviceName: found && !found.cpu ? found.name : "" };
       device = undefined;
       stopServer(); // Neustart auf der neuen Karte beim nächsten Satz.
       await save();

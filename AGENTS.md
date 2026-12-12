@@ -1016,7 +1016,11 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   `--list-devices` (`pickDevice()`), nie eingebaute Intel-/AMD-Grafik (dort 13 s je Zeile gemessen). Nutzerwunsch
   12.12.2026: Die Karte ist wählbar (`setDevice()`, `POST /api/gemma/device`), damit eine zweite Karte frei bleibt,
   während das Spiel auf der anderen läuft; erlaubt sind nur Kennungen aus der aktuellen Liste, auch eingebaute Grafik,
-  dann mit sichtbarem Hinweis „sehr langsam“ und `SLOW_TIMEOUT_MS` statt `TRANSLATE_TIMEOUT_MS`. Fehlt die gewählte Karte, übersetzt Bergamot. Chattext nur als JSON-String-Daten mit fester Anweisung, Antwort
+  dann mit sichtbarem Hinweis „sehr langsam“ und `SLOW_TIMEOUT_MS` statt `TRANSLATE_TIMEOUT_MS`. Fehlt die gewählte Karte, übersetzt Bergamot.
+  Intel gilt als eingebaut außer Arc A/B (`isIntegrated()`; eingebaute Grafik meldet geteilten Arbeitsspeicher und darf
+  nie über den Speicher gewinnen, echte Liste mit RaptorLake im Test). Gewählte Karten speichern Kennung und Namen
+  (`deviceName`), der Name gilt vor der Nummer. Zusätzlich „Prozessor“ (`device: "cpu"`, `--device none -ngl 0 -t 4`,
+  `CPU_THREADS`), gemessen 1,3–1,5 s je Zeile ohne Grafikspeicher. Chattext nur als JSON-String-Daten mit fester Anweisung, Antwort
   auf eine Zeile gekürzt (`cleanAnswer()`). Chattexte nie speichern oder protokollieren.
 
 ## Scoreboard für alle Spiele (`game-scoreboard.mjs`, Nutzerentscheid 12.12.2026, ab 0.71.0)

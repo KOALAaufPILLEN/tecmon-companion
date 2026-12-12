@@ -1292,7 +1292,7 @@ function renderGemma(g){
   if(g.installed&&!g.devices&&!gemmaDevicesAsked){gemmaDevicesAsked=true;api('/api/gemma/devices').then(r=>renderGemma(r.gemma)).catch(()=>{});}
   const list=JSON.stringify([g.devices,g.chosenDevice]);
   if(g.devices&&list!==gemmaDeviceList&&document.activeElement!==gpu){gemmaDeviceList=list;
-    gpu.replaceChildren(el('option','Automatisch (beste eigene Karte)'),...g.devices.map(d=>{const o=el('option',`${d.name} · ${(d.mib/1024).toFixed(1).replace('.',',')} GB${d.integrated?' · eingebaut, sehr langsam':''}`);o.value=d.id;return o;}));
+    gpu.replaceChildren(el('option','Automatisch (beste eigene Karte)'),...g.devices.map(d=>{const o=el('option',d.cpu?'Prozessor (CPU) · Grafikkarte bleibt frei, etwas langsamer':`${d.name} · ${(d.mib/1024).toFixed(1).replace('.',',')} GB${d.integrated?' · eingebaut, sehr langsam':''}`);o.value=d.id;return o;}));
     gpu.firstChild.value='';gpu.value=g.chosenDevice||'';}
   const note=$('screen-chat-gemma-note');note.dataset.base??=note.textContent;
   note.textContent=(g.error?`Gemma: ${g.error} `:'')+(g.offered?'':'Genau (Gemma) gibt es nur im installierten Windows-Companion. ')+note.dataset.base;
