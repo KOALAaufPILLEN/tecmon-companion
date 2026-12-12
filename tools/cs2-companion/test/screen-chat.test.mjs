@@ -141,6 +141,11 @@ test("Gelesene Zeilen landen im vorhandenen Übersetzer, auch wenn der CS2-Chat 
     assert.equal(message.source, "screen");
     assert.equal(message.channel, "screen");
     assert.equal(chat.messages()[0].name, "Juan");
+    // CS2-Chat ausschalten oder CS2-Paket entfernen löscht nur CS2-Zeilen, nicht den Chat anderer Spiele.
+    await chat.setSettings({ enabled: false });
+    assert.equal(chat.messages()[0]?.name, "Juan");
+    await chat.reset();
+    assert.equal(chat.messages()[0]?.name, "Juan");
     await chat.setLanguage("en");
     assert.equal(chat.state().language, "en");
     await assert.rejects(chat.setLanguage("xx"), /Unbekannte/);

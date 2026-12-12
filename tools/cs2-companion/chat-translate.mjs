@@ -900,7 +900,7 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
         }
         settings.overlay = input.overlay;
       }
-      if (!settings.enabled) { stopTimer(); messages = []; }
+      if (!settings.enabled) { stopTimer(); messages = messages.filter((m) => m.source === "screen"); } // Chat anderer Spiele bleibt
       await persist();
       if (settings.enabled) start();
       if (settings.enabled && cfgDir && existsSync(cfgDir)) await writeAtomic(path.join(cfgDir, "tecmon_chat_keys.cfg"), keysCfg(settings.keys)).catch(() => {});
@@ -959,7 +959,7 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
     /** Beim Entfernen des CS2-Pakets: Einstellungen und eigene cfgs löschen. */
     async reset() {
       stopTimer();
-      messages = [];
+      messages = messages.filter((m) => m.source === "screen");
       settings = { ...fresh(), enabled: false, bubble: false };
       for (const target of [file, ...(cfgDir ? CHAT_FILES.map((f) => path.join(cfgDir, f)) : [])])
         try { await unlink(target); } catch (error) { if (error.code !== "ENOENT") throw error; }
