@@ -136,6 +136,7 @@ test("Scoreboard: nur Bildschirmfotos, Texterkennung von Windows, Ausgabe robust
   assert.ok(args.includes("foto%02d.png"));
   assert.match(OCR_SCRIPT, /Windows\.Media\.Ocr\.OcrEngine/);
   assert.match(OCR_SCRIPT, /IAsyncOperation`1/);
+  assert.match(OCR_SCRIPT, /OutputEncoding = New-Object System\.Text\.UTF8Encoding \$false/, "Umlaute in Spaltenköpfen");
   assert.doesNotMatch(OCR_SCRIPT, /Invoke-WebRequest|Net\.WebClient|Start-Process/, "nichts nachladen, nichts starten");
   const out = parseOcrOutput('Warnung\n{"file":"foto01.png","width":1920,"height":1080,"words":{"t":"K","x":1,"y":2,"w":3,"h":4}}\n{kaputt');
   assert.equal(out.length, 1);

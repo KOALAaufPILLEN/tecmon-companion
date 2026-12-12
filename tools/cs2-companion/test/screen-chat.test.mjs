@@ -124,3 +124,10 @@ test("Gelesene Zeilen landen im vorhandenen Übersetzer, auch wenn der CS2-Chat 
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("OCR-Helfer: UTF-8-Ausgabe und zweite Lesung bei ruhigem Bild", () => {
+  assert.match(OCR_WORKER, /\[Console\]::OutputEncoding = New-Object System\.Text\.UTF8Encoding \$false/);
+  // Unverändertes Bild: letztes Ergebnis genau einmal wiederholen, weil der Tracker zwei Lesungen verlangt.
+  assert.match(OCR_WORKER, /if \(\$hash -eq \$lastHash\) \{ if \(\$repeat\) \{ \[Console\]::Out\.WriteLine\(\$repeat\); \$repeat = '' \}; continue \}/);
+  assert.match(OCR_WORKER, /\$lastApp = \$app; \$lastHash = ''; \$repeat = '';/);
+});

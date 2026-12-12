@@ -313,6 +313,7 @@ export function burstArgs() {
 /** Windows PowerShell 5.1 kann die WinRT-Texterkennung direkt laden. Kein Download, keine Fremdsoftware. */
 export const OCR_SCRIPT = String.raw`param([Parameter(Mandatory=$true)][string]$Folder)
 $ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 $null = [Windows.Storage.StorageFile, Windows.Storage, ContentType = WindowsRuntime]
 $null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType = WindowsRuntime]
@@ -339,6 +340,7 @@ function run(spawnProcess, exe, args, cwd, timeout) {
     const child = spawnProcess(exe, args, { cwd, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
     let out = "";
     let errors = "";
+    child.stdout?.setEncoding?.("utf8");
     child.stdout?.on("data", (d) => {
       out += d;
       if (out.length > 8 * 1024 * 1024) child.kill();

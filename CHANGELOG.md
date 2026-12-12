@@ -19,7 +19,10 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt und nic
   dem jeweiligen Spiel und in der Sprechblase, ohne „[ALLE]“-Kennung, wenn das Spiel keinen Kanal zeigt.
 - Antworten: übersetzen und in die Zwischenablage, TecMon drückt keine Tasten im Spiel.
 - Grenzen: Texterkennung kann Namen/Buchstaben falsch lesen; echtes Vollbild geht nicht; Windows liest nur Schriften mit
-  installierter OCR-Sprache. Auf echtem Windows noch nicht getestet. Gemma (großes Modell) und Sprachchat sind nicht dabei.
+  installierter OCR-Sprache. Gemma (großes Modell) und Sprachchat sind nicht dabei.
+- Windows-Test des OCR-Helfers mit einem Testfenster (12.12.2026): Umlaute kamen kaputt an (Ausgabe jetzt UTF-8, ebenso
+  im Wardogs-Scoreboard), und bei ruhigem Bild blieben neue Zeilen liegen (das letzte Ergebnis wird jetzt einmal
+  wiederholt, damit die zweite Lesung zustande kommt). Overlay, Strg+Alt+C und echte Spiele sind noch ungetestet.
 
 ## 0.70.2 · Chat-Übersetzer wie der CS2-Chat (09.12.2026)
 

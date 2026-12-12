@@ -168,6 +168,7 @@ export function createLineTracker({ now = Date.now } = {}) {
  * oder Wechsel des Vordergrundprogramms. Kein Bild verlässt den Prozess, nichts wird auf die Platte geschrieben.
  */
 export const OCR_WORKER = String.raw`$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 $cfg = ConvertFrom-Json $env:TECMON_SCREEN_CHAT
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 Add-Type -AssemblyName System.Drawing
@@ -201,7 +202,7 @@ function Get-Engine([string]$tag) {
   return $engine
 }
 $md5 = [System.Security.Cryptography.MD5]::Create()
-$lastHash = ''; $lastApp = '?'
+$lastHash = ''; $lastApp = '?'; $repeat = ''
 while ($true) {
   if (-not (Get-Process -Id ([int]$cfg.parent) -ErrorAction SilentlyContinue)) { exit 0 }
   Start-Sleep -Milliseconds ([int]$cfg.interval)
@@ -213,7 +214,7 @@ while ($true) {
   $profile = $null
   foreach ($p in $cfg.profiles) { if ($p.app -eq $app) { $profile = $p } }
   if (-not $profile) {
-    if ($app -ne $lastApp) { $lastApp = $app; $lastHash = ''; [Console]::Out.WriteLine((ConvertTo-Json -Compress @{ front = $app; active = $false })) }
+    if ($app -ne $lastApp) { $lastApp = $app; $lastHash = ''; $repeat = ''; [Console]::Out.WriteLine((ConvertTo-Json -Compress @{ front = $app; active = $false })) }
     continue
   }
   $lastApp = $app
@@ -230,7 +231,8 @@ while ($true) {
     try { $g.CopyFromScreen($x, $y, 0, 0, $shot.Size) } finally { $g.Dispose() }
     $shot.Save($memory, [System.Drawing.Imaging.ImageFormat]::Bmp)
     $hash = [BitConverter]::ToString($md5.ComputeHash($memory.ToArray()))
-    if ($hash -eq $lastHash) { continue }
+    # Der Tracker braucht zwei Lesungen; bei ruhigem Bild das letzte Ergebnis einmal wiederholen.
+    if ($hash -eq $lastHash) { if ($repeat) { [Console]::Out.WriteLine($repeat); $repeat = '' }; continue }
     $lastHash = $hash
     # Kleine Chatschrift liest die Windows-Texterkennung doppelt so groß deutlich besser.
     $scale = if ($h -lt 700) { 2 } else { 1 }
@@ -251,7 +253,8 @@ while ($true) {
       if (-not $engine) { [Console]::Out.WriteLine((ConvertTo-Json -Compress @{ error = 'no-ocr' })); continue }
       $result = Wait-Op ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
       $lines = @(foreach ($line in $result.Lines) { $line.Text })
-      [Console]::Out.WriteLine((ConvertTo-Json -Compress -Depth 3 @{ front = $app; active = $true; lines = $lines }))
+      $repeat = (ConvertTo-Json -Compress -Depth 3 @{ front = $app; active = $true; lines = $lines })
+      [Console]::Out.WriteLine($repeat)
       $bitmap.Dispose()
     } finally { $png.Dispose(); if ($source -ne $shot) { $source.Dispose() } }
   } catch {
