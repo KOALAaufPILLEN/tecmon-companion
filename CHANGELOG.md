@@ -5,7 +5,8 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.71.1 · Weniger Speicher und kein Stau bei langsamer Grafik (13.12.2026)
 
-Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt. Nutzerentscheid 13.12.2026 nach der
+Stand: gemergt am 13.12.2026 mit PR #212 (Commit 44b0bc2), Release über die Pipeline; vorher auf dem Nutzer-PC mit
+46dcc8b geprüft. Nutzerentscheid 13.12.2026 nach der
 Gesamtmessung auf dem Nutzer-PC.
 
 - Bergamot-Worker wird nach 5 Minuten ohne Übersetzung beendet (`ENGINE_IDLE_MS`); neben Gemma blieben vorher
