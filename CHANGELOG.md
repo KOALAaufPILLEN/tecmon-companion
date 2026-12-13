@@ -9,6 +9,9 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt und nic
 12.12.2026 nach dem Vorbild der Steam-App „Game Chat Translator“ (nur die Funktionsidee, kein Code und keine Grafiken
 übernommen). Nutzerentscheid 12.12.2026: Der markierte Chatbereich darf laufend gelesen werden.
 
+- README (Nutzerwunsch 13.12.2026): Tabelle „How fast is it? (reference PC)“ mit den auf dem Nutzer-PC gemessenen
+  Zeiten je Chatzeile (Gemma auf RTX 4080, Prozessor, eingebauter Grafik; Lese-Takt). Bergamot noch nicht gemessen.
+
 - Neue Karte „Chat-Übersetzer für alle Spiele“ unter Spiele › Alle Spiele (`screen-chat.mjs`): einschalten nach Hinweis,
   im Spiel Strg+Alt+C drücken (oder „Chatbereich markieren“) und den Chat aufziehen. Je Spiel ein Bereich (Programmname,
   bis 16 Spiele), wählbare Lese-Pause 0,5–3 s und OCR-Sprache je Spiel.

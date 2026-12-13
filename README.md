@@ -116,13 +116,26 @@ I can show translated messages in my bubble, a movable chat window or an overlay
 
 Short Romanian greetings such as “salutare” and “te pup” are recognised too. Language detection is still a guess, and slang can trip up a model. Unknown messages stay in their original form. Chat text is neither saved nor sent to a translation service.
 
+#### How fast is it? (reference PC)
+
+Measured on the developer's gaming laptop (NVIDIA GeForce RTX 4080 Laptop GPU, Intel Raptor Lake CPU with integrated graphics, Windows 11) in December 2026. Treat these as a guide, not a promise: your hardware, drivers, the game running at the same time and the length of a line all change the result.
+
+| What | Time per chat line | Notes |
+| --- | --- | --- |
+| Gemma „Genau“ on the RTX 4080 (Vulkan) | about 0.2–0.3 s | Median 0.22 s in a direct test, about 0.3 s inside the Companion. Loading the model once takes about 15 s and uses about 3.1 GB of graphics memory. |
+| Gemma „Genau“ on the processor | about 1.2–2.4 s | Four threads, no graphics memory; 1.3–1.5 s in a direct test. Useful when the graphics card should stay free for the game. |
+| Gemma „Genau“ on integrated Intel graphics | about 13 s | Too slow for live chat, so „Automatisch“ never picks it; you can still choose it yourself. |
+| Chat reading for other games | every 0.5–3 s | The pause between two photos of the marked chat box is adjustable; nothing runs while a recording is active. |
+
+Bergamot, the fast default, hasn't been timed separately on this PC yet.
+
 ### Other games and overlays
 
 | Tool | What to expect |
 | --- | --- |
 | Dota 2 package | Optional tips from official GSI, such as last-hit pace, buyback gold and unspent gold. Your own data, during pauses, after death and at match end. Requires Steam's `-gamestateintegration` launch option. |
 | Wardogs package | **Ctrl+Alt+S** reads your own scoreboard row with local Windows OCR. Images are deleted afterwards and the resulting values are marked as OCR-derived. |
-| Precise chat translation (optional) | Bergamot stays my fast default. If you want, I download Gemma 4 E4B (about 5 GB, Apache-2.0) and llama.cpp (MIT) from their original sources, check fixed checksums and then translate chat lines more naturally, slang and typos included, on your own graphics card (5 GB or more; integrated graphics stay on Bergamot unless you pick a card yourself). Choose it in the setup or later under Spiele › Alle Spiele › Übersetzung; you can pause, resume or delete the download. Nothing leaves your PC, and if Gemma fails, Bergamot translates. |
+| Precise chat translation (optional) | Bergamot stays my fast default. If you want, I download Gemma 4 E4B (about 5 GB, Apache-2.0) and llama.cpp (MIT) from their original sources, check fixed checksums and then translate chat lines more naturally, slang and typos included, on your own graphics card (5 GB or more; integrated graphics stay on Bergamot unless you pick a card yourself). Choose it in the setup or later under Übersetzer › Einrichten; you can pause, resume or delete the download. Nothing leaves your PC, and if Gemma fails, Bergamot translates. |
 | Scoreboard for every game | Add a game and pick its scoreboard key (Tab by default, hold or toggle). While that game is in front I check only that one key; when you open the scoreboard I take up to three screenshots, read only your own row with Windows OCR and delete the images at once. Off by default, with a notice first. |
 | Crosshair overlay | Optional click-through window with shapes, game templates, pixel editing, a pause hotkey and optional CS2 sniper behaviour. |
 | Moving crosshair experiment | Input-based sway, lag, movement, sprint, crouch, aim and recoil estimates for games such as Bodycam. Holding the left mouse button can walk a real CS2 spray pattern for practice. You pick the weapon under Games › CS2 › „Recoil nachzeichnen“, where every pattern is drawn as a tile; „Automatisch“ follows your active weapon via your own GSI data. „CS2-genau“ drops the estimated movement and shows where the next bullet lands, calculated from CS2's field of view and your screen; a purple diamond shows where your target moved through your own mouse movement (from your CS2 sensitivity, which I can read on request from CS2's own settings file without changing it, or you enter it), and the card estimates the mouse distance per magazine from sensitivity and DPI. Off by default, with its own notice and calibration area. |
