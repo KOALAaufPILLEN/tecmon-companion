@@ -16,6 +16,7 @@ export const DESKTOP_QUALITIES = ["high", "low"];
 export const UI_MODES = ["simple", "advanced"];
 /** Stand des Einsteiger-Tutorials. Kleiner als TUTORIAL_VERSION = beim nächsten Öffnen zeigen. */
 export const TUTORIAL_VERSION = 1;
+export const MAX_FAVORITES = 40;
 export const MOTION_MODES = ["still", "chill", "hyper"];
 export const MENU_KEYS = ["none", ...Array.from({length:12},(_,i)=>`F${i+1}`), ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", "Home", "End", "Insert", "PageUp", "PageDown", "Pause"];
 /**
@@ -28,7 +29,7 @@ export const BUBBLE_STYLES = ["classic", "round", "flat", "hud", "comic", "pixel
 /** "figure" = Blase hängt an der Figur, "free" = eigene, frei verschiebbare Position (bubblePos). */
 export const BUBBLE_ANCHORS = ["figure", "free"];
 export const APPEARANCE_DEFAULTS=Object.freeze({figureSize:100,bubbleSize:100,chatSize:100,bubbleStyle:'classic',bubbleBackground:'1B1626',bubbleAccent:'E8C573',bubbleText:'F3F1F7',bubbleGlow:true,bubbleOpacity:100,bubbleAnchor:'figure',bubblePos:null,infoPanel:false,infoPanelPos:null,infoPanelLines:4});
-export const DESKTOP_DEFAULTS = Object.freeze({ ...APPEARANCE_DEFAULTS, followMouse: true, lookDefaults: LOOK_DEFAULTS, quality: "high", motion: "chill", gameEconomy: true, wander: true, animate: true, foreground: true, autostart: false, chatPos: null, chatWindowPos: null, ui: "advanced", tutorial: TUTORIAL_VERSION, bubblePlacement: "both", menuKey: "none", menuModifier: "none" });
+export const DESKTOP_DEFAULTS = Object.freeze({ ...APPEARANCE_DEFAULTS, followMouse: true, lookDefaults: LOOK_DEFAULTS, quality: "high", motion: "chill", gameEconomy: true, wander: true, animate: true, foreground: true, autostart: false, chatPos: null, chatWindowPos: null, ui: "advanced", tutorial: TUTORIAL_VERSION, bubblePlacement: "both", menuKey: "none", menuModifier: "none", favorites: [] });
 const FLAGS = ["followMouse", "animate", "foreground", "autostart", "gameEconomy"];
 
 const LIMIT = 100000;
@@ -66,6 +67,9 @@ export function cleanDesktopSettings(input, previous = DESKTOP_DEFAULTS) {
   if (["pet", "game", "both"].includes(input.bubblePlacement)) next.bubblePlacement = input.bubblePlacement;
   if (MENU_KEYS.includes(input.menuKey)) next.menuKey = input.menuKey;
   if (["none", "Control", "Alt", "Shift", "Win"].includes(input.menuModifier)) next.menuModifier = input.menuModifier;
+  // Favoriten im Menü (Nutzerwunsch 13.12.2026): nur Karten-Kennungen, keine Pfade oder Texte; Reihenfolge bleibt.
+  if (Array.isArray(input.favorites) && input.favorites.length <= MAX_FAVORITES)
+    next.favorites = [...new Set(input.favorites.filter((k) => typeof k === "string" && /^[a-z0-9-]{1,40}$/.test(k)))];
   if (Number.isInteger(input.tutorial) && input.tutorial >= 0 && input.tutorial <= TUTORIAL_VERSION) next.tutorial = input.tutorial;
   // Position des Chat-Overlays (linke untere Ecke in Windows-Bildschirmkoordinaten, auch zweiter Bildschirm); null = unten mittig.
   // Chat-Fenster hat seit 04.12.2026 eine eigene Position (gleiches Format), damit Overlay und Fenster getrennt bleiben.

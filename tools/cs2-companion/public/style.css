@@ -489,3 +489,16 @@ body.holo .recoil-weapon[aria-pressed="true"]{--edge:var(--gold);--fill:linear-g
 .recoil-weapon-text{display:grid;min-width:0}.recoil-weapon-text strong{font-size:12px}.recoil-weapon-text small{font-size:10px;color:var(--muted)}
 #recoil-status.on{color:var(--gold)}
 @media(max-width:680px){.recoil-stage{grid-template-columns:minmax(0,1fr)}#recoil-preview{max-width:200px}}
+/* Favoriten (13.12.2026, ersetzt die schmale Ansicht): Stern je Option, Stern oben zeigt nur die markierten Karten. */
+.cockpit-entry-row{display:flex;align-items:stretch;gap:4px;min-width:0}.cockpit-entry-row[hidden]{display:none}
+body.holo .cockpit-nav .cockpit-entry-row .cockpit-entry{flex:1 1 auto;min-width:0}
+body.holo .cockpit-star{--cut:5px;--edge:#a78bfa55;--fill:transparent;min-width:40px;min-height:40px;padding:0 8px;color:var(--muted);font-size:16px;line-height:1;box-shadow:none;flex:0 0 auto}
+body.holo .cockpit-star[aria-pressed="true"]{color:var(--gold);--edge:#e8c573aa}
+@media (hover:hover) and (pointer:fine){body.holo .cockpit-star:hover{color:var(--gold);--edge:var(--gold)}}
+body.holo .cockpit-star.with-text{font-size:12px;font-weight:700;letter-spacing:.5px;padding:0 12px;min-height:40px}
+.cockpit-fav-bar{display:flex;justify-content:flex-end;margin:6px 0 4px}
+.cockpit-fold>summary .fold-fav-mark{color:var(--gold);font-size:12px;margin-left:auto;padding-right:6px}.cockpit-fold>summary .fold-fav-mark[hidden]{display:none}
+.cockpit-fav-empty{color:var(--muted);max-width:60ch}
+body.holo .cockpit-nav .cockpit-fav-btn{color:var(--gold)}
+body.holo .cockpit-nav .cockpit-fav-btn[aria-pressed="true"]{--edge:#e8c573c8;box-shadow:inset 3px 0 0 #e8c573}
+body.desktop-panel .cockpit-nav .cockpit-fav-btn{display:none}

@@ -43,10 +43,9 @@ class DesktopMotionSelfTest {
       Require(work.Contains(place)&&!place.IntersectsWith(corner),"Sprechblase liegt auf der Figur: "+corner);
     }
     using(var panel=new DesktopPanel()){
-      panel.ToggleCockpit();var area=Screen.FromRectangle(panel.Bounds).WorkingArea;
-      Require(area.Contains(panel.Bounds),"Großes Cockpit verlässt den Monitor");
-      Require(panel.ClientSize.Width==Math.Min(980,area.Width),"Cockpit-Größe fehlt");
-      panel.ToggleCockpit();Require(panel.ClientSize.Width==Math.Min(520,area.Width),"Kompaktes Menü kehrt nicht zurück");
+      var area=Screen.FromRectangle(panel.Bounds).WorkingArea;
+      Require(panel.ClientSize.Width==Math.Min(980,area.Width)&&panel.ClientSize.Height==Math.Min(760,area.Height),"Menü öffnet nicht groß");
+      panel.ToggleFavorites();panel.ToggleFavorites();Require(panel.ClientSize.Width==Math.Min(980,area.Width),"Favoriten-Stern ändert die Fenstergröße");
     }
     using(var pet=new DesktopPet(true)){
       Require(pet.HasModel&&pet.LoadFigureNow(),"Metall-Ressourcen fehlen");

@@ -82,6 +82,7 @@ $('tips-toggle').addEventListener('click',async()=>{const button=$('tips-toggle'
 let figureState;
 function showFigure(desktop){
   figureState=desktop;
+  if(!favoriteSaves&&Array.isArray(desktop.favorites))window.companionMenu?.setFavorites(desktop.favorites);
   for(const control of document.querySelectorAll('[data-appearance]')){
     if(control.disabled||document.activeElement===control)continue;
     const value=desktop[control.dataset.appearance];
@@ -921,8 +922,11 @@ $('skins-toggle').addEventListener('click',async()=>{
 });
 /* Linksklick-Fenster und Companion-Seite im Browser: dieselben sechs Bereiche, Karten bleiben mit ihren Listenern erhalten. */
 function panelHints(state){window.companionMenu?.status(state);}
+var favoriteSaves=0;
 (function desktopSections(){
-  window.TecMonCockpit(document);
+  const menu=window.TecMonCockpit(document);
+  // Favoriten im Dienst merken, damit Linksklick-Fenster und Browser dieselbe Liste haben.
+  menu.onFavorites=list=>{favoriteSaves++;api('/api/desktop/settings',{favorites:list}).then(r=>{favoriteSaves--;if(!favoriteSaves)showFigure(r.desktop);}).catch(error=>{favoriteSaves--;notice(error);});};
 })();
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('skins-consent').hidden){$('skins-consent').hidden=true;$('skins-accept').checked=false;}});

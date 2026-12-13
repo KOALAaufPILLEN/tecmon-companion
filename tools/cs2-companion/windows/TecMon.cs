@@ -716,10 +716,10 @@ class DesktopPanel : Form {
   float runnerPhase;readonly System.Windows.Forms.Timer runner=new System.Windows.Forms.Timer{Interval=33};
 
   public DesktopPanel() {
-    Text="TecMon · Menü";ClientSize=new Size(520,640);MinimumSize=new Size(440,450);StartPosition=FormStartPosition.Manual;BackColor=TecMon.Background;ForeColor=Color.White;ShowInTaskbar=false;FormBorderStyle=FormBorderStyle.None;DoubleBuffered=true;KeyPreview=true;Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+    Text="TecMon · Menü";var startArea=Screen.FromPoint(Cursor.Position).WorkingArea;MinimumSize=new Size(Math.Min(440,startArea.Width),Math.Min(450,startArea.Height));ClientSize=new Size(Math.Min(980,startArea.Width),Math.Min(760,startArea.Height));StartPosition=FormStartPosition.Manual;BackColor=TecMon.Background;ForeColor=Color.White;ShowInTaskbar=false;FormBorderStyle=FormBorderStyle.None;DoubleBuffered=true;KeyPreview=true;Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
     surface.BackColor=Color.FromArgb(14,11,22);Controls.Add(surface);chrome.BackColor=Color.FromArgb(27,22,38);Controls.Add(chrome);
     var title=new Label{Text="TecMon",AutoSize=false,ForeColor=TecMon.Gold,Font=new Font("Segoe UI",10,FontStyle.Bold),TextAlign=ContentAlignment.MiddleLeft,Dock=DockStyle.Fill,Cursor=Cursors.SizeAll};chrome.Controls.Add(title);
-    var close=ChromeButton("×","Menü schließen",Color.FromArgb(251,113,133),()=>Hide());var collapse=ChromeButton("−","Menü einklappen",Violet,()=>Hide());var expand=ChromeButton("↔","Großes Cockpit / kompakte Ansicht",TecMon.Gold,()=>ToggleCockpit());chrome.Controls.Add(close);chrome.Controls.Add(collapse);chrome.Controls.Add(expand);
+    var close=ChromeButton("×","Menü schließen",Color.FromArgb(251,113,133),()=>Hide());var collapse=ChromeButton("−","Menü einklappen",Violet,()=>Hide());var expand=ChromeButton("★","Nur Favoriten / ganzes Menü",TecMon.Gold,()=>ToggleFavorites());chrome.Controls.Add(close);chrome.Controls.Add(collapse);chrome.Controls.Add(expand);
     chrome.Resize+=(sender,args)=>{close.Location=new Point(chrome.Width-36,5);collapse.Location=new Point(chrome.Width-76,5);expand.Location=new Point(chrome.Width-116,5);title.Width=Math.Max(100,chrome.Width-130);close.BringToFront();collapse.BringToFront();expand.BringToFront();};
     title.MouseDown+=(sender,args)=>{if(args.Button!=MouseButtons.Left)return;moving=true;headerDrag=Cursor.Position;windowDrag=Location;title.Capture=true;};title.MouseMove+=(sender,args)=>{if(!moving)return;var point=DesktopPet.Fit(new Point(windowDrag.X+Cursor.Position.X-headerDrag.X,windowDrag.Y+Cursor.Position.Y-headerDrag.Y),Screen.FromPoint(Cursor.Position).WorkingArea,Size);int dx=point.X-Left,dy=point.Y-Top;Location=point;};title.MouseUp+=(sender,args)=>{moving=false;title.Capture=false;};
     KeyDown+=(sender,args)=>{if(args.KeyCode==Keys.Escape)Hide();};Resize+=(sender,args)=>Shape();Shape();
@@ -741,8 +741,12 @@ class DesktopPanel : Form {
     }catch(Exception){if(web!=null){web.Dispose();web=null;}fallback.BringToFront();fallback.Text="Das eingebettete Fenster benötigt Microsoft Edge WebView2 Runtime.\n\nDie Figur bleibt verfügbar. Über das Rechtsklick-Menü kannst du das Studio im Browser öffnen oder zur offiziellen WebView2-Downloadseite wechseln.";}};
   }
   /* Zu einem Bereich der Seite springen (feste IDs), optional ein Spiel starten. */
-  bool cockpitWide;
-  public void ToggleCockpit(){var area=Screen.FromRectangle(Bounds).WorkingArea;cockpitWide=!cockpitWide;MinimumSize=new Size(Math.Min(440,area.Width),Math.Min(450,area.Height));ClientSize=new Size(Math.Min(cockpitWide?980:520,area.Width),Math.Min(cockpitWide?760:640,area.Height));Location=DesktopPet.Fit(Location,area,Size);}
+  /* Seit 13.12.2026 kein schmales Menü mehr (Nutzerwunsch): das Fenster öffnet groß, der Stern zeigt nur die Favoriten. */
+  public void ToggleFavorites(){
+    const string script="window.companionMenu&&window.companionMenu.toggleFavorites&&window.companionMenu.toggleFavorites();";
+    if(web==null){startHash=startHash=="#companion-page-favorites"?"":"#companion-page-favorites";return;}
+    try{dynamic view=web;if(view.CoreWebView2!=null)view.CoreWebView2.ExecuteScriptAsync(script);}catch(Exception){}
+  }
   string startHash="";
   public void Jump(string id,string game){
     if(!System.Text.RegularExpressions.Regex.IsMatch(id,"^[a-z0-9-]+$")||!System.Text.RegularExpressions.Regex.IsMatch(game??"","^[a-z]*$"))return;

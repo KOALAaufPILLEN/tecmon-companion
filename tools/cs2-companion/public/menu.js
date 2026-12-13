@@ -2,7 +2,7 @@
 window.TecMonCockpit=function(document){
   const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
   /* MENU_AREAS: sechs feste Bereiche in fester Reihenfolge, gleich im Schnellmenü (BuildQuick in TecMon.cs), im
-     Linksklick-Fenster (klein/groß) und auf der Companion-Seite im Browser. Dritter Wert true = nur in „Erweitert“,
+     Linksklick-Fenster und auf der Companion-Seite im Browser. Dritter Wert true = nur in „Erweitert“,
      steht dann immer am Ende des Bereichs. Kartennamen sind feste Namen, der Zustand steht rechts im Kopf.
      Vierter Wert 'auch' = zweiter Zugang zu einer Karte, die woanders zu Hause ist (Nutzerwunsch 05.12.2026): die Karte
      wandert beim Aufklappen hierher und beim Aufklappen ihres Zuhauses zurück, wird also nie kopiert.
@@ -38,7 +38,7 @@ window.TecMonCockpit=function(document){
   let current='start',game='cs2';
   /* Alte gespeicherte Seiten und Sprünge auf die neuen Bereiche abbilden. */
   const legacy={buddy:'tecmon',record:'videos',stats:'videos',overlay:'customize',overlays:'customize',gallery:'videos',system:'start'};
-  try{const saved=JSON.parse(localStorage.getItem('tecmon-cockpit')||'{}');const page=legacy[saved.page]||saved.page;if(groups.some(g=>g[0]===page))current=page;if(Object.hasOwn(gameNames,saved.game))game=saved.game;}catch{}
+  try{const saved=JSON.parse(localStorage.getItem('tecmon-cockpit')||'{}');const page=legacy[saved.page]||saved.page;if(groups.some(g=>g[0]===page)||page==='favorites')current=page;if(Object.hasOwn(gameNames,saved.game))game=saved.game;}catch{}
   const shell=make('div','','companion-cockpit'),nav=make('nav','','cockpit-nav'),content=make('div','','cockpit-content');nav.setAttribute('aria-label','Companion-Bereiche');shell.append(nav,content);
   document.querySelector('.minimal-hero').after(shell);
   const pages=new Map(),buttons=new Map(),states=[],homes=new Map(),flyouts=new Map(),entries=[];
@@ -47,7 +47,7 @@ window.TecMonCockpit=function(document){
   function syncDividers(){
     for(const page of content.querySelectorAll('[data-menu-page]')){
       const divider=page.querySelector(':scope>.cockpit-divider');if(!divider)continue;
-      const visible=[...page.querySelectorAll(':scope>.cockpit-fold[data-expert]')].some(fold=>!fold.hidden&&!fold.hasAttribute('data-unavailable')&&[...fold.children].some(card=>card.tagName!=='SUMMARY'&&!card.hidden));
+      const visible=[...page.querySelectorAll(':scope>.cockpit-fold[data-expert]')].some(fold=>!fold.hidden&&!fold.hasAttribute('data-unavailable')&&[...fold.children].some(card=>card.tagName!=='SUMMARY'&&!card.classList.contains('cockpit-fav-bar')&&!card.hidden));
       if(divider.hidden===visible)divider.hidden=!visible;
     }
   }
@@ -58,7 +58,7 @@ window.TecMonCockpit=function(document){
     for(const set of nav.querySelectorAll('.cockpit-set[data-menu-game]'))set.toggleAttribute('data-current',set.dataset.menuGame===game);
     syncDividers();syncDoors();syncEntries();
   }
-  function select(page){page=legacy[page]||page;if(!pages.has(page))return;current=page;for(const [key,node] of pages)node.hidden=key!==page;for(const [key,node] of buttons)node.setAttribute('aria-current',key===page?'page':'false');save();}
+  function select(page){page=legacy[page]||page;if(!pages.has(page))return;current=page;for(const [key,node] of pages)node.hidden=key!==page;for(const [key,node] of buttons)node.setAttribute('aria-current',key===page?'page':'false');if(typeof favButton!=='undefined')favButton.setAttribute('aria-pressed',String(page==='favorites'));save();}
   /* Zweiter Zugang: Karte in den aufgeklappten Zugang holen, ohne IDs, Eingaben oder Listener anzufassen. */
   function moveCard(card,fold){if(!card||!fold||card.parentElement===fold)return;const from=card.parentElement;if(from&&from.matches('details'))from.open=false;fold.append(card);}
   const doors=[];
@@ -75,6 +75,38 @@ window.TecMonCockpit=function(document){
     for(const id of pickerPages[key]){const b=make('button',gameNames[id]);b.type='button';b.dataset.pickGame=id;b.addEventListener('click',()=>{game=id;filterGames();save();});picker.append(b);}
     return picker;
   }
+  /* Favoriten (Nutzerwunsch 13.12.2026, ersetzt die schmale Ansicht): Karten mit dem Stern markieren, der Stern oben
+     zeigt nur sie. Gemerkt je Karte (nicht je Zugang), Reihenfolge des Markierens. Gespeichert lokal: im Dienst
+     (desktop.json, über app.js) und zusätzlich im Browser, damit Fenster und Browser dieselbe Liste haben. */
+  const cardKey=card=>card.id||(card.dataset.panel?'panel-'+card.dataset.panel:'');
+  const known=new Map();
+  for(const [,,cards] of groups)for(const [selector,label,expert] of cards){const card=document.querySelector(selector);const k=card&&cardKey(card);if(k&&/^[a-z0-9-]{1,40}$/.test(k)&&!known.has(k))known.set(k,{card,label,expert:!!expert});}
+  let favorites=[];
+  try{favorites=JSON.parse(localStorage.getItem('tecmon-favorites')||'[]').filter(k=>known.has(k));}catch{favorites=[];}
+  const isFav=card=>favorites.includes(cardKey(card));
+  const favNodes=[];// [card, node, kind]
+  function favMark(card){const n=make('span','★','fold-fav-mark');n.setAttribute('aria-hidden','true');n.dataset.card=cardKey(card);favNodes.push([card,n,'mark']);return n;}
+  function favStar(card){
+    const b=make('button','','cockpit-star');b.type='button';b.dataset.card=cardKey(card);
+    b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleFavorite(card);});favNodes.push([card,b,'star']);return b;
+  }
+  function favBar(card){const bar=make('div','','cockpit-fav-bar'),b=favStar(card);b.classList.add('with-text');bar.append(b);return bar;}
+  function syncStars(){
+    for(const [card,node,kind] of favNodes){
+      const on=isFav(card);
+      if(kind==='mark'){if(node.hidden===on)node.hidden=!on;continue;}
+      const label=node.closest('.cockpit-entry-row')?(on?'★':'☆'):(on?'★ In den Favoriten':'☆ Zu den Favoriten');
+      if(node.textContent!==label)node.textContent=label;
+      node.setAttribute('aria-pressed',String(on));node.setAttribute('aria-label',(on?'Aus den Favoriten nehmen: ':'Zu den Favoriten: ')+(known.get(cardKey(card))?.label||''));
+    }
+  }
+  function toggleFavorite(card){
+    const k=cardKey(card);if(!known.has(k))return;
+    favorites=isFav(card)?favorites.filter(x=>x!==k):[...favorites,k];
+    try{localStorage.setItem('tecmon-favorites',JSON.stringify(favorites));}catch{}
+    try{window.companionMenu?.onFavorites?.(favorites.slice());}catch{}
+    renderFavorites();
+  }
   for(const [key,label,cards] of groups){
     const page=make('section','','cockpit-page');page.dataset.menuPage=key;page.id='companion-page-'+key;page.setAttribute('aria-labelledby',page.id+'-title');
     const title=make('h2',label);title.id=page.id+'-title';page.append(title);
@@ -86,7 +118,7 @@ window.TecMonCockpit=function(document){
       const card=document.querySelector(selector);if(!card)continue;
       if(expert&&!divider){divider=make('p','Für Fortgeschrittene','cockpit-divider');divider.dataset.expert='';page.append(divider);}
       const wrapper=make('details','','card-fold cockpit-fold'),summary=make('summary'),name=make('span',label,'fold-name'),state=make('span','','fold-state');
-      summary.append(name,state);wrapper.append(summary);wrapper.dataset.fold='card-'+(card.id||key+'-'+page.children.length);
+      summary.append(name,favMark(card),state);wrapper.append(summary,favBar(card));wrapper.dataset.fold='card-'+(card.id||key+'-'+page.children.length);
       if(expert){wrapper.dataset.expert='';if(!also)card.dataset.expert='';}
       if(pickerPages[key]&&gameCards[card.id])wrapper.dataset.menuGame=gameCards[card.id];
       if(card.matches('.tab-panel')){card.hidden=false;card.classList.add('cockpit-legacy-panel');}
@@ -100,6 +132,30 @@ window.TecMonCockpit=function(document){
       summary.addEventListener('click',()=>{if(!wrapper.open)moveCard(card,wrapper);});
     }
   }
+  const favPage=make('section','','cockpit-page cockpit-favorites');favPage.dataset.menuPage='favorites';favPage.id='companion-page-favorites';favPage.setAttribute('aria-labelledby',favPage.id+'-title');
+  const favTitle=make('h2','★ Favoriten');favTitle.id=favPage.id+'-title';
+  const favEmpty=make('p','Noch keine Favoriten. Öffne eine Option und tippe auf „☆ Zu den Favoriten“ oder auf den Stern im Untermenü. Der Stern oben wechselt zurück zum ganzen Menü.','cockpit-fav-empty');
+  favPage.append(favTitle,favEmpty);content.append(favPage);pages.set('favorites',favPage);
+  let favFolds=[];
+  function renderFavorites(){
+    for(const [card,fold,state] of favFolds){if(card.parentElement===fold)moveCard(card,homes.get(card));fold.remove();const i=states.findIndex(s=>s[1]===state);if(i>=0)states.splice(i,1);const d=doors.findIndex(x=>x[1]===fold);if(d>=0)doors.splice(d,1);}
+    favFolds=[];
+    for(const k of favorites){
+      const info=known.get(k);if(!info)continue;const card=info.card;
+      const wrapper=make('details','','card-fold cockpit-fold'),summary=make('summary'),state=make('span','','fold-state');
+      summary.append(make('span',info.label,'fold-name'),state);wrapper.append(summary,favBar(card));wrapper.dataset.fold='fav-'+k;wrapper.dataset.also=card.id||k;
+      if(info.expert)wrapper.dataset.expert='';
+      wrapper.addEventListener('toggle',()=>{if(wrapper.open)for(const sibling of favPage.querySelectorAll(':scope>.cockpit-fold'))if(sibling!==wrapper)sibling.open=false;});
+      summary.addEventListener('click',()=>{if(!wrapper.open)moveCard(card,wrapper);});
+      favPage.append(wrapper);states.push([card,state]);doors.push([card,wrapper]);favFolds.push([card,wrapper,state]);
+    }
+    for(let i=favNodes.length-1;i>=0;i--)if(!favNodes[i][1].isConnected)favNodes.splice(i,1);
+    favEmpty.hidden=favFolds.length>0;syncStars();syncDoors();
+  }
+  let beforeFavorites='start';
+  function toggleFavorites(){if(current==='favorites')select(beforeFavorites);else{beforeFavorites=current;select('favorites');}closeFlyouts();}
+  /* Nur im Browser: dort fehlt der Fensterkopf mit dem Stern; im Linksklick-Fenster blendet CSS diesen Knopf aus. */
+  const favButton=make('button','★ Favoriten','cockpit-fav-btn');favButton.type='button';favButton.setAttribute('aria-controls',favPage.id);favButton.addEventListener('click',toggleFavorites);nav.prepend(favButton);
   /* Untermenüs: je Bereich ein Feld neben (breit) bzw. unter (schmal) der Bereichsleiste. Hover nur mit echter Maus,
      280 ms Schließverzögerung wie NavDropdown der Webseite; sonst Klick auf den Bereich oder Pfeil nach unten. */
   const canHover=()=>{try{return window.matchMedia('(hover: hover) and (pointer: fine)').matches;}catch{return false;}};
@@ -121,7 +177,8 @@ window.TecMonCockpit=function(document){
         const b=make('button','','cockpit-entry'),text=make('span','','cockpit-entry-text'),state=make('span','','cockpit-entry-state');b.type='button';
         text.append(make('strong',info.label),make('small',hints[selector]||''));b.append(make('i','','cockpit-entry-mark'),text,state);
         const entry={id:(info.card.id||selector.replace(/[^a-z]/g,''))+'@'+key+(setGame?':'+setGame:''),key,game:setGame||'',card:info.card,fold:info.fold,label:info.label,set:title,expert:info.expert,node:b,state};
-        b.dataset.entry=entry.id;if(info.expert)b.dataset.expert='';b.addEventListener('click',()=>openEntry(entry));col.append(b);entries.push(entry);count++;
+        b.dataset.entry=entry.id;if(info.expert)b.dataset.expert='';b.addEventListener('click',()=>openEntry(entry));
+        const row=make('div','','cockpit-entry-row');if(info.expert)row.dataset.expert='';row.append(b,favStar(info.card));entry.row=row;col.append(row);entries.push(entry);count++;
       }
       if(count)grid.append(col);
     }
@@ -156,7 +213,7 @@ window.TecMonCockpit=function(document){
   function syncEntries(){
     for(const entry of entries){
       const h=entry.card.querySelector('h2');setText(entry.state,shortState(h&&h.textContent));
-      entry.node.dataset.on=entry.state.dataset.on;setHidden(entry.node,entry.card.hidden&&entry.card.id!=='games');
+      entry.node.dataset.on=entry.state.dataset.on;const off=entry.card.hidden&&entry.card.id!=='games';setHidden(entry.node,off);if(entry.row)setHidden(entry.row,off);
     }
     for(const label of nav.querySelectorAll('.cockpit-set-expert'))setHidden(label,![...label.parentElement.querySelectorAll('.cockpit-entry[data-expert]')].some(n=>!n.hidden));
     for(const set of nav.querySelectorAll('.cockpit-set'))setHidden(set,![...set.querySelectorAll('.cockpit-entry')].some(n=>!n.hidden));
@@ -170,9 +227,11 @@ window.TecMonCockpit=function(document){
   Element.prototype.scrollIntoView=function(options){if(shell.contains(this))reveal(this);return oldScroll?.call(this,options);};
   const hash=()=>{let id;try{id=decodeURIComponent(location.hash.slice(1));}catch{return;}let node=id?document.getElementById(id):null;const old=!node&&/^companion-page-(\w+)$/.exec(id||'');if(old&&legacy[old[1]])node=document.getElementById('companion-page-'+legacy[old[1]]);if(node)reveal(node);};
   window.addEventListener('hashchange',hash);
-  window.companionMenu={filterGames,reveal,select,
+  window.companionMenu={filterGames,reveal,select,toggleFavorites,
+    favorites:()=>favorites.slice(),
+    setFavorites(list){if(!Array.isArray(list))return;const next=list.filter((k,i)=>typeof k==='string'&&known.has(k)&&list.indexOf(k)===i);if(next.join()===favorites.join())return;favorites=next;try{localStorage.setItem('tecmon-favorites',JSON.stringify(favorites));}catch{}renderFavorites();},
     open(id){const entry=entries.find(e=>e.id===id);if(entry)openEntry(entry);return !!entry;},
     entries:()=>entries.map(e=>({id:e.id,area:e.key,set:e.set,label:e.label,game:e.game,expert:e.expert})),
     openAdvanced(name){const card=document.querySelector(`[data-panel="${['setup','jobs','demos','updates'].includes(name)?name:'updates'}"]`);if(card){card.hidden=false;reveal(card);card.scrollIntoView({behavior:'smooth'});}},status(state){const button=buttons.get('start');button.dataset.pending=String(!!state.bridge?.pending?.length);}};
-  filterGames();select(current);hash();return window.companionMenu;
+  renderFavorites();filterGames();select(current);hash();return window.companionMenu;
 };

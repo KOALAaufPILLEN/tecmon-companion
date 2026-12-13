@@ -220,3 +220,39 @@ test('Zweiter Zugang: vorheriger Aufklapper schließt, nur einer offen, beide fo
  card.hidden=false;window.companionMenu.filterGames();
  assert.equal(home.hasAttribute('data-unavailable'),false);assert.equal(door.hasAttribute('data-unavailable'),false);
 });
+
+test('Favoriten: Stern markiert Karten, der Stern oben zeigt nur sie, Karten werden verschoben und nie kopiert',()=>{
+  const {window,document,menu}=setup();
+  const saved=[];menu.onFavorites=list=>saved.push(list);
+  assert.equal(document.querySelector('[data-menu-page="favorites"] .cockpit-fav-empty').hidden,false,'leerer Zustand mit Hinweis');
+  const star=document.querySelector('#fadenkreuz').closest('.cockpit-fold').querySelector('.cockpit-fav-bar .cockpit-star');
+  assert.equal(star.getAttribute('aria-pressed'),'false');
+  star.dispatchEvent(new window.Event('click'));
+  assert.equal(JSON.stringify(saved.at(-1)),'["fadenkreuz"]');
+  assert.equal(star.getAttribute('aria-pressed'),'true');
+  // Zweiter Zugang (CS2-Fadenkreuz steht unter Spiele und Anpassen): Favorit je Karte, nicht je Zugang.
+  const cs2=[...document.querySelectorAll('.cockpit-star[data-card="cs2-fadenkreuz"]')];
+  assert.ok(cs2.length>=2);cs2[0].dispatchEvent(new window.Event('click'));
+  assert.ok(cs2.every(b=>b.getAttribute('aria-pressed')==='true'));
+  menu.toggleFavorites();
+  const page=document.querySelector('[data-menu-page="favorites"]');
+  assert.equal(page.hidden,false);assert.equal(document.querySelector('[data-menu-page="start"]').hidden,true);
+  const folds=[...page.querySelectorAll(':scope>.cockpit-fold')];
+  assert.equal(folds.map(f=>f.querySelector('.fold-name').textContent).join('|'),'Fadenkreuz-Overlay|CS2-Fadenkreuz');
+  folds[0].querySelector('summary').dispatchEvent(new window.Event('click'));
+  assert.equal(document.getElementById('fadenkreuz').closest('.cockpit-fold'),folds[0]);
+  assert.equal(document.querySelectorAll('[id="fadenkreuz"]').length,1);
+  // Sprung an die Karte: zurück ins Zuhause unter Anpassen.
+  menu.reveal(document.getElementById('fadenkreuz'));
+  assert.equal(document.getElementById('fadenkreuz').closest('[data-menu-page]').dataset.menuPage,'customize');
+  menu.toggleFavorites();menu.toggleFavorites();
+  // Abwählen in der Favoritenansicht holt die Karte heim und entfernt den Eintrag.
+  folds[0].querySelector('summary').dispatchEvent(new window.Event('click'));
+  folds[0].querySelector('.cockpit-star').dispatchEvent(new window.Event('click'));
+  assert.equal(menu.favorites().join(),'cs2-fadenkreuz');
+  assert.equal(document.getElementById('fadenkreuz').closest('[data-menu-page]').dataset.menuPage,'customize');
+  // Liste aus dem Dienst: unbekannte Kennungen fallen weg.
+  menu.setFavorites(['screen-chat','gibt-es-nicht']);
+  assert.equal(menu.favorites().join(),'screen-chat');
+  assert.equal(document.querySelectorAll('[data-menu-page="favorites"]>.cockpit-fold').length,1);
+});
