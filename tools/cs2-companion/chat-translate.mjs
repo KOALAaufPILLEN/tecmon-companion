@@ -774,12 +774,16 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
     pushChat(chat);
   }
 
+  /** Chatregel einer Nachricht anderer Spiele für Overlay und Sprechblase (leer beim CS2-Chat). */
+  const ruleView = (m) => (m.source === "screen" ? { tag: m.tag || "", ink: m.ink || "", lineColor: m.lineColor || "", mark: m.mark || "", sound: Boolean(m.sound) } : {});
   /** Neue Chatnachricht übersetzen und vorn einreihen (CS2-console.log oder Texterkennung anderer Spiele). */
   function pushChat(chat) {
     const lang = detectLanguage(chat.text, { assumeEnglish: settings.assumeEnglish });
     const message = { id: ++serial, time: now(), ...chat, lang, translated: "", status: "" };
     if (lang && lang !== settings.language) lastForeign = lang;
-    if (!lang && precise?.wanted() && chat.text.trim().split(/\s+/).length >= 3) {
+    // Chatregel „nicht übersetzen“ (etwa Handel): Original zeigen, nichts an die Engine geben.
+    if (chat.keep) message.status = "same";
+    else if (!lang && precise?.wanted() && chat.text.trim().split(/\s+/).length >= 3) {
       // Sprache unklar (etwa kurze es/pt-Sätze): „Genau“ fragt Gemma ohne Quellsprache. Kein Bergamot-Rückfall möglich.
       message.status = "pending";
       enqueue(async () => {
@@ -904,13 +908,13 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
     overlayLines(maxAge = (settings.window ? settings.windowLook : settings.look).seconds * 1000, limit = (settings.window ? settings.windowLook : settings.look).lines) {
       return messages.filter((m) => now() - m.time <= maxAge).slice(0, limit).reverse().map((m) => ({
         id: m.id, channel: m.channel, team: m.team, dead: m.dead, name: m.name, lang: m.lang,
-        text: m.status === "done" ? m.translated : m.text, translated: m.status === "done",
+        text: m.status === "done" ? m.translated : m.text, translated: m.status === "done", ...ruleView(m),
       }));
     },
     /** Für TecMons Sprechblase (Nutzerwunsch 22.11.2026): nur fertig übersetzte, frische Zeilen, älteste zuerst. */
     bubbleLines(maxAge = 20000, limit = 4) {
       return messages.filter((m) => m.status === "done" && now() - m.time <= maxAge).slice(0, limit).reverse().map((m) => ({
-        id: m.id, channel: m.channel, team: m.team, dead: m.dead, name: m.name, lang: m.lang, text: m.translated,
+        id: m.id, channel: m.channel, team: m.team, dead: m.dead, name: m.name, lang: m.lang, text: m.translated, ...ruleView(m),
       }));
     },
     async setSettings(input = {}) {
@@ -974,9 +978,14 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       if (paused || busy()) return null;
       const text = cleanText(input.text, TEXT_MAX);
       if (!text) return null;
-      const channel = input.channel === "team" || input.channel === "all" ? input.channel : "screen";
       if (isEcho(`${cleanText(input.name, NAME_MAX)} ${text}`, text)) return null;
-      return pushChat({ channel, team: "", dead: false, location: "", name: cleanText(input.name, NAME_MAX), text, source: "screen", game: cleanText(input.game, 40) });
+      // Kanal kommt als Chatregel (Name, Farbe) aus screen-chat.mjs; die CS2-Kennungen gelten hier nicht.
+      const hex = (v) => (/^#[0-9a-f]{6}$/i.test(String(v || "")) ? String(v).toLowerCase() : "");
+      return pushChat({
+        channel: "screen", team: "", dead: false, location: "", name: cleanText(input.name, NAME_MAX), text, source: "screen", game: cleanText(input.game, 40),
+        tag: cleanText(input.tag, 16), ink: hex(input.ink), lineColor: hex(input.lineColor), mark: ["own", "mention"].includes(input.mark) ? input.mark : "",
+        sound: input.sound === true, keep: input.keep === true,
+      });
     },
     /** Eigene Sprache auch ohne CS2-Paket ändern (Chat-Übersetzer für alle Spiele). */
     async setLanguage(language) {

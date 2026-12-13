@@ -198,6 +198,15 @@ test("Gemma: Server nur auf 127.0.0.1 mit gewählter Karte; Bergamot springt bei
     assert.equal(chat.addChat({ name: "Ana", text: "BERGAMOT" }), null);
     assert.equal(chat.addChat({ name: "[ALLE] Ana", text: "BERGAMOT" }), null);
     assert.equal(chat.messages().length, count);
+    // Chatregel „nicht übersetzen“: Original bleibt, Regel und Farben kommen im Overlay an (Nutzerwunsch 13.12.2026).
+    const calls = sent.length, bergs = bergamot.length;
+    chat.addChat({ name: "Bob", text: "vendo espada barata ahora", tag: "Handel", ink: "#C9A95C", lineColor: "javascript:", mark: "x", keep: true });
+    await chat.idle();
+    m = chat.messages()[0];
+    assert.equal(m.status, "same");
+    assert.equal(sent.length + bergamot.length, calls + bergs, "keine Übersetzung");
+    const row = chat.overlayLines(60000, 8).at(-1);
+    assert.deepEqual([row.tag, row.ink, row.lineColor, row.mark, row.text], ["Handel", "#c9a95c", "", "", "vendo espada barata ahora"]);
     // „Schnell“: Gemma wird gar nicht gefragt.
     await gemma.setMode("fast");
     const before = sent.length;

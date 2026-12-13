@@ -214,6 +214,84 @@
           "options": []
         },
         {
+          "id": "screen-chat-rules-for",
+          "kind": "select",
+          "label": "Chatregeln gelten für",
+          "options": []
+        },
+        {
+          "id": "screen-chat-rules-own",
+          "kind": "button",
+          "label": "Eigene Regeln für dieses Spiel",
+          "options": []
+        },
+        {
+          "id": "screen-chat-rules-reset",
+          "kind": "button",
+          "label": "Regeln: Standard wiederherstellen",
+          "options": []
+        },
+        {
+          "id": "screen-chat-rules-add",
+          "kind": "button",
+          "label": "Chatregel hinzufügen",
+          "options": []
+        },
+        {
+          "id": "screen-chat-rules-save",
+          "kind": "button",
+          "label": "Regeln speichern",
+          "options": []
+        },
+        {
+          "id": "screen-chat-names",
+          "kind": "text",
+          "label": "Meine Namen",
+          "options": []
+        },
+        {
+          "id": "screen-chat-names-suggest",
+          "kind": "button",
+          "label": "Namen vom Scoreboard übernehmen",
+          "options": []
+        },
+        {
+          "id": "screen-chat-own-color",
+          "kind": "color",
+          "label": "Farbe eigene Zeilen",
+          "options": []
+        },
+        {
+          "id": "screen-chat-mention-color",
+          "kind": "color",
+          "label": "Farbe Erwähnung",
+          "options": []
+        },
+        {
+          "id": "screen-chat-mention-sound",
+          "kind": "checkbox",
+          "label": "Ton bei Erwähnung",
+          "options": []
+        },
+        {
+          "id": "screen-chat-names-save",
+          "kind": "button",
+          "label": "Namen speichern",
+          "options": []
+        },
+        {
+          "id": "screen-chat-test-line",
+          "kind": "text",
+          "label": "Chatzeile testen",
+          "options": []
+        },
+        {
+          "id": "screen-chat-test-run",
+          "kind": "button",
+          "label": "Chatzeile prüfen",
+          "options": []
+        },
+        {
           "id": "screen-chat-reply-to",
           "kind": "select",
           "label": "in",

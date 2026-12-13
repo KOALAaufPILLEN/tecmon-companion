@@ -1009,6 +1009,15 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Antworten nur übersetzen und in die Zwischenablage legen. Neue Erkennungswege (anderes OCR, Sprachchat) nur mit
   eigenem Nutzerentscheid und festen Hashes wie bei `CHAT_MODELS`; Gemma siehe „Genauer Übersetzer“.
 - Gehört zu keinem Spiel-Paket. Das Chat-Overlay zeigt die Zeilen nur über den Programmen mit Bereich (`apps`).
+- Chatregeln (Nutzerwunsch 13.12.2026): Kanäle nur über `rules` (global in `screen-chat.json`, je Spiel `profile.rules`,
+  `null` = global). Regel = Name (`RULE_LABEL_MAX`), Kennwörter als fester Text (`MAX_RULE_WORDS`, kein Regex/Muster vom
+  Nutzer), Farbe nur `#rrggbb`, Modus aus `RULE_MODES` (`show`/`raw` = nicht übersetzen/`hide`), höchstens `MAX_RULES`.
+  Standardliste `DEFAULT_RULES` nur anhängen, ältere Dateien ohne `rules` bekommen sie. `parseScreenLine()` erkennt
+  Kennwörter in Klammern oder mit Doppelpunkt am Anfang (auch nach Uhrzeit/Kanalnummer), in Klammern hinter dem Namen und
+  Flüstern; neue Formate nur mit Testfällen in `test/screen-chat.test.mjs`. Eigene Namen (`names`, je Spiel zusätzlich,
+  `MAX_NAMES`): `nameMark()` = eigene Zeile oder Erwähnung als ganzes Wort, unter 4 Zeichen nur exakt. Farben
+  Erwähnung > eigene Zeile > Regel > Standard. Ton bei Erwähnung (`mentionSound`) standardmäßig aus, nur Windows-Systemton
+  je Nachricht. Testfeld (`/api/screen-chat/test`) speichert nichts. Scoreboard-Namen nur als Vorschlag, nie still übernehmen.
 
 ## Genauer Übersetzer mit Gemma (`chat-gemma.mjs`, Nutzerentscheid 12.12.2026, ab 0.71.0)
 

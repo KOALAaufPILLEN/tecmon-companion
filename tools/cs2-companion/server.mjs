@@ -1594,6 +1594,8 @@ export async function createCompanion({
           if (Object.keys(input).length === 1) return json(res, 200, { screen: screenChat.state(), look: chatTranslator.state().look, message: "Aussehen gespeichert." });
         }
         const state = await screenChat.setSettings(input);
+        if (input.rules !== undefined || input.names !== undefined || input.ownColor !== undefined || input.mentionColor !== undefined || typeof input.mentionSound === "boolean")
+          return json(res, 200, { screen: state, message: "Chatregeln gespeichert." });
         return json(res, 200, { screen: state, message: state.enabled ? (state.profiles.length ? "Chat-Übersetzer für alle Spiele an." : `An. Jetzt im Spiel ${state.hotkey} drücken und den Chat markieren.`) : "Chat-Übersetzer für alle Spiele aus." });
       }
       if (url.pathname === "/api/screen-chat/region") {
@@ -1604,6 +1606,7 @@ export async function createCompanion({
         screenChat.requestPick();
         return json(res, 200, { message: "In 5 Sekunden kannst du den Chat markieren: jetzt zum Spiel wechseln." });
       }
+      if (url.pathname === "/api/screen-chat/test") return json(res, 200, screenChat.test(String(input.line || ""), String(input.app || "")));
       if (url.pathname === "/api/screen-chat/remove") return json(res, 200, { screen: await screenChat.removeProfile(input.app) });
       if (url.pathname === "/api/screen-chat/reply") {
         const result = await chatTranslator.translateOwn({ text: String(input.text || ""), to: String(input.to || "auto") });

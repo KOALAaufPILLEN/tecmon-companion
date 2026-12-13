@@ -1262,7 +1262,7 @@ async function loadScreenChat(){
   }
   const auto=$('screen-chat-reply-to').querySelector('option[value="auto"]');if(auto)auto.textContent=`Sprache der letzten Nachricht (${chat.languages[chat.replyLanguage]||chat.replyLanguage})`;
   const seen=$('screen-chat-seen');
-  if(seen){const s=screen.seen;seen.hidden=!s;if(s){const p=screen.profiles.find(x=>x.app===s.app);$('screen-chat-seen-title').textContent=`Gerade erkannt bei ${p?.label||s.app}`;$('screen-chat-seen-text').textContent=s.lines.length?s.lines.join('\n'):'(kein Text im Bereich)';}}
+  if(seen){const s=screen.seen;seen.hidden=!s;if(s){const p=screen.profiles.find(x=>x.app===s.app);$('screen-chat-seen-title').textContent=`Gerade erkannt bei ${p?.label||s.app}`;const pre=$('screen-chat-seen-text');if(s.lines.length)pre.replaceChildren(...s.lines.flatMap((l,i)=>{const span=el('span',l,'chat-seen-line');span.title='Klicken: unter Chatregeln testen';span.addEventListener('click',()=>screenRuleTest(l));return i?['\n',span]:[span];}));else pre.textContent='(kein Text im Bereich)';}}
   let names=null;try{names=new Intl.DisplayNames(['de'],{type:'language'});}catch{}
   const langName=l=>{try{return names?names.of(l):l;}catch{return l;}};
   // Spielzeilen nur neu bauen, wenn sich die Spiele ändern; neue Nachrichten dürfen ein offenes Namensfeld nicht ersetzen.
@@ -1286,11 +1286,12 @@ async function loadScreenChat(){
   }
   }
   const hint=$('screen-chat-ocr-hint');if(hint){hint.hidden=!screen.ocrLangs.length;hint.textContent=`Texterkennung installiert für: ${screen.ocrLangs.map(langName).join(', ')}. Für andere Schriften (etwa Russisch, Japanisch, Koreanisch, Chinesisch) die Sprache in Windows unter Einstellungen › Zeit und Sprache › Sprache und Region hinzufügen, dann hier beim Spiel auswählen.`;}
+  renderScreenRules(screen);
   const said=JSON.stringify(messages.map(m=>[m.id,m.status]));if(said===screenMessages)return;screenMessages=said;
   const list=$('screen-chat-list');list.replaceChildren();
   if(!messages.length)list.append(el('li','Noch keine Chatnachrichten.','recent-empty'));
   for(const m of messages.slice(0,20)){
-    const row=el('li');row.append(el('b',`${m.game?m.game+' · ':''}${m.name||'?'}: `));
+    const row=el('li');const who=el('b',`${m.game?m.game+' · ':''}${m.tag?'['+m.tag+'] ':''}${m.name||'?'}: `);if(m.lineColor||m.ink)who.style.color=m.lineColor||m.ink;row.append(who);
     row.append(el('span',m.status==='done'?m.translated:m.text));
     if(m.status==='done')row.append(el('small',` (${m.lang}: ${m.text})`,'muted'));
     else if(m.status==='pending')row.append(el('small',' · wird übersetzt …','muted'));
@@ -1298,6 +1299,85 @@ async function loadScreenChat(){
     list.append(row);
   }
 }
+/* Chatregeln (Nutzerwunsch 13.12.2026): Kanäle je Spiel benennen und färben, eigener Name, Testfeld. Entwurf bis „Speichern“. */
+const RULE_MODE_NAMES=[['show','Anzeigen'],['raw','Nicht übersetzen'],['hide','Ausblenden']];
+let rulesFor='',rulesDraft=null,rulesSignature='',namesSignature='';
+function screenRulesSource(screen){const p=screen.profiles.find(x=>x.app===rulesFor);return p?.rules||screen.rules;}
+function renderScreenRules(screen){
+  const box=$('screen-chat-rules');if(!box)return;
+  const forSel=$('screen-chat-rules-for');
+  if(rulesFor&&!screen.profiles.some(p=>p.app===rulesFor)){rulesFor='';rulesDraft=null;}
+  const options=JSON.stringify(screen.profiles.map(p=>[p.app,p.label]));
+  if(forSel.dataset.options!==options&&document.activeElement!==forSel){forSel.dataset.options=options;fillSelect(forSel,[['','Alle Spiele'],...screen.profiles.map(p=>[p.app,p.label])],rulesFor);}
+  const profile=screen.profiles.find(p=>p.app===rulesFor);
+  const own=Boolean(profile?.rules);
+  $('screen-chat-rules-own').hidden=!profile||own;
+  $('screen-chat-rules-reset').textContent=profile?(own?'Regeln für alle Spiele nehmen':'Standard wiederherstellen'):'Standard wiederherstellen';
+  $('screen-chat-rules-reset').hidden=Boolean(profile&&!own);
+  $('screen-chat-rules-note').textContent=!profile?`Gelten für jedes Spiel ohne eigene Regeln. Höchstens ${screen.limits.rules} Regeln.`:own?`${profile.label} hat eigene Regeln.`:`${profile.label} nutzt die Regeln für alle Spiele. Für eigene Regeln den Knopf drücken.`;
+  const signature=JSON.stringify([rulesFor,screenRulesSource(screen)]);
+  if(signature!==rulesSignature&&!$('screen-chat-rules-list').contains(document.activeElement)){rulesSignature=signature;rulesDraft=structuredClone(screenRulesSource(screen));drawRules(screen,profile&&!own);}
+  const names=JSON.stringify([rulesFor,screen.names,profile?.names,screen.ownColor,screen.mentionColor,screen.mentionSound]);
+  if(names!==namesSignature&&!$('screen-chat-names').parentElement.parentElement.contains(document.activeElement)){namesSignature=names;
+    $('screen-chat-names').value=(profile?profile.names:screen.names).join(', ');
+    $('screen-chat-names').placeholder=profile?`zusätzlich nur in ${profile.label}`:'Name, Zweitname';
+    $('screen-chat-own-color').value=screen.ownColor;$('screen-chat-mention-color').value=screen.mentionColor;$('screen-chat-mention-sound').checked=screen.mentionSound;
+    $('screen-chat-names-note').textContent=(profile?`Diese Namen gelten zusätzlich zu den Namen für alle Spiele (${screen.names.join(', ')||'keine'}). `:'')+'Mehrere Namen mit Komma. Deine eigenen Zeilen und Zeilen, in denen dein Name steht, bekommen ganz die gewählte Farbe. Namen unter 4 Zeichen zählen nur genau so geschrieben.';
+  }
+  // Ingame-Name vom Scoreboard als Vorschlag, nie still übernehmen.
+  const board=($('game-scoreboard-name')?.value||'').trim(),suggest=$('screen-chat-names-suggest');
+  const have=$('screen-chat-names').value.split(',').map(x=>x.trim().toLowerCase());
+  suggest.hidden=!board||have.includes(board.toLowerCase());suggest.textContent=`„${board}“ vom Scoreboard dazu`;
+}
+function drawRules(screen,readonly){
+  const list=$('screen-chat-rules-list');list.replaceChildren();
+  if(!rulesDraft.length)list.append(el('li','Keine Regeln: TecMon zeigt nur Name und Text.','recent-empty'));
+  rulesDraft.forEach((r,i)=>{
+    const row=el('li');row.className='chat-rule';
+    const on=el('input');on.type='checkbox';on.className='rule-on';on.checked=r.on!==false;on.title='Regel benutzen';on.setAttribute('aria-label','Regel benutzen');on.disabled=readonly;on.addEventListener('change',()=>{r.on=on.checked;});
+    const label=el('input');label.className='rule-label';label.value=r.label;label.maxLength=16;label.placeholder='Name';label.title='So steht der Kanal vorn in der Übersetzung';label.disabled=readonly;label.addEventListener('input',()=>{r.label=label.value;});
+    const words=el('input');words.className='rule-words';words.value=r.words.join(', ');words.maxLength=240;words.placeholder='Kennwörter, mit Komma';words.title=`Was im Spielchat steht, etwa „gruppe, party“ (höchstens ${screen.limits.words})`;words.disabled=readonly;words.addEventListener('input',()=>{r.words=words.value.split(',').map(x=>x.trim()).filter(Boolean);});
+    const colorOn=el('input');colorOn.type='checkbox';colorOn.checked=Boolean(r.color);colorOn.title='Eigene Farbe';colorOn.disabled=readonly;
+    const color=el('input');color.type='color';color.value=r.color||'#9b6dff';color.disabled=readonly||!r.color;color.title='Farbe für Kennung und Name';
+    colorOn.addEventListener('change',()=>{color.disabled=!colorOn.checked;r.color=colorOn.checked?color.value:'';});color.addEventListener('input',()=>{r.color=color.value;});
+    const colorLabel=el('label');colorLabel.className='chat-check rule-color';colorLabel.append(colorOn,' Farbe ',color);
+    const mode=el('select');mode.className='rule-mode';fillSelect(mode,RULE_MODE_NAMES,r.mode||'show');mode.title='Anzeigen, Original ohne Übersetzung zeigen oder ganz ausblenden';mode.disabled=readonly;mode.addEventListener('change',()=>{r.mode=mode.value;});
+    const remove=el('button','×','subtle rule-x');remove.type='button';remove.title='Regel löschen';remove.setAttribute('aria-label',`Regel ${r.label} löschen`);remove.disabled=readonly;remove.addEventListener('click',()=>{rulesDraft.splice(i,1);drawRules(screen,readonly);});
+    row.append(on,label,words,remove,colorLabel,mode);list.append(row);
+  });
+  $('screen-chat-rules-add').disabled=readonly||rulesDraft.length>=screen.limits.rules;$('screen-chat-rules-save').disabled=readonly;
+}
+const saveRules=rules=>api('/api/screen-chat/settings',{rules,...(rulesFor?{app:rulesFor}:{})}).then(r=>{$('notice').textContent=r.message;rulesSignature='';screenSignature='';return loadScreenChat();}).catch(notice);
+$('screen-chat-rules-for')?.addEventListener('change',e=>{rulesFor=e.target.value;rulesSignature='';namesSignature='';if(screenState)renderScreenRules(screenState);});
+$('screen-chat-rules-add')?.addEventListener('click',()=>{if(!rulesDraft||!screenState)return;rulesDraft.push({id:'',label:'',words:[],color:'',mode:'show',on:true});drawRules(screenState,false);$('screen-chat-rules-list').lastChild?.querySelector('input:not([type])')?.focus();});
+$('screen-chat-rules-save')?.addEventListener('click',()=>{if(!rulesDraft)return;const bad=rulesDraft.filter(r=>!r.label.trim()||!r.words.length);if(bad.length){$('notice').textContent='Jede Regel braucht einen Namen und mindestens ein Kennwort.';return;}saveRules(rulesDraft);});
+$('screen-chat-rules-own')?.addEventListener('click',()=>{if(screenState)saveRules(structuredClone(screenState.rules));});
+$('screen-chat-rules-reset')?.addEventListener('click',()=>saveRules(null));
+$('screen-chat-names-save')?.addEventListener('click',()=>api('/api/screen-chat/settings',{names:$('screen-chat-names').value,...(rulesFor?{app:rulesFor}:{}),ownColor:$('screen-chat-own-color').value,mentionColor:$('screen-chat-mention-color').value,mentionSound:$('screen-chat-mention-sound').checked}).then(r=>{$('notice').textContent=r.message;namesSignature='';return loadScreenChat();}).catch(notice));
+$('screen-chat-names-suggest')?.addEventListener('click',()=>{const n=($('game-scoreboard-name')?.value||'').trim();if(!n)return;const box=$('screen-chat-names');box.value=[box.value.trim(),n].filter(Boolean).join(', ');$('screen-chat-names-suggest').hidden=true;$('notice').textContent='Name eingetragen. Mit „Namen speichern“ übernehmen.';});
+function screenRuleTest(line){const box=$('screen-chat-rules');if(box)box.open=true;$('screen-chat-test-line').value=line;runRuleTest();}
+function runRuleTest(){
+  const line=$('screen-chat-test-line').value.trim(),out=$('screen-chat-test-out');if(!line){out.hidden=true;return;}
+  api('/api/screen-chat/test',{line,app:rulesFor}).then(r=>{
+    out.hidden=false;out.replaceChildren();
+    if(!r.parsed){out.textContent='Keine Chatzeile erkannt (nur Zeichen ohne Text).';return;}
+    const p=r.parsed;
+    out.append(el('span',`Kanal: ${r.rule?r.rule.label:'keiner'} · Name: ${p.name||'keiner'} · Text: ${p.text}`));
+    if(r.hidden)out.append(el('span',' · wird ausgeblendet','muted'));
+    else if(r.rule?.mode==='raw')out.append(el('span',' · wird nicht übersetzt','muted'));
+    if(r.mark)out.append(el('span',r.mark==='own'?' · deine eigene Zeile':' · erwähnt deinen Namen','muted'));
+    // Keine Regel, aber eine Kennung vorn („[Clan]“, „Clan:“): direkt als Regel anlegen.
+    const lead=!r.rule&&(line.replace(/^\s*[[(<{]?\s*\d{1,2}[:.]\d{2}\s*[\])>}]?\s*/,'').match(/^[[(<{]\s*([^\])>}:]{1,16}?)\s*[\])>}]|^([^:\s][^:]{0,15}?)\s*:\s*[^:]+:/u));
+    const word=lead?(lead[1]||lead[2]).replace(/^\d{1,2}\s*[.:-]?\s*/,'').trim():'';
+    if(word&&rulesDraft&&!$('screen-chat-rules-save').disabled&&rulesDraft.length<(screenState?.limits.rules||12)){
+      const add=el('button',`„${word}“ als Regel anlegen`,'subtle');add.type='button';
+      add.addEventListener('click',()=>{rulesDraft.push({id:'',label:word.slice(0,16),words:[word.toLowerCase()],color:'',mode:'show',on:true});drawRules(screenState,false);$('notice').textContent='Regel angelegt. Farbe wählen und „Regeln speichern“ drücken.';});
+      out.append(' ',add);
+    } else if(word&&$('screen-chat-rules-save').disabled)out.append(el('span',' · Für eine eigene Regel erst „Eigene Regeln für dieses Spiel“ drücken.','muted'));
+  }).catch(notice);
+}
+$('screen-chat-test-run')?.addEventListener('click',runRuleTest);
+$('screen-chat-test-line')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();runRuleTest();}});
 let gemmaDevicesAsked=false,gemmaDeviceList='';
 function renderGemma(g){
   const sel=$('screen-chat-quality');if(!sel)return;

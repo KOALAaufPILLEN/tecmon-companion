@@ -59,49 +59,145 @@ export function cleanProfile(p) {
   const app = cleanApp(p?.app);
   const region = cleanRegion(p?.region);
   if (!app || !region) return null;
-  return { app, label: cleanLabel(p?.label, app), region, ocrLang: cleanOcrLang(p?.ocrLang), on: p?.on !== false };
+  // rules: null = Regeln für alle Spiele; eine Liste = eigene Regeln dieses Spiels. names: eigene Namen nur in diesem Spiel.
+  return { app, label: cleanLabel(p?.label, app), region, ocrLang: cleanOcrLang(p?.ocrLang), on: p?.on !== false, rules: Array.isArray(p?.rules) ? cleanRules(p.rules) : null, names: cleanNames(p?.names) };
+}
+
+/* ---------- Chatregeln (Nutzerwunsch 13.12.2026) ---------- */
+
+/**
+ * Spiele schreiben Kanäle verschieden („[Gruppe]“, „Gilde:“, „[1. General]“). Eine Regel hat einen Namen, feste
+ * Kennwörter (nur Text, kein Muster vom Nutzer), eine Farbe und einen Modus: anzeigen, nicht übersetzen, ausblenden.
+ */
+export const MAX_RULES = 12;
+export const MAX_RULE_WORDS = 12;
+export const MAX_NAMES = 6;
+export const RULE_MODES = ["show", "raw", "hide"];
+const RULE_LABEL_MAX = 16;
+const RULE_WORD_MAX = 20;
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+export const cleanColor = (value) => (HEX_COLOR.test(String(value || "")) ? String(value).toLowerCase() : "");
+export const DEFAULT_RULES = Object.freeze([
+  { id: "all", label: "Alle", words: ["all", "alle", "global", "allgemein", "general", "match", "world", "welt", "tous", "todos", "все", "herkes"], color: "", mode: "show", on: true },
+  { id: "team", label: "Team", words: ["team", "équipe", "equipe", "equipo", "команда", "takım", "takim", "drużyna", "druzyna"], color: "#6eaaeb", mode: "show", on: true },
+  { id: "group", label: "Gruppe", words: ["gruppe", "group", "party", "squad", "trupp", "grupo", "groupe"], color: "#7fd8e6", mode: "show", on: true },
+  { id: "guild", label: "Gilde", words: ["gilde", "guild", "clan", "crew", "guilde", "gremio"], color: "#5fd38d", mode: "show", on: true },
+  { id: "raid", label: "Raid", words: ["raid", "schlachtzug", "raid leader", "schlachtzugsleiter"], color: "#ff8a5c", mode: "show", on: true },
+  { id: "local", label: "Umgebung", words: ["local", "lokal", "say", "sagen", "nearby", "umgebung", "proximity"], color: "", mode: "show", on: true },
+  { id: "trade", label: "Handel", words: ["handel", "trade", "trading", "markt", "market", "lfg"], color: "#c9a95c", mode: "show", on: true },
+  { id: "whisper", label: "Flüstern", words: ["flüstern", "whisper", "privat", "private", "pm", "dm", "w"], color: "#e27ad8", mode: "show", on: true },
+]);
+const cleanWord = (value) => String(value || "").replace(/[\x00-\x1f\x7f"\\<>[\](){}:：]/g, " ").replace(/\s+/g, " ").trim().toLowerCase().slice(0, RULE_WORD_MAX);
+export function cleanRule(r, index = 0) {
+  if (!r || typeof r !== "object") return null;
+  const label = String(r.label || "").replace(/[\x00-\x1f\x7f"\\<>[\]]/g, "").trim().slice(0, RULE_LABEL_MAX);
+  const words = [...new Set((Array.isArray(r.words) ? r.words : String(r.words || "").split(",")).map(cleanWord).filter(Boolean))].slice(0, MAX_RULE_WORDS);
+  if (!label || !words.length) return null;
+  const id = /^[a-z0-9-]{1,16}$/.test(String(r.id || "")) ? String(r.id) : `r${index + 1}`;
+  return { id, label, words, color: cleanColor(r.color), mode: RULE_MODES.includes(r.mode) ? r.mode : "show", on: r.on !== false };
+}
+export function cleanRules(list) {
+  const out = [], ids = new Set();
+  for (const [i, r] of (Array.isArray(list) ? list : []).entries()) {
+    const rule = cleanRule(r, i);
+    if (!rule) continue;
+    while (ids.has(rule.id)) rule.id = `r${out.length + i + 2}`.slice(0, 16);
+    ids.add(rule.id); out.push(rule);
+    if (out.length >= MAX_RULES) break;
+  }
+  return out;
+}
+export function cleanNames(list) {
+  const raw = Array.isArray(list) ? list : String(list || "").split(",");
+  return [...new Set(raw.map((n) => String(n || "").replace(/[\x00-\x1f\x7f"\\<>]/g, "").replace(/\s+/g, " ").trim().slice(0, NAME_MAX)).filter(Boolean))].slice(0, MAX_NAMES);
+}
+/** Vergleichsschlüssel für Kennwörter: klein, ohne Akzente, mit den OCR-Verwechslungen wie lineKey(). */
+const wordKey = (value) => String(value || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+  .replace(/[|!1lí]/g, "i").replace(/0/g, "o").replace(/5/g, "s").replace(/rn/g, "m").replace(/[^\p{L}\p{N}]/gu, "");
+/** Regel zu einem Kennwort; „1. General“ (Kanalnummer davor) zählt wie „General“. */
+export function ruleFor(word, rules = DEFAULT_RULES) {
+  const key = wordKey(String(word || "").replace(/^\s*\d{1,2}\s*[.:-]?\s*/, ""));
+  if (!key) return null;
+  return rules.find((r) => r.on !== false && r.words.some((w) => wordKey(w) === key)) || null;
+}
+
+/**
+ * Eigener Name: „own“, wenn die Zeile von einem der Namen stammt, „mention“, wenn einer im Text als ganzes Wort steht.
+ * Kurze Namen (unter 4 Zeichen) zählen nur genau so geschrieben, sonst ohne Groß/klein und Akzente.
+ */
+export function nameMark(message, names = []) {
+  const fold = (v) => String(v || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").trim();
+  const escape = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  for (const n of names) if (n.length < 4 ? message.name === n : fold(message.name) === fold(n)) return "own";
+  for (const n of names) {
+    const short = n.length < 4;
+    const hay = short ? String(message.text || "") : fold(message.text);
+    const needle = short ? n : fold(n);
+    if (needle && new RegExp(`(?<![\\p{L}\\p{N}])${escape(needle)}(?![\\p{L}\\p{N}])`, "u").test(hay)) return "mention";
+  }
+  return "";
 }
 
 /* ---------- Zeilen aus der Texterkennung ---------- */
 
-const TEAM_WORDS = new Set(["team", "équipe", "equipe", "squad", "party", "gruppe", "group", "trupp", "команда", "takım", "takim", "equipo", "drużyna", "druzyna", "clan", "guild", "gilde"]);
-const ALL_WORDS = new Set(["all", "alle", "global", "allgemein", "general", "match", "tous", "todos", "все", "herkes", "world", "welt"]);
 const NOISE = /^[^\p{L}\p{N}]*$/u;
+const OPEN = "[[(<{]", CLOSE = "[\\])>}]";
+const LEAD_TIME = new RegExp(`^${OPEN}?\\s*\\d{1,2}[:.]\\d{2}(?:[:.]\\d{2})?\\s*(?:[ap]\\.?m\\.?)?\\s*${CLOSE}?\\s+(.*)$`, "iu");
+const LEAD_NUMBER = new RegExp(`^${OPEN}\\s*\\d{1,2}\\s*${CLOSE}\\s*(.*)$`, "u");
+const LEAD_TAG = new RegExp(`^${OPEN}\\s*([^\\])>}:：]{1,24}?)\\s*${CLOSE}\\s*(.*)$`, "u");
+// Texterkennung liest die schließende Klammer oft als l, I, 1 oder | („[Teaml Falke: …“): nur bei bekannten Kennwörtern.
+const LEAD_MISREAD = new RegExp(`^${OPEN}\\s*(\\p{L}{2,13})[lI1|]\\s+(.*)$`, "u");
+const TAIL_TAG = new RegExp(`^(.*?\\S)\\s*${OPEN}\\s*([^\\])>}]{1,24}?)\\s*${CLOSE}$`, "u");
+const WHISPER_FROM = /^([^:：]{1,32}?)\s+(?:whispers|whispered|flüstert|flüsterte|chuchote|susurra)\s*[:：]\s*(.+)$/iu;
+const WHISPER_TO = /^(to|an|von|from|à|de|para)\s+([^:：\s]{1,32})\s*[:：]\s*(.+)$/iu;
 
 /**
- * Eine gelesene Zeile zu `{ channel, name, text }`. Viele Spiele schreiben „[Team] Name: Text“ oder „Name: Text“;
- * ohne Doppelpunkt ist es die Fortsetzung der Zeile davor (Umbruch) oder ein Satz ohne Namen.
+ * Eine gelesene Zeile zu `{ channel, name, text }`; `channel` ist die Kennung der passenden Chatregel oder leer.
+ * Erkannt werden „[Kanal] Name: Text“, „Kanal: Name: Text“, „Name [Kanal]: Text“, Uhrzeit und Kanalnummer davor,
+ * Namen in Klammern und Flüstern („Kim whispers:“, „An Kim:“). Ohne Doppelpunkt ist es die Fortsetzung der Zeile davor
+ * (Umbruch) oder ein Satz ohne Namen.
  */
-export function parseScreenLine(raw) {
+export function parseScreenLine(raw, rules = DEFAULT_RULES) {
   const line = String(raw || "").replace(/[\x00-\x1f\x7f]/g, " ").replace(/\s+/g, " ").trim();
   if (!line || NOISE.test(line) || line.length > 600) return null;
-  let rest = line, channel = "";
-  let tag = rest.match(/^[[(<{]\s*([^\])>}]{1,14})\s*[\])>}]\s*(.*)$/u);
-  // Texterkennung liest die schließende Klammer oft als l, I, 1 oder | („[Teaml Falke: …“): nur nach bekannten Kanalwörtern.
-  const misread = !tag && rest.match(/^[[(<{]\s*(\p{L}{2,13})[lI1|]\s+(.*)$/u);
-  if (misread && (TEAM_WORDS.has(misread[1].toLowerCase()) || ALL_WORDS.has(misread[1].toLowerCase()))) tag = misread;
-  if (tag) {
-    const word = tag[1].toLowerCase();
-    if (TEAM_WORDS.has(word)) channel = "team";
-    else if (ALL_WORDS.has(word)) channel = "all";
-    rest = tag[2];
+  let rest = line, rule = null, m;
+  for (let i = 0; i < 5; i++) {
+    if ((m = rest.match(LEAD_TIME)) || (m = rest.match(LEAD_NUMBER))) { rest = m[1]; continue; }
+    if ((m = rest.match(LEAD_TAG))) {
+      if (/^[:：]/.test(m[2])) break; // „[Thrall]: …“: der Name steht in Klammern
+      const hit = ruleFor(m[1], rules);
+      if (hit && !rule) rule = hit;
+      rest = m[2];
+      continue;
+    }
+    if ((m = rest.match(LEAD_MISREAD)) && ruleFor(m[1], rules)) { rule ||= ruleFor(m[1], rules); rest = m[2]; continue; }
+    break;
   }
-  // Uhrzeit vor dem Namen („12:04 Name: …“) gehört nicht zum Namen.
-  rest = rest.replace(/^\d{1,2}[:.]\d{2}(?:[:.]\d{2})?\s+/, "");
-  const split = rest.match(/^([^:：]{1,40}?)\s*[:：]\s+(.+)$/u) || rest.match(/^([^:：\s][^:：]{0,39}?)[:：](\S.*)$/u);
-  if (split && !/^https?$/i.test(split[1])) {
-    const name = split[1].trim().slice(0, NAME_MAX), text = split[2].trim().slice(0, TEXT_MAX);
-    if (name && text && !NOISE.test(text)) return { channel, name, text, named: true };
+  if (!rule && (m = rest.match(/^([^:：\s][^:：]{0,19}?)\s*[:：]\s*(.+)$/u)) && ruleFor(m[1], rules)) { rule = ruleFor(m[1], rules); rest = m[2]; }
+  const whisper = rules.find((r) => r.id === "whisper" && r.on !== false) || null;
+  let name = "", text = "";
+  if ((m = rest.match(WHISPER_FROM))) { rule ||= whisper; name = m[1]; text = m[2]; }
+  else if (!rule && (m = rest.match(WHISPER_TO))) { rule = whisper; name = /^(to|an|à|para)$/i.test(m[1]) ? `→ ${m[2]}` : m[2]; text = m[3]; }
+  else {
+    const split = rest.match(/^([^:：]{1,40}?)\s*[:：]\s+(.+)$/u) || rest.match(/^([^:：\s][^:：]{0,39}?)[:：](\S.*)$/u);
+    if (split && !/^https?$/i.test(split[1])) { name = split[1]; text = split[2]; }
+  }
+  if (name) {
+    name = name.trim();
+    if ((m = name.match(TAIL_TAG)) && ruleFor(m[2], rules)) { rule ||= ruleFor(m[2], rules); name = m[1]; }
+    name = name.replace(new RegExp(`^${OPEN}\\s*(.+?)\\s*${CLOSE}$`, "u"), "$1").trim().slice(0, NAME_MAX);
+    text = text.trim().slice(0, TEXT_MAX);
+    if (name && text && !NOISE.test(text)) return { channel: rule?.id || "", name, text, named: true };
   }
   if (!rest || NOISE.test(rest)) return null;
-  return { channel, name: "", text: rest.slice(0, TEXT_MAX), named: false };
+  return { channel: rule?.id || "", name: "", text: rest.slice(0, TEXT_MAX), named: false };
 }
 
 /** OCR-Zeilen (von oben nach unten) zu Chatnachrichten; Umbrüche werden an die Nachricht davor gehängt. */
-export function screenMessages(lines) {
+export function screenMessages(lines, rules = DEFAULT_RULES) {
   const out = [];
   for (const raw of lines) {
-    const parsed = parseScreenLine(raw);
+    const parsed = parseScreenLine(raw, rules);
     if (!parsed) continue;
     const last = out.at(-1);
     if (!parsed.named && last && !parsed.channel) { last.text = `${last.text} ${parsed.text}`.slice(0, TEXT_MAX); continue; }
@@ -340,7 +436,8 @@ export async function createScreenChat({
   platform = process.platform,
 } = {}) {
   const file = path.join(dir, "screen-chat.json");
-  let settings = { enabled: false, accepted: 0, interval: 1000, profiles: [] };
+  const DEFAULT_LOOKS = { ownColor: "#5fd38d", mentionColor: "#ffb347", mentionSound: false };
+  let settings = { enabled: false, accepted: 0, interval: 1000, profiles: [], rules: cleanRules(DEFAULT_RULES), names: [], ...DEFAULT_LOOKS };
   try {
     const saved = JSON.parse(await readFile(file, "utf8"));
     settings = {
@@ -348,6 +445,12 @@ export async function createScreenChat({
       accepted: Number.isInteger(saved?.accepted) ? saved.accepted : 0,
       interval: Math.min(INTERVAL_RANGE[1], Math.max(INTERVAL_RANGE[0], Math.round(Number(saved?.interval) || 1000))),
       profiles: (Array.isArray(saved?.profiles) ? saved.profiles : []).map(cleanProfile).filter(Boolean).slice(0, MAX_PROFILES),
+      // Ältere Dateien ohne Regeln bekommen die Standardregeln; eine gespeicherte (auch leere) Liste bleibt.
+      rules: Array.isArray(saved?.rules) ? cleanRules(saved.rules) : cleanRules(DEFAULT_RULES),
+      names: cleanNames(saved?.names),
+      ownColor: cleanColor(saved?.ownColor) || DEFAULT_LOOKS.ownColor,
+      mentionColor: cleanColor(saved?.mentionColor) || DEFAULT_LOOKS.mentionColor,
+      mentionSound: saved?.mentionSound === true,
     };
   } catch { /* noch nichts gespeichert */ }
   // Neue Hinweisversion: erst nach erneuter Bestätigung wieder lesen.
@@ -382,7 +485,24 @@ export async function createScreenChat({
     error = ""; // ein gelungenes Foto beendet eine alte Fehlermeldung
     seen = { app: front, time: now(), lines: (data.lines || []).slice(-SEEN_LINES).map((l) => l.slice(0, 200)) };
     const profile = settings.profiles.find((p) => p.app === front);
-    for (const m of trackerFor(front).take(screenMessages(data.lines))) onChat({ ...m, game: profile?.label || front });
+    const rules = rulesFor(profile);
+    for (const m of trackerFor(front).take(screenMessages(data.lines, rules))) {
+      const chat = decorate(m, profile, rules);
+      if (chat) onChat({ ...chat, game: profile?.label || front });
+    }
+  }
+  /** Regeln eines Spiels: eigene, sonst die für alle Spiele. */
+  function rulesFor(profile) { return profile?.rules || settings.rules; }
+  /** Regel, eigener Name und Farben an eine Nachricht hängen; null = ausgeblendet. */
+  function decorate(m, profile, rules) {
+    const rule = rules.find((r) => r.id === m.channel && r.on !== false) || null;
+    if (rule?.mode === "hide") return null;
+    const mark = nameMark(m, [...settings.names, ...(profile?.names || [])]);
+    return {
+      ...m, channel: rule?.id || "", tag: rule?.label || "", ink: rule?.color || "", keep: rule?.mode === "raw", mark,
+      lineColor: mark === "mention" ? settings.mentionColor : mark === "own" ? settings.ownColor : "",
+      sound: mark === "mention" && settings.mentionSound,
+    };
   }
 
   function stop() {
@@ -442,7 +562,24 @@ export async function createScreenChat({
       noticeVersion: SCREEN_CHAT_NOTICE_VERSION,
       pick: pickRequest,
       seen,
+      rules: settings.rules,
+      defaultRules: DEFAULT_RULES,
+      names: settings.names,
+      ownColor: settings.ownColor,
+      mentionColor: settings.mentionColor,
+      mentionSound: settings.mentionSound,
+      limits: { rules: MAX_RULES, words: MAX_RULE_WORDS, names: MAX_NAMES },
     }),
+    /** Testfeld der Karte: wie TecMon eine eingetippte Zeile für ein Spiel liest (nichts wird gespeichert). */
+    test(line, app = "") {
+      const profile = settings.profiles.find((p) => p.app === cleanApp(app));
+      const rules = rulesFor(profile);
+      const parsed = parseScreenLine(String(line || "").slice(0, 600), rules);
+      if (!parsed) return { parsed: null };
+      const chat = decorate({ channel: parsed.channel, name: parsed.name, text: parsed.text }, profile, rules);
+      const rule = rules.find((r) => r.id === parsed.channel) || null;
+      return { parsed, rule, hidden: !chat, mark: chat?.mark || "" };
+    },
     /** Für das Overlay: in welchen Programmen der Chat gerade übersetzt wird. */
     apps: () => (settings.enabled ? live().map((p) => p.app) : []),
     profiles: () => settings.profiles,
@@ -461,6 +598,26 @@ export async function createScreenChat({
         if (!Number.isFinite(value)) throw new Error("Ungültiges Intervall.");
         settings.interval = Math.min(INTERVAL_RANGE[1], Math.max(INTERVAL_RANGE[0], value));
       }
+      if (Array.isArray(input.rules) || input.rules === null) {
+        // Mit app: eigene Regeln dieses Spiels (null = wieder die für alle Spiele), sonst die Regeln für alle Spiele.
+        const app = cleanApp(input.app);
+        if (app) {
+          const profile = settings.profiles.find((p) => p.app === app);
+          if (!profile) throw new Error("Dieses Spiel hat noch keinen Chatbereich.");
+          profile.rules = input.rules === null ? null : cleanRules(input.rules);
+        } else settings.rules = input.rules === null ? cleanRules(DEFAULT_RULES) : cleanRules(input.rules);
+      }
+      if (input.names !== undefined) {
+        const app = cleanApp(input.app);
+        if (app) {
+          const profile = settings.profiles.find((p) => p.app === app);
+          if (!profile) throw new Error("Dieses Spiel hat noch keinen Chatbereich.");
+          profile.names = cleanNames(input.names);
+        } else settings.names = cleanNames(input.names);
+      }
+      if (input.ownColor !== undefined) settings.ownColor = cleanColor(input.ownColor) || settings.ownColor;
+      if (input.mentionColor !== undefined) settings.mentionColor = cleanColor(input.mentionColor) || settings.mentionColor;
+      if (typeof input.mentionSound === "boolean") settings.mentionSound = input.mentionSound;
       if (input.profile && typeof input.profile === "object") {
         const app = cleanApp(input.profile.app);
         const index = settings.profiles.findIndex((p) => p.app === app);
@@ -481,7 +638,7 @@ export async function createScreenChat({
       const region = cleanRegion(input.region);
       if (!region) throw new Error("Der markierte Bereich ist zu klein. Bitte den ganzen Chat aufziehen.");
       const old = settings.profiles.find((p) => p.app === app);
-      const profile = cleanProfile({ app, label: old?.label || input.label || app, region, ocrLang: old?.ocrLang || "", on: old ? old.on : true });
+      const profile = cleanProfile({ app, label: old?.label || input.label || app, region, ocrLang: old?.ocrLang || "", on: old ? old.on : true, rules: old?.rules ?? null, names: old?.names || [] });
       const others = settings.profiles.filter((p) => p.app !== app);
       if (!old && others.length >= MAX_PROFILES) throw new Error(`Höchstens ${MAX_PROFILES} Spiele.`);
       settings.profiles = [...others, profile];
@@ -506,7 +663,7 @@ export async function createScreenChat({
     pause(value) { const next = Boolean(value); if (next !== paused) { paused = next; if (paused) stop(); else start(); } },
     async reset() {
       stop();
-      settings = { enabled: false, accepted: 0, interval: 1000, profiles: [] };
+      settings = { enabled: false, accepted: 0, interval: 1000, profiles: [], rules: cleanRules(DEFAULT_RULES), names: [], ...DEFAULT_LOOKS };
       trackers.clear();
       try { await unlink(file); } catch (e) { if (e.code !== "ENOENT") throw e; }
     },

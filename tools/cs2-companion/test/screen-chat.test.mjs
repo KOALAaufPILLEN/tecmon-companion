@@ -9,6 +9,11 @@ import {
   createLineTracker,
   parseScreenLine,
   screenMessages,
+  cleanRules,
+  cleanNames,
+  nameMark,
+  DEFAULT_RULES,
+  MAX_RULES,
   parseWorkerLine,
   cleanApp,
   cleanRegion,
@@ -118,7 +123,7 @@ test("Übersetzer für alle Spiele: Hinweis, Bereich, Helfer und neue Zeilen", a
     const line = '{"front":"valorant-win64-shipping","active":true,"lines":["[Team] Ivan: давай быстрее"]}\n';
     calls[0].child.stdout.emit("data", line);
     calls[0].child.stdout.emit("data", line);
-    assert.deepEqual(chats, [{ channel: "team", name: "Ivan", text: "давай быстрее", game: "Valorant" }]);
+    assert.deepEqual(chats, [{ channel: "team", name: "Ivan", text: "давай быстрее", game: "Valorant", tag: "Team", ink: "#6eaaeb", keep: false, mark: "", lineColor: "", sound: false }]);
     assert.equal(screen.state().reading, true);
     assert.deepEqual(screen.apps(), ["valorant-win64-shipping"]);
     const saved = JSON.parse(await readFile(path.join(dir, "screen-chat.json"), "utf8"));
@@ -168,4 +173,81 @@ test("OCR-Helfer: UTF-8-Ausgabe und zweite Lesung bei ruhigem Bild", () => {
   // Unverändertes Bild: letztes Ergebnis genau einmal wiederholen, weil der Tracker zwei Lesungen verlangt.
   assert.match(OCR_WORKER, /if \(\$hash -eq \$lastHash\) \{ if \(\$repeat\) \{ \[Console\]::Out\.WriteLine\(\$repeat\); \$repeat = '' \}; continue \}/);
   assert.match(OCR_WORKER, /\$lastApp = \$app; \$lastHash = ''; \$repeat = '';/);
+});
+
+test("Chatregeln: Kanäle verschiedener Spiele (Nutzerwunsch 13.12.2026)", () => {
+  const cases = [
+    ["Gruppe: Mara: komm her", "group", "Mara", "komm her"],
+    ["[1. General] [Thrall]: hi there", "all", "Thrall", "hi there"],
+    ["[Party] [Mara]: los", "group", "Mara", "los"],
+    ["[2] [Trade] Thrall: wts sword", "trade", "Thrall", "wts sword"],
+    ["[12:45] [Team] Max: go", "team", "Max", "go"],
+    ["Spieler [Alle]: gg", "all", "Spieler", "gg"],
+    ["Kim whispers: hey du", "whisper", "Kim", "hey du"],
+    ["To Kim: bin da", "whisper", "→ Kim", "bin da"],
+    ["Von Kim: hallo", "whisper", "Kim", "hallo"],
+    ["[Raid] Bob: pull", "raid", "Bob", "pull"],
+    ["[Whisper] Ann: psst", "whisper", "Ann", "psst"],
+    ["[Crew] Joe: yo", "guild", "Joe", "yo"],
+    ["[Local] Zed: hi", "local", "Zed", "hi"],
+    ["[Guild] Abe: x1", "guild", "Abe", "x1"],
+    ["[Gilde] Bea: moin", "guild", "Bea", "moin"],
+    ["[Party] Kai: ready", "group", "Kai", "ready"],
+    ["[Teaml Falke: rush b", "team", "Falke", "rush b"],
+    ["[Team] Falke: hi", "team", "Falke", "hi"],
+    ["(Team) Falke: hi", "team", "Falke", "hi"],
+    ["<Alle> Falke: gg", "all", "Falke", "gg"],
+    ["Falke: hallo", "", "Falke", "hallo"],
+    ["12:04 Name: test", "", "Name", "test"],
+    ["[Xyz] Max: hm", "", "Max", "hm"],
+    ["Von mir aus: klar", "", "Von mir aus", "klar"],
+    ["To be honest: nope", "", "To be honest", "nope"],
+  ];
+  for (const [line, channel, name, text] of cases) {
+    const got = parseScreenLine(line);
+    assert.deepEqual([got.channel, got.name, got.text], [channel, name, text], line);
+  }
+  // Eigene Regel: „Clan“ als eigener Kanal, vor der Standardliste; abgeschaltete Regeln greifen nicht.
+  const rules = cleanRules([{ label: "Clan", words: ["clan"], color: "#FF0000" }, ...DEFAULT_RULES]);
+  assert.equal(rules[0].color, "#ff0000");
+  assert.equal(parseScreenLine("[Clan] Rex: hi", rules).channel, rules[0].id);
+  assert.equal(parseScreenLine("[Gruppe] Rex: hi", cleanRules(DEFAULT_RULES.map((r) => ({ ...r, on: r.id !== "group" })))).channel, "");
+});
+
+test("Chatregeln: Grenzen, eigene Namen und Erwähnung", () => {
+  assert.equal(cleanRules(Array.from({ length: 30 }, (_, i) => ({ label: `R${i}`, words: ["x" + i] }))).length, MAX_RULES);
+  assert.deepEqual(cleanRules([{ label: "", words: ["a"] }, { label: "A", words: [] }, { label: "B", words: "b, [c], d:" , color: "rot", mode: "boom" }]),
+    [{ id: "r3", label: "B", words: ["b", "c", "d"], color: "", mode: "show", on: true }]);
+  assert.deepEqual(cleanNames("Falke, falke ,  , Falke"), ["Falke", "falke"]);
+  assert.equal(nameMark({ name: "Falke", text: "hi" }, ["falke"]), "own");
+  assert.equal(nameMark({ name: "Max", text: "falke komm" }, ["Falke"]), "mention");
+  assert.equal(nameMark({ name: "Max", text: "falkenauge" }, ["Falke"]), "", "nur ganze Wörter");
+  assert.equal(nameMark({ name: "Max", text: "jo bob" }, ["Jo"]), "", "kurze Namen nur genau");
+  assert.equal(nameMark({ name: "Max", text: "Jo komm" }, ["Jo"]), "mention");
+});
+
+test("Chatregeln: ausblenden, nicht übersetzen, Testfeld und Speichern", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "screen-chat-"));
+  const calls = [], chats = [];
+  try {
+    const screen = await createScreenChat({ dir, onChat: (c) => chats.push(c), powershell: "powershell.exe", spawnProcess: fakeSpawn(calls), platform: "win32" });
+    await screen.setSettings({ enabled: true, accept: SCREEN_CHAT_NOTICE_VERSION });
+    await screen.setRegion({ app: "wow", label: "WoW", region: { x: 100, y: 6000, w: 3000, h: 2500 } });
+    await screen.setSettings({ app: "wow", rules: DEFAULT_RULES.map((r) => (r.id === "trade" ? { ...r, mode: "hide" } : r.id === "group" ? { ...r, mode: "raw" } : r)) });
+    await screen.setSettings({ names: "Falke", mentionSound: true });
+    assert.equal(screen.test("[Trade] Bob: wts", "wow").hidden, true);
+    assert.equal(screen.test("[Trade] Bob: wts").hidden, false, "andere Spiele nutzen die Regeln für alle Spiele");
+    assert.equal(screen.test("[Party] Falke: los", "wow").mark, "own");
+    const child = calls.at(-1).child;
+    const line = JSON.stringify({ front: "wow", active: true, lines: ["[Trade] Bob: wts", "[Party] Ann: Falke komm"] }) + "\n";
+    child.stdout.emit("data", line); child.stdout.emit("data", line);
+    assert.equal(chats.length, 1, "Handel ausgeblendet");
+    assert.deepEqual([chats[0].tag, chats[0].keep, chats[0].mark, chats[0].lineColor, chats[0].sound], ["Gruppe", true, "mention", "#ffb347", true]);
+    const saved = JSON.parse(await readFile(path.join(dir, "screen-chat.json"), "utf8"));
+    assert.equal(saved.profiles[0].rules.find((r) => r.id === "trade").mode, "hide");
+    assert.deepEqual(saved.names, ["Falke"]);
+    await screen.setSettings({ app: "wow", rules: null });
+    assert.equal(screen.state().profiles[0].rules, null, "zurück zu den Regeln für alle Spiele");
+    screen.close();
+  } finally { await rm(dir, { recursive: true, force: true }); }
 });

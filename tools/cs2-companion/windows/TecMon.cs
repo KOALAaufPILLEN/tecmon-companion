@@ -1943,13 +1943,15 @@ class ChatOverlay : Form {
         string channel=Str(d,"channel"),team=Str(d,"team");
         /* Wie im CS2-Chat (Nutzerwunsch 09.12.2026): „[ALLE] Name: Nachricht“, Kennung vorn, Name in der Teamfarbe. */
         /* Andere Spiele (Texterkennung): ohne bekannten Kanal keine Kennung, ohne Namen nur der Text. */
-        string tag=channel=="screen"?"":"["+ChatTag(channel)+"]",who=Str(d,"name");
+        /* Chatregeln (Nutzerwunsch 13.12.2026): andere Spiele bringen den Namen der Regel („Gruppe“) und ihre Farbe mit. */
+        string rule=Str(d,"tag");
+        string tag=channel=="screen"?(rule.Length>0?"["+rule+"]":""):"["+ChatTag(channel)+"]",who=Str(d,"name");
         string head=who.Length>0?(tag.Length>0?tag+" ":"")+who+(Str(d,"dead")=="True"?" †":"")+":":tag;
         string text=(head.Length>0?head+" ":"")+Str(d,"text");
         var rowFont=faceFont!=null&&!NeedsDefaultFont(text)?faceFont:textFont;
         var size=mg.MeasureString(text,rowFont,width-2*pad);
         int h=(int)Math.Ceiling(size.Height);
-        rows.Add(new[]{head,text,channel,team,tag});heights.Add(h);fonts.Add(rowFont);total+=h;
+        rows.Add(new[]{head,text,channel,team,tag,Str(d,"ink"),Str(d,"lineColor")});heights.Add(h);fonts.Add(rowFont);total+=h;
       }
       int block=rows.Count>0?total+2*gap:0;
       int headH=title.Length>0?(int)(nameFont.GetHeight()+2*pad*0.6f):0;
@@ -1969,14 +1971,17 @@ class ChatOverlay : Form {
             y=gap;
             for(int i=0;i<rows.Count;i++){
               int h=heights[i];
-              Color nameInk=TeamInk(rows[i][3],NameInk(lookName,lookColor));
+              Color nameInk=HexInk(rows[i][5],TeamInk(rows[i][3],NameInk(lookName,lookColor)));
+              /* Eigene Zeile oder Erwähnung des eigenen Namens: ganze Zeile in dieser Farbe, vor der Farbe der Regel. */
+              Color rowInk=HexInk(rows[i][6],lookColor);if(rows[i][6].Length>0)nameInk=rowInk;
               if(lookShape=="hud")using(var bar=new SolidBrush(nameInk))g.FillRectangle(bar,0,y,Math.Max(2,(int)(2*scale)),h);
               var line=new RectangleF(pad,y,width-2*pad,h+gap);
               var rowFont=fonts[i];
-              Shadowed(g,rows[i][1],rowFont,lookColor,line,scale,lookShadow);
-              /* Gleiche Schrift und Position: erst „[Kennung] Name:“ in Team- bzw. Namensfarbe, dann die Kennung in der Schriftfarbe. */
+              Shadowed(g,rows[i][1],rowFont,rowInk,line,scale,lookShadow);
+              /* Gleiche Schrift und Position: erst „[Kennung] Name:“ in Team- bzw. Namensfarbe, dann die Kennung in der Schriftfarbe
+                 (Chatregel mit Farbe: Kennung in der Farbe der Regel). */
               using(var ink=new SolidBrush(nameInk))g.DrawString(rows[i][0],rowFont,ink,line);
-              using(var ink=new SolidBrush(lookColor))g.DrawString(rows[i][4],rowFont,ink,line);
+              using(var ink=new SolidBrush(rows[i][5].Length>0||rows[i][6].Length>0?nameInk:rowInk))g.DrawString(rows[i][4],rowFont,ink,line);
               y+=h;
             }
             y=block+(headH>0?(int)(4*scale):0);
@@ -1999,6 +2004,12 @@ class ChatOverlay : Form {
   /* Teamfarben wie im CS2-HUD: CT blau, T gelb-orange; ohne bekanntes Team die gewählte Namensfarbe. */
   public static readonly Color CtInk=Color.FromArgb(255,110,170,235),TInk=Color.FromArgb(255,234,190,84);
   public static Color TeamInk(string team,Color fallback){return team=="ct"?CtInk:team=="t"?TInk:fallback;}
+  /* Farbe aus „#rrggbb“ (vom Dienst geprüft); sonst der Rückfall. */
+  public static Color HexInk(string hex,Color fallback){
+    if(hex==null||hex.Length!=7||hex[0]!='#')return fallback;
+    int v;if(!int.TryParse(hex.Substring(1),System.Globalization.NumberStyles.HexNumber,null,out v))return fallback;
+    return Color.FromArgb(255,(v>>16)&255,(v>>8)&255,v&255);
+  }
   static Color Mix(Color a,Color b){return Color.FromArgb(255,(a.R+b.R)/2,(a.G+b.G)/2,(a.B+b.B)/2);}
   static int Distance(Color a,Color b){return Math.Abs(a.R-b.R)+Math.Abs(a.G-b.G)+Math.Abs(a.B-b.B);}
   public static Color NameInk(Color name,Color text){if(Distance(name,text)>=90)return name;var white=Color.FromArgb(255,243,241,247);var gold=Color.FromArgb(255,232,197,115);return Distance(text,white)>=Distance(text,gold)?white:gold;}
@@ -3611,6 +3622,18 @@ class DesktopPet : Form {
     /* Beim Wechsel zwischen Overlay und Chat-Fenster die jeweils eigene Position nehmen. */
     if(!chatOverlay.Moving&&!chatOverlay.Dragging&&chatOverlay.Anchor!=ChatAnchorFor(windowMode))chatOverlay.Anchor=ChatAnchorFor(windowMode);
     chatOverlay.Apply(on,c!=null&&c.ContainsKey("lines")?c["lines"] as System.Collections.IList:null,c!=null&&c.ContainsKey("header")?Convert.ToString(c["header"]):"",c!=null&&c.ContainsKey("warn")&&Convert.ToBoolean(c["warn"]),c!=null&&c.ContainsKey("window")&&Convert.ToBoolean(c["window"]));
+    if(on&&c!=null)MentionSound(c.ContainsKey("lines")?c["lines"] as System.Collections.IList:null);
+  }
+  /* Ton bei Erwähnung des eigenen Namens (Chatregeln, Standard aus): je Nachricht höchstens einmal, nur Windows-Systemton. */
+  long lastMentionId=-1;
+  void MentionSound(System.Collections.IList lines){
+    if(lines==null)return;if(lines.Count==0&&lastMentionId<0){lastMentionId=0;return;}long newest=lastMentionId;bool ring=false;
+    foreach(object raw in lines){var d=raw as Dictionary<string,object>;if(d==null||!d.ContainsKey("id"))continue;
+      long id;if(!long.TryParse(Convert.ToString(d["id"]),out id)||id<=lastMentionId)continue;
+      if(id>newest)newest=id;if(d.ContainsKey("sound")&&Convert.ToBoolean(d["sound"]))ring=true;}
+    /* Beim ersten Abruf nur merken, alte Zeilen klingeln nicht nach. */
+    if(ring&&lastMentionId>=0)System.Media.SystemSounds.Exclamation.Play();
+    lastMentionId=newest;
   }
   /* Chat in der Sprechblase (Nutzerwunsch 22.11.2026): eigene Blase neben der Figur, unabhängig von den Rundentipps und ihrem quiet,
      nimmt CS2 nie den Fokus (wie TipBubble). Nur fertig übersetzte Zeilen; jede Zeile nur einmal, mehrere stapeln sich. */
@@ -3629,7 +3652,8 @@ class DesktopPet : Form {
       long id=Convert.ToInt64(line["id"]);if(id<=lastChatBubble)continue;lastChatBubble=id;
       string name=Convert.ToString(line["name"])??"",text=Convert.ToString(line["text"])??"";if(text=="")continue;
       string channel=line.ContainsKey("channel")?Convert.ToString(line["channel"]):"",team=line.ContainsKey("team")?Convert.ToString(line["team"]):"";
-      chatBubbleLines.Add((channel=="screen"?"":"["+ChatOverlay.ChatTag(channel)+"] ")+name+(team=="ct"?" (CT)":team=="t"?" (T)":"")+(line.ContainsKey("dead")&&Convert.ToBoolean(line["dead"])?" †":"")+": "+text);
+      string rule=line.ContainsKey("tag")?Convert.ToString(line["tag"]):"";
+      chatBubbleLines.Add((channel=="screen"?(rule.Length>0?"["+rule+"] ":""):"["+ChatOverlay.ChatTag(channel)+"] ")+name+(team=="ct"?" (CT)":team=="t"?" (T)":"")+(line.ContainsKey("dead")&&Convert.ToBoolean(line["dead"])?" †":"")+": "+text);
       added++;letters+=text.Length;
     }
     if(added==0)return;

@@ -533,3 +533,12 @@ body.holo .cockpit-nav .cockpit-entry{min-height:48px;grid-template-columns:8px 
 .cockpit-entry-text strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cockpit-entry-state{text-align:right}
 .cockpit-set>h3+.cockpit-set-expert{display:none}
+/* Chatregeln (Nutzerwunsch 13.12.2026): zwei kompakte Zeilen je Regel (an · Name · Kennwörter · ×, darunter Farbe · Modus). */
+.chat-rules .chat-rule{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(0,2fr) 40px;gap:6px 8px;align-items:center;padding:8px 0}
+.chat-rules .chat-rule>*{min-width:0;width:auto;margin:0}
+.chat-rules .rule-on{grid-column:1}.chat-rules .rule-label{grid-column:2}.chat-rules .rule-words{grid-column:3}.chat-rules .rule-x{grid-column:4;min-height:40px}
+.chat-rules .rule-color{grid-column:2;display:flex;align-items:center;gap:6px}.chat-rules .rule-mode{grid-column:3/5}
+#screen-chat-rules input[type=color]{width:44px;min-width:44px;height:30px;padding:2px;flex:none;cursor:pointer}
+#screen-chat-rules .clip-settings label:has(input[type=color]){flex:0 0 auto}
+.chat-seen-line{cursor:pointer}
+@media (hover:hover) and (pointer:fine){.chat-seen-line:hover{color:var(--gold,#e8c573)}}
