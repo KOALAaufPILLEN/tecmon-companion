@@ -74,6 +74,8 @@ export const ENGINE_IDLE_MS = 5 * 60 * 1000;
  * (Nutzer-PC 13.12.2026: Gemma auf eingebauter Grafik 13 s je Zeile, Übersetzungen kamen 10–38 s zu spät).
  */
 export const STALE_MS = 6000;
+/** So lange ersetzt eine vollständig gelesene Zeile ihren abgeschnittenen Anfang. */
+export const CUT_LINE_MS = 20000;
 export const SAY_MAX = 120;
 const NAME_MAX = 40;
 const TEXT_MAX = 256;
@@ -877,6 +879,14 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
   const ruleView = (m) => (m.source === "screen" ? { tag: m.tag || "", ink: m.ink || "", lineColor: m.lineColor || "", mark: m.mark || "", sound: Boolean(m.sound) } : {});
   /** Neue Chatnachricht übersetzen und vorn einreihen (CS2-console.log oder Texterkennung anderer Spiele). */
   function pushChat(chat) {
+    // Texterkennung las eine Zeile erst abgeschnitten, nach dem Scrollen ganz (Nutzer-PC 13.12.2026):
+    // gleicher Name, alter Text ist der Anfang des neuen → die alte Nachricht ersetzen statt doppelt zeigen.
+    if (chat.source === "screen") {
+      const norm = (t) => String(t || "").toLowerCase().replace(/\s+/g, " ").trim();
+      const text = norm(chat.text);
+      messages = messages.filter((m) => !(m.source === "screen" && m.name === chat.name && (m.game || "") === (chat.game || "")
+        && now() - m.time <= CUT_LINE_MS && norm(m.text).length < text.length && text.startsWith(norm(m.text))));
+    }
     const lang = detectLanguage(chat.text, { assumeEnglish: settings.assumeEnglish });
     const message = { id: ++serial, time: now(), ...chat, lang, translated: "", status: "" };
     if (lang && lang !== settings.language) lastForeign = lang;
@@ -890,7 +900,19 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
         if (stale(message) || preciseBusy) { message.status = "unknown"; return; }
         try {
           const held = holdWords(chat.text, chat.keepWords);
-          const back = held.restore(await precise.translate(held.text, "", settings.language));
+          // Auch hier nur die Restfrist bis STALE_MS (Nutzer-PC: eine Zeile brauchte 11 s und hielt die nächsten auf).
+          const run = precise.translate(held.text, "", settings.language);
+          let timer;
+          const late = Symbol("late");
+          const answer = await Promise.race([run, new Promise((r) => { timer = setTimeout(() => r(late), Math.max(0, message.time + STALE_MS - now())); timer.unref?.(); })]);
+          clearTimeout(timer);
+          if (answer === late) {
+            const busy = run.catch(() => {}).finally(() => { if (preciseBusy === busy) preciseBusy = null; });
+            preciseBusy = busy;
+            message.status = "unknown";
+            return;
+          }
+          const back = held.restore(answer);
           if (back === null) { message.status = "same"; return; }
           const out = maskWords(keepEmotes(chat.text, back), chat.maskWords);
           if (sameText(out, chat.text)) message.status = "unknown";

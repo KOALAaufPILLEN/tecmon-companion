@@ -745,3 +745,32 @@ test("Zeilen, die zu lange auf Gemma warten, übersetzt Bergamot (Nutzer-PC 13.1
     for (const key of Object.keys(original)) CHAT_MODELS[key] = original[key];
   }
 });
+
+test("Abgeschnitten gelesene Zeile wird durch die ganze ersetzt (Nutzer-PC 13.12.2026, Overlay über dem Chat)", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "tecmon-cut-"));
+  const chat = await createChatTranslator({ dir, loadEngine: async () => { throw new Error("nicht gebraucht"); } });
+  await chat.setLanguage("en");
+  chat.addChat({ name: "A", text: "I have no ammo" });
+  chat.addChat({ name: "B", text: "I have no" });
+  chat.addChat({ name: "A", text: "I have no ammo left" });
+  await chat.idle();
+  const texts = chat.messages().map((m) => `${m.name}:${m.text}`);
+  assert.deepEqual(texts, ["A:I have no ammo left", "B:I have no"]);
+  chat.close();
+});
+
+test("Zeilen ohne erkannte Sprache warten nicht länger als die Frist auf Gemma", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "tecmon-nolang-"));
+  let clock = 1_000_000;
+  const seen = [];
+  const precise = { wanted: () => true, translate: async (text) => { seen.push(text); await new Promise((r) => setTimeout(r, 300)); return "Übersetzt"; } };
+  const chat = await createChatTranslator({ dir, now: () => clock, precise, loadEngine: async () => { throw new Error("nicht gebraucht"); } });
+  await chat.setLanguage("de");
+  chat.addChat({ name: "A", text: "can someone drop me a potion" });
+  chat.addChat({ name: "B", text: "can someone drop me a potion" });
+  clock += STALE_MS - 20;
+  await chat.idle();
+  assert.equal(seen.length, 1, JSON.stringify(seen));
+  assert.deepEqual(chat.messages().map((m) => m.status), ["unknown", "unknown"]);
+  chat.close();
+});
