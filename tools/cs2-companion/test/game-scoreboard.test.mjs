@@ -78,3 +78,30 @@ test("Scoreboard alle Spiele: Hinweis, Figur-Daten, Fotos lesen und sofort lösc
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("Scoreboard für alle Spiele vorerst ausgeklammert: gespeichert an, trotzdem aus, nichts für die Figur", async (t) => {
+  const { mkdtemp, rm, writeFile } = await import("node:fs/promises");
+  const os = (await import("node:os")).default;
+  const path = (await import("node:path")).default;
+  const { once } = await import("node:events");
+  const { createCompanion } = await import("../server.mjs");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "tecmon-scorepause-"));
+  const { mkdir } = await import("node:fs/promises");
+  await mkdir(path.join(dir, "scoreboard"), { recursive: true });
+  await writeFile(path.join(dir, "scoreboard", "game-scoreboard.json"), JSON.stringify({ enabled: true, accepted: GAME_SCOREBOARD_NOTICE_VERSION, playerName: "KOALA", games: [{ app: "game", label: "Game", key: "tab", mode: "hold", on: true }] }));
+  const { server, token } = await createCompanion({ dataDir: dir, detectTools: async () => ({ cs2: "" }) });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(async () => { server.closeAllConnections(); await new Promise((r) => server.close(r)); await rm(dir, { recursive: true, force: true }); });
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const headers = { "x-tecmon-token": token, "content-type": "application/json" };
+  const state = await (await fetch(base + "/api/state", { headers })).json();
+  assert.deepEqual(state.gameScoreboard, { enabled: false, pick: 0, games: [] });
+  const board = await (await fetch(base + "/api/game-scoreboard", { headers })).json();
+  assert.equal(board.scoreboard.enabled, false);
+  assert.equal(board.scoreboard.paused, true);
+  assert.equal(board.scoreboard.games.length, 1, "gespeicherte Spiele bleiben");
+  const on = await fetch(base + "/api/game-scoreboard/settings", { method: "POST", headers, body: JSON.stringify({ enabled: true, accept: GAME_SCOREBOARD_NOTICE_VERSION }) });
+  assert.notEqual(on.status, 200);
+  assert.notEqual((await fetch(base + "/api/game-scoreboard/pick", { method: "POST", headers, body: "{}" })).status, 200);
+});

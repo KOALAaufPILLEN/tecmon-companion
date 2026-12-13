@@ -10,7 +10,7 @@ Stand 0.71.4 (Nutzerwünsche 13.12.2026): sechs Bereiche in einer festen Leiste 
 klappen nach unten auf; kein eigener Bereich Videos mehr, Videos stehen je Spiel unter Spiele.
 
 - **Start** · Status: Verbindung zur Webseite, Aktueller Auftrag.
-- **Spiele** · Für alle Spiele: Scoreboard (alle Spiele), Clip-Puffer (mit Video-Werkzeugen), Spiel-Pakete. CS2:
+- **Spiele** · Für alle Spiele: Clip-Puffer (mit Video-Werkzeugen), Spiel-Pakete. CS2:
   Rundentipps, CS2-Chat-Übersetzer, Recoil nachzeichnen, CS2-Fadenkreuz, Stats nach dem Spielen, Videos
   (Highlight-Video nach dem Match, Letzte Videos), CS2-Quiz; Erweitert: Skins & Agenten für Videos, Aufnahme-Setup,
   Aufträge & Szenen, Demos herunterladen, Fertige Configs. Dota 2 · ALPHA: Dota-2-Tipps, Clips und Replays.

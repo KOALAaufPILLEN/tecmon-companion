@@ -556,8 +556,8 @@ class SetupWindow : Form {
     var games=Page();
     Card(games,cs2,"Counter-Strike 2","Highlight-Videos aus deinen Matches, Tipps in der Kaufzeit, Chat-Übersetzer und deine Stats auf TecMon.online.","",false,0,96);cs2.Checked=true;
     Card(games,dota,"Dota 2 · ALPHA","Kurze Tipps in Pausen und nach deinem Tod.","",false,106,80);
-    /* Wardogs-Paket entfällt seit 0.71.4; „Andere Spiele“ braucht kein Paket (Chat-Übersetzer, Scoreboard und Clip-Puffer gelten für alle Spiele). */
-    Card(games,others,"Andere Spiele","Chat-Übersetzer, Scoreboard und Clip-Puffer für jedes Spiel, ohne eigenes Paket.","",false,196,80);
+    /* Wardogs-Paket entfällt seit 0.71.4; „Andere Spiele“ braucht kein Paket (Chat-Übersetzer und Clip-Puffer gelten für alle Spiele). */
+    Card(games,others,"Andere Spiele","Chat-Übersetzer und Clip-Puffer für jedes Spiel, ohne eigenes Paket.","",false,196,80);
     cs2.CheckedChanged+=(s,e)=>UpdateTexts();
     /* Seite 2: Video-Aufnahme ja oder nein */
     var purpose=Page();

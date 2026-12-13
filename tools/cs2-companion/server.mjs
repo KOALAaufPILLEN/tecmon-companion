@@ -30,7 +30,7 @@ import { createGamePackages } from "./games.mjs";
 import { createClips, CLIP_CAPABILITY } from "./clips.mjs";
 import { createChatTranslator, nativeLook, CHAT_COLORS, CHAT_TEXTURES, FONT_FACE } from "./chat-translate.mjs";
 import { createScreenChat } from "./screen-chat.mjs";
-import { createGameScoreboard } from "./game-scoreboard.mjs";
+import { createGameScoreboard, GAME_SCOREBOARD_PAUSED } from "./game-scoreboard.mjs";
 import { createGemma } from "./chat-gemma.mjs";
 import { summary as scoreboardSummary } from "./scoreboard.mjs";
 import { createStatsProgress, STATS_PROGRESS_CAPABILITY } from "./stats-progress.mjs";
@@ -622,6 +622,7 @@ export async function createCompanion({
   // Scoreboard für alle Spiele (Nutzerentscheid 12.12.2026): eigene Scoreboard-Taste je Spiel, nur eigene Werte.
   const gameScoreboard = await createGameScoreboard({
     dir: path.join(installation?.profileDir || dataDir, "scoreboard"),
+    paused: GAME_SCOREBOARD_PAUSED,
     ...(engineSystem.gameScoreboard || {}),
   });
   /** Skin-Tausch für Video-Szenen (skin-swap-v1): freiwilliges Addon, standardmäßig aus. */

@@ -677,7 +677,7 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   (`#local-translators`: Bergamot „Schnell“ und Gemma „Genau“, ersetzt den Aufklapper `#screen-chat-quality-box`) und
   „Anzeige“ (Chat-Overlay, Chat-Fenster & Sprechblase). Der CS2-Chat-Übersetzer (console.log, weniger invasiv als OCR)
   bleibt erhalten und gehört zu Spiele › CS2. Zwischenüberschriften nur über `heads` in `menu.js`: Spiele zeigt „Für alle
-  Spiele“ (Scoreboard, Spiel-Pakete genau einmal), dann die Spielauswahl (CS2, Dota 2, Deadlock; kein „Weitere Spiele“),
+  Spiele“ (Clip-Puffer, Spiel-Pakete genau einmal; Scoreboard vorerst ausgeklammert), dann die Spielauswahl (CS2, Dota 2, Deadlock; kein „Weitere Spiele“),
   „Im Spiel“, „Nach dem Spiel“, „Extras“; leere Überschriften blendet `syncDividers()` aus. Alles, was nur zu CS2 gehört, ist unter Spiele › CS2 zu
   Hause (Nutzerwunsch 13.12.2026, ab 0.71.4: dort kommen später weitere Spiele dazu), auch Highlight-Video nach dem Match,
   Skins & Agenten für Videos und CS2-Quiz; das Quiz bleibt unter TecMon als zweiter Zugang (`also`), ebenso
@@ -799,8 +799,8 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 ## Scoreboard-Bausteine (`scoreboard.mjs`) und Ende des Wardogs-Pakets (Nutzerentscheid 13.12.2026, ab 0.71.4)
 
 - Das Wardogs-Paket (Scoreboard-Foto auf Strg+Alt+S, `/api/wardogs/*`, Bridge `scoreboard-v1`, Setup-Karte) ist entfernt:
-  ohne offizielle Schnittstelle bringt eine eigene Wardogs-Statistik auf Dauer nichts. Eigene Werte liest nur noch
-  „Scoreboard für alle Spiele“. Kein Wardogs-Paket und keine Wardogs-Statistik ohne neuen Nutzerentscheid wieder einbauen.
+  ohne offizielle Schnittstelle bringt eine eigene Wardogs-Statistik auf Dauer nichts. „Scoreboard für alle Spiele“ ist seit
+  13.12.2026 ebenfalls ausgeklammert (siehe dort). Kein Wardogs-Paket und keine Wardogs-Statistik ohne neuen Nutzerentscheid wieder einbauen.
 - Alte `games.json` mit `wardogs` laden still (nur Katalog-Einträge zählen); alte Dateien im Ordner `wardogs/` nicht
   automatisch löschen. Wardogs bleibt als Spiel im Clip-Puffer (`CLIP_GAMES`), bei den Fadenkreuz-Vorlagen und in der
   Sparmodus-Erkennung, weil das keine Statistik ist. Das Setup bietet statt Wardogs „Andere Spiele“ ohne Paket an.
@@ -1094,6 +1094,12 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   tatsächlich benutzte Karte nach Namensabgleich (`integrated` in `state()`), nicht die gespeicherte Nummer.
 
 ## Scoreboard für alle Spiele (`game-scoreboard.mjs`, Nutzerentscheid 12.12.2026, ab 0.71.0)
+
+- **Vorerst ausgeklammert (Nutzerentscheid 13.12.2026, ab 0.71.4):** `GAME_SCOREBOARD_PAUSED` ist true; der Dienst
+  meldet die Funktion als aus und lehnt Einschalten, Spiel-Eintragen und Lesen ab, die Figur bekommt keine Spiele und fragt
+  keine Taste ab. Karte `#game-scoreboard` steht `hidden` in `index.html` und in keinem Menübereich. Code, Tests und
+  gespeicherte Daten (`scoreboard/`) bleiben; wieder einschalten nur mit neuem Nutzerentscheid (Konstante, Menüeintrag,
+  `hidden` entfernen). Die folgenden Regeln gelten dann weiter.
 
 - Zweite Ausnahme von „keine Tastaturabfrage“ (neben dem bewegten Fadenkreuz): Nur solange eingeschaltet und bestätigt
   (`GAME_SCOREBOARD_NOTICE_VERSION`, inhaltliche Änderung = Version erhöhen) und ein selbst eingetragenes, eingeschaltetes
