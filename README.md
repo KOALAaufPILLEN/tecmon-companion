@@ -166,7 +166,6 @@ Loading Gemma from scratch takes about 15 s; after a short break, when Windows s
 | Tool | What to expect |
 | --- | --- |
 | Dota 2 package | Optional tips from official GSI, such as last-hit pace, buyback gold and unspent gold. Your own data, during pauses, after death and at match end. Requires Steam's `-gamestateintegration` launch option. |
-| Wardogs package | **Ctrl+Alt+S** reads your own scoreboard row with local Windows OCR. Images are deleted afterwards and the resulting values are marked as OCR-derived. |
 | Precise chat translation (optional) | Bergamot stays my fast default. If you want, I download Gemma 4 E4B (about 5 GB, Apache-2.0) and llama.cpp (MIT) from their original sources, check fixed checksums and then translate chat lines more naturally, slang and typos included, on your own graphics card (5 GB or more; integrated graphics stay on Bergamot unless you pick a card yourself). Choose it in the setup or later under Übersetzer › Einrichten; you can pause, resume or delete the download. Nothing leaves your PC, and if Gemma fails, Bergamot translates. |
 | Scoreboard for every game | Add a game and pick its scoreboard key (Tab by default, hold or toggle). While that game is in front I check only that one key; when you open the scoreboard I take up to three screenshots, read only your own row with Windows OCR and delete the images at once. Off by default, with a notice first. |
 | Crosshair overlay | Optional click-through window with shapes, game templates, pixel editing, a pause hotkey and optional CS2 sniper behaviour. |
@@ -178,7 +177,7 @@ Loading Gemma from scratch takes about 15 s; after a short break, when Windows s
 <details>
 <summary><strong>Defaults, inputs and overlay behaviour</strong></summary>
 
-CS2 is the default game package. Tips, chat translation, post-match highlights and stats prompts are enabled by default; features needing an acknowledgement remain off until you accept their notice. The crosshair overlay and clip buffer start off. Dota 2 and Wardogs are optional packages.
+CS2 is the default game package. Tips, chat translation, post-match highlights and stats prompts are enabled by default; features needing an acknowledgement remain off until you accept their notice. The crosshair overlay and clip buffer start off. Dota 2 is an optional package; for other games, chat translation, the scoreboard reader and the clip buffer need no package.
 
 My chat overlay is click-through and works with CS2 in **borderless fullscreen** while the game is foreground. In exclusive fullscreen, use my Companion window instead. Chat overlay and chat window have separate colours, placement, opacity, text size, line count, display time and five shape options.
 
@@ -265,7 +264,6 @@ The website checks `/bridge/state` before using a feature. Existing capability i
 | Managed installation | `clips-v1`, `video-branding-v1`, `video-style-v1`, `video-filter-v1`, `video-filter-v2`, `kill-badge-v1`, `deathcam-label-v1`, `shorts-v1`, `input-overlay-v1`, `camera-points-v1`, `recorder-internal-v1` |
 | Managed installation (camera, highlights and skin setup) | `camera-script-v1`, `camera-session-v1`, `camera-angle-v1`, `auto-highlights-v1`, `skin-swap-setup-v1` |
 | Managed installation with CS2 package | `recent-matches-v1`, `stats-progress-v1` |
-| Managed installation with Wardogs package | `scoreboard-v1` |
 | Bundled `tecmon-demo-rewriter.exe` also available | `agent-swap-v1`, `chicken-v1`, `chicken-breed-v1` |
 | Skin swapping enabled and rewriter present | `skin-swap-v1`, `skin-swap-v2`, `skin-side-v1`, `skin-legacy-v1`, `skin-stickers-v1` |
 

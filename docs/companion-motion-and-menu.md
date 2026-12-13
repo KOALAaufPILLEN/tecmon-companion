@@ -14,7 +14,7 @@ klappen nach unten auf; kein eigener Bereich Videos mehr, Videos stehen je Spiel
   Rundentipps, CS2-Chat-Übersetzer, Recoil nachzeichnen, CS2-Fadenkreuz, Stats nach dem Spielen, Videos
   (Highlight-Video nach dem Match, Letzte Videos), CS2-Quiz; Erweitert: Skins & Agenten für Videos, Aufnahme-Setup,
   Aufträge & Szenen, Demos herunterladen, Fertige Configs. Dota 2 · ALPHA: Dota-2-Tipps, Clips und Replays.
-  Deadlock · ALPHA: Clips und Replays. Wardogs: Scoreboard-Foto.
+  Deadlock · ALPHA: Clips und Replays. (Das Wardogs-Paket ist seit 0.71.4 entfernt.)
 - **Übersetzer** · Direkt im Spiel übersetzen: Chat aller Spiele, CS2-Chat-Übersetzer (zweiter Zugang) · Lokale
   Übersetzer: Bergamot und Gemma · Anzeige: Chat-Overlay, Chat-Fenster & Sprechblase.
 - **Anpassen** · TecMon: TecMon gestalten, Sprechblase & Größe · Fadenkreuz: Fadenkreuz-Overlay, CS2-Fadenkreuz
@@ -145,7 +145,7 @@ Nur oben links und unten rechts sind 6 px abgeschnitten. Keine goldgefüllten Re
 Offene Unterpunkte haben einen lila/goldenen Kopf; inaktive Menüpunkte bleiben ruhig.
 
 „Spiele & Tipps“ beginnt mit der Spielauswahl: Counter-Strike 2 (Rundentipps,
-alle Tipparten, Quiz), Dota 2 (Tipps und Tipparten), Wardogs (Scoreboard-Foto).
+alle Tipparten, Quiz), Dota 2 (Tipps und Tipparten).
 Installation/Entfernen steht jeweils beim ausgewählten Spiel. Die Auswahl bleibt
 im Entwurf erhalten. Spielübergreifende Funktionen bleiben in ihren Hauptbereichen.
 

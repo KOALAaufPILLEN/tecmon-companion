@@ -5,17 +5,14 @@ import { EventEmitter, once } from "node:events";
 import os from "node:os";
 import path from "node:path";
 import {
-  createScoreboard,
   parseScoreboard,
   pickBest,
   readNumber,
   readMoney,
   columnOf,
-  burstArgs,
   parseOcrOutput,
   summary,
   OCR_SCRIPT,
-  SCOREBOARD_CAPABILITY,
 } from "../scoreboard.mjs";
 import { createCompanion } from "../server.mjs";
 
@@ -165,10 +162,7 @@ test("Scoreboard: aus einer Foto-Serie zählt das Foto mit Scoreboard", () => {
   assert.equal(pickBest([empty, empty], "KOALA"), null);
 });
 
-test("Scoreboard: nur Bildschirmfotos, Texterkennung von Windows, Ausgabe robust", () => {
-  const args = burstArgs();
-  assert.ok(args.some((a) => a.startsWith("ddagrab=")));
-  assert.ok(args.includes("foto%02d.png"));
+test("Scoreboard: Texterkennung von Windows, Ausgabe robust", () => {
   assert.match(OCR_SCRIPT, /Windows\.Media\.Ocr\.OcrEngine/);
   assert.match(OCR_SCRIPT, /IAsyncOperation`1/);
   assert.match(OCR_SCRIPT, /OutputEncoding = New-Object System\.Text\.UTF8Encoding \$false/, "Umlaute in Spaltenköpfen");
@@ -176,71 +170,11 @@ test("Scoreboard: nur Bildschirmfotos, Texterkennung von Windows, Ausgabe robust
   const out = parseOcrOutput('Warnung\n{"file":"foto01.png","width":1920,"height":1080,"words":{"t":"K","x":1,"y":2,"w":3,"h":4}}\n{kaputt');
   assert.equal(out.length, 1);
   assert.equal(out[0].words[0].t, "K", "einzelnes Wort ohne Array (ConvertTo-Json)");
-  assert.equal(SCOREBOARD_CAPABILITY, "scoreboard-v1");
 });
 
-/** FFmpeg legt Fotos an, PowerShell gibt die nachgebaute Texterkennung aus. */
-function fakeTools({ ocr = board() } = {}) {
-  const calls = [];
-  const spawn = (exe, args, options) => {
-    const proc = new EventEmitter();
-    proc.stdout = new EventEmitter();
-    proc.stderr = new EventEmitter();
-    proc.kill = () => setImmediate(() => proc.emit("close", null));
-    calls.push({ exe, args, cwd: options.cwd });
-    setImmediate(async () => {
-      if (exe === "ffmpeg.exe") {
-        for (let i = 1; i <= 3; i++) await writeFile(path.join(options.cwd, `foto0${i}.png`), "png");
-      } else {
-        const files = (await readdir(options.cwd)).filter((n) => n.endsWith(".png"));
-        for (const file of files) proc.stdout.emit("data", JSON.stringify({ file, ...ocr }) + "\n");
-      }
-      proc.emit("close", 0);
-    });
-    return proc;
-  };
-  return { spawn, calls };
-}
-
-test("Scoreboard: Foto-Serie wird ausgewertet, Fotos gelöscht, nur eigene Werte gespeichert", async (t) => {
-  const dir = await mkdtemp(path.join(os.tmpdir(), "tecmon-scoreboard-"));
-  t.after(() => rm(dir, { recursive: true, force: true }));
-  const tools = fakeTools();
-  const sb = await createScoreboard({ dir, ffmpeg: "ffmpeg.exe", powershell: "powershell.exe", spawnProcess: tools.spawn, now: () => 1000 });
-  assert.equal(sb.state().enabled, false, "standardmäßig aus");
-  await assert.rejects(sb.capture(), /aus/);
-  await assert.rejects(sb.setSettings({ enabled: true }), /Ingame-Namen/);
-  await sb.setSettings({ enabled: true, playerName: 'KOALA"<x>' });
-  assert.equal(sb.state().playerName, "KOALAx");
-  await sb.setSettings({ playerName: "KOALA" });
-  const shot = await sb.capture();
-  assert.deepEqual(shot.values, { kills: 5, deaths: 2, assists: 3, score: 1250, money: 3400 });
-  const ocrArgs = tools.calls[1].args;
-  assert.equal(ocrArgs.includes("-File"), false, "keine Skriptdatei: gesperrte Execution Policy blockiert sonst");
-  const ocrScript = Buffer.from(ocrArgs[ocrArgs.indexOf("-EncodedCommand") + 1], "base64").toString("utf16le");
-  assert.match(ocrScript, /-Folder \(Get-Location\)\.ProviderPath$/);
-  assert.equal(tools.calls[1].cwd.includes("foto-"), true, "Ordner kommt über das Arbeitsverzeichnis");
-  assert.deepEqual((await readdir(dir)).sort(), ["scoreboard-stats.json", "scoreboard.json"], "Fotos und Skript sind weg");
-  const saved = await readFile(path.join(dir, "scoreboard-stats.json"), "utf8");
-  assert.doesNotMatch(saved, /Gegner/, "keine Daten anderer Spieler");
-  assert.equal(sb.state().last.values.kills, 5);
-  await sb.reset();
-  assert.deepEqual(await readdir(dir), []);
-});
-
-test("Scoreboard: kein Scoreboard erkannt → verständlicher Fehler, Fotos trotzdem gelöscht", async (t) => {
-  const dir = await mkdtemp(path.join(os.tmpdir(), "tecmon-scoreboard-"));
-  t.after(() => rm(dir, { recursive: true, force: true }));
-  const tools = fakeTools({ ocr: { width: 1920, height: 1080, words: [word("Hallo", 1, 1)] } });
-  const sb = await createScoreboard({ dir, ffmpeg: "ffmpeg.exe", powershell: "powershell.exe", spawnProcess: tools.spawn });
-  await sb.setSettings({ enabled: true, playerName: "KOALA" });
-  await assert.rejects(sb.capture(), /Kein Scoreboard mit „KOALA“.*Tab/);
-  assert.deepEqual(await readdir(dir), ["scoreboard.json"]);
-  assert.match(sb.state().error, /Kein Scoreboard/);
-});
-
-test("Wardogs-Paket: API nur installiert, Entfernen löscht die Werte", async (t) => {
+test("Wardogs-Paket entfernt: alte Auswahl lädt still, keine Wardogs-API, keine scoreboard-v1", async (t) => {
   const dir = await mkdtemp(path.join(os.tmpdir(), "tecmon-wardogs-"));
+  await writeFile(path.join(dir, "games.json"), JSON.stringify({ installed: { cs2: true, wardogs: true } }));
   const { server, token } = await createCompanion({ dataDir: dir, detectTools: async () => ({ cs2: "" }) });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -248,20 +182,12 @@ test("Wardogs-Paket: API nur installiert, Entfernen löscht die Werte", async (t
   const base = `http://127.0.0.1:${server.address().port}`;
   const headers = { "x-tecmon-token": token, "content-type": "application/json" };
   const post = (route, body) => fetch(base + route, { method: "POST", headers, body: JSON.stringify(body) });
-  assert.match((await (await post("/api/wardogs/settings", { playerName: "KOALA" })).json()).error, /nicht installiert/);
-  assert.equal((await post("/api/games/install", { id: "wardogs" })).status, 200);
-  const on = await (await post("/api/wardogs/settings", { enabled: true, playerName: "KOALA" })).json();
-  assert.equal(on.scoreboard.enabled, true);
-  assert.match(on.message, /Strg\+Alt\+S/);
-  const capture = await post("/api/wardogs/capture", {});
-  assert.equal(capture.status, 400);
-  assert.match((await capture.json()).error, /Windows-Companion/);
   const state = await (await fetch(base + "/api/state", { headers })).json();
-  assert.equal(state.scoreboard.playerName, "KOALA");
-  assert.equal((await post("/api/games/remove", { id: "wardogs", confirm: true })).status, 200);
-  assert.equal((await (await fetch(base + "/api/state", { headers })).json()).scoreboard, null);
-  await post("/api/games/install", { id: "wardogs" });
-  assert.equal((await (await fetch(base + "/api/wardogs/scoreboard", { headers })).json()).scoreboard.playerName, "", "Werte wurden gelöscht");
+  assert.equal(state.games.some((g) => g.id === "wardogs"), false);
+  assert.equal(state.games.find((g) => g.id === "cs2").installed, true, "übrige Auswahl bleibt");
+  assert.equal("scoreboard" in state, false);
+  assert.notEqual((await post("/api/games/install", { id: "wardogs" })).status, 200);
+  assert.notEqual((await post("/api/wardogs/settings", { playerName: "KOALA" })).status, 200);
 });
 
 test("Andere Spiele: Zahlen in den Spalten zählen nie als genauer Name", () => {

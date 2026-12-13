@@ -26,11 +26,11 @@ test('Cockpit erhält jedes bestehende Eingabefeld und dessen Listener genau ein
 });
 test('Spielauswahl trennt Optionen; Spiel-Pakete stehen einmal für alle Spiele (Menüprüfung 13.12.2026)',()=>{
   const {window,document,menu}=setup();menu.select('games');
-  for(const id of ['cs2','dota2','wardogs','deadlock']){const row=document.createElement('li');row.dataset.package=id;document.getElementById('game-library').append(row);}
+  for(const id of ['cs2','dota2','deadlock']){const row=document.createElement('li');row.dataset.package=id;document.getElementById('game-library').append(row);}
   document.querySelector('[data-pick-game="dota2"]').dispatchEvent(new window.Event('click'));
   assert.equal(document.querySelector('.cockpit-content [data-menu-game="cs2"]').hidden,true);
   assert.equal(document.querySelector('.cockpit-content [data-menu-game="dota2"]').hidden,false);
-  for(const id of ['cs2','dota2','wardogs','deadlock'])assert.equal(document.querySelector('[data-package="'+id+'"]').hidden,false,id);
+  for(const id of ['cs2','dota2','deadlock'])assert.equal(document.querySelector('[data-package="'+id+'"]').hidden,false,id);
   assert.equal(document.getElementById('games').closest('[data-menu-game]'),null,'Pakete hängen an keinem Spiel');
   assert.equal(document.querySelector('[data-pick-game="other"]'),null);
   assert.equal(document.getElementById('chat').closest('[data-menu-game]').dataset.menuGame,'cs2','CS2-Chat steht unter CS2');
@@ -91,7 +91,7 @@ test('Fortgeschrittene divider disappears for games without visible advanced car
  const {window,document,menu}=setup();menu.select('games');
  const page=document.querySelector('[data-menu-page="games"]'),divider=page.querySelector('.cockpit-divider');
  assert.equal(divider.hidden,false,'CS2 has an available Configs card');
- for(const game of ['dota2','wardogs']){
+ for(const game of ['dota2']){
    document.querySelector('[data-pick-game="'+game+'"]').dispatchEvent(new window.Event('click'));
    assert.equal(divider.hidden,true,game+' has no advanced card');
  }
@@ -168,7 +168,7 @@ test('Untermenü Spiele wählt mit dem Eintrag das Spiel und holt zweite Zugäng
  const {window,document,menu}=setup();
  document.getElementById('dota-tipps').hidden=false;menu.filterGames();
  const fly=document.getElementById('cockpit-flyout-games');
- assert.deepEqual([...fly.querySelectorAll('.cockpit-set>h3')].map(h=>h.textContent),['Für alle Spiele','Dota 2 · ALPHA','Deadlock · ALPHA','Wardogs','Counter-Strike 2']);
+ assert.deepEqual([...fly.querySelectorAll('.cockpit-set>h3')].map(h=>h.textContent),['Für alle Spiele','Dota 2 · ALPHA','Deadlock · ALPHA','Counter-Strike 2']);
  fly.querySelector('[data-entry="dota-tipps@games:dota2"]').dispatchEvent(new window.Event('click'));
  assert.equal(document.querySelector('[data-pick-game="dota2"]').getAttribute('aria-pressed'),'true');
  assert.equal(document.getElementById('dota-tipps').closest('details').open,true);

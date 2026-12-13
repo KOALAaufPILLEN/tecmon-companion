@@ -12,11 +12,10 @@ import { requestGemmaInstall } from "./chat-gemma.mjs";
 /**
  * Antworten aus den Setup-Fragen (Nutzerwunsch 25.11.2026). Ohne Angabe gilt das alte Verhalten:
  * Videotools laden, Spiel-Pakete und Ansicht unverändert. „Nur Stats und Tipps“ (`videoTools: false`)
- * lädt kein HLAE; FFmpeg nur, wenn Wardogs gewählt ist (Scoreboard-Foto braucht es).
+ * lädt weder HLAE noch FFmpeg (FFmpeg früher nur fürs Wardogs-Paket, seit 0.71.4 entfernt).
  */
 export function setupToolNames(options = {}) {
-  if (options.videoTools !== false) return ["hlae", "ffmpeg"];
-  return Array.isArray(options.games) && options.games.includes("wardogs") ? ["ffmpeg"] : [];
+  return options.videoTools !== false ? ["hlae", "ffmpeg"] : [];
 }
 
 /**

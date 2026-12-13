@@ -390,7 +390,7 @@ steht in `docs/localization.md` und darf nicht als bereits vorhandene Funktion b
   nach dem Match, Chat-Übersetzer mit Sprechblase und die Frage „Stats hochladen?“. **Einzige Ausnahme ist
   das Fadenkreuz-Overlay**, das aus bleibt, bis man es mit Hinweis einschaltet. Was einen bestätigten Hinweis
   braucht (Chat-Overlay/Chat-Fenster, Skin-Tausch, HUAN-Modus), bleibt bis zur Bestätigung aus; Funktionen
-  außerhalb des CS2-Pakets (Clip-Puffer, Dota 2, Wardogs, Autostart) behalten ihre eigenen Standards.
+  außerhalb des CS2-Pakets (Clip-Puffer, Dota 2, Autostart) behalten ihre eigenen Standards.
 - Die Standards gelten nur mit installiertem CS2-Paket (`defaultEnabled` aus `games.has("cs2")`). Ältere
   Einstellungsdateien ohne Feld `defaults` (aus der Zeit, als „aus“ der Standard war) bekommen die neuen
   Standards einmal (`DEFAULTS_VERSION`, `AUTO_DEFAULTS`, `CHAT_DEFAULTS` = 2); danach gilt nur, was man selbst
@@ -406,7 +406,7 @@ steht in `docs/localization.md` und darf nicht als bereits vorhandene Funktion b
   Lizenzen. Speicherorte erst nach „Speicherorte ändern …“. Eine Frage je Seite, Auswahlkarten (`ChoiceCard`) im
   TecMon-Stil. Neue Setup-Fragen nur mit einfacher Sprache und sinnvoller Vorauswahl.
 - Antworten gehen als `games`, `videoTools`, `ui` an `install-backend.mjs`. Fehlende Felder = altes Verhalten
-  (`setupToolNames()`: alles laden). `videoTools: false` lädt kein HLAE; FFmpeg nur mit Wardogs. Spiel-Pakete setzt
+  (`setupToolNames()`: alles laden). `videoTools: false` lädt weder HLAE noch FFmpeg. Spiel-Pakete setzt
   `applySetupChoices()` nur, wenn `games.json` noch fehlt; das Entfernen mit Aufräumen bleibt im Companion.
 - Video-Aufnahme lässt sich nachinstallieren (`POST /api/video-tools/install`, `videoTools` in `/api/state`), nur über
   `ensureVideoTools()` aus dem Manifest mit SHA256. Fehlende Tools nie stillschweigend: `internalProblem()` verweist
@@ -677,7 +677,7 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   (`#local-translators`: Bergamot „Schnell“ und Gemma „Genau“, ersetzt den Aufklapper `#screen-chat-quality-box`) und
   „Anzeige“ (Chat-Overlay, Chat-Fenster & Sprechblase). Der CS2-Chat-Übersetzer (console.log, weniger invasiv als OCR)
   bleibt erhalten und gehört zu Spiele › CS2. Zwischenüberschriften nur über `heads` in `menu.js`: Spiele zeigt „Für alle
-  Spiele“ (Scoreboard, Spiel-Pakete genau einmal), dann die Spielauswahl (CS2, Dota 2, Wardogs; kein „Weitere Spiele“),
+  Spiele“ (Scoreboard, Spiel-Pakete genau einmal), dann die Spielauswahl (CS2, Dota 2, Deadlock; kein „Weitere Spiele“),
   „Im Spiel“, „Nach dem Spiel“, „Extras“; leere Überschriften blendet `syncDividers()` aus. Alles, was nur zu CS2 gehört, ist unter Spiele › CS2 zu
   Hause (Nutzerwunsch 13.12.2026, ab 0.71.4: dort kommen später weitere Spiele dazu), auch Highlight-Video nach dem Match,
   Skins & Agenten für Videos und CS2-Quiz; das Quiz bleibt unter TecMon als zweiter Zugang (`also`), ebenso
@@ -724,7 +724,7 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 - **Sprechblase vor Menüs:** Findet `BubbleSpot()` keinen freien Platz neben Menü/Fenster, hebt
   `TipBubble.Raise()` die Blase ohne Aktivierung über das Menü, damit Witze und Tipps lesbar bleiben.
   Ein Klick blendet sie aus. Kein Fokuswechsel.
-- Spieleinstellungen nach Spiel bündeln (CS2, Dota 2, Wardogs), einschließlich
+- Spieleinstellungen nach Spiel bündeln (CS2, Dota 2, Deadlock), einschließlich
   der jeweiligen Paketverwaltung. Gemeinsame Funktionen zentral erreichbar halten.
 
 ## Dienststart im Starter (Nutzermeldung 05.12.2026, ab 0.68.1)
@@ -772,7 +772,7 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Dateien des Pakets. Neue spielbezogene Funktionen gehören zu einem Paket und
   müssen beim Entfernen mit aufgeräumt werden.
 - Dota 2 ist seit 0.22.0 verfügbar (`/gsi/dota2`, `/api/dota2/*`).
-- Wardogs ist seit 0.45.0 verfügbar (Scoreboard-Foto, `/api/wardogs/*`).
+- Wardogs war von 0.45.0 bis 0.71.3 ein Paket (Scoreboard-Foto); seit 0.71.4 entfernt, siehe „Scoreboard-Bausteine“.
 - Geplante Spiele (`status: "planned"`) lassen sich nicht installieren, bis es
   echte Funktionen dafür gibt.
 - Die Highlight-Aufnahme gehört zum Companion, nicht zu einem Paket.
@@ -796,28 +796,17 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   für fertige Clips, nur mit dem eigenen API-Schlüssel des Nutzers und nur
   nach ausdrücklichem Einschalten.
 
-## Wardogs-Scoreboard (`scoreboard.mjs`)
+## Scoreboard-Bausteine (`scoreboard.mjs`) und Ende des Wardogs-Pakets (Nutzerentscheid 13.12.2026, ab 0.71.4)
 
-- Nutzerentscheid vom 20.11.2026: Für Spiele ohne Schnittstelle (zuerst Wardogs) darf der
-  Companion auf ausdrücklichen Tastendruck (Strg+Alt+S) ein Scoreboard-Foto lokal auslesen,
-  auch Geld. Das ist die einzige Ausnahme von „keine Live-Auswertung des Bildschirms“: kein
-  Dauerlauf, nur die kurze Foto-Serie (`BURST_SECONDS`) nach dem Hotkey, keine Tipps oder
-  Hinweise aus den Werten während der Runde.
-- Nur Bildschirmfotos per FFmpeg `ddagrab`, nur die Texterkennung von Windows
-  (`OCR_SCRIPT`, Windows PowerShell, nichts nachladen). Kein Hook, kein Speicherzugriff,
-  keine Eingaben. Wardogs selbst bleibt bei Strg+Alt+S; das Auslesen per Scoreboard-Taste regelt
-  „Scoreboard für alle Spiele“ (Nutzerentscheid 12.12.2026).
-- Fotos liegen nur im Arbeitsordner `wardogs/foto-*` und werden danach immer gelöscht.
-  Gespeichert werden nur Werte der eigenen Zeile (`VALUE_KEYS`), nie Namen oder Werte
-  anderer Spieler. Standardmäßig aus; der Hotkey ist nur angemeldet, solange es an ist.
-- Werte als „per Texterkennung gelesen“ kennzeichnen, nicht als gemessen. Bridge
-  `scoreboard-v1` (`GET /bridge/scoreboard`) gibt nur Zeit, Werte, `confidence`,
-  `moneySource`. Neue Spiele brauchen eigene Spaltennamen in `COLUMNS` und Tests mit
-  echten Screenshots (Wardogs: Koordinaten in `wardogs()` in `test/scoreboard.test.mjs`).
-- Nicht lesbare Werte fehlen im Ergebnis, nie als 0 eintragen. `readMoney()` (verlesenes „$“)
-  nur für eine Geld-Spalte mit nachweislich „$“-Werten. Die RELAY-Kennung ersetzt den Namen
-  nur, wenn genau eine Zeile passt (`matchedBy: "relay"`, geringere `confidence`); `cash`
-  (Kontostand) nur aus einem „$…“ über der Kopfzeile.
+- Das Wardogs-Paket (Scoreboard-Foto auf Strg+Alt+S, `/api/wardogs/*`, Bridge `scoreboard-v1`, Setup-Karte) ist entfernt:
+  ohne offizielle Schnittstelle bringt eine eigene Wardogs-Statistik auf Dauer nichts. Eigene Werte liest nur noch
+  „Scoreboard für alle Spiele“. Kein Wardogs-Paket und keine Wardogs-Statistik ohne neuen Nutzerentscheid wieder einbauen.
+- Alte `games.json` mit `wardogs` laden still (nur Katalog-Einträge zählen); alte Dateien im Ordner `wardogs/` nicht
+  automatisch löschen. Wardogs bleibt als Spiel im Clip-Puffer (`CLIP_GAMES`), bei den Fadenkreuz-Vorlagen und in der
+  Sparmodus-Erkennung, weil das keine Statistik ist. Das Setup bietet statt Wardogs „Andere Spiele“ ohne Paket an.
+- `scoreboard.mjs` enthält nur noch die gemeinsamen Bausteine (`OCR_SCRIPT`, `parseScoreboard()`, `pickBest()`,
+  `cleanName()`, `nameKey()`, `run()`, `writeAtomic()`, `summary()`): nur Texterkennung von Windows, nichts nachladen.
+  Nicht lesbare Werte fehlen im Ergebnis, nie als 0. Neue Spaltennamen in `COLUMNS` nur mit Tests aus echten Screenshots.
 
 ## Filter und HUD v2 (`video-filters.mjs`, `cyber-hud.mjs`)
 
@@ -1114,9 +1103,9 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 - Fotos nur per GDI von der Figur, höchstens `SHOTS`, nur solange die Taste gehalten bzw. nach dem Umschalten, nur bei
   gleichem Vordergrundfenster; Ordner nur `scoreboard/foto-<uuid>` aus `prepare()`. Der Dienst liest sie mit `OCR_SCRIPT`
   und löscht den Ordner immer, auch beim Start (die Figur räumt bei Abbruch selbst auf). Gespeichert nur die eigene Zeile
-  über den Namen (`nameKey()` wie die Zeilensuche; genau passender Name schlägt ähnliche Zeilen), ohne RELAY-Abgleich und HUD-Geld von Wardogs, nie Werte
+  über den Namen (`nameKey()` wie die Zeilensuche; genau passender Name schlägt ähnliche Zeilen), ohne RELAY-Abgleich und HUD-Geld, nie Werte
   anderer Spieler; als „per Texterkennung gelesen“ kennzeichnen. Fehlversuche still, nur Erfolg als Windows-Hinweis.
-- Gehört zu keinem Spiel-Paket; Wardogs behält sein eigenes Strg+Alt+S. Spiele nur über `cleanApp()`, höchstens `MAX_GAMES`.
+- Gehört zu keinem Spiel-Paket. Spiele nur über `cleanApp()`, höchstens `MAX_GAMES`.
 
 ## Chat-Übersetzer für CS2 (`chat-translate.mjs`, `chat-models.mjs`)
 

@@ -41,17 +41,10 @@ export const GAME_CATALOG = [
     // laeuft deshalb auf der Webseite im Browser, nicht im Companion.
     web: "Replay-Auswertung auf der Webseite unter Games → Deadlock → Replay",
   },
-  {
-    id: "wardogs",
-    label: "Wardogs",
-    short: "Wardogs",
-    status: "available",
-    // Wardogs hat keine offizielle Schnittstelle. Werte kommen nur aus einem Scoreboard-Foto
-    // auf Tastendruck, lokal mit der Windows-Texterkennung gelesen; die Fotos werden gelöscht.
-    features: ["Scoreboard-Foto (Strg+Alt+S): eigene Kills, Tode, Assists, Punkte und Geld lokal auslesen"],
-    data: ["wardogs/scoreboard.json und wardogs/scoreboard-stats.json im Companion-Profil"],
-  },
 ];
+
+// Wardogs war bis 0.71.3 ein Paket (Scoreboard-Foto). Seit 0.71.4 entfernt (Nutzerentscheid 13.12.2026);
+// alte games.json mit „wardogs“ laden still, weil nur Einträge aus dem Katalog übernommen werden.
 
 /** Ohne gespeicherte Auswahl ist CS2 installiert, damit bestehende Installationen nichts verlieren. */
 const DEFAULT_INSTALLED = { cs2: true };

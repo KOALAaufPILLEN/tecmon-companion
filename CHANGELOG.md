@@ -20,6 +20,12 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
   Spielen im Sparmodus „Schnell“ (Bergamot) statt Gemma übersetzen und beendet Gemma. Im Sparmodus wird das versteckte
   Menüfenster nach einer Minute ganz beendet. Ersparnis auf dem PC noch nicht nachgemessen.
 - Overlay-Feld und freies Chat-Fenster zeigen nicht mehr „ziehen zum Verschieben“; Ziehen geht weiter.
+- Wardogs-Paket entfernt (Nutzerentscheid 13.12.2026: ohne Schnittstelle bringt eine eigene Wardogs-Statistik auf
+  Dauer nichts): kein Scoreboard-Foto auf Strg+Alt+S mehr, keine Karte unter Spiele, kein `/api/wardogs/*`, keine
+  Bridge-Capability `scoreboard-v1` (die Webseite nutzte sie nicht). Eigene Werte liest weiter „Scoreboard für alle
+  Spiele“. Alte Auswahl mit Wardogs lädt still, alte Dateien im Ordner `wardogs/` bleiben liegen. Das Setup bietet
+  statt Wardogs „Andere Spiele“ ohne Paket an; „Nur Stats und Tipps“ lädt kein FFmpeg mehr. Wardogs bleibt als Spiel im
+  Clip-Puffer, bei den Fadenkreuz-Vorlagen und in der Sparmodus-Erkennung.
 - Setup: Kann die installierte EXE am Ende nicht starten, zeigt das Setup einen Hinweis und bleibt offen.
 - Setup und Deinstallation (gefunden bei einer kompletten Neuinstallation auf dem Nutzer-PC): Der Deinstaller entfernt den
   Programmordner wieder (der Löschhelfer startete in diesem Ordner und sperrte ihn); „TecMon starten“ am Ende des Setups
