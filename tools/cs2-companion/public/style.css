@@ -592,7 +592,7 @@ body.holo .cockpit-rail :is(.cockpit-area-btn[aria-current="page"],.cockpit-fav-
 body.holo .cockpit-rail .cockpit-area.is-open>.cockpit-area-btn{--edge:#a78bfa;color:#fff}
 body.holo .cockpit-rail .cockpit-fav-btn{color:var(--gold)}
 body.desktop-panel .cockpit-rail .cockpit-fav-btn{display:none}
-.cockpit-rail .header-actions{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.cockpit-rail .header-actions{display:flex;flex-direction:column;gap:6px;align-items:stretch;margin:0}
 .cockpit-rail .header-actions .version{display:none}
 body.holo .cockpit-rail .header-actions button{width:100%;padding:8px 2px;font-size:10.5px;white-space:normal;min-height:40px}
 /* Untermenü fest neben der Leiste; Lage und Höhe setzt fitFlyout(). */
