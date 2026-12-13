@@ -5,7 +5,9 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.71.3 · Menü neu sortiert, eigener Bereich für den Übersetzer (13.12.2026)
 
-Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt; PC-Test steht aus.
+Stand: PR [#217](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/217) am 13.12.2026 gemergt (`aadd15c`), Release
+wird automatisch gebaut. PC-Test des letzten Stands (`9b70ab7`) bestanden; eine echte CS2-Runde und eine echte
+Nachinstallation der Video-Werkzeuge sind noch ungetestet.
 
 - Übersetzer: drei Kategorien „Direkt im Spiel übersetzen“ (Chat aller Spiele, CS2-Chat als zweiter Zugang), „Lokale
   Übersetzer“ (neue Karte Bergamot und Gemma, vorher ein Aufklapper in Chat aller Spiele) und „Anzeige“.
@@ -19,6 +21,8 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt; PC-Tes
 - Nach PC-Test: Untermenü Spiele ohne leere Fläche (Dota 2 und Wardogs links, CS2 rechts) und mit gleich hohen
   Überschriften; Spiel-Reiter ohne installiertes Paket zeigen einen Weg zu den Spiel-Paketen; Meldungen nennen die neuen
   Orte (Spiele › Spiel-Pakete, Videos › Clip-Puffer); Rechtsklick-Menü beschreibt Start, Anpassen und TecMon neu.
+- Nach Code-Prüfung: Video-Werkzeuge auch ohne CS2-Paket erreichbar, Esc bricht ein verzögertes Öffnen ab, bis 680 px
+  stehen Untermenü-Gruppen in einer Spalte.
 
 ## 0.71.2 · Menü zeigt alles richtig an (13.12.2026)
 
