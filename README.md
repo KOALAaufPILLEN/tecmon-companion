@@ -169,7 +169,7 @@ Right-click my figure or tray icon, left-click for my settings window, or open t
 
 Hover an area in my window and a submenu opens next to it, like the game selector on the website, with every option of that area in groups; pick one and I open exactly that card. **Customize** gathers everything you can style: my look, my speech bubble, the crosshair overlay, the in-game CS2 crosshair, the chat overlay and chat window, and skins in your videos. Things that only exist for one game, such as tracing CS2 spray patterns, live under that game in **Games**.
 
-My settings window always opens at full size. Mark the options you use most with the star (☆) in an open card or in the submenu; the ★ at the top of my window (**★ Favoriten** in the browser) then shows only your favorites and switches back to the whole menu. I keep the list locally, the same for my window and the browser.
+My settings window always opens at full size. Mark the options you use most with the star (☆) in the header of each option, right next to on/off, or in the submenu; the ★ at the top of my window (**★ Favoriten** in the browser) then shows only your favorites and switches back to the whole menu. I keep the list locally, the same for my window and the browser.
 
 Pick Simple or Advanced view, replay the guided tour, or set a menu hotkey. My bubble can sit by me, on the CS2 monitor or in both places, without taking focus from the game. It avoids my figure and open menus.
 

@@ -225,9 +225,15 @@ test('Favoriten: Stern markiert Karten, der Stern oben zeigt nur sie, Karten wer
   const {window,document,menu}=setup();
   const saved=[];menu.onFavorites=list=>saved.push(list);
   assert.equal(document.querySelector('[data-menu-page="favorites"] .cockpit-fav-empty').hidden,false,'leerer Zustand mit Hinweis');
-  const star=document.querySelector('#fadenkreuz').closest('.cockpit-fold').querySelector('.cockpit-fav-bar .cockpit-star');
+  // Nutzerwunsch 13.12.2026: nur ein Stern in der Kopfzeile, direkt links neben „an“/„aus“, kein Textknopf darunter.
+  const fold=document.querySelector('#fadenkreuz').closest('.cockpit-fold');
+  const star=fold.querySelector(':scope>summary>.cockpit-star');
+  assert.ok(star&&star.nextElementSibling.classList.contains('fold-state'),'Stern steht vor dem Zustand');
+  assert.equal(star.textContent,'☆');assert.equal(document.querySelectorAll('.cockpit-fav-bar').length,0);
   assert.equal(star.getAttribute('aria-pressed'),'false');
-  star.dispatchEvent(new window.Event('click'));
+  const wasOpen=fold.open;star.dispatchEvent(new window.Event('click',{bubbles:true,cancelable:true}));
+  assert.equal(fold.open,wasOpen,'Stern klappt die Karte nicht auf oder zu');assert.equal(star.textContent,'★');
+  for(const b of document.querySelectorAll('.cockpit-star'))assert.doesNotMatch(b.getAttribute('aria-label'),/: $/,'Stern ohne Namen');
   assert.equal(JSON.stringify(saved.at(-1)),'["fadenkreuz"]');
   assert.equal(star.getAttribute('aria-pressed'),'true');
   // Zweiter Zugang (CS2-Fadenkreuz steht unter Spiele und Anpassen): Favorit je Karte, nicht je Zugang.

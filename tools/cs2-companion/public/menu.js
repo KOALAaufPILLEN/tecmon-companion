@@ -47,7 +47,7 @@ window.TecMonCockpit=function(document){
   function syncDividers(){
     for(const page of content.querySelectorAll('[data-menu-page]')){
       const divider=page.querySelector(':scope>.cockpit-divider');if(!divider)continue;
-      const visible=[...page.querySelectorAll(':scope>.cockpit-fold[data-expert]')].some(fold=>!fold.hidden&&!fold.hasAttribute('data-unavailable')&&[...fold.children].some(card=>card.tagName!=='SUMMARY'&&!card.classList.contains('cockpit-fav-bar')&&!card.hidden));
+      const visible=[...page.querySelectorAll(':scope>.cockpit-fold[data-expert]')].some(fold=>!fold.hidden&&!fold.hasAttribute('data-unavailable')&&[...fold.children].some(card=>card.tagName!=='SUMMARY'&&!card.hidden));
       if(divider.hidden===visible)divider.hidden=!visible;
     }
   }
@@ -85,19 +85,18 @@ window.TecMonCockpit=function(document){
   try{favorites=JSON.parse(localStorage.getItem('tecmon-favorites')||'[]').filter(k=>known.has(k));}catch{favorites=[];}
   const isFav=card=>favorites.includes(cardKey(card));
   const favNodes=[];// [card, node, kind]
-  function favMark(card){const n=make('span','★','fold-fav-mark');n.setAttribute('aria-hidden','true');n.dataset.card=cardKey(card);favNodes.push([card,n,'mark']);return n;}
   function favStar(card){
+    if(!known.has(cardKey(card)))return make('span','','cockpit-star-gap');// Karte ohne feste Kennung: kein toter Stern
     const b=make('button','','cockpit-star');b.type='button';b.dataset.card=cardKey(card);
     b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleFavorite(card);});favNodes.push([card,b,'star']);return b;
   }
-  function favBar(card){const bar=make('div','','cockpit-fav-bar'),b=favStar(card);b.classList.add('with-text');bar.append(b);return bar;}
   function syncStars(){
     for(const [card,node,kind] of favNodes){
       const on=isFav(card);
       if(kind==='mark'){if(node.hidden===on)node.hidden=!on;continue;}
-      const label=node.closest('.cockpit-entry-row')?(on?'★':'☆'):(on?'★ In den Favoriten':'☆ Zu den Favoriten');
+      const label=on?'★':'☆';
       if(node.textContent!==label)node.textContent=label;
-      node.setAttribute('aria-pressed',String(on));node.setAttribute('aria-label',(on?'Aus den Favoriten nehmen: ':'Zu den Favoriten: ')+(known.get(cardKey(card))?.label||card.closest('details')?.querySelector(':scope>summary')?.textContent?.replace(/[★☆]/g,'').trim()||card.querySelector('h2,h3')?.textContent?.trim()||'Option'));
+      node.setAttribute('aria-pressed',String(on));node.title=on?'Aus den Favoriten nehmen':'Zu den Favoriten';node.setAttribute('aria-label',(on?'Aus den Favoriten nehmen: ':'Zu den Favoriten: ')+(known.get(cardKey(card))?.label||card.closest('details')?.querySelector(':scope>summary')?.textContent?.replace(/[★☆]/g,'').trim()||card.querySelector('h2,h3')?.textContent?.trim()||'Option'));
     }
   }
   function toggleFavorite(card){
@@ -118,7 +117,7 @@ window.TecMonCockpit=function(document){
       const card=document.querySelector(selector);if(!card)continue;
       if(expert&&!divider){divider=make('p','Für Fortgeschrittene','cockpit-divider');divider.dataset.expert='';page.append(divider);}
       const wrapper=make('details','','card-fold cockpit-fold'),summary=make('summary'),name=make('span',label,'fold-name'),state=make('span','','fold-state');
-      summary.append(name,favMark(card),state);wrapper.append(summary,favBar(card));wrapper.dataset.fold='card-'+(card.id||key+'-'+page.children.length);
+      summary.append(name,favStar(card),state);wrapper.append(summary);wrapper.dataset.fold='card-'+(card.id||key+'-'+page.children.length);
       if(expert){wrapper.dataset.expert='';if(!also)card.dataset.expert='';}
       if(pickerPages[key]&&gameCards[card.id])wrapper.dataset.menuGame=gameCards[card.id];
       if(card.matches('.tab-panel')){card.hidden=false;card.classList.add('cockpit-legacy-panel');}
@@ -134,7 +133,7 @@ window.TecMonCockpit=function(document){
   }
   const favPage=make('section','','cockpit-page cockpit-favorites');favPage.dataset.menuPage='favorites';favPage.id='companion-page-favorites';favPage.setAttribute('aria-labelledby',favPage.id+'-title');
   const favTitle=make('h2','★ Favoriten');favTitle.id=favPage.id+'-title';
-  const favEmpty=make('p','Noch keine Favoriten. Öffne eine Option und tippe auf „☆ Zu den Favoriten“ oder auf den Stern im Untermenü. Der Stern oben wechselt zurück zum ganzen Menü.','cockpit-fav-empty');
+  const favEmpty=make('p','Noch keine Favoriten. Tippe auf den Stern ☆ neben „an“/„aus“ einer Option oder im Untermenü. Der Stern oben wechselt zurück zum ganzen Menü.','cockpit-fav-empty');
   favPage.append(favTitle,favEmpty);content.append(favPage);pages.set('favorites',favPage);
   let favFolds=[];
   function renderFavorites(){
@@ -143,7 +142,7 @@ window.TecMonCockpit=function(document){
     for(const k of favorites){
       const info=known.get(k);if(!info)continue;const card=info.card;
       const wrapper=make('details','','card-fold cockpit-fold'),summary=make('summary'),state=make('span','','fold-state');
-      summary.append(make('span',info.label,'fold-name'),state);wrapper.append(summary,favBar(card));wrapper.dataset.fold='fav-'+k;wrapper.dataset.also=card.id||k;
+      summary.append(make('span',info.label,'fold-name'),favStar(card),state);wrapper.append(summary);wrapper.dataset.fold='fav-'+k;wrapper.dataset.also=card.id||k;
       if(info.expert)wrapper.dataset.expert='';
       wrapper.addEventListener('toggle',()=>{if(wrapper.open)for(const sibling of favPage.querySelectorAll(':scope>.cockpit-fold'))if(sibling!==wrapper)sibling.open=false;});
       summary.addEventListener('click',()=>{if(!wrapper.open)moveCard(card,wrapper);});
