@@ -804,7 +804,9 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
   /** Bergamot kann ohne Download übersetzen (Modell geladen oder im Cache). */
   const bergamotReady = (from, to) => {
     const keys = modelsFor(from, to);
-    return keys.length > 0 && keys.every((k) => registry.has(k) || (cacheDir && modelCached(path.join(cacheDir, "chat-models"), k)));
+    // Auch die Engine muss schon da sein (sonst Download mitten in der Schlange).
+    const engineReady = translator || loadEngine || (cacheDir && existsSync(path.join(cacheDir, `bergamot-${ENGINE.version}`, "translator.js")));
+    return Boolean(engineReady) && keys.length > 0 && keys.every((k) => registry.has(k) || (cacheDir && modelCached(path.join(cacheDir, "chat-models"), k)));
   };
   /** Zu lange in der Schlange: dann nicht mehr auf Gemma warten (STALE_MS). */
   const stale = (message) => Boolean(message && now() - message.time > STALE_MS);
@@ -816,6 +818,8 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
     const fallback = message && bergamotReady(from, to); // nur ohne Download ausweichen
     if (precise?.wanted() && !(fallback && (stale(message) || preciseBusy))) {
       try {
+        // Nie zwei Anfragen gleichzeitig an Gemma (ein Platz im llama-server): erst die abgehängte abwarten.
+        if (preciseBusy) await preciseBusy;
         const run = precise.translate(text, from, to);
         let out;
         if (fallback) {
