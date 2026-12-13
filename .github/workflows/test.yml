@@ -125,6 +125,27 @@ jobs:
           if($LASTEXITCODE -ne 0){throw 'Image projection test compilation failed'}
           & $exe (Join-Path $env:RUNNER_TEMP 'image-projection-test')
           if($LASTEXITCODE -ne 0){throw 'Image projection test failed'}
+      - name: Verify base models, isolated paint and protected LED faces
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $stage=Join-Path $env:RUNNER_TEMP 'base-model-test'
+          New-Item -ItemType Directory -Path (Join-Path $stage 'figure-model') -Force | Out-Null
+          Copy-Item -LiteralPath 'tools/cs2-companion/figure-model-catalog.json' -Destination $stage
+          node scripts/assemble-base-models.mjs (Join-Path $stage 'figure-model')
+          if($LASTEXITCODE -ne 0){throw 'Base model assembly failed'}
+          $compiler=Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+          $native=(Resolve-Path -LiteralPath 'tools/cs2-companion/windows/TecMon.cs').Path
+          $exe=Join-Path $stage 'BaseModelSelfTest.exe'
+          & $compiler /nologo /langversion:5 /target:exe /main:BaseModelSelfTest /platform:x64 /optimize+ /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Web.Extensions.dll /r:Microsoft.CSharp.dll ("/resource:"+(Resolve-Path -LiteralPath 'tools/cs2-companion/windows/desktop-bot-model.zip').Path+",TecMonModel") ("/resource:"+(Resolve-Path -LiteralPath 'tools/cs2-companion/public/splash-logo.png').Path+",TecMonLogo") "/out:$exe" $native (Resolve-Path -LiteralPath 'tools/cs2-companion/windows/BaseModelSelfTest.cs').Path
+          if($LASTEXITCODE -ne 0){throw 'Base model test compilation failed'}
+          & $exe $stage (Join-Path $stage 'renders')
+          if($LASTEXITCODE -ne 0){throw 'Base model test failed'}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        with:
+          name: base-model-renders
+          path: ${{ runner.temp }}/base-model-test/renders
       - name: Verify native chat replacement area
         if: runner.os == 'Windows'
         shell: pwsh

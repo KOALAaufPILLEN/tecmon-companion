@@ -69,7 +69,7 @@ test("Build-Skripte: Modell nicht in der Update-EXE, Setup legt es bei, Release 
 test("Malstudio wartet auf das nachgeladene Modell statt nach 8 s oder still abzubrechen", async () => {
   const native = await readFile(new URL("../windows/TecMon.cs", import.meta.url), "utf8");
   // Der Dienst lädt bis zu 180 s; die Anfrage der Figur muss länger warten als der Standard (8 s).
-  assert.match(native, /route=="\/api\/figure-model\/install"\?200000:/);
+  assert.match(native, /route=="\/api\/figure-model\/install"\|\|route=="\/api\/figure-model\/select"\)\?200000:/);
   // Läuft schon ein Ladevorgang (High process), wartet das Studio darauf, statt ohne Meldung zurückzukehren.
   assert.doesNotMatch(native, /if\(modelFetching\)return;/);
   assert.match(native, /bool ok=await modelFetch;/);

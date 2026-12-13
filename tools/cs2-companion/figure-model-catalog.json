@@ -1,0 +1,498 @@
+[
+  {
+    "id": "tiger-v1",
+    "name": "Tiger",
+    "file": "tiger-v1.zip",
+    "size": 3478924,
+    "sha256": "a95a3736764879842b3be3de50eb2e6ffb553b35ab7208cf06760f519380c0a0",
+    "triangles": 24000,
+    "textureSize": 1024,
+    "source": "Assistent-Tiger-low-poly.glb",
+    "sourceSha256": "69cd51ea8291ac553ebd7a83043f8280df6a65f5afd3edc79b6e05c5705504a0",
+    "visorTexels": 38256,
+    "simplifier": "gltfpack 1.3.0 -sp -se 0.02",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/tiger-v1.01.part",
+    "parts": [
+      {
+        "file": "tiger-v1.01.part",
+        "size": 393216,
+        "sha256": "d7f77f324d3311a420bb2020998981aa9f87b9b340c0c1428ae11152c33a9487",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/tiger-v1.01.part"
+      },
+      {
+        "file": "tiger-v1.02.part",
+        "size": 393216,
+        "sha256": "cb4982244e8f2796eac5ab10e4cbf32f9d097e3d14a640f307c6bd5602010884",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/tiger-v1.02.part"
+      },
+      {
+        "file": "tiger-v1.03.part",
+        "size": 393216,
+        "sha256": "c9a6b94cc16cbc7691af82d5508cd57c2f1ff0df4ea7919fe6fc289ffaf19881",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/tiger-v1.03.part"
+      },
+      {
+        "file": "tiger-v1.04.part",
+        "size": 393216,
+        "sha256": "57cd06d28daa159b01024d33c13eb0d675e8983aee785390a11bbe4911f2182a",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/tiger-v1.04.part"
+      },
+      {
+        "file": "tiger-v1.05.part",
+        "size": 393216,
+        "sha256": "25ccd9d1e283157028d950aa8a4a3400652bcf32026becb2b956ac0b49fa138a",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/tiger-v1.05.part"
+      },
+      {
+        "file": "tiger-v1.06.part",
+        "size": 393216,
+        "sha256": "41a04ac41bc1ed24f7157ad10606eca96dd0c0d58180cf19e1c5015d31c89b9b",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/tiger-v1.06.part"
+      },
+      {
+        "file": "tiger-v1.07.part",
+        "size": 393216,
+        "sha256": "567bbbf08aa3c28850190c83094e3ac9d93f7a83876f1d62f43f45c8e22271c5",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/tiger-v1.07.part"
+      },
+      {
+        "file": "tiger-v1.08.part",
+        "size": 393216,
+        "sha256": "7912b435d22ca528a6002062992780588724552424aad3646bf0d757eef26b60",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/tiger-v1.08.part"
+      },
+      {
+        "file": "tiger-v1.09.part",
+        "size": 333196,
+        "sha256": "5a8bed77c4f0d2ff6f1dbd2e668322e7d86dd6c2965c4dadcab15a3531ffbdae",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/tiger-v1.09.part"
+      }
+    ]
+  },
+  {
+    "id": "kaiju-v1",
+    "name": "Kaiju",
+    "file": "kaiju-v1.zip",
+    "size": 3108180,
+    "sha256": "02a78b65c1a624670ab4bdd6d17584d7db464aa70b04244e2043f9e3e41a6b27",
+    "triangles": 23998,
+    "textureSize": 1024,
+    "source": "Assistent-Kaiju-Meshy71.glb",
+    "sourceSha256": "5e5ae03177e4bd918fcaa958de5f7c657988caef7e204f28a107bc6f0f6d40d6",
+    "visorTexels": 37440,
+    "simplifier": "gltfpack 1.3.0 -sp -se 0.02",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/kaiju-v1.01.part",
+    "parts": [
+      {
+        "file": "kaiju-v1.01.part",
+        "size": 393216,
+        "sha256": "d75fd1c11d202af73448dfc38f84deef937d529c5ce44f0d5eccdddc4885ff57",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/kaiju-v1.01.part"
+      },
+      {
+        "file": "kaiju-v1.02.part",
+        "size": 393216,
+        "sha256": "ba150cefea94bdc05314d86560ac090bf9fb8bb75ea725fab79dc12d5038ef63",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/kaiju-v1.02.part"
+      },
+      {
+        "file": "kaiju-v1.03.part",
+        "size": 393216,
+        "sha256": "1b9d5247a8c587a54a3447d731ead411ae3e2f29360a1aa6bdfa5d1aa0ac3cf5",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/kaiju-v1.03.part"
+      },
+      {
+        "file": "kaiju-v1.04.part",
+        "size": 393216,
+        "sha256": "71313c95a8cc3c10da92fa37238201ca9b09138c09da1ccbf22f2ee638ead811",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/kaiju-v1.04.part"
+      },
+      {
+        "file": "kaiju-v1.05.part",
+        "size": 393216,
+        "sha256": "9e66b6764dd881e8c4944837d41e8093963e241151e8c45a6af1ed35bd437b17",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/kaiju-v1.05.part"
+      },
+      {
+        "file": "kaiju-v1.06.part",
+        "size": 393216,
+        "sha256": "ebaf15e2d73dcd96015f89b4db88cf70e551603769eb677b9f66ea194f5cd965",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/kaiju-v1.06.part"
+      },
+      {
+        "file": "kaiju-v1.07.part",
+        "size": 393216,
+        "sha256": "8c95e450b22c97ee905b2366b5572c241e78734f3011b6548889727e6466ce5f",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/kaiju-v1.07.part"
+      },
+      {
+        "file": "kaiju-v1.08.part",
+        "size": 355668,
+        "sha256": "d6ca06ef87131b36e646fbd0ad142ad3b0724ec3055526ff2fb65a92a4bdd554",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/kaiju-v1.08.part"
+      }
+    ]
+  },
+  {
+    "id": "dragon-v1",
+    "name": "Drache",
+    "file": "dragon-v1.zip",
+    "size": 3343626,
+    "sha256": "b62fad75b724161654181cb7d6984172bf039154a1a9079108e0e6e53cd8fbb1",
+    "triangles": 23998,
+    "textureSize": 1024,
+    "source": "Assistent-Drache-Rot-Gold.glb",
+    "sourceSha256": "e75bfc3475195107364510c47c68be076a48e870aa05195b24d275fac5cc8ad5",
+    "visorTexels": 23577,
+    "simplifier": "gltfpack 1.3.0 -sp -se 0.02",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/dragon-v1.01.part",
+    "parts": [
+      {
+        "file": "dragon-v1.01.part",
+        "size": 393216,
+        "sha256": "4832c6952116fd05979c1d1e78e4d33e3079e17be6426c94c05f653cafe0fd13",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/dragon-v1.01.part"
+      },
+      {
+        "file": "dragon-v1.02.part",
+        "size": 393216,
+        "sha256": "bb64473234d9ca4da03c22d12a8907dadacb3bc849846f1ea54ba6f2fee221b0",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/dragon-v1.02.part"
+      },
+      {
+        "file": "dragon-v1.03.part",
+        "size": 393216,
+        "sha256": "564f005cb93ce4d30eb516c4b9fbae58dab483a48763323e9fd3706c68778265",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/dragon-v1.03.part"
+      },
+      {
+        "file": "dragon-v1.04.part",
+        "size": 393216,
+        "sha256": "b826c1dc161010c21bf91d2b7de5d41a8c10f778b279d1fa61687011fbd5a95e",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/dragon-v1.04.part"
+      },
+      {
+        "file": "dragon-v1.05.part",
+        "size": 393216,
+        "sha256": "7f2a972ddbe1380ea13b5df5277a0e16f4df3b7f1d571141a485bd3b4adb9340",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/dragon-v1.05.part"
+      },
+      {
+        "file": "dragon-v1.06.part",
+        "size": 393216,
+        "sha256": "041f424eca7c30b1ecc9e55a915e485898a351a45f0eb3f3ac440764366dee8b",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/dragon-v1.06.part"
+      },
+      {
+        "file": "dragon-v1.07.part",
+        "size": 393216,
+        "sha256": "3a063fd79e3e5463de4e2bd54cc719e00c3f22d11070c2d780fd3823ba9fc4f2",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/dragon-v1.07.part"
+      },
+      {
+        "file": "dragon-v1.08.part",
+        "size": 393216,
+        "sha256": "b0d38325a3b2288250bbdf86088bbee4ffd45243324b4b7f26b15f7e098ac39e",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/dragon-v1.08.part"
+      },
+      {
+        "file": "dragon-v1.09.part",
+        "size": 197898,
+        "sha256": "b48b0dd217bfd3e508788cd3829d30558bc16ad455bf86dee05a24e88e08fff6",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/dragon-v1.09.part"
+      }
+    ]
+  },
+  {
+    "id": "amethyst-v1",
+    "name": "Amethyst",
+    "file": "amethyst-v1.zip",
+    "size": 3824623,
+    "sha256": "616d39f8fd335f42c302dfafa6500e0a968d341e9d640d4746af7a40d65b69c7",
+    "triangles": 24000,
+    "textureSize": 1024,
+    "source": "Assistent-Amethyst.glb",
+    "sourceSha256": "5b13c1a073fac6b5839059332b1c333bf3ae82a17046cdad45aad44acfee227c",
+    "visorTexels": 35736,
+    "simplifier": "gltfpack 1.3.0 -sp -se 0.02",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/amethyst-v1.01.part",
+    "parts": [
+      {
+        "file": "amethyst-v1.01.part",
+        "size": 393216,
+        "sha256": "5813256c963f86fef6ef6b29866657f0bea7bf62bca1cbaf2f6a959538936d60",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/amethyst-v1.01.part"
+      },
+      {
+        "file": "amethyst-v1.02.part",
+        "size": 393216,
+        "sha256": "a7ccf4d9a266cdb8cb56bbe73adc9553a123e869bfc58d0569663f56ee03a368",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/amethyst-v1.02.part"
+      },
+      {
+        "file": "amethyst-v1.03.part",
+        "size": 393216,
+        "sha256": "23cc869ab66580116c610602071a91d3117ca364c75de495af04380a8b9c06b5",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/amethyst-v1.03.part"
+      },
+      {
+        "file": "amethyst-v1.04.part",
+        "size": 393216,
+        "sha256": "715f2c5079ff917221c97c743ce29919a8b14d70563d4828bb08b4294c1ac889",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/amethyst-v1.04.part"
+      },
+      {
+        "file": "amethyst-v1.05.part",
+        "size": 393216,
+        "sha256": "edf4317c5b1e8ec6bf3fb034727aac4f5d6c038e6ab482b49d7feffa37cdfadf",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/amethyst-v1.05.part"
+      },
+      {
+        "file": "amethyst-v1.06.part",
+        "size": 393216,
+        "sha256": "1e1632e22b34810e30dd93da44fb1ce8a631ddd7479be116ee66308016d965d9",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/amethyst-v1.06.part"
+      },
+      {
+        "file": "amethyst-v1.07.part",
+        "size": 393216,
+        "sha256": "c171b17ce69f5da82e76abc0f7141015a11f9c0ca964cb6d4f73e5d710a2544e",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/amethyst-v1.07.part"
+      },
+      {
+        "file": "amethyst-v1.08.part",
+        "size": 393216,
+        "sha256": "bc883d1d7cf0a1cc038c27c573aa9c5c4d42a1e6a1939c059a224bbff60ce57b",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/amethyst-v1.08.part"
+      },
+      {
+        "file": "amethyst-v1.09.part",
+        "size": 393216,
+        "sha256": "861457ac2d918be8b250989db87044c52301373fc50d23c619a234c65b2377e8",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/amethyst-v1.09.part"
+      },
+      {
+        "file": "amethyst-v1.10.part",
+        "size": 285679,
+        "sha256": "5c8442f8be143658126a031bc76ccf9711af70030d237cee588469af2970f842",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/amethyst-v1.10.part"
+      }
+    ]
+  },
+  {
+    "id": "orbit-v1",
+    "name": "Orbit",
+    "file": "orbit-v1.zip",
+    "size": 3014299,
+    "sha256": "d8861ae606a4f212f44e9e2f86ef814087ea3acd987e0bfa4dc0ea065f8c4747",
+    "triangles": 24000,
+    "textureSize": 1024,
+    "source": "Assistent-Orbit-Blau-v2.glb",
+    "sourceSha256": "3704df722d7f893322271f6e3ce9b4341023747738bb36f147e609f63413623f",
+    "visorTexels": 41945,
+    "simplifier": "gltfpack 1.3.0 -sp -se 0.02",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/orbit-v1.01.part",
+    "parts": [
+      {
+        "file": "orbit-v1.01.part",
+        "size": 393216,
+        "sha256": "06e703a2aa37fba2a669c82e336bbf70553efcf49ba5eb9773e8b20388c65daf",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/orbit-v1.01.part"
+      },
+      {
+        "file": "orbit-v1.02.part",
+        "size": 393216,
+        "sha256": "eb9999ea1e4ac82bc90c8169edcb0a4c56ccc7e3921f109b5f8416a9b212e934",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/orbit-v1.02.part"
+      },
+      {
+        "file": "orbit-v1.03.part",
+        "size": 393216,
+        "sha256": "1036d1e5bb3554f0055e05139a903b5b2c1cf63c6d9b3b56c8eddd23fdaf7c1b",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/orbit-v1.03.part"
+      },
+      {
+        "file": "orbit-v1.04.part",
+        "size": 393216,
+        "sha256": "0a553a81172ce4d833f311d2f3b22b572fd9a342ac74536f9f63ae48b036bcd1",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/orbit-v1.04.part"
+      },
+      {
+        "file": "orbit-v1.05.part",
+        "size": 393216,
+        "sha256": "9398f358d2df55f1195527fda2348deb36f78d9418bf93902fd38eb08aa6928b",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/orbit-v1.05.part"
+      },
+      {
+        "file": "orbit-v1.06.part",
+        "size": 393216,
+        "sha256": "b9ff71cb93246517530cf773178d67de7fcfacce91ac313e6992e273a9847d9c",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/orbit-v1.06.part"
+      },
+      {
+        "file": "orbit-v1.07.part",
+        "size": 393216,
+        "sha256": "0ef97a97bc11629e96193d26c71f20bba001b727661babda97c9b0abb6d935c9",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/orbit-v1.07.part"
+      },
+      {
+        "file": "orbit-v1.08.part",
+        "size": 261787,
+        "sha256": "bd8b406ce7d604a70d0af6c5ee413f62f3f35fd9b8208801802b317d68d3df5c",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/orbit-v1.08.part"
+      }
+    ]
+  },
+  {
+    "id": "steel-v1",
+    "name": "Stahl",
+    "file": "steel-v1.zip",
+    "size": 3805135,
+    "sha256": "c9d15c91ce70049cd880d7f5d9855924b7f7839646b5a0ea3e05945d7afb4797",
+    "triangles": 24000,
+    "textureSize": 1024,
+    "source": "Assistent-Stahl-Rot-v4.glb",
+    "sourceSha256": "42169b468713a60eaf96c283d3b718a3a0794aa5f45d2930ece568b8844df6d7",
+    "visorTexels": 40649,
+    "simplifier": "gltfpack 1.3.0 -sp -se 0.02",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/steel-v1.01.part",
+    "parts": [
+      {
+        "file": "steel-v1.01.part",
+        "size": 393216,
+        "sha256": "b30b385e3c8c5a86f34c3b31a32ec32b036247f794c4281b8abe396c330b2914",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/steel-v1.01.part"
+      },
+      {
+        "file": "steel-v1.02.part",
+        "size": 393216,
+        "sha256": "7f08b5e8f01cdf9f62ced978668c873f612bb42357c20151151223602f37e009",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/steel-v1.02.part"
+      },
+      {
+        "file": "steel-v1.03.part",
+        "size": 393216,
+        "sha256": "c32e0bf6d6c2dabada89a705da0c41e86ec171dfe9ffbed9205c399664ea824d",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/steel-v1.03.part"
+      },
+      {
+        "file": "steel-v1.04.part",
+        "size": 393216,
+        "sha256": "4ee0a5e2dc95228f2bbb7a3a8186ac145cdfd2627853325cce089e41dde492bd",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/steel-v1.04.part"
+      },
+      {
+        "file": "steel-v1.05.part",
+        "size": 393216,
+        "sha256": "98f2d89d3c2e4b0929b6febadb7e91e28c1ad54ce2196f84ce481f613b8bb3bd",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/steel-v1.05.part"
+      },
+      {
+        "file": "steel-v1.06.part",
+        "size": 393216,
+        "sha256": "fa5734bda9ef65ff3246e6489d5f5b6a0aabe628af41e10b97349121d0f84785",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/steel-v1.06.part"
+      },
+      {
+        "file": "steel-v1.07.part",
+        "size": 393216,
+        "sha256": "cbc7149240dd4f86c4525dcfa05ef1c95a43e23c81f959e9d08a42a8f15ee010",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/steel-v1.07.part"
+      },
+      {
+        "file": "steel-v1.08.part",
+        "size": 393216,
+        "sha256": "dd5bf096573031dd5ae7b71911ebc49701712586c36ba945b5b97542e8c9f10e",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/steel-v1.08.part"
+      },
+      {
+        "file": "steel-v1.09.part",
+        "size": 393216,
+        "sha256": "8e0450a4af716f4739ae4d928dc5dee3b9772d1eb1f3bab562105bea348ae706",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/steel-v1.09.part"
+      },
+      {
+        "file": "steel-v1.10.part",
+        "size": 266191,
+        "sha256": "d40714e55a019e7e65cb89261bc742d5e0e3fc395665605be0d20ade206ffe74",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/steel-v1.10.part"
+      }
+    ]
+  },
+  {
+    "id": "deepsea-v1",
+    "name": "Tiefsee",
+    "file": "deepsea-v1.zip",
+    "size": 3750464,
+    "sha256": "909df2b0eea5696207637ced1dc7d1df041d44f428491b7483618dcc3c5382cf",
+    "triangles": 23998,
+    "textureSize": 1024,
+    "source": "Assistent-Tiefsee-v2.glb",
+    "sourceSha256": "031c8d8bbb78edce4fa636b2a66901ff0f47272593517976a90fb6cf8e28e262",
+    "visorTexels": 33900,
+    "simplifier": "gltfpack 1.3.0 -sp -se 0.02",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/deepsea-v1.01.part",
+    "parts": [
+      {
+        "file": "deepsea-v1.01.part",
+        "size": 393216,
+        "sha256": "64ef3e4e997b77596f5c63ebec7a96984e7055a12b4480f778541dee192da339",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/deepsea-v1.01.part"
+      },
+      {
+        "file": "deepsea-v1.02.part",
+        "size": 393216,
+        "sha256": "ad20390c3f58d50a2c5075e0ab23d124f5da3da12a4f2e01f14ddcfd06c72a63",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/deepsea-v1.02.part"
+      },
+      {
+        "file": "deepsea-v1.03.part",
+        "size": 393216,
+        "sha256": "6ef6e1f69814b26813878cc94da31829e5aa3f362e0c0c74ea7b14b02783cfa5",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/deepsea-v1.03.part"
+      },
+      {
+        "file": "deepsea-v1.04.part",
+        "size": 393216,
+        "sha256": "0d77259bcbdd1bd8b78c4b547b5b6612f92f4cd64975dc2f406670a8e8f6ff93",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/deepsea-v1.04.part"
+      },
+      {
+        "file": "deepsea-v1.05.part",
+        "size": 393216,
+        "sha256": "ce363e2080e27ef11d0ef7c793fc76458c64ac7e11d587ac774132491df34bc4",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/deepsea-v1.05.part"
+      },
+      {
+        "file": "deepsea-v1.06.part",
+        "size": 393216,
+        "sha256": "9cf0d28ab7df1d6163326009fa04b97bf83d0c34e7e18d5a3212eebf75adb339",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/deepsea-v1.06.part"
+      },
+      {
+        "file": "deepsea-v1.07.part",
+        "size": 393216,
+        "sha256": "8b6afd6ff49d7cad50f02033453ee6a3e3ca1562ed068f0482b79751a7df2d40",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/deepsea-v1.07.part"
+      },
+      {
+        "file": "deepsea-v1.08.part",
+        "size": 393216,
+        "sha256": "ef1b2df3a82acf7c56b6b7a6bd64cb6c76588dca60d91da4236ef7d2add0cc0e",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/deepsea-v1.08.part"
+      },
+      {
+        "file": "deepsea-v1.09.part",
+        "size": 393216,
+        "sha256": "6474c5920e2be2418f261d6ff35dd3c1e32da77e419b1febc7ca0eadd74cf813",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/deepsea-v1.09.part"
+      },
+      {
+        "file": "deepsea-v1.10.part",
+        "size": 211520,
+        "sha256": "eb094f30afaf9c59f79b2421365190c710706fb622571d82829c154628dd8dff",
+        "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/deepsea-v1.10.part"
+      }
+    ]
+  }
+]

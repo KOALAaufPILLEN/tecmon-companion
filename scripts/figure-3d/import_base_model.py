@@ -148,9 +148,17 @@ def build(args):
     Image.fromarray(front_img).save(out.with_suffix('.front.png'))
     report={'id':args.id,'name':args.name,'file':out.name,'size':out.stat().st_size,'sha256':hashlib.sha256(out.read_bytes()).hexdigest(),
             'triangles':len(tri),'textureSize':TEX,'source':source.name,'sourceSha256':hashlib.sha256(source_data).hexdigest(),'visorTexels':int(protected.sum())}
+    report['simplifier']='gltfpack 1.3.0 '+('-sa' if args.simplification=='aggressive' else '-sp -se 0.02')
+    if args.parts_dir:
+        directory=Path(args.parts_dir);directory.mkdir(parents=True,exist_ok=True);data=out.read_bytes();report['parts']=[]
+        for number,start in enumerate(range(0,len(data),393216),1):
+            chunk=data[start:start+393216];name=args.id+'.'+str(number).zfill(2)+'.part';target=directory/name
+            if target.exists() and target.read_bytes()!=chunk: raise ValueError('Existing part differs: choose a new model ID')
+            if not target.exists(): target.write_bytes(chunk)
+            report['parts'].append({'file':name,'size':len(chunk),'sha256':hashlib.sha256(chunk).hexdigest()})
     out.with_suffix('.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8');print(json.dumps(report))
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('source');p.add_argument('output');p.add_argument('--id',required=True);p.add_argument('--name',required=True)
-    p.add_argument('--gltfpack',required=True);p.add_argument('--simplification',choices=['aggressive','permissive'],default='permissive');p.add_argument('--triangles',type=int,default=24000);p.add_argument('--dark',type=int,default=180)
+    p.add_argument('--gltfpack',required=True);p.add_argument('--parts-dir',help='Optional immutable repository source-part directory');p.add_argument('--simplification',choices=['aggressive','permissive'],default='permissive');p.add_argument('--triangles',type=int,default=24000);p.add_argument('--dark',type=int,default=180)
     build(p.parse_args())

@@ -1,5 +1,9 @@
 # TecMon base models — technical check, 12 December 2026
 
+Follow-up, 13 December: seven validated models now have dedicated runtime packages in the
+[base-model integration](base-model-integration.md). The table below preserves the original source audit;
+untextured exports and incompatible UV variants remain outside the runtime catalogue.
+
 70 local GLBs checked: embedded images, material texture references, UV and normal attributes, primitive counts,
 triangle counts, external dependencies and SHA-256. This is a technical audit, not a visual approval of every model.
 

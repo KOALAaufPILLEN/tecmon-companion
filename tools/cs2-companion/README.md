@@ -119,3 +119,9 @@ Approved websites can request validated demos and recording scenes, and retrieve
 Use `scripts/build-companion-installer.ps1`; see [BUILDING.md](../../BUILDING.md). The build checks `windows/dependency-manifest.json`, extracts verified upstream packages and compiles the launcher and setup with the Windows .NET Framework compiler. My Rust demo rewriter is built with `cargo build --locked`.
 
 Run `npm test` from the repository root. Setup tests use their own test data folder. Automated tests don't replace a real CS2 recording check. Don't commit runtime binaries or personal data. Package and attribution records are in `windows/THIRD-PARTY-NOTICES.txt` and `windows/dependency-manifest.json`.
+
+## Choose my shape and paint it
+
+Under **Anpassen → TecMon gestalten**, choose my base model and press **Modell verwenden**. You can pick Original, Tiger, Kaiju, Dragon, Amethyst, Orbit, Deep Sea or Steel. My installer includes these models; updates preserve them and fetch a missing package after you select it. Close my paint studio before changing models.
+
+Each shape remembers its own saved paint, eyes and materials. My older UV skins stay with **TecMon Original**. Open **Malstudio → Hülle bemalen → Bilder auftragen** to place a PNG/JPEG on the front, left, back and right, with top/bottom available too. You can still paint directly on my 3D shell. Your pictures stay local; I save the projected paint, not their source files. Painting is currently 256², so small details have limited resolution.

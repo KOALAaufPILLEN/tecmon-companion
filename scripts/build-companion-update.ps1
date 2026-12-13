@@ -16,7 +16,7 @@ Copy-Item -Path (Join-Path $source '*.mjs') -Destination $stage
 Copy-Item -LiteralPath (Join-Path $source 'public') -Destination $stage -Recurse
 # Diese Bilder stecken nur als Ressourcen in der EXE; als Dateien würden sie die Update-EXE doppelt belasten.
 foreach($name in @('desktop-bot.png','desktop-bot-3d.png','splash-logo.png')) {Remove-Item -LiteralPath (Join-Path $stage ('public/'+$name))}
-foreach($name in @('README.md','unpack-tools.ps1','figure-model.json')) {Copy-Item -LiteralPath (Join-Path $source $name) -Destination $stage}
+foreach($name in @('README.md','unpack-tools.ps1','figure-model.json','figure-model-catalog.json')) {Copy-Item -LiteralPath (Join-Path $source $name) -Destination $stage}
 # Eigener Demo-Rewriter (Agenten-Tausch); die Release-Pipeline baut ihn vorher mit cargo.
 $rewriter=Join-Path $source 'tecmon-demo-rewriter.exe'
 if(Test-Path -LiteralPath $rewriter) { Copy-Item -LiteralPath $rewriter -Destination $stage -Force } else { Write-Warning 'tecmon-demo-rewriter.exe fehlt: Agenten-Tausch ist in diesem Paket nicht verfügbar.' }

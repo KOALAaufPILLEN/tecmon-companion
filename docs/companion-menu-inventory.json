@@ -3314,6 +3314,18 @@
       "title": "TecMon gestalten",
       "controls": [
         {
+          "id": "figure-base-model",
+          "kind": "select",
+          "label": "Basismodell",
+          "options": []
+        },
+        {
+          "id": "figure-base-select",
+          "kind": "button",
+          "label": "Modell verwenden",
+          "options": []
+        },
+        {
           "id": "figure-paint-open",
           "kind": "button",
           "label": "TecMon bemalen",

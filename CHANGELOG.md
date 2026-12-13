@@ -3,6 +3,23 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.73.0 · Meshy-Basismodelle im Companion (13.12.2026)
+
+Stand: Ergänzung zu PR #208, noch nicht gemergt und nicht veröffentlicht.
+
+- Basismodell unter Anpassen → TecMon gestalten wählen: Original, Tiger, freigegebener Meshy-Kaiju,
+  Drache, Amethyst, Orbit, Stahl und Tiefsee. Verkleinerte Laufzeitpakete mit eigenen Texturen und Visiermasken.
+- Desktop und Malstudio laden dasselbe Modell. Jedes Basismodell behält Bemalung, Augen, Striche,
+  Materialien und Effekte getrennt; die bisherigen Skins bleiben beim Original. Unpassende Design-Dateien ablehnen.
+- Augen/Mund auf den neuen Visieren weiter als LED gestalten und animieren; eingebrannte Kaiju-Mimik nur in
+  der Laufzeitkopie entfernen. Kleine UV-Splitter mit konservativer Maske gegen Leuchten auf Rückseiten sperren.
+- Installer enthält alle Modelle. Kleiner Updater übernimmt Katalog und Code; fehlende Modelle erst bei
+  Auswahl nachladen, Größe/Hash prüfen, atomar ablegen. Fehlversuche wechseln das aktive Modell nicht.
+- Modellwechsel bei geöffnetem Malstudio sperren; alte Studio-Speicheraufträge dürfen keinen anderen
+  Modellstand überschreiben. Sparmodus nutzt bei neuen Modellen gespeicherte Ansichten ihrer eigenen Geometrie.
+- Native Modell-/Studio-/LED-/Projektionsprüfung und API-Tests; alte Galerie-Renders bleiben pixelgleich.
+  Weitere lokale Exporte ohne fertige Farbtextur/UVs bleiben vorerst außerhalb des Katalogs.
+
 ## 0.72.0 · Lokale Bilder auf das Modell projizieren (12.12.2026)
 
 Stand: Ergänzung zu PR #207, noch nicht gemergt und nicht veröffentlicht.

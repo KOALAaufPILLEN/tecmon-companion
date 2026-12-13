@@ -1,9 +1,9 @@
 # Local pictures on the current model
 
 Status: 0.72.0 development, not released. This adds image placement to the existing native paint studio.
-It does not add a GLB loader or activate the new Meshy base models. The same projection uses the geometry and
-UV coordinates of whichever model the studio actually loads; additional base models still need their own
-runtime conversion, visor mask and model identity.
+The follow-up base-model integration in 0.73.0 supplies reduced runtime packages, per-model visor masks and
+separate saved looks. Projection uses the geometry and UV coordinates of the selected model. See
+[base-model integration](base-model-integration.md).
 
 Users choose front/left/back/right, optionally top/bottom, and load a local PNG/JPEG for each direction.
 Position, rotation, scale, opacity and mirroring belong to the prepared image. Dragging moves it; switching

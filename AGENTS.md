@@ -248,12 +248,29 @@
 - `ImageProjectionSelfTest.cs` prüft Sichtbarkeit/Rückseite, Alpha, Ausrichtung, vier Seiten, LED-Schutz, Dateigrenzen,
   Vorschau ohne Entwurfsänderung und Undo/Redo/Speichern. Keine echten Nutzerbilder oder Bildschirmfotos in Tests.
 
+## Katalogisierte Meshy-Basismodelle (ab 0.73.0)
+
+- `figure-model-catalog.json` bindet neue Modell-IDs an feste Commit-URLs, Bytes, Größe und SHA-256.
+  Repository-Quellen als begrenzte `.part`-Dateien, jeder Teil plus Gesamt-ZIP gehasht; vor Installer/CI mit
+  `scripts/assemble-base-models.mjs` zu vollständigen ZIPs zusammensetzen. Ein Zeitlimit pro gesamtem Modell.
+  Veröffentlichte IDs/Pakete niemals ersetzen; neue UV-/Geometrieversion = neue ID. Große Quell-GLBs unverändert lassen.
+- Installer/Portable enthalten alle Laufzeitmodelle, der kleine Updater nur den Katalog und Code. Nur
+  `FigureModelSource` liest die Dateien nativ. Eingebettetes Original niemals für eine gewählte neue Basis verwenden.
+- Bemalungen je Basismodell getrennt speichern, Originaldatei `figure-paint.json` beibehalten. Design-Dateien
+  binden neue Bemalungen an `baseModel`; Dateien ohne Kennung gehören zum Original. Falsche Basis/alte UV-Skins ablehnen.
+- Modellwechsel erst nach geprüftem Download; offene Studios schützen und veraltete Speicheraufträge ablehnen.
+  Sparmodus lädt nie automatisch, zeigt bei installierter neuer Basis deren eigene zwischengespeicherte Ansichten.
+- Neue Basis hat eigene Visier-/Teilmaske und LED-Projektion. UV-Splitter konservativ samt Filterrand ausschließen;
+  Front/Rückseite mit Blinzeln, eigenen Augen und Seitenblick pixelgenau prüfen (`BaseModelSelfTest`).
+- Laufzeitmodelle lokal mit `import_base_model.py` reduzieren, nativ prüfen; keine neuen bezahlten Meshy-Aufträge
+  für vom Nutzer bereits selbst texturierte Modelle starten. Aktuell 256²-Bemalung und grobe Hüllen-/Rückseiten-/Lichtgruppen.
+
 ## Basismodelle und bisherige Skins (Nutzerentscheid 12.12.2026)
 
 - Alle bisherigen Skins erhalten und im Malstudio unter „TecMon Original · bisheriges Basismodell“ zeigen.
   Der Paketdienst kennzeichnet diese Atlanten mit `baseModel: "tecmon-original"`; IDs, Hashes und gespeicherte
-  Benutzerentwürfe bleiben erhalten. Neue Meshy-Basismodelle bekommen später jeweils eigene Textur-Skins;
-  alte UV-Atlanten nicht pauschal auf neue Geometrie übertragen. Kein neues Modell als bereits verfügbar darstellen.
+  Benutzerentwürfe bleiben erhalten. Neue Meshy-Basismodelle bekommen jeweils eigene Textur-Skins;
+  alte UV-Atlanten nicht pauschal auf neue Geometrie übertragen. Nur tatsächlich katalogisierte, nativ geprüfte Modelle anbieten. Untexturierte/ungeprüfte Exporte nicht als verfügbar darstellen.
 
 ## Nachladbare Companion-Skins (Nutzerwunsch 29.11.2026, ab 0.59.0)
 

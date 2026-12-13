@@ -96,7 +96,7 @@ static class TecMon {
       if(!child.WaitForExit(40000) || child.ExitCode!=0) throw new Exception("Alte private TecMon-Datenbank konnte nicht sauber beendet werden. Companion schließen und erneut versuchen.");
     }
   }
-  static readonly string[] UpdateFiles={"TecMon Companion.exe","figure-model.json","tecmon-demo-rewriter.exe","README.md","dependency-manifest.json","THIRD-PARTY-NOTICES.txt","unpack-tools.ps1","Microsoft.Web.WebView2.Core.dll","Microsoft.Web.WebView2.WinForms.dll","WebView2Loader.dll","WebView2-LICENSE.txt","WebView2-NOTICE.txt"};
+  static readonly string[] UpdateFiles={"TecMon Companion.exe","figure-model.json","figure-model-catalog.json","tecmon-demo-rewriter.exe","README.md","dependency-manifest.json","THIRD-PARTY-NOTICES.txt","unpack-tools.ps1","Microsoft.Web.WebView2.Core.dll","Microsoft.Web.WebView2.WinForms.dll","WebView2Loader.dll","WebView2-LICENSE.txt","WebView2-NOTICE.txt"};
   static string UpdatePath(string target, string name) {
     string relative=name.Replace('\\','/');
     bool allowed=relative.StartsWith("public/",StringComparison.Ordinal) || (!relative.Contains("/") &&
@@ -207,12 +207,12 @@ static class TecMon {
     } catch {}
   }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.72.0",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.73.0",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.72.0");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.73.0");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -227,7 +227,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.72.0"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.73.0"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -404,7 +404,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.72.0 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.73.0 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }
@@ -854,9 +854,20 @@ static class Layered {
  */
 static class FigureModelSource {
   static byte[] bytes;static string checkedKey="";static readonly object gate=new object();
+  public static string Active="tecmon-original",Name="TecMon Original";static Dictionary<string,object> selected;
+  public static bool Select(string id){
+    if(id==Active)return false;
+    Dictionary<string,object> next=null;string title="TecMon Original";
+    if(id!="tecmon-original"){
+      var items=TecMon.Json.Deserialize<System.Collections.ArrayList>(File.ReadAllText(Path.Combine(TecMon.Root,"figure-model-catalog.json")));
+      foreach(Dictionary<string,object> item in items)if(Convert.ToString(item["id"])==id){next=Expected(TecMon.Json.Serialize(item));title=Convert.ToString(item["name"]);break;}
+      if(next==null||Convert.ToString(next["file"])!=id+".zip"||!System.Text.RegularExpressions.Regex.IsMatch(id,"^[a-z0-9-]{1,40}$"))throw new InvalidDataException("Unbekanntes Basismodell.");
+    }
+    lock(gate){Active=id;Name=title;selected=next;bytes=null;checkedKey="";}return true;
+  }
   public static string ModelPath(string root){return Path.Combine(root,"figure-model","desktop-bot-model.zip");}
   static bool Embedded(){using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("TecMonModel"))return s!=null;}
-  public static bool Available{get{return Embedded()||Bytes()!=null;}}
+  public static bool Available{get{return (Active=="tecmon-original"&&Embedded())||Bytes()!=null;}}
   static string Hash(byte[] data){using(var sha=System.Security.Cryptography.SHA256.Create())return BitConverter.ToString(sha.ComputeHash(data)).Replace("-","").ToLowerInvariant();}
   /* Erwartete Werte aus figure-model.json (Text), null bei Fehler. */
   public static Dictionary<string,object> Expected(string json){
@@ -870,21 +881,21 @@ static class FigureModelSource {
     lock(gate){
       if(bytes!=null)return bytes;
       try{
-        var path=ModelPath(TecMon.Root);if(!File.Exists(path))return null;
+        var path=Active=="tecmon-original"?ModelPath(TecMon.Root):Path.Combine(TecMon.Root,"figure-model",Convert.ToString(selected["file"]));if(!File.Exists(path))return null;
         var info=new FileInfo(path);string key=info.Length+":"+info.LastWriteTimeUtc.Ticks;
         if(key==checkedKey)return null; /* gleiche, schon abgelehnte Datei nicht bei jedem Aufruf neu prüfen */
         checkedKey=key;
-        var expected=Expected(File.ReadAllText(Path.Combine(TecMon.Root,"figure-model.json")));
+        var expected=selected??Expected(File.ReadAllText(Path.Combine(TecMon.Root,"figure-model.json")));
         var data=File.ReadAllBytes(path);if(!Matches(data,expected))return null;
         bytes=data;return bytes;
       }catch(Exception){return null;}
     }
   }
   /* Neu prüfen, nachdem der Dienst das Modell geladen hat. */
-  public static void Reset(){lock(gate){checkedKey="";}}
+  public static void Reset(){lock(gate){checkedKey="";bytes=null;}}
   public static Stream Open(){
     var embedded=Assembly.GetExecutingAssembly().GetManifestResourceStream("TecMonModel");
-    if(embedded!=null)return embedded;
+    if(embedded!=null){if(Active=="tecmon-original")return embedded;embedded.Dispose();}
     var data=Bytes();return data==null?null:new MemoryStream(data,false);
   }
   /* Update: das Modell der bisherigen EXE als Datei übernehmen, bevor sie ersetzt wird, damit nichts geladen werden muss.
@@ -917,6 +928,8 @@ sealed class FigureModel : IDisposable {
   public const int BaseW=200,BaseH=130;const int SS=2;public readonly int OutW,OutH;readonly int W,H;
   float[] pos,nrm,uv,metal,rough;int[] index;int vertices;
   byte[] diffuse,emissive,texels;int tex;Rectangle box;string face="";
+  public string BaseModel="tecmon-original";byte[] faceProjection;int[] facePixels;float projectedAspect=1;
+  readonly Dictionary<string,byte[]> leds=new Dictionary<string,byte[]>();
   readonly Dictionary<string,byte[]> patches=new Dictionary<string,byte[]>();readonly Dictionary<string,Bitmap> extras=new Dictionary<string,Bitmap>();
   /* Arbeitsspeicher je Bild, einmal angelegt. */
   readonly float[] depth,cr,cg,cb,bw0,bw1;readonly bool[] covered;readonly int[] tri;
@@ -943,7 +956,11 @@ sealed class FigureModel : IDisposable {
         string name=entry.FullName;
         using(var raw=entry.Open())using(var memory=new MemoryStream()){raw.CopyTo(memory);memory.Position=0;
           if(name=="mesh.bin")model.ReadMesh(memory.ToArray());
-          else if(name=="box.json"){var info=TecMon.Json.Deserialize<Dictionary<string,object>>(Encoding.UTF8.GetString(memory.ToArray()));var b=(System.Collections.ArrayList)info["box"];model.tex=Convert.ToInt32(info["tex"]);model.box=Rectangle.FromLTRB(Convert.ToInt32(b[0]),Convert.ToInt32(b[1]),Convert.ToInt32(b[2]),Convert.ToInt32(b[3]));}
+          else if(name=="box.json"){var info=TecMon.Json.Deserialize<Dictionary<string,object>>(Encoding.UTF8.GetString(memory.ToArray()));var b=(System.Collections.ArrayList)info["box"];model.tex=Convert.ToInt32(info["tex"]);model.box=Rectangle.FromLTRB(Convert.ToInt32(b[0]),Convert.ToInt32(b[1]),Convert.ToInt32(b[2]),Convert.ToInt32(b[3]));object id;if(info.TryGetValue("baseModel",out id))model.BaseModel=Convert.ToString(id);if(info.TryGetValue("faceAspect",out id))model.projectedAspect=Convert.ToSingle(id);}
+          else if(name=="model.json"){} // reserved for future additive package metadata
+          else if(name=="face-map.bin")model.faceProjection=memory.ToArray();
+          else if(name=="parts.bin")model.partMap=memory.ToArray();
+          else if(name.StartsWith("led-")&&name.EndsWith(".rgba"))model.leds[name.Substring(4,name.Length-9)]=memory.ToArray();
           else if(name=="diffuse.png")model.diffuse=Rgb(memory);
           else if(name=="emissive.png")model.emissive=Rgb(memory);
           else if(name.StartsWith("face-")&&name.EndsWith(".png"))model.patches[name.Substring(5,name.Length-9)]=Rgb(memory);
@@ -954,10 +971,16 @@ sealed class FigureModel : IDisposable {
       }
     }
     if(model.index==null||model.diffuse==null||model.emissive==null||model.tex<=0||model.diffuse.Length!=model.tex*model.tex*3)throw new InvalidDataException("3D-Modell unvollständig");
-    model.MendSlivers();
+    if(model.BaseModel=="tecmon-original")model.MendSlivers();
+    else{
+      if(model.faceProjection==null||model.faceProjection.Length!=model.tex*model.tex*3||model.partMap==null||model.partMap.Length!=model.tex*model.tex||model.partMap.Any(v=>v>=PartNames.Length)||!model.leds.ContainsKey("idle")||model.leds.Values.Any(v=>v.Length!=FaceW*FaceH*4))throw new InvalidDataException("Modellmasken fehlen.");
+      model.facePixels=Enumerable.Range(0,model.tex*model.tex).Where(q=>model.faceProjection[q*3+2]>0).ToArray();
+      if(model.facePixels.Length==0)throw new InvalidDataException("Visiermaske fehlt.");
+      foreach(int q in model.facePixels)if(model.partMap[q]!=0)throw new InvalidDataException("Visier ist nicht geschützt.");
+    }
     model.texels=new byte[model.tex*model.tex*6];
     for(int i=0;i<model.tex*model.tex;i++){Buffer.BlockCopy(model.diffuse,i*3,model.texels,i*6,3);Buffer.BlockCopy(model.emissive,i*3,model.texels,i*6+3,3);}
-    model.diffuse=null;model.emissive=null;model.face="idle";FigureSkinPackages.Apply(model);return model;
+    model.diffuse=null;model.emissive=null;model.face=model.faceProjection==null?"idle":"";model.SetFace("idle");if(model.BaseModel=="tecmon-original")FigureSkinPackages.Apply(model);return model;
   }
   /*
    * Das Modell enthält winzige UV-Inseln (höchstens 16 Ecken) am Rand der Textur, die genau auf großen Flächen liegen.
@@ -1007,7 +1030,7 @@ sealed class FigureModel : IDisposable {
       return rgb;
     }
   }
-  public bool HasFace(string name){return patches.ContainsKey(name);}
+  public bool HasFace(string name){return patches.ContainsKey(name)||leds.ContainsKey(name);}
   /* Gesicht wechseln: nur den Visier-Ausschnitt der Textur ersetzen (links Farbe, rechts Leuchten). */
   public void SetFace(string name){SetFace(name,gazeX,gazeY);}
   /*
@@ -1016,8 +1039,8 @@ sealed class FigureModel : IDisposable {
    * um 90° gedreht: Bildschirm rechts = Textur +y, Bildschirm unten = Textur −x (mit --figure-paint-selftest geprüft).
    */
   int gazeX,gazeY;bool[] visor;byte vr=16,vg=10,vb=26;
-  public int GazeRangeX{get{return Math.Max(1,box.Height/7);}}
-  public int GazeRangeY{get{return Math.Max(1,box.Width/9);}}
+  public int GazeRangeX{get{return faceProjection!=null?6:Math.Max(1,box.Height/7);}}
+  public int GazeRangeY{get{return faceProjection!=null?4:Math.Max(1,box.Width/9);}}
   static bool FacePosition(float x,float y,float z){return Math.Abs(x)<0.48f&&y>0.3f&&y<0.9f&&z>0.3f;}
   bool[] FaceGeometry(int w,int h){
     // The rectangular patch also contains UV islands belonging to an ear. Dark
@@ -1045,6 +1068,7 @@ sealed class FigureModel : IDisposable {
     if(n>0){vr=(byte)(r/n);vg=(byte)(g/n);vb=(byte)(b/n);}
   }
   public void SetFace(string name,int sx,int sy){
+    if(faceProjection!=null){ProjectedFace(name,sx,sy);return;}
     sx=Math.Max(-GazeRangeX,Math.Min(GazeRangeX,sx));sy=Math.Max(-GazeRangeY,Math.Min(GazeRangeY,sy));
     byte[] patch;if((name==face&&sx==gazeX&&sy==gazeY)||!patches.TryGetValue(name,out patch))return;
     int w=box.Width,h=box.Height;if(patch.Length!=w*2*h*3)return;
@@ -1057,6 +1081,20 @@ sealed class FigureModel : IDisposable {
       if(inside&&(qx<0||qy<0||qx>=w||qy>=h||!visor[qy*w+qx])){texels[t]=vr;texels[t+1]=vg;texels[t+2]=vb;texels[t+3]=0;texels[t+4]=0;texels[t+5]=0;continue;}
       if(!inside){qx=x;qy=y;}
       int d=(qy*w*2+qx)*3,e=d+w*3;texels[t]=patch[d];texels[t+1]=patch[d+1];texels[t+2]=patch[d+2];texels[t+3]=patch[e];texels[t+4]=patch[e+1];texels[t+5]=patch[e+2];}
+  }
+  void ProjectedFace(string name,int sx,int sy){
+    sx=Math.Max(-GazeRangeX,Math.Min(GazeRangeX,sx));sy=Math.Max(-GazeRangeY,Math.Min(GazeRangeY,sy));
+    byte[] data;if(!leds.TryGetValue(name,out data)||(name==face&&sx==gazeX&&sy==gazeY))return;
+    bool own=UsesCustom(name);if(own)data=custom;surfaceVersion++;face=name;gazeX=sx;gazeY=sy;
+    foreach(int q in facePixels){
+      float u=faceProjection[q*3]/255f,v=faceProjection[q*3+1]/255f;
+      u-=sx/(float)FaceW;v-=sy/(float)FaceH;
+      if(own&&name=="blink")v=customRow+(v-customRow)*5;
+      int t=q*6;texels[t]=16;texels[t+1]=10;texels[t+2]=26;texels[t+3]=texels[t+4]=texels[t+5]=0;
+      if(u<0||v<0||u>=1||v>=1)continue;
+      int c=((int)(v*FaceH)*FaceW+(int)(u*FaceW))*4;float a=data[c+3]/255f;
+      for(int k=0;k<3;k++){texels[t+k]=(byte)(texels[t+k]+(data[c+k]*.45f-texels[t+k])*a);texels[t+3+k]=(byte)(data[c+k]*a);}
+    }
   }
   /*
    * Eigene Augen (48×32 RGBA, Bildschirmrichtung) ersetzen das Grundgesicht, Seitenblicke und Fokus; Gefühle wie
@@ -1100,7 +1138,7 @@ sealed class FigureModel : IDisposable {
     int mx=Math.Max(2,(vx1-vx0)/8),my=Math.Max(2,(vy1-vy0)/14);vx0=Math.Max(0,vx0-mx);vx1=Math.Min(w-1,vx1+mx);vy0=Math.Max(0,vy0-my);vy1=Math.Min(h-1,vy1+my);
   }
   /* Breite/Höhe eines Augen-Pixels auf der Figur: der Editor zeigt die Zellen genauso, damit Gemaltes passt. */
-  public float FaceAspect{get{if(vx1<=vx0)LearnFaceArea();return ((vy1-vy0)/(float)FaceW)/((vx1-vx0)/(float)FaceH);}}
+  public float FaceAspect{get{if(faceProjection!=null)return projectedAspect;if(vx1<=vx0)LearnFaceArea();return ((vy1-vy0)/(float)FaceW)/((vx1-vx0)/(float)FaceH);}}
   public Bitmap Extra(string name){if(UsesCustom(name))return null;Bitmap b;return extras.TryGetValue(name,out b)?b:null;}
 
   /* Satin-Metall-Profil: weniger diffuses Licht, erhaltene Haupt-/Rand-/Fülllichter; Farben linear. */
@@ -3178,7 +3216,7 @@ class DesktopPet : Form {
     if(live&&now-transformAt<1.2){double t=(now-transformAt)/1.2;using(var pen=new Pen(Color.FromArgb((int)(180*(1-t)),TecMon.Gold),2))for(int i=0;i<10;i++){double a=i*Math.PI/5+t;float radius=(float)(30+55*t);g.DrawLine(pen,(float)Math.Cos(a)*radius,(float)Math.Sin(a)*radius,(float)Math.Cos(a)*(radius+9),(float)Math.Sin(a)*(radius+9));}}
     var target=new Rectangle(-CellW/2,-CellH/2,CellW,CellH);
     /* High process: das Modell selbst, stufenlos gedreht; nur neu zeichnen, wenn sich Winkel oder Gesicht ändern. */
-    if(figure!=null&&((highQuality&&!(gameSession&&gameEconomy))||paintActive)){
+    if(figure!=null&&((highQuality&&!(gameSession&&gameEconomy))||paintActive||figure.BaseModel!="tecmon-original")){
       string name=face>=Turns&&face-Turns<FaceList.Length?FaceList[face-Turns]:"idle";
       double angle=face>=0&&forced>=0?0:yaw;double pitch=playingTrick&&trickKind==3?Math.Sin(trickTime*Math.PI*3)*24:lookPitch;if(!highQuality||(gameSession&&gameEconomy)){angle=Math.Round(angle/Step)*Step;pitch=0;}int gx=(int)Math.Round(gazeX*figure.GazeRangeX),gy=(int)Math.Round(gazeY*figure.GazeRangeY);string key=name+"|"+Math.Round(angle*20)+"|"+Math.Round(pitch*10)+"|"+gx+"|"+gy;
       /* Strich-Effekte laufen nur in der vollen Darstellung und mit Animation; im Sparmodus steht die Zeit. */
@@ -3200,12 +3238,13 @@ class DesktopPet : Form {
   FigureModel figure;Bitmap figureFrame;string frameKey="";bool simpleUi,highQuality=true,figureLoading,figureFailed,applying,autostart,desktopKnown;Dictionary<string,object> startSettings;ToolStripMenuItem motionItem,highItem,lowItem,autostartItem;string desktopSignature="";
   /* Modell aus der Ressource im Hintergrund laden; fehlt es oder ist es kaputt, bleibt die Bild-Figur. */
   void LoadFigure(){
-    if((!highQuality&&!paintActive)||figure!=null||figureLoading||figureFailed||cells==null)return;
+    if((!highQuality&&!paintActive&&FigureModelSource.Active=="tecmon-original")||figure!=null||figureLoading||figureFailed||cells==null)return;
+    if(!highQuality&&!FigureModelSource.Available)return;
     if(!FigureModelSource.Available){FetchModel(false);return;}
     figureLoading=true;
     Task.Run(()=>{using(var stream=FigureModelSource.Open()){if(stream==null)return (FigureModel)null;return FigureModel.Load(stream);}}).ContinueWith(t=>{
       figureLoading=false;if(t.IsFaulted||t.Result==null){figureFailed=true;return;}
-      if(IsDisposed){t.Result.Dispose();return;}figure=t.Result;ApplyLook(figure);frameKey="";Render();
+      if(IsDisposed){t.Result.Dispose();return;}if(t.Result.BaseModel!=FigureModelSource.Active){t.Result.Dispose();LoadFigure();return;}figure=t.Result;ApplyLook(figure);frameKey="";Render();
     },TaskScheduler.FromCurrentSynchronizationContext());
   }
   /* Fehlt das Modell (nach einem Update ohne Übernahme), lädt der lokale Dienst es einmal nach; bis dahin bleibt
@@ -3472,26 +3511,44 @@ class DesktopPet : Form {
   int paintRevision=-1,paintOpen=-1;FigurePaintStudio paintStudio;
   void ClearPaintFrames(){foreach(var item in paintFrames.Values)item.Dispose();paintFrames.Clear();}
   async void ShowFigurePaint(Dictionary<string,object> state){
-    if(highQuality&&figure==null&&!figureLoading&&!figureFailed&&!FigureModelSource.Available)LoadFigure();
+    if(paintLoading)return;
+    try{
+      object modelRaw;var modelState=state.TryGetValue("figureModel",out modelRaw)?modelRaw as Dictionary<string,object>:null;
+      if(modelState!=null&&paintStudio!=null&&!paintStudio.IsDisposed&&Convert.ToString(modelState["id"])!=FigureModelSource.Active)return;
+      if(modelState!=null&&FigureModelSource.Select(Convert.ToString(modelState["id"]))){
+        if(figure!=null){figure.Dispose();figure=null;}if(figureFrame!=null){figureFrame.Dispose();figureFrame=null;}
+        figureFailed=false;paintRevision=-1;modelRetryAt=0;paintLook=new FigureLook{BaseModel=FigureModelSource.Active};paintActive=false;ClearPaintFrames();frameKey="";
+      }
+    }catch(Exception){return;}
+    if(figure==null&&!figureLoading&&!figureFailed&&(highQuality||FigureModelSource.Active!="tecmon-original"))LoadFigure();
     object raw;var info=state.TryGetValue("figurePaint",out raw)?raw as Dictionary<string,object>:null;if(info==null||paintLoading)return;
     int revision=Convert.ToInt32(info["revision"]),open=Convert.ToInt32(info["open"]);
     if(revision==paintRevision&&open==paintOpen)return;
     paintLoading=true;
     try{
-      if(revision!=paintRevision){var data=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/figure-paint",false));var next=FigureLook.Parse(data,true);await FigureSkinPackages.Ensure(next,async route=>await Request(route,false));paintLook=next;paintActive=Convert.ToBoolean(info["active"]);paintRevision=revision;ClearPaintFrames();if(figure!=null)ApplyLook(figure);frameKey="";LoadFigure();Render();}
+      if(revision!=paintRevision){var data=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/figure-paint",false));var next=FigureLook.Parse(data,true);if(next.BaseModel!=FigureModelSource.Active)return;await FigureSkinPackages.Ensure(next,async route=>await Request(route,false));paintLook=next;paintActive=Convert.ToBoolean(info["active"]);paintRevision=revision;ClearPaintFrames();if(figure!=null&&figure.BaseModel==paintLook.BaseModel)ApplyLook(figure);frameKey="";LoadFigure();Render();}
       if(open!=paintOpen){bool first=paintOpen<0;paintOpen=open;/* Beim ersten Abgleich nur merken: ein Neustart der Figur öffnet das Studio nicht erneut. */if(!first&&open>0)OpenPaintStudio();}
     }catch(Exception error){if(tray!=null)tray.ShowBalloonTip(4000,"TecMon gestalten",error.Message,ToolTipIcon.Warning);}finally{paintLoading=false;}
   }
+  bool studioOpening;
   async void OpenPaintStudio(){
     if(paintStudio!=null&&!paintStudio.IsDisposed){paintStudio.Show();paintStudio.Activate();return;}
-    if(!FigureModelSource.Available){
-      if(tray!=null&&!modelFetching)tray.ShowBalloonTip(4000,"TecMon gestalten","3D-Modell wird einmalig geladen (ca. 10 MB), das Malstudio öffnet danach von selbst …",ToolTipIcon.Info);
-      try{if(!await FetchModel(true))throw new Exception("3D-Modell fehlt.");}
-      catch(Exception error){if(tray!=null)tray.ShowBalloonTip(4000,"TecMon gestalten",error.Message,ToolTipIcon.Warning);return;}
-      if(IsDisposed||(paintStudio!=null&&!paintStudio.IsDisposed))return;
-    }
-    try{paintStudio=new FigurePaintStudio(paintLook,async look=>{await Request("/api/figure-paint",true,TecMon.Json.Serialize(look));});paintStudio.PackRequest=async(route,post,body)=>await Request(route,post,body);paintStudio.FormClosed+=(s,e)=>{SuspendForStudio(false);};if(preview){paintStudio.StartPosition=FormStartPosition.Manual;paintStudio.ShowInTaskbar=false;paintStudio.Location=new Point(-30000,-30000);}SuspendForStudio(true);paintStudio.Show();}
-    catch(Exception error){SuspendForStudio(false);if(tray!=null)tray.ShowBalloonTip(4000,"TecMon gestalten",error.Message,ToolTipIcon.Warning);}
+    if(studioOpening)return;studioOpening=true;
+    try{
+      if(!FigureModelSource.Available){
+        if(tray!=null&&!modelFetching)tray.ShowBalloonTip(4000,"TecMon gestalten","Das ausgewählte 3D-Modell wird geladen. Das Malstudio öffnet danach von selbst …",ToolTipIcon.Info);
+        if(!await FetchModel(true))throw new Exception("3D-Modell fehlt.");
+      }
+      if(IsDisposed)return;
+      if(!preview)await Request("/api/desktop/runtime",true,RuntimeJson(true));
+      if(IsDisposed)return;
+      paintStudio=new FigurePaintStudio(paintLook,async look=>{await Request("/api/figure-paint",true,TecMon.Json.Serialize(look));});
+      paintStudio.PackRequest=async(route,post,body)=>await Request(route,post,body);
+      paintStudio.FormClosed+=(s,e)=>{SuspendForStudio(false);menuHotkeyReported=-100;ReportMenuHotkey();};
+      if(preview){paintStudio.StartPosition=FormStartPosition.Manual;paintStudio.ShowInTaskbar=false;paintStudio.Location=new Point(-30000,-30000);}
+      SuspendForStudio(true);paintStudio.Show();
+    }catch(Exception error){SuspendForStudio(false);menuHotkeyReported=-100;ReportMenuHotkey();if(tray!=null)tray.ShowBalloonTip(4000,"TecMon gestalten",error.Message,ToolTipIcon.Warning);}
+    finally{studioOpening=false;}
   }
   void OpenQuick(Point at){
     if(quick!=null&&!quick.IsDisposed)quick.Close();
@@ -3562,9 +3619,10 @@ class DesktopPet : Form {
     uint code,flags;if(MenuShortcut(menuKey,menuModifier,out code,out flags)&&code!=0)menuHotkeyRegistered=RegisterHotKey(Handle,MenuHotkey,flags,code);
     menuHotkeyReported=-100;
   }
+  string RuntimeJson(bool studio){return TecMon.Json.Serialize(new Dictionary<string,object>{{"key",menuKey},{"modifier",menuModifier},{"registered",menuHotkeyRegistered},{"studio",studio},{"baseModel",FigureModelSource.Active}});}
   async void ReportMenuHotkey(){
     if(preview||clock.Elapsed.TotalSeconds-menuHotkeyReported<5)return;menuHotkeyReported=clock.Elapsed.TotalSeconds;
-    try{await Request("/api/desktop/runtime",true,TecMon.Json.Serialize(new Dictionary<string,object>{{"key",menuKey},{"modifier",menuModifier},{"registered",menuHotkeyRegistered}}));}catch{}
+    try{await Request("/api/desktop/runtime",true,RuntimeJson(studioSuspended));}catch{}
   }
   protected override void OnHandleCreated(EventArgs e){base.OnHandleCreated(e);if(!preview){clipHotkey=RegisterHotKey(Handle,ClipHotkey,0x0001|0x0002|0x4000,(uint)Keys.T);UpdateMenuHotkey();}}
   protected override void OnHandleDestroyed(EventArgs e){if(menuHotkeyRegistered)UnregisterHotKey(Handle,MenuHotkey);menuHotkeyRegistered=false;menuHotkeySignature="";if(clipHotkey)UnregisterHotKey(Handle,ClipHotkey);clipHotkey=false;if(scoreHotkey)UnregisterHotKey(Handle,ScoreHotkey);scoreHotkey=false;if(chatPickHotkey)UnregisterHotKey(Handle,ChatPickHotkey);chatPickHotkey=false;base.OnHandleDestroyed(e);}
@@ -3958,7 +4016,7 @@ class DesktopPet : Form {
     }catch{}
     return error;
   }
-  async Task<string> RawRequest(string route,bool post,string body){var request=(System.Net.HttpWebRequest)System.Net.WebRequest.Create("http://127.0.0.1:31977"+route);request.Proxy=null;int timeout=(route.StartsWith("/api/figure-packs/")||route.StartsWith("/api/figure-eyes/"))?130000:route=="/api/figure-model/install"?200000:route=="/api/update/install"?960000:route=="/api/update/check"||route.StartsWith("/api/clips/")?45000:route=="/api/wardogs/capture"||route=="/api/game-scoreboard/read"?90000:8000;request.Timeout=timeout;request.ReadWriteTimeout=timeout;if(token!="")request.Headers["x-tecmon-token"]=token;if(post){request.Method="POST";request.ContentType="application/json";byte[] bytes=Encoding.UTF8.GetBytes(body);using(var stream=await request.GetRequestStreamAsync())await stream.WriteAsync(bytes,0,bytes.Length);}var pending=request.GetResponseAsync();if(await Task.WhenAny(pending,Task.Delay(timeout))!=pending){request.Abort();throw new TimeoutException("Lokaler Dienst antwortet nicht.");}using(var response=await pending)using(var reader=new StreamReader(response.GetResponseStream()))return await reader.ReadToEndAsync();}
+  async Task<string> RawRequest(string route,bool post,string body){var request=(System.Net.HttpWebRequest)System.Net.WebRequest.Create("http://127.0.0.1:31977"+route);request.Proxy=null;int timeout=(route.StartsWith("/api/figure-packs/")||route.StartsWith("/api/figure-eyes/"))?130000:(route=="/api/figure-model/install"||route=="/api/figure-model/select")?200000:route=="/api/update/install"?960000:route=="/api/update/check"||route.StartsWith("/api/clips/")?45000:route=="/api/wardogs/capture"||route=="/api/game-scoreboard/read"?90000:8000;request.Timeout=timeout;request.ReadWriteTimeout=timeout;if(token!="")request.Headers["x-tecmon-token"]=token;if(post){request.Method="POST";request.ContentType="application/json";byte[] bytes=Encoding.UTF8.GetBytes(body);using(var stream=await request.GetRequestStreamAsync())await stream.WriteAsync(bytes,0,bytes.Length);}var pending=request.GetResponseAsync();if(await Task.WhenAny(pending,Task.Delay(timeout))!=pending){request.Abort();throw new TimeoutException("Lokaler Dienst antwortet nicht.");}using(var response=await pending)using(var reader=new StreamReader(response.GetResponseStream()))return await reader.ReadToEndAsync();}
   static int Count(Dictionary<string,object> parent,string key){object value;return parent!=null&&parent.TryGetValue(key,out value)&&value is System.Collections.ICollection?((System.Collections.ICollection)value).Count:0;}
   // active reserves the tools for all jobs; only media work should hide the menu.
   void ApplyBusyState(Dictionary<string,object> state){
@@ -4067,10 +4125,10 @@ sealed class FigureLook {
   public byte[] Paint=new byte[FigureModel.PaintSize*FigureModel.PaintSize*4],PaintParts,Face;
   public List<FigureModel.Stroke3D> Strokes=new List<FigureModel.Stroke3D>();
   public List<FigureModel.PartStyle> Styles=new List<FigureModel.PartStyle>();
-  public string Name="";public FigureEffects Effects=new FigureEffects();
-  public void ApplyTo(FigureModel m){m.Effects=Effects.Clone();m.SetPaint(Paint,PaintParts);try{m.SetCustomFace(Face);}catch{m.SetCustomFace(null);}m.SetStrokes(Strokes);m.SetStyles(Styles);}
-  public static FigureLook From(FigureModel m,byte[] face){return new FigureLook{Effects=m.Effects.Clone(),Paint=m.PaintData,PaintParts=m.PaintParts,Face=face==null?null:(byte[])face.Clone(),Strokes=m.Strokes,Styles=m.Styles};}
-  public FigureLook Clone(){return new FigureLook{Effects=Effects.Clone(),Paint=(byte[])Paint.Clone(),PaintParts=PaintParts==null?null:(byte[])PaintParts.Clone(),Face=Face==null?null:(byte[])Face.Clone(),Strokes=Strokes.Select(x=>x.Clone()).ToList(),Styles=Styles.Select(x=>x.Clone()).ToList(),Name=Name};}
+  public string Name="",BaseModel="tecmon-original";public FigureEffects Effects=new FigureEffects();
+  public void ApplyTo(FigureModel m){if(BaseModel!=m.BaseModel)throw new InvalidDataException("Dieses Design gehört zu einem anderen Basismodell.");if(BaseModel!="tecmon-original"&&Styles.Any(style=>style.Atlas>=0))throw new InvalidDataException("UV-Skins gehören zum Original-TecMon.");m.Effects=Effects.Clone();m.SetPaint(Paint,PaintParts);try{m.SetCustomFace(Face);}catch{m.SetCustomFace(null);}m.SetStrokes(Strokes);m.SetStyles(Styles);}
+  public static FigureLook From(FigureModel m,byte[] face){return new FigureLook{BaseModel=m.BaseModel,Effects=m.Effects.Clone(),Paint=m.PaintData,PaintParts=m.PaintParts,Face=face==null?null:(byte[])face.Clone(),Strokes=m.Strokes,Styles=m.Styles};}
+  public FigureLook Clone(){return new FigureLook{BaseModel=BaseModel,Effects=Effects.Clone(),Paint=(byte[])Paint.Clone(),PaintParts=PaintParts==null?null:(byte[])PaintParts.Clone(),Face=Face==null?null:(byte[])Face.Clone(),Strokes=Strokes.Select(x=>x.Clone()).ToList(),Styles=Styles.Select(x=>x.Clone()).ToList(),Name=Name};}
   static int Int(object v,int min,int max,int fallback){try{int x=Convert.ToInt32(v);return x<min||x>max?fallback:x;}catch{return fallback;}}
   static bool Rgb(object raw,out Color c){c=Color.Empty;var l=raw as System.Collections.IList;if(l==null||l.Count!=3)return false;try{int r=Convert.ToInt32(l[0]),g=Convert.ToInt32(l[1]),b=Convert.ToInt32(l[2]);if(r<0||g<0||b<0||r>255||g>255||b>255)return false;c=Color.FromArgb(255,r,g,b);return true;}catch{return false;}}
   static int[] Rgb(Color c){return new[]{(int)c.R,(int)c.G,(int)c.B};}
@@ -4104,7 +4162,7 @@ sealed class FigureLook {
   }
   /* requirePixels: figure-paint.json hat immer eine Bemalung; Design-Dateien dürfen ohne sein. */
   public static FigureLook Parse(Dictionary<string,object> d,bool requirePixels){
-    var look=new FigureLook();object v;
+    var look=new FigureLook();object v;if(d.TryGetValue("baseModel",out v))look.BaseModel=Convert.ToString(v);
     if(d.TryGetValue("pixels",out v)&&v!=null)look.Paint=Bytes(v,FigureModel.PaintSize*FigureModel.PaintSize*4,"Bemalung");else if(requirePixels)throw new InvalidDataException("Ungültige Bemalung.");
     if(d.TryGetValue("pp",out v)&&v!=null){look.PaintParts=Bytes(v,FigureModel.PaintSize*FigureModel.PaintSize,"Teilmaske");for(int i=0;i<look.PaintParts.Length;i++)if(look.PaintParts[i]>=FigureModel.PartNames.Length)look.PaintParts[i]=0;}
     if(d.TryGetValue("face",out v)&&v!=null)look.Face=Bytes(v,FigureModel.FaceW*FigureModel.FaceH*4,"Augen");
@@ -4126,7 +4184,7 @@ sealed class FigureLook {
   public Dictionary<string,object> ToJson(){
     bool anyFace=Face!=null&&Face.Where((x,i)=>i%4==3).Any(x=>x>0),anyParts=PaintParts!=null&&PaintParts.Any(x=>x!=0);
     var d=new Dictionary<string,object>{{"version",1},{"pixels",Convert.ToBase64String(Paint)},{"face",anyFace?Convert.ToBase64String(Face):null},{"strokes",Strokes.Select(StrokeJson).ToArray()}};
-    if(!Effects.Plain)d["model"]=Effects.ToJson();
+    if(BaseModel!="tecmon-original")d["baseModel"]=BaseModel;if(!Effects.Plain)d["model"]=Effects.ToJson();
     if(anyParts)d["pp"]=Convert.ToBase64String(PaintParts);
     var styles=Styles.Where(x=>!x.Plain).Select(StyleJson).ToArray();if(styles.Length>0)d["parts"]=styles;
     return d;
@@ -4155,7 +4213,7 @@ static class FigureSkinPackages {
   static readonly Dictionary<string,byte[]> images=new Dictionary<string,byte[]>();
   static readonly object gate=new object();
   public static void Set(string id,byte[] bytes){if(Array.IndexOf(FigureModel.AtlasIds,id)<15)throw new InvalidDataException("Unbekanntes Skin-Paket.");if(bytes!=null){if(bytes.Length<4||bytes.Length>1500000)throw new InvalidDataException("Ungültiges Skin-Paket.");using(var s=new MemoryStream(bytes))using(var image=Image.FromStream(s))if(image.Width!=1024||image.Height!=1024)throw new InvalidDataException("Skin muss 1024 × 1024 Pixel haben.");}lock(gate){if(bytes==null)images.Remove(id);else images[id]=bytes;}}
-  public static void Apply(FigureModel model){lock(gate)for(int i=15;i<FigureModel.AtlasIds.Length;i++){string id=FigureModel.AtlasIds[i];byte[] bytes;model.SetPackAtlas(id,images.TryGetValue(id,out bytes)?bytes:null);}}
+  public static void Apply(FigureModel model){if(model.BaseModel!="tecmon-original")return;lock(gate)for(int i=15;i<FigureModel.AtlasIds.Length;i++){string id=FigureModel.AtlasIds[i];byte[] bytes;model.SetPackAtlas(id,images.TryGetValue(id,out bytes)?bytes:null);}}
   public static async Task Ensure(FigureLook look,Func<string,Task<string>> request){foreach(string id in look.Styles.Where(s=>s.Atlas>=15).Select(s=>FigureModel.AtlasIds[s.Atlas]).Distinct()){lock(gate){if(images.ContainsKey(id))continue;}try{var data=TecMon.Json.Deserialize<Dictionary<string,object>>(await request("/api/figure-packs/atlas?id="+id));Set(id,Convert.FromBase64String(Convert.ToString(data["image"])));}catch(Exception){/* Missing/corrupt packages fall back to the model surface; painting remains usable. */}}}
 }
 
@@ -4716,7 +4774,7 @@ sealed class FigurePaintStudio : Form {
   bool eraser{get{return tool==Tool.Eraser;}}
   public FigurePaintStudio(FigureLook look,Func<Dictionary<string,object>,Task> saveAction){
     save=saveAction;using(var stream=FigureModelSource.Open()){if(stream==null)throw new Exception("3D-Modell fehlt.");model=FigureModel.Load(stream,RenderScale);}
-    look=look==null?new FigureLook():look.Clone();look.ApplyTo(model);if(look.Face!=null&&look.Face.Length==face.Length)face=(byte[])look.Face.Clone();model.SetCustomFace(face);model.SetFace("idle",0,0);designName.Text=look.Name;
+    look=look==null?new FigureLook{BaseModel=model.BaseModel}:look.Clone();look.ApplyTo(model);if(look.Face!=null&&look.Face.Length==face.Length)face=(byte[])look.Face.Clone();model.SetCustomFace(face);model.SetFace("idle",0,0);designName.Text=look.Name;
     Text="TecMon · Malstudio";BackColor=TecMon.Background;ForeColor=Color.White;Font=new Font("Segoe UI",10);ClientSize=new Size(1220,820);MinimumSize=new Size(1040,720);StartPosition=FormStartPosition.CenterScreen;KeyPreview=true;
     int W=ClientSize.Width,H=ClientSize.Height,sx=W-18-SideW,centerW=W-36-SideW-18;
     Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
@@ -4738,6 +4796,7 @@ sealed class FigurePaintStudio : Form {
     eyes.Location=new Point(18,60);eyes.Size=new Size(eyeW-10,H-60-176+40);eyes.Anchor=AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Bottom|AnchorStyles.Right;eyes.BackColor=Surface;eyes.Cursor=Cursors.Cross;eyes.Paint+=(s,e)=>PaintEyes(e.Graphics);Controls.Add(eyes);
     eyePreview.Location=new Point(18+eyeW,60);eyePreview.Size=new Size(centerW-eyeW,H-60-176+40);eyePreview.Anchor=AnchorStyles.Top|AnchorStyles.Right|AnchorStyles.Bottom;eyePreview.BackColor=Surface;eyePreview.SizeMode=PictureBoxSizeMode.Zoom;Controls.Add(eyePreview);
     galleryBaseModel.Text="BASISMODELL · TECMON ORIGINAL\nBisheriges Basismodell · alle bisherigen Skins bleiben hier erhalten.";
+    if(model.BaseModel!="tecmon-original")galleryBaseModel.Text="BASISMODELL · "+FigureModelSource.Name.ToUpperInvariant()+"\nEigene Bemalung und Bildprojektion · getrennt vom Original-TecMon.";
     galleryBaseModel.Location=new Point(28,66);galleryBaseModel.Size=new Size(centerW-20,54);galleryBaseModel.Anchor=AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Right;
     galleryBaseModel.ForeColor=TecMon.Gold;galleryBaseModel.Font=new Font("Segoe UI",10,FontStyle.Bold);galleryBaseModel.AccessibleName="TecMon Original · bisheriges Basismodell";galleryBaseModel.Visible=false;Controls.Add(galleryBaseModel);
     gallery.Location=new Point(18,60);gallery.Size=new Size(centerW,H-60-96);gallery.Anchor=AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Bottom;gallery.BackColor=Surface;gallery.AutoScroll=true;gallery.Padding=new Padding(10);Controls.Add(gallery);
@@ -4938,9 +4997,14 @@ sealed class FigurePaintStudio : Form {
   void BuildParts(){
     Header("BEREICH WÄHLEN",paintRows);
     var row=Row(40,paintRows);AddPart(row,0,0,RowW,0);
-    BuildPartGroup("Gesicht",14,new[]{9,10,8,16},true);
-    BuildPartGroup("Ohren",3,new[]{11,12,17,18},false);
-    BuildPartGroup("Gehäuse",15,new[]{19,2,13,4,5,20,7},false);
+    if(model.BaseModel=="tecmon-original"){
+      BuildPartGroup("Gesicht",14,new[]{9,10,8,16},true);
+      BuildPartGroup("Ohren",3,new[]{11,12,17,18},false);
+      BuildPartGroup("Gehäuse",15,new[]{19,2,13,4,5,20,7},false);
+    }else{
+      foreach(int id in new[]{2,13,20}){row=Row(40,paintRows);AddPart(row,id,0,RowW,0);}
+      row=Row(40,paintRows);ToolButton(row,"Augen separat entwerfen →",0,0,RowW,()=>SetTab(2));
+    }
     row=Row(66,paintRows);partInfo.Location=new Point(0,0);partInfo.Size=new Size(RowW,64);partInfo.ForeColor=Muted;partInfo.Font=new Font("Segoe UI",8.5f);row.Controls.Add(partInfo);
   }
   /* Effekte für die gewählten Bereiche (ab 0.67): ein Klick färbt alle gewählten Flächen mit Farbe, Material und
@@ -5033,7 +5097,7 @@ sealed class FigurePaintStudio : Form {
   }
   void BuildDesigns(){
     var resetRow=Row(48,designRows);
-    ToolButton(resetRow,"Original wiederherstellen",0,0,RowW,()=>ApplyLook(new FigureLook{Name="Original"},"Original als Entwurf gewählt · Speichern übernimmt es."));
+    ToolButton(resetRow,"Original wiederherstellen",0,0,RowW,()=>ApplyLook(new FigureLook{Name="Original",BaseModel=model.BaseModel},"Original als Entwurf gewählt · Speichern übernimmt es."));
     Header("DESIGN-NAME",designRows);
     var row=Row(30,designRows);designName.Location=new Point(0,0);designName.Size=new Size(RowW,28);designName.BackColor=Surface;designName.ForeColor=Color.White;designName.BorderStyle=BorderStyle.FixedSingle;designName.MaxLength=40;designName.AccessibleName="Name des Designs";row.Controls.Add(designName);
     Header("TEILEN",designRows);
@@ -5042,8 +5106,9 @@ sealed class FigurePaintStudio : Form {
     ToolButton(row,"Design-Datei laden …",0,44,RowW,ImportDesign).Height=38;
     row=Row(120,designRows);row.Controls.Add(new Label{Text="Eine Design-Datei ("+FigureLook.DesignExtension+") enthält Bemalung, Teile, Muster, Augen und 3D-Striche, aber keine Programme oder Pfade. Wer sie lädt, sieht sie hier als Entwurf und übernimmt sie mit Speichern.",Location=new Point(0,0),Size=new Size(RowW,120),ForeColor=Muted,Font=new Font("Segoe UI",9)});
   }
+  string PartTitle(int id){return model.BaseModel=="tecmon-original"?FigureModel.PartNames[id]:id==2?"Hülle · vorn & Seiten":id==13?"Hülle · Rückseite":id==20?"Leuchten":FigureModel.PartNames[id];}
   void AddPart(Control row,int id,int x,int width,int y){
-    var b=Chip(row,FigureModel.PartNames[id],x,y,width,40,()=>TogglePart(id));b.Tag=id;b.Font=new Font("Segoe UI",9);partButtons.Add(b);
+    var b=Chip(row,PartTitle(id),x,y,width,40,()=>TogglePart(id));b.Tag=id;b.Font=new Font("Segoe UI",9);partButtons.Add(b);
   }
   void BuildPartGroup(string name,int selection,int[] children,bool eyesLink){
     var head=Row(42,paintRows);AddPart(head,selection,0,RowW-46,0);
@@ -5105,7 +5170,7 @@ sealed class FigurePaintStudio : Form {
     foreach(var button in partButtons){int t=Convert.ToInt32(button.Tag);Mark(button,t==0?picked.Count==0:picked.Any(p=>p==t||FigureModel.PartMatches(p,t)));}
     SyncStyle();if(Is2D)needRender=true;
     partInfo.Text=picked.Count==0?"„Alles“: Pinsel und Effekte gelten für die ganze Figur (Augen separat). Klick auf Bereiche wählt sie aus, auch mehrere.":
-      "Gewählt: "+string.Join(", ",picked.Select(p=>FigureModel.PartNames[p]))+". Pinsel und Effekte wirken nur dort. Nochmal klicken nimmt einen Bereich weg.";}
+      "Gewählt: "+string.Join(", ",picked.Select(p=>PartTitle(p)))+". Pinsel und Effekte wirken nur dort. Nochmal klicken nimmt einen Bereich weg.";}
   /* Gemeinsame Werte markieren; gemischte Oberflächen bekommen keine falsche Einzelauswahl. */
   void SyncStyle(){
     var selected=Enumerable.Range(1,FigureModel.PartNames.Length-1).Where(k=>FigureModel.IsSurface(k)&&Selected(k)).Select(k=>model.Style(k)).ToList();
@@ -5127,7 +5192,7 @@ sealed class FigurePaintStudio : Form {
   }
   void ResetPart(){UpdateStyle(x=>{x.Tinted=false;x.Finish=0;x.Pattern=-1;x.Atlas=-1;x.Scale=4;x.Glow=5;});note.Text=PartLabel()+" zurückgesetzt (Pinselfarbe bleibt, dafür den Radierer nehmen).";}
   void FillPart(){FigureLook before=Snapshot();UseColor();int hits=0;foreach(int part in Selection)hits+=model.FillAll(color,eraser,part);if(hits==0){note.Text="Hier gibt es nichts zu bemalen.";return;}Remember(before);Changed();note.Text=eraser?PartLabel()+" radiert.":PartLabel()+" mit der Pinselfarbe übermalt · jetzt Details darüber.";}
-  string PartLabel(){return picked.Count==0?"die ganze Figur":picked.Count==1?"„"+FigureModel.PartNames[picked[0]]+"“":picked.Count+" Bereiche";}
+  string PartLabel(){return picked.Count==0?"die ganze Figur":picked.Count==1?"„"+PartTitle(picked[0])+"“":picked.Count+" Bereiche";}
   void UpdateHelp(){
     string common="\nMausrad: Pinselgröße · E: Radierer · I: Pipette\nStrg+Z / Strg+Y · Strg+S: speichern";
     if(mode==Mode.Model)toolHelp.Text="Links malen, rechts ziehen zum Drehen. Wähle ein Teil, dann färbt der Pinsel nur dort, mit sauberer Kante. Unter „Effekte“ färbt ein Klick alle gewählten Bereiche um, Plattenkanten bleiben."+common;
@@ -5178,6 +5243,10 @@ sealed class FigurePaintStudio : Form {
   }
   async void BuildGallery(){
     if(tab==4){BuildEyeGallery();return;}
+    if(model.BaseModel!="tecmon-original"){
+      if(galleryBuilt)return;galleryBuilt=true;ClearGallery();
+      gallery.Controls.Add(new Label{Text="Dieses Modell bringt seine eigene Meshy-Textur mit.\nUnter Hülle bemalen kannst du Bilder auftragen oder direkt malen.\nAugen und Mund bleiben separat bearbeitbar.\n\nDie bisherigen UV-Skins findest du beim Basismodell TecMon Original.",Size=new Size(500,180),ForeColor=Muted,Font=new Font("Segoe UI",11),Margin=new Padding(20)});return;
+    }
     if(PackRequest==null){BuildLegacyGallery();return;}
     if(galleryBuilt||packsBusy)return;galleryBuilt=true;Cursor=Cursors.WaitCursor;
     try{
@@ -5321,7 +5390,7 @@ sealed class FigurePaintStudio : Form {
       using(var dark=new Pen(Color.FromArgb(160,0,0,0),3))g.DrawEllipse(dark,hoverAt.X-radius,hoverAt.Y-radius,radius*2,radius*2);
       using(var pen=new Pen(eraser?Color.White:color,1.5f))g.DrawEllipse(pen,hoverAt.X-radius,hoverAt.Y-radius,radius*2,radius*2);}
     /* Teil unter dem Mauszeiger, damit man sieht, wo der Pinsel greift. */
-    if(mode==Mode.Model&&hoverPart>0){string text=FigureModel.PartNames[hoverPart]+(!Selected(hoverPart)?" (gesperrt)":"");
+    if(mode==Mode.Model&&hoverPart>0){string text=PartTitle(hoverPart)+(!Selected(hoverPart)?" (gesperrt)":"");
       using(var font=new Font("Segoe UI",9,FontStyle.Bold)){var size=g.MeasureString(text,font);var r=new RectangleF(hoverAt.X+14,hoverAt.Y+12,size.Width+10,size.Height+4);
         using(var bg=new SolidBrush(Color.FromArgb(200,14,10,24)))g.FillRectangle(bg,r);using(var fg=new SolidBrush(!Selected(hoverPart)?Muted:TecMon.Gold))g.DrawString(text,font,fg,r.X+5,r.Y+2);}}
   }

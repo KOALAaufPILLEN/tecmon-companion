@@ -158,7 +158,9 @@ I can float as a live 3D figure or use pre-rendered sprites in **Low process** m
 | Info field | Optional movable panel with recent messages, live values and analysis progress. It hides during a live round while you're alive. |
 | Personality | Super Nice, Normal, Nerdy or the opt-in **18+ HUAN mode**. This changes my tone, not when I speak or which information I use. |
 
-My existing skins stay under **TecMon Original · previous base model** in the paint studio. Each new base model will get its own texture skins later.
+Choose my **base model** in **Anpassen → TecMon gestalten**: Original, Tiger, Kaiju, Dragon, Amethyst, Orbit, Deep Sea or Steel. I keep a separate saved look for each one, including your pictures, eyes and material settings. Close the paint studio before switching, so your draft stays safe. My installer includes the models; an updater downloads a missing model only when needed. These are reduced desktop models with their own textures and protected LED visors.
+
+My existing skins stay under **TecMon Original · previous base model** in the paint studio. I only accept a shared design on the base model it was made for. New bases use their own Meshy texture, direct painting and image projection; their additional texture skins will come later.
 
 In **Bilder auftragen**, choose front, left, back or right and load a separate picture for each view. Top and bottom are optional. Drag a picture into place, adjust its size, rotation, opacity or mirroring, and check the result in 3D. Transparent PNGs work as stickers. **Alle Bilder übernehmen** bakes the prepared views into one editable paint draft; you can undo it or keep painting. My LED face stays free for your eye designs. The file picker accepts local PNG/JPEG files up to 32 MB and 4096 × 4096 pixels. Pictures are processed on your PC; saved designs contain the baked paint, not the source file or its path. The current paint format has 256 × 256 texels, so very small details are simplified.
 

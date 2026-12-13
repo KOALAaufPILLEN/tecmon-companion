@@ -1,6 +1,7 @@
 import {mkdir, readFile, writeFile, rename} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import path from 'node:path';
+import {figureBaseModel} from './figure-model.mjs';
 /* Bemalung der Metallhülle: feste 256×256 RGBA. */
 export const PAINT_SIZE = 256;
 /* Eigene Augen (seit 0.56): feste 48×32 RGBA-Pixel in Bildschirmrichtung, als LED im Visier. Optional. */
@@ -83,6 +84,8 @@ export function cleanFigurePaint(input) {
   if (input?.version !== 1) throw new Error('Ungültige Bemalung.');
   canonical(input.pixels, PAINT_SIZE * PAINT_SIZE * 4, PAINT_CHARS, 'Bemalung');
   const out = {version: 1, pixels: input.pixels};
+  const baseModel=figureBaseModel(input.baseModel ?? 'tecmon-original').id;
+  if(baseModel!=='tecmon-original')out.baseModel=baseModel;
   // Leere oder fehlende Augen = Original-Gesicht; nur sichtbare Augen werden gespeichert.
   if (input.face !== undefined && input.face !== null) {
     const face = canonical(input.face, FACE_W * FACE_H * 4, FACE_CHARS, 'Augen');
@@ -97,15 +100,21 @@ export function cleanFigurePaint(input) {
     if (pp.some((v) => v !== 0)) out.pp = input.pp;
   }
   const parts = cleanParts(input.parts);
+  if(baseModel!=='tecmon-original' && parts.some(part=>part.uv))throw new Error('Dieser UV-Skin gehört zum bisherigen Basismodell.');
   if (parts.length) out.parts = parts;
   const model=cleanModelEffects(input.model);if(Object.keys(model).length)out.model=model;
   return out;
 }
 const isActive = (value) => visible(Buffer.from(value.pixels, 'base64')) || Boolean(value.face) || Boolean(value.strokes?.length) || Boolean(value.parts?.length) || Boolean(value.model && Object.keys(value.model).length);
 export async function createFigurePaint(dir) {
-  const file=path.join(dir,'figure-paint.json');
-  let current={version:1,pixels:Buffer.alloc(PAINT_SIZE*PAINT_SIZE*4).toString('base64')},revision=0,open=0,active=false;
-  try{current=cleanFigurePaint(JSON.parse(await readFile(file,'utf8')));revision=1;active=isActive(current);}catch{}
+  let baseModel='tecmon-original';
+  const selection=path.join(dir,'figure-base.json');
+  try {baseModel=figureBaseModel(JSON.parse(await readFile(selection,'utf8')).id).id;}catch{}
+  const paintFile=id=>path.join(dir,id==='tecmon-original'?'figure-paint.json':`figure-paint-${figureBaseModel(id).id}.json`);
+  let file=paintFile(baseModel);
+  const empty=id=>({version:1,pixels:Buffer.alloc(PAINT_SIZE*PAINT_SIZE*4).toString('base64'),...(id==='tecmon-original'?{}:{baseModel:id})});
+  let current=empty(baseModel),revision=0,open=0,active=false;
+  try{const saved=cleanFigurePaint(JSON.parse(await readFile(file,'utf8')));if((saved.baseModel??'tecmon-original')!==baseModel)throw new Error('UV mismatch');current=saved;revision=1;active=isActive(current);}catch{}
   let writing=Promise.resolve();
   const store = resolve => {
     const task=writing.catch(()=>{}).then(async()=>{
@@ -116,10 +125,21 @@ export async function createFigurePaint(dir) {
     });writing=task;return task;
   };
   return {
-    get:()=>({...current}), state:()=>({revision,open,active,face:Boolean(current.face),strokes:current.strokes?.length||0,parts:current.parts?.length||0}), open:()=>++open,
+    get:()=>structuredClone(current), state:()=>({baseModel,revision,open,active,face:Boolean(current.face),strokes:current.strokes?.length||0,parts:current.parts?.length||0}), open:()=>++open,
+    select(id){
+      figureBaseModel(id);
+      const task=writing.catch(()=>{}).then(async()=>{
+        if(id===baseModel)return {id};
+        let next=empty(id);
+        try{const saved=cleanFigurePaint(JSON.parse(await readFile(paintFile(id),'utf8')));if((saved.baseModel??'tecmon-original')===id)next=saved;}catch{}
+        await mkdir(dir,{recursive:true});const temp=`${selection}.${randomUUID()}.tmp`;
+        await writeFile(temp,JSON.stringify({id}),{mode:0o600});await rename(temp,selection);
+        baseModel=id;file=paintFile(id);current=next;active=isActive(next);revision++;return {id};
+      });writing=task;return task;
+    },
     set(input){
       const next=cleanFigurePaint(input);
-      return store(()=>next);
+      return store(()=>{if((next.baseModel??'tecmon-original')!==baseModel)throw new Error('Basismodell wurde gewechselt. Malstudio erneut öffnen.');return next;});
     },
     touch(){revision++;},
     removeAtlas(id){return store(()=>({...current,parts:(current.parts??[]).map(part=>{

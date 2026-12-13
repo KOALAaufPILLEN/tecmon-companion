@@ -160,6 +160,7 @@ async function refresh() {
   const state = await api('/api/state');
   latestState=state;
   overview(state);
+  renderBaseModels(state);
   showUpdateProgress(state.updates);
   renderWorkFooter(state);
   $("figure-follow-mouse").checked=!!state.desktop?.followMouse;
@@ -1422,3 +1423,28 @@ const screenOverlaySave=look=>api('/api/screen-chat/overlay',{look}).then(()=>lo
 for(const key of ['width','height','font'])$('screen-overlay-'+key)?.addEventListener('change',e=>screenOverlaySave({[key]:Number(e.target.value)}));
 $('screen-overlay-cover')?.addEventListener('change',e=>screenOverlaySave({cover:e.target.checked}));
 $('screen-overlay-move')?.addEventListener('click',()=>api('/api/screen-chat/overlay',{move:true}).then(r=>{$('notice').textContent=r.message;}).catch(notice));
+
+let baseModelSignature='',baseModelBusy=false;
+function renderBaseModels(state){
+  const select=$('figure-base-model'), models=state.figureModel;
+  if(!models?.items)return;
+  const signature=JSON.stringify(models.items);
+  if(signature!==baseModelSignature){
+    const previous=select.value;select.replaceChildren();
+    for(const item of models.items){const option=document.createElement('option');option.value=item.id;option.textContent=`${item.name} · ${item.installed?'lokal vorhanden':(item.size/1048576).toFixed(1)+' MB Download'}`;select.append(option);}
+    select.value=models.items.some(x=>x.id===previous)?previous:models.id;baseModelSignature=signature;
+  }
+  const preview=$('figure-base-preview'), previewSource='/figure-models/'+encodeURIComponent(select.value)+'.png';
+  if(preview.getAttribute('src')!==previewSource)preview.src=previewSource;
+  select.disabled=baseModelBusy||!!state.desktopRuntime?.studio;
+  $('figure-base-select').disabled=baseModelBusy||!!state.desktopRuntime?.studio||(select.value===models.id&&models.installed);
+  if(!baseModelBusy)$('figure-base-note').textContent=state.desktopRuntime?.studio?'Malstudio zuerst speichern und schließen, dann Basismodell wechseln.':`Aktiv: ${models.items.find(x=>x.id===models.id)?.name||models.id}. Jedes Modell behält seine eigene Bemalung. Alte UV-Skins gehören zu TecMon Original.`;
+}
+$('figure-base-model').addEventListener('change',()=>renderBaseModels(latestState));
+$('figure-base-select').addEventListener('click',async()=>{
+  if(baseModelBusy)return;baseModelBusy=true;renderBaseModels(latestState);
+  $('figure-base-note').textContent='Modell wird geprüft und bei Bedarf heruntergeladen …';
+  try{await api('/api/figure-model/select',{id:$('figure-base-model').value});await refresh();}
+  catch(error){notice(error);}
+  finally{baseModelBusy=false;renderBaseModels(latestState);}
+});
