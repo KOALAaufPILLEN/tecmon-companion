@@ -214,18 +214,19 @@ export function nameMark(message, names = []) {
 const NOISE = /^[^\p{L}\p{N}]*$/u;
 /* Spielmeldungen im Chatbereich (CS2: „+$2400 Team Income: Round Win“, „-$300 …“): beginnen mit Vorzeichen und Betrag
    oder bestehen nur aus Zahlen/Beträgen. Nie übersetzen und nie an die Nachricht davor hängen (Nutzer-PC 13.12.2026). */
-const GAME_NOTICE = /^(?:[+\-−–]\s*[$€£¥₽]?\s*\d|[$€£¥₽]\s*\d|[^\p{L}]*$)/u;
+const GAME_NOTICE = /^[+\-−–]\s*[$€£¥₽]\s*\d/u;
 /* OCR-tolerant vergleichen: a/o, 0/o, 1/l/I/|/i, 5/s verwechselt die Texterkennung oft („incame far“, „PLANTINGI“). */
 const fuzzy = (t) => String(t).toLowerCase().replace(/[^\p{L}\p{N}]/gu, "").replace(/[a0]/g, "o").replace(/[1l|!í]/g, "i").replace(/5/g, "s");
 /* Feste Spielmeldungen von CS2 (englisch und deutsch), die im Chatbereich stehen, aber kein Chat sind. */
 const GAME_PHRASES = ["team income", "neutralizing an enemy", "eliminating the enemy", "just saved you by killing", "attacked a teammate",
-  "killed a teammate", "has joined the game", "has left the game", "teameinkommen", "hat einen teamkameraden angegriffen"].map(fuzzy);
+  "killed a teammate", "has joined the game", "has left the game", "teameinkommen", "hat einen teamkameraden angegriffen",
+  "equipment", "kevlar"].map(fuzzy);
 /* Funk- und Granatenrufe: nur, wenn der GANZE Text so ein Ruf ist; ein getipptes „smoke at B“ bleibt Chat. */
 const RADIO_CALLS = new Set(["flashbang", "smoke", "decoy", "molotov", "incendiary", "fire in the hole", "he grenade", "planting",
-  "i dropped the bomb", "i have the bomb", "bomb planted", "defusing", "defusing bomb", "need backup", "enemy spotted", "in position",
-  "affirmative", "negative", "go go go", "fall back", "sector clear", "reporting in", "follow me", "cover me", "hold this position",
-  "regroup team", "taking fire", "need assistance", "enemy down", "storm the front", "stick together team", "get out of there",
+  "i dropped the bomb", "i have the bomb", "bomb planted", "defusing", "defusing bomb", "enemy spotted", "need backup",
   "blendgranate", "rauchgranate", "brandgranate", "lege die bombe", "bombe gelegt"].map(fuzzy));
+/* Ohne „!“ am Ende nur diese Rufe (CS2 schreibt sie ohne Ausrufezeichen). */
+const BANGLESS = new Set(["i dropped the bomb", "i have the bomb"].map(fuzzy));
 const isGameNotice = (line) => { const f = fuzzy(line); return GAME_PHRASES.some((p) => f.includes(p)); };
 /* Lange Rufe mit bis zu einem (ab 12 Zeichen zwei) verlesenen Zeichen; ein „!“ am Ende liest die Texterkennung oft als „I“. */
 function nearCall(a, b, max) {
@@ -239,12 +240,18 @@ function nearCall(a, b, max) {
   }
   return prev[b.length] <= max;
 }
-const isRadioCall = (text) => {
-  const f = fuzzy(text);
+/* Ruf = ganzer Text, mit „!“ am Ende (als „I“, „l“ oder „1“ verlesen) oder ein Ruf ohne Ausrufezeichen. Ein getipptes
+   „smoke“ ohne „!“ bleibt Chat. Mit „@Ort“ im Namen zählen auch abgeschnittene Anfänge ab 4 Zeichen („Flashb“). */
+const isRadioCall = (text, located = false) => {
+  const raw = String(text).trim();
+  const misread = /\p{Lu}{3,}[Il1|]$/u.test(raw); // „PLANTINGI“: „!“ als „I“ gelesen
+  const bang = /[!¡]\s*$/u.test(raw) || misread;
+  const f = fuzzy(misread ? raw.slice(0, -1) : raw);
   if (!f || f.length > 24) return false;
-  for (const form of f.endsWith("i") ? [f, f.slice(0, -1)] : [f]) {
-    if (RADIO_CALLS.has(form)) return true;
-    for (const call of RADIO_CALLS) if (call.length >= 8 && nearCall(form, call, call.length >= 12 ? 2 : 1)) return true;
+  for (const call of RADIO_CALLS) {
+    const same = call === f || (call.length >= 8 && nearCall(f, call, call.length >= 12 ? 2 : 1));
+    if (same && (bang || BANGLESS.has(call))) return true;
+    if (located && f.length >= 4 && f.length < call.length && call.startsWith(f)) return true;
   }
   return false;
 };
@@ -264,10 +271,15 @@ const WHISPER_TO = /^(to|an|von|from|à|de|para)\s+([^:：\s]{1,32})\s*[:：]\s*
  * Namen in Klammern und Flüstern („Kim whispers:“, „An Kim:“). Ohne Doppelpunkt ist es die Fortsetzung der Zeile davor
  * (Umbruch) oder ein Satz ohne Namen.
  */
-export function parseScreenLine(raw, rules = DEFAULT_RULES) {
-  const line = String(raw || "").replace(/[\x00-\x1f\x7f]/g, " ").replace(/\s+/g, " ").trim();
+export function parseScreenLine(raw, rules = DEFAULT_RULES, { cs2 = false } = {}) {
+  let line = String(raw || "").replace(/[\x00-\x1f\x7f]/g, " ").replace(/\s+/g, " ").trim();
   if (!line || NOISE.test(line) || line.length > 600) return null;
-  if (GAME_NOTICE.test(line) || isGameNotice(line)) return { notice: true };
+  /* CS2: „[T]“ wird als „[Tl •“, „[TI“ oder nur „•“ gelesen. Spielmeldungen nur in CS2 (Spielmeldungen anderer Spiele
+     sehen anders aus, dort wäre „$50“ ein Preis im Chat). */
+  if (cs2) {
+    line = line.replace(/^[\[(]\s*(CT|T)\s*[lI1|\])]\s*[•·]?\s*/iu, (m, side) => `[${side.toUpperCase()}] `).replace(/^[•·]\s*/u, "");
+    if (GAME_NOTICE.test(line)) return { notice: true };
+  }
   let rest = line, rule = null, m;
   for (let i = 0; i < 5; i++) {
     if ((m = rest.match(LEAD_TIME)) || (m = rest.match(LEAD_NUMBER))) { rest = m[1]; continue; }
@@ -295,19 +307,19 @@ export function parseScreenLine(raw, rules = DEFAULT_RULES) {
     if ((m = name.match(TAIL_TAG)) && ruleFor(m[2], rules)) { rule ||= ruleFor(m[2], rules); name = m[1]; }
     name = name.replace(new RegExp(`^${OPEN}\\s*(.+?)\\s*${CLOSE}$`, "u"), "$1").trim().slice(0, NAME_MAX);
     text = text.trim().slice(0, TEXT_MAX);
-    if (name && text && /[@﹫＠]/u.test(name) && isRadioCall(text)) return { notice: true };
+    if (cs2 && name && text && isRadioCall(text, /[@﹫＠]/u.test(name))) return { notice: true };
     if (name && text && !NOISE.test(text)) return { channel: rule?.id || "", name, text, named: true };
   }
   if (!rest || NOISE.test(rest)) return null;
-  if (isRadioCall(rest)) return { notice: true };
+  if (cs2 && (isGameNotice(rest) || isRadioCall(rest))) return { notice: true };
   return { channel: rule?.id || "", name: "", text: rest.slice(0, TEXT_MAX), named: false };
 }
 
 /** OCR-Zeilen (von oben nach unten) zu Chatnachrichten; Umbrüche werden an die Nachricht davor gehängt. */
-export function screenMessages(lines, rules = DEFAULT_RULES) {
+export function screenMessages(lines, rules = DEFAULT_RULES, options = {}) {
   const out = [];
   const parsed = [];
-  for (const raw of lines) { const p = parseScreenLine(raw, rules); if (p) parsed.push(p); }
+  for (const raw of lines) { const p = parseScreenLine(raw, rules, options); if (p) parsed.push(p); }
   /* Liest der Bereich Zeilen mit Namen, ist der Chat namensbasiert: Zeilen ohne Namen vor der ersten Nachricht sind
      dann Spielmeldungen oder der Rest einer Nachricht, deren Name schon oben herausgerutscht ist (früher gelesen). */
   const named = parsed.some((p) => p.named);
@@ -610,7 +622,7 @@ export async function createScreenChat({
     seen = { app: front, time: now(), lines: (data.lines || []).slice(-SEEN_LINES).map((l) => l.slice(0, 200)) };
     const profile = settings.profiles.find((p) => p.app === front);
     const rules = rulesFor(profile);
-    for (const m of trackerFor(front).take(screenMessages(data.lines, rules))) {
+    for (const m of trackerFor(front).take(screenMessages(data.lines, rules, { cs2: front === "cs2" }))) {
       const chat = decorate(m, profile, rules);
       if (chat) onChat({ ...chat, game: profile?.label || front, app: front, visible: (data.lines || []).slice(-SEEN_LINES) });
     }
@@ -707,7 +719,7 @@ export async function createScreenChat({
     test(line, app = "") {
       const profile = settings.profiles.find((p) => p.app === cleanApp(app));
       const rules = rulesFor(profile);
-      const parsed = parseScreenLine(String(line || "").slice(0, 600), rules);
+      const parsed = parseScreenLine(String(line || "").slice(0, 600), rules, { cs2: profile?.app === "cs2" });
       if (!parsed || parsed.notice) return { parsed: null, notice: Boolean(parsed?.notice) };
       const chat = decorate({ channel: parsed.channel, name: parsed.name, text: parsed.text }, profile, rules);
       const rule = rules.find((r) => r.id === parsed.channel) || null;

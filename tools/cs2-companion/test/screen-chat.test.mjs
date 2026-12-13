@@ -41,22 +41,31 @@ test("Chatzeilen anderer Spiele: Kanal, Name, Text und Umbrüche", () => {
 });
 
 test("CS2-Spielmeldungen, Funk und Granatenrufe sind kein Chat (Nutzer-PC 13.12.2026, echte OCR-Zeilen)", () => {
+  const cs2 = { cs2: true };
   for (const line of ["+$2400 team income for lasing", "+$32SO team incame far eliminating the enemy", "+$300 far neutralizing an enemy",
     "-$300 team kill penalty", "$3050 1 Equipment 1 Kevlar Ves", "P1 just saved you by killing P2", "P1Ljust saved you by killing P2",
-    "P1 attacked a teammate", "Smoke!", "PLANTINGI", "Decay!", "I drapped the bam", "[Tl • P1@Outside Long : Flashbang!"])
-    assert.equal(parseScreenLine(line)?.notice, true, line);
-  // Getippter Chat mit denselben Wörtern bleibt Chat.
-  assert.equal(parseScreenLine("[ALL] Mara: smoke at B please").text, "smoke at B please");
-  assert.equal(parseScreenLine("[T] Falke @Outside Long: wait for me").text, "wait for me");
-  assert.equal(parseScreenLine("Juan: smoke").text, "smoke", "ohne @Ort ist auch ein einzelnes Wort Chat");
-  // Meldungen werden nie an die Nachricht davor gehängt; echte Umbrüche schon.
+    "P1 attacked a teammate", "Smoke!", "PLANTINGI", "Decay!", "I drapped the bam", "[Tl • P1@Outside Long : Flashbang!",
+    "[Tl • A : PLANTING!", "[Tl • Falke@Outside Long : Flashb"])
+    assert.equal(parseScreenLine(line, undefined, cs2)?.notice, true, line);
+  // Getippter Chat mit denselben Wörtern bleibt Chat, auch in CS2.
+  for (const [line, text] of [["[ALL] Mara: smoke at B please", "smoke at B please"], ["[T] Falke @Outside Long: wait for me", "wait for me"],
+    ["[T] Mara@Mid: smoke", "smoke"], ["[T] Mara@Mid: cover me", "cover me"], ["[T] Mara@Mid: negative", "negative"],
+    ["[ALL] Mara: i attacked a teammate sorry", "i attacked a teammate sorry"], ["[T] Mara: team income is low save", "team income is low save"]])
+    assert.equal(parseScreenLine(line, undefined, cs2)?.text, text, line);
+  assert.equal(parseScreenLine("[Tl • Falke@Mid : go b", undefined, cs2).channel !== undefined, true);
+  // Meldungen werden nie an die Nachricht davor gehängt; echte Umbrüche schon, auch mit Rufwörtern oder Beträgen.
   const msgs = screenMessages(["[T] Falke: push B now", "+$2400 team income for losing", "[ALL] Mara: nice shot",
-    "Falke attacked a teammate", "[ALL] Juan: wait for me at the", "bridge please"]);
-  assert.deepEqual(msgs.map((m) => `${m.name}: ${m.text}`), ["Falke: push B now", "Mara: nice shot", "Juan: wait for me at the bridge please"]);
+    "Falke attacked a teammate", "[ALL] Juan: wait for me at the", "bridge please", "[T] Mara: stop running around and", "follow me",
+    "we go B", "[T] Ivan: i have only", "$300 left"], undefined, cs2);
+  assert.deepEqual(msgs.map((m) => `${m.name}: ${m.text}`), ["Falke: push B now", "Mara: nice shot", "Juan: wait for me at the bridge please",
+    "Mara: stop running around and follow me we go B", "Ivan: i have only $300 left"]);
   // Zeilen ohne Namen vor der ersten Nachricht sind in einem Chat mit Namen Reste oder Meldungen.
   assert.deepEqual(screenMessages(["for losing the round", "Ivan: go"]).map((m) => m.text), ["go"]);
   // Chats ganz ohne Namen werden weiter gelesen.
   assert.deepEqual(screenMessages(["hello there friends"]).map((m) => m.text), ["hello there friends"]);
+  // Andere Spiele: kein CS2-Filter („$50“ ist dort ein Preis, „left the game“ normaler Chat).
+  assert.deepEqual(screenMessages(["[Guild] Mara: the price is", "$50 for the sword", "[Guild] Mara: he has left the game already", "Smoke!"])
+    .map((m) => m.text), ["the price is $50 for the sword", "he has left the game already Smoke!"]);
 });
 
 test("Nur neue, zweimal gelesene Zeilen gelten als neu; OCR-Schwankungen zählen nicht doppelt", () => {
