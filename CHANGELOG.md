@@ -3,6 +3,39 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.71.2 · Menü zeigt alles richtig an (13.12.2026)
+
+Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt. Nutzerwunsch 13.12.2026 („Menüführung
+optimieren, bestimmte Dinge werden nicht korrekt angezeigt“) nach einer Menüprüfung auf dem Nutzer-PC.
+
+- Absturz behoben: Wurde ein Spiel mit markiertem Chat beendet, konnte das Chat-Overlay mit „Ungültiger Parameter“
+  abstürzen (Windows meldet für ein schließendes Fenster 0×0). Overlay zeichnet dann nichts, Fehler im Takt blenden nur aus.
+- Chat markieren und Scoreboard-Spiel eintragen lehnen Windows-Oberflächen (Suche, Startmenü) und unsichtbare Fenster ab
+  („Erst ins Spiel klicken“).
+- Zwischenüberschriften („Für alle Spiele“, „Für Fortgeschrittene“) verschwinden nicht mehr, wenn ihre Karte gerade
+  über die Favoriten oder den zweiten Zugang geöffnet ist.
+- Untermenüs rutschen nicht mehr unter die Fußleiste oder den Fensterrand: sie werden nach oben geschoben, wo Platz
+  ist, und scrollen sonst in sich. Etwas breiter; lange Namen und Hinweise brechen um statt abgeschnitten zu werden.
+- Fadenkreuz-Overlay, Chat-Overlay und Recoil nachzeichnen zeigen rechts wieder „an“/„aus“ (Menüzeile, Untermenü, Favoriten).
+- Schmales Fenster: Untermenüs öffnen nicht mehr beim Überfahren (man landete im falschen Bereich); ein zweiter Tipp
+  auf den gewählten Bereich öffnet sein Untermenü, auch auf Touch-Geräten.
+- „Verbindung zur Webseite“ und „Aktueller Auftrag“ haben einen Favoriten-Stern; „Weitere Spiele“ heißt überall gleich.
+- Chat markieren bei laufendem Spiel (Nutzermeldung 13.12.2026, CS2 randlos): Der Rahmen holt sich jetzt den
+  Vordergrund über die Eingabe des Spiels, gibt den gefangenen Mauszeiger frei und fasst eine Sekunde lang nach, falls
+  das Spiel den Fokus zurückholt. Vorher behielt das Spiel nach dem Knopf (5 s Wartezeit) Maus und Tastatur, es ließ
+  sich nichts aufziehen. Im exklusiven Vollbild erklärt ein Hinweis, auf randloses Fenster zu stellen; ist
+  Strg+Alt+C von einem anderen Programm belegt, kommt einmal ein Hinweis auf den Knopf.
+- Chat aller Spiele liest in CS2 keine Spielmeldungen mehr als Chat (Nutzermeldung 13.12.2026, nur im Profil „cs2“):
+  Geldzeilen („+$2400 team income …“), „… just saved you by killing …“, „… attacked a teammate“, Kaufmenü-Zeilen sowie
+  Granaten- und Bombenrufe mit „!“ („Flashbang!“, „Planting!“, „I dropped the bomb“), auch leicht verlesen oder
+  abgeschnitten. Sie werden vor der Übersetzung verworfen und nie mehr an die Chatnachricht davor gehängt. Getippter
+  Chat bleibt, auch „smoke“, „cover me“ oder „team income is low“; echte Umbrüche bleiben zusammen. Andere Spiele
+  filtern nichts davon. Zeilen ohne Namen vor der ersten Nachricht fallen in Chats mit Namen weg (Rest einer schon
+  gelesenen Nachricht). Über mehrere Zeilen umgebrochene Meldungen („… just saved you by“ / „killing …“) werden als Ganzes
+  erkannt; bricht direkt davor eine Chatnachricht um, bleibt deren Fortsetzung erhalten. Overlay und Chat-Fenster werden beim Lesen geschwärzt; solange der Bereichswähler offen ist, liest TecMon
+  gar nicht (sonst kamen dessen Knöpfe „Verschieben“/„Speichern“ als Chat).
+- Schnellmenü: „Anstupsen“ und der Hinweis beim Übersetzer werden nicht mehr abgeschnitten.
+
 ## 0.71.1 · Weniger Speicher und kein Stau bei langsamer Grafik (13.12.2026)
 
 Stand: gemergt am 13.12.2026 mit PR #212 (Commit 44b0bc2), Release über die Pipeline; vorher auf dem Nutzer-PC mit

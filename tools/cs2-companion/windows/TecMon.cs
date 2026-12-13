@@ -207,12 +207,12 @@ static class TecMon {
     } catch {}
   }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.71.1",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.71.2",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.71.1");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.71.2");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -227,7 +227,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.71.1"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.71.2"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -404,7 +404,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.71.1 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.71.2 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }
@@ -1857,7 +1857,8 @@ class ChatOverlay : Form {
     bounds=Rectangle.Empty;if(appTargets.Count==0)return false;
     try{IntPtr window=GetForegroundWindow();int id;GetWindowThreadProcessId(window,out id);if(id==0)return false;
       using(var process=System.Diagnostics.Process.GetProcessById(id))if(!appTargets.Contains(process.ProcessName.ToLowerInvariant()))return false;
-      bounds=Screen.FromHandle(window).Bounds;return true;}catch(Exception){return false;}
+      /* Schliesst sich das Fenster gerade, meldet Windows 0x0: dann nichts zeichnen (Absturz beim Spielende, PC-Test 13.12.2026). */
+      bounds=Screen.FromHandle(window).Bounds;return bounds.Width>0&&bounds.Height>0;}catch(Exception){return false;}
   }
   /* Chat-Fenster: sichtbar, solange CS2 (falls Ziel) oder eines der markierten Spiele läuft; nur Prozessnamen, alle 2 s. */
   bool appRunning;DateTime appChecked=DateTime.MinValue;
@@ -1873,7 +1874,7 @@ class ChatOverlay : Form {
   /* WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TRANSPARENT (durchklickbar, außer beim Verschieben) */
   protected override CreateParams CreateParams {get{var p=base.CreateParams;p.ExStyle|=0x08000000|0x80|0x8|0x80000|0x20;return p;}}
   /* Titel „TecMon Chat“ nicht ändern: der Texterkennungs-Helfer (screen-chat.mjs, OwnOverlays) schwärzt Fenster mit diesem Titel. */
-  public ChatOverlay(){Text="TecMon Chat";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;TopMost=true;Size=new Size(10,10);check.Tick+=(s,e)=>Update2();}
+  public ChatOverlay(){Text="TecMon Chat";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;TopMost=true;Size=new Size(10,10);check.Tick+=(s,e)=>{try{Update2();}catch(Exception){drawn="";if(Visible)Hide();}};}
   public bool Moving {get{return moving;}}
   /* Während der Nutzer das Chat-Fenster zieht, darf das Polling die gespeicherte Position nicht zurückschreiben. */
   public bool Dragging {get{return dragging;}}
@@ -1993,6 +1994,7 @@ class ChatOverlay : Form {
   /* Zeichnet Kopfzeile und Chatzeilen für einen Bildschirm; null, wenn nichts zu zeigen ist. Selbsttests rufen es direkt auf. */
   public Bitmap Paint(Rectangle bounds,out float scale){
     scale=Math.Max(0.6f,bounds.Height/1080f)*appearanceSize/100f;
+    if(bounds.Width<=48||bounds.Height<=48)return null;
     int width=Math.Min(bounds.Width-24,(int)(bounds.Width*lookWidth/100f*appearanceSize/100f)),pad=(int)(8*scale),cut=(int)(8*scale);
     var source=lines;string title=header;bool gold=warn;
     if(moving){
@@ -2120,6 +2122,7 @@ class ChatRegionPicker : Form {
   const int Grip=12;
   public ChatRegionPicker(Rectangle bounds):this(bounds,Rectangle.Empty){}
   public ChatRegionPicker(Rectangle bounds,Rectangle current){
+    /* Titel nicht ändern: der Texterkennungs-Helfer (screen-chat.mjs, PickerOpen) liest nicht, solange er sichtbar ist. */
     area=bounds;Text="TecMon Chatbereich";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;
     Bounds=bounds;TopMost=true;BackColor=Color.FromArgb(255,12,8,20);TransparencyKey=Clear;Opacity=0.62;Cursor=Cursors.Cross;DoubleBuffered=true;KeyPreview=true;
     if(current.Width>0&&current.Height>0){box=new Rectangle(current.X-bounds.X,current.Y-bounds.Y,current.Width,current.Height);box.Intersect(new Rectangle(0,0,bounds.Width,bounds.Height));}
@@ -2138,7 +2141,36 @@ class ChatRegionPicker : Form {
     int m=0;if(Math.Abs(p.X-box.Left)<=Grip)m|=2;if(Math.Abs(p.Y-box.Top)<=Grip)m|=4;if(Math.Abs(p.X-box.Right)<=Grip)m|=8;if(Math.Abs(p.Y-box.Bottom)<=Grip)m|=16;
     return m!=0?m:box.Contains(p)?1:0;
   }
-  protected override void OnShown(EventArgs e){base.OnShown(e);Activate();}
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr window,out int process);
+  [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern int GetCurrentThreadId();
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool AttachThreadInput(int from,int to,bool attach);
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr window);
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool ClipCursor(IntPtr rect);
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr window,int msg,IntPtr w,IntPtr l,int flags,int timeout,out IntPtr result);
+  /* Laufende Spiele halten Fokus und Mauszeiger (versteckt, in der Bildmitte gefangen). Der Waehler holt sich darum
+     den Vordergrund ueber die Eingabe-Warteschlange des Spiels und gibt den Zeiger frei; keine Eingaben ans Spiel. */
+  public void TakeFocus(){
+    try{
+      IntPtr front=GetForegroundWindow();int pid;int other=GetWindowThreadProcessId(front,out pid),self=GetCurrentThreadId();
+      /* Nur an ein Spiel koppeln, das gerade antwortet (WM_NULL, 100 ms, SMTO_ABORTIFHUNG|SMTO_BLOCK): an einer haengenden
+         Warteschlange wuerde die Aktivierung sonst mitwarten. Sonst nur ohne Kopplung versuchen. */
+      IntPtr ignored;bool alive=other!=0&&other!=self&&SendMessageTimeout(front,0,IntPtr.Zero,IntPtr.Zero,3,100,out ignored)!=IntPtr.Zero;
+      bool joined=alive&&AttachThreadInput(self,other,true);
+      try{BringWindowToTop(Handle);SetForegroundWindow(Handle);Activate();Focus();}
+      finally{if(joined)AttachThreadInput(self,other,false);}
+      ClipCursor(IntPtr.Zero);
+    }catch(Exception){}
+  }
+  int focusTries;readonly System.Windows.Forms.Timer focusTimer=new System.Windows.Forms.Timer{Interval=150};
+  protected override void OnShown(EventArgs e){
+    base.OnShown(e);TakeFocus();
+    /* Manche Spiele holen sich den Fokus kurz zurueck: eine Sekunde lang nachfassen, solange der Waehler nicht vorn ist. */
+    focusTimer.Tick+=(s,a)=>{if(++focusTries>7||IsDisposed){focusTimer.Stop();return;}if(GetForegroundWindow()!=Handle)TakeFocus();else ClipCursor(IntPtr.Zero);};
+    focusTimer.Start();
+  }
+  protected override void OnFormClosed(FormClosedEventArgs e){focusTimer.Stop();focusTimer.Dispose();base.OnFormClosed(e);}
   protected override void OnKeyDown(KeyEventArgs e){base.OnKeyDown(e);if(e.KeyCode==Keys.Escape)Close();else if(e.KeyCode==Keys.Enter)Save();}
   protected override void OnMouseDoubleClick(MouseEventArgs e){base.OnMouseDoubleClick(e);if(e.Button==MouseButtons.Left&&box.Contains(e.Location))Save();}
   protected override void OnMouseDown(MouseEventArgs e){
@@ -2333,7 +2365,7 @@ class CrosshairOverlay : Form {
   protected override CreateParams CreateParams {get{var p=base.CreateParams;p.ExStyle|=0x08000000|0x80|0x8|0x80000|0x20;return p;}}
   public CrosshairOverlay(){
     Text="TecMon Fadenkreuz";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;TopMost=true;Size=new Size(Box,Box);
-    check.Tick+=(s,e)=>Update2();
+    check.Tick+=(s,e)=>{try{Update2();}catch(Exception){if(Visible)Hide();}};
     motionTimer.Tick+=(s,e)=>MotionTick();
   }
   Dictionary<string,object> MotionOptions(){object raw;return options!=null&&options.TryGetValue("motion",out raw)?raw as Dictionary<string,object>:null;}
@@ -2585,7 +2617,7 @@ class QuickMenu : Form {
   readonly List<Item> items=new List<Item>();int hot=-1,pressed=-1;int y;
   public string Status="";
   static readonly Color Top=Color.FromArgb(27,22,38),Bottom=Color.FromArgb(11,10,17),Violet=Color.FromArgb(167,139,250),Text2=Color.FromArgb(236,233,244),Muted=Color.FromArgb(160,154,182),Red=Color.FromArgb(251,113,133);
-  readonly Font eyebrow=new Font("Segoe UI",7.5f,FontStyle.Bold),label=new Font("Segoe UI",9.5f,FontStyle.Bold),small=new Font("Segoe UI",8f),body=new Font("Segoe UI",9.5f);
+  readonly Font eyebrow=new Font("Segoe UI",7.5f,FontStyle.Bold),label=new Font("Segoe UI",9.5f,FontStyle.Bold),small=new Font("Segoe UI",8f),tiny=new Font("Segoe UI",7f),body=new Font("Segoe UI",9.5f);
   const int W=320,Pad=14,Gap=6;
   readonly List<KeyValuePair<int,string>> headings=new List<KeyValuePair<int,string>>();
   protected override CreateParams CreateParams {get{var p=base.CreateParams;p.ExStyle|=0x80|0x8;p.ClassStyle|=0x20000;return p;}}
@@ -2634,7 +2666,9 @@ class QuickMenu : Form {
         if(over)using(var fill=new SolidBrush(Color.FromArgb(34,Violet)))using(var path=Cut(box,6))g.FillPath(fill,path);
         var mark=new PointF(box.X+6,box.Y+box.Height/2);using(var dia=new SolidBrush(over?TecMon.Gold:Violet))g.FillPolygon(dia,new[]{new PointF(mark.X,mark.Y-4),new PointF(mark.X+4,mark.Y),new PointF(mark.X,mark.Y+4),new PointF(mark.X-4,mark.Y)});
         TextRenderer.DrawText(g,item.Label+"  ›",label,new Rectangle((int)box.X+16,(int)box.Y,150,(int)box.Height),over?TecMon.Gold:Text2,TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix);
-        TextRenderer.DrawText(g,item.Sub??"",small,new Rectangle((int)box.X+120,(int)box.Y,(int)box.Width-126,(int)box.Height),Muted,TextFormatFlags.VerticalCenter|TextFormatFlags.Right|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix);
+        // Hinweis rechts beginnt erst hinter dem Bereichsnamen (Menüprüfung 13.12.2026: „…, Ov…“ war abgeschnitten).
+        int lead=16+TextRenderer.MeasureText(g,item.Label+"  ›",label,Size.Empty,TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix).Width+8;
+        TextRenderer.DrawText(g,item.Sub??"",small,new Rectangle((int)box.X+lead,(int)box.Y,Math.Max(10,(int)box.Width-lead-6),(int)box.Height),Muted,TextFormatFlags.VerticalCenter|TextFormatFlags.Right|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix);
       } else if(item.Kind=="tile"){
         using(var path=Cut(box,8)){using(var fill=new SolidBrush(over?Color.FromArgb(62,Violet):Color.FromArgb(26,255,255,255)))g.FillPath(fill,path);using(var pen=new Pen(over?TecMon.Gold:Color.FromArgb(70,Violet),1f))g.DrawPath(pen,path);}
         TextRenderer.DrawText(g,item.Label,label,new Rectangle((int)box.X+10,(int)box.Y+6,(int)box.Width-14,18),Text2,TextFormatFlags.EndEllipsis|TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix);
@@ -2655,7 +2689,9 @@ class QuickMenu : Form {
           if(on){using(var fill=new SolidBrush(Color.FromArgb(34,TecMon.Gold)))g.FillPath(fill,path);using(var pen=new Pen(TecMon.Gold))g.DrawPath(pen,path);}
           else{using(var fill=new SolidBrush(over?Color.FromArgb(60,Violet):Color.FromArgb(22,255,255,255)))g.FillPath(fill,path);using(var pen=new Pen(Color.FromArgb(80,Violet)))g.DrawPath(pen,path);}
         }
-        TextRenderer.DrawText(g,item.Label,small,Rectangle.Round(box),on?TecMon.Gold:Text2,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
+        // Lange Wörter („Anstupsen“) eine Stufe kleiner statt abgeschnitten.
+        var chipFont=TextRenderer.MeasureText(g,item.Label,small,Size.Empty,TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix).Width>(int)box.Width-6?tiny:small;
+        TextRenderer.DrawText(g,item.Label,chipFont,Rectangle.Round(box),on?TecMon.Gold:Text2,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix);
       } else {
         if(item.Primary){using(var path=Cut(box,7)){using(var fill=new SolidBrush(Color.FromArgb(over?60:30,TecMon.Gold)))g.FillPath(fill,path);using(var pen=new Pen(TecMon.Gold))g.DrawPath(pen,path);}
           TextRenderer.DrawText(g,item.Label,label,Rectangle.Round(box),TecMon.Gold,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix);continue;}
@@ -3624,7 +3660,7 @@ class DesktopPet : Form {
     q.Area("Start",offeredUpdate!=""?"Update "+offeredUpdate+" bereit":"Status, Auftrag, Updates",()=>OpenArea("start"));
     q.Area("Spiele",cs2Installed?"CS2, Dota 2, Wardogs":"Spiel hinzufügen",()=>OpenArea("games"));
     if(cs2Installed)q.Toggle("CS2-Rundentipps",()=>tipsEnabled,async()=>await ToggleTips());
-    q.Area("Übersetzer","Chat aller Spiele, CS2-Chat, Overlay",()=>OpenArea("translator"));
+    q.Area("Übersetzer","Alle Spiele, CS2-Chat, Overlay",()=>OpenArea("translator"));
     q.Area("Videos","Highlights und Clips",()=>OpenArea("videos"));
     q.Toggle("Clip-Puffer",()=>clipsEnabled,async()=>await ToggleClips());
     if(clipsEnabled)q.Chips(new[]{"Clip jetzt speichern (Strg+Alt+T)"},new[]{"save"},()=>"",async v=>await SaveClip());
@@ -3768,27 +3804,42 @@ class DesktopPet : Form {
   }
   /* Chat-Übersetzer für alle Spiele: Strg+Alt+C (nur angemeldet, solange er an ist) oder der Knopf auf der Companion-Seite
      öffnet den Bereichswähler über dem Spiel im Vordergrund. Kein Tastatur-Hook; gespeichert wird nur das Rechteck. */
-  const int ChatPickHotkey=0x7C5;bool chatPickHotkey,pickingChat;long lastChatPick=-1;
+  const int ChatPickHotkey=0x7C5;bool chatPickHotkey,chatPickWarned,pickingChat;long lastChatPick=-1;
   void ShowScreenChat(Dictionary<string,object> state){
     object raw;var sc=state.TryGetValue("screenChat",out raw)?raw as Dictionary<string,object>:null;
     bool on=sc!=null&&sc.ContainsKey("enabled")&&Convert.ToBoolean(sc["enabled"]);
     long pick=sc!=null&&sc.ContainsKey("pick")?Convert.ToInt64(sc["pick"]):0;
     chatApps.Clear();object appList;if(on&&sc.TryGetValue("apps",out appList)&&appList is System.Collections.IEnumerable&&!(appList is string))foreach(var a in (System.Collections.IEnumerable)appList){string n=Convert.ToString(a);if(n.Length>0)chatApps.Add(n);}
     if(preview||!IsHandleCreated)return;
-    if(on&&!chatPickHotkey)chatPickHotkey=RegisterHotKey(Handle,ChatPickHotkey,0x0001|0x0002|0x4000,(uint)Keys.C);
+    if(on&&!chatPickHotkey){chatPickHotkey=RegisterHotKey(Handle,ChatPickHotkey,0x0001|0x0002|0x4000,(uint)Keys.C);
+      /* Belegt ein anderes Programm Strg+Alt+C, einmal sichtbar melden statt still nichts zu tun. */
+      if(!chatPickHotkey&&!chatPickWarned&&tray!=null){chatPickWarned=true;tray.ShowBalloonTip(8000,"TecMon Chat","Strg+Alt+C ist schon von einem anderen Programm belegt. Chatbereich über den Knopf „Chatbereich markieren“ wählen (danach 5 Sekunden Zeit, ins Spiel zu wechseln).",ToolTipIcon.Warning);}}
     else if(!on&&chatPickHotkey){UnregisterHotKey(Handle,ChatPickHotkey);chatPickHotkey=false;}
     bool now=lastChatPick>=0&&pick>lastChatPick;lastChatPick=pick;
     if(now){var ignored=PickChatRegion(true);}
   }
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
   [System.Runtime.InteropServices.DllImport("user32.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode)] static extern int GetWindowText(IntPtr window,StringBuilder text,int max);
+  [System.Runtime.InteropServices.DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int state);
+  [System.Runtime.InteropServices.DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr window,int attribute,out int value,int size);
+  /* Windows-Oberflaechen (Suche, Startmenue) und unsichtbare (cloaked) Fenster sind kein Spiel (PC-Test 13.12.2026:
+     die versteckte Suche hatte den Fokus und wurde als Spiel eingetragen). */
+  static readonly string[] ShellHosts={"searchhost","searchapp","startmenuexperiencehost","shellexperiencehost","textinputhost","lockapp","applicationframehost"};
+  static bool NotAGame(IntPtr window,string app){
+    if(Array.IndexOf(ShellHosts,app.ToLowerInvariant())>=0)return true;
+    try{int cloaked;if(DwmGetWindowAttribute(window,14,out cloaked,4)==0&&cloaked!=0)return true;}catch(Exception){}
+    try{var b=Screen.FromHandle(window).Bounds;if(b.Width<=0||b.Height<=0)return true;}catch(Exception){return true;}
+    return false;
+  }
   async Task PickChatRegion(bool wait){
     if(pickingChat)return;pickingChat=true;
     try{
       if(wait){if(tray!=null)tray.ShowBalloonTip(4000,"TecMon Chat","Wechsle jetzt ins Spiel. In 5 Sekunden markierst du den Chat.",ToolTipIcon.Info);await Task.Delay(5000);}
       IntPtr game=GetForegroundWindow();int id;GetWindowThreadProcessId(game,out id);string app="";
       if(id>0)try{using(var p=Process.GetProcessById(id))app=p.ProcessName;}catch(Exception){}
-      if(id==Process.GetCurrentProcess().Id||app.Length==0){if(tray!=null)tray.ShowBalloonTip(5000,"TecMon Chat","Kein Spiel im Vordergrund. Spiel anklicken und Strg+Alt+C drücken.",ToolTipIcon.Warning);return;}
+      if(id==Process.GetCurrentProcess().Id||app.Length==0||NotAGame(game,app)){if(tray!=null)tray.ShowBalloonTip(5000,"TecMon Chat","Kein Spiel im Vordergrund. Erst ins Spiel klicken, dann Strg+Alt+C drücken.",ToolTipIcon.Warning);return;}
+      /* Exklusives Vollbild: Windows zeigt dann keine fremden Fenster ueber dem Spiel, der Waehler bliebe unsichtbar. */
+      int quns;if(SHQueryUserNotificationState(out quns)==0&&quns==3){if(tray!=null)tray.ShowBalloonTip(8000,"TecMon Chat","Das Spiel läuft im exklusiven Vollbild. Darüber kann Windows den Rahmen nicht zeigen. Im Spiel auf „Randloses Fenster“ oder „Fenster-Vollbild“ stellen, dann Strg+Alt+C.",ToolTipIcon.Warning);return;}
       var title=new StringBuilder(128);GetWindowText(game,title,128);
       var screen=Screen.FromHandle(game).Bounds;Rectangle chosen;Rectangle current=Rectangle.Empty;
       /* Vorhandenen Bereich dieses Spiels zum Nachziehen anzeigen. */
@@ -3919,7 +3970,7 @@ class DesktopPet : Form {
       await Task.Delay(5000);
       IntPtr game=GetForegroundWindow();int id;GetWindowThreadProcessId(game,out id);string app="";
       if(id>0)try{using(var p=Process.GetProcessById(id))app=p.ProcessName;}catch(Exception){}
-      if(id==Process.GetCurrentProcess().Id||app.Length==0){if(tray!=null)tray.ShowBalloonTip(5000,"TecMon Scoreboard","Kein Spiel im Vordergrund erkannt.",ToolTipIcon.Warning);return;}
+      if(id==Process.GetCurrentProcess().Id||app.Length==0||NotAGame(game,app)){if(tray!=null)tray.ShowBalloonTip(5000,"TecMon Scoreboard","Kein Spiel im Vordergrund erkannt. Erst ins Spiel klicken.",ToolTipIcon.Warning);return;}
       var title=new StringBuilder(128);GetWindowText(game,title,128);
       var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/game-scoreboard/game",true,TecMon.Json.Serialize(new Dictionary<string,object>{{"app",app},{"label",title.ToString().Trim()}})));
       if(tray!=null)tray.ShowBalloonTip(4000,"TecMon Scoreboard",Convert.ToString(result["message"]),ToolTipIcon.Info);
