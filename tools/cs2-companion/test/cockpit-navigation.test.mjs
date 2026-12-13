@@ -90,6 +90,8 @@ test('CS2 native crosshair belongs to Games/CS2 with values before imports; over
 test('Fortgeschrittene divider disappears for games without visible advanced cards',()=>{
  const {window,document,menu}=setup();menu.select('games');
  const page=document.querySelector('[data-menu-page="games"]'),divider=page.querySelector('.cockpit-divider');
+ assert.equal(divider.hidden,true,'ohne gewähltes Spiel keine Fortgeschrittenen-Karten');
+ document.querySelector('[data-pick-game="cs2"]').dispatchEvent(new window.Event('click'));
  assert.equal(divider.hidden,false,'CS2 has an available Configs card');
  for(const game of ['dota2']){
    document.querySelector('[data-pick-game="'+game+'"]').dispatchEvent(new window.Event('click'));
@@ -332,4 +334,22 @@ test('Videos stehen je Spiel unter Spiele, Dota 2 und Deadlock tragen ALPHA (Nut
  assert.equal(document.querySelector('[data-pick-game="cs2"] .cockpit-alpha'),null);
  menu.select('games');document.querySelector('[data-pick-game="deadlock"]').dispatchEvent(new window.Event('click'));
  assert.equal(document.getElementById('deadlock-videos').closest('details').hidden,false,'Deadlock zeigt Videos ohne Paket');
+});
+
+test('Spiele zeigen erst nur Kacheln mit Icon und Name; Klick zeigt die Optionen (Nutzerwunsch 13.12.2026)',()=>{
+ const {window,document,menu}=setup();menu.select('games');
+ const page=document.querySelector('[data-menu-page="games"]');
+ const tiles=[...page.querySelectorAll('.cockpit-game-tile')];
+ assert.deepEqual(tiles.map(t=>t.dataset.pickGame),['cs2','dota2','deadlock']);
+ for(const t of tiles){assert.equal(t.querySelector('img').getAttribute('src'),'/game-icons/'+t.dataset.pickGame+'.svg');assert.ok(t.querySelector('.cockpit-game-name').textContent);}
+ const gameFolds=()=>[...page.querySelectorAll(':scope>.cockpit-fold[data-menu-game]')].filter(f=>!f.hidden);
+ assert.equal(gameFolds().length,0,'ohne Klick keine Spieloptionen');
+ assert.equal(page.querySelector('.cockpit-game-hint').hidden,false);
+ assert.equal(page.querySelector('.cockpit-game-empty').hidden,true,'kein Paket-Hinweis ohne gewähltes Spiel');
+ assert.equal(document.getElementById('clips').closest('details').hidden,false,'Für alle Spiele bleibt sichtbar');
+ tiles[0].dispatchEvent(new window.Event('click'));
+ assert.ok(gameFolds().length>0);assert.ok(gameFolds().every(f=>f.dataset.menuGame==='cs2'));
+ assert.equal(page.querySelector('.cockpit-game-hint').hidden,true);
+ tiles[0].dispatchEvent(new window.Event('click'));
+ assert.equal(gameFolds().length,0,'zweiter Klick klappt wieder zu');
 });

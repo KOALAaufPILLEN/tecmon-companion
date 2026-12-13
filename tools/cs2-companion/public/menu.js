@@ -42,11 +42,12 @@ window.TecMonCockpit=function(document){
     translator:{'#screen-chat':'Direkt im Spiel übersetzen','#local-translators':'Lokale Übersetzer','#chat-overlay-card':'Anzeige'}};
   /* Nur Spiele hat eine Spielauswahl; „Anpassen“ zeigt Gestaltung für alle Spiele, CS2-Eigenes folgt dem CS2-Paket. */
   const pickerPages={games:Object.keys(gameNames)};
-  let current='start',game='cs2';
+  /* Spiele (Nutzerwunsch 13.12.2026): erst nur Kacheln mit Icon und Name, die Optionen eines Spiels erst nach Klick. */
+  let current='start',game='';
   /* Alte gespeicherte Seiten und Sprünge auf die neuen Bereiche abbilden. */
   /* Seit 13.12.2026 kein eigener Bereich Videos mehr: Videos stehen je Spiel unter Spiele. */
   const legacy={buddy:'tecmon',record:'games',stats:'games',overlay:'customize',overlays:'customize',gallery:'games',videos:'games',system:'start'};
-  try{const saved=JSON.parse(localStorage.getItem('tecmon-cockpit')||'{}');const page=legacy[saved.page]||saved.page;if(groups.some(g=>g[0]===page)||page==='favorites')current=page;if(Object.hasOwn(gameNames,saved.game))game=saved.game;}catch{}
+  try{const saved=JSON.parse(localStorage.getItem('tecmon-cockpit')||'{}');const page=legacy[saved.page]||saved.page;if(groups.some(g=>g[0]===page)||page==='favorites')current=page;}catch{}
   const shell=make('div','','companion-cockpit'),nav=make('nav','','cockpit-nav'),content=make('div','','cockpit-content');nav.setAttribute('aria-label','Companion-Bereiche');shell.append(content);
   document.querySelector('.minimal-hero').after(shell);
   /* Feste Leiste oben (Nutzerwunsch 13.12.2026, wie die Navigation einer Webseite): Logo links, die Bereiche daneben,
@@ -82,13 +83,14 @@ window.TecMonCockpit=function(document){
     for(const note of content.querySelectorAll('.cockpit-game-empty')){
       const page=note.closest('[data-menu-page]');
       /* Nur Karten eines Spiel-Pakets zählen (Videos-Karten stehen auch ohne Paket); Deadlock hat noch kein Paket. */
-      const visible=noPackage.has(game)||(!!page&&[...page.querySelectorAll(':scope>.cockpit-fold[data-menu-game]')].some(f=>f.dataset.menuGame===game&&foldShown(f)&&/-only\b/.test(foldCards.get(f)?.className||'')));
+      const visible=!game||noPackage.has(game)||(!!page&&[...page.querySelectorAll(':scope>.cockpit-fold[data-menu-game]')].some(f=>f.dataset.menuGame===game&&foldShown(f)&&/-only\b/.test(foldCards.get(f)?.className||'')));
       if(note.hidden===visible)continue;note.hidden=visible;
     }
   }
   function filterGames(){
     for(const n of content.querySelectorAll('[data-menu-game]'))n.hidden=n.dataset.menuGame!==game;
     for(const b of content.querySelectorAll('[data-pick-game]'))b.setAttribute('aria-pressed',String(b.dataset.pickGame===game));
+    for(const n of content.querySelectorAll('.cockpit-game-hint'))n.hidden=!!game;
     for(const set of nav.querySelectorAll('.cockpit-set[data-menu-game]'))set.toggleAttribute('data-current',set.dataset.menuGame===game);
     syncDividers();syncDoors();syncEntries();
   }
@@ -106,7 +108,13 @@ window.TecMonCockpit=function(document){
   }
   function gamePicker(key){
     const picker=make('div','','cockpit-game-picker');picker.setAttribute('role','group');picker.setAttribute('aria-label','Spiel wählen');
-    for(const id of pickerPages[key]){const b=make('button',gameNames[id]);if(alphaGames.has(id))b.append(make('span','ALPHA','cockpit-alpha'));b.type='button';b.dataset.pickGame=id;b.addEventListener('click',()=>{game=id;filterGames();save();});picker.append(b);}
+    for(const id of pickerPages[key]){
+      const b=make('button','','cockpit-game-tile'),icon=make('img');icon.src='/game-icons/'+id+'.svg';icon.alt='';icon.width=44;icon.height=44;
+      b.append(icon,make('span',gameNames[id],'cockpit-game-name'));if(alphaGames.has(id))b.append(make('span','ALPHA','cockpit-alpha'));
+      /* Klick zeigt die Optionen dieses Spiels, zweiter Klick klappt sie wieder zu. */
+      b.type='button';b.dataset.pickGame=id;b.addEventListener('click',()=>{game=game===id?'':id;filterGames();save();});picker.append(b);
+    }
+    picker.append(make('p','Spiel anklicken, um seine Optionen zu sehen.','cockpit-game-hint muted'));
     return picker;
   }
   function gameEmpty(){

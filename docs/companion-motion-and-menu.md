@@ -52,8 +52,10 @@ Paketverwaltung; weitere/geplante Pakete bleiben erreichbar. Bestehende DOM-Knot
 werden verschoben, damit IDs, Eingabewerte, Bestätigungen und Listener erhalten
 bleiben. Direkte Sprünge und Hashlinks öffnen Seite, Spiel und Unterkarte.
 
-Das native Fenster öffnet seit 13.12.2026 immer groß (höchstens 980×760, innerhalb
-des Monitor-Arbeitsbereichs); die schmale Ansicht ist entfallen. ★ im Fensterkopf
+Das native Fenster öffnet seit 13.12.2026 immer groß und passt sich dem Bildschirm
+an (etwa 62 % × 86 % des Arbeitsbereichs, mindestens 980×760, höchstens 1600×1300);
+an den Rändern lässt es sich größer oder kleiner ziehen. Unter Spiele steht je Spiel
+nur eine Kachel mit Icon und Name; erst ein Klick zeigt dessen Optionen; die schmale Ansicht ist entfallen. ★ im Fensterkopf
 (im Browser „★ Favoriten“ oben in der Bereichsleiste) wechselt zwischen dem ganzen
 Menü und den eigenen Favoriten, die man je Option mit dem Stern markiert. Unter
 680 px Breite wird die Seitennavigation zur umgebrochenen oberen Navigation.

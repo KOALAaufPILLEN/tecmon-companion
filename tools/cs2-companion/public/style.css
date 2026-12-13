@@ -334,6 +334,13 @@ body.holo .cockpit-nav button{min-height:42px;text-align:left;white-space:normal
 .cockpit-page>h2{font-size:22px;color:#f1eef7;margin:0 0 12px}
 .cockpit-game-picker{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 16px}
 .cockpit-game-picker button{flex:1 1 130px;white-space:normal;min-height:42px}
+/* Spielkacheln (Nutzerwunsch 13.12.2026): Icon und Name, Klick zeigt die Optionen des Spiels. */
+.cockpit-game-picker .cockpit-game-tile{flex:0 1 150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:112px;padding:14px 10px;text-align:center}
+.cockpit-game-tile img{width:44px;height:44px;object-fit:contain;pointer-events:none}
+.cockpit-game-tile .cockpit-game-name{font-weight:700;line-height:1.2}
+.cockpit-game-tile .cockpit-alpha{margin-left:0}
+.cockpit-game-hint{flex:1 0 100%;margin:2px 0 0;font-size:.9em}
+@media(max-width:470px){.cockpit-game-picker .cockpit-game-tile{flex:1 1 90px;min-height:96px;padding:10px 6px}.cockpit-game-tile img{width:36px;height:36px}}
 .cockpit-game-empty{margin:-6px 0 16px;padding:10px 12px;border-left:2px solid #a78bfa88;color:var(--muted)}.cockpit-game-empty[hidden]{display:none}.cockpit-game-empty p{margin:0 0 8px}
 body.holo :is(.cockpit-nav button[aria-current="page"],.cockpit-game-picker button[aria-pressed="true"]){--cut:6px;--edge:#e8c573c8;--fill:linear-gradient(#a78bfa3c,#a78bfa3c),linear-gradient(#1b1626,#0b0a11);color:#fff;box-shadow:inset 3px 0 0 #e8c573;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
 body.holo .cockpit-nav button[data-pending="true"]::after{content:' · Anfrage';color:#e8c573}
@@ -458,7 +465,7 @@ body.holo .cockpit-area.is-open>.cockpit-area-btn::after{color:var(--gold)}
 body.holo .cockpit-flyout-grid{--cut:12px;--edge:#a78bfa88;--fill:radial-gradient(ellipse at 90% 0%,#7b48cc33,transparent 60%),linear-gradient(160deg,#1d1729,#120e19);
   border:1px solid var(--edge);background:linear-gradient(135deg,transparent calc(50% - .8px),var(--edge) calc(50% - .8px) calc(50% + .8px),transparent calc(50% + .8px)) top left/var(--cut) var(--cut) no-repeat,linear-gradient(225deg,transparent calc(50% - .8px),var(--edge) calc(50% - .8px) calc(50% + .8px),transparent calc(50% + .8px)) top right/var(--cut) var(--cut) no-repeat,linear-gradient(315deg,transparent calc(50% - .8px),var(--edge) calc(50% - .8px) calc(50% + .8px),transparent calc(50% + .8px)) bottom right/var(--cut) var(--cut) no-repeat,linear-gradient(45deg,transparent calc(50% - .8px),var(--edge) calc(50% - .8px) calc(50% + .8px),transparent calc(50% + .8px)) bottom left/var(--cut) var(--cut) no-repeat,var(--fill);
   clip-path:polygon(var(--cut) 0,calc(100% - var(--cut)) 0,100% var(--cut),100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,var(--cut) 100%,0 calc(100% - var(--cut)),0 var(--cut));
-  display:block;column-width:200px;column-gap:14px;padding:8px 12px 12px;max-height:min(72vh,560px);overflow-y:auto}
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));align-items:start;column-gap:14px;padding:8px 12px 12px;max-height:min(72vh,560px);overflow-x:hidden;overflow-y:auto}/* Gitter statt Spalten: zu wenig Höhe scrollt nach unten, nie seitwärts (PC-Test 13.12.2026) */
 .cockpit-flyout{filter:drop-shadow(0 12px 22px #000b)}
 .cockpit-set{min-width:0;break-inside:avoid;padding:6px 0 2px}/* Spalten fließen ohne Lücke (Menüprüfung 13.12.2026) */
 .cockpit-set[hidden]{display:none}
@@ -479,7 +486,7 @@ body.holo .cockpit-nav .cockpit-entry[hidden]{display:none}
 @media (hover:hover) and (pointer:fine){body.holo .cockpit-nav .cockpit-entry:hover{--edge:#a78bfa66;--fill:#a78bfa1c}body.holo .cockpit-nav .cockpit-entry:hover strong{color:var(--gold)}}
 body.holo .cockpit-nav .cockpit-entry:focus-visible{--edge:var(--gold);--fill:#e8c57314;outline:none}
 .ui-simple .cockpit-set:not(:has(.cockpit-entry:not([data-expert]):not([hidden]))){display:none}
-@media(max-width:680px){.cockpit-nav{position:relative}.cockpit-area{position:static}.cockpit-flyout{left:0;right:0;top:100%;width:auto;padding:6px 0 0}body.holo .cockpit-flyout-grid{column-width:auto;column-count:auto}@keyframes cockpit-fly{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}}
+@media(max-width:680px){.cockpit-nav{position:relative}.cockpit-area{position:static}.cockpit-flyout{left:0;right:0;top:100%;width:auto;padding:6px 0 0}body.holo .cockpit-flyout-grid{grid-template-columns:1fr}@keyframes cockpit-fly{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}}
 @media (prefers-reduced-motion:reduce){.cockpit-flyout{animation:none}}
 
 /* Recoil nachzeichnen (Nutzerwunsch 08.12.2026): eigene CS2-Karte, Waffen als Kacheln mit gezeichnetem Muster. */
@@ -576,6 +583,8 @@ body.holo .cockpit-topbar .cockpit-fav-btn{flex:0 0 auto;min-height:40px}
 .desktop-panel main>header{display:none}
 /* Im Browser steht das Logo schon oben links in der Seitenleiste. */
 body:not(.desktop-panel) .cockpit-brand{display:none}
+/* Im Linksklick-Fenster steht das Logo schon im Fensterkopf: kein zweites in der Leiste (PC-Test 13.12.2026). */
+body.desktop-panel .cockpit-brand{display:none}
 body:not(.desktop-panel) .cockpit-topbar .version{display:none}
 .desktop-panel .cockpit-topbar{margin:-10px -12px 10px;padding:8px 12px}
 @media(max-width:680px){.cockpit-topbar{flex-wrap:wrap;gap:6px}.cockpit-brand-name{display:none}.cockpit-topbar .cockpit-nav{order:3;flex-basis:100%;position:relative}.cockpit-topbar .cockpit-area{position:static;flex:1 1 30%}.cockpit-topbar .cockpit-flyout{left:0;right:0;width:auto}.cockpit-topbar .header-actions{margin-left:auto}}

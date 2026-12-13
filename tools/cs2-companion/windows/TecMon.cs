@@ -755,7 +755,7 @@ class DesktopPanel : Form {
   float runnerPhase;readonly System.Windows.Forms.Timer runner=new System.Windows.Forms.Timer{Interval=33};
 
   public DesktopPanel() {
-    Text="TecMon · Menü";var startArea=Screen.FromPoint(Cursor.Position).WorkingArea;MinimumSize=new Size(Math.Min(440,startArea.Width),Math.Min(450,startArea.Height));ClientSize=new Size(Math.Min(980,startArea.Width),Math.Min(760,startArea.Height));StartPosition=FormStartPosition.Manual;BackColor=TecMon.Background;ForeColor=Color.White;ShowInTaskbar=false;FormBorderStyle=FormBorderStyle.None;DoubleBuffered=true;KeyPreview=true;Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+    Text="TecMon · Menü";var startArea=Screen.FromPoint(Cursor.Position).WorkingArea;MinimumSize=new Size(Math.Min(440,startArea.Width),Math.Min(450,startArea.Height));ClientSize=DynamicSize(startArea);StartPosition=FormStartPosition.Manual;BackColor=TecMon.Background;ForeColor=Color.White;ShowInTaskbar=false;FormBorderStyle=FormBorderStyle.None;DoubleBuffered=true;KeyPreview=true;Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
     surface.BackColor=Color.FromArgb(14,11,22);Controls.Add(surface);chrome.BackColor=Color.FromArgb(27,22,38);Controls.Add(chrome);
     var title=new Label{Text="TecMon",AutoSize=false,ForeColor=TecMon.Gold,Font=new Font("Segoe UI",10,FontStyle.Bold),TextAlign=ContentAlignment.MiddleLeft,Dock=DockStyle.Fill,Cursor=Cursors.SizeAll};chrome.Controls.Add(title);
     /* TecMon-Logo oben links im Fensterkopf (Nutzerwunsch 13.12.2026). */
@@ -782,6 +782,29 @@ class DesktopPanel : Form {
       dynamic settings=view.CoreWebView2.Settings;settings.AreDevToolsEnabled=false;settings.AreDefaultContextMenusEnabled=false;settings.IsStatusBarEnabled=false;
       view.Source=new Uri("http://127.0.0.1:31977/?desktop=1"+startHash);
     }catch(Exception){if(web!=null){web.Dispose();web=null;}fallback.BringToFront();fallback.Text="Das eingebettete Fenster benötigt Microsoft Edge WebView2 Runtime.\n\nDie Figur bleibt verfügbar. Über das Rechtsklick-Menü kannst du das Studio im Browser öffnen oder zur offiziellen WebView2-Downloadseite wechseln.";}};
+  }
+  /* Dynamische Größe (Nutzerwunsch 13.12.2026): passt sich beim Öffnen dem Bildschirm an (rund 62 % Breite, 86 % Höhe,
+     980×760 als Untergrenze, wo der Platz reicht) und lässt sich an den Rändern frei ziehen. Selbst gezogene Größe bleibt bis
+     zum Beenden, wird aber immer auf den aktuellen Arbeitsbereich begrenzt. */
+  bool userSized;
+  static int Clamp(int value,int low,int high){return Math.Max(low,Math.Min(high,value));}
+  static Size DynamicSize(Rectangle area){
+    int w=Clamp((int)(area.Width*0.62),Math.Min(980,area.Width),Math.Min(1600,area.Width));
+    int h=Clamp((int)(area.Height*0.86),Math.Min(760,area.Height),Math.Min(1300,area.Height));
+    return new Size(w,h);
+  }
+  public void FitScreen(Rectangle area){
+    var size=userSized?new Size(Math.Min(ClientSize.Width,area.Width),Math.Min(ClientSize.Height,area.Height)):DynamicSize(area);
+    if(size!=ClientSize)ClientSize=size;
+  }
+  protected override void OnResizeEnd(EventArgs e){base.OnResizeEnd(e);userSized=true;}
+  protected override void WndProc(ref Message message){
+    base.WndProc(ref message);
+    if(message.Msg!=0x84||message.Result.ToInt32()!=1)return;// WM_NCHITTEST, nur Client-Fläche umdeuten
+    long raw=message.LParam.ToInt64();var point=PointToClient(new Point((short)(raw&0xFFFF),(short)((raw>>16)&0xFFFF)));
+    const int grip=Edge+8;bool left=point.X<grip,right=point.X>=ClientSize.Width-grip,top=point.Y<grip,bottom=point.Y>=ClientSize.Height-grip;
+    int hit=top&&left?13:top&&right?14:bottom&&left?16:bottom&&right?17:left?10:right?11:top?12:bottom?15:0;
+    if(hit!=0)message.Result=(IntPtr)hit;
   }
   /* Zu einem Bereich der Seite springen (feste IDs), optional ein Spiel starten. */
   /* Seit 13.12.2026 kein schmales Menü mehr (Nutzerwunsch): das Fenster öffnet groß, der Stern zeigt nur die Favoriten. */
@@ -4135,7 +4158,7 @@ class DesktopPet : Form {
   public void Toggle(){
     if(panel==null||panel.IsDisposed)panel=new DesktopPanel();
     if(panel.Visible){panel.Hide();return;}
-    panel.TopMost=OnTop();PopPanel();panel.Show(this);panel.Activate();if(tip!=null&&tip.Visible)tip.Raise();if(chatTip!=null&&chatTip.Visible)chatTip.Raise();
+    panel.FitScreen(Screen.FromRectangle(Bounds).WorkingArea);panel.TopMost=OnTop();PopPanel();panel.Show(this);panel.Activate();if(tip!=null&&tip.Visible)tip.Raise();if(chatTip!=null&&chatTip.Visible)chatTip.Raise();
   }
   public Bitmap Frame(){if(model!=null)return Frame3D();var bitmap=new Bitmap(Width,Height,System.Drawing.Imaging.PixelFormat.Format32bppArgb);using(var g=Graphics.FromImage(bitmap)){g.Clear(Color.Transparent);g.ScaleTransform(figureSize/100f,figureSize/100f);g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;int emotion=busy?3:new[]{0,1,2,0,6,9}[(int)(phase/12)%6];int row=emotion/3;var heights=new[]{390,340,324,411};var tops=new[]{0,390,730,1040};var target=new Rectangle(5,8+(animate&&motionMode!="still"?(int)Math.Round(Math.Sin(phase)*0.8):0),134,145);if(sheet!=null)g.DrawImage(sheet,target,new Rectangle((emotion%3)*361,tops[row],361,heights[row]),GraphicsUnit.Pixel);}return bitmap;}
   void Render(){

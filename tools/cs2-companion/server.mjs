@@ -1244,6 +1244,10 @@ export async function createCompanion({
         "/style.css": ["style.css", "text/css; charset=utf-8"],
         "/logo.webp": ["logo.webp", "image/webp"],
         "/favicon.ico": ["favicon.ico", "image/x-icon"],
+        // Spiel-Icons der Spielauswahl (Nutzerwunsch 13.12.2026), dieselben Dateien wie auf tecmon.online.
+        "/game-icons/cs2.svg": ["game-icons/cs2.svg", "image/svg+xml"],
+        "/game-icons/dota2.svg": ["game-icons/dota2.svg", "image/svg+xml"],
+        "/game-icons/deadlock.svg": ["game-icons/deadlock.svg", "image/svg+xml"],
           "/desktop-avatar.png": ["desktop-avatar.png", "image/png"],
       };
       if (req.method === "GET" && assets[url.pathname]) {

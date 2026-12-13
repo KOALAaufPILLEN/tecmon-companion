@@ -663,8 +663,10 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Breite des Linksklick-Fensters: kein Seitwärtsscrollen, kein `white-space: nowrap` für lange Texte, Felder mit
   `min-width: 0`; reicht der Platz nicht, Beschriftungen kürzen. Nach Menüänderungen bei schmaler Breite (≤ 470 px, Browser und kleine Bildschirme) messen.
 
-- **Favoriten statt schmaler Ansicht (Nutzerwunsch 13.12.2026):** Das Linksklick-Fenster öffnet immer groß (980×760, auf
-  den Arbeitsbereich begrenzt); ↔ und die schmale Ansicht sind entfallen. ★ im Fensterkopf (`ToggleFavorites()`, im Browser
+- **Favoriten statt schmaler Ansicht (Nutzerwunsch 13.12.2026):** Das Linksklick-Fenster öffnet immer groß und passt sich
+  dem Bildschirm an (Nutzerwunsch 13.12.2026, `DynamicSize()`: 62 % × 86 % des Arbeitsbereichs, mindestens 980×760,
+  höchstens 1600×1300, nie größer als der Arbeitsbereich); an allen Rändern lässt es sich ziehen (`WM_NCHITTEST`), eine
+  selbst gezogene Größe gilt bis zum Beenden und wird beim Öffnen nur auf den Bildschirm begrenzt; ↔ und die schmale Ansicht sind entfallen. ★ im Fensterkopf (`ToggleFavorites()`, im Browser
   „★ Favoriten“ oben in der Leiste) wechselt zwischen ganzem Menü und der Seite `favorites` in `menu.js`. Markiert wird je
   Karte (nicht je Zugang) mit dem Stern ☆/★ in der Kopfzeile der Karte direkt links neben „an“/„aus“ (Nutzerwunsch
   13.12.2026, kein Textknopf, klappt nicht auf oder zu; Karten ohne feste Kennung bekommen keinen Stern) oder im Untermenü; Sterne nur als Symbol ohne Knopfrahmen. Die Favoritenseite gruppiert
@@ -677,7 +679,10 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   (`#local-translators`: Bergamot „Schnell“ und Gemma „Genau“, ersetzt den Aufklapper `#screen-chat-quality-box`) und
   „Anzeige“ (Chat-Overlay, Chat-Fenster & Sprechblase). Der CS2-Chat-Übersetzer (console.log, weniger invasiv als OCR)
   bleibt erhalten und gehört zu Spiele › CS2. Zwischenüberschriften nur über `heads` in `menu.js`: Spiele zeigt „Für alle
-  Spiele“ (Clip-Puffer, Spiel-Pakete genau einmal; Scoreboard vorerst ausgeklammert), dann die Spielauswahl (CS2, Dota 2, Deadlock; kein „Weitere Spiele“),
+  Spiele“ (Clip-Puffer, Spiel-Pakete genau einmal; Scoreboard vorerst ausgeklammert), dann die Spielauswahl (CS2, Dota 2, Deadlock; kein „Weitere Spiele“;
+  Nutzerwunsch 13.12.2026: je Spiel nur eine Kachel mit Icon und Name, `.cockpit-game-tile`, Icons in `public/game-icons/`
+  = dieselben Dateien wie `public/marketing/game-icons/` der Webseite; zu Beginn ist kein Spiel gewählt, erst der Klick
+  zeigt dessen Optionen, ein zweiter Klick klappt sie wieder zu; Sprünge auf eine Option wählen ihr Spiel weiter selbst),
   „Im Spiel“, „Nach dem Spiel“, „Extras“; leere Überschriften blendet `syncDividers()` aus. Alles, was nur zu CS2 gehört, ist unter Spiele › CS2 zu
   Hause (Nutzerwunsch 13.12.2026, ab 0.71.4: dort kommen später weitere Spiele dazu), auch Highlight-Video nach dem Match,
   Skins & Agenten für Videos und CS2-Quiz; das Quiz bleibt unter TecMon als zweiter Zugang (`also`), ebenso
@@ -702,8 +707,10 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   in `games.mjs`), bis sie mehr Companion-Funktionen haben; Deadlock hat noch kein Paket (`noPackage`). Alte Sprünge auf
   `videos` führen über `legacy` zu Spiele. Die Bereichsleiste steht als feste Leiste oben (`.cockpit-topbar`,
   `position: sticky`) mit TecMon-Logo links (im Browser steht es schon in der Seitenleiste), Erweitert rechts; Untermenüs
-  klappen nach unten und werden nie nach oben verschoben (`fitFlyout()`), Pfeil links/rechts wechselt den Bereich. Das
-  Linksklick-Fenster zeigt das Logo zusätzlich oben links im Fensterkopf. Vorfahren der Leiste ohne `overflow`/`clip-path`
+  klappen nach unten und werden nie nach oben verschoben (`fitFlyout()`), Pfeil links/rechts wechselt den Bereich. Im
+  Linksklick-Fenster steht das Logo nur oben links im Fensterkopf (`body.desktop-panel .cockpit-brand` ausgeblendet, sonst
+  doppelt). Untermenü-Gruppen stehen in einem Gitter (`grid-template-columns: repeat(auto-fill, minmax(200px, 1fr))`):
+  reicht die Höhe nicht, scrollt das Untermenü nach unten, nie seitwärts. Vorfahren der Leiste ohne `overflow`/`clip-path`
   halten, sonst steht sie nicht mehr. Nach Änderungen bei 980 px und ≤ 470 px Breite prüfen.
 - **Ein Menübaum:** Rechtsklick, Tray, Linksklick-Fenster und Companion-Seite im Browser nutzen
   dieselben sechs Bereiche in fester Reihenfolge: Start, Spiele, Übersetzer, Anpassen, TecMon, Einstellungen
