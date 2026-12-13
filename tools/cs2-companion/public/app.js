@@ -1432,7 +1432,9 @@ function renderGemma(g){
     gpu.firstChild.value='';gpu.value=g.chosenDevice||'';}
   const note=$('screen-chat-gemma-note');note.dataset.base??=note.textContent;
   const slow=g.integrated;
-  note.textContent=(g.error?`Gemma: ${g.error} `:'')+(slow?'Eingebaute Grafik ist für laufenden Chat zu langsam (gemessen etwa 13 s je Zeile): Zeilen, die länger warten, übersetzt Bergamot, sobald seine Sprachmodelle heruntergeladen sind. Besser eine eigene Grafikkarte oder den Prozessor wählen. ':'')+(g.offered?'':'Genau (Gemma) gibt es nur im installierten Windows-Companion. ')+note.dataset.base;
+  // Warnung als eigene Zeile über dem Hinweis (PC-Test 13.12.2026: im langen grauen Text übersehen).
+  const warn=$('screen-chat-gemma-warn');warn.hidden=!slow;warn.textContent=slow?'⚠ Eingebaute Grafik ist für laufenden Chat zu langsam (gemessen etwa 13 s je Zeile). Zeilen, die länger warten, übersetzt Bergamot, sobald seine Sprachmodelle heruntergeladen sind. Besser eine eigene Grafikkarte oder den Prozessor wählen.':'';
+  note.textContent=(g.error?`Gemma: ${g.error} `:'')+(g.offered?'':'Genau (Gemma) gibt es nur im installierten Windows-Companion. ')+note.dataset.base;
 }
 $('screen-chat-quality')?.addEventListener('change',e=>api('/api/gemma/mode',{mode:e.target.value}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(err=>{notice(err);loadScreenChat().catch(()=>{});}));
 $('screen-chat-gemma-install')?.addEventListener('click',()=>api('/api/gemma/install',{}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));

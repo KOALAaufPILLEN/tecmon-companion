@@ -927,6 +927,10 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       // Kurze alte Texte nur an einer Wortgrenze und ab zwei Wörtern („go“/„good game“, „go“/„go mid“ bleiben zwei
       // Nachrichten). Ab drei Wörtern oder 12 Zeichen reicht der Anfang, auch mitten im Wort („watch out behin“);
       // die letzten zwei Zeichen dürfen abweichen, weil die Texterkennung am Rand verliest („heal me before tF“).
+      // Steht die alte Zeile im aktuellen Foto noch für sich, war sie eine eigene Nachricht („wait here“ und
+      // „wait here for our healer“ gleichzeitig im Chat). Eine abgeschnittene verschwindet, sobald die ganze da ist.
+      const shown = (chat.visible || []).map(norm);
+      const stillShown = (old) => shown.some((line) => line === old || line.endsWith(` ${old}`) || line.endsWith(`:${old}`));
       const cutOff = (old, full) => {
         if (old.length >= full.length) return false;
         if (old.split(" ").length >= 3 || old.length >= CUT_LONG) return full.startsWith(old.slice(0, -2));
@@ -934,10 +938,11 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       };
       messages = messages.filter((m) => !(m.source === "screen" && m.name === chat.name && (m.game || "") === (chat.game || "")
         && (m.app || "") === (chat.app || "") // gleiches Programm, nicht nur gleicher Anzeigename
-        && now() - m.time <= CUT_LINE_MS && cutOff(norm(m.text), text)));
+        && now() - m.time <= CUT_LINE_MS && cutOff(norm(m.text), text) && !stillShown(norm(m.text))));
     }
     const lang = detectLanguage(chat.text, { assumeEnglish: settings.assumeEnglish });
-    const message = { id: ++serial, time: now(), ...chat, lang, translated: "", status: "" };
+    const { visible: _visible, ...fields } = chat; // Foto-Zeilen nur zum Vergleich, nicht in der Nachricht behalten
+    const message = { id: ++serial, time: now(), ...fields, lang, translated: "", status: "" };
     if (lang && lang !== settings.language) lastForeign = lang;
     // Chatregel „nicht übersetzen“ (etwa Handel): Original zeigen, nichts an die Engine geben.
     if (chat.keep) message.status = "same";
@@ -1165,6 +1170,7 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       const hex = (v) => (/^#[0-9a-f]{6}$/i.test(String(v || "")) ? String(v).toLowerCase() : "");
       return pushChat({
         channel: "screen", team: "", dead: false, location: "", name: cleanText(input.name, NAME_MAX), text, source: "screen", game: cleanText(input.game, 40), app: cleanText(input.app, 64),
+        visible: Array.isArray(input.visible) ? input.visible.slice(-12).map((l) => cleanText(l, 200)).filter(Boolean) : [],
         tag: cleanText(input.tag, 16), ink: hex(input.ink), lineColor: hex(input.lineColor), mark: ["own", "mention"].includes(input.mark) ? input.mark : "",
         sound: input.sound === true, keep: input.keep === true,
         keepWords: Array.isArray(input.keepWords) ? input.keepWords.map((w) => cleanText(w, 40)).filter(Boolean).slice(0, 20) : [],

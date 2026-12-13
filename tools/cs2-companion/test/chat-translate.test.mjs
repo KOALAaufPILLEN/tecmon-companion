@@ -785,6 +785,16 @@ test("Abgeschnitten gelesene Zeile wird durch die ganze ersetzt (Nutzer-PC 13.12
   for (const [i, [cut, full]] of pairs.entries()) { chat.addChat({ name: `P${i}`, text: cut }); chat.addChat({ name: `P${i}`, text: full }); }
   await chat.idle();
   for (const [i, [, full]] of pairs.entries()) assert.deepEqual(chat.messages().filter((m) => m.name === `P${i}`).map((m) => m.text), [full]);
+  // Beide Zeilen gleichzeitig im Foto: zwei echte Nachrichten (PC-Test „wait here“).
+  chat.addChat({ name: "Mara", text: "wait here", visible: ["[Team] Mara: wait here"] });
+  chat.addChat({ name: "Mara", text: "wait here for our healer", visible: ["[Team] Mara: wait here", "[Team] Mara: wait here for our healer"] });
+  // Abgeschnittene Zeile ist im neuen Foto nicht mehr da: ersetzen.
+  chat.addChat({ name: "Ola", text: "rotate to b now", visible: ["Ola: rotate to b now"] });
+  chat.addChat({ name: "Ola", text: "rotate to b now please", visible: ["Ola: rotate to b now please"] });
+  await chat.idle();
+  assert.deepEqual(chat.messages().filter((m) => m.name === "Mara").map((m) => m.text).sort(), ["wait here", "wait here for our healer"]);
+  assert.deepEqual(chat.messages().filter((m) => m.name === "Ola").map((m) => m.text), ["rotate to b now please"]);
+  assert.equal(chat.messages().some((m) => "visible" in m), false);
   // Zwei Programme mit gleichem Anzeigenamen löschen sich nichts gegenseitig.
   chat.addChat({ name: "E", text: "push long now", game: "Spiel", app: "spiel-a" });
   chat.addChat({ name: "E", text: "push long now please", game: "Spiel", app: "spiel-b" });

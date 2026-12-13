@@ -1068,7 +1068,7 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   statt Gemma, aber nur mit geladenen oder im Cache liegenden Bergamot-Modellen (`modelCached()`, kein Download mitten
   in der Schlange; ohne erkannte Sprache bleiben sie im Original). Gemma bekommt je Zeile nur die Restfrist bis `STALE_MS`;
   läuft sie darüber, übersetzt Bergamot, und bis die Gemma-Zeile fertig ist (`preciseBusy`) gehen alle Zeilen an Bergamot; dieser Rückfall lädt nie herunter (`translate(…, offline)`), scheitert er oder liefert nichts Brauchbares, gilt die Gemma-Antwort, und die schnellere brauchbare Antwort gewinnt (Zeilen ohne erkannte Sprache:
-  gleiche Frist, danach Original); vollständig gelesene Bildschirmzeilen ersetzen ihren abgeschnittenen Anfang (kurze Anfänge nur an einer Wortgrenze ab zwei Wörtern, ab drei Wörtern oder `CUT_LONG` Zeichen auch mitten im Wort mit bis zu zwei verlesenen Endzeichen; gleicher Name und gleiches Programm `app`,
+  gleiche Frist, danach Original); vollständig gelesene Bildschirmzeilen ersetzen ihren abgeschnittenen Anfang (kurze Anfänge nur an einer Wortgrenze ab zwei Wörtern, ab drei Wörtern oder `CUT_LONG` Zeichen auch mitten im Wort mit bis zu zwei verlesenen Endzeichen; gleicher Name und gleiches Programm `app`, nie solange die alte Zeile im aktuellen Foto (`visible`, nur zum Vergleich, nicht gespeichert) noch für sich steht,
   `CUT_LINE_MS`); der Bergamot-Worker endet nach `ENGINE_IDLE_MS` ohne
   Übersetzung, nie während einer laufenden, auch nach Download-Fehlern. Eingebaute Grafik beim Auswählen deutlich als zu langsam für Live-Chat warnen; maßgeblich ist die
   tatsächlich benutzte Karte nach Namensabgleich (`integrated` in `state()`), nicht die gespeicherte Nummer.
