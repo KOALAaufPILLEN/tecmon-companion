@@ -47,6 +47,8 @@ static class TecMon {
     if(target == Path.GetPathRoot(target).TrimEnd('\\')) throw new Exception("Bitte einen eigenen TecMon-Programmordner wählen.");
     if(Directory.Exists(target) && Directory.EnumerateFileSystemEntries(target).Any() && !File.Exists(Path.Combine(target,"tecmon-app.marker"))) throw new Exception("Der Zielordner ist nicht leer. Bitte einen eigenen TecMon-Ordner wählen.");
     Directory.CreateDirectory(target);
+    // Ein noch wartender Deinstallations-Helfer löscht nur mit seiner eigenen Kennung; ohne Datei bricht er ab.
+    try { File.Delete(Path.Combine(target,UninstallToken)); } catch(Exception) {}
     using(var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("TecMonPayload")) {
       if(stream == null) throw new Exception("Installationspaket fehlt.");
       using(var zip = new ZipArchive(stream, ZipArchiveMode.Read)) {
@@ -317,15 +319,35 @@ static class TecMon {
     if(on&&!File.Exists(Path.Combine(Root,"TecMon Companion.exe")))return;
     using(var key=Registry.CurrentUser.CreateSubKey(RunKey)){if(on)key.SetValue(RunName,AutostartCommand());else if(key.GetValue(RunName)!=null)key.DeleteValue(RunName,false);}
   }
+  const string UninstallToken="tecmon-uninstall.pending";
+  public static bool Inside(string path,string root) {
+    if(String.IsNullOrEmpty(path)||!Path.IsPathRooted(path)) return false;
+    var full=Path.GetFullPath(path).TrimEnd('\\');
+    return full.Equals(root,StringComparison.OrdinalIgnoreCase)||full.StartsWith(root+"\\",StringComparison.OrdinalIgnoreCase);
+  }
   public static void Uninstall() {
     if(!File.Exists(Path.Combine(Root,"tecmon-app.marker"))) throw new Exception("Kein gültiger TecMon-Programmordner.");
+    // Nutzerordner (Demos, Videos, Daten) im Programmordner nie mitlöschen: dann gar nicht löschen.
+    var root=Path.GetFullPath(Root).TrimEnd('\\');
+    foreach(var name in new [] { "installation.json","installation.pending.json" }) {
+      var file=Path.Combine(root,name); if(!File.Exists(file)) continue;
+      Dictionary<string,object> config; try { config=Json.Deserialize<Dictionary<string,object>>(File.ReadAllText(file)); } catch(Exception) { continue; }
+      if(config==null) continue;
+      foreach(var key in new [] { "dataDir","demoDir","outputDir","profileDir" }) {
+        object value; if(!config.TryGetValue(key,out value)) continue;
+        var dir=Convert.ToString(value);
+        if(Inside(dir,root)) { MessageBox.Show("Der Ordner\n"+dir+"\nliegt im Programmordner. TecMon entfernt deshalb nichts, damit deine Demos und Videos erhalten bleiben.\n\nBitte den Ordner zuerst verschieben oder den Programmordner von Hand aufräumen.","TecMon entfernen",MessageBoxButtons.OK,MessageBoxIcon.Warning); return; }
+      }
+    }
     if(MessageBox.Show("TecMon Companion und die mitgelieferten Programmdateien entfernen?\n\nDeine Demos, Videos und Einstellungen bleiben im gewählten Datenordner erhalten. Vorher den Companion beenden.","TecMon entfernen",MessageBoxButtons.YesNo,MessageBoxIcon.Question) != DialogResult.Yes) return;
     Registry.CurrentUser.DeleteSubKeyTree(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",false);
     try{SetAutostart(false);}catch(Exception){}
     foreach(var file in new [] { Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk") }) if(File.Exists(file)) File.Delete(file);
     // A helper removes only this marked installation directory after the executable has exited.
+    // Eigene Kennung: Setup löscht die Datei, bevor es in denselben Ordner entpackt; dann löscht der Helfer nichts.
+    string token=Guid.NewGuid().ToString("N"); File.WriteAllText(Path.Combine(Root,UninstallToken),token);
     string literal = Root.Replace("'","''");
-    string script = "Start-Sleep -Seconds 2; $target='"+literal+"'; $resolved=(Resolve-Path -LiteralPath $target -ErrorAction Stop).Path; if ($resolved -eq $target -and (Test-Path -LiteralPath (Join-Path $target 'tecmon-app.marker'))) { Remove-Item -LiteralPath $target -Recurse -Force }";
+    string script = "Start-Sleep -Seconds 2; $target='"+literal+"'; $resolved=(Resolve-Path -LiteralPath $target -ErrorAction Stop).Path; $token=Join-Path $target '"+UninstallToken+"'; if ($resolved -eq $target -and (Test-Path -LiteralPath (Join-Path $target 'tecmon-app.marker')) -and (Test-Path -LiteralPath $token) -and ((Get-Content -LiteralPath $token -Raw).Trim() -eq '"+token+"')) { Remove-Item -LiteralPath $target -Recurse -Force }";
     // Arbeitsverzeichnis außerhalb des Zielordners, sonst sperrt Windows ihn und Remove-Item lässt ihn liegen (PC-Test 13.12.2026).
     var helper=Info("powershell.exe","-NoProfile","-EncodedCommand",Convert.ToBase64String(Encoding.Unicode.GetBytes(script)));helper.WorkingDirectory=Path.GetTempPath();
     Process.Start(helper);
@@ -650,6 +672,7 @@ class SetupWindow : Form {
     string target, dataDir;
     try { target=Path.GetFullPath(app.Text).TrimEnd('\\'); dataDir=Path.GetFullPath(data.Text).TrimEnd('\\');
       if(dataDir.Equals(target,StringComparison.OrdinalIgnoreCase) || dataDir.StartsWith(target+"\\",StringComparison.OrdinalIgnoreCase)) throw new Exception("Der Datenordner muss außerhalb des Programmordners liegen.");
+      var demoDir=demo.Text.Trim(); if(demoDir.Length>0&&Path.IsPathRooted(demoDir)&&TecMon.Inside(demoDir,target)) throw new Exception("Der Demo-Ordner muss außerhalb des Programmordners liegen.");
     } catch(Exception e) { MessageBox.Show(this,e.Message,"TecMon Setup"); if(page!=PageFinish)ShowPage(PageFinish); folders.Visible=true; PlaceConsent(); return; }
     var chosen=new List<string>();if(cs2.Checked)chosen.Add("cs2");if(dota.Checked)chosen.Add("dota2");if(wardogs.Checked)chosen.Add("wardogs");
     var options=TecMon.Json.Serialize(new { dataDir=dataDir,demoDir=demo.Text,cs2Exe=cs2.Checked?game.Text:"",acceptLicenses=true,games=chosen.ToArray(),videoTools=cs2.Checked&&full.Checked,ui=simple.Checked?"simple":"advanced",gemma=exact.Checked });

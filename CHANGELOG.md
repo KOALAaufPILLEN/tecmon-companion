@@ -26,6 +26,10 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
   startet die installierte EXE als eigenen Prozess, sodass die Figur erscheint; die Signaturprüfung der cs2.exe erbt
   keinen PowerShell-7-Modulpfad mehr und lehnt die echte cs2.exe nicht mehr ab; die Setup-Zusammenfassung nennt HLAE und
   FFmpeg statt des alten Demo-Managers.
+- Deinstallation schützt Nutzerordner: Liegt der Daten-, Demo-, Video- oder Profilordner im Programmordner, entfernt
+  der Deinstaller nichts und sagt das. Das Setup lehnt einen Demo-Ordner im Programmordner ab (wie schon den
+  Datenordner). Der Löschhelfer löscht nur mit seiner eigenen Kennung; installiert das Setup in der Wartezeit neu in
+  denselben Ordner, löscht er nichts (Hinweise von CodeRabbit zu #219).
 
 ## 0.71.3 · Menü neu sortiert, eigener Bereich für den Übersetzer (13.12.2026)
 
