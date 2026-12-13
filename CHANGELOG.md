@@ -15,6 +15,10 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
   Überschrift „Videos“ mit Highlight-Video, Letzte Videos und (Erweitert) Aufnahme-Setup, Aufträge und Demos; der
   Clip-Puffer steht unter „Für alle Spiele“. Dota 2 und Deadlock tragen „ALPHA“ und zeigen Clips und Replays.
   Alte Sprünge auf Videos führen zu Spiele, das CS2-Quiz bleibt unter TecMon als zweiter Zugang.
+- Sparmodus spart mehr Arbeitsspeicher (Messung auf dem Nutzer-PC beim Spielen: Gemma 3,5 GB, Dienst 575 MB,
+  verstecktes Menüfenster 262 MB): Neuer Schalter unter Übersetzer › Lokale Übersetzer, standardmäßig aus, lässt beim
+  Spielen im Sparmodus „Schnell“ (Bergamot) statt Gemma übersetzen und beendet Gemma. Im Sparmodus wird das versteckte
+  Menüfenster nach einer Minute ganz beendet. Ersparnis auf dem PC noch nicht nachgemessen.
 - Overlay-Feld und freies Chat-Fenster zeigen nicht mehr „ziehen zum Verschieben“; Ziehen geht weiter.
 - Setup: Kann die installierte EXE am Ende nicht starten, zeigt das Setup einen Hinweis und bleibt offen.
 - Setup und Deinstallation (gefunden bei einer kompletten Neuinstallation auf dem Nutzer-PC): Der Deinstaller entfernt den

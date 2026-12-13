@@ -1090,6 +1090,11 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   (`deviceName`), der Name gilt vor der Nummer. Zusätzlich „Prozessor“ (`device: "cpu"`, `--device none -ngl 0 -t 4`,
   `CPU_THREADS`), gemessen 1,3–1,5 s je Zeile ohne Grafikspeicher. Chattext nur als JSON-String-Daten mit fester Anweisung, Antwort
   auf eine Zeile gekürzt (`cleanAnswer()`). Chattexte nie speichern oder protokollieren.
+- Sparmodus (Nutzerentscheid 13.12.2026, ab 0.71.4): Schalter `economyFast` in `gemma.json` (Standard aus,
+  `POST /api/gemma/economy`). Die Figur meldet über `/api/desktop/runtime` `economy` (= beim Spielen sparsam); solange
+  die Meldung frisch ist (`ECONOMY_MS`) und der Schalter an ist, übersetzt Bergamot und `llama-server` wird beendet.
+  Ohne Schalter nie still auf Bergamot wechseln. Im Sparmodus beendet die Figur das versteckte Menüfenster nach
+  `PanelReleaseSeconds` ganz (`ReleaseHiddenPanel()`); außerhalb des Sparmodus bleibt es nur versteckt (Entwürfe bleiben).
 - Seit 0.71.1 (Nutzerentscheid 13.12.2026): Zeilen, die länger als `STALE_MS` in der Schlange warten, übersetzt Bergamot
   statt Gemma, aber nur mit geladenen oder im Cache liegenden Bergamot-Modellen (`modelCached()`, kein Download mitten
   in der Schlange; ohne erkannte Sprache bleiben sie im Original). Gemma bekommt je Zeile nur die Restfrist bis `STALE_MS`;

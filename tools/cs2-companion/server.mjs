@@ -1492,6 +1492,7 @@ export async function createCompanion({
       if (url.pathname === "/api/figure-paint/open") return json(res, 200, {open:figurePaint.open()});
       if (url.pathname === "/api/desktop/settings") return json(res, 200, { desktop: await desktop.set(input) });
       if (url.pathname === "/api/desktop/runtime") {
+        if (typeof input.economy === "boolean") gemma.setEconomy(input.economy);
         if (Array.isArray(input.fonts)) desktopFonts = [...new Set(input.fonts.filter((f) => typeof f === "string" && FONT_FACE.test(f)))].sort((a, b) => a.localeCompare(b)).slice(0, 600);
         const chosen = desktop.get();
         if (input.key === chosen.menuKey && input.modifier === chosen.menuModifier) {
@@ -1556,6 +1557,10 @@ export async function createCompanion({
       if (url.pathname === "/api/gemma/mode") {
         const state = await gemma.setMode(input.mode);
         return json(res, 200, { gemma: state, message: state.mode === "exact" ? "Genau (Gemma) an. Bergamot springt bei Fehlern ein." : "Schnell (Bergamot) an." });
+      }
+      if (url.pathname === "/api/gemma/economy") {
+        const state = await gemma.setEconomyFast(input.on === true);
+        return json(res, 200, { gemma: state, message: state.economyFast ? "Im Sparmodus beim Spielen übersetzt jetzt Schnell (Bergamot)." : "Gemma übersetzt auch im Sparmodus." });
       }
       if (url.pathname === "/api/gemma/install") {
         gemma.install().catch(() => {});

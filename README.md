@@ -150,6 +150,7 @@ Measured on the developer's gaming laptop (Intel Core i9-13900HX with 32 threads
 - Gemma on the RTX 4080 keeps the card busy about 4 % on average (short peaks up to 38 %) with one message every 3 s, and 0 % while it waits. Its graphics memory (about 3.3 GB) stays in use until Gemma unloads after a break.
 - The whole NVIDIA card drew roughly 10–13 W more while Gemma translated (rough guide only: other programs used the card at the same time).
 - I, the desktop figure, use no graphics card and no graphics memory; I draw on the processor.
+- Saving memory while you play: with **„Beim Spielen automatisch sparsam“** on, I close my hidden settings window after a minute (it held about 260 MB). Under Translator › Local translators you can also let „Schnell“ (Bergamot) take over from Gemma while you play, which frees about 3.5 GB but translates less smoothly. That switch is off until you turn it on.
 - Disk space: the Companion folder about 2.2 GB, Gemma with llama.cpp about 4.8 GB, Bergamot about 5 MB plus its language models (382 MB on the reference PC with the languages used so far). The update file is about 7 MB.
 - Network: translation runs offline; only setup, Gemma and new languages download anything (not measured).
 - **Not measured yet:** how many frames per second the Companion costs in a real game.

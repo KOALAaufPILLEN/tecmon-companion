@@ -1419,8 +1419,9 @@ function renderGemma(g){
   if(document.activeElement!==sel)sel.value=g.mode;
   sel.querySelector('option[value="exact"]').disabled=!g.installed;
   const mb=n=>`${Math.round(n/1048576).toLocaleString('de-DE')} MB`;
-  $('screen-chat-gemma-state').textContent=!g.offered?'Genau: noch nicht freigegeben':g.download?`lädt ${g.download.part==='model'?'Modell':'llama.cpp'} ${mb(g.download.bytes)} / ${mb(g.download.total)}`:g.installed?(g.noDevice?'keine passende Grafikkarte, Bergamot übersetzt':g.running?`Gemma läuft${g.device?' auf '+g.device:''}`:'Gemma bereit'):g.pending?'Gemma wird gleich geladen':'Gemma nicht geladen';
+  $('screen-chat-gemma-state').textContent=!g.offered?'Genau: noch nicht freigegeben':g.download?`lädt ${g.download.part==='model'?'Modell':'llama.cpp'} ${mb(g.download.bytes)} / ${mb(g.download.total)}`:g.installed?(g.economyActive?'Sparmodus beim Spielen: Bergamot übersetzt':g.noDevice?'keine passende Grafikkarte, Bergamot übersetzt':g.running?`Gemma läuft${g.device?' auf '+g.device:''}`:'Gemma bereit'):g.pending?'Gemma wird gleich geladen':'Gemma nicht geladen';
   $('screen-chat-gemma-install').hidden=!g.offered||g.installed;$('screen-chat-gemma-install').disabled=!!g.download;
+  const eco=$('screen-chat-economy');if(eco){$('screen-chat-economy-row').hidden=!g.installed;if(document.activeElement!==eco)eco.checked=!!g.economyFast;}
   $('screen-chat-gemma-remove').hidden=!g.installed||!!g.download;$('screen-chat-gemma-cancel').hidden=!g.download;
   const row=$('screen-chat-gpu-row'),gpu=$('screen-chat-gpu');row.hidden=!g.installed;
   if(g.installed&&!g.devices&&!gemmaDevicesAsked){gemmaDevicesAsked=true;api('/api/gemma/devices').then(r=>renderGemma(r.gemma)).catch(()=>{});}
@@ -1437,6 +1438,7 @@ function renderGemma(g){
   note.textContent=(g.error?`Gemma: ${g.error} `:'')+(g.offered?'':'Genau (Gemma) gibt es nur im installierten Windows-Companion. ')+note.dataset.base;
 }
 $('screen-chat-quality')?.addEventListener('change',e=>api('/api/gemma/mode',{mode:e.target.value}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(err=>{notice(err);loadScreenChat().catch(()=>{});}));
+$('screen-chat-economy')?.addEventListener('change',e=>api('/api/gemma/economy',{on:e.target.checked}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));
 $('screen-chat-gemma-install')?.addEventListener('click',()=>api('/api/gemma/install',{}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));
 $('screen-chat-gpu')?.addEventListener('change',e=>api('/api/gemma/device',{device:e.target.value}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));
 $('screen-chat-gemma-cancel')?.addEventListener('click',()=>api('/api/gemma/cancel',{}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));
