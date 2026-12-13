@@ -676,6 +676,7 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   nach Bereich (Reihenfolge der Leiste, Kopf wie im Untermenü) und zeigt den Hinweis aus `hints` unter dem Namen; Karten wandern wie bei `also` hinein und
   zurück, nie kopiert. Liste nur als Karten-Kennungen in `desktop.json` (`favorites`, höchstens `MAX_FAVORITES`), damit
   Fenster und Browser gleich sind; kein siebter Bereich in der Leiste und im Schnellmenü.
+- **Info-Knopf i (Nutzerwunsch 13.12.2026, „damit der Companion nicht so überladen ist“):** Karten mit langer Erklärung zeigen sie nicht mehr als Dauertext, sondern über ein **i** links neben dem Stern (`infoIntro`/`infoButton()` in `menu.js`, Feld `#cockpit-info-pop`): Hover mit Maus, Tippen oder Tab-Fokus öffnet, Esc/Wegzeigen schließt, beim Scrollen wandert es mit. Die Erklärung bleibt das Element der Karte (nur `cockpit-intro-info` blendet es aus, solange der Text der ursprüngliche ist); schreibt `app.js` eine Fehlermeldung hinein, ist sie wieder sichtbar. Ein i nur für erklärende Absätze ab etwa zwei Sätzen, nie für Statuszeilen (`aria-live`), kurze Texte oder Bedienhinweise direkt an Feldern. Neue Karten mit langer Erklärung in `infoIntro` eintragen.
 - **Bereich „Übersetzer“ und Zwischenüberschriften (Nutzerentscheid 13.12.2026, neu sortiert ab 0.71.3):** Der
   Universal-Übersetzer hat den eigenen Bereich `translator` direkt nach Spiele mit drei Kategorien: „Direkt im Spiel
   übersetzen“ (Chat aller Spiele `#screen-chat`, dazu der CS2-Chat `#chat` als zweiter Zugang), „Lokale Übersetzer“

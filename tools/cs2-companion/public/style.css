@@ -618,3 +618,14 @@ body.holo .cockpit-search-hit[aria-selected="true"]{--edge:#e8c57399;--fill:#e8c
 body.has-rail .work-footer{left:var(--rail-right,var(--rail-w))}
 .cockpit-rail .header-actions button{overflow-wrap:anywhere;max-width:100%}
 @media(max-height:560px){.cockpit-rail{gap:2px;padding-top:6px;padding-bottom:6px}.cockpit-rail .cockpit-nav{gap:2px}body.holo .cockpit-rail :is(.cockpit-area-btn,.cockpit-fav-btn,.cockpit-search-btn){min-height:46px;padding:4px 2px;gap:2px}body.holo .cockpit-rail .cockpit-search-btn{min-height:42px}.cockpit-rail-icon{width:18px;height:18px}body.holo .cockpit-rail .header-actions button{min-height:34px;padding:5px 2px}}
+/* Info-Knopf ⓘ links neben dem Stern (Nutzerwunsch 13.12.2026): Erklärung der Karte als Hover-/Fokus-Feld statt Dauertext. */
+.cockpit-intro-info{display:none!important}
+body.holo .cockpit-info{width:28px;height:28px;min-width:28px;min-height:28px;padding:0;margin-left:auto;margin-right:0;display:inline-grid;place-items:center;flex:0 0 28px;border:0!important;background:none!important;box-shadow:none!important;color:var(--muted);font:700 12px/1 Georgia,'Times New Roman',serif;font-style:italic;align-self:center;position:relative;cursor:help}
+body.holo .cockpit-info::before{content:"";position:absolute;inset:6px;border:1px solid currentColor;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px);opacity:.75}
+body.holo .cockpit-info[aria-expanded="true"]{color:var(--gold)}
+@media (hover:hover) and (pointer:fine){body.holo .cockpit-info:not(:disabled):hover{color:var(--gold);background:none!important}}
+body.holo .cockpit-info:focus-visible{outline:none;color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)!important}
+.cockpit-fold>summary .cockpit-info-gap{display:inline-block;width:28px;flex:0 0 28px;margin-left:auto}
+.cockpit-fold>summary .cockpit-info+.cockpit-star,.cockpit-fold>summary .cockpit-info-gap+.cockpit-star,.cockpit-fold>summary .cockpit-info+.cockpit-star-gap,.cockpit-fold>summary .cockpit-info-gap+.cockpit-star-gap{margin-left:0}
+.cockpit-info-pop{position:fixed;z-index:9000;max-width:min(420px,calc(100vw - 16px));padding:10px 14px;background:linear-gradient(160deg,#211a2e,#110d19);color:#e9e4f3;font-size:13px;line-height:1.5;border:1px solid #a78bfa88;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);pointer-events:none;box-shadow:0 8px 24px #0009}
+.cockpit-info-pop p{margin:0 0 6px;color:inherit;font-size:13px}.cockpit-info-pop p:last-child{margin-bottom:0}.cockpit-info-pop a{pointer-events:auto}
