@@ -715,10 +715,11 @@ test("Zeilen, die zu lange auf Gemma warten, übersetzt Bergamot (Nutzer-PC 13.1
   } };
   const loadEngine = async () => ({
     TranslatorBacking: class { constructor() { this.models = new Map(); } },
-    BatchTranslator: class { async translate({ text }) { return { target: { text: `B:${text}` } }; } delete() {} },
+    BatchTranslator: class { async translate({ text }) { if (/broken/i.test(text)) throw new Error("kaputt"); return { target: { text: `B:${text}` } }; } delete() {} },
   });
+  let downloads = 0;
   try {
-    chat = await createChatTranslator({ dir: path.join(root, "p"), cacheDir: path.join(root, "c"), now: () => clock, precise, request: async () => fakeResponse(bytes), loadEngine });
+    chat = await createChatTranslator({ dir: path.join(root, "p"), cacheDir: path.join(root, "c"), now: () => clock, precise, request: async () => { downloads += 1; return fakeResponse(bytes); }, loadEngine });
     await chat.setLanguage("de");
     // Ohne geladenes Bergamot-Modell bleibt auch eine wartende Zeile bei Gemma (kein Download mitten in der Schlange).
     chat.addChat({ name: "A", text: "hello everyone how are you doing today" });
@@ -740,6 +741,14 @@ test("Zeilen, die zu lange auf Gemma warten, übersetzt Bergamot (Nutzer-PC 13.1
     await chat.idle();
     assert.deepEqual(["E", "F"].map((n) => chat.messages().find((m) => m.name === n).engine), ["bergamot", "bergamot"]);
     assert.equal(seen.length, 4, JSON.stringify(seen));
+    // Scheitert Bergamot nach der Übergabe, gilt die Gemma-Antwort doch noch (keine Zeile geht verloren), ohne Download.
+    const before = downloads;
+    chat.addChat({ name: "G", text: "slow broken line from the enemy" });
+    clock += STALE_MS - 20;
+    await chat.idle();
+    const g = chat.messages().find((m) => m.name === "G");
+    assert.deepEqual([g.engine, g.translated], ["gemma", "Langsam"], JSON.stringify(g));
+    assert.equal(downloads, before);
   } finally {
     chat?.close();
     for (const key of Object.keys(original)) CHAT_MODELS[key] = original[key];

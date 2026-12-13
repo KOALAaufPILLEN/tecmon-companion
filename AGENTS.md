@@ -1067,7 +1067,7 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 - Seit 0.71.1 (Nutzerentscheid 13.12.2026): Zeilen, die länger als `STALE_MS` in der Schlange warten, übersetzt Bergamot
   statt Gemma, aber nur mit geladenen oder im Cache liegenden Bergamot-Modellen (`modelCached()`, kein Download mitten
   in der Schlange; ohne erkannte Sprache bleiben sie im Original). Gemma bekommt je Zeile nur die Restfrist bis `STALE_MS`;
-  läuft sie darüber, übersetzt Bergamot, und bis die Gemma-Zeile fertig ist (`preciseBusy`) gehen alle Zeilen an Bergamot (Zeilen ohne erkannte Sprache:
+  läuft sie darüber, übersetzt Bergamot, und bis die Gemma-Zeile fertig ist (`preciseBusy`) gehen alle Zeilen an Bergamot; dieser Rückfall lädt nie herunter (`translate(…, offline)`), scheitert er, gilt doch die Gemma-Antwort (Zeilen ohne erkannte Sprache:
   gleiche Frist, danach Original); vollständig gelesene Bildschirmzeilen ersetzen ihren abgeschnittenen Anfang (gleicher Name,
   `CUT_LINE_MS`); der Bergamot-Worker endet nach `ENGINE_IDLE_MS` ohne
   Übersetzung, nie während einer laufenden, auch nach Download-Fehlern. Eingebaute Grafik beim Auswählen deutlich als zu langsam für Live-Chat warnen; maßgeblich ist die

@@ -752,11 +752,13 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
   }
   const registry = new Map();
 
-  async function backing() {
+  /** Für den Rückfall in der Schlange: nie herunterladen, sondern scheitern (dann wartet die Zeile auf Gemma). */
+  const noDownload = () => Promise.reject(new Error("Bergamot nicht vollständig im Cache."));
+  async function backing(req = request) {
     if (translator) return translator;
     if (!loading) loading = (async () => {
       engine = { status: "loading", error: "" };
-      const folder = loadEngine ? cacheDir : await ensureEngine(cacheDir, request);
+      const folder = loadEngine ? cacheDir : await ensureEngine(cacheDir, req);
       const lib = loadEngine ? await loadEngine(folder) : await import(pathToFileURL(path.join(folder, "translator.js")).href);
       class LocalBacking extends lib.TranslatorBacking {
         async loadModelRegistery() { return [...registry.values()]; }
@@ -772,23 +774,23 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
     return loading;
   }
 
-  async function translate(text, from, to) {
+  async function translate(text, from, to, offline = false) {
     clearTimeout(engineIdle); // Während einer Übersetzung nie entladen.
-    try { return await translateNow(text, from, to); } finally { touchEngine(); } // auch nach Download-Fehlern wieder entladen
+    try { return await translateNow(text, from, to, offline ? noDownload : request); } finally { touchEngine(); } // auch nach Download-Fehlern wieder entladen
   }
-  async function translateNow(text, from, to) {
+  async function translateNow(text, from, to, req = request) {
     const keys = modelsFor(from, to);
     if (!keys.length) throw new Error(`${LANGUAGES[from] || from} → ${LANGUAGES[to] || to} kann TecMon noch nicht übersetzen.`);
     const missing = keys.filter((k) => !registry.has(k));
-    if (missing.length) engine = { ...engine, status: "download" };
-    for (const key of missing) registry.set(key, await ensureModel(path.join(cacheDir, "chat-models"), key, request));
+    if (missing.length && req === request) engine = { ...engine, status: "download" };
+    for (const key of missing) registry.set(key, await ensureModel(path.join(cacheDir, "chat-models"), key, req));
     // Zuletzt benutzte Modelle ans Ende, höchstens MAX_LOADED_MODELS behalten.
     for (const key of keys) { const value = registry.get(key); registry.delete(key); registry.set(key, value); }
     for (const key of registry.keys()) { if (registry.size <= Math.max(MAX_LOADED_MODELS, keys.length)) break; if (!keys.includes(key)) registry.delete(key); }
     // Neue Modelle: Worker neu starten statt im alten Worker nachzuladen. Der alte gibt seinen
     // Speicher nur beim Beenden frei; Nachladen im selben Worker endete in „Failed to allocate memory“ (22.11.2026).
     if (missing.length) resetEngine();
-    const t = await backing();
+    const t = await backing(req);
     engine = { status: "ready", error: "" };
     let timeout;
     try {
@@ -815,14 +817,19 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
   // Läuft eine Gemma-Zeile über ihre Frist hinaus weiter, gehen bis zu ihrem Ende alle Zeilen an Bergamot
   // (Nutzer-PC 13.12.2026: eine 10–13-s-Zeile auf eingebauter Grafik hielt sonst die ganze Schlange auf).
   let preciseBusy = null;
+  /** Antwort von Gemma brauchbar (nicht leer, nicht einfach der Ausgangstext)? */
+  const usable = (out, text) => { const clean = cleanText(out, TEXT_MAX); return clean && !sameText(clean, text) ? clean : ""; };
+  /** Gemma abfragen; nie zwei Anfragen gleichzeitig (ein Platz im llama-server): erst die abgehängte abwarten. */
+  async function askPrecise(text, from, to) { if (preciseBusy) await preciseBusy; return precise.translate(text, from, to); }
   /** „Genau“ (Gemma) zuerst, wenn gewählt und installiert; bei jedem Fehler übersetzt Bergamot. */
   async function translateBest(text, from, to, message = null) {
-    const fallback = message && bergamotReady(from, to); // nur ohne Download ausweichen
-    if (precise?.wanted() && !(fallback && (stale(message) || preciseBusy))) {
+    const fallback = Boolean(message && bergamotReady(from, to)); // nur ohne Download ausweichen
+    const wanted = Boolean(precise?.wanted());
+    const skipped = wanted && fallback && (stale(message) || Boolean(preciseBusy));
+    let pending = null; // abgehängte Gemma-Anfrage dieser Zeile
+    if (wanted && !skipped) {
       try {
-        // Nie zwei Anfragen gleichzeitig an Gemma (ein Platz im llama-server): erst die abgehängte abwarten.
-        if (preciseBusy) await preciseBusy;
-        const run = precise.translate(text, from, to);
+        const run = askPrecise(text, from, to);
         let out;
         if (fallback) {
           let timer;
@@ -831,15 +838,30 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
           out = await Promise.race([run, new Promise((r) => { timer = setTimeout(() => r(late), wait); timer.unref?.(); })]);
           clearTimeout(timer);
           if (out === late) {
+            pending = run;
             const busy = run.catch(() => {}).finally(() => { if (preciseBusy === busy) preciseBusy = null; });
             preciseBusy = busy;
             out = "";
           }
         } else out = await run;
-        out = cleanText(out, TEXT_MAX);
         // Gibt Gemma den Text unverändert zurück, übersetzt Bergamot (Nutzer-PC: Antwort de→en blieb deutsch).
-        if (out && !sameText(out, text)) { if (message) message.engine = "gemma"; return out; }
+        const good = usable(out, text);
+        if (good) { if (message) message.engine = "gemma"; return good; }
       } catch { /* Rückfall auf Bergamot */ }
+    }
+    if (skipped || pending) {
+      // Nur wegen der Frist zu Bergamot: ohne Download. Scheitert Bergamot, gilt doch Gemma (keine Zeile geht verloren).
+      try {
+        const out = await translate(text, from, to, true);
+        if (message) message.engine = "bergamot";
+        return out;
+      } catch (error) {
+        try {
+          const good = usable(await (pending || askPrecise(text, from, to)), text);
+          if (good) { message.engine = "gemma"; return good; }
+        } catch { /* beide gescheitert */ }
+        throw error;
+      }
     }
     if (message) message.engine = "bergamot";
     return translate(text, from, to);
