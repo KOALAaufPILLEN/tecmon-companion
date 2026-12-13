@@ -75,6 +75,7 @@ export const ENGINE_IDLE_MS = 5 * 60 * 1000;
  */
 export const STALE_MS = 6000;
 /** So lange ersetzt eine vollständig gelesene Zeile ihren abgeschnittenen Anfang. */
+const CUT_LONG = 12;
 export const CUT_LINE_MS = 20000;
 export const SAY_MAX = 120;
 const NAME_MAX = 40;
@@ -923,10 +924,16 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
     if (chat.source === "screen") {
       const norm = (t) => String(t || "").toLowerCase().replace(/\s+/g, " ").trim();
       const text = norm(chat.text);
-      // Nur echte Anfänge: alter Text endet an einer Wortgrenze des neuen und hat mindestens zwei Wörter
-      // („go“ und „good game“ oder „go“ und „go mid“ bleiben zwei Nachrichten).
-      const cutOff = (old, full) => old.includes(" ") && old.length < full.length && full.startsWith(old) && full[old.length] === " ";
+      // Kurze alte Texte nur an einer Wortgrenze und ab zwei Wörtern („go“/„good game“, „go“/„go mid“ bleiben zwei
+      // Nachrichten). Ab drei Wörtern oder 12 Zeichen reicht der Anfang, auch mitten im Wort („watch out behin“);
+      // die letzten zwei Zeichen dürfen abweichen, weil die Texterkennung am Rand verliest („heal me before tF“).
+      const cutOff = (old, full) => {
+        if (old.length >= full.length) return false;
+        if (old.split(" ").length >= 3 || old.length >= CUT_LONG) return full.startsWith(old.slice(0, -2));
+        return old.includes(" ") && full.startsWith(old) && full[old.length] === " ";
+      };
       messages = messages.filter((m) => !(m.source === "screen" && m.name === chat.name && (m.game || "") === (chat.game || "")
+        && (m.app || "") === (chat.app || "") // gleiches Programm, nicht nur gleicher Anzeigename
         && now() - m.time <= CUT_LINE_MS && cutOff(norm(m.text), text)));
     }
     const lang = detectLanguage(chat.text, { assumeEnglish: settings.assumeEnglish });
@@ -1157,7 +1164,7 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       // Kanal kommt als Chatregel (Name, Farbe) aus screen-chat.mjs; die CS2-Kennungen gelten hier nicht.
       const hex = (v) => (/^#[0-9a-f]{6}$/i.test(String(v || "")) ? String(v).toLowerCase() : "");
       return pushChat({
-        channel: "screen", team: "", dead: false, location: "", name: cleanText(input.name, NAME_MAX), text, source: "screen", game: cleanText(input.game, 40),
+        channel: "screen", team: "", dead: false, location: "", name: cleanText(input.name, NAME_MAX), text, source: "screen", game: cleanText(input.game, 40), app: cleanText(input.app, 64),
         tag: cleanText(input.tag, 16), ink: hex(input.ink), lineColor: hex(input.lineColor), mark: ["own", "mention"].includes(input.mark) ? input.mark : "",
         sound: input.sound === true, keep: input.keep === true,
         keepWords: Array.isArray(input.keepWords) ? input.keepWords.map((w) => cleanText(w, 40)).filter(Boolean).slice(0, 20) : [],

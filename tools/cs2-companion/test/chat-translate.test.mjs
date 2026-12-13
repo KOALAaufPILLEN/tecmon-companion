@@ -778,6 +778,18 @@ test("Abgeschnitten gelesene Zeile wird durch die ganze ersetzt (Nutzer-PC 13.12
   chat.addChat({ name: "D", text: "go mid" });
   await chat.idle();
   assert.equal(chat.messages().filter((m) => m.name === "C" || m.name === "D").length, 4);
+  // Overlay schneidet meist mitten im Wort, am Rand mit Lesefehler (Nutzer-PC 13.12.2026).
+  const pairs = [["watch out behin", "watch out behind you"], ["let us defend th", "let us defend this point first"],
+    ["do not go there a", "do not go there alone"], ["I will open the g", "I will open the gate for you"],
+    ["heal me before tF", "heal me before the next fight"]];
+  for (const [i, [cut, full]] of pairs.entries()) { chat.addChat({ name: `P${i}`, text: cut }); chat.addChat({ name: `P${i}`, text: full }); }
+  await chat.idle();
+  for (const [i, [, full]] of pairs.entries()) assert.deepEqual(chat.messages().filter((m) => m.name === `P${i}`).map((m) => m.text), [full]);
+  // Zwei Programme mit gleichem Anzeigenamen löschen sich nichts gegenseitig.
+  chat.addChat({ name: "E", text: "push long now", game: "Spiel", app: "spiel-a" });
+  chat.addChat({ name: "E", text: "push long now please", game: "Spiel", app: "spiel-b" });
+  await chat.idle();
+  assert.equal(chat.messages().filter((m) => m.name === "E").length, 2);
   chat.close();
 });
 

@@ -16,7 +16,7 @@ Gesamtmessung auf dem Nutzer-PC.
   Rückfall lädt nie etwas herunter; scheitert Bergamot oder hängt es, gilt die Gemma-Antwort. Zeilen ohne erkannte Sprache
   bekommen dieselbe Frist und bleiben danach im Original. Auf eingebauter Grafik kamen Übersetzungen vorher 10–38 s zu spät.
 - Chat aller Spiele: Liest die Texterkennung eine Zeile erst abgeschnitten und nach dem Scrollen ganz, ersetzt die
-  ganze Zeile die abgeschnittene (gleicher Name, Anfang an einer Wortgrenze und mindestens zwei Wörter, höchstens 20 s), statt beide zu übersetzen.
+  ganze Zeile die abgeschnittene (gleicher Name und gleiches Programm, höchstens 20 s; kurze Anfänge nur an einer Wortgrenze ab zwei Wörtern, ab drei Wörtern oder 12 Zeichen auch mitten im Wort mit bis zu zwei verlesenen Endzeichen), statt beide zu übersetzen.
 - Wahl der eingebauten Grafik für Gemma zeigt eine deutliche Warnung (Karte und Meldung), passend zur tatsächlich
   benutzten Karte, auch wenn sich die Vulkan-Nummern nach einem Neustart ändern.
 

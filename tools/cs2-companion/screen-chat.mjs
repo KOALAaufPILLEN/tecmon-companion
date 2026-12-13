@@ -564,7 +564,7 @@ export async function createScreenChat({
     const rules = rulesFor(profile);
     for (const m of trackerFor(front).take(screenMessages(data.lines, rules))) {
       const chat = decorate(m, profile, rules);
-      if (chat) onChat({ ...chat, game: profile?.label || front });
+      if (chat) onChat({ ...chat, game: profile?.label || front, app: front });
     }
   }
   /** Regeln eines Spiels: eigene, sonst die für alle Spiele. */
