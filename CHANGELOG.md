@@ -62,6 +62,9 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
 
 - Sparmodus erkennt auch Unreal-Spiele am Prozessnamen `*-Win64-Shipping`/`*-WinGDK-Shipping` (gefunden mit „Edge of
   Memories“ auf dem Nutzer-PC 13.12.2026), nicht nur die festen Namen. Auf dem PC noch ungetestet.
+- Fadenkreuz-Overlay („aktives Fenster“) blendet sich über TecMons eigenem Menü nicht mehr ein. Vorher holte es sich dort
+  alle 250 ms den Fokus, sodass Tippen und Strg+K im Menü nicht zuverlässig ankamen. Overlays erscheinen jetzt ohne Aktivieren
+  (SW_SHOWNA), auch Chat-Overlay und Zielpunkt.
 - Sparmodus erkennt Unreal-Spiele ohne „-Shipping“ (etwa SWZeroCompany.exe) am Exe-Pfad `\Binaries\Win64\`, nicht unter
   `\Engine\Binaries\` (Editor, Absturzmelder). Auf dem PC noch ungetestet.
 

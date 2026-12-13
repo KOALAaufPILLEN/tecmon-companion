@@ -1899,6 +1899,11 @@ static class OverlayZ {
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
   const uint NoSize=0x1,NoMove=0x2,NoActivate=0x10,NoOwnerZ=0x200;
   public static void Raise(Form f){if(f!=null&&f.IsHandleCreated)SetWindowPos(f.Handle,new IntPtr(-1),0,0,0,0,NoSize|NoMove|NoActivate|NoOwnerZ);}
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool ShowWindow(IntPtr hWnd,int cmd);
+  /* Overlays nie aktivieren: Form.Show() machte das Fadenkreuz trotz ShowWithoutActivation zum Vordergrund, wenn es über
+     dem eigenen Menüfenster lag; danach blendete es sich aus und das Menü verlor alle 250 ms den Fokus (PC-Test 13.12.2026).
+     SW_SHOWNA (8) zeigt ohne Aktivieren; WinForms übernimmt den Zustand aus WM_SHOWWINDOW. */
+  public static void ShowQuiet(Form f){if(f==null)return;var h=f.Handle;ShowWindow(h,8);Raise(f);}
   /* true, wenn neu eingeordnet wurde. */
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr hWnd,uint cmd);
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hWnd);
@@ -2067,7 +2072,7 @@ class ChatOverlay : Form {
     if(Visible)OverlayZ.Keep(this,ref zFront,false);
     if(key==drawn&&Visible)return;
     drawn=key;Push(bounds);
-    if(!Visible){Show();OverlayZ.Keep(this,ref zFront,true);}
+    if(!Visible){OverlayZ.ShowQuiet(this);OverlayZ.Keep(this,ref zFront,true);}
     if(moving||Free)ClickThrough(false);
   }
   protected override void OnMouseDown(MouseEventArgs e){base.OnMouseDown(e);if(!moving&&!Free)return;if(!moving&&e.Button!=MouseButtons.Left)return;if(e.Button==MouseButtons.Right){StopMove(true);return;}if(e.Button==MouseButtons.Left){dragging=true;grab=new Point(Cursor.Position.X-Left,Cursor.Position.Y-Top);}}
@@ -2411,7 +2416,7 @@ class AimMark : Form {
   protected override CreateParams CreateParams {get{var p=base.CreateParams;p.ExStyle|=0x08000000|0x80|0x8|0x80000|0x20;return p;}}
   public AimMark(){Text="TecMon Zielpunkt";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;TopMost=true;Size=new Size(Size2,Size2);}
   public void MoveTo(Point at){
-    if(!Visible){Location=at;Show();Push();return;}
+    if(!Visible){Location=at;OverlayZ.ShowQuiet(this);Push();return;}
     if(Location!=at)Location=at;
   }
   void Push(){
@@ -2539,6 +2544,7 @@ class CrosshairOverlay : Form {
     rawDx+=System.Runtime.InteropServices.Marshal.ReadInt32(rawBuffer,o+12);rawDy+=System.Runtime.InteropServices.Marshal.ReadInt32(rawBuffer,o+16);
     rawDx=Math.Max(-100000,Math.Min(100000,rawDx));rawDy=Math.Max(-100000,Math.Min(100000,rawDy));
   }
+  static readonly int OwnProcess=Process.GetCurrentProcess().Id;
   bool TargetBounds(out Rectangle bounds){
     bounds=Rectangle.Empty;
     try{
@@ -2546,6 +2552,8 @@ class CrosshairOverlay : Form {
       string app=Flag(options,"autoSniper")?"cs2":TextOption("app","");
       if(app.Length>0){int id;GetWindowThreadProcessId(window,out id);using(var process=Process.GetProcessById(id))if(!process.ProcessName.Equals(app,StringComparison.OrdinalIgnoreCase))return false;}
       string target=TextOption("target","foreground");
+      /* Über TecMons eigenen Fenstern (Menü, Malstudio) nie mittig einblenden. */
+      if(target=="foreground"){int own;GetWindowThreadProcessId(window,out own);if(own==OwnProcess)return false;}
       if(target=="primary"){bounds=Screen.PrimaryScreen.Bounds;return true;}
       if(target=="monitor"){int index=(int)Num(options,"monitor",1)-1;if(index<0||index>=Screen.AllScreens.Length)return false;bounds=Screen.AllScreens[index].Bounds;return true;}
       if(window==IntPtr.Zero||IsIconic(window)||window==GetShellWindow()||window==GetDesktopWindow()||window==Handle)return false;
@@ -2593,7 +2601,7 @@ class CrosshairOverlay : Form {
     var at=baseAt;
     if(motionLive){float k=OffsetScale();at.Offset((int)Math.Round(motion.X*k),(int)Math.Round(motion.Y*k));}
     string key=optionsKey+lastBounds+"/"+(motionLive?spreadPx:0);
-    if(!Visible){Location=at;Show();drawn="";OverlayZ.Keep(this,ref zFront,true);}
+    if(!Visible){Location=at;OverlayZ.ShowQuiet(this);drawn="";OverlayZ.Keep(this,ref zFront,true);}
     else OverlayZ.Keep(this,ref zFront,false);
     if(key==drawn){if(Location!=at)Location=at;PlaceMark();return;}
     Location=at;drawn=key;Push(screenScale);PlaceMark();
