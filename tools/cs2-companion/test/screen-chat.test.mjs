@@ -73,6 +73,10 @@ test("Eingaben werden streng geprüft", () => {
 
 test("Helfer liest nur den Bereich im Speicher und schreibt keine Dateien", () => {
   assert.match(OCR_WORKER, /CopyFromScreen/);
+  // Eigene Übersetzungsfenster werden vor der Texterkennung geschwärzt (Echo mit großer Schrift, 13.12.2026).
+  assert.match(OCR_WORKER, /OwnOverlays\(\)/);
+  assert.match(OCR_WORKER, /"TecMon Chat"/);
+  assert.match(OCR_WORKER, /FillRectangle\(\[System\.Drawing\.Brushes\]::Black/);
   assert.match(OCR_WORKER, /MemoryStream/);
   assert.match(OCR_WORKER, /\$env:TECMON_SCREEN_CHAT/);
   assert.doesNotMatch(OCR_WORKER, /SendInput|keybd_event|GetAsyncKeyState|SetWindowsHook|ReadProcessMemory|OpenProcess/);

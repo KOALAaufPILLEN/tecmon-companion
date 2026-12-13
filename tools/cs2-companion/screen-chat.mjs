@@ -182,8 +182,26 @@ $cfg = ConvertFrom-Json $env:TECMON_SCREEN_CHAT
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 Add-Type -AssemblyName System.Drawing
 Add-Type -TypeDefinition @'
-using System; using System.Runtime.InteropServices;
+using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Text;
 public static class TecMonScreenChat {
+  public delegate bool EnumProc(IntPtr window, IntPtr data);
+  [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc proc, IntPtr data);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr window);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr window, StringBuilder text, int max);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out Rect rect);
+  /* Eigene Übersetzungsfenster (Chat-Overlay und Chat-Fenster heißen „TecMon Chat“): nur Titel und Lage, kein Inhalt. */
+  public static Rect[] OwnOverlays() {
+    var list = new List<Rect>();
+    EnumWindows(delegate(IntPtr w, IntPtr d) {
+      if (!IsWindowVisible(w)) return true;
+      var text = new StringBuilder(16);
+      GetWindowText(w, text, 16);
+      Rect r;
+      if (text.ToString() == "TecMon Chat" && GetWindowRect(w, out r)) list.Add(r);
+      return true;
+    }, IntPtr.Zero);
+    return list.ToArray();
+  }
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, out uint pid);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
@@ -237,7 +255,15 @@ while ($true) {
   $memory = New-Object System.IO.MemoryStream
   try {
     $g = [System.Drawing.Graphics]::FromImage($shot)
-    try { $g.CopyFromScreen($x, $y, 0, 0, $shot.Size) } finally { $g.Dispose() }
+    try {
+      $g.CopyFromScreen($x, $y, 0, 0, $shot.Size)
+      # Eigene Übersetzungen nie mitlesen (Nutzer-PC 13.12.2026): Flächen von Chat-Overlay und Chat-Fenster im Bild schwärzen.
+      foreach ($o in [TecMonScreenChat]::OwnOverlays()) {
+        $ox = [Math]::Max($o.Left, $x) - $x; $oy = [Math]::Max($o.Top, $y) - $y
+        $ow = [Math]::Min($o.Right, $x + $w) - $x - $ox; $oh = [Math]::Min($o.Bottom, $y + $h) - $y - $oy
+        if ($ow -gt 0 -and $oh -gt 0) { $g.FillRectangle([System.Drawing.Brushes]::Black, $ox, $oy, $ow, $oh) }
+      }
+    } finally { $g.Dispose() }
     $shot.Save($memory, [System.Drawing.Imaging.ImageFormat]::Bmp)
     $hash = [BitConverter]::ToString($md5.ComputeHash($memory.ToArray()))
     # Der Tracker braucht zwei Lesungen; bei ruhigem Bild das letzte Ergebnis einmal wiederholen.

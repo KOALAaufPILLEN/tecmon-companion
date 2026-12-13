@@ -1817,6 +1817,7 @@ class ChatOverlay : Form {
   protected override bool ShowWithoutActivation {get{return true;}}
   /* WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TRANSPARENT (durchklickbar, außer beim Verschieben) */
   protected override CreateParams CreateParams {get{var p=base.CreateParams;p.ExStyle|=0x08000000|0x80|0x8|0x80000|0x20;return p;}}
+  /* Titel „TecMon Chat“ nicht ändern: der Texterkennungs-Helfer (screen-chat.mjs, OwnOverlays) schwärzt Fenster mit diesem Titel. */
   public ChatOverlay(){Text="TecMon Chat";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;TopMost=true;Size=new Size(10,10);check.Tick+=(s,e)=>Update2();}
   public bool Moving {get{return moving;}}
   /* Während der Nutzer das Chat-Fenster zieht, darf das Polling die gespeicherte Position nicht zurückschreiben. */
@@ -1846,7 +1847,8 @@ class ChatOverlay : Form {
     int size=texture=="stars"?64:texture=="grid"?14:texture=="scan"?4:8;var tile=new Bitmap(size,size,System.Drawing.Imaging.PixelFormat.Format32bppArgb);
     using(var g=Graphics.FromImage(tile)){
       g.Clear(Color.Transparent);
-      if(texture=="carbon"){using(var a=new SolidBrush(Color.FromArgb(alpha*45/100,accent)))using(var b=new SolidBrush(Color.FromArgb(alpha*20/100,text))){g.FillRectangle(a,0,0,4,4);g.FillRectangle(a,4,4,4,4);g.FillRectangle(b,4,0,4,1);g.FillRectangle(b,0,4,4,1);}}
+      /* Dezent (Nutzer-PC 13.12.2026): die gewählte Füllfarbe bleibt sichtbar, Carbon dunkelt nur ab und hat einen Hauch Akzent. */
+      if(texture=="carbon"){using(var a=new SolidBrush(Color.FromArgb(alpha*70/100,0,0,0)))using(var b=new SolidBrush(Color.FromArgb(alpha*22/100,accent))){g.FillRectangle(a,0,0,4,4);g.FillRectangle(a,4,4,4,4);g.FillRectangle(b,4,0,4,1);g.FillRectangle(b,0,4,4,1);}}
       else if(texture=="grid"){using(var pen=new Pen(Color.FromArgb(alpha*55/100,accent),1f)){g.DrawLine(pen,0,0,size,0);g.DrawLine(pen,0,0,0,size);}}
       else if(texture=="scan"){using(var b=new SolidBrush(Color.FromArgb(alpha*60/100,0,0,0)))g.FillRectangle(b,0,0,size,1);using(var b=new SolidBrush(Color.FromArgb(alpha*18/100,accent)))g.FillRectangle(b,0,2,size,1);}
       else if(texture=="dots"){using(var b=new SolidBrush(Color.FromArgb(alpha*60/100,accent)))g.FillRectangle(b,3,3,2,2);}
@@ -1961,7 +1963,7 @@ class ChatOverlay : Form {
           if(rows.Count>0){
             using(var shape=RowPath(lookShape,0,0,width,block,cut)){
               using(var fill=new SolidBrush(Color.FromArgb(Math.Min(235,lookBackground*235/100),lookFill)))g.FillPath(fill,shape);
-              if(lookTexture!="none")using(var tex=TextureBrush(lookTexture,lookAccent,lookColor,Math.Min(220,60+lookBackground*160/100),new RectangleF(0,0,width,block)))g.FillPath(tex,shape);
+              if(lookTexture!="none")using(var tex=TextureBrush(lookTexture,lookAccent,lookColor,Math.Min(110,25+lookBackground*85/100),new RectangleF(0,0,width,block)))g.FillPath(tex,shape);
               if(lookFrame)using(var edge=new Pen(Color.FromArgb(150,lookAccent),Math.Max(1f,scale)))g.DrawPath(edge,shape);
             }
             y=gap;
