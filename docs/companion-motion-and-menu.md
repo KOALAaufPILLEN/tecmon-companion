@@ -6,8 +6,8 @@ Nutzerwunsch: bessere Menüführung wie die Spieleauswahl der Webseite. Aufbau u
 links, Klappkarten rechts); Hovern über einen Bereich öffnet ein Untermenü mit Gruppen, ein Eintrag öffnet genau diese
 Karte. Bereiche und Gruppen im Untermenü:
 
-Stand 0.71.4 (Nutzerwünsche 13.12.2026): sechs Bereiche in einer festen Leiste oben mit TecMon-Logo links, Untermenüs
-klappen nach unten auf; kein eigener Bereich Videos mehr, Videos stehen je Spiel unter Spiele.
+Stand 0.71.4 (Nutzerwünsche 13.12.2026): sechs Bereiche in einer schmalen Symbolleiste links (Symbol und Name), oben die
+Suche (Strg+K), Untermenüs öffnen rechts daneben; kein eigener Bereich Videos mehr, Videos stehen je Spiel unter Spiele.
 
 - **Start** · Status: Verbindung zur Webseite, Aktueller Auftrag.
 - **Spiele** · Für alle Spiele: Clip-Puffer (mit Video-Werkzeugen), Spiel-Pakete. CS2:
@@ -56,9 +56,9 @@ Das native Fenster öffnet seit 13.12.2026 immer groß und passt sich dem Bildsc
 an (etwa 62 % × 86 % des Arbeitsbereichs, mindestens 980×760, höchstens 1600×1300);
 an den Rändern lässt es sich größer oder kleiner ziehen. Unter Spiele steht je Spiel
 nur eine Kachel mit Icon und Name; erst ein Klick zeigt dessen Optionen; die schmale Ansicht ist entfallen. ★ im Fensterkopf
-(im Browser „★ Favoriten“ oben in der Bereichsleiste) wechselt zwischen dem ganzen
+(im Browser „Favoriten“ unten in der Symbolleiste) wechselt zwischen dem ganzen
 Menü und den eigenen Favoriten, die man je Option mit dem Stern markiert. Unter
-680 px Breite wird die Seitennavigation zur umgebrochenen oberen Navigation.
+680 px Breite wird die Symbolleiste schmaler (72 px), Untermenüs zeigen ihre Gruppen dann in einer Spalte.
 Kein Fokuswechsel während eines Spiels ohne Nutzeraktion. Die Sprechblase bleibt
 eine getrennte, nicht aktivierende Fläche mit bestehender Kollisionsvermeidung.
 

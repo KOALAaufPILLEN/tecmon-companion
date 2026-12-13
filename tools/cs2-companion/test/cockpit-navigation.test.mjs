@@ -182,7 +182,8 @@ test('Esc schließt ein offenes Untermenü, ohne das Fenster zu schließen',()=>
  const {window,document}=setup();
  let closed=0;document.addEventListener('keydown',e=>{if(e.key==='Escape')closed++;});
  const button=document.querySelector('.cockpit-area-btn');
- button.dispatchEvent(Object.assign(new window.Event('keydown'),{key:'ArrowDown'}));
+ /* Leiste links (13.12.2026): Pfeil rechts öffnet das Untermenü, hoch/runter wechselt den Bereich. */
+ button.dispatchEvent(Object.assign(new window.Event('keydown'),{key:'ArrowRight'}));
  assert.equal(document.getElementById('cockpit-flyout-start').hidden,false);
  document.body.dispatchEvent(Object.assign(new window.Event('keydown',{bubbles:true}),{key:'Escape'}));
  assert.equal(document.getElementById('cockpit-flyout-start').hidden,true);assert.equal(closed,0);
@@ -357,4 +358,27 @@ test('Alter Sprung auf die Videos-Seite öffnet Spiele › CS2 mit den Aufnahme-
  const {document}=setup('#companion-page-videos');
  assert.equal(document.querySelector('[data-menu-page="games"]').hidden,false);
  assert.equal(document.querySelector('[data-panel="jobs"]').closest('details').hidden,false,'Aufträge sichtbar');
+});
+
+test('Symbolleiste links: Suche (Strg+K) findet Optionen, Enter öffnet die Karte, Esc schließt nur die Suche',()=>{
+ const {window,document}=setup();
+ assert.ok(document.querySelector('.cockpit-rail .cockpit-nav'),'Bereiche stehen in der Leiste links');
+ assert.ok(document.querySelector('.cockpit-rail .cockpit-search-btn'));
+ assert.equal(document.querySelector('.cockpit-topbar'),null,'keine Leiste oben mehr');
+ let closed=0;document.addEventListener('keydown',e=>{if(e.key==='Escape')closed++;});
+ document.body.dispatchEvent(Object.assign(new window.Event('keydown',{bubbles:true}),{key:'k',ctrlKey:true}));
+ const box=document.querySelector('.cockpit-search'),input=box.querySelector('input');
+ assert.equal(box.hidden,false);
+ input.value='fadenkreuz';input.dispatchEvent(new window.Event('input'));
+ const hits=[...box.querySelectorAll('.cockpit-search-hit strong')].map(n=>n.textContent);
+ assert.ok(hits.length>0,'Treffer für Fadenkreuz');
+ assert.equal(new Set(hits).size,hits.length,'jede Karte nur einmal, auch mit zweitem Zugang');
+ input.dispatchEvent(Object.assign(new window.Event('keydown',{bubbles:true}),{key:'Escape'}));
+ assert.equal(box.hidden,true);assert.equal(closed,0,'Esc schließt nur die Suche, nicht das Fenster');
+ document.body.dispatchEvent(Object.assign(new window.Event('keydown',{bubbles:true}),{key:'k',ctrlKey:true}));
+ input.value='fadenkreuz-overlay';input.dispatchEvent(new window.Event('input'));
+ input.dispatchEvent(Object.assign(new window.Event('keydown',{bubbles:true}),{key:'Enter'}));
+ assert.equal(box.hidden,true);
+ assert.equal(document.querySelector('[data-menu-page="customize"]').hidden,false,'Enter öffnet den Bereich der Karte');
+ assert.equal(document.getElementById('fadenkreuz').closest('details').open,true);
 });

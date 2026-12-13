@@ -640,7 +640,7 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 ### Ein Menü überall (Nutzerentscheid 27.11.2026, ab 0.53.0)
 
 - **Hover-Untermenü und „Anpassen“ (Nutzerwunsch 08.12.2026, Korrektur am selben Tag):** Aussehen und Aufbau des Menüs
-  bleiben wie bisher (Seite mit Klappkarten, Spielauswahl unter Spiele; Bereichsleiste seit 13.12.2026 oben, siehe „Leiste oben“). Dazu kommt nur ein
+  bleiben wie bisher (Seite mit Klappkarten, Spielauswahl unter Spiele; Bereichsleiste seit 13.12.2026 als Symbolleiste links, siehe „Symbolleiste links und Suche“). Dazu kommt nur ein
   Untermenü je Bereich wie die Spieleauswahl der Webseite: Hovern mit Maus öffnet es (280 ms Schließverzögerung wie
   `NavDropdown`), sonst Pfeil nach unten; Esc schließt nur das Untermenü. Einträge stehen in Gruppen (`sets` in `menu.js`,
   Spiele je Spiel) mit Name, kurzem Hinweis (`hints`) und Zustand; ein Klick öffnet genau diese Klappkarte im Bereich und
@@ -668,7 +668,7 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   dem Bildschirm an (Nutzerwunsch 13.12.2026, `DynamicSize()`: 62 % × 86 % des Arbeitsbereichs, mindestens 980×760,
   höchstens 1600×1300, nie größer als der Arbeitsbereich); an allen Rändern lässt es sich ziehen (`WM_NCHITTEST`), eine
   selbst gezogene Größe gilt bis zum Beenden und wird beim Öffnen nur auf den Bildschirm begrenzt; ↔ und die schmale Ansicht sind entfallen. ★ im Fensterkopf (`ToggleFavorites()`, im Browser
-  „★ Favoriten“ oben in der Leiste) wechselt zwischen ganzem Menü und der Seite `favorites` in `menu.js`. Markiert wird je
+  „★ Favoriten“ unten in der Leiste links) wechselt zwischen ganzem Menü und der Seite `favorites` in `menu.js`. Markiert wird je
   Karte (nicht je Zugang) mit dem Stern ☆/★ in der Kopfzeile der Karte direkt links neben „an“/„aus“ (Nutzerwunsch
   13.12.2026, kein Textknopf, klappt nicht auf oder zu; Karten ohne feste Kennung bekommen keinen Stern) oder im Untermenü; Sterne nur als Symbol ohne Knopfrahmen. Die Favoritenseite gruppiert
   nach Bereich (Reihenfolge der Leiste, Kopf wie im Untermenü) und zeigt den Hinweis aus `hints` unter dem Namen; Karten wandern wie bei `also` hinein und
@@ -706,13 +706,19 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Deadlock mit `#dota-videos`/`#deadlock-videos` (Clip-Puffer und Replays auf tecmon.online). Der Clip-Puffer gilt für
   alle Spiele und steht unter „Für alle Spiele“. Dota 2 und Deadlock tragen „ALPHA“ (`alphaGames` in `menu.js`, `stage`
   in `games.mjs`), bis sie mehr Companion-Funktionen haben; Deadlock hat noch kein Paket (`noPackage`). Alte Sprünge auf
-  `videos` führen über `legacy` zu Spiele. Die Bereichsleiste steht als feste Leiste oben (`.cockpit-topbar`,
-  `position: sticky`) mit TecMon-Logo links (im Browser steht es schon in der Seitenleiste), Erweitert rechts; Untermenüs
-  klappen nach unten und werden nie nach oben verschoben (`fitFlyout()`), Pfeil links/rechts wechselt den Bereich. Im
-  Linksklick-Fenster steht das Logo nur oben links im Fensterkopf (`body.desktop-panel .cockpit-brand` ausgeblendet, sonst
-  doppelt). Untermenü-Gruppen stehen in einem Gitter (`grid-template-columns: repeat(auto-fill, minmax(200px, 1fr))`):
-  reicht die Höhe nicht, scrollt das Untermenü nach unten, nie seitwärts. Vorfahren der Leiste ohne `overflow`/`clip-path`
-  halten, sonst steht sie nicht mehr. Nach Änderungen bei 980 px und ≤ 470 px Breite prüfen.
+  `videos` führen über `legacy` zu Spiele.
+- **Symbolleiste links und Suche (Nutzerentscheid 13.12.2026, Karte „A + Suche“, ersetzt die Leiste oben):** Die Bereiche
+  stehen in einer festen schmalen Leiste am linken Rand (`.cockpit-rail`, `--rail-w`, im Browser rechts neben der
+  Seitenleiste): oben „Suchen“, darunter die sechs Bereiche als eigenes Linien-Symbol (`ICONS` in `menu.js`, keine fremden
+  Icons oder Bilddateien) mit vollem Namen, unten Favoriten (nur im Browser, im Fenster ★ im Kopf) und Erweitert. Das Logo
+  steht im Fensterkopf bzw. in der Seitenleiste des Browsers, nicht in der Leiste. Untermenüs öffnen rechts daneben auf
+  Höhe ihres Bereichs (`fitFlyout()`: nach oben schieben, wenn es unten nicht passt, nie hinter `#work-footer`, sonst innen
+  scrollen). Pfeil hoch/runter wechselt den Bereich, Pfeil rechts öffnet das Untermenü, Pfeil links schließt es.
+  Suche (`openSearch()`, Strg+K oder Lupe): dunkles, durchsichtiges Overlay, sucht in Name, Hinweis, Gruppe und Bereich der
+  Untermenü-Einträge, danach im Kartentext; jede Karte nur einmal (Zuhause vor zweitem Zugang); Enter öffnet die Karte wie
+  ein Klick im Untermenü, Esc schließt nur die Suche. Sie schaltet nichts. Neue Karten mit Eintrag in `sets` sind
+  automatisch auffindbar. Untermenü-Gruppen stehen in einem Gitter und scrollen nur nach unten, nie seitwärts. Nach
+  Änderungen bei 980 px und ≤ 470 px Breite prüfen.
 - **Ein Menübaum:** Rechtsklick, Tray, Linksklick-Fenster und Companion-Seite im Browser nutzen
   dieselben sechs Bereiche in fester Reihenfolge: Start, Spiele, Übersetzer, Anpassen, TecMon, Einstellungen
   (`areas` in `public/menu.js`, `BuildQuick()` in `TecMon.cs`). Neue Funktionen kommen in genau einen Bereich.

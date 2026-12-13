@@ -1,6 +1,12 @@
 /* Sechs Bereiche (MENU_AREAS, „Übersetzer“ seit 13.12.2026, „Videos“ seit 13.12.2026 je Spiel unter Spiele). Bestehende Karten verschieben, nie kopieren: IDs, Eingaben und Listener bleiben erhalten. */
 window.TecMonCockpit=function(document){
   const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
+  /* Symbole der Leiste links: eigene einfache Linien (currentColor), keine fremden Icons oder Bilddateien. */
+  const ICONS={start:'M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10',games:'M6 8h12a4 4 0 014 4v2a3 3 0 01-5.2 2L15 14H9l-1.8 2A3 3 0 012 14v-2a4 4 0 014-4zM8 10v4M6 12h4M16 11h.01M18 13h.01',
+    translator:'M3 5h10M8 3v2M5 5c1 4 4 7 7 8M11 5c-1 4-4 7-7 8M13 21l4-10 4 10M14.5 18h5',customize:'M4 20l4-1 11-11-3-3L5 16l-1 4zM14 6l3 3',
+    tecmon:'M12 2l8 5v10l-8 5-8-5V7l8-5zM8.5 11h.01M15.5 11h.01M9 15h6',settings:'M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z',
+    favorites:'M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9L12 3z',search:'M11 18a7 7 0 100-14 7 7 0 000 14zM21 21l-5-5'};
+  const railIcon=name=>{const ns='http://www.w3.org/2000/svg';try{const svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('class','cockpit-rail-icon');path.setAttribute('d',ICONS[name]||ICONS.tecmon);svg.append(path);return svg;}catch{return make('span','','cockpit-rail-icon');}};
   /* MENU_AREAS: sechs feste Bereiche in fester Reihenfolge, gleich im Schnellmenü (BuildQuick in TecMon.cs), im
      Linksklick-Fenster und auf der Companion-Seite im Browser. Dritter Wert true = nur in „Erweitert“,
      steht dann immer am Ende des Bereichs. Kartennamen sind feste Namen, der Zustand steht rechts im Kopf.
@@ -50,16 +56,19 @@ window.TecMonCockpit=function(document){
   try{const saved=JSON.parse(localStorage.getItem('tecmon-cockpit')||'{}');const page=legacy[saved.page]||saved.page;if(groups.some(g=>g[0]===page)||page==='favorites')current=page;}catch{}
   const shell=make('div','','companion-cockpit'),nav=make('nav','','cockpit-nav'),content=make('div','','cockpit-content');nav.setAttribute('aria-label','Companion-Bereiche');shell.append(content);
   document.querySelector('.minimal-hero').after(shell);
-  /* Feste Leiste oben (Nutzerwunsch 13.12.2026, wie die Navigation einer Webseite): Logo links, die Bereiche daneben,
-     rechts Erweitert. Bleibt beim Scrollen stehen (position: sticky), Untermenüs klappen nach unten auf. */
-  const topbar=make('div','','cockpit-topbar'),brand=make('a','','cockpit-brand');brand.href='#';brand.setAttribute('aria-label','TecMon · zur Startseite des Menüs');
-  const logo=make('img');logo.src='/logo.webp';logo.alt='';logo.width=30;logo.height=30;brand.append(logo,make('span','TecMon','cockpit-brand-name'));
-  brand.addEventListener('click',e=>{e.preventDefault();select('start');closeFlyouts();});
-  topbar.append(brand,nav);const actions=document.querySelector('main>header .header-actions');if(actions)topbar.append(actions);
-  (document.querySelector('main')||shell.parentElement).prepend(topbar);
-  // Höhe der Leiste als --topbar-h: Abstand für Sprungziele und stehende Vorschauen, auch wenn die Leiste umbricht.
-  const topbarHeight=()=>document.documentElement.style.setProperty('--topbar-h',Math.ceil(topbar.getBoundingClientRect().height)+'px');
-  topbarHeight();if(typeof ResizeObserver==='function')new ResizeObserver(topbarHeight).observe(topbar);else window.addEventListener('resize',topbarHeight);
+  /* Symbolleiste links mit Suche (Nutzerentscheid 13.12.2026, ersetzt die Leiste oben): schmale feste Leiste am linken
+     Rand, oben die Suche (Strg+K), darunter die Bereiche als Symbol mit kurzem Namen, unten Favoriten und Erweitert.
+     Untermenüs öffnen rechts daneben. Das Logo steht im Fensterkopf bzw. in der Seitenleiste des Browsers. */
+  const rail=make('div','','cockpit-rail'),railFoot=make('div','','cockpit-rail-foot');
+  const searchButton=make('button','','cockpit-search-btn');searchButton.type='button';searchButton.title='Option suchen (Strg+K)';searchButton.setAttribute('aria-label','Option suchen (Strg+K)');
+  searchButton.append(railIcon('search'),make('span','Suchen','cockpit-rail-label'));searchButton.addEventListener('click',()=>openSearch());
+  rail.append(searchButton,nav,railFoot);const actions=document.querySelector('main>header .header-actions');if(actions)railFoot.append(actions);
+  document.body.append(rail);document.body.classList.add('has-rail');
+  /* Im Browser steht die Leiste rechts neben der Seitenleiste; ist diese schmal oben (≤ 650 px), beginnt sie darunter. */
+  const main=document.querySelector('main');
+  const placeRail=()=>{if(!main||!main.getBoundingClientRect)return;const r=main.getBoundingClientRect();const left=Math.max(0,Math.round(r.left))+'px',top=Math.max(0,Math.round(r.top))+'px';if(rail.style.left!==left)rail.style.left=left;if(rail.style.top!==top)rail.style.top=top;};
+  placeRail();window.addEventListener('resize',placeRail);window.addEventListener('scroll',placeRail,{passive:true});
+  document.documentElement.style.setProperty('--topbar-h','0px');
   const pages=new Map(),buttons=new Map(),states=[],homes=new Map(),flyouts=new Map(),entries=[];let pendingOpen=0;
   const folds=new Map();// key + selector → Klappkarte in diesem Bereich
   const foldCards=new Map();// Klappzeile → ihre Karte, auch wenn die Karte gerade im anderen Zugang liegt
@@ -157,7 +166,7 @@ window.TecMonCockpit=function(document){
   for(const [key,label,cards] of groups){
     const page=make('section','','cockpit-page');page.dataset.menuPage=key;page.id='companion-page-'+key;page.setAttribute('aria-labelledby',page.id+'-title');
     const title=make('h2',label);title.id=page.id+'-title';page.append(title);
-    const box=make('div','','cockpit-area'),button=make('button',label,'cockpit-area-btn');button.type='button';button.setAttribute('aria-controls',page.id);button.addEventListener('click',()=>{
+    const box=make('div','','cockpit-area'),button=make('button','','cockpit-area-btn');button.append(railIcon(key),make('span',label,'cockpit-rail-label'));button.title=label;button.setAttribute('aria-label',label);button.type='button';button.setAttribute('aria-controls',page.id);button.addEventListener('click',()=>{
       /* Ohne Maus-Hover (Touch, schmales Fenster): erster Tipp öffnet den Bereich, zweiter Tipp sein Untermenü. */
       const f=flyouts.get(key);if(!canHover()&&current===key&&f){if(f.fly.hidden)openFlyout(key);else closeFlyout(key);return;}
       select(key);closeFlyouts();});
@@ -214,7 +223,7 @@ window.TecMonCockpit=function(document){
   let beforeFavorites='start';
   function toggleFavorites(){if(current==='favorites')select(beforeFavorites);else{beforeFavorites=current;select('favorites');}closeFlyouts();}
   /* Nur im Browser: dort fehlt der Fensterkopf mit dem Stern; im Linksklick-Fenster blendet CSS diesen Knopf aus. */
-  const favButton=make('button','★ Favoriten','cockpit-fav-btn');favButton.type='button';favButton.setAttribute('aria-controls',favPage.id);favButton.addEventListener('click',toggleFavorites);nav.prepend(favButton);
+  const favButton=make('button','','cockpit-fav-btn');favButton.append(railIcon('favorites'),make('span','Favoriten','cockpit-rail-label'));favButton.title='Favoriten';favButton.type='button';favButton.setAttribute('aria-controls',favPage.id);favButton.addEventListener('click',toggleFavorites);railFoot.prepend(favButton);
   /* Untermenüs: je Bereich ein Feld neben (breit) bzw. unter (schmal) der Bereichsleiste. Hover nur mit echter Maus,
      280 ms Schließverzögerung wie NavDropdown der Webseite; sonst Klick auf den Bereich oder Pfeil nach unten. */
   /* Schmal (≤ 680 px) liegt das Untermenü unter allen Bereichsknöpfen; Hover würde beim Hineinfahren den Bereich
@@ -237,7 +246,7 @@ window.TecMonCockpit=function(document){
         if(info.expert&&!expertLabel){expertLabel=make('p','Für Fortgeschrittene','cockpit-set-expert');expertLabel.dataset.expert='';col.append(expertLabel);}
         const b=make('button','','cockpit-entry'),text=make('span','','cockpit-entry-text'),state=make('span','','cockpit-entry-state');b.type='button';
         text.append(make('strong',info.label),make('small',hints[selector]||''));b.append(make('i','','cockpit-entry-mark'),text,state);
-        const entry={id:(info.card.id||selector.replace(/[^a-z]/g,''))+'@'+key+(setGame?':'+setGame:''),key,game:setGame||'',card:info.card,fold:info.fold,label:info.label,set:title,expert:info.expert,node:b,state};
+        const entry={id:(info.card.id||selector.replace(/[^a-z]/g,''))+'@'+key+(setGame?':'+setGame:''),hint:hints[selector]||'',key,game:setGame||'',card:info.card,fold:info.fold,label:info.label,set:title,expert:info.expert,node:b,state};
         b.dataset.entry=entry.id;if(info.expert)b.dataset.expert='';b.addEventListener('click',()=>openEntry(entry));
         const row=make('div','','cockpit-entry-row');if(info.expert)row.dataset.expert='';row.append(b,favStar(info.card));entry.row=row;col.append(row);entries.push(entry);count++;
       }
@@ -250,10 +259,11 @@ window.TecMonCockpit=function(document){
     box.addEventListener('mouseenter',()=>{if(!canHover())return;window.clearTimeout(timer);const other=[...flyouts].some(([k,f])=>k!==key&&!f.fly.hidden);window.clearTimeout(pendingOpen);if(other)pendingOpen=timer=window.setTimeout(()=>openFlyout(key),220);else openFlyout(key);});
     box.addEventListener('mouseleave',()=>{if(!canHover())return;window.clearTimeout(timer);timer=window.setTimeout(()=>closeFlyout(key),280);});
     button.addEventListener('keydown',e=>{
-      /* Leiste oben: Pfeil links/rechts wechselt zwischen den Bereichen. */
-      if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const list=[...buttons.values()];const at=list.indexOf(button);const next=list[(at+(e.key==='ArrowRight'?1:-1)+list.length)%list.length];if(next){e.preventDefault();next.focus();}return;}
-      if(e.key==='ArrowDown'){e.preventDefault();openFlyout(key);(window.requestAnimationFrame||(f=>f()))(()=>{const first=[...fly.querySelectorAll('.cockpit-entry')].find(shownEntry);if(first)first.focus();});}});
+      /* Leiste links: Pfeil hoch/runter wechselt zwischen den Bereichen, Pfeil rechts öffnet das Untermenü. */
+      if(e.key==='ArrowUp'||e.key==='ArrowDown'){const list=[...buttons.values()];const at=list.indexOf(button);const next=list[(at+(e.key==='ArrowDown'?1:-1)+list.length)%list.length];if(next){e.preventDefault();next.focus();}return;}
+      if(e.key==='ArrowRight'){e.preventDefault();openFlyout(key);(window.requestAnimationFrame||(f=>f()))(()=>{const first=[...fly.querySelectorAll('.cockpit-entry')].find(shownEntry);if(first)first.focus();});}});
     fly.addEventListener('keydown',e=>{
+      if(e.key==='ArrowLeft'){e.preventDefault();closeFlyout(key);button.focus();return;}
       if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;e.preventDefault();
       const list=[...fly.querySelectorAll('.cockpit-entry')].filter(shownEntry);const at=list.indexOf(document.activeElement);
       const next=list[(at+(e.key==='ArrowDown'?1:-1)+list.length)%list.length];if(next)next.focus();
@@ -262,18 +272,17 @@ window.TecMonCockpit=function(document){
   /* In „Einfach“ blendet CSS Expertenzeilen ohne hidden aus; die Pfeiltasten dürfen sie nicht ansteuern. */
   function shownEntry(n){return !n.hidden&&!n.closest('[hidden]')&&!(n.hasAttribute('data-expert')&&document.body.classList.contains('ui-simple'));}
   function openFlyout(key){for(const [k,f] of flyouts){const on=k===key;if(f.fly.hidden===on){f.fly.hidden=!on;f.button.setAttribute('aria-expanded',String(on));f.box.classList.toggle('is-open',on);}}const f=flyouts.get(key);if(f)fitFlyout(f);}
-  /* Untermenü nie hinter der Fußleiste oder unter dem Fensterrand (Menüprüfung 13.12.2026): breit nach oben
-     schieben, soweit es passt, sonst die Liste darin scrollen lassen. */
-  /* Untermenüs öffnen seit der Leiste oben nach unten (13.12.2026): nie nach oben schieben (würde die Leiste verdecken),
-     nur die Höhe bis vor #work-footer begrenzen und am rechten Fensterrand nach links einrücken. */
+  /* Untermenü rechts neben der Leiste (13.12.2026): auf Höhe seines Bereichs, nach oben geschoben, wenn es unten nicht
+     passt, nie hinter #work-footer oder unter den Fensterrand; reicht die Höhe nicht, scrollt die Liste darin. */
   function fitFlyout(f){
     const grid=f.fly.querySelector('.cockpit-flyout-grid');if(!grid||!f.fly.getBoundingClientRect)return;
-    f.fly.style.left='';grid.style.maxHeight='';
+    grid.style.maxHeight='';
     const footer=document.getElementById('work-footer');const fr=footer&&!footer.hidden&&footer.getBoundingClientRect?footer.getBoundingClientRect():null;
-    const bottom=Math.min(window.innerHeight||0,fr&&fr.height>0?fr.top:Infinity)-10;
-    const box=f.fly.getBoundingClientRect(),width=document.documentElement.clientWidth||window.innerWidth||0;
-    if(width>0&&box.right>width-10)f.fly.style.left=(Math.min(0,width-10-box.right)+(f.fly.offsetLeft||0))+'px';
-    const room=bottom-box.top;if(room>=80)grid.style.maxHeight=room+'px';
+    const bottom=Math.min(window.innerHeight||0,fr&&fr.height>0?fr.top:Infinity)-8;
+    const r=rail.getBoundingClientRect(),b=f.button.getBoundingClientRect(),width=document.documentElement.clientWidth||window.innerWidth||0;
+    f.fly.style.left=Math.round(r.right+6)+'px';f.fly.style.width=Math.max(220,Math.min(600,width-r.right-14))+'px';
+    const h=f.fly.getBoundingClientRect().height;let top=Math.round(b.top);if(top+h>bottom)top=Math.max(8,Math.round(bottom-h));
+    f.fly.style.top=top+'px';const room=bottom-top;if(room>=80)grid.style.maxHeight=room+'px';
   }
   const refit=()=>{for(const f of flyouts.values())if(!f.fly.hidden)fitFlyout(f);};
   window.addEventListener('resize',refit);window.addEventListener('scroll',e=>{if(e.target instanceof Element&&e.target.closest('.cockpit-flyout'))return;refit();},{passive:true,capture:true});
@@ -282,7 +291,72 @@ window.TecMonCockpit=function(document){
   function closeFlyouts(){window.clearTimeout(pendingOpen);for(const key of flyouts.keys())closeFlyout(key);}
   /* Esc schließt zuerst nur ein offenes Untermenü, egal wo der Fokus liegt; sonst schließt Esc wie bisher das Fenster. */
   document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;window.clearTimeout(pendingOpen);for(const [key,f] of flyouts)if(!f.fly.hidden){e.preventDefault();e.stopImmediatePropagation();const inside=f.fly.contains(document.activeElement);closeFlyout(key);if(inside)f.button.focus();return;}},true);
-  document.addEventListener('mousedown',e=>{if(!(e.target instanceof Element)||!nav.contains(e.target))closeFlyouts();});
+  document.addEventListener('mousedown',e=>{if(!(e.target instanceof Element)||!rail.contains(e.target))closeFlyouts();});
+  /* Suche (Nutzerentscheid 13.12.2026, Strg+K oder Lupe oben in der Leiste): Option tippen, Enter öffnet genau diese
+     Karte wie ein Klick im Untermenü. Sucht in Name, Hinweis, Gruppe und Bereich, danach im Text der Karte. Nur lesen,
+     nichts schalten. Dunkles, durchsichtiges Overlay wie bei allen Popups; Esc schließt nur die Suche. */
+  const fold=t=>(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss');
+  const areaLabel=key=>(groups.find(g=>g[0]===key)||[])[1]||'';
+  let search=null;
+  function searchIndex(){
+    const seen=new Set(),list=[];
+    for(const e of entries){
+      /* Eine Karte nur einmal, auch wenn sie einen zweiten Zugang hat: der erste Eintrag (ihr Zuhause) gewinnt. */
+      const k=e.card;if(seen.has(k))continue;seen.add(k);
+      const path=areaLabel(e.key)+(e.set&&e.set!==areaLabel(e.key)?' › '+e.set:'');
+      list.push({e,label:e.label,path,head:fold(e.label),meta:fold(path+' '+e.hint),body:null});
+    }
+    return list;
+  }
+  function runSearch(){
+    const q=fold(search.input.value).trim(),words=q.split(/\s+/).filter(Boolean);
+    const scored=[];
+    for(const item of search.index){
+      if(item.e.node.hidden||(item.e.expert&&document.body.classList.contains('ui-simple')))continue;
+      if(!words.length){scored.push([0,item]);continue;}
+      let score=0,ok=true;
+      for(const w of words){
+        if(item.head.startsWith(w))score+=6;else if(item.head.includes(w))score+=4;else if(item.meta.includes(w))score+=2;
+        else{if(item.body===null)item.body=fold(item.e.card.textContent).slice(0,6000);if(item.body.includes(w))score+=1;else{ok=false;break;}}
+      }
+      if(ok)scored.push([score,item]);
+    }
+    scored.sort((a,b)=>b[0]-a[0]);search.hits=scored.slice(0,12).map(x=>x[1]);search.at=0;
+    search.list.replaceChildren();
+    if(!search.hits.length){search.list.append(make('li','Nichts gefunden. Anderes Wort probieren, etwa „Fadenkreuz“ oder „Chat“.','cockpit-search-empty'));return;}
+    search.hits.forEach((item,i)=>{
+      const li=make('li'),b=make('button','','cockpit-search-hit');b.type='button';b.id='cockpit-search-hit-'+i;b.setAttribute('role','option');
+      b.append(make('strong',item.label),make('small',item.path));const st=cardState(item.e.card);if(st)b.append(make('span',st,'cockpit-search-state'));
+      b.addEventListener('mousemove',()=>markHit(i));b.addEventListener('click',()=>pickHit(i));li.append(b);search.list.append(li);
+    });markHit(0);
+  }
+  function markHit(i){if(!search||!search.hits.length)return;search.at=(i+search.hits.length)%search.hits.length;
+    search.list.querySelectorAll('.cockpit-search-hit').forEach((b,j)=>{const on=j===search.at;b.setAttribute('aria-selected',String(on));if(on&&b.scrollIntoView&&oldScroll)oldScroll.call(b,{block:'nearest'});});
+    search.input.setAttribute('aria-activedescendant','cockpit-search-hit-'+search.at);}
+  function pickHit(i){const item=search&&search.hits[i];if(!item)return;closeSearch(false);openEntry(item.e);}
+  function closeSearch(focusBack=true){if(!search||search.box.hidden)return;search.box.hidden=true;if(focusBack)searchButton.focus();}
+  function openSearch(){
+    closeFlyouts();
+    if(!search){
+      const box=make('div','','cockpit-search');box.hidden=true;box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Option suchen');
+      const panel=make('div','','cockpit-search-panel'),input=make('input'),list=make('ul','','cockpit-search-list'),hint=make('p','↑/↓ wählen · Enter öffnen · Esc schließen','cockpit-search-hint');
+      input.type='search';input.placeholder='Option suchen, etwa Fadenkreuz, Chat, Update …';input.autocomplete='off';input.spellcheck=false;input.setAttribute('aria-label','Option suchen');input.setAttribute('role','combobox');input.setAttribute('aria-controls','cockpit-search-list');list.id='cockpit-search-list';list.setAttribute('role','listbox');
+      panel.append(input,list,hint);box.append(panel);document.body.append(box);
+      box.addEventListener('mousedown',e=>{if(e.target===box)closeSearch();});
+      input.addEventListener('input',runSearch);
+      input.addEventListener('keydown',e=>{
+        if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();markHit(search.at+(e.key==='ArrowDown'?1:-1));}
+        else if(e.key==='Enter'){e.preventDefault();pickHit(search.at);}
+        else if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeSearch();}
+      });
+      search={box,input,list,hits:[],at:0,index:searchIndex()};
+    }
+    search.box.hidden=false;search.input.value='';runSearch();search.input.focus();
+  }
+  document.addEventListener('keydown',e=>{
+    if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&(e.key==='k'||e.key==='K')){e.preventDefault();if(search&&!search.box.hidden)closeSearch();else openSearch();return;}
+    if(e.key==='Escape'&&search&&!search.box.hidden){e.preventDefault();e.stopImmediatePropagation();closeSearch();}
+  },true);
   /* Zustand statt Titel: die erste Kartenüberschrift (von app.js laufend gesetzt) wird kurz rechts im Kopf gezeigt. */
   function shortState(text){
     const t=(text||'').trim();
@@ -315,7 +389,7 @@ window.TecMonCockpit=function(document){
   Element.prototype.scrollIntoView=function(options){if(shell.contains(this))reveal(this);return oldScroll?.call(this,options);};
   const hash=()=>{let id;try{id=decodeURIComponent(location.hash.slice(1));}catch{return;}let node=id?document.getElementById(id):null;const old=!node&&/^companion-page-(\w+)$/.exec(id||'');if(old&&legacy[old[1]])node=document.getElementById('companion-page-'+legacy[old[1]]);if(node)reveal(node);if(node&&old&&old[1]==='videos'){game='cs2';filterGames();save();}};/* Alte Videos-Sprünge zeigen die Videos bei CS2 */
   window.addEventListener('hashchange',hash);
-  window.companionMenu={filterGames,reveal,select,toggleFavorites,
+  window.companionMenu={filterGames,reveal,select,toggleFavorites,openSearch,
     favorites:()=>favorites.slice(),
     setFavorites(list){if(!Array.isArray(list))return;const next=list.filter((k,i)=>typeof k==='string'&&known.has(k)&&list.indexOf(k)===i);if(next.join()===favorites.join())return;favorites=next;try{localStorage.setItem('tecmon-favorites',JSON.stringify(favorites));}catch{}renderFavorites();},
     open(id){const entry=entries.find(e=>e.id===id);if(entry)openEntry(entry);return !!entry;},
