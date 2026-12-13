@@ -85,10 +85,15 @@ let figureState,savedLanguage;
 function showFigure(desktop){
   figureState=desktop;
   if(!favoriteSaves&&Array.isArray(desktop.favorites))window.companionMenu?.setFavorites(desktop.favorites);
-  // Auswahl zeigt die gespeicherte Sprache, auch wenn ihr Katalog fehlte und die Seite deutsch blieb.
-  // Sprache in einer anderen offenen Seite geändert: neu laden, damit diese Seite nicht in der alten Sprache bleibt.
-  if(desktop.language){if(savedLanguage&&desktop.language!==savedLanguage&&!$('ui-language')?.disabled){location.reload();return;}savedLanguage=desktop.language;}
-  {const pick=$('ui-language');if(pick&&!pick.disabled&&document.activeElement!==pick&&desktop.language)pick.value=desktop.language;}
+  // Beim ersten Stand zeigt die Auswahl die gespeicherte Sprache, auch wenn ihr Katalog fehlte und die Seite deutsch blieb.
+  // Ändert eine andere offene Seite die Sprache, nie selbst neu laden (ungespeicherte Entwürfe gingen verloren): nur
+  // einmal Bescheid geben; die Auswahl bleibt auf der Sprache dieser Seite, die neue Wahl lädt dann neu.
+  if(desktop.language){
+    const pick=$('ui-language');
+    if(savedLanguage===undefined){if(pick&&!pick.disabled)pick.value=desktop.language;}
+    else if(desktop.language!==savedLanguage&&!pick?.disabled)notice({message:'Die Sprache wurde in einem anderen Fenster geändert. Wähle sie hier erneut, um diese Seite neu zu laden.'});
+    savedLanguage=desktop.language;
+  }
   for(const control of document.querySelectorAll('[data-appearance]')){
     if(control.disabled||document.activeElement===control)continue;
     const value=desktop[control.dataset.appearance];
@@ -121,7 +126,7 @@ if($('ui-language')){
   const pick=$('ui-language');pick.setAttribute('translate','no');
   for(const [id,name] of (window.TecMonI18n?.languages||[['de','Deutsch']])){const option=el('option',name);option.value=id;option.lang=id;pick.append(option);}
   pick.value=document.documentElement.lang||'de';
-  pick.addEventListener('change',async()=>{pick.disabled=true;try{await api('/api/desktop/settings',{language:pick.value});location.reload();}catch(error){notice(error);pick.disabled=false;pick.value=figureState?.language||document.documentElement.lang||'de';}});
+  pick.addEventListener('change',async()=>{pick.disabled=true;try{await api('/api/desktop/settings',{language:pick.value});location.reload();}catch(error){notice(error);pick.disabled=false;pick.value=savedLanguage||document.documentElement.lang||'de';}});
 }
 
 // Zurücksetzen betrifft nur Größen und Aussehen; Position, freie Blase und Overlay-Feld bleiben.

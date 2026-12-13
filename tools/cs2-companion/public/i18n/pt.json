@@ -1294,5 +1294,10 @@
  "⚠ Eingebaute Grafik ist für laufenden Chat zu langsam (gemessen etwa {0} s je Zeile). Zeilen, die länger warten, übersetzt Bergamot, sobald seine Sprachmodelle heruntergeladen sind. Besser eine eigene Grafikkarte oder den Prozessor wählen.": "⚠ A placa de vídeo integrada é muito lenta para o chat em tempo real (medido cerca de {0} s por linha). Linhas que esperam mais tempo serão traduzidas pelo Bergamot assim que seus modelos de idioma forem baixados. É melhor escolher uma placa de vídeo dedicada ou o processador.",
  "⬇ Installieren": "⬇ Instalar",
  "＋ Auftrag / Matches öffnen": "＋ Abrir tarefa / partidas",
- "{0} entfernen? Gelöscht werden: {1}. Tipps für dieses Spiel werden ausgeschaltet. Du kannst das Paket jederzeit wieder installieren.": "Remover {0}? Serão apagados: {1}. As dicas deste jogo serão desativadas. Pode reinstalar o pacote a qualquer momento."
+ "{0} entfernen? Gelöscht werden: {1}. Tipps für dieses Spiel werden ausgeschaltet. Du kannst das Paket jederzeit wieder installieren.": "Remover {0}? Serão apagados: {1}. As dicas deste jogo serão desativadas. Pode reinstalar o pacote a qualquer momento.",
+ "Die Sprache wurde in einem anderen Fenster geändert. Wähle sie hier erneut, um diese Seite neu zu laden.": "O idioma foi alterado noutra janela. Seleciona-o aqui novamente para recarregar esta página.",
+ "gamestate_integration_tecmon.cfg, tecmon_crosshair.cfg und tecmon_cfg_*.cfg im CS2-Ordner": "gamestate_integration_tecmon.cfg, tecmon_crosshair.cfg e tecmon_cfg_*.cfg na pasta do CS2",
+ "crosshair.json, crosshair-overlay.json, cfgs.json und insights.json im Companion-Profil": "crosshair.json, crosshair-overlay.json, cfgs.json e insights.json no perfil do Companion",
+ "gamestate_integration_tecmon.cfg im Dota-2-Ordner (nur wenn eingeschaltet)": "gamestate_integration_tecmon.cfg na pasta do Dota 2 (só se estiver ativado)",
+ "dota2/gsi.json im Companion-Profil": "dota2/gsi.json no perfil do Companion"
 }

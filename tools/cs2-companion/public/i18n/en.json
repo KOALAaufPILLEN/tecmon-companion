@@ -1418,5 +1418,10 @@
  "★ Favoriten": "★ Favorites",
  "⚠ Eingebaute Grafik ist für laufenden Chat zu langsam (gemessen etwa {0} s je Zeile). Zeilen, die länger warten, übersetzt Bergamot, sobald seine Sprachmodelle heruntergeladen sind. Besser eine eigene Grafikkarte oder den Prozessor wählen.": "⚠ Integrated graphics are too slow for live chat (measured about {0} s per line). Lines that wait longer will be translated by Bergamot as soon as its language models are downloaded. Better to select a dedicated graphics card or the processor.",
  "⬇ Installieren": "⬇ Install",
- "＋ Auftrag / Matches öffnen": "＋ Open job / matches"
+ "＋ Auftrag / Matches öffnen": "＋ Open job / matches",
+ "Die Sprache wurde in einem anderen Fenster geändert. Wähle sie hier erneut, um diese Seite neu zu laden.": "The language was changed in another window. Select it here again to reload this page.",
+ "gamestate_integration_tecmon.cfg, tecmon_crosshair.cfg und tecmon_cfg_*.cfg im CS2-Ordner": "gamestate_integration_tecmon.cfg, tecmon_crosshair.cfg and tecmon_cfg_*.cfg in the CS2 folder",
+ "crosshair.json, crosshair-overlay.json, cfgs.json und insights.json im Companion-Profil": "crosshair.json, crosshair-overlay.json, cfgs.json and insights.json in the Companion profile",
+ "gamestate_integration_tecmon.cfg im Dota-2-Ordner (nur wenn eingeschaltet)": "gamestate_integration_tecmon.cfg in the Dota 2 folder (only if turned on)",
+ "dota2/gsi.json im Companion-Profil": "dota2/gsi.json in the Companion profile"
 }
