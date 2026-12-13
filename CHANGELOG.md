@@ -5,7 +5,8 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.71.4 · Symbolleiste links mit Suche, Videos je Spiel, alles zu CS2 unter Spiele › CS2 (13.12.2026)
 
-Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
+Stand: PR #219 am 13.12.2026 gemergt (`038aba8`), Release über die Pipeline. Auf dem PC mit Testfenstern geprüft;
+echtes Spiel und echte CS2-Runde noch ungeprüft.
 
 - Highlight-Video nach dem Match, CS2-Quiz und Skins & Agenten für Videos stehen jetzt unter Spiele › CS2 (neue
   Zwischenüberschrift „Extras“), damit dort später weitere Spiele gleich aufgebaut werden können.
