@@ -165,9 +165,9 @@ I keep level, mood, energy and friendship locally. Give me an energy snack or tr
 <details>
 <summary><strong>A quick tour of my menu</strong></summary>
 
-Right-click my figure or tray icon, left-click for my settings window, or open the local Companion page. All lead to the same six areas: **Start, Games, Videos, Customize, TecMon and Settings** (in German: Start, Spiele, Videos, Anpassen, TecMon, Einstellungen).
+Right-click my figure or tray icon, left-click for my settings window, or open the local Companion page. All lead to the same seven areas: **Start, Games, Translator, Videos, Customize, TecMon and Settings** (in German: Start, Spiele, Übersetzer, Videos, Anpassen, TecMon, Einstellungen).
 
-Hover an area in my window and a submenu opens next to it, like the game selector on the website, with every option of that area in groups; pick one and I open exactly that card. **Customize** gathers everything you can style: my look, my speech bubble, the crosshair overlay, the in-game CS2 crosshair, the chat overlay and chat window, and skins in your videos. Things that only exist for one game, such as tracing CS2 spray patterns, live under that game in **Games**.
+Hover an area in my window and a submenu opens next to it, like the game selector on the website, with every option of that area in groups; pick one and I open exactly that card. **Customize** gathers everything you can style: my look, my speech bubble, the crosshair overlay, the in-game CS2 crosshair and skins in your videos. **Translator** holds everything for chat translation: setup for any game and for CS2 chat, then the chat overlay and chat window. Things that only exist for one game, such as tracing CS2 spray patterns, live under that game in **Games**, sorted into in game, after the game and setup.
 
 My settings window always opens at full size. Mark the options you use most with the star (☆) in the header of each option, right next to on/off, or in the submenu; the ★ at the top of my window (**★ Favoriten** in the browser) then shows only your favorites and switches back to the whole menu. I keep the list locally, the same for my window and the browser.
 

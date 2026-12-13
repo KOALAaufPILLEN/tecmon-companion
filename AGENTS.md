@@ -630,7 +630,7 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Entwurf, veröffentlichte Version und installierte Version klar unterscheiden.
 - Das Cockpit verschiebt vorhandene Karten statt sie zu kopieren; IDs, Werte,
   Bestätigungen und Listener erhalten. Direkte Hash-/Figurmenüsprünge müssen die
-  Zielseite und das passende Spiel öffnen. Neue Karten einem der sechs Bereiche
+  Zielseite und das passende Spiel öffnen. Neue Karten einem der sieben Bereiche
   zuordnen, Spiel-Pakete bei der Spielauswahl halten. Das Fenster öffnet immer groß (siehe „Favoriten“).
 
 ### Ein Menü überall (Nutzerentscheid 27.11.2026, ab 0.53.0)
@@ -643,18 +643,18 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   wählt bei Spiele das Spiel. Kein neues Seitenlayout, keine Website-Rahmen: Untermenü mit Companion-Kanten
   (`--cut`/`--edge`) im Lila-Ton. „Anpassen“ (Schlüssel `customize`, ersetzt „Overlays“; `legacy` leitet alte Sprünge um)
   bündelt alles, was das Aussehen bestimmt: TecMon gestalten, Sprechblase & Größe, Fadenkreuz-Overlay, CS2-Fadenkreuz
-  (zweiter Zugang), Chat-Overlay, Chat-Fenster & Sprechblase, Skins & Agenten für Videos (zweiter Zugang), ohne
+  (zweiter Zugang), Skins & Agenten für Videos (zweiter Zugang), ohne
   Spielauswahl. Funktionen (an/aus, Tipps, Aufnahme) bleiben bei ihrem Bereich. Neue Gestaltungsoptionen dort einer Gruppe zuordnen.
 - **Spielspezifisches nur beim Spiel (Nutzerwunsch 08.12.2026):** Funktionen, die nur für ein Spiel gelten, stehen als
   eigene Option in dessen Gruppe unter Spiele und hängen am Spiel-Paket (`cs2-only` usw.), nicht in allgemeinen Karten.
   So steht „Recoil nachzeichnen“ (`#cs2-recoil`, Waffenwahl des Spraymusters) unter Spiele › CS2; das allgemeine
   Experiment „Bewegtes Fadenkreuz“ verweist nur darauf.
 - **Zuordnung und Breite (Nutzerwunsch 04.12.2026, ab 0.66.1):** Einstellungen stehen bei dem Bereich, nach dem sie
-  heißen: Chat-Übersetzer unter Spiele → CS2, Chat-Overlay und Chat-Fenster seit 08.12.2026 unter Anpassen › Chat.
+  heißen: seit 13.12.2026 alles zum Chat-Übersetzen (beide Übersetzer, Overlay, Chat-Fenster) im Bereich Übersetzer.
   Gemeinsame Regler (Chat-Gestaltung) nicht doppeln, sondern in die geöffnete Karte verschieben.
 - **Zweiter Zugang (Nutzerwunsch 05.12.2026, ab 0.68.2):** Eine Karte darf über das Flag `also` (`menu.js`)
   zusätzlich in einem zweiten Bereich stehen: sie wandert beim Öffnen dorthin und beim Öffnen ihres Zuhauses oder bei
-  einem Sprung (`reveal()`) zurück, nie kopiert. So steht das Chat-Overlay unter Anpassen und unter Spiele → CS2.
+  einem Sprung (`reveal()`) zurück, nie kopiert. So steht das CS2-Fadenkreuz unter Spiele → CS2 und unter Anpassen.
   Die Sprechblasen-Gestaltung (`appearanceBlock`, Größen, Vorlagen, Overlay-Feld) steht in `#tecmon-sprechblase`
   (Anpassen › TecMon), nicht in den Einstellungen. Das Menü passt in die
   Breite des Linksklick-Fensters: kein Seitwärtsscrollen, kein `white-space: nowrap` für lange Texte, Felder mit
@@ -668,8 +668,16 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   nach Bereich (Reihenfolge der Leiste, Kopf wie im Untermenü) und zeigt den Hinweis aus `hints` unter dem Namen; Karten wandern wie bei `also` hinein und
   zurück, nie kopiert. Liste nur als Karten-Kennungen in `desktop.json` (`favorites`, höchstens `MAX_FAVORITES`), damit
   Fenster und Browser gleich sind; kein siebter Bereich in der Leiste und im Schnellmenü.
+- **Bereich „Übersetzer“ und Zwischenüberschriften (Nutzerentscheid 13.12.2026 nach PC-Test, ab 0.71.0):** Alles zum
+  Chat-Übersetzen steht in einem eigenen Bereich `translator` direkt nach Spiele: „Einrichten“ (Chat aller Spiele
+  `#screen-chat`, CS2-Chat `#chat`) und „Anzeige“ (Chat-Overlay, Chat-Fenster & Sprechblase), ohne Spielauswahl und ohne
+  zweiten Zugang in Spiele oder Anpassen. Zwischenüberschriften nur über `heads` in `menu.js`: Spiele zeigt „Für alle
+  Spiele“, dann die Spielauswahl, dann „Im Spiel“, „Nach dem Spiel“, „Einrichten“; leere Überschriften blendet
+  `syncDividers()` aus. Zweite Zugänge nur noch für CS2-Fadenkreuz, Skins & Agenten und TecMon gestalten. Die Karte
+  „Chat-Übersetzer für alle Spiele“ zeigt Einrichten, Spieleliste und „Gerade erkannt“ offen; Übersetzungsstufe,
+  Aussehen und Chatregeln stehen in eigenen Aufklappern (`#screen-chat-quality-box`, `#screen-chat-look-box`, `#screen-chat-rules`).
 - **Ein Menübaum:** Rechtsklick, Tray, Linksklick-Fenster und Companion-Seite im Browser nutzen
-  dieselben sechs Bereiche in fester Reihenfolge: Start, Spiele, Videos, Anpassen, TecMon, Einstellungen
+  dieselben sieben Bereiche in fester Reihenfolge: Start, Spiele, Übersetzer, Videos, Anpassen, TecMon, Einstellungen
   (`areas` in `public/menu.js`, `BuildQuick()` in `TecMon.cs`). Neue Funktionen kommen in genau einen Bereich.
   Alte Bereichsnamen und Sprünge bildet `legacy` in `menu.js` ab.
 - **Schnellmenü:** Rechtsklick auf Figur oder Tray-Symbol zeigt dasselbe `QuickMenu`: je Bereich eine Zeile
@@ -1172,13 +1180,13 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   `prefers-reduced-motion` still). Kein Cyan-Holo-Look mehr; neue Elemente in diese
   Regeln einhängen statt eigene Farben festzulegen.
 - Rechtsklick auf Figur und Tray-Symbol öffnet `QuickMenu` (`OpenQuick()`/`BuildQuick()` in
-  `TecMon.cs`) mit den sechs Bereichen (siehe „Ein Menü überall“); „Alles öffnen“ öffnet das Fenster.
+  `TecMon.cs`) mit den sieben Bereichen (siehe „Ein Menü überall“); „Alles öffnen“ öffnet das Fenster.
   Keine Windows-Standarddialoge für Fragen während des Spiels.
 - Fortschritt beim Video: `/api/state` liefert `work` aus `workState()` (`work-status.mjs`),
   nur Status, Schritt und feste Texte, keine Pfade oder Protokollzeilen. `ShowWork()` in
   `TecMon.cs` zeigt ihn als stehende Sprechblase (`Present(..., sticky)`), „Fertig“ nur für
   einen selbst gesehenen Auftrag.
-- Das Linksklick-Fenster (`?desktop=1`) und die Companion-Seite im Browser zeigen sechs Bereiche im Cockpit
+- Das Linksklick-Fenster (`?desktop=1`) und die Companion-Seite im Browser zeigen sieben Bereiche im Cockpit
   (`public/menu.js`, `desktopSections()` in `public/app.js`), immer nur eine Seite
   und deren bewusst geöffnete Unterkarten. Neue Karten dort einem Bereich zuordnen.
 

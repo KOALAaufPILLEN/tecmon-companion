@@ -74,6 +74,7 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt und nic
 - Windows-Test des OCR-Helfers mit einem Testfenster (12.12.2026): Umlaute kamen kaputt an (Ausgabe jetzt UTF-8, ebenso
   im Wardogs-Scoreboard), und bei ruhigem Bild blieben neue Zeilen liegen (das letzte Ergebnis wird jetzt einmal
   wiederholt, damit die zweite Lesung zustande kommt). Overlay, Strg+Alt+C und echte Spiele sind noch ungetestet.
+- Menü neu gruppiert und zweiter PC-Test (Nutzerentscheid 13.12.2026): Neuer Bereich „Übersetzer“ direkt nach Spiele mit „Einrichten“ (Chat aller Spiele, CS2-Chat) und „Anzeige“ (Chat-Overlay, Chat-Fenster & Sprechblase); Spiele zeigt „Für alle Spiele“, dann die Spielauswahl und je Spiel „Im Spiel“, „Nach dem Spiel“, „Einrichten“, leere Überschriften verschwinden. In der Karte „Chat-Übersetzer für alle Spiele“ stehen Übersetzungsstufe und Aussehen jetzt in eigenen Aufklappern, Spieleliste und „Gerade erkannt“ direkt unter dem Einrichten. Behoben: Chat- und Fadenkreuz-Overlay rutschten ab dem zweiten Spielstart hinter ein Spiel, das selbst „immer oben“ liegt; bei japanischen und anderen Zeilen mit Ersatzschrift standen Kennung und Name doppelt und versetzt.
 
 ## 0.70.2 · Chat-Übersetzer wie der CS2-Chat (09.12.2026)
 

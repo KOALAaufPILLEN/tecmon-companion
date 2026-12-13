@@ -388,6 +388,11 @@ body.holo .game-crosshair-choice[aria-pressed="true"]{--edge:var(--gold);--fill:
 .companion-cockpit details[open]>summary::before{border-color:var(--gold);background-color:#e8c57322;color:var(--gold);background-image:linear-gradient(currentColor,currentColor);background-size:10px 2px}
 .companion-cockpit summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .cockpit-divider[hidden]{display:none}
+/* Zwischenüberschrift im Bereich (13.12.2026): Gold wie aktive Wahl, kleiner als die Bereichsüberschrift. */
+.cockpit-subhead{margin:16px 0 6px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--gold,#e6c26e);font-weight:700}
+.cockpit-subhead+.cockpit-game-picker{margin-top:6px}
+.cockpit-game-picker+.cockpit-subhead{margin-top:10px}
+.cockpit-subhead[hidden]{display:none}
 @media(hover:hover) and (pointer:fine){.companion-cockpit summary:hover{color:var(--gold);background-color:#a78bfa12}}
 
 /* Fester Arbeitsstatus auf jeder Menüseite; zählt keine geschätzten Prozent als echten Fortschritt. */

@@ -1,7 +1,7 @@
-/* Sechs Bereiche (MENU_AREAS). Bestehende Karten verschieben, nie kopieren: IDs, Eingaben und Listener bleiben erhalten. */
+/* Sieben Bereiche (MENU_AREAS, „Übersetzer“ seit 13.12.2026). Bestehende Karten verschieben, nie kopieren: IDs, Eingaben und Listener bleiben erhalten. */
 window.TecMonCockpit=function(document){
   const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
-  /* MENU_AREAS: sechs feste Bereiche in fester Reihenfolge, gleich im Schnellmenü (BuildQuick in TecMon.cs), im
+  /* MENU_AREAS: sieben feste Bereiche in fester Reihenfolge, gleich im Schnellmenü (BuildQuick in TecMon.cs), im
      Linksklick-Fenster und auf der Companion-Seite im Browser. Dritter Wert true = nur in „Erweitert“,
      steht dann immer am Ende des Bereichs. Kartennamen sind feste Namen, der Zustand steht rechts im Kopf.
      Vierter Wert 'auch' = zweiter Zugang zu einer Karte, die woanders zu Hause ist (Nutzerwunsch 05.12.2026): die Karte
@@ -9,30 +9,37 @@ window.TecMonCockpit=function(document){
      „Anpassen“ (Nutzerwunsch 08.12.2026, ersetzt „Overlays“) bündelt alles, was das Aussehen bestimmt. */
   const groups=[
     ['start','Start',[['.connection-summary','Verbindung zur Webseite'],['.activity-summary','Aktueller Auftrag'],['[data-panel="updates"]','Updates & Werkzeuge']]],
-    ['games','Spiele',[['#screen-chat','Chat-Übersetzer (alle Spiele)'],['#game-scoreboard','Scoreboard (alle Spiele)'],['#rundentipps','Rundentipps'],['#cs2-recoil','Recoil nachzeichnen'],['#cs2-fadenkreuz','CS2-Fadenkreuz'],['#chat','Chat-Übersetzer'],['#chat-overlay-card','Chat-Overlay',false,'auch'],['#stats-backlog','Stats nach dem Spielen'],['#quiz','Quiz'],['#dota-tipps','Dota-2-Tipps'],['#wardogs','Scoreboard-Foto'],['#games','Spiel-Pakete'],['#cfgs','Fertige Configs',true]]],
+    ['games','Spiele',[['#game-scoreboard','Scoreboard (alle Spiele)'],['#rundentipps','Rundentipps'],['#cs2-recoil','Recoil nachzeichnen'],['#cs2-fadenkreuz','CS2-Fadenkreuz'],['#dota-tipps','Dota-2-Tipps'],['#wardogs','Scoreboard-Foto'],['#stats-backlog','Stats nach dem Spielen'],['#quiz','Quiz'],['#games','Spiel-Pakete'],['#cfgs','Fertige Configs',true]]],
+    ['translator','Übersetzer',[['#screen-chat','Chat aller Spiele'],['#chat','CS2-Chat'],['#chat-overlay-card','Chat-Overlay'],['#chat-fenster','Chat-Fenster & Sprechblase']]],
     ['videos','Videos',[['#auto-highlights','Highlight-Video nach dem Match'],['#clips','Clip-Puffer'],['#videos','Letzte Videos'],['#skin-tausch','Skins & Agenten für Videos',true],['[data-panel="setup"]','Aufnahme-Setup',true],['[data-panel="jobs"]','Aufträge & Szenen',true],['[data-panel="demos"]','Demos herunterladen',true]]],
-    ['customize','Anpassen',[['#tecmon-gestalten','TecMon gestalten'],['#tecmon-sprechblase','Sprechblase & Größe'],['#fadenkreuz','Fadenkreuz-Overlay'],['#cs2-fadenkreuz','CS2-Fadenkreuz',false,'auch'],['#chat-overlay-card','Chat-Overlay'],['#chat-fenster','Chat-Fenster & Sprechblase'],['#skin-tausch','Skins & Agenten für Videos',true,'auch']]],
+    ['customize','Anpassen',[['#tecmon-gestalten','TecMon gestalten'],['#tecmon-sprechblase','Sprechblase & Größe'],['#fadenkreuz','Fadenkreuz-Overlay'],['#cs2-fadenkreuz','CS2-Fadenkreuz',false,'auch'],['#skin-tausch','Skins & Agenten für Videos',true,'auch']]],
     ['tecmon','TecMon',[['#tecmon','Level und Persönlichkeit'],['#spiele','Minispiele'],['#tecmon-gestalten','TecMon gestalten',false,'auch']]],
     ['settings','Einstellungen',[['#figur','Figur, Ansicht und Autostart'],['[data-panel="updates"]','Updates & Werkzeuge',false,'auch']]]
   ];
   /* Hover-Untermenü (Nutzerwunsch 08.12.2026, wie die Spieleauswahl der Webseite): je Bereich Gruppen mit Einträgen.
      Ein Eintrag öffnet genau diese Karte im Bereich; bei Spiele wählt er zugleich das Spiel. Kurzer Hinweis je Eintrag. */
   const hints={'.connection-summary':'Webseite und Browser-Add-on','.activity-summary':'Was gerade läuft','[data-panel="updates"]':'Companion, HLAE und FFmpeg',
-    '#rundentipps':'Tipps in der Kaufzeit','#cs2-recoil':'Spraymuster zum Üben','#cs2-fadenkreuz':'Fadenkreuz im Spiel','#chat':'Chat in deine Sprache','#screen-chat':'Chat lesen und übersetzen','#game-scoreboard':'Eigene Werte per Taste','#chat-overlay-card':'Übersetzung über dem Chat',
+    '#rundentipps':'Tipps in der Kaufzeit','#cs2-recoil':'Spraymuster zum Üben','#cs2-fadenkreuz':'Fadenkreuz im Spiel','#chat':'CS2-Chat in deine Sprache','#screen-chat':'Chatbereich markieren und übersetzen','#game-scoreboard':'Eigene Werte per Taste','#chat-overlay-card':'Übersetzung über dem Chat',
     '#stats-backlog':'Offene Matches auswerten','#quiz':'CS2-Wissen testen','#dota-tipps':'Tipps in Pausen','#wardogs':'Werte per Tastendruck','#games':'Installieren und entfernen','#cfgs':'Configs der Profis',
     '#auto-highlights':'Nach jedem Match fragen','#clips':'Letzte Sekunden sichern','#videos':'Fertige Videos','#skin-tausch':'Skins im Video tauschen','[data-panel="setup"]':'Ordner und Werkzeuge','[data-panel="jobs"]':'Aufträge der Webseite','[data-panel="demos"]':'Demos von Valve',
     '#tecmon-gestalten':'Farben, Skins und Augen','#tecmon-sprechblase':'Form, Farbe und Größe','#fadenkreuz':'Eigenes Fadenkreuz für alle Spiele','#chat-fenster':'Verschiebbares Chat-Fenster',
     '#tecmon':'Level, Werte und Ton','#spiele':'Kleine Spiele mit TecMon','#figur':'Bewegung, Ansicht, Autostart'};
   const sets={
     start:[['Überblick',['.connection-summary','.activity-summary','[data-panel="updates"]']]],
-    games:[['Alle Spiele',['#screen-chat','#game-scoreboard']],['Counter-Strike 2',['#rundentipps','#cs2-recoil','#cs2-fadenkreuz','#chat','#chat-overlay-card','#stats-backlog','#quiz','#games','#cfgs'],'cs2'],['Dota 2',['#dota-tipps','#games'],'dota2'],['Wardogs',['#wardogs','#games'],'wardogs'],['Weitere Spiele',['#games'],'other']],
+    games:[['Alle Spiele',['#game-scoreboard']],['Counter-Strike 2',['#rundentipps','#cs2-recoil','#cs2-fadenkreuz','#stats-backlog','#quiz','#games','#cfgs'],'cs2'],['Dota 2',['#dota-tipps','#games'],'dota2'],['Wardogs',['#wardogs','#games'],'wardogs'],['Weitere Spiele',['#games'],'other']],
     videos:[['Automatisch',['#auto-highlights','#clips']],['Videos',['#videos','#skin-tausch','[data-panel="setup"]','[data-panel="jobs"]','[data-panel="demos"]']]],
-    customize:[['TecMon',['#tecmon-gestalten','#tecmon-sprechblase']],['Fadenkreuz',['#fadenkreuz','#cs2-fadenkreuz']],['Chat',['#chat-overlay-card','#chat-fenster']],['Videos',['#skin-tausch']]],
+    translator:[['Einrichten',['#screen-chat','#chat']],['Anzeige',['#chat-overlay-card','#chat-fenster']]],
+    customize:[['TecMon',['#tecmon-gestalten','#tecmon-sprechblase']],['Fadenkreuz',['#fadenkreuz','#cs2-fadenkreuz']],['Videos',['#skin-tausch']]],
     tecmon:[['Begleiter',['#tecmon','#spiele','#tecmon-gestalten']]],
     settings:[['Programm',['#figur','[data-panel="updates"]']]]
   };
   const gameNames={cs2:'Counter-Strike 2',dota2:'Dota 2',wardogs:'Wardogs',other:'Weitere Pakete'};
-  const gameCards={'cs2-recoil':'cs2','cs2-fadenkreuz':'cs2','rundentipps':'cs2','stats-backlog':'cs2',chat:'cs2','chat-overlay-card':'cs2',quiz:'cs2',cfgs:'cs2','dota-tipps':'dota2',wardogs:'wardogs'};
+  const gameCards={'cs2-recoil':'cs2','cs2-fadenkreuz':'cs2','rundentipps':'cs2','stats-backlog':'cs2',chat:'cs2',quiz:'cs2',cfgs:'cs2','dota-tipps':'dota2',wardogs:'wardogs'};
+  /* Zwischenüberschriften je Bereich (Nutzerentscheid 13.12.2026, nach PC-Test): Spiele erst „Für alle Spiele“, dann die
+     Spielauswahl und je Spiel „Im Spiel“, „Nach dem Spiel“, „Einrichten“; Übersetzer „Einrichten“ und „Anzeige“.
+     Eine Überschrift verschwindet, wenn darunter für das gewählte Spiel nichts sichtbar bleibt. */
+  const heads={games:{'#game-scoreboard':'Für alle Spiele','#rundentipps':'Im Spiel','#stats-backlog':'Nach dem Spiel','#games':'Einrichten'},
+    translator:{'#screen-chat':'Einrichten','#chat-overlay-card':'Anzeige'}};
   /* Nur Spiele hat eine Spielauswahl; „Anpassen“ zeigt Gestaltung für alle Spiele, CS2-Eigenes folgt dem CS2-Paket. */
   const pickerPages={games:Object.keys(gameNames)};
   let current='start',game='cs2';
@@ -45,6 +52,12 @@ window.TecMonCockpit=function(document){
   const folds=new Map();// key + selector → Klappkarte in diesem Bereich
   function save(){try{localStorage.setItem('tecmon-cockpit',JSON.stringify({page:current,game}));}catch{}}
   function syncDividers(){
+    for(const head of content.querySelectorAll('.cockpit-subhead')){
+      let visible=false;
+      for(let n=head.nextElementSibling;n&&!n.classList.contains('cockpit-subhead');n=n.nextElementSibling)
+        if(n.classList.contains('cockpit-fold')&&!n.hidden&&!n.hasAttribute('data-unavailable')&&[...n.children].some(card=>card.tagName!=='SUMMARY'&&!card.hidden)){visible=true;break;}
+      if(head.hidden===visible)head.hidden=!visible;
+    }
     for(const page of content.querySelectorAll('[data-menu-page]')){
       const divider=page.querySelector(':scope>.cockpit-divider');if(!divider)continue;
       const visible=[...page.querySelectorAll(':scope>.cockpit-fold[data-expert]')].some(fold=>!fold.hidden&&!fold.hasAttribute('data-unavailable')&&[...fold.children].some(card=>card.tagName!=='SUMMARY'&&!card.hidden));
@@ -111,10 +124,12 @@ window.TecMonCockpit=function(document){
     const title=make('h2',label);title.id=page.id+'-title';page.append(title);
     const box=make('div','','cockpit-area'),button=make('button',label,'cockpit-area-btn');button.type='button';button.setAttribute('aria-controls',page.id);button.addEventListener('click',()=>{select(key);closeFlyouts();});
     box.append(button);nav.append(box);buttons.set(key,button);pages.set(key,page);content.append(page);
-    if(pickerPages[key])page.append(gamePicker(key));
-    let divider=null;
+    const picker=pickerPages[key]?gamePicker(key):null,pageHeads=heads[key]||{};
+    if(picker&&!pageHeads[cards[0][0]])page.append(picker);
+    let divider=null,headCount=0;
     for(const [selector,label,expert,also] of cards){
       const card=document.querySelector(selector);if(!card)continue;
+      if(pageHeads[selector]){if(picker&&headCount===1)page.append(picker);headCount++;page.append(make('p',pageHeads[selector],'cockpit-subhead'));}
       if(expert&&!divider){divider=make('p','Für Fortgeschrittene','cockpit-divider');divider.dataset.expert='';page.append(divider);}
       const wrapper=make('details','','card-fold cockpit-fold'),summary=make('summary'),name=make('span',label,'fold-name'),state=make('span','','fold-state');
       summary.append(name,favStar(card),state);wrapper.append(summary);wrapper.dataset.fold='card-'+(card.id||key+'-'+page.children.length);

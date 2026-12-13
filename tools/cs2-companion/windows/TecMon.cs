@@ -1787,6 +1787,17 @@ sealed class FigureModel : IDisposable {
  * CS2-Chats (links unten). Wie das Fadenkreuz-Overlay nur im Vollbild-Fenstermodus mit CS2 vorn,
  * nie aktiviert, kein Eingriff ins Spiel. Die Zeilen kommen aus /api/state (chat.lines).
  */
+/* Overlays über Spielen, die selbst „immer im Vordergrund“ sind (PC-Test 13.12.2026: ab dem zweiten Spielstart lag das
+   Chat-Overlay hinter dem Spiel). Beim Einblenden und bei jedem Wechsel des Vordergrundfensters wieder ganz nach oben,
+   ohne Aktivierung und ohne Fokuswechsel. */
+static class OverlayZ {
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr hWnd,IntPtr after,int x,int y,int cx,int cy,uint flags);
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  const uint NoSize=0x1,NoMove=0x2,NoActivate=0x10,NoOwnerZ=0x200;
+  public static void Raise(Form f){if(f!=null&&f.IsHandleCreated)SetWindowPos(f.Handle,new IntPtr(-1),0,0,0,0,NoSize|NoMove|NoActivate|NoOwnerZ);}
+  /* true, wenn neu eingeordnet wurde. */
+  public static bool Keep(Form f,ref IntPtr front,bool force){var now=GetForegroundWindow();if(!force&&now==front)return false;front=now;Raise(f);return true;}
+}
 class ChatOverlay : Form {
   int appearanceSize=100;
   public void SetSize(int value){value=Math.Max(75,Math.Min(175,value));if(appearanceSize!=value){appearanceSize=value;drawn="";}}
@@ -1890,6 +1901,7 @@ class ChatOverlay : Form {
   static string Str(Dictionary<string,object> d,string k){object v;return d!=null&&d.TryGetValue(k,out v)&&v!=null?Convert.ToString(v):"";}
   /* Eine gespeicherte Position gilt nur, solange sie auf einem angeschlossenen Bildschirm liegt. */
   static bool OnScreen(Point p){foreach(var screen in Screen.AllScreens)if(screen.Bounds.Contains(new Point(p.X+4,p.Y-4)))return true;return false;}
+  IntPtr zFront=IntPtr.Zero;
   void Update2(){
     Rectangle bounds;
     if(moving){
@@ -1903,9 +1915,10 @@ class ChatOverlay : Form {
       else if(!(cs2Target&&CrosshairOverlay.Cs2Borderless(out bounds))&&!AppInFront(out bounds)){if(Visible)Hide();return;}
     }
     string key=TecMon.Json.Serialize(lines)+header+warn+bounds+moving+Anchor;
+    if(Visible)OverlayZ.Keep(this,ref zFront,false);
     if(key==drawn&&Visible)return;
     drawn=key;Push(bounds);
-    if(!Visible)Show();
+    if(!Visible){Show();OverlayZ.Keep(this,ref zFront,true);}
     if(moving||Free)ClickThrough(false);
   }
   protected override void OnMouseDown(MouseEventArgs e){base.OnMouseDown(e);if(!moving&&!Free)return;if(!moving&&e.Button!=MouseButtons.Left)return;if(e.Button==MouseButtons.Right){StopMove(true);return;}if(e.Button==MouseButtons.Left){dragging=true;grab=new Point(Cursor.Position.X-Left,Cursor.Position.Y-Top);}}
@@ -1978,10 +1991,11 @@ class ChatOverlay : Form {
               var line=new RectangleF(pad,y,width-2*pad,h+gap);
               var rowFont=fonts[i];
               Shadowed(g,rows[i][1],rowFont,rowInk,line,scale,lookShadow);
-              /* Gleiche Schrift und Position: erst „[Kennung] Name:“ in Team- bzw. Namensfarbe, dann die Kennung in der Schriftfarbe
-                 (Chatregel mit Farbe: Kennung in der Farbe der Regel). */
-              using(var ink=new SolidBrush(nameInk))g.DrawString(rows[i][0],rowFont,ink,line);
-              using(var ink=new SolidBrush(rows[i][5].Length>0||rows[i][6].Length>0?nameInk:rowInk))g.DrawString(rows[i][4],rowFont,ink,line);
+              /* „[Kennung] Name:“ in Team- bzw. Namensfarbe, die Kennung in der Schriftfarbe (Chatregel mit Farbe: deren Farbe).
+                 Immer dieselbe ganze Zeile nachzeichnen, nur auf die Fläche von Kopf bzw. Kennung beschnitten: mit Ersatzschrift
+                 (Japanisch usw.) liefe der Kopf allein anders als in der Zeile und stünde doppelt versetzt (PC-Test 13.12.2026). */
+              InkPart(g,rows[i][1],rows[i][0].Length,rowFont,nameInk,line);
+              InkPart(g,rows[i][1],rows[i][4].Length,rowFont,rows[i][5].Length>0||rows[i][6].Length>0?nameInk:rowInk,line);
               y+=h;
             }
             y=block+(headH>0?(int)(4*scale):0);
@@ -2013,6 +2027,18 @@ class ChatOverlay : Form {
   static Color Mix(Color a,Color b){return Color.FromArgb(255,(a.R+b.R)/2,(a.G+b.G)/2,(a.B+b.B)/2);}
   static int Distance(Color a,Color b){return Math.Abs(a.R-b.R)+Math.Abs(a.G-b.G)+Math.Abs(a.B-b.B);}
   public static Color NameInk(Color name,Color text){if(Distance(name,text)>=90)return name;var white=Color.FromArgb(255,243,241,247);var gold=Color.FromArgb(255,232,197,115);return Distance(text,white)>=Distance(text,gold)?white:gold;}
+  /* Die ersten count Zeichen von text in color nachzeichnen, mit genau dem Umbruch und der Schrift der ganzen Zeile. */
+  static void InkPart(Graphics g,string text,int count,Font font,Color color,RectangleF area){
+    if(count<=0||text.Length==0)return;count=Math.Min(count,text.Length);
+    using(var format=new StringFormat()){
+      format.SetMeasurableCharacterRanges(new[]{new CharacterRange(0,count)});
+      var regions=g.MeasureCharacterRanges(text,font,area,format);
+      if(regions.Length==0)return;
+      var old=g.Clip;
+      try{using(var part=regions[0]){g.SetClip(part,System.Drawing.Drawing2D.CombineMode.Intersect);using(var ink=new SolidBrush(color))g.DrawString(text,font,ink,area,format);}}
+      finally{g.Clip=old;old.Dispose();for(int i=1;i<regions.Length;i++)regions[i].Dispose();}
+    }
+  }
   static void Shadowed(Graphics g,string text,Font font,Color color,RectangleF area,float scale,bool withShadow){
     float o=Math.Max(1f,1.2f*scale);
     if(withShadow)using(var shadow=new SolidBrush(Color.FromArgb(230,0,0,0))){g.DrawString(text,font,shadow,new RectangleF(area.X+o,area.Y+o,area.Width,area.Height));g.DrawString(text,font,shadow,new RectangleF(area.X-o*0.6f,area.Y-o*0.6f,area.Width,area.Height));}
@@ -2365,12 +2391,14 @@ class CrosshairOverlay : Form {
     float k=OffsetScale();var at=new Point(baseAt.X+Box/2-AimMark.Size2/2+(int)Math.Round(motion.Ax*k),baseAt.Y+Box/2-AimMark.Size2/2+(int)Math.Round(motion.Ay*k));
     mark.MoveTo(at);
   }
+  IntPtr zFront=IntPtr.Zero;
   void Place(){
     if(motionLive&&motion.Hidden){if(Visible)Hide();HideMark();return;}
     var at=baseAt;
     if(motionLive){float k=OffsetScale();at.Offset((int)Math.Round(motion.X*k),(int)Math.Round(motion.Y*k));}
     string key=optionsKey+lastBounds+"/"+(motionLive?spreadPx:0);
-    if(!Visible){Location=at;Show();drawn="";}
+    if(!Visible){Location=at;Show();drawn="";OverlayZ.Keep(this,ref zFront,true);}
+    else OverlayZ.Keep(this,ref zFront,false);
     if(key==drawn){if(Location!=at)Location=at;PlaceMark();return;}
     Location=at;drawn=key;Push(screenScale);PlaceMark();
   }
@@ -3525,7 +3553,7 @@ class DesktopPet : Form {
     if(tip!=null&&tip.Visible&&quick.Bounds.IntersectsWith(tip.Bounds))quick.Location=DesktopMotion.BubbleSpot(Bounds,Screen.FromRectangle(Bounds).WorkingArea,quick.Size,new[]{tip.Bounds});
     if(tip!=null&&tip.Visible)tip.Raise();
   }
-  /* Schnellmenü (Rechtsklick auf Figur oder Tray-Symbol): dieselben sechs Bereiche wie im Fenster (MENU_AREAS in
+  /* Schnellmenü (Rechtsklick auf Figur oder Tray-Symbol): dieselben sieben Bereiche wie im Fenster (MENU_AREAS in
      public/menu.js), je Bereich höchstens eine Direktaktion. In „Einfach“ und „Erweitert“ gleich, damit nichts verrutscht. */
   public QuickMenu BuildQuick(Point at){
     var q=new QuickMenu();q.Status=(statusItem!=null?statusItem.Text:"")+(gameSession&&gameEconomy?" · sparsam":"");
@@ -3533,10 +3561,11 @@ class DesktopPet : Form {
     q.Area("Start",offeredUpdate!=""?"Update "+offeredUpdate+" bereit":"Status, Auftrag, Updates",()=>OpenArea("start"));
     q.Area("Spiele",cs2Installed?"CS2, Dota 2, Wardogs":"Spiel hinzufügen",()=>OpenArea("games"));
     if(cs2Installed)q.Toggle("CS2-Rundentipps",()=>tipsEnabled,async()=>await ToggleTips());
+    q.Area("Übersetzer","Chat aller Spiele, CS2-Chat, Overlay",()=>OpenArea("translator"));
     q.Area("Videos","Highlights und Clips",()=>OpenArea("videos"));
     q.Toggle("Clip-Puffer",()=>clipsEnabled,async()=>await ToggleClips());
     if(clipsEnabled)q.Chips(new[]{"Clip jetzt speichern (Strg+Alt+T)"},new[]{"save"},()=>"",async v=>await SaveClip());
-    q.Area("Anpassen",overlay!=null&&overlay.Wanted?"Fadenkreuz an":"TecMon, Fadenkreuz, Chat",()=>OpenArea("customize"));
+    q.Area("Anpassen",overlay!=null&&overlay.Wanted?"Fadenkreuz an":"TecMon, Fadenkreuz, Skins",()=>OpenArea("customize"));
     q.Area("TecMon","Level, Persönlichkeit, Minispiele",()=>OpenArea("tecmon"));
     /* Bleibt offen: Witz und Trick erscheinen in der Sprechblase neben dem Menü. */
     q.Chips(new[]{"Witz","Trick","Anstupsen","Snack","Bemalen"},new[]{"joke","trick","poke","feed","paint"},()=>"",async v=>{if(v=="paint")OpenPaintStudio();else await PetAction(v);});
