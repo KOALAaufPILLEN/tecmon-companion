@@ -10,7 +10,10 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt und nic
 übernommen). Nutzerentscheid 12.12.2026: Der markierte Chatbereich darf laufend gelesen werden.
 
 - README (Nutzerwunsch 13.12.2026): Tabelle „How fast is it? (reference PC)“ mit den auf dem Nutzer-PC gemessenen
-  Zeiten je Chatzeile (Gemma auf RTX 4080, Prozessor, eingebauter Grafik; Lese-Takt). Bergamot noch nicht gemessen.
+  Zeiten je Chatzeile (Gemma auf RTX 4080, Prozessor, eingebauter Grafik; Lese-Takt), dazu CPU je Kern, Arbeits- und
+  Grafikspeicher der Teile (Messung 13.12.). Bergamot noch nicht gemessen.
+- Sparmodus der Figur springt jetzt auch bei selbst markierten Spielen (Chat aller Spiele, Scoreboard) an, nicht nur bei
+  neun festen Spielen (PC-Messung 13.12.: Figur 14–15 % eines Kerns statt 4–5 %).
 
 - Neue Karte „Chat-Übersetzer für alle Spiele“ unter Spiele › Alle Spiele (`screen-chat.mjs`): einschalten nach Hinweis,
   im Spiel Strg+Alt+C drücken (oder „Chatbereich markieren“) und den Chat aufziehen. Je Spiel ein Bereich (Programmname,

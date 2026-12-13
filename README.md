@@ -116,18 +116,26 @@ I can show translated messages in my bubble, a movable chat window or an overlay
 
 Short Romanian greetings such as “salutare” and “te pup” are recognised too. Language detection is still a guess, and slang can trip up a model. Unknown messages stay in their original form. Chat text is neither saved nor sent to a translation service.
 
-#### How fast is it? (reference PC)
+#### How fast is it, and what does it cost? (reference PC)
 
-Measured on the developer's gaming laptop (NVIDIA GeForce RTX 4080 Laptop GPU, Intel Raptor Lake CPU with integrated graphics, Windows 11) in December 2026. Treat these as a guide, not a promise: your hardware, drivers, the game running at the same time and the length of a line all change the result.
+Measured on the developer's gaming laptop (NVIDIA GeForce RTX 4080 Laptop GPU, Intel Raptor Lake CPU with 32 threads and integrated graphics, Windows 11) in December 2026. Treat these as a guide, not a promise: your hardware, drivers, the game running at the same time and the length of a line all change the result. CPU load is given as a share of **one** processor core, averaged over 20 seconds; on this CPU, 100 % of one core is about 3 % of the whole processor.
 
-| What | Time per chat line | Notes |
+| What | Time per chat line | CPU (one core) | Memory | Graphics memory |
+| --- | --- | --- | --- | --- |
+| Gemma „Genau“ on the RTX 4080 (Vulkan) | about 0.2–0.3 s | about 4–5 % | about 3.2 GB | about 3.2 GB |
+| Gemma „Genau“ on the processor | about 1.2–2.4 s | not measured yet | not measured yet | none |
+| Gemma „Genau“ on integrated Intel graphics | about 13 s | not measured | not measured | shared |
+| Bergamot „Schnell“ (default) | not measured yet | not measured yet | not measured yet | none |
+
+| Part that keeps running | CPU (one core) | Notes |
 | --- | --- | --- |
-| Gemma „Genau“ on the RTX 4080 (Vulkan) | about 0.2–0.3 s | Median 0.22 s in a direct test, about 0.3 s inside the Companion. Loading the model once takes about 15 s and uses about 3.1 GB of graphics memory. |
-| Gemma „Genau“ on the processor | about 1.2–2.4 s | Four threads, no graphics memory; 1.3–1.5 s in a direct test. Useful when the graphics card should stay free for the game. |
-| Gemma „Genau“ on integrated Intel graphics | about 13 s | Too slow for live chat, so „Automatisch“ never picks it; you can still choose it yourself. |
-| Chat reading for other games | every 0.5–3 s | The pause between two photos of the marked chat box is adjustable; nothing runs while a recording is active. |
+| Chat reading for other games (Windows text recognition) | about 7 % | One photo of the marked chat box every 0.5–3 s (adjustable); nothing runs while a recording is active. |
+| Me, the desktop figure, with full 3D drawing | about 14–15 % | Measured while a marked game was running. |
+| Me in power-saving mode | about 4–5 % | Switches on by itself while a supported or marked game runs („Beim Spielen automatisch sparsam“). |
+| Background service (Node) | under 1 % | |
+| Check that keeps my overlays in front of the game | about 0.004 ms per check | Every tick for the first 5 s after a game starts, then at most once a second. |
 
-Bergamot, the fast default, hasn't been timed separately on this PC yet.
+Loading Gemma once takes about 15 s. Twice the figure briefly used far more (up to about one full core) while the test game was not in focus; the cause isn't known yet. On a weaker PC, keep Bergamot and choose a longer reading pause.
 
 ### Other games and overlays
 

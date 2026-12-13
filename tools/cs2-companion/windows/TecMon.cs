@@ -3558,9 +3558,12 @@ class DesktopPet : Form {
   /* Lösen ohne Ziehen: aktuelle Stelle der Blase übernehmen, sonst oben rechts auf dem Bildschirm der Figur. */
   public void FreeBubble(){if(!bubbleFreePos.HasValue&&tip!=null&&!tip.IsDisposed&&tip.Visible)bubbleFreePos=tip.Location;if(!bubbleFreePos.HasValue){var spot=Screen.FromRectangle(Bounds).WorkingArea;bubbleFreePos=new Point(spot.Right-560,spot.Top+40);}AttachBubble(true);}
   public void AttachBubble(bool free){bubbleFree=free&&bubbleFreePos.HasValue;if(!free)bubbleFreePos=null;if(tip!=null&&!tip.IsDisposed){tip.Free=bubbleFree;tip.FreePos=bubbleFreePos;tip.Relayout(FollowTipAnchor());}SaveBubblePlace();}
+  /* Selbst markierte Spiele (Chat aller Spiele, Scoreboard) lösen den Sparmodus ebenso aus (PC-Test 13.12.2026). */
+  readonly HashSet<string> chatApps=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+  bool MarkedGame(string name){if(chatApps.Contains(name))return true;foreach(var key in scoreGames.Keys)if(string.Equals(key,name,StringComparison.OrdinalIgnoreCase))return true;return false;}
   void UpdateGameSession(){
     bool running=false;gameForeground=false;
-    try{int id;GetWindowThreadProcessId(GetForegroundWindow(),out id);if(id>0)using(var p=Process.GetProcessById(id)){string name=p.ProcessName.ToLowerInvariant();if(new[]{"cs2","dota2","deadlock","citadel","wardogs","valorant-win64-shipping","r5apex","fortniteclient-win64-shipping","league of legends"}.Contains(name)){gameProcess=id;gameForeground=true;}}
+    try{int id;GetWindowThreadProcessId(GetForegroundWindow(),out id);if(id>0)using(var p=Process.GetProcessById(id)){string name=p.ProcessName.ToLowerInvariant();if(new[]{"cs2","dota2","deadlock","citadel","wardogs","valorant-win64-shipping","r5apex","fortniteclient-win64-shipping","league of legends"}.Contains(name)||MarkedGame(name)){gameProcess=id;gameForeground=true;}}
       if(gameProcess>0)using(var p=Process.GetProcessById(gameProcess))running=!p.HasExited;
     }catch{gameProcess=0;}
     SetGameSession(running);
@@ -3770,6 +3773,7 @@ class DesktopPet : Form {
     object raw;var sc=state.TryGetValue("screenChat",out raw)?raw as Dictionary<string,object>:null;
     bool on=sc!=null&&sc.ContainsKey("enabled")&&Convert.ToBoolean(sc["enabled"]);
     long pick=sc!=null&&sc.ContainsKey("pick")?Convert.ToInt64(sc["pick"]):0;
+    chatApps.Clear();object appList;if(on&&sc.TryGetValue("apps",out appList)&&appList is System.Collections.IEnumerable&&!(appList is string))foreach(var a in (System.Collections.IEnumerable)appList){string n=Convert.ToString(a);if(n.Length>0)chatApps.Add(n);}
     if(preview||!IsHandleCreated)return;
     if(on&&!chatPickHotkey)chatPickHotkey=RegisterHotKey(Handle,ChatPickHotkey,0x0001|0x0002|0x4000,(uint)Keys.C);
     else if(!on&&chatPickHotkey){UnregisterHotKey(Handle,ChatPickHotkey);chatPickHotkey=false;}
