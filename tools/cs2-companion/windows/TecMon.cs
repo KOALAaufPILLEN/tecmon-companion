@@ -3695,11 +3695,13 @@ class DesktopPet : Form {
   bool MarkedGame(string name){if(chatApps.Contains(name))return true;foreach(var key in scoreGames.Keys)if(string.Equals(key,name,StringComparison.OrdinalIgnoreCase))return true;return false;}
   void UpdateGameSession(){
     bool running=false;gameForeground=false;
-    try{int id;GetWindowThreadProcessId(GetForegroundWindow(),out id);if(id>0)using(var p=Process.GetProcessById(id)){string name=p.ProcessName.ToLowerInvariant();if(new[]{"cs2","dota2","deadlock","citadel","wardogs","valorant-win64-shipping","r5apex","fortniteclient-win64-shipping","league of legends"}.Contains(name)||MarkedGame(name)){gameProcess=id;gameForeground=true;}}
+    try{int id;GetWindowThreadProcessId(GetForegroundWindow(),out id);if(id>0)using(var p=Process.GetProcessById(id)){string name=p.ProcessName.ToLowerInvariant();if(new[]{"cs2","dota2","deadlock","citadel","wardogs","valorant-win64-shipping","r5apex","fortniteclient-win64-shipping","league of legends"}.Contains(name)||UnrealGame(name)||MarkedGame(name)){gameProcess=id;gameForeground=true;}}
       if(gameProcess>0)using(var p=Process.GetProcessById(gameProcess))running=!p.HasExited;
     }catch{gameProcess=0;}
     SetGameSession(running);
   }
+  /* Unreal-Spiele heißen fast immer „<Name>-Win64-Shipping“ (Nutzer-PC 13.12.2026: Edge of Memories); nur der Prozessname zählt. */
+  static bool UnrealGame(string name){return name.EndsWith("-win64-shipping")||name.EndsWith("-wingdk-shipping");}
   void SetGameSession(bool running){
     if(running==gameSession){animation.Interval=gameSession&&gameEconomy?50:15;return;}gameSession=running;animation.Interval=gameSession&&gameEconomy?50:15;frameKey="";
     if(running&&gameEconomy){transformStage=1;transformSpeakAt=clock.Elapsed.TotalSeconds+0.3;}

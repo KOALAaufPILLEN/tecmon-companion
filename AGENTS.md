@@ -369,6 +369,7 @@ Gilt für alle Änderungen in diesem Repository. Oberflächentexte und Tipps ble
 Geschwindigkeiten im README (Nutzerwunsch 13.12.2026, Tabellen „How fast is it, and what does it cost?“: Zeit, CPU je Kern, Speicher, Grafikspeicher) nur aus echten
 Messungen auf dem Referenz-PC des Nutzers, mit Hardware und Monat, als Richtwert ohne Versprechen; Ungemessenes so nennen.
 Sparmodus der Figur (`gameEconomy`) gilt auch für selbst markierte Spiele aus Chat aller Spiele und Scoreboard (`MarkedGame()`).
+Ebenso für Unreal-Spiele mit Prozessnamen auf `-Win64-Shipping`/`-WinGDK-Shipping` (`UnrealGame()`, Nutzer-PC 13.12.2026).
 Die beiden READMEs sind auf Nutzerwunsch vom 06.12.2026 auf Englisch; die schrittweise UI-Übersetzung
 steht in `docs/localization.md` und darf nicht als bereits vorhandene Funktion beschrieben werden.
 

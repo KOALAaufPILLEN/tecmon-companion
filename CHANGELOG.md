@@ -58,6 +58,9 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
   „Eigenes Design“, nicht aber für „Bewegtes Fadenkreuz“ (eigener Knopf) und die Spielauswahl (filtert nur). Bisher übernahm nur Aus-/Einschalten (speichert vorher) die Änderungen. Status und Hilfe
   nennen die echte Tastenkombination (Standard Strg+Alt+F9, F9 allein tut nichts). Auf dem PC noch ungetestet.
 
+- Sparmodus erkennt auch Unreal-Spiele am Prozessnamen `*-Win64-Shipping`/`*-WinGDK-Shipping` (gefunden mit „Edge of
+  Memories“ auf dem Nutzer-PC 13.12.2026), nicht nur die festen Namen. Auf dem PC noch ungetestet.
+
 ## 0.71.3 · Menü neu sortiert, eigener Bereich für den Übersetzer (13.12.2026)
 
 Stand: PR [#217](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/217) am 13.12.2026 gemergt (`aadd15c`), PC-Test
