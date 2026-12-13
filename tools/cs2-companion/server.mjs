@@ -182,6 +182,8 @@ export async function createCompanion({
   onUpdateExit,
   now,
   engineSystem = {},
+  /** Programmordner mit tools/; nur Tests setzen ihn anders. */
+  programDir = root,
   /** Feste Skin-Pakete; Download/Dateisystem in isolierten Tests ersetzbar. Keine HTTP-Option. */
   skinPackOptions = {},
   eyePackOptions = {},
@@ -749,9 +751,11 @@ export async function createCompanion({
     if (clips.state().enabled) await clips.setSettings({ enabled: false });
     active = externalBusy = true;
     try {
-      for (const dir of [path.dirname(installation.hlaeExe), path.dirname(path.dirname(installation.ffmpegExe))]) {
-        if (!["hlae", "ffmpeg"].includes(path.basename(dir)) || path.basename(path.dirname(dir)) !== "tools") continue;
-        await rm(dir, { recursive: true, force: true });
+      // Nur die eigenen Ordner im Programmordner löschen, nie einen Pfad aus der Installationsdatei (PC-Test 13.12.2026).
+      const tools = path.resolve(programDir, "tools");
+      for (const [name, dir] of [["hlae", path.dirname(installation.hlaeExe)], ["ffmpeg", path.dirname(path.dirname(installation.ffmpegExe))]]) {
+        if (path.resolve(dir) !== path.join(tools, name)) continue;
+        await rm(path.join(tools, name), { recursive: true, force: true });
       }
     } finally {
       await readVideoTools().catch(() => {});
@@ -1392,7 +1396,7 @@ export async function createCompanion({
       }
       if (url.pathname === "/api/scenes/decide") {
         const result = await scenes.decide(input.job, { mode: input.mode, keep: input.keep, remember: input.remember === true });
-        const mb = (result.freed / 1e6).toFixed(1);
+        const mb = (result.freed / 1e6).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
         const message = input.mode === "all" ? "Alle Szenen bleiben." : input.mode === "temp" ? "Die Szenen bleiben 24 Stunden und werden dann gelöscht. Das Highlight bleibt."
           : result.later ? "Läuft gerade eine Aufnahme: die übrigen Szenen werden danach gelöscht." : result.failed ? `${result.failed} Szene(n) waren gesperrt und werden später gelöscht.` : `Übrige Szenen gelöscht (${mb} MB frei). Das Highlight bleibt.`;
         return json(res, 200, { ok: true, message, jobs: await scenes.list(), ...scenes.state() });
@@ -1403,7 +1407,7 @@ export async function createCompanion({
       }
       if (url.pathname === "/api/scenes/review") {
         const count = await scenes.review();
-        return json(res, 200, { ok: true, count, message: count ? `${count} ältere Highlights mit Einzelszenen gefunden. Bitte unten wählen.` : "Keine älteren Einzelszenen gefunden.", jobs: await scenes.list() });
+        return json(res, 200, { ok: true, count, message: count ? `${count} ältere Highlights mit Einzelszenen gefunden. Bitte oben wählen.` : "Keine älteren Einzelszenen gefunden.", jobs: await scenes.list() });
       }
       if (url.pathname === "/api/videos/folder") {
         if (input.key) openPath(await videoPath(input.key), true);

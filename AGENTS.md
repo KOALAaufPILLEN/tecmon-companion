@@ -810,7 +810,8 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Installationen mit Tools sind deshalb sofort „installiert“. `partial` = CS2 da, HLAE fehlt („HLAE ergänzen“); neu
   installiertes CS2 lädt HLAE nach, wenn FFmpeg schon da ist. Installieren nur über `ensureVideoTools()` (Manifest, SHA256).
   Entfernen nur mit Bestätigung, nicht während Aufnahme, Download, Tool-Update oder Clip-Branding; schaltet den Clip-Puffer
-  aus und löscht ausschließlich `tools/ffmpeg` und `tools/hlae`, nie Videos, Clips oder Pfade außerhalb. Das Setup
+  aus und löscht ausschließlich `tools/ffmpeg` und `tools/hlae` im eigenen Programmordner (Pfade aus der Installationsdatei nur,
+  wenn sie genau dorthin zeigen), nie Videos, Clips oder Pfade außerhalb. Das Setup
   behandelt das Paket weiter über die Frage `videoTools`, nicht über `games`. Automatische Highlight-Videos gibt es bisher
   nur für CS2; für Dota 2 und Deadlock bringt das Paket Clip-Puffer und Branding.
 
@@ -942,6 +943,8 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Gelöscht werden nur Dateien nach `SCENE_FILE` direkt im eigenen Auftragsordner (Auftrags-ID nach `JOB_DIR`, realpath
   direkt unter dem Jobs-Ordner, keine Verknüpfungen); die Anfrage liefert nur Auftrags-ID und Szenennamen, nie Pfade.
   Ältere Aufträge ohne Zustand nur über „Ältere Einzelszenen prüfen“ (`review()`), das selbst nichts löscht.
+  Löschen per Auswahl braucht einen zweiten Klick, der nur für genau die Haken beim ersten Klick gilt (jede Änderung setzt
+  zurück); ohne Haken heißt der Knopf „Alle Szenen löschen“. Jede Szene hat „Ansehen“ (`/api/videos/open`, kein neuer Weg).
 
 ## Highlight-Video nach dem Match (`auto-highlights.mjs`)
 

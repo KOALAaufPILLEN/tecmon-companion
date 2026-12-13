@@ -7,6 +7,8 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
 
+- Nach dem PC-Test: Löschbestätigung gilt nur für die Haken beim ersten Klick, ohne Haken heißt der Knopf „Alle Szenen löschen“,
+  „Ansehen“ je Szene, Größen mit Komma. „Highlights & Clips“ entfernen löscht nur `tools/` im eigenen Programmordner.
 - Einzelszenen nach dem Highlight (Nutzerwunsch 13.12.2026): Neben jedem fertigen Highlight liegen die Einzelszenen
   (`sequence-…mp4`). Nach jedem Highlight fragt TecMon (Sprechblase der Figur, Auswahl unter Spiele › CS2 › Letzte Videos):
   einzelne behalten und den Rest löschen, nur 24 Stunden behalten oder alle behalten, auf Wunsch als feste Wahl gemerkt.

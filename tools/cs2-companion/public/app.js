@@ -345,16 +345,23 @@ function sceneJobs(data,force){
   const box=$('scene-jobs');if(!box)return;box.replaceChildren();
   if(document.activeElement!==$('scene-remember'))$('scene-remember').value=data.remember||'';
   for(const job of data.jobs){
-    const card=el('div','','scene-job');const mb=n=>(n/1e6).toFixed(1)+' MB';
+    const card=el('div','','scene-job');const mb=n=>(n/1e6).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' MB';
     const total=job.scenes.reduce((n,s)=>n+s.size,0);
     card.append(el('b',`Highlight vom ${timeLabel(job.final.time)}`),el('small',job.state==='temp'?`${job.scenes.length} Szenen (${mb(total)}) · werden ${timeLabel(job.deleteAt)} gelöscht`:`${job.scenes.length} Einzelszenen · ${mb(total)} · Highlight ${mb(job.final.size)} bleibt`));
     const list=el('ul','','scene-list');const boxes=[];
-    for(const scene of job.scenes){const li=el('li');const label=el('label','','confirm');const box=el('input');box.type='checkbox';box.value=scene.name;boxes.push(box);label.append(box,el('span',`Szene ${scene.number} · ${mb(scene.size)}`));li.append(label);list.append(li);}
+    const pick=el('button','','danger');pick.type='button';
+    // Bestätigung gilt nur für genau die Auswahl beim ersten Klick; jede Änderung der Haken setzt sie zurück (PC-Test 13.12.2026).
+    let asked='';
+    const chosen=()=>boxes.filter(b=>b.checked).map(b=>b.value);
+    const reset=()=>{asked='';const keep=chosen();pick.textContent=keep.length?'Ausgewählte behalten, Rest löschen':'Alle Szenen löschen';};
+    for(const scene of job.scenes){const li=el('li');const label=el('label','','confirm');const box=el('input');box.type='checkbox';box.value=scene.name;box.addEventListener('change',reset);boxes.push(box);label.append(box,el('span',`Szene ${scene.number} · ${mb(scene.size)}`));
+      const view=el('button','▶ Ansehen','subtle');view.type='button';view.addEventListener('click',()=>api('/api/videos/open',{key:`${job.job}/${scene.name}`}).catch(notice));
+      li.append(label,view);list.append(li);}
+    reset();
     const decide=(mode,keep)=>api('/api/scenes/decide',{job:job.job,mode,keep}).then(r=>{$('scene-status').textContent=r.message;sceneJobs(r,true);loadVideos().catch(()=>{});}).catch(notice);
-    const pick=el('button','Ausgewählte behalten, Rest löschen','danger');pick.type='button';
-    pick.addEventListener('click',()=>{const keep=boxes.filter(b=>b.checked).map(b=>b.value);const gone=job.scenes.length-keep.length;
+    pick.addEventListener('click',()=>{const keep=chosen();const gone=job.scenes.length-keep.length;const key=JSON.stringify(keep);
       if(!gone){$('scene-status').textContent='Alle Szenen sind ausgewählt; es wird nichts gelöscht.';return decide('all');}
-      if(pick.dataset.confirm!=='1'){pick.dataset.confirm='1';pick.textContent=`Wirklich ${gone} Szene(n) löschen?`;return;}
+      if(asked!==key){asked=key;pick.textContent=keep.length?`Wirklich ${gone} Szene(n) löschen?`:`Wirklich alle ${gone} Szenen löschen?`;return;}
       decide('pick',keep);});
     const temp=el('button','Nur 24 Stunden behalten','subtle');temp.type='button';temp.addEventListener('click',()=>decide('temp'));
     const all=el('button','Alle behalten','subtle');all.type='button';all.addEventListener('click',()=>decide('all'));
