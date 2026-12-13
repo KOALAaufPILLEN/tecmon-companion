@@ -6,7 +6,7 @@ import { mkdtemp, mkdir, writeFile, appendFile, readFile, readdir } from "node:f
 import { existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import {
-  parseChatLine, holdWords, detectLanguage, normalizeChatText, modelsFor, keepEmotes, sameText, MAX_LOADED_MODELS, cleanSay, chatCfg, keysCfg, consoleLogPath, createTail, lineTime, sourceText,
+  parseChatLine, holdWords, maskWords, detectLanguage, normalizeChatText, modelsFor, keepEmotes, sameText, MAX_LOADED_MODELS, cleanSay, chatCfg, keysCfg, consoleLogPath, createTail, lineTime, sourceText,
   ensureEngine, ensureModel, patchEngineFile, ENGINE_PATCH, cleanLook, nativeLook, CHAT_LOOK_DEFAULT, CHAT_SHAPES, CHAT_COLORS, CHAT_TEXTURES, createChatTranslator, LANGUAGES, CHAT_OVERLAY_NOTICE_VERSION, SAY_MAX,
 } from "../chat-translate.mjs";
 import { CHAT_MODELS } from "../chat-models.mjs";
@@ -679,4 +679,23 @@ test("Ausdrücke bleiben unübersetzt: Platzhalter hin und zurück, sonst Origin
   assert.equal(held.restore("gut gespielt"), null, "Platzhalter verloren: Original zeigen");
   assert.equal(holdWords("hallo", []).restore("hello"), "hello");
   assert.equal(holdWords("pass", ["ass"]).text, "pass", "nur ganze Wörter");
+  // Sternchen gehen nie ans Modell, sonst rät es ein Schimpfwort (Nutzer-PC 13.12.2026).
+  const stars = holdWords("you are such a **** gg", ["gg"]);
+  assert.equal(stars.text, "you are such a ZQ1 ZQ2");
+  assert.equal(stars.restore("du bist so ein ZQ1 ZQ2"), "du bist so ein **** gg");
+  assert.equal(maskWords("Du Noob, noobish", ["noob"]), "Du ****, noobish");
+});
+
+test("Zensierte Stellen erreichen den Übersetzer nie als Sternchen (Nutzer-PC 13.12.2026)", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "tecmon-mask-"));
+  const seen = [];
+  const precise = { wanted: () => true, translate: async (text) => { seen.push(text); return text.replace("our healer is a", "unser Heiler ist ein").replace("today", "heute").replace("noob", "Noob"); } };
+  const chat = await createChatTranslator({ dir, loadEngine: async () => { throw new Error("nicht gebraucht"); }, precise });
+  await chat.setLanguage("de");
+  chat.addChat({ name: "A", text: "our healer is a **** today", maskWords: ["noob"] });
+  chat.addChat({ name: "B", text: "our healer is a noob today", maskWords: ["noob"] });
+  await chat.idle();
+  assert.ok(seen.length >= 1 && seen.every((t) => !t.includes("*")), JSON.stringify(seen));
+  for (const m of chat.messages()) if (m.status === "done") assert.ok(!/noob/i.test(m.translated) && m.translated.includes("****"), m.translated);
+  assert.ok(chat.messages().some((m) => m.status === "done"), JSON.stringify(chat.messages()));
 });

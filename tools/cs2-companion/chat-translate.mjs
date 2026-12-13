@@ -640,19 +640,22 @@ export function nativeLook(look) {
 
 /* ---------- Gesamtfunktion ---------- */
 
+const LOOSE_SCRIPT = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u;
+/** Ganzes Wort bzw. Wortgruppe, ohne Groß/klein; Schriften ohne Leerzeichen als Teiltreffer (wie moderate()). */
+function wordRe(w) {
+  const body = String(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+  return new RegExp(LOOSE_SCRIPT.test(w) ? body : `(?<![\\p{L}\\p{N}])${body}(?![\\p{L}\\p{N}])`, "giu");
+}
 /**
  * Ausdrücke vor der Übersetzung festhalten: jeder Treffer wird zu „ZQ1“, „ZQ2“ …; restore() tauscht zurück und gibt
- * null, wenn ein Platzhalter fehlt. Ohne Ausdrücke unverändert.
+ * null, wenn ein Platzhalter fehlt. Sternchen (zensiert, auch vom Spieler selbst getippt) gehen nie ans Modell:
+ * sonst rät es ein Schimpfwort dazu (Nutzer-PC 13.12.2026, „a ****“ → „ein Arschloch“). Ohne Treffer unverändert.
  */
 export function holdWords(text, words = []) {
   const kept = [];
-  let out = String(text || "");
-  for (const w of words || []) {
-    const loose = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u.test(w);
-    const body = String(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
-    const re = new RegExp(loose ? body : `(?<![\\p{L}\\p{N}])${body}(?![\\p{L}\\p{N}])`, "giu");
-    out = out.replace(re, (m) => { kept.push(m); return `ZQ${kept.length}`; });
-  }
+  const hold = (m) => { kept.push(m); return `ZQ${kept.length}`; };
+  let out = String(text || "").replace(/\*{2,}/g, hold);
+  for (const w of words || []) out = out.replace(wordRe(w), hold);
   return {
     text: out,
     restore(result) {
@@ -661,11 +664,17 @@ export function holdWords(text, words = []) {
       for (let i = kept.length; i >= 1; i--) {
         const re = new RegExp(`ZQ\\s?${i}(?!\\d)`, "i");
         if (!re.test(back)) return null;
-        back = back.replace(re, kept[i - 1]);
+        back = back.replace(re, () => kept[i - 1]);
       }
       return back;
     },
   };
+}
+/** Zensierte Ausdrücke auch in der fertigen Übersetzung durch *** ersetzen. */
+export function maskWords(text, words = []) {
+  let out = String(text || "");
+  for (const w of words || []) out = out.replace(wordRe(w), (m) => "*".repeat(Math.min(8, Math.max(3, m.length))));
+  return out;
 }
 
 export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request = fetch, now = Date.now, loadEngine, busy = () => false, defaultEnabled = false, precise = null, moderate = null } = {}) {
@@ -797,7 +806,7 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
     if (moderate) {
       const mod = moderate(chat.name, chat.text);
       if (!mod) return;
-      chat = { ...chat, text: mod.text, keepWords: mod.keep, keep: mod.raw };
+      chat = { ...chat, text: mod.text, keepWords: mod.keep, maskWords: mod.maskWords || [], keep: mod.raw };
     }
     const mine = ownSide();
     for (const [name, time] of mates) if (now() - time > MATE_MAX_AGE) mates.delete(name);
@@ -824,7 +833,10 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       message.status = "pending";
       enqueue(async () => {
         try {
-          const out = keepEmotes(chat.text, await precise.translate(chat.text, "", settings.language));
+          const held = holdWords(chat.text, chat.keepWords);
+          const back = held.restore(await precise.translate(held.text, "", settings.language));
+          if (back === null) { message.status = "same"; return; }
+          const out = maskWords(keepEmotes(chat.text, back), chat.maskWords);
           if (sameText(out, chat.text)) message.status = "unknown";
           else { message.translated = out; message.status = "done"; message.engine = "gemma"; }
         } catch { message.status = "unknown"; }
@@ -844,7 +856,7 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
           const raw = await translateBest(prepared, lang, settings.language, message);
           const back = held.restore(raw);
           if (back === null) { message.status = "same"; return; }
-          const out = keepEmotes(chat.text, back);
+          const out = maskWords(keepEmotes(chat.text, back), chat.maskWords);
           // Gibt das Modell den Text unverändert zurück (Dialekt, Namen), ist das keine Übersetzung.
           if (sameText(out, chat.text) || sameText(out, prepared)) message.status = "unknown";
           else { message.translated = out; message.status = "done"; }
@@ -1029,6 +1041,7 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
         tag: cleanText(input.tag, 16), ink: hex(input.ink), lineColor: hex(input.lineColor), mark: ["own", "mention"].includes(input.mark) ? input.mark : "",
         sound: input.sound === true, keep: input.keep === true,
         keepWords: Array.isArray(input.keepWords) ? input.keepWords.map((w) => cleanText(w, 40)).filter(Boolean).slice(0, 20) : [],
+        maskWords: Array.isArray(input.maskWords) ? input.maskWords.map((w) => cleanText(w, 40)).filter(Boolean).slice(0, 100) : [],
       });
     },
     /** Eigene Sprache auch ohne CS2-Paket ändern (Chat-Übersetzer für alle Spiele). */

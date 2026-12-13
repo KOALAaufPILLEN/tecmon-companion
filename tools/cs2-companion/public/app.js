@@ -1326,7 +1326,7 @@ function drawWords(screen){
     const remove=el('button','×','subtle');remove.type='button';remove.setAttribute('aria-label',`${w.text||'Ausdruck'} entfernen`);remove.addEventListener('click',()=>{wordsDraft.splice(i,1);drawWords(screen);});
     row.append(text,' ',mode,' ',remove);list.append(row);
   });
-  $('screen-chat-words-add').disabled=wordsDraft.length>=(screen.limits?.words||100);
+  $('screen-chat-words-add').disabled=wordsDraft.length>=(screen.limits?.expressions||100);
 }
 $('screen-chat-words-add')?.addEventListener('click',()=>{if(!wordsDraft)wordsDraft=[];wordsDraft.push({text:'',mode:'keep'});drawWords(screenState||{});const inputs=$('screen-chat-words-list').querySelectorAll('input');inputs[inputs.length-1]?.focus();});
 $('screen-chat-words-save')?.addEventListener('click',()=>api('/api/screen-chat/settings',{words:(wordsDraft||[]).filter(w=>w.text.trim()),...(rulesFor?{app:rulesFor}:{})}).then(r=>{$('notice').textContent=r.message;moderationSignature='';return loadScreenChat();}).catch(notice));

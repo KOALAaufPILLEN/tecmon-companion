@@ -1033,7 +1033,9 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   `isBlockedName()`: ohne Groß/klein, ab 6 Zeichen ein verlesenes Zeichen) und Ausdrücke (`words`, `cleanWords()`, fester Text,
   Modus aus `WORD_MODES`: `keep` nicht übersetzen, `mask` ***, `hide` ganze Nachricht weg; nur ganze Wörter, CJK/Thai als
   Teiltreffer). Vor der Übersetzung anwenden (`moderate()`), auch für den CS2-Chat (`moderateCs2()`, Spiel „cs2“). `keep` in
-  gemischten Sätzen nur über Platzhalter (`holdWords()`); fehlt ein Platzhalter in der Ausgabe, das Original zeigen. Eigene
+  gemischten Sätzen nur über Platzhalter (`holdWords()`); fehlt ein Platzhalter in der Ausgabe, das Original zeigen.
+  Sternchen (`mask` und selbst getippte) gehen nie ans Modell, nur als Platzhalter (Gemma riet sonst Schimpfwörter);
+  `mask` danach auch auf die Übersetzung anwenden (`maskWords()`). Eigene
   Namen nie ausblendbar; schon gezeigte Zeilen beim Ausblenden entfernen (`forget()`). Keine fertige Schimpfwortliste ohne
   eigenen Nutzerentscheid. Gilt nur in TecMon, der Spielchat bleibt unverändert; so auch beschreiben.
 

@@ -171,7 +171,7 @@ export function moderate(text, words = []) {
   let rest = out;
   for (const k of keep) rest = rest.replace(wordPattern(k), " ");
   const raw = keep.length > 0 && !/[\p{L}\p{N}]/u.test(rest.replace(/\*+/g, ""));
-  return { text: out, keep, masked: hits, raw };
+  return { text: out, keep, masked: hits, raw, maskWords: words.filter((w) => w.mode === "mask").map((w) => w.text) };
 }
 function editDistance(a, b) {
   let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
@@ -580,7 +580,7 @@ export async function createScreenChat({
     if (rule?.mode === "hide") return null;
     const mark = nameMark(m, [...settings.names, ...(profile?.names || [])]);
     return {
-      ...m, channel: rule?.id || "", tag: rule?.label || "", ink: rule?.color || "", keep: rule?.mode === "raw" || mod.raw, keepWords: mod.keep, mark,
+      ...m, channel: rule?.id || "", tag: rule?.label || "", ink: rule?.color || "", keep: rule?.mode === "raw" || mod.raw, keepWords: mod.keep, maskWords: mod.maskWords, mark,
       lineColor: mark === "mention" ? settings.mentionColor : mark === "own" ? settings.ownColor : "",
       sound: mark === "mention" && settings.mentionSound,
     };
@@ -653,7 +653,7 @@ export async function createScreenChat({
       mentionColor: settings.mentionColor,
       mentionSound: settings.mentionSound,
       window: settings.window,
-      limits: { rules: MAX_RULES, words: MAX_RULE_WORDS, names: MAX_NAMES, blocked: MAX_BLOCKED, words: MAX_WORDS },
+      limits: { rules: MAX_RULES, words: MAX_RULE_WORDS, names: MAX_NAMES, blocked: MAX_BLOCKED, expressions: MAX_WORDS },
     }),
     /** Testfeld der Karte: wie TecMon eine eingetippte Zeile für ein Spiel liest (nichts wird gespeichert). */
     test(line, app = "") {

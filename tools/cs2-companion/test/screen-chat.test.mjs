@@ -126,7 +126,7 @@ test("Übersetzer für alle Spiele: Hinweis, Bereich, Helfer und neue Zeilen", a
     const line = '{"front":"valorant-win64-shipping","active":true,"lines":["[Team] Ivan: давай быстрее"]}\n';
     calls[0].child.stdout.emit("data", line);
     calls[0].child.stdout.emit("data", line);
-    assert.deepEqual(chats, [{ channel: "team", name: "Ivan", text: "давай быстрее", game: "Valorant", tag: "Team", ink: "#6eaaeb", keep: false, keepWords: [], mark: "", lineColor: "", sound: false }]);
+    assert.deepEqual(chats, [{ channel: "team", name: "Ivan", text: "давай быстрее", game: "Valorant", tag: "Team", ink: "#6eaaeb", keep: false, keepWords: [], maskWords: [], mark: "", lineColor: "", sound: false }]);
     assert.equal(screen.state().reading, true);
     assert.deepEqual(screen.apps(), ["valorant-win64-shipping"]);
     const saved = JSON.parse(await readFile(path.join(dir, "screen-chat.json"), "utf8"));
@@ -267,7 +267,7 @@ test("Moderation: ausgeblendete Spieler und Ausdrücke (Nutzerwunsch 13.12.2026)
   assert.deepEqual(words, [{ text: "gg", mode: "keep" }, { text: "ass", mode: "mask" }, { text: "kys", mode: "hide" }, { text: "x", mode: "keep" }], "Dubletten und unbekannte Modi");
   assert.equal(moderate("just kys", words), null, "ganze Nachricht ausblenden");
   assert.equal(moderate("pass the ass", words).text, "pass the ***", "nur ganze Wörter");
-  assert.deepEqual(moderate("GG!", words), { text: "GG!", keep: ["gg"], masked: [], raw: true }, "nur feste Ausdrücke: nicht übersetzen");
+  assert.deepEqual(moderate("GG!", words), { text: "GG!", keep: ["gg"], masked: [], raw: true, maskWords: ["ass"] }, "nur feste Ausdrücke: nicht übersetzen");
   assert.equal(moderate("gg wp alle", words).raw, false);
   assert.equal(moderate("バカ野郎", cleanWords([{ text: "バカ", mode: "mask" }])).text, "***野郎", "Japanisch als Teiltreffer");
 
