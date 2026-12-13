@@ -597,15 +597,19 @@ while ($true) {
       if ($cfg.colors) {
         $inks = @(foreach ($line in $result.Lines) {
           $words = @($line.Words); $cut = -1; $at = -1
-          for ($i = 0; $i -lt $words.Count; $i++) { $t = $words[$i].Text; if ($t.Contains(':') -and $t -notmatch '^\[?\d{1,2}:\d{2}(:\d{2})?\]?$') { $cut = $i; break } } # Uhrzeit wie 12:04 ist kein Namenstrenner
+          # Uhrzeit wie 12:04 ist kein Namenstrenner
+          for ($i = 0; $i -lt $words.Count; $i++) { $t = $words[$i].Text; if ($t.Contains(':') -and $t -notmatch '^\[?\d{1,2}:\d{2}(:\d{2})?\]?$') { $cut = $i; break } }
           # Name = letztes Wort vor „@Ort“ bzw. vor dem Doppelpunkt (nicht der farbige Punkt davor, nicht der Ort dahinter).
-          for ($i = 0; $i -le $cut; $i++) { if ($words[$i].Text -match '^[@﹫＠]') { $at = $i; break } }
+          # Anteil der Wortbreite, der zum Namen gehört („hellcork@Long“ liest OCR oft als ein Wort)
+          $part = 1.0
+          for ($i = 0; $i -le $cut; $i++) { $k = $words[$i].Text.IndexOfAny([char[]]'@﹫＠'); if ($k -eq 0) { $at = $i; break }; if ($k -gt 0) { $at = $i + 1; $part = $k / $words[$i].Text.Length; break } }
           $nameAt = if ($at -gt 0) { $at - 1 } else { $cut }
           $nameInk = ''; $textInk = ''
           for ($i = 0; $i -lt $words.Count; $i++) {
             if ($i -le $cut -and $i -ne $nameAt) { continue }
             $b = $words[$i].BoundingRect
-            $c = [TecMonInk]::Of($shot, [int]($b.X / $scale), [int]($b.Y / $scale), [int][Math]::Ceiling($b.Width / $scale), [int][Math]::Ceiling($b.Height / $scale))
+            $bw = if ($i -eq $nameAt) { $b.Width * $part } else { $b.Width }
+            $c = [TecMonInk]::Of($shot, [int]($b.X / $scale), [int]($b.Y / $scale), [int][Math]::Max(1, [Math]::Ceiling($bw / $scale)), [int][Math]::Ceiling($b.Height / $scale))
             if ($i -eq $nameAt) { $nameInk = $c } elseif (-not $textInk) { $textInk = $c; break }
           }
           ,@($nameInk, $textInk)
@@ -613,7 +617,8 @@ while ($true) {
       }
       $repeat = (ConvertTo-Json -Compress -Depth 4 @{ front = $app; active = $true; lines = $lines; inks = $inks })
       [Console]::Out.WriteLine($repeat)
-      $lastHash = $hash # erst nach gelungener Texterkennung: ein Fehler wird beim nächsten Foto erneut versucht
+      # erst nach gelungener Texterkennung: ein Fehler wird beim nächsten Foto erneut versucht
+      $lastHash = $hash
       $bitmap.Dispose()
     } finally { $png.Dispose(); if ($source -ne $shot) { $source.Dispose() } }
   } catch {
