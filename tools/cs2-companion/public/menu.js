@@ -80,7 +80,7 @@ window.TecMonCockpit=function(document){
      (desktop.json, über app.js) und zusätzlich im Browser, damit Fenster und Browser dieselbe Liste haben. */
   const cardKey=card=>card.id||(card.dataset.panel?'panel-'+card.dataset.panel:'');
   const known=new Map();
-  for(const [,,cards] of groups)for(const [selector,label,expert] of cards){const card=document.querySelector(selector);const k=card&&cardKey(card);if(k&&/^[a-z0-9-]{1,40}$/.test(k)&&!known.has(k))known.set(k,{card,label,expert:!!expert});}
+  for(const [area,areaLabel,cards] of groups)for(const [selector,label,expert] of cards){const card=document.querySelector(selector);const k=card&&cardKey(card);if(k&&/^[a-z0-9-]{1,40}$/.test(k)&&!known.has(k))known.set(k,{card,label,expert:!!expert,area,areaLabel,hint:hints[selector]||''});}
   let favorites=[];
   try{favorites=JSON.parse(localStorage.getItem('tecmon-favorites')||'[]').filter(k=>known.has(k));}catch{favorites=[];}
   const isFav=card=>favorites.includes(cardKey(card));
@@ -134,22 +134,29 @@ window.TecMonCockpit=function(document){
   const favPage=make('section','','cockpit-page cockpit-favorites');favPage.dataset.menuPage='favorites';favPage.id='companion-page-favorites';favPage.setAttribute('aria-labelledby',favPage.id+'-title');
   const favTitle=make('h2','★ Favoriten');favTitle.id=favPage.id+'-title';
   const favEmpty=make('p','Noch keine Favoriten. Tippe auf den Stern ☆ neben „an“/„aus“ einer Option oder im Untermenü. Der Stern oben wechselt zurück zum ganzen Menü.','cockpit-fav-empty');
-  favPage.append(favTitle,favEmpty);content.append(favPage);pages.set('favorites',favPage);
-  let favFolds=[];
+  const favLead=make('p','Deine markierten Optionen, nach Bereichen sortiert. Der Stern ☆/★ in jeder Zeile nimmt sie wieder heraus.','cockpit-fav-lead');
+  favPage.append(favTitle,favLead,favEmpty);content.append(favPage);pages.set('favorites',favPage);
+  let favFolds=[],favHeads=[];
   function renderFavorites(){
     for(const [card,fold,state] of favFolds){if(card.parentElement===fold)moveCard(card,homes.get(card));fold.remove();const i=states.findIndex(s=>s[1]===state);if(i>=0)states.splice(i,1);const d=doors.findIndex(x=>x[1]===fold);if(d>=0)doors.splice(d,1);}
-    favFolds=[];
-    for(const k of favorites){
-      const info=known.get(k);if(!info)continue;const card=info.card;
-      const wrapper=make('details','','card-fold cockpit-fold'),summary=make('summary'),state=make('span','','fold-state');
-      summary.append(make('span',info.label,'fold-name'),favStar(card),state);wrapper.append(summary);wrapper.dataset.fold='fav-'+k;wrapper.dataset.also=card.id||k;
+    favFolds=[];for(const h of favHeads)h.remove();favHeads=[];
+    /* Nutzerwunsch 13.12.2026: Favoriten nach Bereich gruppiert (Reihenfolge wie die Bereichsleiste), mit kurzem Hinweis je Option. */
+    const order=groups.map(g=>g[0]);
+    const sorted=favorites.filter(k=>known.has(k)).sort((a,b)=>order.indexOf(known.get(a).area)-order.indexOf(known.get(b).area));
+    let lastArea='';
+    for(const k of sorted){
+      const info=known.get(k);const card=info.card;
+      if(info.area!==lastArea){lastArea=info.area;const h=make('p',info.areaLabel,'cockpit-fav-group');favPage.append(h);favHeads.push(h);}
+      const wrapper=make('details','','card-fold cockpit-fold cockpit-fav-fold'),summary=make('summary'),state=make('span','','fold-state');
+      const name=make('span','','fold-name');name.append(document.createTextNode(info.label));if(info.hint)name.append(make('small',info.hint,'fold-hint'));
+      summary.append(name,favStar(card),state);wrapper.append(summary);wrapper.dataset.fold='fav-'+k;wrapper.dataset.also=card.id||k;
       if(info.expert)wrapper.dataset.expert='';
       wrapper.addEventListener('toggle',()=>{if(wrapper.open)for(const sibling of favPage.querySelectorAll(':scope>.cockpit-fold'))if(sibling!==wrapper)sibling.open=false;});
       summary.addEventListener('click',()=>{if(!wrapper.open)moveCard(card,wrapper);});
       favPage.append(wrapper);states.push([card,state]);doors.push([card,wrapper]);favFolds.push([card,wrapper,state]);
     }
     for(let i=favNodes.length-1;i>=0;i--)if(!favNodes[i][1].isConnected)favNodes.splice(i,1);
-    favEmpty.hidden=favFolds.length>0;syncStars();syncDoors();
+    favEmpty.hidden=favFolds.length>0;favLead.hidden=!favFolds.length;syncStars();syncDoors();
   }
   let beforeFavorites='start';
   function toggleFavorites(){if(current==='favorites')select(beforeFavorites);else{beforeFavorites=current;select('favorites');}closeFlyouts();}

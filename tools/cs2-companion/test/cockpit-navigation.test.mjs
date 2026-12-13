@@ -243,8 +243,12 @@ test('Favoriten: Stern markiert Karten, der Stern oben zeigt nur sie, Karten wer
   menu.toggleFavorites();
   const page=document.querySelector('[data-menu-page="favorites"]');
   assert.equal(page.hidden,false);assert.equal(document.querySelector('[data-menu-page="start"]').hidden,true);
-  const folds=[...page.querySelectorAll(':scope>.cockpit-fold')];
-  assert.equal(folds.map(f=>f.querySelector('.fold-name').textContent).join('|'),'Fadenkreuz-Overlay|CS2-Fadenkreuz');
+  // Nach Bereich gruppiert (Reihenfolge der Bereichsleiste: Spiele vor Anpassen), mit Gruppenkopf und Hinweis.
+  const all=[...page.querySelectorAll(':scope>.cockpit-fold')];
+  assert.equal(all.map(f=>f.querySelector('.fold-name').firstChild.textContent).join('|'),'CS2-Fadenkreuz|Fadenkreuz-Overlay');
+  assert.equal([...page.querySelectorAll(':scope>.cockpit-fav-group')].map(h=>h.textContent).join('|'),'Spiele|Anpassen');
+  assert.ok(all[1].querySelector('.fold-hint').textContent.length>0);
+  const folds=[all[1],all[0]];
   folds[0].querySelector('summary').dispatchEvent(new window.Event('click'));
   assert.equal(document.getElementById('fadenkreuz').closest('.cockpit-fold'),folds[0]);
   assert.equal(document.querySelectorAll('[id="fadenkreuz"]').length,1);
