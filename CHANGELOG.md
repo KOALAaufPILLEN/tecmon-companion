@@ -3,6 +3,23 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.71.3 · Menü neu sortiert, eigener Bereich für den Übersetzer (13.12.2026)
+
+Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt; PC-Test steht aus.
+
+- Übersetzer: drei Kategorien „Direkt im Spiel übersetzen“ (Chat aller Spiele, CS2-Chat als zweiter Zugang), „Lokale
+  Übersetzer“ (neue Karte Bergamot und Gemma, vorher ein Aufklapper in Chat aller Spiele) und „Anzeige“.
+- Spiele: CS2-Chat-Übersetzer bleibt unter CS2; Scoreboard und Spiel-Pakete stehen einmal unter „Für alle Spiele“;
+  der Eintrag „Weitere Spiele“ fällt weg, alle Pakete sind dort immer sichtbar.
+- CS2-Quiz unter TecMon, Updates & Werkzeuge unter Einstellungen, Video-Werkzeuge in der Karte Clip-Puffer.
+- Untermenü ohne leere Lücke (Spalten statt Raster), Wechsel per Hover zwischen Bereichen erst nach 220 ms, damit
+  schräge Mauswege nicht das falsche Untermenü öffnen.
+- Veraltete Hinweise „Overlays → …“ auf „Übersetzer → …“ korrigiert, Kopfzeilen „GAMES“ heißen „SPIELE“.
+- Keine Funktion entfernt: 234 Bedienelemente vorher und nachher, alle Karten erreichbar.
+- Nach PC-Test: Untermenü Spiele ohne leere Fläche (Dota 2 und Wardogs links, CS2 rechts) und mit gleich hohen
+  Überschriften; Spiel-Reiter ohne installiertes Paket zeigen einen Weg zu den Spiel-Paketen; Meldungen nennen die neuen
+  Orte (Spiele › Spiel-Pakete, Videos › Clip-Puffer); Rechtsklick-Menü beschreibt Start, Anpassen und TecMon neu.
+
 ## 0.71.2 · Menü zeigt alles richtig an (13.12.2026)
 
 Stand: PR [#215](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/215) am 13.12.2026 gemergt (`da0a9dc`), Release

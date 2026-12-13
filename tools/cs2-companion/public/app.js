@@ -1164,7 +1164,7 @@ function renderChatLook(chat){
   const {target,look}=currentChatLook(chat);
   for(const b of document.querySelectorAll('[data-chat-look]'))b.setAttribute('aria-pressed',String(b.dataset.chatLook===target));
   const active=chat.window?'windowLook':'look';
-  $('chat-look-note').textContent=target==='screen'?'Gestaltung des Chat-Overlays über dem Spiel. Sie gilt für alle Spiele und für das CS2-Overlay.':target==='look'?`Gestaltung des Overlays${active==='look'?' (gerade aktiv)':' (gerade ist das Chat-Fenster aktiv)'}. Das Chat-Fenster gestaltest du unter TecMon.`:`Gestaltung des Chat-Fensters${active==='windowLook'?' (gerade aktiv)':''}. Das Overlay gestaltest du unter Overlays oder Spiele → CS2.`;
+  $('chat-look-note').textContent=target==='screen'?'Gestaltung des Chat-Overlays über dem Spiel. Sie gilt für alle Spiele und für das CS2-Overlay.':target==='look'?`Gestaltung des Overlays${active==='look'?' (gerade aktiv)':' (gerade ist das Chat-Fenster aktiv)'}. Das Chat-Fenster gestaltest du unter Übersetzer → Chat-Fenster & Sprechblase.`:`Gestaltung des Chat-Fensters${active==='windowLook'?' (gerade aktiv)':''}. Das Overlay gestaltest du unter Übersetzer → Chat-Overlay.`;
   const sel=$('chat-look-color');const names={weiss:'Weiß',gold:'Gold',lila:'Lila',gruen:'Grün',cyan:'Cyan',rot:'Rot'};
   if(!sel.options.length){const o=document.createElement('option');o.value='';o.textContent='Eigene Farbe';sel.append(o);for(const key of Object.keys(chat.colors||names)){const x=document.createElement('option');x.value=key;x.textContent=names[key]||key;sel.append(x);}}
   const idle=e=>document.activeElement!==e;
@@ -1194,7 +1194,7 @@ function placeChatLook(target){
   const look=$('chat-look'),slot=target==='windowLook'?$('chat-look-window-slot'):target==='screen'?$('screen-chat-look-slot'):$('chat-overlay-move')?.parentElement;
   if(!look||!slot)return;if(target==='screen'){if(look.parentElement!==slot)slot.append(look);look.hidden=false;chatLookTarget=target;if(screenChatLook)renderChatLook(screenChatLook);return;}if(target==='windowLook'){if(look.parentElement!==slot)slot.append(look);}else if(look.previousElementSibling!==slot)slot.after(look);
   chatLookTarget=target;if(chatState)renderChatLook(chatState);
-  else $('chat-look-note').textContent=target==='look'?'Gestaltung des Overlays. Das Chat-Fenster gestaltest du unter TecMon.':'Gestaltung des Chat-Fensters. Das Overlay gestaltest du unter Overlays oder Spiele → CS2.';
+  else $('chat-look-note').textContent=target==='look'?'Gestaltung des Overlays. Das Chat-Fenster gestaltest du unter Übersetzer → Chat-Fenster & Sprechblase.':'Gestaltung des Chat-Fensters. Das Overlay gestaltest du unter Übersetzer → Chat-Overlay.';
 }
 document.addEventListener('toggle',e=>{const d=e.target;if(!(d instanceof HTMLDetailsElement)||!d.open||d.closest('[data-menu-page]')?.hidden)return;if(d.querySelector(':scope>#chat-fenster'))placeChatLook('windowLook');else if(d.querySelector(':scope>#chat-overlay-card'))placeChatLook('look');else if(d.querySelector(':scope>#screen-chat'))placeChatLook('screen');},true);
 /* Seitenwechsel öffnet keine Karte neu (kein toggle): die Gestaltung folgt der offenen Chat-Karte der sichtbaren Seite. */

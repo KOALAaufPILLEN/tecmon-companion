@@ -6,16 +6,20 @@ Nutzerwunsch: bessere Menüführung wie die Spieleauswahl der Webseite. Aufbau u
 links, Klappkarten rechts); Hovern über einen Bereich öffnet ein Untermenü mit Gruppen, ein Eintrag öffnet genau diese
 Karte. Bereiche und Gruppen im Untermenü:
 
-- **Start** · Status: Verbindung zur Webseite, Aktueller Auftrag, Updates & Werkzeuge.
-- **Spiele** · je Spiel eine Gruppe. CS2: Rundentipps, Recoil nachzeichnen, CS2-Fadenkreuz, Chat-Übersetzer,
-  Chat-Overlay (zweiter Zugang), Stats nach dem Spielen, Quiz, Paket verwalten; Erweitert: Fertige Configs.
-  Dota 2: Dota-2-Tipps, Paket. Wardogs: Scoreboard-Foto, Paket. Weitere Spiele: Spiel-Pakete.
-- **Videos**: Highlight-Video nach dem Match, Clip-Puffer, Letzte Videos; Erweitert: Skins & Agenten, Aufnahme-Setup,
-  Aufträge & Szenen, Demos herunterladen.
-- **Anpassen** (neu, ersetzt Overlays) · TecMon: TecMon gestalten, Sprechblase & Größe · Fadenkreuz: Fadenkreuz-Overlay,
-  CS2-Fadenkreuz · Chat: Chat-Overlay, Chat-Fenster & Sprechblase · Videos (Erweitert): Skins & Agenten.
-- **TecMon**: Level und Persönlichkeit, Minispiele, TecMon gestalten (zweiter Zugang).
-- **Einstellungen**: Figur, Ansicht und Autostart; Updates & Werkzeuge (zweiter Zugang).
+Stand 0.71.3 (Nutzerentscheid 13.12.2026):
+
+- **Start** · Status: Verbindung zur Webseite, Aktueller Auftrag.
+- **Spiele** · Für alle Spiele: Scoreboard (alle Spiele), Spiel-Pakete. CS2: Rundentipps, CS2-Chat-Übersetzer,
+  Recoil nachzeichnen, CS2-Fadenkreuz, Stats nach dem Spielen; Erweitert: Fertige Configs. Dota 2: Dota-2-Tipps.
+  Wardogs: Scoreboard-Foto.
+- **Übersetzer** · Direkt im Spiel übersetzen: Chat aller Spiele, CS2-Chat-Übersetzer (zweiter Zugang) · Lokale
+  Übersetzer: Bergamot und Gemma · Anzeige: Chat-Overlay, Chat-Fenster & Sprechblase.
+- **Videos**: Highlight-Video nach dem Match (mit Video-Werkzeugen), Clip-Puffer, Letzte Videos; Erweitert: Skins &
+  Agenten, Aufnahme-Setup, Aufträge & Szenen, Demos herunterladen.
+- **Anpassen** · TecMon: TecMon gestalten, Sprechblase & Größe · Fadenkreuz: Fadenkreuz-Overlay, CS2-Fadenkreuz
+  (zweiter Zugang).
+- **TecMon**: Level und Persönlichkeit, Minispiele, CS2-Quiz.
+- **Einstellungen**: Figur, Ansicht und Autostart; Updates & Werkzeuge.
 
 Begründung: Wer etwas gestalten will, sucht nach dem Aussehen, nicht nach dem Ort, an dem es erscheint. Bisher lagen
 Gestaltungsregler in Overlays, TecMon und Spiele verstreut; „Anpassen“ sammelt sie. Was nur in einem Spiel wirkt

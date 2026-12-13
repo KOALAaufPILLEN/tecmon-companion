@@ -671,14 +671,22 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   nach Bereich (Reihenfolge der Leiste, Kopf wie im Untermenü) und zeigt den Hinweis aus `hints` unter dem Namen; Karten wandern wie bei `also` hinein und
   zurück, nie kopiert. Liste nur als Karten-Kennungen in `desktop.json` (`favorites`, höchstens `MAX_FAVORITES`), damit
   Fenster und Browser gleich sind; kein siebter Bereich in der Leiste und im Schnellmenü.
-- **Bereich „Übersetzer“ und Zwischenüberschriften (Nutzerentscheid 13.12.2026 nach PC-Test, ab 0.71.0):** Alles zum
-  Chat-Übersetzen steht in einem eigenen Bereich `translator` direkt nach Spiele: „Einrichten“ (Chat aller Spiele
-  `#screen-chat`, CS2-Chat `#chat`) und „Anzeige“ (Chat-Overlay, Chat-Fenster & Sprechblase), ohne Spielauswahl und ohne
-  zweiten Zugang in Spiele oder Anpassen. Zwischenüberschriften nur über `heads` in `menu.js`: Spiele zeigt „Für alle
-  Spiele“, dann die Spielauswahl, dann „Im Spiel“, „Nach dem Spiel“, „Einrichten“; leere Überschriften blendet
-  `syncDividers()` aus. Zweite Zugänge nur noch für CS2-Fadenkreuz, Skins & Agenten und TecMon gestalten. Die Karte
-  „Chat-Übersetzer für alle Spiele“ zeigt Einrichten, Spieleliste und „Gerade erkannt“ offen; Übersetzungsstufe,
-  Aussehen und Chatregeln stehen in eigenen Aufklappern (`#screen-chat-quality-box`, `#screen-chat-look-box`, `#screen-chat-rules`).
+- **Bereich „Übersetzer“ und Zwischenüberschriften (Nutzerentscheid 13.12.2026, neu sortiert ab 0.71.3):** Der
+  Universal-Übersetzer hat den eigenen Bereich `translator` direkt nach Spiele mit drei Kategorien: „Direkt im Spiel
+  übersetzen“ (Chat aller Spiele `#screen-chat`, dazu der CS2-Chat `#chat` als zweiter Zugang), „Lokale Übersetzer“
+  (`#local-translators`: Bergamot „Schnell“ und Gemma „Genau“, ersetzt den Aufklapper `#screen-chat-quality-box`) und
+  „Anzeige“ (Chat-Overlay, Chat-Fenster & Sprechblase). Der CS2-Chat-Übersetzer (console.log, weniger invasiv als OCR)
+  bleibt erhalten und gehört zu Spiele › CS2. Zwischenüberschriften nur über `heads` in `menu.js`: Spiele zeigt „Für alle
+  Spiele“ (Scoreboard, Spiel-Pakete genau einmal), dann die Spielauswahl (CS2, Dota 2, Wardogs; kein „Weitere Spiele“),
+  „Im Spiel“, „Nach dem Spiel“; leere Überschriften blendet `syncDividers()` aus. Zweite Zugänge nur für CS2-Fadenkreuz
+  (Anpassen) und CS2-Chat (Übersetzer). CS2-Quiz steht unter TecMon, Updates & Werkzeuge unter Einstellungen, die
+  Video-Werkzeuge (HLAE/FFmpeg) in der Karte Clip-Puffer (nicht CS2-gebunden, der Clip-Puffer braucht FFmpeg auch ohne CS2).
+  Ein Spiel-Reiter ohne installiertes Paket zeigt `.cockpit-game-empty` mit Weg zu den Spiel-Paketen; Esc und Schließen
+  verwerfen ein verzögertes Öffnen (`pendingOpen`); bis 680 px Breite stehen Untermenü-Gruppen in einer Spalte. Beim Umbau nie eine Funktion entfernen: Bedienelemente und Karten-IDs
+  vorher/nachher vergleichen. Wechsel zwischen offenen Untermenüs per Hover erst nach 220 ms, das erste öffnet sofort;
+  Untermenü-Gruppen stehen in Spalten (`column-width`), ohne leere Lücken. Die Karte
+  „Chat-Übersetzer für alle Spiele“ zeigt Einrichten, Spieleliste und „Gerade erkannt“ offen; Aussehen und Chatregeln
+  stehen in eigenen Aufklappern (`#screen-chat-look-box`, `#screen-chat-rules`).
 - **Anzeige-Regeln (Menüprüfung 13.12.2026, ab 0.71.2):** Überschriften richten sich nach der Klappzeile und ihrer
   Karte (`foldCards`/`foldShown()`), nie danach, wo die Karte gerade liegt. Untermenüs passen sich beim Öffnen an
   (`fitFlyout()`: nach oben schieben, sonst innen scrollen, nie hinter `#work-footer`). Kartentitel ohne Zustand zeigen
