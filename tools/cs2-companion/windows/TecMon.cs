@@ -326,7 +326,9 @@ static class TecMon {
     // A helper removes only this marked installation directory after the executable has exited.
     string literal = Root.Replace("'","''");
     string script = "Start-Sleep -Seconds 2; $target='"+literal+"'; $resolved=(Resolve-Path -LiteralPath $target -ErrorAction Stop).Path; if ($resolved -eq $target -and (Test-Path -LiteralPath (Join-Path $target 'tecmon-app.marker'))) { Remove-Item -LiteralPath $target -Recurse -Force }";
-    Process.Start(Info("powershell.exe","-NoProfile","-EncodedCommand",Convert.ToBase64String(Encoding.Unicode.GetBytes(script))));
+    // Arbeitsverzeichnis außerhalb des Zielordners, sonst sperrt Windows ihn und Remove-Item lässt ihn liegen (PC-Test 13.12.2026).
+    var helper=Info("powershell.exe","-NoProfile","-EncodedCommand",Convert.ToBase64String(Encoding.Unicode.GetBytes(script)));helper.WorkingDirectory=Path.GetTempPath();
+    Process.Start(helper);
   }
   public sealed class LockedFile { public string path { get; set; } public string sha256 { get; set; } }
   public sealed class RenderRequest { public string exe { get; set; } public string cwd { get; set; } public string[] args { get; set; } public LockedFile[] files { get; set; } public int timeout { get; set; } }
@@ -495,7 +497,7 @@ class ChoiceCard : Control {
 
 /*
  * Setup-Assistent (Nutzerwunsch 25.11.2026): wenige einfache Fragen statt einer Seite voller Pfade.
- * 1. Spiele, 2. mit Video-Aufnahme (Demo-Manager) oder nur Stats und Tipps (nur mit CS2), 3. Ansicht Einfach/Erweitert,
+ * 1. Spiele, 2. mit Video-Aufnahme (HLAE und FFmpeg) oder nur Stats und Tipps (nur mit CS2), 3. Ansicht Einfach/Erweitert,
  * 4. Chat-Übersetzer schnell (Bergamot) oder zusätzlich genau (Gemma, freiwilliger Download nach dem Start, Nutzerentscheid
  * 12.12.2026), 5. Speicherort und Lizenzen (Ordner erst nach „Ordner ändern“), 6. Einrichtung. Die Antworten gehen als
  * `games`, `videoTools`, `ui` und `gemma` an install-backend.mjs (managed-installation.mjs).
@@ -577,8 +579,8 @@ class SetupWindow : Form {
   }
   void UpdateTexts(){
     var chosen=new List<string>();if(cs2.Checked)chosen.Add("CS2");if(dota.Checked)chosen.Add("Dota 2");if(wardogs.Checked)chosen.Add("Wardogs");
-    string video=!Cs2()?"ohne Video-Aufnahme":full.Checked?"mit Video-Aufnahme (Demo-Manager)":"nur Stats und Tipps, Video-Aufnahme später nachinstallierbar";
-    summary.Text="Spiele: "+(chosen.Count>0?String.Join(", ",chosen.ToArray()):"keine")+" · Steam muss installiert sein.\nPaket: "+video+(Cs2()&&full.Checked?" · ca. 1 GB":"")+"\nAnsicht: "+(simple.Checked?"Einfach, mit kurzem Rundgang beim ersten Start":"Erweitert")+"\nChat-Übersetzer: "+(exact.Checked?"schnell, dazu Gemma (rund 5 GB, lädt nach dem Start)"+GemmaSpace():"schnell (Bergamot)");
+    string video=!Cs2()?"ohne Video-Aufnahme":full.Checked?"mit Video-Aufnahme (HLAE und FFmpeg)":"nur Stats und Tipps, Video-Aufnahme später nachinstallierbar";
+    summary.Text="Spiele: "+(chosen.Count>0?String.Join(", ",chosen.ToArray()):"keine")+" · Steam muss installiert sein.\nPaket: "+video+(Cs2()&&full.Checked?" · rund 250 MB":"")+"\nAnsicht: "+(simple.Checked?"Einfach, mit kurzem Rundgang beim ersten Start":"Erweitert")+"\nChat-Übersetzer: "+(exact.Checked?"schnell, dazu Gemma (rund 5 GB, lädt nach dem Start)"+GemmaSpace():"schnell (Bergamot)");
     cs2Hint.Text=Cs2()&&String.IsNullOrWhiteSpace(game.Text)?"CS2 wurde nicht automatisch gefunden. Unter „Speicherorte ändern“ kannst du die cs2.exe selbst wählen oder das später im Companion erledigen.":"";
     PlaceConsent();
   }
@@ -639,7 +641,8 @@ class SetupWindow : Form {
       if(c.Controls.Count>0)Paint(c,shot,at);}
   }
   async Task Install() {
-    if(complete) { TecMon.Root=app.Text; Hide();using(var splash=new SplashWindow())splash.ShowDialog();Close();return; }
+    // Installierte EXE als eigenen Prozess starten: ShowDialog() endete mit Hide() und das Setup nahm die Figur mit (PC-Test 13.12.2026).
+    if(complete) { string dir=Path.GetFullPath(app.Text).TrimEnd('\\');Process.Start(new ProcessStartInfo(Path.Combine(dir,"TecMon Companion.exe")){WorkingDirectory=dir,UseShellExecute=false});Close();return; }
     if(!accept.Checked) { MessageBox.Show(this,"Bitte zuerst die Lizenzhinweise lesen und bestätigen.","TecMon Setup",MessageBoxButtons.OK,MessageBoxIcon.Information); if(page!=PageFinish)ShowPage(PageFinish); return; }
     string target, dataDir;
     try { target=Path.GetFullPath(app.Text).TrimEnd('\\'); dataDir=Path.GetFullPath(data.Text).TrimEnd('\\');

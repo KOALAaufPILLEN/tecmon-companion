@@ -10,6 +10,11 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
 - Highlight-Video nach dem Match, CS2-Quiz und Skins & Agenten für Videos stehen jetzt unter Spiele › CS2 (neue
   Zwischenüberschrift „Extras“), damit dort später weitere Spiele gleich aufgebaut werden können.
 - Keine Funktion entfernt: Unter Videos und TecMon bleiben dieselben Karten als zweiter Zugang erreichbar.
+- Setup und Deinstallation (gefunden bei einer kompletten Neuinstallation auf dem Nutzer-PC): Der Deinstaller entfernt den
+  Programmordner wieder (der Löschhelfer startete in diesem Ordner und sperrte ihn); „TecMon starten“ am Ende des Setups
+  startet die installierte EXE als eigenen Prozess, sodass die Figur erscheint; die Signaturprüfung der cs2.exe erbt
+  keinen PowerShell-7-Modulpfad mehr und lehnt die echte cs2.exe nicht mehr ab; die Setup-Zusammenfassung nennt HLAE und
+  FFmpeg statt des alten Demo-Managers.
 
 ## 0.71.3 · Menü neu sortiert, eigener Bereich für den Übersetzer (13.12.2026)
 
