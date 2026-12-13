@@ -1299,5 +1299,9 @@
  "gamestate_integration_tecmon.cfg, tecmon_crosshair.cfg und tecmon_cfg_*.cfg im CS2-Ordner": "gamestate_integration_tecmon.cfg, tecmon_crosshair.cfg e tecmon_cfg_*.cfg na pasta do CS2",
  "crosshair.json, crosshair-overlay.json, cfgs.json und insights.json im Companion-Profil": "crosshair.json, crosshair-overlay.json, cfgs.json e insights.json no perfil do Companion",
  "gamestate_integration_tecmon.cfg im Dota-2-Ordner (nur wenn eingeschaltet)": "gamestate_integration_tecmon.cfg na pasta do Dota 2 (só se estiver ativado)",
- "dota2/gsi.json im Companion-Profil": "dota2/gsi.json no perfil do Companion"
+ "dota2/gsi.json im Companion-Profil": "dota2/gsi.json no perfil do Companion",
+ "Frei verschiebbares Fenster statt Overlay über dem Spiel, auch auf einem anderen Bildschirm. Mit der Maus ziehen; die Stelle bleibt gespeichert. Das Fenster fehlt in Bildschirmfotos, Aufnahmen und Streams, damit die Texterkennung es nicht als Chat liest.": "Janela que se move livremente em vez de um overlay sobre o jogo, também noutro ecrã. Arrasta com o rato; a posição fica guardada. A janela não aparece em capturas, gravações e streams, para que o reconhecimento de texto não a leia como chat.",
+ "Wie bei Game Chat Translator: TecMon legt die Übersetzung über den unteren Teil des markierten Chats, nur so hoch wie die Zeilen, die gerade da sind. Die Texterkennung liest den echten Chat darunter weiter. Ab Windows 10 (2004).": "Como o Game Chat Translator: o TecMon coloca a tradução sobre a parte inferior do chat marcado, só tão alta quanto as linhas atuais. O reconhecimento de texto continua a ler o chat real por baixo. A partir do Windows 10 (2004).",
+ "Wie stark die Abdeckung den Originalchat verdeckt. Die Fläche ist nur so hoch wie die Übersetzungen, die gerade da sind, und verschwindet nach der Anzeigedauer aus „Aussehen“.": "Quanto a cobertura esconde o chat original. A área só é tão alta quanto as traduções atuais e desaparece após o tempo de exibição definido em “Aspeto”.",
+ "100 % (ganz deckend)": "100 % (totalmente opaco)"
 }

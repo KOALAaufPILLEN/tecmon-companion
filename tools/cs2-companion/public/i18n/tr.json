@@ -1383,5 +1383,9 @@
  "gamestate_integration_tecmon.cfg, tecmon_crosshair.cfg und tecmon_cfg_*.cfg im CS2-Ordner": "CS2 klasöründeki gamestate_integration_tecmon.cfg, tecmon_crosshair.cfg ve tecmon_cfg_*.cfg",
  "crosshair.json, crosshair-overlay.json, cfgs.json und insights.json im Companion-Profil": "Companion profilindeki crosshair.json, crosshair-overlay.json, cfgs.json ve insights.json",
  "gamestate_integration_tecmon.cfg im Dota-2-Ordner (nur wenn eingeschaltet)": "Dota 2 klasöründeki gamestate_integration_tecmon.cfg (yalnızca açıksa)",
- "dota2/gsi.json im Companion-Profil": "Companion profilindeki dota2/gsi.json"
+ "dota2/gsi.json im Companion-Profil": "Companion profilindeki dota2/gsi.json",
+ "Frei verschiebbares Fenster statt Overlay über dem Spiel, auch auf einem anderen Bildschirm. Mit der Maus ziehen; die Stelle bleibt gespeichert. Das Fenster fehlt in Bildschirmfotos, Aufnahmen und Streams, damit die Texterkennung es nicht als Chat liest.": "Oyunun üzerindeki overlay yerine serbestçe taşınabilen pencere, başka bir ekranda da. Fareyle sürükle; konum kaydedilir. Metin tanıma onu sohbet olarak okumasın diye pencere ekran görüntülerinde, kayıtlarda ve yayınlarda görünmez.",
+ "Wie bei Game Chat Translator: TecMon legt die Übersetzung über den unteren Teil des markierten Chats, nur so hoch wie die Zeilen, die gerade da sind. Die Texterkennung liest den echten Chat darunter weiter. Ab Windows 10 (2004).": "Game Chat Translator gibi: TecMon çeviriyi işaretlenen sohbetin alt kısmına, yalnızca o anki satırlar kadar yüksek koyar. Metin tanıma alttaki gerçek sohbeti okumaya devam eder. Windows 10 (2004) ve sonrası.",
+ "Wie stark die Abdeckung den Originalchat verdeckt. Die Fläche ist nur so hoch wie die Übersetzungen, die gerade da sind, und verschwindet nach der Anzeigedauer aus „Aussehen“.": "Örtünün orijinal sohbeti ne kadar kapattığı. Alan yalnızca o anki çeviriler kadar yüksektir ve „Görünüm“deki gösterim süresinden sonra kaybolur.",
+ "100 % (ganz deckend)": "%100 (tamamen opak)"
 }

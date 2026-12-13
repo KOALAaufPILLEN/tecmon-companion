@@ -2,7 +2,7 @@
 
 ## Available now
 
-Since 0.71.5 the Companion page (browser and left-click window) and the figure's quick menu (right-click and tray) can be shown in **German, English, Spanish, French, Portuguese, Polish, Turkish or Russian**. German stays the default and the source language. The choice lives in `desktop.json` (`language`, list `UI_LANGUAGES` in `desktop-settings.mjs`, German label „Sprache der Oberfläche“ under Einstellungen › Figur, Ansicht, Autostart).
+Since 0.71.6 the Companion page (browser and left-click window) and the figure's quick menu (right-click and tray) can be shown in **German, English, Spanish, French, Portuguese, Polish, Turkish or Russian**. German stays the default and the source language. The choice lives in `desktop.json` (`language`, list `UI_LANGUAGES` in `desktop-settings.mjs`, German label „Sprache der Oberfläche“ under Einstellungen › Figur, Ansicht, Autostart).
 
 How it works:
 

@@ -1140,7 +1140,8 @@ $('chat-key-team')?.addEventListener('change',e=>chatSettings({keys:{all:$('chat
 $('chat-english')?.addEventListener('change',e=>chatSettings({assumeEnglish:e.target.checked}));
 $('chat-bubble')?.addEventListener('change',e=>chatSettings({bubble:e.target.checked}));
 $('screen-chat-bubble')?.addEventListener('change',e=>screenSettings({bubble:e.target.checked}));
-$('screen-chat-cover')?.addEventListener('change',e=>screenSettings({cover:e.target.checked}).then(()=>{if(e.target.checked&&$('screen-chat-window')?.checked)$('notice').textContent='Verdecken wirkt nur ohne Chat-Fenster: Bitte „Als eigenes Fenster“ ausschalten, dann liegt die Übersetzung direkt über dem Spielchat.';else if(e.target.checked)$('notice').textContent='Liegt ein markiertes Spiel vorn, deckt TecMon dessen Chat jetzt ganz ab und zeigt dort nur die Übersetzung. Im Chat-Fenster-Modus gilt das nicht. Auf Aufnahmen und Clips bleibt der Originalchat sichtbar.';}));
+$('screen-chat-cover')?.addEventListener('change',e=>screenSettings({cover:e.target.checked}).then(()=>{if(e.target.checked&&$('screen-chat-window')?.checked)$('notice').textContent='Liegt ein markiertes Spiel vorn, hat das Verdecken Vorrang: Die Übersetzung steht dann über dessen Chat. Sonst erscheint wieder dein Chat-Fenster.';else if(e.target.checked)$('notice').textContent='Liegt ein markiertes Spiel vorn, legt TecMon die Übersetzung über dessen Chat, nur so hoch wie die Zeilen, die gerade da sind. Deckkraft daneben, Anzeigedauer und Zeilen unter „Aussehen“. Auf Aufnahmen und Clips bleibt der Originalchat sichtbar.';}));
+$('screen-chat-cover-opacity')?.addEventListener('change',e=>screenSettings({coverOpacity:Number(e.target.value)}));
 $('screen-chat-window')?.addEventListener('change',e=>screenSettings({window:e.target.checked}).then(()=>{if(e.target.checked)$('notice').textContent='Das Chat-Fenster erscheint, sobald ein markiertes Spiel läuft. Mit der Maus auf einen anderen Bildschirm ziehen, die Stelle bleibt gespeichert.';}));
 $('chat-window')?.addEventListener('change',e=>chatSettings({window:e.target.checked}));
 /* Overlay und Chat-Fenster getrennt gestalten (Nutzerwunsch 04.12.2026): die Regler bearbeiten die gewählte Gestaltung. */
@@ -1248,6 +1249,7 @@ async function loadScreenChat(){
   if($('screen-chat-bubble'))$('screen-chat-bubble').checked=Boolean(chat.bubble);
   if($('screen-chat-window'))$('screen-chat-window').checked=Boolean(screen.window);
   if($('screen-chat-cover'))$('screen-chat-cover').checked=Boolean(screen.cover);
+  if($('screen-chat-cover-opacity')&&document.activeElement!==$('screen-chat-cover-opacity'))$('screen-chat-cover-opacity').value=String(Math.round((screen.coverOpacity||100)/10)*10);
   const langs=Object.entries(chat.languages).sort((a,b)=>a[1].localeCompare(b[1],'de'));
   const options=JSON.stringify([chat.language,Object.keys(chat.languages)]);
   if(options!==screenOptions&&!['screen-chat-language','screen-chat-reply-to'].includes(document.activeElement?.id)){

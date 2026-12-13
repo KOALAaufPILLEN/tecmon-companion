@@ -1423,5 +1423,9 @@
  "gamestate_integration_tecmon.cfg, tecmon_crosshair.cfg und tecmon_cfg_*.cfg im CS2-Ordner": "gamestate_integration_tecmon.cfg, tecmon_crosshair.cfg y tecmon_cfg_*.cfg en la carpeta de CS2",
  "crosshair.json, crosshair-overlay.json, cfgs.json und insights.json im Companion-Profil": "crosshair.json, crosshair-overlay.json, cfgs.json e insights.json en el perfil del Companion",
  "gamestate_integration_tecmon.cfg im Dota-2-Ordner (nur wenn eingeschaltet)": "gamestate_integration_tecmon.cfg en la carpeta de Dota 2 (solo si está activado)",
- "dota2/gsi.json im Companion-Profil": "dota2/gsi.json en el perfil del Companion"
+ "dota2/gsi.json im Companion-Profil": "dota2/gsi.json en el perfil del Companion",
+ "Frei verschiebbares Fenster statt Overlay über dem Spiel, auch auf einem anderen Bildschirm. Mit der Maus ziehen; die Stelle bleibt gespeichert. Das Fenster fehlt in Bildschirmfotos, Aufnahmen und Streams, damit die Texterkennung es nicht als Chat liest.": "Ventana que se puede mover libremente en lugar de un overlay sobre el juego, también en otra pantalla. Arrástrala con el ratón; la posición se guarda. La ventana no aparece en capturas, grabaciones ni streams, para que el reconocimiento de texto no la lea como chat.",
+ "Wie bei Game Chat Translator: TecMon legt die Übersetzung über den unteren Teil des markierten Chats, nur so hoch wie die Zeilen, die gerade da sind. Die Texterkennung liest den echten Chat darunter weiter. Ab Windows 10 (2004).": "Como Game Chat Translator: TecMon coloca la traducción sobre la parte inferior del chat marcado, solo tan alta como las líneas que hay en ese momento. El reconocimiento de texto sigue leyendo el chat real debajo. Desde Windows 10 (2004).",
+ "Wie stark die Abdeckung den Originalchat verdeckt. Die Fläche ist nur so hoch wie die Übersetzungen, die gerade da sind, und verschwindet nach der Anzeigedauer aus „Aussehen“.": "Cuánto tapa la cubierta el chat original. La zona solo es tan alta como las traducciones actuales y desaparece tras el tiempo de visualización de «Aspecto».",
+ "100 % (ganz deckend)": "100 % (totalmente opaco)"
 }
