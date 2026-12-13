@@ -436,7 +436,7 @@ export async function createScreenChat({
   platform = process.platform,
 } = {}) {
   const file = path.join(dir, "screen-chat.json");
-  const DEFAULT_LOOKS = { ownColor: "#5fd38d", mentionColor: "#ffb347", mentionSound: false };
+  const DEFAULT_LOOKS = { ownColor: "#5fd38d", mentionColor: "#ffb347", mentionSound: false, window: false };
   let settings = { enabled: false, accepted: 0, interval: 1000, profiles: [], rules: cleanRules(DEFAULT_RULES), names: [], ...DEFAULT_LOOKS };
   try {
     const saved = JSON.parse(await readFile(file, "utf8"));
@@ -451,6 +451,8 @@ export async function createScreenChat({
       ownColor: cleanColor(saved?.ownColor) || DEFAULT_LOOKS.ownColor,
       mentionColor: cleanColor(saved?.mentionColor) || DEFAULT_LOOKS.mentionColor,
       mentionSound: saved?.mentionSound === true,
+      // Eigenes Chat-Fenster (Nutzerwunsch 13.12.2026): frei verschiebbar, auch auf einem anderen Bildschirm.
+      window: saved?.window === true,
     };
   } catch { /* noch nichts gespeichert */ }
   // Neue Hinweisversion: erst nach erneuter Bestätigung wieder lesen.
@@ -568,6 +570,7 @@ export async function createScreenChat({
       ownColor: settings.ownColor,
       mentionColor: settings.mentionColor,
       mentionSound: settings.mentionSound,
+      window: settings.window,
       limits: { rules: MAX_RULES, words: MAX_RULE_WORDS, names: MAX_NAMES },
     }),
     /** Testfeld der Karte: wie TecMon eine eingetippte Zeile für ein Spiel liest (nichts wird gespeichert). */
@@ -618,6 +621,7 @@ export async function createScreenChat({
       if (input.ownColor !== undefined) settings.ownColor = cleanColor(input.ownColor) || settings.ownColor;
       if (input.mentionColor !== undefined) settings.mentionColor = cleanColor(input.mentionColor) || settings.mentionColor;
       if (typeof input.mentionSound === "boolean") settings.mentionSound = input.mentionSound;
+      if (typeof input.window === "boolean") settings.window = input.window;
       if (input.profile && typeof input.profile === "object") {
         const app = cleanApp(input.profile.app);
         const index = settings.profiles.findIndex((p) => p.app === app);

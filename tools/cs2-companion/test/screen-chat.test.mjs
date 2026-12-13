@@ -246,6 +246,9 @@ test("Chatregeln: ausblenden, nicht übersetzen, Testfeld und Speichern", async 
     const saved = JSON.parse(await readFile(path.join(dir, "screen-chat.json"), "utf8"));
     assert.equal(saved.profiles[0].rules.find((r) => r.id === "trade").mode, "hide");
     assert.deepEqual(saved.names, ["Falke"]);
+    assert.equal(screen.state().window, false, "Chat-Fenster standardmäßig aus");
+    await screen.setSettings({ window: true });
+    assert.equal(JSON.parse(await readFile(path.join(dir, "screen-chat.json"), "utf8")).window, true, "Chat-Fenster für alle Spiele bleibt gespeichert");
     await screen.setSettings({ app: "wow", rules: null });
     assert.equal(screen.state().profiles[0].rules, null, "zurück zu den Regeln für alle Spiele");
     screen.close();

@@ -1824,6 +1824,15 @@ class ChatOverlay : Form {
       using(var process=System.Diagnostics.Process.GetProcessById(id))if(!appTargets.Contains(process.ProcessName.ToLowerInvariant()))return false;
       bounds=Screen.FromHandle(window).Bounds;return true;}catch(Exception){return false;}
   }
+  /* Chat-Fenster: sichtbar, solange CS2 (falls Ziel) oder eines der markierten Spiele läuft; nur Prozessnamen, alle 2 s. */
+  bool appRunning;DateTime appChecked=DateTime.MinValue;
+  bool TargetRunning(){
+    if(cs2Target&&Cs2Running())return true;
+    if(appTargets.Count==0)return false;
+    if((DateTime.Now-appChecked).TotalSeconds>=2){appChecked=DateTime.Now;appRunning=false;
+      foreach(string name in appTargets){try{var found=System.Diagnostics.Process.GetProcessesByName(name);if(found.Length>0)appRunning=true;foreach(var p in found)p.Dispose();}catch{}if(appRunning)break;}}
+    return appRunning;
+  }
   bool Cs2Running(){if((DateTime.Now-cs2Checked).TotalSeconds>=2){cs2Checked=DateTime.Now;try{var found=System.Diagnostics.Process.GetProcessesByName("cs2");cs2Running=found.Length>0;foreach(var p in found)p.Dispose();}catch{cs2Running=false;}}return cs2Running;}
   protected override bool ShowWithoutActivation {get{return true;}}
   /* WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TRANSPARENT (durchklickbar, außer beim Verschieben) */
@@ -1911,7 +1920,7 @@ class ChatOverlay : Form {
     } else {
       /* Die Kopfzeile steht immer, solange das Overlay an ist: so sieht man, dass TecMon mitliest, auch ohne Nachrichten. */
       if(!wanted||(header.Length==0&&(lines==null||lines.Count==0))){if(Visible)Hide();return;}
-      if(Free){if(!Cs2Running()){if(Visible)Hide();return;}bounds=Anchor.HasValue&&OnScreen(Anchor.Value)?Screen.FromPoint(Anchor.Value).Bounds:Screen.PrimaryScreen.Bounds;}
+      if(Free){if(!TargetRunning()){if(Visible)Hide();return;}bounds=Anchor.HasValue&&OnScreen(Anchor.Value)?Screen.FromPoint(Anchor.Value).Bounds:Screen.PrimaryScreen.Bounds;}
       else if(!(cs2Target&&CrosshairOverlay.Cs2Borderless(out bounds))&&!AppInFront(out bounds)){if(Visible)Hide();return;}
     }
     string key=TecMon.Json.Serialize(lines)+header+warn+bounds+moving+Anchor;

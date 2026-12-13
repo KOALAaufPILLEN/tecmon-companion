@@ -1017,6 +1017,9 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Antworten nur übersetzen und in die Zwischenablage legen. Neue Erkennungswege (anderes OCR, Sprachchat) nur mit
   eigenem Nutzerentscheid und festen Hashes wie bei `CHAT_MODELS`; Gemma siehe „Genauer Übersetzer“.
 - Gehört zu keinem Spiel-Paket. Das Chat-Overlay zeigt die Zeilen nur über den Programmen mit Bereich (`apps`).
+  Eigenes Chat-Fenster (Nutzerwunsch 13.12.2026, `window` in `screen-chat.json`, Standard aus): dasselbe frei ziehbare
+  `ChatOverlay.Free` wie bei CS2 (Position `chatWindowPos`, auch anderer Bildschirm), sichtbar nur, solange eines der
+  markierten Programme läuft (`TargetRunning()`, nur Prozessnamen höchstens alle 2 s, kein Zugriff auf das Spiel).
 - Chatregeln (Nutzerwunsch 13.12.2026): Kanäle nur über `rules` (global in `screen-chat.json`, je Spiel `profile.rules`,
   `null` = global). Regel = Name (`RULE_LABEL_MAX`), Kennwörter als fester Text (`MAX_RULE_WORDS`, kein Regex/Muster vom
   Nutzer), Farbe nur `#rrggbb`, Modus aus `RULE_MODES` (`show`/`raw` = nicht übersetzen/`hide`), höchstens `MAX_RULES`.

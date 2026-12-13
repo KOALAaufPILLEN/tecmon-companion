@@ -1150,6 +1150,7 @@ $('chat-key-team')?.addEventListener('change',e=>chatSettings({keys:{all:$('chat
 $('chat-english')?.addEventListener('change',e=>chatSettings({assumeEnglish:e.target.checked}));
 $('chat-bubble')?.addEventListener('change',e=>chatSettings({bubble:e.target.checked}));
 $('screen-chat-bubble')?.addEventListener('change',e=>screenSettings({bubble:e.target.checked}));
+$('screen-chat-window')?.addEventListener('change',e=>screenSettings({window:e.target.checked}).then(()=>{if(e.target.checked)$('notice').textContent='Das Chat-Fenster erscheint, sobald ein markiertes Spiel läuft. Mit der Maus auf einen anderen Bildschirm ziehen, die Stelle bleibt gespeichert.';}));
 $('chat-window')?.addEventListener('change',e=>chatSettings({window:e.target.checked}));
 /* Overlay und Chat-Fenster getrennt gestalten (Nutzerwunsch 04.12.2026): die Regler bearbeiten die gewählte Gestaltung. */
 const chatLookDefault={width:30,lines:6,font:15,color:'weiss',background:30,seconds:30,text:'',fill:'0F0C16',accent:'A78BFA',name:'E8C573',shape:'cut',frame:true,shadow:true,texture:'none',face:''};
@@ -1254,6 +1255,7 @@ async function loadScreenChat(){
   $('screen-chat-status').textContent=!screen.available?'Braucht den installierten Windows-Companion.':(SCREEN_ERRORS[screen.error]||'')+(screen.enabled?(CHAT_ENGINE[chat.engine]||''):'');
   if(document.activeElement!==$('screen-chat-interval'))$('screen-chat-interval').value=String(screen.interval);
   if($('screen-chat-bubble'))$('screen-chat-bubble').checked=Boolean(chat.bubble);
+  if($('screen-chat-window'))$('screen-chat-window').checked=Boolean(screen.window);
   const langs=Object.entries(chat.languages).sort((a,b)=>a[1].localeCompare(b[1],'de'));
   const options=JSON.stringify([chat.language,Object.keys(chat.languages)]);
   if(options!==screenOptions&&!['screen-chat-language','screen-chat-reply-to'].includes(document.activeElement?.id)){

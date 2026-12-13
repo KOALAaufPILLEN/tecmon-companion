@@ -137,6 +137,12 @@
           "options": []
         },
         {
+          "id": "screen-chat-window",
+          "kind": "checkbox",
+          "label": "Als eigenes Fenster (auch anderer Bildschirm)",
+          "options": []
+        },
+        {
           "id": "screen-chat-interval",
           "kind": "select",
           "label": "Lesen alle",
