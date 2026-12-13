@@ -5,7 +5,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.71.0 · Chat-Übersetzer für alle Spiele (12.12.2026)
 
-Stand: gemergt am 13.12.2026 mit PR #206 (Commit 0c92a4c), Release über die Pipeline; Nachtrag Doku auf `claude/project-thread-3lpw0s`. Nutzerwunsch
+Stand: gemergt am 13.12.2026 mit PR #206 (Commit 0c92a4c), Release über die Pipeline; Nachtrag Doku und Test-Aufräumen mit PR #210 (Commit 6825f19) gemergt, Gesamtmessung auf `claude/project-thread-3lpw0s`. Nutzerwunsch
 12.12.2026 nach dem Vorbild der Steam-App „Game Chat Translator“ (nur die Funktionsidee, kein Code und keine Grafiken
 übernommen). Nutzerentscheid 12.12.2026: Der markierte Chatbereich darf laufend gelesen werden.
 
@@ -16,7 +16,9 @@ Stand: gemergt am 13.12.2026 mit PR #206 (Commit 0c92a4c), Release über die Pip
   3,3 s bei 1,5 s Lese-Pause, Gemma-Neuladen nach Pause ~4–5 s, genaue Hardware (i9-13900HX, 64 GB). Anleitung nennt
   die neuen Menüpfade (Übersetzer › Einrichten, Spiele › Für alle Spiele). Nachtrag nach dem Merge: CPU je Zeile und
   Arbeitsspeicher für Bergamot und Gemma (RTX/Prozessor), Grundlast der laufenden Teile, gerechnete Summen beim Spielen
-  und Faustformel für andere Chatmengen; Grafikkarten-Last, Strom und Speicherplatz (FPS-Einfluss noch ungemessen). Tests löschen ihre Temp-Ordner jetzt selbst (`test/cleanup-tmp.mjs`), auf dem
+  und Faustformel für andere Chatmengen; Grafikkarten-Last, Strom und Speicherplatz (FPS-Einfluss noch ungemessen). Danach als Ganzes
+  gemessen (alle Companion-Prozesse): Bergamot 12 %/0,75 GB, Gemma RTX 21 %/3,9 GB, Prozessor 190 %/6 GB, Intel-Grafik
+  65 %/6,3 GB und staut bei einer Nachricht alle 3 s; Faustformel gilt nur, solange der Übersetzer hinterherkommt. Tests löschen ihre Temp-Ordner jetzt selbst (`test/cleanup-tmp.mjs`), auf dem
   Nutzer-PC hatten sich 5.753 Ordner mit 2,9 GB angesammelt.
 - Sparmodus der Figur springt jetzt auch bei selbst markierten Spielen (Chat aller Spiele, Scoreboard) an, nicht nur bei
   neun festen Spielen (PC-Messung 13.12.: Figur 14–15 % eines Kerns statt 4–5 %; auf dem PC bestätigt: 5,2–5,5 %).

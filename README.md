@@ -135,14 +135,15 @@ Measured on the developer's gaming laptop (Intel Core i9-13900HX with 32 threads
 | Background service (Node) | under 1 %, about 80 MB | |
 | Check that keeps my overlays in front of the game | about 0.004 ms per check | Every tick for the first 5 s after a game starts, then at most once a second. |
 
-**Adding it up while you play** (power-saving figure, text recognition every 1.5 s, one short message every 3 s; added from the parts above, not measured as a whole):
+**Adding it up while you play** (power-saving figure, text recognition every 1.5 s, one short message every 3 s; all Companion processes measured together over 30 s):
 
 | Setup | CPU (one core) | Share of the whole i9-13900HX | Memory | Graphics memory |
 | --- | --- | --- | --- | --- |
-| Chat reading without translation | about 14 % | about 0.4 % | about 0.4 GB | none |
-| With Bergamot | about 16 % | about 0.5 % | about 0.7 GB | none |
-| With Gemma on the RTX 4080 | about 21 % | about 0.7 % | about 3.6 GB | about 3.3 GB |
-| With Gemma on the processor | about 190 % | about 6 % | about 5.7 GB | none |
+| Chat reading without translation (added from the parts) | about 14 % | about 0.4 % | about 0.4 GB | none |
+| With Bergamot | about 12 % | about 0.4 % | about 0.75 GB | none |
+| With Gemma on the RTX 4080 | about 21 % | about 0.7 % | about 3.9 GB | about 3.3 GB |
+| With Gemma on the processor | about 190 % | about 6 % | about 6 GB | none |
+| With Gemma on integrated Intel graphics (not recommended) | about 65 % | about 2 % | about 6.3 GB | uses main memory |
 
 **Graphics card, power and disk:**
 
@@ -153,7 +154,7 @@ Measured on the developer's gaming laptop (Intel Core i9-13900HX with 32 threads
 - Network: translation runs offline; only setup, Gemma and new languages download anything (not measured).
 - **Not measured yet:** how many frames per second the Companion costs in a real game.
 
-For a busier or quieter chat: CPU in % of one core ≈ 14 + messages per minute × CPU time per line in ms ÷ 600. Example, Gemma on the RTX 4080 with 20 messages a minute: 14 + 20 × 216 ÷ 600 ≈ 21 %. Divide by the number of threads of your processor for its share of the whole CPU.
+For a busier or quieter chat: CPU in % of one core ≈ 14 + messages per minute × CPU time per line in ms ÷ 600. Example, Gemma on the RTX 4080 with 20 messages a minute: 14 + 20 × 216 ÷ 600 ≈ 21 %. Divide by the number of threads of your processor for its share of the whole CPU. This only holds while the translator keeps up: lines are translated one after another, so if messages arrive faster than one translation takes, they wait in line instead of raising the load further. Gemma on integrated Intel graphics already fell behind at one message every 3 s (translations arrived 10–38 s late), so I don't recommend it for live chat.
 
 One photo of a 6-line chat box takes the text recognition about 0.03 s. From the moment a line appears in the game until its translation is shown, it took about 3.3 s in the middle (2.4–3.8 s, 23 lines, Gemma on the RTX 4080, reading pause 1.5 s); most of that is waiting for the next photo, so a shorter pause makes it faster and costs more CPU.
 
