@@ -1,5 +1,5 @@
 import path from "node:path";
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { StringDecoder } from "node:string_decoder";
 import { open, stat, readFile, writeFile, rename, mkdir, rm, unlink } from "node:fs/promises";
 import { createHash, randomUUID } from "node:crypto";
@@ -576,6 +576,14 @@ const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 /** Größte Modelldatei (Japanisch/Koreanisch/Chinesisch ~60 MB) mit Reserve. */
 const MODEL_MAX_BYTES = 80 * 1024 * 1024;
 
+/** Liegen die Modelle schon (richtige Größe) im Cache? Dann braucht Bergamot keinen Download. */
+export function modelCached(modelDir, key) {
+  const entry = CHAT_MODELS[key];
+  if (!entry) return false;
+  return Object.entries(entry).every(([part, info]) => part === "config"
+    || (() => { try { return statSync(path.join(modelDir, key, path.basename(new URL(info.url).pathname))).size === info.size; } catch { return false; } })());
+}
+
 export async function ensureModel(modelDir, key, request = fetch) {
   const entry = CHAT_MODELS[key];
   if (!entry) throw new Error("Für diese Sprache gibt es kein Übersetzungsmodell.");
@@ -793,15 +801,36 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       throw error;
     } finally { clearTimeout(timeout); }
   }
+  /** Bergamot kann ohne Download übersetzen (Modell geladen oder im Cache). */
+  const bergamotReady = (from, to) => {
+    const keys = modelsFor(from, to);
+    return keys.length > 0 && keys.every((k) => registry.has(k) || (cacheDir && modelCached(path.join(cacheDir, "chat-models"), k)));
+  };
   /** Zu lange in der Schlange: dann nicht mehr auf Gemma warten (STALE_MS). */
-  // Nur wenn Bergamot die Modelle schon geladen hat: ein Modell-Download würde die Schlange länger aufhalten als Gemma.
-  const stale = (message, from, to) => Boolean(message && now() - message.time > STALE_MS
-    && (!from || (modelsFor(from, to).length && modelsFor(from, to).every((k) => registry.has(k)))));
+  const stale = (message) => Boolean(message && now() - message.time > STALE_MS);
+  // Läuft eine Gemma-Zeile über ihre Frist hinaus weiter, gehen bis zu ihrem Ende alle Zeilen an Bergamot
+  // (Nutzer-PC 13.12.2026: eine 10–13-s-Zeile auf eingebauter Grafik hielt sonst die ganze Schlange auf).
+  let preciseBusy = null;
   /** „Genau“ (Gemma) zuerst, wenn gewählt und installiert; bei jedem Fehler übersetzt Bergamot. */
   async function translateBest(text, from, to, message = null) {
-    if (precise?.wanted() && !stale(message, from, to)) {
+    const fallback = message && bergamotReady(from, to); // nur ohne Download ausweichen
+    if (precise?.wanted() && !(fallback && (stale(message) || preciseBusy))) {
       try {
-        const out = cleanText(await precise.translate(text, from, to), TEXT_MAX);
+        const run = precise.translate(text, from, to);
+        let out;
+        if (fallback) {
+          let timer;
+          const wait = Math.max(0, message.time + STALE_MS - now());
+          const late = Symbol("late");
+          out = await Promise.race([run, new Promise((r) => { timer = setTimeout(() => r(late), wait); timer.unref?.(); })]);
+          clearTimeout(timer);
+          if (out === late) {
+            const busy = run.catch(() => {}).finally(() => { if (preciseBusy === busy) preciseBusy = null; });
+            preciseBusy = busy;
+            out = "";
+          }
+        } else out = await run;
+        out = cleanText(out, TEXT_MAX);
         // Gibt Gemma den Text unverändert zurück, übersetzt Bergamot (Nutzer-PC: Antwort de→en blieb deutsch).
         if (out && !sameText(out, text)) { if (message) message.engine = "gemma"; return out; }
       } catch { /* Rückfall auf Bergamot */ }
@@ -854,7 +883,7 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       message.status = "pending";
       enqueue(async () => {
         // Ohne erkannte Sprache gibt es keinen Bergamot-Rückfall: veraltete Zeilen im Original lassen.
-        if (stale(message)) { message.status = "unknown"; return; }
+        if (stale(message) || preciseBusy) { message.status = "unknown"; return; }
         try {
           const held = holdWords(chat.text, chat.keepWords);
           const back = held.restore(await precise.translate(held.text, "", settings.language));

@@ -10,7 +10,7 @@ import {
   ensureEngine, ensureModel, patchEngineFile, ENGINE_PATCH, cleanLook, nativeLook, CHAT_LOOK_DEFAULT, CHAT_SHAPES, CHAT_COLORS, CHAT_TEXTURES, createChatTranslator, LANGUAGES, CHAT_OVERLAY_NOTICE_VERSION, SAY_MAX,
 } from "../chat-translate.mjs";
 import { CHAT_MODELS } from "../chat-models.mjs";
-import { CHAT_LAUNCH_URL, cleanLaunchOptions, launchUrl } from "../chat-translate.mjs";
+import { STALE_MS, CHAT_LAUNCH_URL, cleanLaunchOptions, launchUrl } from "../chat-translate.mjs";
 
 test("Romanian short greetings are recognized without stealing Italian sentences or handles", () => {
   for (const text of ["salutare", "SALUTARE!", "te pup", "Te pup! :D", "va pup", "vă pup", "Nu te pup.", "salutare, te pup", "salutare frate"]) {
@@ -708,7 +708,11 @@ test("Zeilen, die zu lange auf Gemma warten, übersetzt Bergamot (Nutzer-PC 13.1
   let clock = 1_000_000, chat;
   const seen = [];
   // Langsame Karte: jede Zeile dauert 10 s.
-  const precise = { wanted: () => true, translate: async (text) => { seen.push(text); clock += 10_000; return /same/i.test(text) ? text : "Hallo zusammen, wie geht es euch"; } };
+  const precise = { wanted: () => true, translate: async (text) => {
+    seen.push(text);
+    if (/slow/i.test(text)) { await new Promise((r) => setTimeout(r, 300)); return "Langsam"; }
+    clock += 10_000; return /same/i.test(text) ? text : "Hallo zusammen, wie geht es euch";
+  } };
   const loadEngine = async () => ({
     TranslatorBacking: class { constructor() { this.models = new Map(); } },
     BatchTranslator: class { async translate({ text }) { return { target: { text: `B:${text}` } }; } delete() {} },
@@ -729,6 +733,13 @@ test("Zeilen, die zu lange auf Gemma warten, übersetzt Bergamot (Nutzer-PC 13.1
     assert.equal(late.engine, "bergamot", JSON.stringify(chat.messages()));
     assert.equal(late.translated, "B:See you all later my friends");
     assert.equal(seen.length, 3, JSON.stringify(seen));
+    // Eine Gemma-Zeile, die über ihre Frist läuft, hält die Schlange nicht auf: sie und die folgenden nimmt Bergamot.
+    chat.addChat({ name: "E", text: "slow line from the enemy team" });
+    chat.addChat({ name: "F", text: "next line comes right after it" });
+    clock += STALE_MS - 20;
+    await chat.idle();
+    assert.deepEqual(["E", "F"].map((n) => chat.messages().find((m) => m.name === n).engine), ["bergamot", "bergamot"]);
+    assert.equal(seen.length, 4, JSON.stringify(seen));
   } finally {
     chat?.close();
     for (const key of Object.keys(original)) CHAT_MODELS[key] = original[key];
