@@ -21,6 +21,12 @@ optimieren, bestimmte Dinge werden nicht korrekt angezeigt“) nach einer Menüp
   das Spiel den Fokus zurückholt. Vorher behielt das Spiel nach dem Knopf (5 s Wartezeit) Maus und Tastatur, es ließ
   sich nichts aufziehen. Im exklusiven Vollbild erklärt ein Hinweis, auf randloses Fenster zu stellen; ist
   Strg+Alt+C von einem anderen Programm belegt, kommt einmal ein Hinweis auf den Knopf.
+- Chat aller Spiele liest in CS2 keine Spielmeldungen mehr als Chat (Nutzermeldung 13.12.2026): Geldzeilen
+  („+$2400 team income …“), „… just saved you by killing …“, „… attacked a teammate“, Kaufmenü-Zeilen sowie Funk- und
+  Granatenrufe („Flashbang!“, „Smoke!“, „Planting!“, „I dropped the bomb“), auch leicht verlesen. Sie werden vor der
+  Übersetzung verworfen und nie mehr an die Chatnachricht davor gehängt; echte Umbrüche bleiben. Ein getipptes „smoke
+  at B“ bleibt Chat. Zeilen ohne Namen vor der ersten Nachricht fallen in Chats mit Namen weg (Rest einer schon
+  gelesenen Nachricht). Der Bereichswähler wird beim Lesen geschwärzt wie Overlay und Chat-Fenster.
 - Schnellmenü: „Anstupsen“ und der Hinweis beim Übersetzer werden nicht mehr abgeschnitten.
 
 ## 0.71.1 · Weniger Speicher und kein Stau bei langsamer Grafik (13.12.2026)

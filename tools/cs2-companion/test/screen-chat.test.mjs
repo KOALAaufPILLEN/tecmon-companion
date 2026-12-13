@@ -40,6 +40,25 @@ test("Chatzeilen anderer Spiele: Kanal, Name, Text und Umbrüche", () => {
   assert.deepEqual(msgs.map((m) => m.text), ["давай быстрее на точку Б", "merci"]);
 });
 
+test("CS2-Spielmeldungen, Funk und Granatenrufe sind kein Chat (Nutzer-PC 13.12.2026, echte OCR-Zeilen)", () => {
+  for (const line of ["+$2400 team income for lasing", "+$32SO team incame far eliminating the enemy", "+$300 far neutralizing an enemy",
+    "-$300 team kill penalty", "$3050 1 Equipment 1 Kevlar Ves", "P1 just saved you by killing P2", "P1Ljust saved you by killing P2",
+    "P1 attacked a teammate", "Smoke!", "PLANTINGI", "Decay!", "I drapped the bam", "[Tl • P1@Outside Long : Flashbang!"])
+    assert.equal(parseScreenLine(line)?.notice, true, line);
+  // Getippter Chat mit denselben Wörtern bleibt Chat.
+  assert.equal(parseScreenLine("[ALL] Mara: smoke at B please").text, "smoke at B please");
+  assert.equal(parseScreenLine("[T] Falke @Outside Long: wait for me").text, "wait for me");
+  assert.equal(parseScreenLine("Juan: smoke").text, "smoke", "ohne @Ort ist auch ein einzelnes Wort Chat");
+  // Meldungen werden nie an die Nachricht davor gehängt; echte Umbrüche schon.
+  const msgs = screenMessages(["[T] Falke: push B now", "+$2400 team income for losing", "[ALL] Mara: nice shot",
+    "Falke attacked a teammate", "[ALL] Juan: wait for me at the", "bridge please"]);
+  assert.deepEqual(msgs.map((m) => `${m.name}: ${m.text}`), ["Falke: push B now", "Mara: nice shot", "Juan: wait for me at the bridge please"]);
+  // Zeilen ohne Namen vor der ersten Nachricht sind in einem Chat mit Namen Reste oder Meldungen.
+  assert.deepEqual(screenMessages(["for losing the round", "Ivan: go"]).map((m) => m.text), ["go"]);
+  // Chats ganz ohne Namen werden weiter gelesen.
+  assert.deepEqual(screenMessages(["hello there friends"]).map((m) => m.text), ["hello there friends"]);
+});
+
 test("Nur neue, zweimal gelesene Zeilen gelten als neu; OCR-Schwankungen zählen nicht doppelt", () => {
   let t = 0;
   const tracker = createLineTracker({ now: () => t });

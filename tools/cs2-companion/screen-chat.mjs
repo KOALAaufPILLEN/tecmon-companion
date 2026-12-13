@@ -212,6 +212,42 @@ export function nameMark(message, names = []) {
 /* ---------- Zeilen aus der Texterkennung ---------- */
 
 const NOISE = /^[^\p{L}\p{N}]*$/u;
+/* Spielmeldungen im Chatbereich (CS2: „+$2400 Team Income: Round Win“, „-$300 …“): beginnen mit Vorzeichen und Betrag
+   oder bestehen nur aus Zahlen/Beträgen. Nie übersetzen und nie an die Nachricht davor hängen (Nutzer-PC 13.12.2026). */
+const GAME_NOTICE = /^(?:[+\-−–]\s*[$€£¥₽]?\s*\d|[$€£¥₽]\s*\d|[^\p{L}]*$)/u;
+/* OCR-tolerant vergleichen: a/o, 0/o, 1/l/I/|/i, 5/s verwechselt die Texterkennung oft („incame far“, „PLANTINGI“). */
+const fuzzy = (t) => String(t).toLowerCase().replace(/[^\p{L}\p{N}]/gu, "").replace(/[a0]/g, "o").replace(/[1l|!í]/g, "i").replace(/5/g, "s");
+/* Feste Spielmeldungen von CS2 (englisch und deutsch), die im Chatbereich stehen, aber kein Chat sind. */
+const GAME_PHRASES = ["team income", "neutralizing an enemy", "eliminating the enemy", "just saved you by killing", "attacked a teammate",
+  "killed a teammate", "has joined the game", "has left the game", "teameinkommen", "hat einen teamkameraden angegriffen"].map(fuzzy);
+/* Funk- und Granatenrufe: nur, wenn der GANZE Text so ein Ruf ist; ein getipptes „smoke at B“ bleibt Chat. */
+const RADIO_CALLS = new Set(["flashbang", "smoke", "decoy", "molotov", "incendiary", "fire in the hole", "he grenade", "planting",
+  "i dropped the bomb", "i have the bomb", "bomb planted", "defusing", "defusing bomb", "need backup", "enemy spotted", "in position",
+  "affirmative", "negative", "go go go", "fall back", "sector clear", "reporting in", "follow me", "cover me", "hold this position",
+  "regroup team", "taking fire", "need assistance", "enemy down", "storm the front", "stick together team", "get out of there",
+  "blendgranate", "rauchgranate", "brandgranate", "lege die bombe", "bombe gelegt"].map(fuzzy));
+const isGameNotice = (line) => { const f = fuzzy(line); return GAME_PHRASES.some((p) => f.includes(p)); };
+/* Lange Rufe mit bis zu einem (ab 12 Zeichen zwei) verlesenen Zeichen; ein „!“ am Ende liest die Texterkennung oft als „I“. */
+function nearCall(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return false;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (Math.min(...row) > max) return false;
+    prev = row;
+  }
+  return prev[b.length] <= max;
+}
+const isRadioCall = (text) => {
+  const f = fuzzy(text);
+  if (!f || f.length > 24) return false;
+  for (const form of f.endsWith("i") ? [f, f.slice(0, -1)] : [f]) {
+    if (RADIO_CALLS.has(form)) return true;
+    for (const call of RADIO_CALLS) if (call.length >= 8 && nearCall(form, call, call.length >= 12 ? 2 : 1)) return true;
+  }
+  return false;
+};
 const OPEN = "[[(<{]", CLOSE = "[\\])>}]";
 const LEAD_TIME = new RegExp(`^${OPEN}?\\s*\\d{1,2}[:.]\\d{2}(?:[:.]\\d{2})?\\s*(?:[ap]\\.?m\\.?)?\\s*${CLOSE}?\\s+(.*)$`, "iu");
 const LEAD_NUMBER = new RegExp(`^${OPEN}\\s*\\d{1,2}\\s*${CLOSE}\\s*(.*)$`, "u");
@@ -231,6 +267,7 @@ const WHISPER_TO = /^(to|an|von|from|à|de|para)\s+([^:：\s]{1,32})\s*[:：]\s*
 export function parseScreenLine(raw, rules = DEFAULT_RULES) {
   const line = String(raw || "").replace(/[\x00-\x1f\x7f]/g, " ").replace(/\s+/g, " ").trim();
   if (!line || NOISE.test(line) || line.length > 600) return null;
+  if (GAME_NOTICE.test(line) || isGameNotice(line)) return { notice: true };
   let rest = line, rule = null, m;
   for (let i = 0; i < 5; i++) {
     if ((m = rest.match(LEAD_TIME)) || (m = rest.match(LEAD_NUMBER))) { rest = m[1]; continue; }
@@ -258,21 +295,32 @@ export function parseScreenLine(raw, rules = DEFAULT_RULES) {
     if ((m = name.match(TAIL_TAG)) && ruleFor(m[2], rules)) { rule ||= ruleFor(m[2], rules); name = m[1]; }
     name = name.replace(new RegExp(`^${OPEN}\\s*(.+?)\\s*${CLOSE}$`, "u"), "$1").trim().slice(0, NAME_MAX);
     text = text.trim().slice(0, TEXT_MAX);
+    if (name && text && /[@﹫＠]/u.test(name) && isRadioCall(text)) return { notice: true };
     if (name && text && !NOISE.test(text)) return { channel: rule?.id || "", name, text, named: true };
   }
   if (!rest || NOISE.test(rest)) return null;
+  if (isRadioCall(rest)) return { notice: true };
   return { channel: rule?.id || "", name: "", text: rest.slice(0, TEXT_MAX), named: false };
 }
 
 /** OCR-Zeilen (von oben nach unten) zu Chatnachrichten; Umbrüche werden an die Nachricht davor gehängt. */
 export function screenMessages(lines, rules = DEFAULT_RULES) {
   const out = [];
-  for (const raw of lines) {
-    const parsed = parseScreenLine(raw, rules);
-    if (!parsed) continue;
+  const parsed = [];
+  for (const raw of lines) { const p = parseScreenLine(raw, rules); if (p) parsed.push(p); }
+  /* Liest der Bereich Zeilen mit Namen, ist der Chat namensbasiert: Zeilen ohne Namen vor der ersten Nachricht sind
+     dann Spielmeldungen oder der Rest einer Nachricht, deren Name schon oben herausgerutscht ist (früher gelesen). */
+  const named = parsed.some((p) => p.named);
+  let joinable = false;
+  for (const p of parsed) {
+    if (p.notice) { joinable = false; continue; }
     const last = out.at(-1);
-    if (!parsed.named && last && !parsed.channel) { last.text = `${last.text} ${parsed.text}`.slice(0, TEXT_MAX); continue; }
-    out.push({ channel: parsed.channel, name: parsed.name, text: parsed.text });
+    if (!p.named && !p.channel) {
+      if (joinable && last) { last.text = `${last.text} ${p.text}`.slice(0, TEXT_MAX); continue; }
+      if (named) continue;
+    }
+    out.push({ channel: p.channel, name: p.name, text: p.text });
+    joinable = true;
   }
   return out.filter((m) => m.text.replace(/[^\p{L}\p{N}]/gu, "").length >= 2);
 }
@@ -356,7 +404,7 @@ public static class TecMonScreenChat {
   [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr window);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr window, StringBuilder text, int max);
   [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out Rect rect);
-  /* Eigene Übersetzungsfenster (Chat-Overlay und Chat-Fenster heißen „TecMon Chat“): nur Titel und Lage, kein Inhalt. */
+  /* Eigene Fenster (Chat-Overlay und Chat-Fenster „TecMon Chat“, Bereichswähler „TecMon Chatbereich“): nur Titel und Lage, kein Inhalt. */
   public static Rect[] OwnOverlays() {
     var list = new List<Rect>();
     EnumWindows(delegate(IntPtr w, IntPtr d) {
@@ -364,7 +412,7 @@ public static class TecMonScreenChat {
       var text = new StringBuilder(16);
       GetWindowText(w, text, 16);
       Rect r;
-      if (text.ToString() == "TecMon Chat" && GetWindowRect(w, out r)) list.Add(r);
+      if (text.ToString().StartsWith("TecMon Chat") && GetWindowRect(w, out r)) list.Add(r);
       return true;
     }, IntPtr.Zero);
     return list.ToArray();
@@ -660,7 +708,7 @@ export async function createScreenChat({
       const profile = settings.profiles.find((p) => p.app === cleanApp(app));
       const rules = rulesFor(profile);
       const parsed = parseScreenLine(String(line || "").slice(0, 600), rules);
-      if (!parsed) return { parsed: null };
+      if (!parsed || parsed.notice) return { parsed: null, notice: Boolean(parsed?.notice) };
       const chat = decorate({ channel: parsed.channel, name: parsed.name, text: parsed.text }, profile, rules);
       const rule = rules.find((r) => r.id === parsed.channel) || null;
       const profileForTest = profile;
