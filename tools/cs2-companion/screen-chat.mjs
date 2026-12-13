@@ -350,10 +350,15 @@ export function screenMessages(lines, rules = DEFAULT_RULES, options = {}) {
     if (!p.named && !p.channel) {
       /* CS2: umgebrochene Spielmeldung („Uther just saved you by“ / „killing Falke“) als ganzen Block prüfen. */
       if (options.cs2) {
-        let block = p.text;
         let end = i;
-        while (end + 1 < parsed.length && !parsed[end + 1].notice && !parsed[end + 1].named && !parsed[end + 1].channel) block += ` ${parsed[++end].text}`;
-        if (end > i && isGameNotice(block)) { joinable = false; i = end; continue; }
+        while (end + 1 < parsed.length && !parsed[end + 1].notice && !parsed[end + 1].named && !parsed[end + 1].channel) end++;
+        /* Kürzester Schluss, der eine Meldung ist; davor stehende Zeilen sind Chat-Umbruch und werden angehängt. */
+        let cut = -1;
+        for (let k = end; k >= i && cut < 0 && end > i; k--) if (isGameNotice(parsed.slice(k, end + 1).map((x) => x.text).join(" "))) cut = k;
+        if (cut >= 0) {
+          if (cut > i && joinable && last) last.text = `${last.text} ${parsed.slice(i, cut).map((x) => x.text).join(" ")}`.slice(0, TEXT_MAX);
+          joinable = false; i = end; continue;
+        }
       }
       if (joinable && last) { last.text = `${last.text} ${p.text}`.slice(0, TEXT_MAX); continue; }
       if (named) continue;

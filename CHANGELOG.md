@@ -32,7 +32,7 @@ optimieren, bestimmte Dinge werden nicht korrekt angezeigt“) nach einer Menüp
   Chat bleibt, auch „smoke“, „cover me“ oder „team income is low“; echte Umbrüche bleiben zusammen. Andere Spiele
   filtern nichts davon. Zeilen ohne Namen vor der ersten Nachricht fallen in Chats mit Namen weg (Rest einer schon
   gelesenen Nachricht). Über mehrere Zeilen umgebrochene Meldungen („… just saved you by“ / „killing …“) werden als Ganzes
-  erkannt. Overlay und Chat-Fenster werden beim Lesen geschwärzt; solange der Bereichswähler offen ist, liest TecMon
+  erkannt; bricht direkt davor eine Chatnachricht um, bleibt deren Fortsetzung erhalten. Overlay und Chat-Fenster werden beim Lesen geschwärzt; solange der Bereichswähler offen ist, liest TecMon
   gar nicht (sonst kamen dessen Knöpfe „Verschieben“/„Speichern“ als Chat).
 - Schnellmenü: „Anstupsen“ und der Hinweis beim Übersetzer werden nicht mehr abgeschnitten.
 
