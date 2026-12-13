@@ -5,7 +5,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.71.5 · Sprachauswahl für die Oberfläche (13.12.2026)
 
-Stand: offener PR auf `claude/project-thread-tk9sox`, baut auf PR #219 (0.71.4) auf, noch nicht gemergt; auf dem PC ungetestet.
+Stand: offener PR #220 auf `main` (nach 0.71.4), noch nicht gemergt; auf dem PC ungetestet.
 
 - Neue Einstellung „Sprache der Oberfläche“ unter Einstellungen › Figur, Ansicht, Autostart: Deutsch (Standard), English,
   Español, Français, Português, Polski, Türkçe, Русский. Gilt für die Companion-Seite im Browser, das Linksklick-Fenster
