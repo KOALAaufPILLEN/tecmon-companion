@@ -1802,6 +1802,7 @@ static class OverlayZ {
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd,out uint pid);
   struct Rect{public int Left,Top,Right,Bottom;}
   static readonly uint Own=(uint)System.Diagnostics.Process.GetCurrentProcess().Id;
+  static readonly Dictionary<IntPtr,int> Shown=new Dictionary<IntPtr,int>(),LastCheck=new Dictionary<IntPtr,int>();
   /* Liegt ein sichtbares fremdes Fenster über dem Overlay und überdeckt es? Spiele heben sich teils mehrmals kurz
      hintereinander ohne Vordergrundwechsel (PC-Test 13.12.2026: 1 von 5 Starts verdeckt). Höchstens 64 Fenster. */
   static bool Covered(Form f){
@@ -1818,7 +1819,17 @@ static class OverlayZ {
   }
   public static bool Keep(Form f,ref IntPtr front,bool force){
     var now=GetForegroundWindow();
-    if(!force&&now==front){if(f==null||!f.IsHandleCreated||!Covered(f))return false;}
+    if(!force&&now==front){
+      /* Sparsam, auch für den Low-Resource-Modus: nur Fensterliste lesen, kein Bild; in den ersten 5 s nach dem Einblenden
+         bei jedem Takt (Spiele heben sich beim Start), danach höchstens einmal pro Sekunde. */
+      if(f==null||!f.IsHandleCreated)return false;
+      int tick=Environment.TickCount,shown,last;
+      if(!Shown.TryGetValue(f.Handle,out shown))shown=tick;
+      LastCheck.TryGetValue(f.Handle,out last);
+      if(tick-shown>5000&&tick-last<1000)return false;
+      LastCheck[f.Handle]=tick;
+      if(!Covered(f))return false;
+    } else if(f!=null&&f.IsHandleCreated)Shown[f.Handle]=Environment.TickCount;
     front=now;Raise(f);return true;
   }
 }
