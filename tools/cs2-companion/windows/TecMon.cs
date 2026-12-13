@@ -1903,7 +1903,15 @@ static class OverlayZ {
   /* Overlays nie aktivieren: Form.Show() machte das Fadenkreuz trotz ShowWithoutActivation zum Vordergrund, wenn es über
      dem eigenen Menüfenster lag; danach blendete es sich aus und das Menü verlor alle 250 ms den Fokus (PC-Test 13.12.2026).
      SW_SHOWNA (8) zeigt ohne Aktivieren; WinForms übernimmt den Zustand aus WM_SHOWWINDOW. */
-  public static void ShowQuiet(Form f){if(f==null)return;var h=f.Handle;ShowWindow(h,8);Raise(f);}
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hWnd);
+  /* Im eigenen Prozess holt Windows das Overlay trotz SW_SHOWNA nach vorn (PC-Test 13.12.2026: Chat-Overlay über dem
+     Menü, 247 von 247 Proben). Lag vorher ein eigenes Fenster vorn, bekommt es den Vordergrund sofort zurück; das ist
+     innerhalb des eigenen Prozesses erlaubt. Fremde Fenster werden nie angefasst. */
+  public static void ShowQuiet(Form f){
+    if(f==null)return;var h=f.Handle;IntPtr before=GetForegroundWindow();uint pid;GetWindowThreadProcessId(before,out pid);
+    ShowWindow(h,8);Raise(f);
+    if(before!=IntPtr.Zero&&before!=h&&pid==Own&&GetForegroundWindow()!=before)SetForegroundWindow(before);
+  }
   /* true, wenn neu eingeordnet wurde. */
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr hWnd,uint cmd);
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hWnd);
