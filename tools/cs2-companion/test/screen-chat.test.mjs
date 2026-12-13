@@ -132,6 +132,7 @@ test("Helfer liest nur den Bereich im Speicher und schreibt keine Dateien", () =
   // Eigene Übersetzungsfenster werden vor der Texterkennung geschwärzt (Echo mit großer Schrift, 13.12.2026).
   assert.match(OCR_WORKER, /OwnOverlays\(\)/);
   assert.match(OCR_WORKER, /"TecMon Chat"/);
+  assert.match(OCR_WORKER, /GetWindowDisplayAffinity\(w, out affinity\) && affinity == 0x11\) return true/, "verdeckendes Overlay fehlt im Foto und wird nicht geschwärzt");
   assert.match(OCR_WORKER, /PickerOpen\(\)\) \{ continue \}/);
   assert.match(OCR_WORKER, /FillRectangle\(\[System\.Drawing\.Brushes\]::Black/);
   assert.match(OCR_WORKER, /MemoryStream/);
@@ -190,7 +191,14 @@ test("Übersetzer für alle Spiele: Hinweis, Bereich, Helfer und neue Zeilen", a
     assert.deepEqual(screen.apps(), []);
     assert.equal(screen.state().running, false, "ohne eingeschaltetes Spiel kein Helfer");
     await screen.setSettings({ profile: { app: "valorant-win64-shipping", on: true } });
+    // Chat verdecken: standardmäßig aus, dann nur Programm und Bereich der eingeschalteten Spiele.
+    assert.equal(screen.state().cover, false);
+    assert.deepEqual(screen.covers(), []);
+    await screen.setSettings({ cover: true });
+    assert.deepEqual(screen.covers(), [{ app: "valorant-win64-shipping", x: 200, y: 6000, w: 3000, h: 2500 }]);
+    assert.equal(JSON.parse(await readFile(path.join(dir, "screen-chat.json"), "utf8")).cover, true);
     await screen.setSettings({ enabled: false });
+    assert.deepEqual(screen.covers(), [], "aus = nichts verdecken");
     assert.equal(calls.at(-1).child.killed, true);
     screen.close();
   } finally {

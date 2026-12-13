@@ -1899,6 +1899,22 @@ static class OverlayZ {
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
   const uint NoSize=0x1,NoMove=0x2,NoActivate=0x10,NoOwnerZ=0x200;
   public static void Raise(Form f){if(f!=null&&f.IsHandleCreated)SetWindowPos(f.Handle,new IntPtr(-1),0,0,0,0,NoSize|NoMove|NoActivate|NoOwnerZ);}
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool ShowWindow(IntPtr hWnd,int cmd);
+  /* Overlays nie aktivieren: Form.Show() machte das Fadenkreuz trotz ShowWithoutActivation zum Vordergrund, wenn es über
+     dem eigenen Menüfenster lag; danach blendete es sich aus und das Menü verlor alle 250 ms den Fokus (PC-Test 13.12.2026).
+     SW_SHOWNA (8) zeigt ohne Aktivieren; WinForms übernimmt den Zustand aus WM_SHOWWINDOW. */
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hWnd);
+  /* Im eigenen Prozess holt Windows das Overlay trotz SW_SHOWNA nach vorn (PC-Test 13.12.2026: Chat-Overlay über dem
+     Menü, 247 von 247 Proben). Lag vorher ein eigenes Fenster vorn, bekommt es den Vordergrund sofort zurück; das ist
+     innerhalb des eigenen Prozesses erlaubt. Fremde Fenster werden nie angefasst. */
+  /* Den Vordergrund vor f.Handle lesen: das Anlegen des Fensters setzte mit Form.TopMost=true schon den Vordergrund
+     (SetWindowPos ohne NOACTIVATE, PC-Test 13.12.2026). Overlays setzen deshalb kein TopMost mehr, oben hält sie
+     WS_EX_TOPMOST in CreateParams und Raise(). */
+  public static void ShowQuiet(Form f){
+    if(f==null)return;IntPtr before=GetForegroundWindow();uint pid;GetWindowThreadProcessId(before,out pid);var h=f.Handle;
+    ShowWindow(h,8);Raise(f);
+    if(before!=IntPtr.Zero&&before!=h&&pid==Own&&GetForegroundWindow()!=before)SetForegroundWindow(before);
+  }
   /* true, wenn neu eingeordnet wurde. */
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr hWnd,uint cmd);
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hWnd);
@@ -1956,6 +1972,35 @@ class ChatOverlay : Form {
   bool cs2Target=true;readonly List<string> appTargets=new List<string>();
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr window,out int process);
+  /* Chat verdecken (Nutzerwunsch 13.12.2026, Vorbild Game Chat Translator): liegt ein Programm mit markiertem Bereich vorn, steht
+     das Overlay deckend genau über diesem Bereich und zeigt nur die übersetzten Zeilen. Nur wenn Windows das Fenster aus
+     Bildschirmfotos ausnimmt (WDA_EXCLUDEFROMCAPTURE, ab Windows 10 2004): dann liest die Texterkennung weiter den echten
+     Chat darunter. Sonst bleibt es das normale Overlay. Bereich nur als Anteile (Zehntausendstel) vom Dienst. */
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetWindowDisplayAffinity(IntPtr window,uint affinity);
+  readonly Dictionary<string,Rectangle> coverRegions=new Dictionary<string,Rectangle>();System.Collections.IList coverLines;bool excluded,coverFailed;
+  public void SetCovers(System.Collections.IList covers,System.Collections.IList history){
+    coverRegions.Clear();coverLines=history;
+    if(covers!=null)foreach(object raw in covers){var d=raw as Dictionary<string,object>;if(d==null)continue;string app=Str(d,"app").ToLowerInvariant();if(app.Length==0||app.Length>64)continue;
+      int x=Num(d,"x",-1,0,10000),y=Num(d,"y",-1,0,10000),w=Num(d,"w",0,0,10000),h=Num(d,"h",0,0,10000);if(x<0||y<0||w<50||h<50)continue;coverRegions[app]=new Rectangle(x,y,Math.Min(w,10000-x),Math.Min(h,10000-y));}
+  }
+  /* Bereich in Bildschirmpunkten, wenn ein Programm mit „Chat verdecken“ vorn liegt; gleiche Rechnung wie der Lese-Helfer. */
+  bool CoverInFront(out Rectangle area){
+    area=Rectangle.Empty;if(coverRegions.Count==0)return false;
+    try{IntPtr window=GetForegroundWindow();int id;GetWindowThreadProcessId(window,out id);if(id==0)return false;Rectangle r;
+      using(var process=System.Diagnostics.Process.GetProcessById(id))if(!coverRegions.TryGetValue(process.ProcessName.ToLowerInvariant(),out r))return false;
+      var m=Screen.FromHandle(window).Bounds;if(m.Width<=0||m.Height<=0)return false;
+      area=CoverArea(m,r);return area.Width>=48&&area.Height>=24;}catch(Exception){return false;}
+  }
+  public static Rectangle CoverArea(Rectangle monitor,Rectangle region){
+    int x=monitor.Left+(int)((long)monitor.Width*region.X/10000),y=monitor.Top+(int)((long)monitor.Height*region.Y/10000);
+    return new Rectangle(x,y,Math.Max(8,(int)((long)monitor.Width*region.Width/10000)),Math.Max(8,(int)((long)monitor.Height*region.Height/10000)));
+  }
+  /* Aus Fotos ausnehmen bzw. wieder normal; schlägt es einmal fehl (älteres Windows), nicht mehr verdecken. */
+  bool Exclude(bool on){
+    if(on==excluded)return true;if(on&&coverFailed)return false;
+    try{if(SetWindowDisplayAffinity(Handle,on?0x11u:0u)){excluded=on;return true;}}catch(Exception){}
+    if(on)coverFailed=true;else excluded=false;return false;
+  }
   public void SetTargets(bool cs2,System.Collections.IList apps){cs2Target=cs2;appTargets.Clear();if(apps!=null)foreach(object a in apps){string name=Convert.ToString(a).ToLowerInvariant();if(name.Length>0&&name.Length<=64)appTargets.Add(name);}}
   bool AppInFront(out Rectangle bounds){
     bounds=Rectangle.Empty;if(appTargets.Count==0)return false;
@@ -1978,7 +2023,7 @@ class ChatOverlay : Form {
   /* WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TRANSPARENT (durchklickbar, außer beim Verschieben) */
   protected override CreateParams CreateParams {get{var p=base.CreateParams;p.ExStyle|=0x08000000|0x80|0x8|0x80000|0x20;return p;}}
   /* Titel „TecMon Chat“ nicht ändern: der Texterkennungs-Helfer (screen-chat.mjs, OwnOverlays) schwärzt Fenster mit diesem Titel. */
-  public ChatOverlay(){Text="TecMon Chat";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;TopMost=true;Size=new Size(10,10);check.Tick+=(s,e)=>{try{Update2();}catch(Exception){drawn="";if(Visible)Hide();}};}
+  public ChatOverlay(){Text="TecMon Chat";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;Size=new Size(10,10);check.Tick+=(s,e)=>{try{Update2();}catch(Exception){drawn="";if(Visible)Hide();}};}
   public bool Moving {get{return moving;}}
   /* Während der Nutzer das Chat-Fenster zieht, darf das Polling die gespeicherte Position nicht zurückschreiben. */
   public bool Dragging {get{return dragging;}}
@@ -2061,13 +2106,23 @@ class ChatOverlay : Form {
       /* Die Kopfzeile steht immer, solange das Overlay an ist: so sieht man, dass TecMon mitliest, auch ohne Nachrichten. */
       if(!wanted||(header.Length==0&&(lines==null||lines.Count==0))){if(Visible)Hide();return;}
       if(Free){if(!TargetRunning()){if(Visible)Hide();return;}bounds=Anchor.HasValue&&OnScreen(Anchor.Value)?Screen.FromPoint(Anchor.Value).Bounds:Screen.PrimaryScreen.Bounds;}
+      else if(CoverInFront(out bounds)&&Exclude(true)){
+        string ckey="cover"+TecMon.Json.Serialize(coverLines)+header+warn+bounds;
+        if(Visible)OverlayZ.Keep(this,ref zFront,false);
+        if(ckey==drawn&&Visible)return;
+        drawn=ckey;
+        using(var bitmap=PaintCover(bounds.Size,Screen.FromRectangle(bounds).Bounds.Height)){shown=bitmap.Size;Location=bounds.Location;Size=bitmap.Size;Layered.Push(this,bitmap,bounds.Location);}
+        if(!Visible){OverlayZ.ShowQuiet(this);OverlayZ.Keep(this,ref zFront,true);}
+        return;
+      }
       else if(!(cs2Target&&CrosshairOverlay.Cs2Borderless(out bounds))&&!AppInFront(out bounds)){if(Visible)Hide();return;}
     }
+    if(excluded)Exclude(false);
     string key=TecMon.Json.Serialize(lines)+header+warn+bounds+moving+Anchor;
     if(Visible)OverlayZ.Keep(this,ref zFront,false);
     if(key==drawn&&Visible)return;
     drawn=key;Push(bounds);
-    if(!Visible){Show();OverlayZ.Keep(this,ref zFront,true);}
+    if(!Visible){OverlayZ.ShowQuiet(this);OverlayZ.Keep(this,ref zFront,true);}
     if(moving||Free)ClickThrough(false);
   }
   protected override void OnMouseDown(MouseEventArgs e){base.OnMouseDown(e);if(!moving&&!Free)return;if(!moving&&e.Button!=MouseButtons.Left)return;if(e.Button==MouseButtons.Right){StopMove(true);return;}if(e.Button==MouseButtons.Left){dragging=true;grab=new Point(Cursor.Position.X-Left,Cursor.Position.Y-Top);}}
@@ -2171,6 +2226,52 @@ class ChatOverlay : Form {
         return bitmap;
       }
     }
+  }
+  /* „Chat verdecken“: deckende Fläche in Größe des markierten Bereichs, Kopfzeile oben, die neuesten Zeilen unten wie im
+     Spielchat; ältere Zeilen, die nicht mehr passen, fallen oben weg. Selbsttests rufen es direkt auf. */
+  public Bitmap PaintCover(Size size,int screenHeight){
+    int width=Math.Max(48,size.Width),height=Math.Max(24,size.Height);float scale=Math.Max(0.6f,screenHeight/1080f)*appearanceSize/100f;
+    int pad=(int)Math.Max(3,6*scale),cut=(int)(6*scale);
+    var bitmap=new Bitmap(width,height,System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+    using(var g=Graphics.FromImage(bitmap))
+    using(var nameFont=new Font("Segoe UI Semibold",11f*scale,FontStyle.Regular,GraphicsUnit.Pixel))
+    using(var textFont=new Font("Segoe UI Semibold",lookFont*scale,FontStyle.Regular,GraphicsUnit.Pixel))
+    using(var faceFont=lookFace.Length>0?new Font(lookFace,lookFont*scale,FontStyle.Regular,GraphicsUnit.Pixel):null){
+      g.Clear(Color.Transparent);g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+      /* Immer ganz deckend, sonst schimmert der Originalchat durch. Form und Muster wie gewählt. */
+      using(var shape=RowPath(lookShape,0,0,width,height,cut)){
+        using(var fill=new SolidBrush(Color.FromArgb(255,lookFill)))g.FillRectangle(fill,0,0,width,height);
+        if(lookTexture!="none")using(var tex=TextureBrush(lookTexture,lookAccent,lookColor,Math.Min(110,25+lookBackground*85/100),new RectangleF(0,0,width,height)))g.FillRectangle(tex,0,0,width,height);
+        if(lookFrame)using(var edge=new Pen(Color.FromArgb(150,lookAccent),Math.Max(1f,scale)))g.DrawPath(edge,shape);
+      }
+      int top=0;
+      if(header.Length>0){
+        int headH=(int)(nameFont.GetHeight()+pad);
+        Shadowed(g,header,nameFont,warn?Color.FromArgb(255,232,197,115):Color.FromArgb(235,Mix(lookAccent,lookColor)),new RectangleF(pad,pad*0.5f,width-2*pad,headH),scale,lookShadow);
+        using(var line=new Pen(Color.FromArgb(90,lookAccent),1f))g.DrawLine(line,pad,headH+pad*0.5f,width-pad,headH+pad*0.5f);
+        top=headH+pad;
+      }
+      if(coverLines==null||coverLines.Count==0)return bitmap;
+      int y=height-pad;
+      for(int i=coverLines.Count-1;i>=0;i--){
+        var d=coverLines[i] as Dictionary<string,object>;if(d==null)continue;
+        string channel=Str(d,"channel"),rule=Str(d,"tag"),who=Str(d,"name");
+        string tag=channel=="screen"?(rule.Length>0?"["+rule+"]":""):"["+ChatTag(channel)+"]";
+        string head=who.Length>0?(tag.Length>0?tag+" ":"")+who+(Str(d,"dead")=="True"?" †":"")+":":tag;
+        string text=(head.Length>0?head+" ":"")+Str(d,"text");
+        var rowFont=faceFont!=null&&!NeedsDefaultFont(text)?faceFont:textFont;
+        int h=(int)Math.Ceiling(g.MeasureString(text,rowFont,width-2*pad).Height);
+        if(y-h<top)break;
+        y-=h;
+        var area=new RectangleF(pad,y,width-2*pad,h+2);
+        Color nameInk=HexInk(Str(d,"ink"),TeamInk(Str(d,"team"),NameInk(lookName,lookColor)));
+        Color rowInk=HexInk(Str(d,"lineColor"),lookColor);if(Str(d,"lineColor").Length>0)nameInk=rowInk;
+        Shadowed(g,text,rowFont,rowInk,area,scale,lookShadow);
+        InkPart(g,text,head.Length,rowFont,nameInk,area);
+        InkPart(g,text,tag.Length,rowFont,Str(d,"ink").Length>0||Str(d,"lineColor").Length>0?nameInk:rowInk,area);
+      }
+    }
+    return bitmap;
   }
   /* Kanal-Kennung wie im deutschen CS2-Chat. */
   public static string ChatTag(string channel){return channel=="team"?"TEAM":channel=="spec"?"ZUSCHAUER":"ALLE";}
@@ -2409,9 +2510,9 @@ class AimMark : Form {
   public const int Size2=26;
   protected override bool ShowWithoutActivation {get{return true;}}
   protected override CreateParams CreateParams {get{var p=base.CreateParams;p.ExStyle|=0x08000000|0x80|0x8|0x80000|0x20;return p;}}
-  public AimMark(){Text="TecMon Zielpunkt";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;TopMost=true;Size=new Size(Size2,Size2);}
+  public AimMark(){Text="TecMon Zielpunkt";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;Size=new Size(Size2,Size2);}
   public void MoveTo(Point at){
-    if(!Visible){Location=at;Show();Push();return;}
+    if(!Visible){Location=at;OverlayZ.ShowQuiet(this);Push();return;}
     if(Location!=at)Location=at;
   }
   void Push(){
@@ -2468,7 +2569,7 @@ class CrosshairOverlay : Form {
   /* WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TRANSPARENT */
   protected override CreateParams CreateParams {get{var p=base.CreateParams;p.ExStyle|=0x08000000|0x80|0x8|0x80000|0x20;return p;}}
   public CrosshairOverlay(){
-    Text="TecMon Fadenkreuz";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;TopMost=true;Size=new Size(Box,Box);
+    Text="TecMon Fadenkreuz";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;Size=new Size(Box,Box);
     check.Tick+=(s,e)=>{try{Update2();}catch(Exception){if(Visible)Hide();}};
     motionTimer.Tick+=(s,e)=>MotionTick();
   }
@@ -2539,6 +2640,7 @@ class CrosshairOverlay : Form {
     rawDx+=System.Runtime.InteropServices.Marshal.ReadInt32(rawBuffer,o+12);rawDy+=System.Runtime.InteropServices.Marshal.ReadInt32(rawBuffer,o+16);
     rawDx=Math.Max(-100000,Math.Min(100000,rawDx));rawDy=Math.Max(-100000,Math.Min(100000,rawDy));
   }
+  static readonly int OwnProcess=Process.GetCurrentProcess().Id;
   bool TargetBounds(out Rectangle bounds){
     bounds=Rectangle.Empty;
     try{
@@ -2546,6 +2648,8 @@ class CrosshairOverlay : Form {
       string app=Flag(options,"autoSniper")?"cs2":TextOption("app","");
       if(app.Length>0){int id;GetWindowThreadProcessId(window,out id);using(var process=Process.GetProcessById(id))if(!process.ProcessName.Equals(app,StringComparison.OrdinalIgnoreCase))return false;}
       string target=TextOption("target","foreground");
+      /* Über TecMons eigenen Fenstern (Menü, Malstudio) nie mittig einblenden. */
+      if(target=="foreground"){int own;GetWindowThreadProcessId(window,out own);if(own==OwnProcess)return false;}
       if(target=="primary"){bounds=Screen.PrimaryScreen.Bounds;return true;}
       if(target=="monitor"){int index=(int)Num(options,"monitor",1)-1;if(index<0||index>=Screen.AllScreens.Length)return false;bounds=Screen.AllScreens[index].Bounds;return true;}
       if(window==IntPtr.Zero||IsIconic(window)||window==GetShellWindow()||window==GetDesktopWindow()||window==Handle)return false;
@@ -2593,7 +2697,7 @@ class CrosshairOverlay : Form {
     var at=baseAt;
     if(motionLive){float k=OffsetScale();at.Offset((int)Math.Round(motion.X*k),(int)Math.Round(motion.Y*k));}
     string key=optionsKey+lastBounds+"/"+(motionLive?spreadPx:0);
-    if(!Visible){Location=at;Show();drawn="";OverlayZ.Keep(this,ref zFront,true);}
+    if(!Visible){Location=at;OverlayZ.ShowQuiet(this);drawn="";OverlayZ.Keep(this,ref zFront,true);}
     else OverlayZ.Keep(this,ref zFront,false);
     if(key==drawn){if(Location!=at)Location=at;PlaceMark();return;}
     Location=at;drawn=key;Push(screenScale);PlaceMark();
@@ -3901,6 +4005,7 @@ class DesktopPet : Form {
     if(moveNow)chatOverlay.StartMove();
     if(c!=null&&c.ContainsKey("look"))chatOverlay.SetLook(c["look"] as Dictionary<string,object>);
     chatOverlay.SetTargets(c==null||!c.ContainsKey("cs2")||Convert.ToBoolean(c["cs2"]),c!=null&&c.ContainsKey("apps")?c["apps"] as System.Collections.IList:null);
+    chatOverlay.SetCovers(c!=null&&c.ContainsKey("covers")?c["covers"] as System.Collections.IList:null,c!=null&&c.ContainsKey("coverLines")?c["coverLines"] as System.Collections.IList:null);
     bool windowMode=c!=null&&c.ContainsKey("window")&&Convert.ToBoolean(c["window"]);
     /* Beim Wechsel zwischen Overlay und Chat-Fenster die jeweils eigene Position nehmen. */
     if(!chatOverlay.Moving&&!chatOverlay.Dragging&&chatOverlay.Anchor!=ChatAnchorFor(windowMode))chatOverlay.Anchor=ChatAnchorFor(windowMode);

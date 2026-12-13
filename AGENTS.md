@@ -1071,6 +1071,13 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Eigenes Chat-Fenster (Nutzerwunsch 13.12.2026, `window` in `screen-chat.json`, Standard aus): dasselbe frei ziehbare
   `ChatOverlay.Free` wie bei CS2 (Position `chatWindowPos`, auch anderer Bildschirm), sichtbar nur, solange eines der
   markierten Programme läuft (`TargetRunning()`, nur Prozessnamen höchstens alle 2 s, kein Zugriff auf das Spiel).
+  „Originalchat verdecken“ (Nutzerwunsch 13.12.2026, `cover` in `screen-chat.json`, Standard aus, Vorbild GCT): `covers()`
+  gibt nur Programm und Bereich (Zehntausendstel) der eingeschalteten Spiele; die Figur legt `ChatOverlay` deckend genau
+  darüber (`PaintCover()`, neueste Zeilen unten), aber nur, wenn `SetWindowDisplayAffinity(…, 0x11)` gelingt, sonst
+  normales Overlay. Der Lese-Helfer schwärzt solche Fenster nicht (sie fehlen im Foto). Nur Darstellung, kein Spielzugriff.
+- Overlays (Chat, Fadenkreuz, Zielpunkt) nie mit `Form.TopMost=true` anlegen: das aktiviert beim Erzeugen des Handles
+  (PC-Test 13.12.2026). Oben halten sie `WS_EX_TOPMOST` in CreateParams und `OverlayZ.Raise()`; zeigen nur über
+  `OverlayZ.ShowQuiet()`, das den Vordergrund vor `f.Handle` liest.
 - Chatregeln (Nutzerwunsch 13.12.2026): Kanäle nur über `rules` (global in `screen-chat.json`, je Spiel `profile.rules`,
   `null` = global). Regel = Name (`RULE_LABEL_MAX`), Kennwörter als fester Text (`MAX_RULE_WORDS`, kein Regex/Muster vom
   Nutzer), Farbe nur `#rrggbb`, Modus aus `RULE_MODES` (`show`/`raw` = nicht übersetzen/`hide`), höchstens `MAX_RULES`.

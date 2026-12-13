@@ -419,7 +419,10 @@ export async function createCompanion({
       // Chat-Fenster für alle Spiele (Nutzerwunsch 13.12.2026): frei verschiebbar, auch auf einem anderen Bildschirm; die
       // Figur zeigt es nur, solange eines der markierten Spiele läuft (nur Prozessname, kein Zugriff auf das Spiel).
       if (screenOn && screen.window) return { enabled: true, window: true, cs2: false, apps: screenChat.apps(), look: nativeLook(c.look), lines: chatTranslator.overlayLines(), header: head.text, warn: head.warn, move: chatMoveRequest };
-      return { enabled: true, cs2: false, apps: screenChat.apps(), look: nativeLook(c.look), lines: chatTranslator.overlayLines(c.look.seconds * 1000, c.look.lines), header: head.text, warn: head.warn, move: chatMoveRequest };
+      // Chat verdecken (Nutzerwunsch 13.12.2026): die Figur legt das Overlay deckend genau über den markierten Bereich, mit
+      // dem längeren Verlauf (wie der Spielchat); klappt das Ausblenden aus Fotos nicht, bleibt es das normale Overlay.
+      const covers = screenOn ? screenChat.covers() : [];
+      return { enabled: true, cs2: false, apps: screenChat.apps(), covers, coverLines: covers.length ? chatTranslator.overlayLines() : [], look: nativeLook(c.look), lines: chatTranslator.overlayLines(c.look.seconds * 1000, c.look.lines), header: head.text, warn: head.warn, move: chatMoveRequest };
     }
     const header = chatTranslator.overlayHeader();
     // Chat-Fenster: frei verschiebbar auf jedem Bildschirm, die Figur zeigt es nur, solange CS2 läuft; längerer Verlauf.
@@ -427,7 +430,8 @@ export async function createCompanion({
     const look = nativeLook(c.window ? c.windowLook : c.look);
     if (c.window) return { enabled: true, window: true, look, lines: chatTranslator.overlayLines(), header: header.text, warn: header.warn, move: chatMoveRequest };
     refreshWindowMode(true);
-    return { enabled: windowMode === "borderless" || windowMode === "unknown", cs2: true, apps: screenOn ? screenChat.apps() : [], mode: windowMode, look, lines: chatTranslator.overlayLines(), header: header.text, warn: header.warn, move: chatMoveRequest };
+    const covers = screenOn ? screenChat.covers() : [];
+    return { enabled: windowMode === "borderless" || windowMode === "unknown", cs2: true, apps: screenOn ? screenChat.apps() : [], covers, coverLines: covers.length ? chatTranslator.overlayLines() : [], mode: windowMode, look, lines: chatTranslator.overlayLines(), header: header.text, warn: header.warn, move: chatMoveRequest };
   };
   /** Für die Figur: übersetzte Chatzeilen in der Sprechblase, unabhängig vom Overlay und vom Fenstermodus. */
   const chatBubbleState = () => {
