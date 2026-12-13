@@ -1,25 +1,14 @@
-import { readFile, writeFile, rename, mkdir, rm, readdir } from "node:fs/promises";
-import { spawn as nodeSpawn } from "node:child_process";
+import { writeFile, rename } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
-import path from "node:path";
-import { powershellArgs } from "./powershell.mjs";
 
 /**
- * Scoreboard-Foto (Wardogs, Capability `scoreboard-v1`).
+ * Scoreboard lesen: gemeinsame Bausteine für „Scoreboard für alle Spiele“ (game-scoreboard.mjs).
  *
- * Auf Strg+Alt+S nimmt der Companion für BURST_SECONDS ein paar Bildschirmfotos
- * (FFmpeg `ddagrab`, wie beim Clip-Puffer: kein Zugriff auf das Spiel). Die Fotos
- * liest die Texterkennung von Windows lokal aus (Windows.Media.Ocr über Windows
- * PowerShell), danach werden sie sofort gelöscht. Gespeichert werden nur die Werte
- * der eigenen Zeile. Kein Dauerlauf, kein Mitlesen der Tastatur, keine Tipps aus
- * den Werten während der Runde.
+ * Die Texterkennung von Windows liest Fotos lokal aus (Windows.Media.Ocr über Windows
+ * PowerShell); gesucht wird nur die eigene Zeile. Das frühere Wardogs-Paket mit eigenem
+ * Strg+Alt+S und `scoreboard-v1` ist seit 0.71.4 entfernt (Nutzerentscheid 13.12.2026).
  */
 
-export const SCOREBOARD_CAPABILITY = "scoreboard-v1";
-export const SCOREBOARD_HOTKEY = "Strg+Alt+S";
-export const BURST_SECONDS = 4;
-const BURST_FPS = 2;
-const MAX_SNAPSHOTS = 500;
 const NAME_MAX = 32;
 
 /**
@@ -315,26 +304,6 @@ export function pickBest(results, playerName, options) {
   return best;
 }
 
-export function burstArgs() {
-  return [
-    "-hide_banner",
-    "-loglevel",
-    "error",
-    "-nostdin",
-    "-y",
-    "-f",
-    "lavfi",
-    "-i",
-    `ddagrab=output_idx=0:framerate=${BURST_FPS}:draw_mouse=0`,
-    "-frames:v",
-    String(BURST_SECONDS * BURST_FPS),
-    // Windows-Texterkennung verträgt keine riesigen Bilder: höchstens 1080 Zeilen.
-    "-vf",
-    "hwdownload,format=bgra,scale=-2:'min(1080,ih)':flags=bicubic",
-    "foto%02d.png",
-  ];
-}
-
 /** Windows PowerShell 5.1 kann die WinRT-Texterkennung direkt laden. Kein Download, keine Fremdsoftware. */
 export const OCR_SCRIPT = String.raw`param([Parameter(Mandatory=$true)][string]$Folder)
 $ErrorActionPreference = 'Stop'
@@ -403,124 +372,6 @@ export async function writeAtomic(file, text) {
   const temporary = `${file}.${randomUUID()}.tmp`;
   await writeFile(temporary, text, { mode: 0o600 });
   await rename(temporary, file);
-}
-
-/**
- * @param {object} o
- * @param {string} o.dir Ordner des Wardogs-Pakets im Companion-Profil (wird beim Entfernen gelöscht).
- * @param {string} o.ffmpeg Pfad zu ffmpeg.exe (leer ohne installierten Windows-Companion).
- * @param {string} [o.powershell] Pfad zu Windows PowerShell.
- */
-export async function createScoreboard({
-  dir,
-  ffmpeg,
-  powershell = process.env.SystemRoot ? path.join(process.env.SystemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe") : "",
-  spawnProcess = nodeSpawn,
-  now = () => Date.now(),
-}) {
-  const settingsFile = path.join(dir, "scoreboard.json");
-  const snapshotFile = path.join(dir, "scoreboard-stats.json");
-  let settings = { enabled: false, playerName: "" };
-  let snapshots = [];
-  try {
-    const saved = JSON.parse(await readFile(settingsFile, "utf8"));
-    settings = { enabled: saved.enabled === true, playerName: cleanName(saved.playerName) };
-  } catch {
-    /* noch nichts gespeichert */
-  }
-  try {
-    const saved = JSON.parse(await readFile(snapshotFile, "utf8"));
-    if (Array.isArray(saved)) snapshots = saved.filter((s) => s && typeof s.time === "number" && s.values).slice(-MAX_SNAPSHOTS);
-  } catch {
-    /* noch keine Werte */
-  }
-  let busy = false;
-  let lastError = "";
-  const saveSettings = async () => {
-    await mkdir(dir, { recursive: true });
-    await writeAtomic(settingsFile, JSON.stringify(settings));
-  };
-  const saveSnapshots = async () => {
-    await mkdir(dir, { recursive: true });
-    await writeAtomic(snapshotFile, JSON.stringify(snapshots));
-  };
-  const available = () => !!ffmpeg && !!powershell;
-
-  return {
-    state: () => ({
-      ...settings,
-      available: available(),
-      busy,
-      error: lastError,
-      hotkey: SCOREBOARD_HOTKEY,
-      seconds: BURST_SECONDS,
-      count: snapshots.length,
-      last: snapshots.at(-1) || null,
-    }),
-    list: () => snapshots.slice().reverse(),
-    async setSettings(input = {}) {
-      const next = { ...settings };
-      if (typeof input.enabled === "boolean") next.enabled = input.enabled;
-      if (input.playerName !== undefined) next.playerName = cleanName(input.playerName);
-      if (next.enabled && norm(next.playerName).length < 2)
-        throw new Error("Bitte zuerst deinen Ingame-Namen eintragen. Daran erkennt TecMon deine Zeile im Scoreboard.");
-      settings = next;
-      await saveSettings();
-      return this.state();
-    },
-    /** Foto-Serie aufnehmen, auswerten, Fotos löschen. Gibt die gelesenen eigenen Werte zurück. */
-    async capture() {
-      if (!settings.enabled) throw new Error("Scoreboard-Foto ist aus. Im Companion unter Wardogs einschalten.");
-      if (!available()) throw new Error("Das Scoreboard-Foto braucht den installierten Windows-Companion.");
-      if (busy) throw new Error("Scoreboard-Foto läuft schon.");
-      busy = true;
-      const work = path.join(dir, `foto-${randomUUID()}`);
-      try {
-        await mkdir(work, { recursive: true });
-        await run(spawnProcess, ffmpeg, burstArgs(), work, (BURST_SECONDS + 15) * 1000);
-        // Ohne .ps1-Datei, damit eine gesperrte Skriptausführung die Texterkennung nicht blockiert;
-        // der Ordner ist das Arbeitsverzeichnis des Prozesses.
-        const output = await run(
-          spawnProcess,
-          powershell,
-          powershellArgs(`& {\n${OCR_SCRIPT}\n} -Folder (Get-Location).ProviderPath`),
-          work,
-          60000,
-        );
-        const parsed = pickBest(parseOcrOutput(output), settings.playerName);
-        if (!parsed)
-          throw new Error(
-            `Kein Scoreboard mit „${settings.playerName}“ erkannt. Tab während der ${BURST_SECONDS} Sekunden gedrückt halten und den Ingame-Namen prüfen.`,
-          );
-        const snapshot = { time: now(), game: "wardogs", ...parsed };
-        snapshots.push(snapshot);
-        if (snapshots.length > MAX_SNAPSHOTS) snapshots = snapshots.slice(-MAX_SNAPSHOTS);
-        await saveSnapshots();
-        lastError = "";
-        return snapshot;
-      } catch (error) {
-        lastError = error.message || "Scoreboard-Foto fehlgeschlagen.";
-        throw error;
-      } finally {
-        // Die Fotos enthalten den ganzen Bildschirm: nie liegen lassen.
-        await rm(work, { recursive: true, force: true }).catch(() => {});
-        busy = false;
-      }
-    },
-    async remove(time) {
-      snapshots = snapshots.filter((s) => s.time !== Number(time));
-      await saveSnapshots();
-    },
-    /** Paket entfernt: Einstellungen, Werte und liegengebliebene Fotos löschen. */
-    async reset() {
-      settings = { enabled: false, playerName: "" };
-      snapshots = [];
-      lastError = "";
-      for (const name of await readdir(dir).catch(() => []))
-        if (name === "scoreboard.json" || name === "scoreboard-stats.json" || name.startsWith("foto-"))
-          await rm(path.join(dir, name), { recursive: true, force: true }).catch(() => {});
-    },
-  };
 }
 
 /** Text für die Rückmeldung der Figur: „Kills 5 · Tode 2 · Geld 3400“. */

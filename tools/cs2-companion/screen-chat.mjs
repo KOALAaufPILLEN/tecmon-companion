@@ -448,7 +448,10 @@ public static class TecMonScreenChat {
   [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr window);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr window, StringBuilder text, int max);
   [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out Rect rect);
-  /* Eigene Fenster (Chat-Overlay und Chat-Fenster „TecMon Chat“): nur Titel und Lage, kein Inhalt. */
+  [DllImport("user32.dll")] static extern bool GetWindowDisplayAffinity(IntPtr window, out uint affinity);
+  /* Eigene Fenster (Chat-Overlay und Chat-Fenster „TecMon Chat“): nur Titel und Lage, kein Inhalt.
+     Fenster mit WDA_EXCLUDEFROMCAPTURE (0x11, „Chat verdecken“) fehlen ohnehin im Foto: nicht schwärzen, sonst wäre der
+     Chat darunter für die Texterkennung schwarz. */
   public static Rect[] OwnOverlays() {
     var list = new List<Rect>();
     EnumWindows(delegate(IntPtr w, IntPtr d) {
@@ -456,6 +459,8 @@ public static class TecMonScreenChat {
       var text = new StringBuilder(32);
       GetWindowText(w, text, 32);
       Rect r;
+      uint affinity;
+      if (text.ToString() == "TecMon Chat" && GetWindowDisplayAffinity(w, out affinity) && affinity == 0x11) return true;
       if (text.ToString() == "TecMon Chat" && GetWindowRect(w, out r)) list.Add(r);
       return true;
     }, IntPtr.Zero);
@@ -613,7 +618,7 @@ export async function createScreenChat({
   platform = process.platform,
 } = {}) {
   const file = path.join(dir, "screen-chat.json");
-  const DEFAULT_LOOKS = { ownColor: "#5fd38d", mentionColor: "#ffb347", mentionSound: false, window: false };
+  const DEFAULT_LOOKS = { ownColor: "#5fd38d", mentionColor: "#ffb347", mentionSound: false, window: false, cover: false };
   let settings = { enabled: false, accepted: 0, interval: 1000, profiles: [], rules: cleanRules(DEFAULT_RULES), names: [], blocked: [], words: [], ...DEFAULT_LOOKS };
   try {
     const saved = JSON.parse(await readFile(file, "utf8"));
@@ -632,6 +637,8 @@ export async function createScreenChat({
       mentionSound: saved?.mentionSound === true,
       // Eigenes Chat-Fenster (Nutzerwunsch 13.12.2026): frei verschiebbar, auch auf einem anderen Bildschirm.
       window: saved?.window === true,
+      // Chat verdecken (Nutzerwunsch 13.12.2026, wie Game Chat Translator): Overlay deckend genau über dem markierten Bereich.
+      cover: saved?.cover === true,
     };
   } catch { /* noch nichts gespeichert */ }
   // Neue Hinweisversion: erst nach erneuter Bestätigung wieder lesen.
@@ -758,6 +765,7 @@ export async function createScreenChat({
       mentionColor: settings.mentionColor,
       mentionSound: settings.mentionSound,
       window: settings.window,
+      cover: settings.cover,
       limits: { rules: MAX_RULES, words: MAX_RULE_WORDS, names: MAX_NAMES, blocked: MAX_BLOCKED, expressions: MAX_WORDS },
     }),
     /** Testfeld der Karte: wie TecMon eine eingetippte Zeile für ein Spiel liest (nichts wird gespeichert). */
@@ -784,6 +792,8 @@ export async function createScreenChat({
     },
     /** Für das Overlay: in welchen Programmen der Chat gerade übersetzt wird. */
     apps: () => (settings.enabled ? live().map((p) => p.app) : []),
+    /** Für „Chat verdecken“: Programm und markierter Bereich (Anteile des Bildschirms) der eingeschalteten Spiele. */
+    covers: () => (settings.enabled && settings.cover ? live().map(({ app, region }) => ({ app, x: region.x, y: region.y, w: region.w, h: region.h })) : []),
     profiles: () => settings.profiles,
     async setSettings(input = {}) {
       if (typeof input.enabled === "boolean") {
@@ -841,6 +851,7 @@ export async function createScreenChat({
       if (input.mentionColor !== undefined) settings.mentionColor = cleanColor(input.mentionColor) || settings.mentionColor;
       if (typeof input.mentionSound === "boolean") settings.mentionSound = input.mentionSound;
       if (typeof input.window === "boolean") settings.window = input.window;
+      if (typeof input.cover === "boolean") settings.cover = input.cover;
       if (input.profile && typeof input.profile === "object") {
         const app = cleanApp(input.profile.app);
         const index = settings.profiles.findIndex((p) => p.app === app);

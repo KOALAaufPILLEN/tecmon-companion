@@ -39,11 +39,11 @@ test("setup requires consent and a data folder, but no database password", async
   );
 });
 
-test("Setup-Fragen: „Nur Stats und Tipps“ lädt kein HLAE, FFmpeg nur für Wardogs", () => {
+test("Setup-Fragen: „Nur Stats und Tipps“ lädt kein HLAE, ohne Wardogs-Paket auch kein FFmpeg", () => {
   assert.deepEqual(setupToolNames({}), ["hlae", "ffmpeg"]); // ältere Setups ohne Frage: wie bisher
   assert.deepEqual(setupToolNames({ videoTools: true, games: ["cs2"] }), ["hlae", "ffmpeg"]);
   assert.deepEqual(setupToolNames({ videoTools: false, games: ["cs2"] }), []);
-  assert.deepEqual(setupToolNames({ videoTools: false, games: ["cs2", "wardogs"] }), ["ffmpeg"]);
+  assert.deepEqual(setupToolNames({ videoTools: false, games: ["cs2", "wardogs"] }), []);
 });
 
 test("Setup-Fragen: Spiel-Pakete nur bei der ersten Einrichtung, Ansicht startet das Tutorial", async () => {

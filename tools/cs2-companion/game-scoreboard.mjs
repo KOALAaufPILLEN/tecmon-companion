@@ -18,6 +18,8 @@ import { cleanApp } from "./screen-chat.mjs";
  */
 
 export const GAME_SCOREBOARD_NOTICE_VERSION = 1;
+/** Nutzerentscheid 13.12.2026: „Scoreboard klammern wir erstmal aus“. Karte, Menü und Tastenprüfung aus, Code und Daten bleiben. */
+export const GAME_SCOREBOARD_PAUSED = true;
 export const GAME_SCOREBOARD_NOTICE =
   "Scoreboard für alle Spiele: Solange es an ist und eines deiner hier eingetragenen Spiele vorn liegt, prüft TecMon " +
   "nur, ob deine Scoreboard-Taste (Standard Tab) gedrückt ist. Keine anderen Tasten, kein Hook, keine Eingaben ans Spiel. " +
@@ -90,6 +92,7 @@ export async function createGameScoreboard({
   spawnProcess = nodeSpawn,
   now = () => Date.now(),
   platform = process.platform,
+  paused = false,
 }) {
   const settingsFile = path.join(dir, "game-scoreboard.json");
   const snapshotFile = path.join(dir, "game-scoreboard-stats.json");
@@ -131,11 +134,14 @@ export async function createGameScoreboard({
     await writeAtomic(snapshotFile, JSON.stringify(snapshots));
   };
   const available = () => platform === "win32" && !!powershell;
+  // Vorerst ausgeklammert (Nutzerentscheid 13.12.2026): gespeicherte Einstellungen bleiben, aber nichts läuft.
+  const active = () => settings.enabled && !paused;
   const findGame = (app) => settings.games.find((g) => g.app === cleanApp(app));
 
   const api = {
     state: () => ({
-      enabled: settings.enabled,
+      enabled: active(),
+      paused,
       accepted: settings.accepted === GAME_SCOREBOARD_NOTICE_VERSION,
       notice: GAME_SCOREBOARD_NOTICE,
       noticeVersion: GAME_SCOREBOARD_NOTICE_VERSION,
@@ -153,7 +159,7 @@ export async function createGameScoreboard({
     }),
     /** Was die Figur braucht: nur bei an und bestätigt, nur eingeschaltete Spiele. */
     runtime() {
-      if (!settings.enabled) return { enabled: false, pick, games: [] };
+      if (!active()) return { enabled: false, pick, games: [] };
       return {
         enabled: true,
         pick,
@@ -166,7 +172,7 @@ export async function createGameScoreboard({
     list: () => snapshots.slice().reverse(),
     /** Figur soll in 5 s das Spiel im Vordergrund eintragen (Knopf auf der Seite). */
     requestPick() {
-      if (!settings.enabled) throw new Error("Zuerst einschalten.");
+      if (!active()) throw new Error(paused ? "Scoreboard für alle Spiele ist vorerst ausgeklammert." : "Zuerst einschalten.");
       pick += 1;
     },
     async setSettings(input = {}) {
@@ -174,6 +180,7 @@ export async function createGameScoreboard({
       if (input.playerName !== undefined) next.playerName = cleanName(input.playerName);
       if (input.hold !== undefined) next.hold = clamp(input.hold, HOLD_RANGE, next.hold);
       if (input.cooldown !== undefined) next.cooldown = clamp(input.cooldown, COOLDOWN_RANGE, next.cooldown);
+      if (input.enabled === true && paused) throw new Error("Scoreboard für alle Spiele ist vorerst ausgeklammert.");
       if (typeof input.enabled === "boolean") {
         if (input.enabled && settings.accepted !== GAME_SCOREBOARD_NOTICE_VERSION && Number(input.accept) !== GAME_SCOREBOARD_NOTICE_VERSION)
           throw new Error("Bitte zuerst den Hinweis bestätigen.");
@@ -201,7 +208,7 @@ export async function createGameScoreboard({
     },
     /** Neuer Arbeitsordner für die Fotos der Figur. Nur der Name geht hinaus. */
     async prepare(app) {
-      if (!settings.enabled) throw new Error("Scoreboard für alle Spiele ist aus.");
+      if (!active()) throw new Error("Scoreboard für alle Spiele ist aus.");
       const game = findGame(app);
       if (!game || !game.on) throw new Error("Dieses Spiel ist nicht eingetragen.");
       if (busy) throw new Error("Scoreboard wird gerade gelesen.");
@@ -215,7 +222,7 @@ export async function createGameScoreboard({
       const work = path.join(dir, folder);
       let owner = false;
       try {
-        if (!settings.enabled) throw new Error("Scoreboard für alle Spiele ist aus.");
+        if (!active()) throw new Error("Scoreboard für alle Spiele ist aus.");
         const game = findGame(app);
         if (!game || !game.on) throw new Error("Dieses Spiel ist nicht eingetragen.");
         if (!available()) throw new Error("Das Scoreboard braucht den Windows-Companion.");

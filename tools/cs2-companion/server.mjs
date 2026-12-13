@@ -30,9 +30,9 @@ import { createGamePackages } from "./games.mjs";
 import { createClips, CLIP_CAPABILITY } from "./clips.mjs";
 import { createChatTranslator, nativeLook, CHAT_COLORS, CHAT_TEXTURES, FONT_FACE } from "./chat-translate.mjs";
 import { createScreenChat } from "./screen-chat.mjs";
-import { createGameScoreboard } from "./game-scoreboard.mjs";
+import { createGameScoreboard, GAME_SCOREBOARD_PAUSED } from "./game-scoreboard.mjs";
 import { createGemma } from "./chat-gemma.mjs";
-import { createScoreboard, SCOREBOARD_CAPABILITY, summary as scoreboardSummary } from "./scoreboard.mjs";
+import { summary as scoreboardSummary } from "./scoreboard.mjs";
 import { createStatsProgress, STATS_PROGRESS_CAPABILITY } from "./stats-progress.mjs";
 import { createFigurePaint } from "./figure-paint.mjs";
 import { createFigureSkinPacks } from "./figure-skin-packs.mjs";
@@ -286,12 +286,7 @@ export async function createCompanion({
     ffmpeg: installation?.ffmpegExe || "",
     ...(engineSystem.clipSpawn ? { spawnProcess: engineSystem.clipSpawn, settleMs: 5 } : {}),
   });
-  // Wardogs: Scoreboard-Foto auf Hotkey, lokale Windows-Texterkennung, nur eigene Werte.
-  const scoreboard = await createScoreboard({
-    dir: path.join(installation?.profileDir || dataDir, "wardogs"),
-    ffmpeg: installation?.ffmpegExe || "",
-    ...(engineSystem.scoreboard || {}),
-  });
+  // Wardogs-Paket entfällt seit 0.71.4 (Nutzerentscheid 13.12.2026): eigene Werte liest „Scoreboard für alle Spiele“.
   let clipBranding = false;
   function brandClip(id, game, title) {
     if (externalBusy) throw new Error("Externe Komponenten werden aktualisiert. Kurz warten.");
@@ -403,7 +398,10 @@ export async function createCompanion({
       // Chat-Fenster für alle Spiele (Nutzerwunsch 13.12.2026): frei verschiebbar, auch auf einem anderen Bildschirm; die
       // Figur zeigt es nur, solange eines der markierten Spiele läuft (nur Prozessname, kein Zugriff auf das Spiel).
       if (screenOn && screen.window) return { enabled: true, window: true, cs2: false, apps: screenChat.apps(), look: nativeLook(c.look), lines: chatTranslator.overlayLines(), header: head.text, warn: head.warn, move: chatMoveRequest };
-      return { enabled: true, cs2: false, apps: screenChat.apps(), look: nativeLook(c.look), lines: chatTranslator.overlayLines(c.look.seconds * 1000, c.look.lines), header: head.text, warn: head.warn, move: chatMoveRequest };
+      // Chat verdecken (Nutzerwunsch 13.12.2026): die Figur legt das Overlay deckend genau über den markierten Bereich, mit
+      // dem längeren Verlauf (wie der Spielchat); klappt das Ausblenden aus Fotos nicht, bleibt es das normale Overlay.
+      const covers = screenOn ? screenChat.covers() : [];
+      return { enabled: true, cs2: false, apps: screenChat.apps(), covers, coverLines: covers.length ? chatTranslator.overlayLines() : [], look: nativeLook(c.look), lines: chatTranslator.overlayLines(c.look.seconds * 1000, c.look.lines), header: head.text, warn: head.warn, move: chatMoveRequest };
     }
     const header = chatTranslator.overlayHeader();
     // Chat-Fenster: frei verschiebbar auf jedem Bildschirm, die Figur zeigt es nur, solange CS2 läuft; längerer Verlauf.
@@ -411,7 +409,8 @@ export async function createCompanion({
     const look = nativeLook(c.window ? c.windowLook : c.look);
     if (c.window) return { enabled: true, window: true, look, lines: chatTranslator.overlayLines(), header: header.text, warn: header.warn, move: chatMoveRequest };
     refreshWindowMode(true);
-    return { enabled: windowMode === "borderless" || windowMode === "unknown", cs2: true, apps: screenOn ? screenChat.apps() : [], mode: windowMode, look, lines: chatTranslator.overlayLines(), header: header.text, warn: header.warn, move: chatMoveRequest };
+    const covers = screenOn ? screenChat.covers() : [];
+    return { enabled: windowMode === "borderless" || windowMode === "unknown", cs2: true, apps: screenOn ? screenChat.apps() : [], covers, coverLines: covers.length ? chatTranslator.overlayLines() : [], mode: windowMode, look, lines: chatTranslator.overlayLines(), header: header.text, warn: header.warn, move: chatMoveRequest };
   };
   /** Für die Figur: übersetzte Chatzeilen in der Sprechblase, unabhängig vom Overlay und vom Fenstermodus. */
   const chatBubbleState = () => {
@@ -627,6 +626,7 @@ export async function createCompanion({
   // Scoreboard für alle Spiele (Nutzerentscheid 12.12.2026): eigene Scoreboard-Taste je Spiel, nur eigene Werte.
   const gameScoreboard = await createGameScoreboard({
     dir: path.join(installation?.profileDir || dataDir, "scoreboard"),
+    paused: GAME_SCOREBOARD_PAUSED,
     ...(engineSystem.gameScoreboard || {}),
   });
   /** Skin-Tausch für Video-Szenen (skin-swap-v1): freiwilliges Addon, standardmäßig aus. */
@@ -647,7 +647,7 @@ export async function createCompanion({
   // Fehler der Prozessabfrage dürfen nie als „Spiel ist geschlossen“ gelten.
   async function externalBlocked() {
     if (videoTools.busy) return "Video-Werkzeuge werden gerade installiert.";
-    if (clips.state().recording || clipBranding || scoreboard.state().busy || demoFetch.running)
+    if (clips.state().recording || clipBranding || demoFetch.running)
       return "Clip-Puffer, Verarbeitung oder Download läuft. Nach Abschluss erneut prüfen.";
     for (const name of ["cs2.exe", "hlae.exe", "ffmpeg.exe", "ffprobe.exe"]) {
       const output = await runTool("tasklist.exe", ["/fi", `imagename eq ${name}`, "/fo", "csv", "/nh"], { timeout: 15_000 });
@@ -985,7 +985,7 @@ export async function createCompanion({
       return json(res, 200, {
         version: VERSION,
         active,
-        capabilities: ["browser-demo-v1","xray-v1","insights-v1","insights-v2",DEMO_FETCH_CAPABILITY,...(installation && games.has("wardogs") ? [SCOREBOARD_CAPABILITY] : []),...(installation ? [CLIP_CAPABILITY,"video-branding-v1","video-style-v1","video-filter-v1",FILTER_V2_CAPABILITY,"kill-badge-v1","deathcam-label-v1","shorts-v1","input-overlay-v1","camera-points-v1",ENGINE_CAPABILITY,SCRIPT_CAPABILITY,SESSION_CAPABILITY,ANGLE_CAPABILITY,AUTO_CAPABILITY,...(games.has("cs2") ? [BACKLOG_CAPABILITY,STATS_PROGRESS_CAPABILITY] : []),SKIN_SETUP_CAPABILITY,...(skinSwap.enabled && agentSwap.available ? [SKIN_CAPABILITY,SKIN_KNIFE_CAPABILITY,SKIN_SIDE_CAPABILITY,SKIN_LEGACY_CAPABILITY,SKIN_STICKER_CAPABILITY] : []),...(agentSwap.available ? [AGENT_CAPABILITY,CHICKEN_CAPABILITY,CHICKEN_BREED_CAPABILITY] : [])] : [])],
+        capabilities: ["browser-demo-v1","xray-v1","insights-v1","insights-v2",DEMO_FETCH_CAPABILITY,...(installation ? [CLIP_CAPABILITY,"video-branding-v1","video-style-v1","video-filter-v1",FILTER_V2_CAPABILITY,"kill-badge-v1","deathcam-label-v1","shorts-v1","input-overlay-v1","camera-points-v1",ENGINE_CAPABILITY,SCRIPT_CAPABILITY,SESSION_CAPABILITY,ANGLE_CAPABILITY,AUTO_CAPABILITY,...(games.has("cs2") ? [BACKLOG_CAPABILITY,STATS_PROGRESS_CAPABILITY] : []),SKIN_SETUP_CAPABILITY,...(skinSwap.enabled && agentSwap.available ? [SKIN_CAPABILITY,SKIN_KNIFE_CAPABILITY,SKIN_SIDE_CAPABILITY,SKIN_LEGACY_CAPABILITY,SKIN_STICKER_CAPABILITY] : []),...(agentSwap.available ? [AGENT_CAPABILITY,CHICKEN_CAPABILITY,CHICKEN_BREED_CAPABILITY] : [])] : [])],
       });
     // Skin-Tausch von der Webseite ein- und ausschalten (skin-swap-setup-v1); Einschalten nur mit bestätigtem Hinweis.
     if (url.pathname === "/bridge/skins" && (req.method === "GET" || req.method === "POST")) {
@@ -999,14 +999,6 @@ export async function createCompanion({
       const input = await readInput(req, 262144);
       if (!games.has("cs2")) return json(res, 409, { error: "Das CS2-Paket ist im Companion nicht installiert." });
       return json(res, 200, await insights.put(input));
-    }
-    // Eigene Wardogs-Werte aus Scoreboard-Fotos (scoreboard-v1): nur Zahlen der eigenen Zeile, keine Bilder.
-    if (req.method === "GET" && url.pathname === "/bridge/scoreboard") {
-      if (!installation || !games.has("wardogs")) return json(res, 409, { error: "Das Wardogs-Paket ist im Companion nicht installiert." });
-      return json(res, 200, {
-        game: "wardogs",
-        snapshots: scoreboard.list().map((s) => ({ time: s.time, values: s.values, confidence: s.confidence, moneySource: s.moneySource })),
-      });
     }
     if (req.method === "GET" && url.pathname === "/bridge/clips") {
       if (!installation) return json(res, 409, { error: "Clips brauchen den installierten Windows-Companion." });
@@ -1256,6 +1248,10 @@ export async function createCompanion({
         "/style.css": ["style.css", "text/css; charset=utf-8"],
         "/logo.webp": ["logo.webp", "image/webp"],
         "/favicon.ico": ["favicon.ico", "image/x-icon"],
+        // Spiel-Icons der Spielauswahl (Nutzerwunsch 13.12.2026), dieselben Dateien wie auf tecmon.online.
+        "/game-icons/cs2.svg": ["game-icons/cs2.svg", "image/svg+xml"],
+        "/game-icons/dota2.svg": ["game-icons/dota2.svg", "image/svg+xml"],
+        "/game-icons/deadlock.svg": ["game-icons/deadlock.svg", "image/svg+xml"],
           "/desktop-avatar.png": ["desktop-avatar.png", "image/png"],
       };
       if (req.method === "GET" && assets[url.pathname]) {
@@ -1287,7 +1283,6 @@ export async function createCompanion({
           pet: pet.state(),
           games: games.state(),
           clips: { ...clips.state(), branding: clipBranding },
-          scoreboard: games.has("wardogs") ? scoreboard.state() : null,
           overlay: overlayState(),
           motionAutoSpray: motionSpray({ pattern: "auto" }),
           chat: chatOverlayState(),
@@ -1327,10 +1322,6 @@ export async function createCompanion({
         return json(res, 200, { chat: { ...chatTranslator.state(), windowMode, textures: CHAT_TEXTURES, fonts: desktopFonts }, messages: chatTranslator.messages() });
       }
       if (req.method === "GET" && url.pathname === "/api/cfgs") return json(res, 200, cfgs.state(detected.cs2));
-      if (req.method === "GET" && url.pathname === "/api/wardogs/scoreboard") {
-        if (!games.has("wardogs")) throw new Error("Das Wardogs-Paket ist nicht installiert. Unter Spiele › Spiel-Pakete installieren.");
-        return json(res, 200, { scoreboard: scoreboard.state(), snapshots: scoreboard.list().slice(0, 50) });
-      }
       if (req.method === "GET" && url.pathname === "/api/clips")
         return json(res, 200, { clips: await clips.list(), buffer: clips.state(), folder: clips.dir });
       if (req.method === "GET" && url.pathname === "/api/clips/devices")
@@ -1425,29 +1416,12 @@ export async function createCompanion({
         }
         await games.remove(id);
         if (id === "cs2" && detected.cs2) await syncGsiConfig();
-        if (id === "wardogs") await scoreboard.reset();
         if (id === "dota2") {
           await dotaGsi.setEnabled(false);
           await dotaGsi.setFeatures(Object.fromEntries(DOTA_FEATURES.map((f) => [f.id, true])));
           await syncDotaConfig();
         }
         return json(res, 200, { message: "Paket entfernt. Seine Daten wurden gelöscht.", games: games.state(), gsi: gsiState() });
-      }
-      if (url.pathname.startsWith("/api/wardogs/") && !games.has("wardogs"))
-        throw new Error("Das Wardogs-Paket ist nicht installiert. Unter Spiele › Spiel-Pakete installieren.");
-      if (url.pathname === "/api/wardogs/settings") {
-        const state = await scoreboard.setSettings(input);
-        return json(res, 200, { scoreboard: state, message: state.enabled ? `Scoreboard-Foto an. ${state.hotkey} drücken und ${state.seconds} Sekunden Tab halten.` : "Scoreboard-Foto aus." });
-      }
-      if (url.pathname === "/api/wardogs/capture") {
-        if (externalBusy) throw new Error("Externe Komponenten werden aktualisiert. Kurz warten.");
-        if (appUpdating) throw new Error("Companion-Update läuft. Danach erneut versuchen.");
-        const snapshot = await scoreboard.capture();
-        return json(res, 200, { snapshot, message: `Gespeichert: ${scoreboardSummary(snapshot.values)}` });
-      }
-      if (url.pathname === "/api/wardogs/remove") {
-        await scoreboard.remove(input.time);
-        return json(res, 200, { snapshots: scoreboard.list().slice(0, 50) });
       }
       if (url.pathname.startsWith("/api/dota2/") && !games.has("dota2"))
         throw new Error("Das Dota-2-Paket ist nicht installiert. Unter Spiele › Spiel-Pakete installieren.");
@@ -1492,6 +1466,7 @@ export async function createCompanion({
       if (url.pathname === "/api/figure-paint/open") return json(res, 200, {open:figurePaint.open()});
       if (url.pathname === "/api/desktop/settings") return json(res, 200, { desktop: await desktop.set(input) });
       if (url.pathname === "/api/desktop/runtime") {
+        if (typeof input.economy === "boolean") gemma.setEconomy(input.economy);
         if (Array.isArray(input.fonts)) desktopFonts = [...new Set(input.fonts.filter((f) => typeof f === "string" && FONT_FACE.test(f)))].sort((a, b) => a.localeCompare(b)).slice(0, 600);
         const chosen = desktop.get();
         if (input.key === chosen.menuKey && input.modifier === chosen.menuModifier) {
@@ -1556,6 +1531,10 @@ export async function createCompanion({
       if (url.pathname === "/api/gemma/mode") {
         const state = await gemma.setMode(input.mode);
         return json(res, 200, { gemma: state, message: state.mode === "exact" ? "Genau (Gemma) an. Bergamot springt bei Fehlern ein." : "Schnell (Bergamot) an." });
+      }
+      if (url.pathname === "/api/gemma/economy") {
+        const state = await gemma.setEconomyFast(input.on === true);
+        return json(res, 200, { gemma: state, message: state.economyFast ? "Im Sparmodus beim Spielen übersetzt jetzt Schnell (Bergamot)." : "Gemma übersetzt auch im Sparmodus." });
       }
       if (url.pathname === "/api/gemma/install") {
         gemma.install().catch(() => {});
@@ -1989,7 +1968,7 @@ export async function createCompanion({
     try { return await check("cs2.exe"); } catch { return true; }
   }
   async function updateBlocker() {
-    if (clipBranding || clips.state().recording || scoreboard.state().busy || demoFetch.running)
+    if (clipBranding || clips.state().recording || demoFetch.running)
       return "Clip-Puffer, Verarbeitung oder Download läuft. Nach Abschluss erneut versuchen.";
     try {
       if (external) return await externalBlocked();
@@ -2005,7 +1984,7 @@ export async function createCompanion({
         pendingAppUpdate = update.available ? update : null;
         const blocked = update.available ? await updateBlocker() : "";
         if (update.available && blocked && !active) updateProgress("waiting", {message: `Update wartet: ${blocked}`});
-        if (update.available && !blocked && !active && !clips.state().recording && !clipBranding && !scoreboard.state().busy && !demoFetch.running) {
+        if (update.available && !blocked && !active && !clips.state().recording && !clipBranding && !demoFetch.running) {
           active = appUpdating = true;
           try {
             console.log(`Automatisches Update auf ${update.latest} …`);

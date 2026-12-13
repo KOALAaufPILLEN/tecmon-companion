@@ -40,6 +40,17 @@ export function steamappsOf(file) {
   return path.resolve(path.dirname(file), "..", "..", "..", "..", "..");
 }
 
+/**
+ * Umgebung für die Signaturprüfung: ohne PSModulePath. Aus PowerShell 7 gestartet, erbt powershell.exe sonst dessen
+ * Modulpfad, lädt das falsche Security-Modul und meldet die echte cs2.exe als unsigniert (PC-Test 13.12.2026).
+ */
+export function signatureEnv(file, base = process.env) {
+  const env = {};
+  for (const [key, value] of Object.entries(base)) if (key.toLowerCase() !== "psmodulepath") env[key] = value;
+  env.TECMON_CHECK_FILE = file;
+  return env;
+}
+
 /** Authenticode-Signatur unter Windows lesen; der Pfad geht als Umgebungsvariable, nie in den Befehl. */
 export function authenticode(file, timeout = 20000) {
   const script =
@@ -49,7 +60,7 @@ export function authenticode(file, timeout = 20000) {
     execFile(
       "powershell.exe",
       ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script],
-      { windowsHide: true, timeout, env: { ...process.env, TECMON_CHECK_FILE: file } },
+      { windowsHide: true, timeout, env: signatureEnv(file) },
       (error, stdout) => {
         if (error) return resolve({ status: "Error", subject: "" });
         try {

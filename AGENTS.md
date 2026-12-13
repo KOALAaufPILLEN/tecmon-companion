@@ -369,6 +369,9 @@ Gilt für alle Änderungen in diesem Repository. Oberflächentexte und Tipps ble
 Geschwindigkeiten im README (Nutzerwunsch 13.12.2026, Tabellen „How fast is it, and what does it cost?“: Zeit, CPU je Kern, Speicher, Grafikspeicher) nur aus echten
 Messungen auf dem Referenz-PC des Nutzers, mit Hardware und Monat, als Richtwert ohne Versprechen; Ungemessenes so nennen.
 Sparmodus der Figur (`gameEconomy`) gilt auch für selbst markierte Spiele aus Chat aller Spiele und Scoreboard (`MarkedGame()`).
+Ebenso für Unreal-Spiele mit Prozessnamen auf `-Win64-Shipping`/`-WinGDK-Shipping` (`UnrealGame()`, Nutzer-PC 13.12.2026).
+Unreal-Spiele ohne dieses Suffix (SWZeroCompany.exe) erkennt `UnrealPath()` am Exe-Pfad `\Binaries\Win64\`/`\WinGDK\`, nie unter
+`\Engine\Binaries\`; Pfad nur per `QueryFullProcessImageName` (begrenzte Leserechte), einmal je Prozess-ID, kein Spielzugriff.
 Die beiden READMEs sind auf Nutzerwunsch vom 06.12.2026 auf Englisch; die schrittweise UI-Übersetzung
 steht in `docs/localization.md` und darf nicht als bereits vorhandene Funktion beschrieben werden.
 
@@ -390,7 +393,7 @@ steht in `docs/localization.md` und darf nicht als bereits vorhandene Funktion b
   nach dem Match, Chat-Übersetzer mit Sprechblase und die Frage „Stats hochladen?“. **Einzige Ausnahme ist
   das Fadenkreuz-Overlay**, das aus bleibt, bis man es mit Hinweis einschaltet. Was einen bestätigten Hinweis
   braucht (Chat-Overlay/Chat-Fenster, Skin-Tausch, HUAN-Modus), bleibt bis zur Bestätigung aus; Funktionen
-  außerhalb des CS2-Pakets (Clip-Puffer, Dota 2, Wardogs, Autostart) behalten ihre eigenen Standards.
+  außerhalb des CS2-Pakets (Clip-Puffer, Dota 2, Autostart) behalten ihre eigenen Standards.
 - Die Standards gelten nur mit installiertem CS2-Paket (`defaultEnabled` aus `games.has("cs2")`). Ältere
   Einstellungsdateien ohne Feld `defaults` (aus der Zeit, als „aus“ der Standard war) bekommen die neuen
   Standards einmal (`DEFAULTS_VERSION`, `AUTO_DEFAULTS`, `CHAT_DEFAULTS` = 2); danach gilt nur, was man selbst
@@ -406,7 +409,7 @@ steht in `docs/localization.md` und darf nicht als bereits vorhandene Funktion b
   Lizenzen. Speicherorte erst nach „Speicherorte ändern …“. Eine Frage je Seite, Auswahlkarten (`ChoiceCard`) im
   TecMon-Stil. Neue Setup-Fragen nur mit einfacher Sprache und sinnvoller Vorauswahl.
 - Antworten gehen als `games`, `videoTools`, `ui` an `install-backend.mjs`. Fehlende Felder = altes Verhalten
-  (`setupToolNames()`: alles laden). `videoTools: false` lädt kein HLAE; FFmpeg nur mit Wardogs. Spiel-Pakete setzt
+  (`setupToolNames()`: alles laden). `videoTools: false` lädt weder HLAE noch FFmpeg. Spiel-Pakete setzt
   `applySetupChoices()` nur, wenn `games.json` noch fehlt; das Entfernen mit Aufräumen bleibt im Companion.
 - Video-Aufnahme lässt sich nachinstallieren (`POST /api/video-tools/install`, `videoTools` in `/api/state`), nur über
   `ensureVideoTools()` aus dem Manifest mit SHA256. Fehlende Tools nie stillschweigend: `internalProblem()` verweist
@@ -633,13 +636,13 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Entwurf, veröffentlichte Version und installierte Version klar unterscheiden.
 - Das Cockpit verschiebt vorhandene Karten statt sie zu kopieren; IDs, Werte,
   Bestätigungen und Listener erhalten. Direkte Hash-/Figurmenüsprünge müssen die
-  Zielseite und das passende Spiel öffnen. Neue Karten einem der sieben Bereiche
+  Zielseite und das passende Spiel öffnen. Neue Karten einem der sechs Bereiche
   zuordnen, Spiel-Pakete bei der Spielauswahl halten. Das Fenster öffnet immer groß (siehe „Favoriten“).
 
 ### Ein Menü überall (Nutzerentscheid 27.11.2026, ab 0.53.0)
 
 - **Hover-Untermenü und „Anpassen“ (Nutzerwunsch 08.12.2026, Korrektur am selben Tag):** Aussehen und Aufbau des Menüs
-  bleiben wie bisher (Bereichsleiste links, Seite mit Klappkarten rechts, Spielauswahl unter Spiele). Dazu kommt nur ein
+  bleiben wie bisher (Seite mit Klappkarten, Spielauswahl unter Spiele; Bereichsleiste seit 13.12.2026 als Symbolleiste links, siehe „Symbolleiste links und Suche“). Dazu kommt nur ein
   Untermenü je Bereich wie die Spieleauswahl der Webseite: Hovern mit Maus öffnet es (280 ms Schließverzögerung wie
   `NavDropdown`), sonst Pfeil nach unten; Esc schließt nur das Untermenü. Einträge stehen in Gruppen (`sets` in `menu.js`,
   Spiele je Spiel) mit Name, kurzem Hinweis (`hints`) und Zustand; ein Klick öffnet genau diese Klappkarte im Bereich und
@@ -663,9 +666,11 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Breite des Linksklick-Fensters: kein Seitwärtsscrollen, kein `white-space: nowrap` für lange Texte, Felder mit
   `min-width: 0`; reicht der Platz nicht, Beschriftungen kürzen. Nach Menüänderungen bei schmaler Breite (≤ 470 px, Browser und kleine Bildschirme) messen.
 
-- **Favoriten statt schmaler Ansicht (Nutzerwunsch 13.12.2026):** Das Linksklick-Fenster öffnet immer groß (980×760, auf
-  den Arbeitsbereich begrenzt); ↔ und die schmale Ansicht sind entfallen. ★ im Fensterkopf (`ToggleFavorites()`, im Browser
-  „★ Favoriten“ oben in der Leiste) wechselt zwischen ganzem Menü und der Seite `favorites` in `menu.js`. Markiert wird je
+- **Favoriten statt schmaler Ansicht (Nutzerwunsch 13.12.2026):** Das Linksklick-Fenster öffnet immer groß und passt sich
+  dem Bildschirm an (Nutzerwunsch 13.12.2026, `DynamicSize()`: 62 % × 86 % des Arbeitsbereichs, mindestens 980×760,
+  höchstens 1600×1300, nie größer als der Arbeitsbereich); an allen Rändern lässt es sich ziehen (`WM_NCHITTEST`), eine
+  selbst gezogene Größe gilt bis zum Beenden und wird beim Öffnen nur auf den Bildschirm begrenzt; ↔ und die schmale Ansicht sind entfallen. ★ im Fensterkopf (`ToggleFavorites()`, im Browser
+  „★ Favoriten“ unten in der Leiste links) wechselt zwischen ganzem Menü und der Seite `favorites` in `menu.js`. Markiert wird je
   Karte (nicht je Zugang) mit dem Stern ☆/★ in der Kopfzeile der Karte direkt links neben „an“/„aus“ (Nutzerwunsch
   13.12.2026, kein Textknopf, klappt nicht auf oder zu; Karten ohne feste Kennung bekommen keinen Stern) oder im Untermenü; Sterne nur als Symbol ohne Knopfrahmen. Die Favoritenseite gruppiert
   nach Bereich (Reihenfolge der Leiste, Kopf wie im Untermenü) und zeigt den Hinweis aus `hints` unter dem Namen; Karten wandern wie bei `also` hinein und
@@ -677,9 +682,14 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   (`#local-translators`: Bergamot „Schnell“ und Gemma „Genau“, ersetzt den Aufklapper `#screen-chat-quality-box`) und
   „Anzeige“ (Chat-Overlay, Chat-Fenster & Sprechblase). Der CS2-Chat-Übersetzer (console.log, weniger invasiv als OCR)
   bleibt erhalten und gehört zu Spiele › CS2. Zwischenüberschriften nur über `heads` in `menu.js`: Spiele zeigt „Für alle
-  Spiele“ (Scoreboard, Spiel-Pakete genau einmal), dann die Spielauswahl (CS2, Dota 2, Wardogs; kein „Weitere Spiele“),
-  „Im Spiel“, „Nach dem Spiel“; leere Überschriften blendet `syncDividers()` aus. Zweite Zugänge nur für CS2-Fadenkreuz
-  (Anpassen) und CS2-Chat (Übersetzer). CS2-Quiz steht unter TecMon, Updates & Werkzeuge unter Einstellungen, die
+  Spiele“ (Clip-Puffer, Spiel-Pakete genau einmal; Scoreboard vorerst ausgeklammert), dann die Spielauswahl (CS2, Dota 2, Deadlock; kein „Weitere Spiele“;
+  Nutzerwunsch 13.12.2026: je Spiel nur eine Kachel mit Icon und Name, `.cockpit-game-tile`, Icons in `public/game-icons/`
+  = dieselben Dateien wie `public/marketing/game-icons/` der Webseite; zu Beginn ist kein Spiel gewählt, erst der Klick
+  zeigt dessen Optionen, ein zweiter Klick klappt sie wieder zu; Sprünge auf eine Option wählen ihr Spiel weiter selbst),
+  „Im Spiel“, „Nach dem Spiel“, „Extras“; leere Überschriften blendet `syncDividers()` aus. Alles, was nur zu CS2 gehört, ist unter Spiele › CS2 zu
+  Hause (Nutzerwunsch 13.12.2026, ab 0.71.4: dort kommen später weitere Spiele dazu), auch Highlight-Video nach dem Match,
+  Skins & Agenten für Videos und CS2-Quiz; das Quiz bleibt unter TecMon als zweiter Zugang (`also`), ebenso
+  CS2-Fadenkreuz (Anpassen) und CS2-Chat (Übersetzer). Neue CS2-Karten in `gameCards` als `cs2` eintragen. Updates & Werkzeuge unter Einstellungen, die
   Video-Werkzeuge (HLAE/FFmpeg) in der Karte Clip-Puffer (nicht CS2-gebunden, der Clip-Puffer braucht FFmpeg auch ohne CS2).
   Ein Spiel-Reiter ohne installiertes Paket zeigt `.cockpit-game-empty` mit Weg zu den Spiel-Paketen; Esc und Schließen
   verwerfen ein verzögertes Öffnen (`pendingOpen`); bis 680 px Breite stehen Untermenü-Gruppen in einer Spalte. Beim Umbau nie eine Funktion entfernen: Bedienelemente und Karten-IDs
@@ -692,8 +702,27 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   (`fitFlyout()`: nach oben schieben, sonst innen scrollen, nie hinter `#work-footer`). Kartentitel ohne Zustand zeigen
   ihren Zustand über `.overlay-status` (`cardState()`). Hover öffnet Untermenüs nur breiter als 680 px; schmal und per
   Touch öffnet der zweite Tipp auf den gewählten Bereich. Texte im Untermenü umbrechen statt abschneiden.
+- **Videos je Spiel und Leiste oben (Nutzerwunsch 13.12.2026, ab 0.71.4):** Kein eigener Bereich „Videos“ mehr. Videos
+  stehen unter Spiele beim jeweiligen Spiel (Überschrift „Videos“): CS2 mit Highlight-Video, Letzte Videos und den
+  Aufnahme-Karten (Aufnahme-Setup, Aufträge, Demos; auch ohne CS2-Paket erreichbar, weil ohne `cs2-only`), Dota 2 und
+  Deadlock mit `#dota-videos`/`#deadlock-videos` (Clip-Puffer und Replays auf tecmon.online). Der Clip-Puffer gilt für
+  alle Spiele und steht unter „Für alle Spiele“. Dota 2 und Deadlock tragen „ALPHA“ (`alphaGames` in `menu.js`, `stage`
+  in `games.mjs`), bis sie mehr Companion-Funktionen haben; Deadlock hat noch kein Paket (`noPackage`). Alte Sprünge auf
+  `videos` führen über `legacy` zu Spiele.
+- **Symbolleiste links und Suche (Nutzerentscheid 13.12.2026, Karte „A + Suche“, ersetzt die Leiste oben):** Die Bereiche
+  stehen in einer festen schmalen Leiste am linken Rand (`.cockpit-rail`, `--rail-w`, im Browser rechts neben der
+  Seitenleiste): oben „Suchen“, darunter die sechs Bereiche als eigenes Linien-Symbol (`ICONS` in `menu.js`, keine fremden
+  Icons oder Bilddateien) mit vollem Namen, unten Favoriten (nur im Browser, im Fenster ★ im Kopf) und Erweitert. Das Logo
+  steht im Fensterkopf bzw. in der Seitenleiste des Browsers, nicht in der Leiste. Untermenüs öffnen rechts daneben auf
+  Höhe ihres Bereichs (`fitFlyout()`: nach oben schieben, wenn es unten nicht passt, nie hinter `#work-footer`, sonst innen
+  scrollen). Pfeil hoch/runter wechselt den Bereich, Pfeil rechts öffnet das Untermenü, Pfeil links schließt es.
+  Suche (`openSearch()`, Strg+K oder Lupe): dunkles, durchsichtiges Overlay, sucht in Name, Hinweis, Gruppe und Bereich der
+  Untermenü-Einträge, danach im Kartentext; jede Karte nur einmal (Zuhause vor zweitem Zugang); Enter öffnet die Karte wie
+  ein Klick im Untermenü, Esc schließt nur die Suche. Sie schaltet nichts. Neue Karten mit Eintrag in `sets` sind
+  automatisch auffindbar. Untermenü-Gruppen stehen in einem Gitter und scrollen nur nach unten, nie seitwärts. Nach
+  Änderungen bei 980 px und ≤ 470 px Breite prüfen.
 - **Ein Menübaum:** Rechtsklick, Tray, Linksklick-Fenster und Companion-Seite im Browser nutzen
-  dieselben sieben Bereiche in fester Reihenfolge: Start, Spiele, Übersetzer, Videos, Anpassen, TecMon, Einstellungen
+  dieselben sechs Bereiche in fester Reihenfolge: Start, Spiele, Übersetzer, Anpassen, TecMon, Einstellungen
   (`areas` in `public/menu.js`, `BuildQuick()` in `TecMon.cs`). Neue Funktionen kommen in genau einen Bereich.
   Alte Bereichsnamen und Sprünge bildet `legacy` in `menu.js` ab.
 - **Schnellmenü:** Rechtsklick auf Figur oder Tray-Symbol zeigt dasselbe `QuickMenu`: je Bereich eine Zeile
@@ -711,7 +740,7 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 - **Sprechblase vor Menüs:** Findet `BubbleSpot()` keinen freien Platz neben Menü/Fenster, hebt
   `TipBubble.Raise()` die Blase ohne Aktivierung über das Menü, damit Witze und Tipps lesbar bleiben.
   Ein Klick blendet sie aus. Kein Fokuswechsel.
-- Spieleinstellungen nach Spiel bündeln (CS2, Dota 2, Wardogs), einschließlich
+- Spieleinstellungen nach Spiel bündeln (CS2, Dota 2, Deadlock), einschließlich
   der jeweiligen Paketverwaltung. Gemeinsame Funktionen zentral erreichbar halten.
 
 ## Dienststart im Starter (Nutzermeldung 05.12.2026, ab 0.68.1)
@@ -759,7 +788,7 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Dateien des Pakets. Neue spielbezogene Funktionen gehören zu einem Paket und
   müssen beim Entfernen mit aufgeräumt werden.
 - Dota 2 ist seit 0.22.0 verfügbar (`/gsi/dota2`, `/api/dota2/*`).
-- Wardogs ist seit 0.45.0 verfügbar (Scoreboard-Foto, `/api/wardogs/*`).
+- Wardogs war von 0.45.0 bis 0.71.3 ein Paket (Scoreboard-Foto); seit 0.71.4 entfernt, siehe „Scoreboard-Bausteine“.
 - Geplante Spiele (`status: "planned"`) lassen sich nicht installieren, bis es
   echte Funktionen dafür gibt.
 - Die Highlight-Aufnahme gehört zum Companion, nicht zu einem Paket.
@@ -783,28 +812,17 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   für fertige Clips, nur mit dem eigenen API-Schlüssel des Nutzers und nur
   nach ausdrücklichem Einschalten.
 
-## Wardogs-Scoreboard (`scoreboard.mjs`)
+## Scoreboard-Bausteine (`scoreboard.mjs`) und Ende des Wardogs-Pakets (Nutzerentscheid 13.12.2026, ab 0.71.4)
 
-- Nutzerentscheid vom 20.11.2026: Für Spiele ohne Schnittstelle (zuerst Wardogs) darf der
-  Companion auf ausdrücklichen Tastendruck (Strg+Alt+S) ein Scoreboard-Foto lokal auslesen,
-  auch Geld. Das ist die einzige Ausnahme von „keine Live-Auswertung des Bildschirms“: kein
-  Dauerlauf, nur die kurze Foto-Serie (`BURST_SECONDS`) nach dem Hotkey, keine Tipps oder
-  Hinweise aus den Werten während der Runde.
-- Nur Bildschirmfotos per FFmpeg `ddagrab`, nur die Texterkennung von Windows
-  (`OCR_SCRIPT`, Windows PowerShell, nichts nachladen). Kein Hook, kein Speicherzugriff,
-  keine Eingaben. Wardogs selbst bleibt bei Strg+Alt+S; das Auslesen per Scoreboard-Taste regelt
-  „Scoreboard für alle Spiele“ (Nutzerentscheid 12.12.2026).
-- Fotos liegen nur im Arbeitsordner `wardogs/foto-*` und werden danach immer gelöscht.
-  Gespeichert werden nur Werte der eigenen Zeile (`VALUE_KEYS`), nie Namen oder Werte
-  anderer Spieler. Standardmäßig aus; der Hotkey ist nur angemeldet, solange es an ist.
-- Werte als „per Texterkennung gelesen“ kennzeichnen, nicht als gemessen. Bridge
-  `scoreboard-v1` (`GET /bridge/scoreboard`) gibt nur Zeit, Werte, `confidence`,
-  `moneySource`. Neue Spiele brauchen eigene Spaltennamen in `COLUMNS` und Tests mit
-  echten Screenshots (Wardogs: Koordinaten in `wardogs()` in `test/scoreboard.test.mjs`).
-- Nicht lesbare Werte fehlen im Ergebnis, nie als 0 eintragen. `readMoney()` (verlesenes „$“)
-  nur für eine Geld-Spalte mit nachweislich „$“-Werten. Die RELAY-Kennung ersetzt den Namen
-  nur, wenn genau eine Zeile passt (`matchedBy: "relay"`, geringere `confidence`); `cash`
-  (Kontostand) nur aus einem „$…“ über der Kopfzeile.
+- Das Wardogs-Paket (Scoreboard-Foto auf Strg+Alt+S, `/api/wardogs/*`, Bridge `scoreboard-v1`, Setup-Karte) ist entfernt:
+  ohne offizielle Schnittstelle bringt eine eigene Wardogs-Statistik auf Dauer nichts. „Scoreboard für alle Spiele“ ist seit
+  13.12.2026 ebenfalls ausgeklammert (siehe dort). Kein Wardogs-Paket und keine Wardogs-Statistik ohne neuen Nutzerentscheid wieder einbauen.
+- Alte `games.json` mit `wardogs` laden still (nur Katalog-Einträge zählen); alte Dateien im Ordner `wardogs/` nicht
+  automatisch löschen. Wardogs bleibt als Spiel im Clip-Puffer (`CLIP_GAMES`), bei den Fadenkreuz-Vorlagen und in der
+  Sparmodus-Erkennung, weil das keine Statistik ist. Das Setup bietet statt Wardogs „Andere Spiele“ ohne Paket an.
+- `scoreboard.mjs` enthält nur noch die gemeinsamen Bausteine (`OCR_SCRIPT`, `parseScoreboard()`, `pickBest()`,
+  `cleanName()`, `nameKey()`, `run()`, `writeAtomic()`, `summary()`): nur Texterkennung von Windows, nichts nachladen.
+  Nicht lesbare Werte fehlen im Ergebnis, nie als 0. Neue Spaltennamen in `COLUMNS` nur mit Tests aus echten Screenshots.
 
 ## Filter und HUD v2 (`video-filters.mjs`, `cyber-hud.mjs`)
 
@@ -993,6 +1011,9 @@ Gleiche Grenzen wie bei CS2, verbindlich:
     Transparenz, Seitenverhältnis und Nearest-Neighbor erhalten; Drehung/hohe DPI dürfen
     das 512px-Fenster nicht abschneiden. PNG-/Pixel-Designs nicht als CS2-cfg ausgeben.
     HTTP-Profilprüfung vor jeder Schreiboperation; Paketentfernung erhält das globale Design.
+- Speichern des Fadenkreuz-Overlays (Nutzermeldung 13.12.2026): genau ein Knopf `#crosshair-save` in der klebenden
+  Leiste `.crosshair-savebar` am Ende der Karte, mit Hinweis `#crosshair-dirty` bei ungespeicherten Änderungen. Status und
+  Hilfetexte nennen die echte Tastenkombination (`overlayShortcut()`), nie nur die Taste.
 
 - Hinweisversion bei dieser Ausweitung von 1 auf 2: vorhandene Einstellungen erhalten,
   aber erst nach erneuter Bestätigung wieder einschalten. `CrosshairSelfTest.cs` prüft das
@@ -1036,6 +1057,13 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Eigenes Chat-Fenster (Nutzerwunsch 13.12.2026, `window` in `screen-chat.json`, Standard aus): dasselbe frei ziehbare
   `ChatOverlay.Free` wie bei CS2 (Position `chatWindowPos`, auch anderer Bildschirm), sichtbar nur, solange eines der
   markierten Programme läuft (`TargetRunning()`, nur Prozessnamen höchstens alle 2 s, kein Zugriff auf das Spiel).
+  „Originalchat verdecken“ (Nutzerwunsch 13.12.2026, `cover` in `screen-chat.json`, Standard aus, Vorbild GCT): `covers()`
+  gibt nur Programm und Bereich (Zehntausendstel) der eingeschalteten Spiele; die Figur legt `ChatOverlay` deckend genau
+  darüber (`PaintCover()`, neueste Zeilen unten), aber nur, wenn `SetWindowDisplayAffinity(…, 0x11)` gelingt, sonst
+  normales Overlay. Der Lese-Helfer schwärzt solche Fenster nicht (sie fehlen im Foto). Nur Darstellung, kein Spielzugriff.
+- Overlays (Chat, Fadenkreuz, Zielpunkt) nie mit `Form.TopMost=true` anlegen: das aktiviert beim Erzeugen des Handles
+  (PC-Test 13.12.2026). Oben halten sie `WS_EX_TOPMOST` in CreateParams und `OverlayZ.Raise()`; zeigen nur über
+  `OverlayZ.ShowQuiet()`, das den Vordergrund vor `f.Handle` liest.
 - Chatregeln (Nutzerwunsch 13.12.2026): Kanäle nur über `rules` (global in `screen-chat.json`, je Spiel `profile.rules`,
   `null` = global). Regel = Name (`RULE_LABEL_MAX`), Kennwörter als fester Text (`MAX_RULE_WORDS`, kein Regex/Muster vom
   Nutzer), Farbe nur `#rrggbb`, Modus aus `RULE_MODES` (`show`/`raw` = nicht übersetzen/`hide`), höchstens `MAX_RULES`.
@@ -1077,6 +1105,11 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   (`deviceName`), der Name gilt vor der Nummer. Zusätzlich „Prozessor“ (`device: "cpu"`, `--device none -ngl 0 -t 4`,
   `CPU_THREADS`), gemessen 1,3–1,5 s je Zeile ohne Grafikspeicher. Chattext nur als JSON-String-Daten mit fester Anweisung, Antwort
   auf eine Zeile gekürzt (`cleanAnswer()`). Chattexte nie speichern oder protokollieren.
+- Sparmodus (Nutzerentscheid 13.12.2026, ab 0.71.4): Schalter `economyFast` in `gemma.json` (Standard aus,
+  `POST /api/gemma/economy`). Die Figur meldet über `/api/desktop/runtime` `economy` (= beim Spielen sparsam); solange
+  die Meldung frisch ist (`ECONOMY_MS`) und der Schalter an ist, übersetzt Bergamot und `llama-server` wird beendet.
+  Ohne Schalter nie still auf Bergamot wechseln. Im Sparmodus beendet die Figur das versteckte Menüfenster nach
+  `PanelReleaseSeconds` ganz (`ReleaseHiddenPanel()`); außerhalb des Sparmodus bleibt es nur versteckt (Entwürfe bleiben).
 - Seit 0.71.1 (Nutzerentscheid 13.12.2026): Zeilen, die länger als `STALE_MS` in der Schlange warten, übersetzt Bergamot
   statt Gemma, aber nur mit geladenen oder im Cache liegenden Bergamot-Modellen (`modelCached()`, kein Download mitten
   in der Schlange; ohne erkannte Sprache bleiben sie im Original). Gemma bekommt je Zeile nur die Restfrist bis `STALE_MS`;
@@ -1088,6 +1121,12 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 
 ## Scoreboard für alle Spiele (`game-scoreboard.mjs`, Nutzerentscheid 12.12.2026, ab 0.71.0)
 
+- **Vorerst ausgeklammert (Nutzerentscheid 13.12.2026, ab 0.71.4):** `GAME_SCOREBOARD_PAUSED` ist true; der Dienst
+  meldet die Funktion als aus und lehnt Einschalten, Spiel-Eintragen und Lesen ab, die Figur bekommt keine Spiele und fragt
+  keine Taste ab. Karte `#game-scoreboard` steht `hidden` in `index.html` und in keinem Menübereich. Code, Tests und
+  gespeicherte Daten (`scoreboard/`) bleiben; wieder einschalten nur mit neuem Nutzerentscheid (Konstante, Menüeintrag,
+  `hidden` entfernen). Die folgenden Regeln gelten dann weiter.
+
 - Zweite Ausnahme von „keine Tastaturabfrage“ (neben dem bewegten Fadenkreuz): Nur solange eingeschaltet und bestätigt
   (`GAME_SCOREBOARD_NOTICE_VERSION`, inhaltliche Änderung = Version erhöhen) und ein selbst eingetragenes, eingeschaltetes
   Spiel vorn liegt, prüft die Figur per `GetAsyncKeyState` genau eine Taste dieses Spiels. Taste nur aus `SCORE_KEYS`
@@ -1096,9 +1135,9 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 - Fotos nur per GDI von der Figur, höchstens `SHOTS`, nur solange die Taste gehalten bzw. nach dem Umschalten, nur bei
   gleichem Vordergrundfenster; Ordner nur `scoreboard/foto-<uuid>` aus `prepare()`. Der Dienst liest sie mit `OCR_SCRIPT`
   und löscht den Ordner immer, auch beim Start (die Figur räumt bei Abbruch selbst auf). Gespeichert nur die eigene Zeile
-  über den Namen (`nameKey()` wie die Zeilensuche; genau passender Name schlägt ähnliche Zeilen), ohne RELAY-Abgleich und HUD-Geld von Wardogs, nie Werte
+  über den Namen (`nameKey()` wie die Zeilensuche; genau passender Name schlägt ähnliche Zeilen), ohne RELAY-Abgleich und HUD-Geld, nie Werte
   anderer Spieler; als „per Texterkennung gelesen“ kennzeichnen. Fehlversuche still, nur Erfolg als Windows-Hinweis.
-- Gehört zu keinem Spiel-Paket; Wardogs behält sein eigenes Strg+Alt+S. Spiele nur über `cleanApp()`, höchstens `MAX_GAMES`.
+- Gehört zu keinem Spiel-Paket. Spiele nur über `cleanApp()`, höchstens `MAX_GAMES`.
 
 ## Chat-Übersetzer für CS2 (`chat-translate.mjs`, `chat-models.mjs`)
 
@@ -1216,13 +1255,13 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   `prefers-reduced-motion` still). Kein Cyan-Holo-Look mehr; neue Elemente in diese
   Regeln einhängen statt eigene Farben festzulegen.
 - Rechtsklick auf Figur und Tray-Symbol öffnet `QuickMenu` (`OpenQuick()`/`BuildQuick()` in
-  `TecMon.cs`) mit den sieben Bereichen (siehe „Ein Menü überall“); „Alles öffnen“ öffnet das Fenster.
+  `TecMon.cs`) mit den sechs Bereichen (siehe „Ein Menü überall“); „Alles öffnen“ öffnet das Fenster.
   Keine Windows-Standarddialoge für Fragen während des Spiels.
 - Fortschritt beim Video: `/api/state` liefert `work` aus `workState()` (`work-status.mjs`),
   nur Status, Schritt und feste Texte, keine Pfade oder Protokollzeilen. `ShowWork()` in
   `TecMon.cs` zeigt ihn als stehende Sprechblase (`Present(..., sticky)`), „Fertig“ nur für
   einen selbst gesehenen Auftrag.
-- Das Linksklick-Fenster (`?desktop=1`) und die Companion-Seite im Browser zeigen sieben Bereiche im Cockpit
+- Das Linksklick-Fenster (`?desktop=1`) und die Companion-Seite im Browser zeigen sechs Bereiche im Cockpit
   (`public/menu.js`, `desktopSections()` in `public/app.js`), immer nur eine Seite
   und deren bewusst geöffnete Unterkarten. Neue Karten dort einem Bereich zuordnen.
 

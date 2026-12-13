@@ -359,7 +359,7 @@ function showGameCrosshairs(){
     const g=canvas.getContext('2d');g.translate(48,48);globalThis.TecMonArt?.draw(g,p.artwork,72);
     b.append(canvas,el('span',p.label));b.addEventListener('click',()=>{
       overlayDraft.artwork={...p.artwork};overlayDraft.shape='image';overlayDraft.imageSize=p.imageSize;overlayDraft.rotation=0;overlayDraft.gamePreset=key;
-      artStudio?.load(overlayDraft.artwork);showCrosshair();showOverlayEditor();showGameCrosshairs();
+      artStudio?.load(overlayDraft.artwork);crosshairDirty(true);showCrosshair();showOverlayEditor();showGameCrosshairs();
       $('crosshair-game-status').textContent=game.label+' · '+p.label+' gewählt. Zum Übernehmen Einstellungen speichern.';
     });return b;
   }));
@@ -419,18 +419,19 @@ async function loadCrosshair(){
   if(!$('crosshair-preview'))return;
   try{crosshairInfo=await api('/api/crosshair');crosshair=crosshairInfo.crosshair;cs2Draft=structuredClone(crosshairInfo.cs2Crosshair||crosshair);showCs2Crosshair();$('crosshair-exec').textContent=crosshairInfo.exec;
     $('cs2-crosshair-style').replaceChildren(...crosshairInfo.styles.map(s=>{const o=el('option',s.label);o.value=s.id;return o;}));
-    $('crosshair-presets').replaceChildren(...crosshairInfo.presets.map(p=>{const b=el('button',p.label,'subtle');b.type='button';b.addEventListener('click',()=>{crosshair={...p.crosshair,color:[...p.crosshair.color]};if(overlayDraft){overlayDraft.shape='cross';overlayDraft.gamePreset='';showGameCrosshairs();}showCrosshair();showOverlayEditor();});return b;}));
+    $('crosshair-presets').replaceChildren(...crosshairInfo.presets.map(p=>{const b=el('button',p.label,'subtle');b.type='button';b.addEventListener('click',()=>{crosshairDirty(true);crosshair={...p.crosshair,color:[...p.crosshair.color]};if(overlayDraft){overlayDraft.shape='cross';overlayDraft.gamePreset='';showGameCrosshairs();}showCrosshair();showOverlayEditor();});return b;}));
     overlayDraft={...crosshairInfo.overlay};
     if(globalThis.TecMonArt&&$('art-canvas')){
-      artStudio=globalThis.TecMonArt.create({onChange:artwork=>{overlayDraft.artwork=artwork;overlayDraft.shape='image';overlayDraft.gamePreset='';showGameCrosshairs();if($('crosshair-game-status'))$('crosshair-game-status').textContent='Eigenes Design geändert. Zum Übernehmen Einstellungen speichern.';showCrosshair();showOverlayEditor();}});
+      artStudio=globalThis.TecMonArt.create({onChange:artwork=>{crosshairDirty(true);overlayDraft.artwork=artwork;overlayDraft.shape='image';overlayDraft.gamePreset='';showGameCrosshairs();if($('crosshair-game-status'))$('crosshair-game-status').textContent='Eigenes Design geändert. Zum Übernehmen Einstellungen speichern.';showCrosshair();showOverlayEditor();}});
       artStudio.load(overlayDraft.artwork);
     }
     loadGameCrosshairs();studioMode('games');showCs2Crosshair();showCrosshair();showOverlayEditor();showOverlay(crosshairInfo.overlay);showMotion(crosshairInfo.motion,true);}catch(error){notice(error);}
 }
 for(const mode of studioModes)$('crosshair-tab-'+mode)?.addEventListener('click',()=>{
-  studioMode(mode);if(!overlayDraft)return;
+  studioMode(mode);if(!overlayDraft)return;const shape=overlayDraft.shape;
   if(mode==='classic'&&overlayDraft.shape==='image'){overlayDraft.gamePreset='';chooseCrosshairShape('cross');showGameCrosshairs();}
   if(mode==='custom'&&overlayDraft.artwork)chooseCrosshairShape('image');
+  if(overlayDraft.shape!==shape)crosshairDirty(true);// Reiter, der die Form wechselt, ist eine Änderung; reines Umschalten nicht.
   showCrosshair();showOverlayEditor();
 });
 for(const mode of studioModes)$('crosshair-tab-'+mode)?.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const next=e.key==='Home'?studioModes[0]:e.key==='End'?studioModes.at(-1):studioModes[(studioModes.indexOf(mode)+(e.key==='ArrowRight'?1:studioModes.length-1))%studioModes.length];$('crosshair-tab-'+next).click();$('crosshair-tab-'+next).focus();});
@@ -440,15 +441,22 @@ $('crosshair-style')?.addEventListener('change',e=>{crosshair.style=Number(e.tar
 $('crosshair-color')?.addEventListener('input',e=>{const v=e.target.value;crosshair.color=[1,3,5].map(i=>parseInt(v.slice(i,i+2),16));showCrosshair();});
 $('crosshair-import')?.addEventListener('click',async()=>{try{const result=await api('/api/crosshair/decode',{code:$('crosshair-code').value});cs2Draft=result.crosshair;showCs2Crosshair();$('crosshair-cfg-status').textContent='Code in den CS2-Entwurf übernommen. Noch nicht gespeichert.';}catch(error){notice(error);}});
 $('crosshair-copy')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(crossCommands(cs2Draft).join('; '));$('crosshair-cfg-status').textContent='CS2-Befehle kopiert. In der CS2-Konsole einfügen.';}catch(error){notice(error);}});
-$('crosshair-save')?.addEventListener('click',async()=>{const button=$('crosshair-save');button.disabled=true;try{const result=await api('/api/crosshair/profile',{crosshair,overlay:overlayDraft});crosshair=result.crosshair;overlayDraft={...result.overlay};artStudio?.saved();if($('crosshair-game-status'))$('crosshair-game-status').textContent='Gespeichert. Die Spielauswahl filtert nur die Vorlagen; dein Fadenkreuz bleibt erhalten.';showCrosshair();showOverlayEditor();showOverlay(result.overlay);notice({message:result.message});}catch(error){notice(error);}finally{button.disabled=false;}});
+$('crosshair-save')?.addEventListener('click',async()=>{const button=$('crosshair-save');button.disabled=true;try{const rev=crosshairRev;const result=await api('/api/crosshair/profile',{crosshair,overlay:overlayDraft});crosshair=result.crosshair;overlayDraft={...result.overlay};artStudio?.saved();if(rev===crosshairRev)crosshairDirty(false);if($('crosshair-game-status'))$('crosshair-game-status').textContent='Gespeichert. Die Spielauswahl filtert nur die Vorlagen; dein Fadenkreuz bleibt erhalten.';showCrosshair();showOverlayEditor();showOverlay(result.overlay);notice({message:result.message});}catch(error){notice(error);}finally{button.disabled=false;}});
 for(const key of [...Array.from({length:12},(_,i)=>`F${i+1}`),...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789','Home','End','Insert','PageUp','PageDown','Pause']){if(![...($('overlay-hotkey')?.options||[])].some(o=>o.value===key)){const option=el('option',key);option.value=key;$('overlay-hotkey')?.append(option);}}
 $('overlay-autoSniper')?.addEventListener('change',e=>{if(overlayDraft)overlayDraft.autoSniper=e.target.checked;});
+/* Änderungen im Editor gelten erst nach dem Speichern; der Hinweis steht direkt neben dem Knopf. */
+for(const type of ['input','change'])$('fadenkreuz')?.addEventListener(type,e=>{const t=e.target;if(!t||t.closest?.('#overlay-consent,.crosshair-savebar')||t.id==='overlay-accept')return;if(t.closest?.('#cs2-fadenkreuz,#motion-box')||t.id==='crosshair-game')return;crosshairDirty(true);});
 loadCrosshair();
 /* Fadenkreuz-Overlay: erst nach gelesenem und bestätigtem Hinweis. */
+/* Zeigt die echte Tastenkombination (Standard Strg+Alt+F9), damit niemand F9 allein drückt. */
+function overlayShortcut(o){if(!o||!o.hotkey||o.hotkey==='none')return '';const mod={Control:'Strg+',Alt:'Alt+',Shift:'Umschalt+',Win:'Windows+',ControlAlt:'Strg+Alt+',none:''}[o.hotkeyModifier||'ControlAlt']??'';return mod+o.hotkey;}
+/* Zähler je ungespeicherter Änderung: ein laufendes Speichern löscht den Hinweis nur, wenn danach nichts mehr geändert wurde. */
+let crosshairRev=0;
+function crosshairDirty(on){if(on)crosshairRev++;const hint=$('crosshair-dirty');if(hint)hint.textContent=on?'Nicht gespeicherte Änderungen. Erst „Fadenkreuz speichern“ übernimmt sie ins Overlay.':'';$('crosshair-save')?.classList.toggle('is-dirty',!!on);}
 function showOverlay(o){
   if(!o||!$('overlay-toggle'))return;crosshairInfo.overlay=o;
-  const status=$('overlay-status');status.textContent=!o.enabled?'Aus':o.runtime?.paused?'An · per Taste ausgeblendet':'An';
-  $('overlay-runtime').textContent=o.enabled&&!o.runtime?.connected?'Warte auf die native Windows-Figur. Im Browser allein erscheint kein Bildschirm-Overlay.':o.enabled&&o.hotkey!=='none'&&o.runtime?.hotkey===false?'Tastenkombination nicht verfügbar. Andere Taste wählen und speichern.':o.enabled?o.autoSniper?'Sniper-Automatik aktiv. Wartet auf deine aktive Scout, AWP oder Autosniper in CS2. Die Taste kann die Anzeige pausieren.':'Overlay aktiv. Mit der gewählten Taste vorübergehend ausblenden.':'';status.classList.toggle('on',o.enabled);
+  const status=$('overlay-status');const keys=overlayShortcut(o);status.textContent=!o.enabled?'Aus':o.runtime?.paused?`An · ausgeblendet (wieder zeigen: ${keys})`:'An';
+  $('overlay-runtime').textContent=o.enabled&&!o.runtime?.connected?'Warte auf die native Windows-Figur. Im Browser allein erscheint kein Bildschirm-Overlay.':o.enabled&&o.hotkey!=='none'&&o.runtime?.hotkey===false?'Tastenkombination nicht verfügbar. Andere Taste wählen und speichern.':o.enabled?o.autoSniper?'Sniper-Automatik aktiv. Wartet auf deine aktive Scout, AWP oder Autosniper in CS2. Die Taste kann die Anzeige pausieren.':(keys?`Overlay aktiv. ${keys} blendet es vorübergehend aus und wieder ein.`:'Overlay aktiv. Keine Taste zum Ausblenden gewählt.'):'';status.classList.toggle('on',o.enabled);
   $('overlay-notice').replaceChildren(...o.notice.map(t=>el('li',t)));
   $('overlay-toggle').textContent=o.enabled?'Overlay ausschalten':o.accepted?'Overlay einschalten':'Overlay einschalten …';
   if(o.enabled||o.accepted)$('overlay-consent').hidden=true;
@@ -462,7 +470,7 @@ $('overlay-toggle')?.addEventListener('click',async()=>{
     if(!$('overlay-accept').checked){notice({message:'Bitte erst den Hinweis bestätigen.'});$('overlay-accept').focus();return;}
   }
   button.disabled=true;
-  try{if(!o.enabled){await api('/api/crosshair/profile',{crosshair,overlay:overlayDraft});}const result=await api('/api/crosshair/overlay',{enabled:!o.enabled,accept:o.noticeVersion});showOverlay(result.overlay);showMotion(result.motion);notice({message:result.message});}catch(error){notice(error);}finally{button.disabled=false;}
+  try{if(!o.enabled){const rev=crosshairRev;await api('/api/crosshair/profile',{crosshair,overlay:overlayDraft});if(rev===crosshairRev)crosshairDirty(false);}const result=await api('/api/crosshair/overlay',{enabled:!o.enabled,accept:o.noticeVersion});showOverlay(result.overlay);showMotion(result.motion);notice({message:result.message});}catch(error){notice(error);}finally{button.disabled=false;}
 });
 /* Bewegtes Fadenkreuz (Experiment): nur nach eigenem Hinweis. Die Testfläche rechnet mit derselben Formel wie die Figur. */
 const motionNumeric=['sway','drag','mouse','walk','sprint','crouch','ads','recoil','recover','bloom','smooth','rpm'];
@@ -638,7 +646,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('motion-consent')
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('overlay-consent')&&!$('overlay-consent').hidden&&!(crosshairInfo&&crosshairInfo.overlay.accepted)){$('overlay-consent').hidden=true;$('overlay-accept').checked=false;showOverlay(crosshairInfo.overlay);}});
 
 for(const key of [...overlayNumeric,'shape','target','app','hotkey','hotkeyModifier'])$('overlay-'+key)?.addEventListener('input',e=>{if(!overlayDraft)return;if(overlayNumeric.includes(key)&&e.target.value==='')return;if(key==='shape'){chooseCrosshairShape(e.target.value);showCrosshair();}else overlayDraft[key]=overlayNumeric.includes(key)?Number(e.target.value):e.target.value;if(e.target.nextElementSibling?.tagName==='OUTPUT')e.target.nextElementSibling.textContent=e.target.value;$('overlay-monitor').disabled=overlayDraft.target!=='monitor';drawCrosshair();});
-$('crosshair-reset')?.addEventListener('click',()=>{crosshair={...crosshairInfo.presets[0].crosshair,color:[...crosshairInfo.presets[0].crosshair.color]};overlayDraft={...crosshairInfo.overlayDefaults};artStudio?.load(null);loadGameCrosshairs();studioMode('games');showCs2Crosshair();showCrosshair();showOverlayEditor();notice({message:'Standard geladen. Zum Übernehmen speichern.'});});
+$('crosshair-reset')?.addEventListener('click',()=>{crosshair={...crosshairInfo.presets[0].crosshair,color:[...crosshairInfo.presets[0].crosshair.color]};overlayDraft={...crosshairInfo.overlayDefaults};artStudio?.load(null);crosshairDirty(true);loadGameCrosshairs();studioMode('games');showCs2Crosshair();showCrosshair();showOverlayEditor();notice({message:'Standard geladen. Zum Übernehmen speichern.'});});
 function showCs2Crosshair(){
   if(!cs2Draft)return;
   for(const k of ['size','gap','thickness','alpha','outlineThickness']){const n=$('cs2-crosshair-'+k);if(n){n.value=cs2Draft[k];n.nextElementSibling.textContent=cs2Draft[k];}}
@@ -737,11 +745,10 @@ let gamesSignature='';
 function showGames(list){
   const cs2=list.find(g=>g.id==='cs2');document.querySelectorAll('.cs2-only').forEach(n=>{n.hidden=!(cs2&&cs2.installed);});
   const dota=list.find(g=>g.id==='dota2');document.querySelectorAll('.dota2-only').forEach(n=>{n.hidden=!(dota&&dota.installed);});
-  const wardogs=list.find(g=>g.id==='wardogs');document.querySelectorAll('.wardogs-only').forEach(n=>{n.hidden=!(wardogs&&wardogs.installed);});
   if(crosshairInfo?.motion)showPatternReset(crosshairInfo.motion);
   const signature=JSON.stringify(list.map(g=>[g.id,g.installed,g.status]));if(signature===gamesSignature)return;gamesSignature=signature;
   $('game-library').replaceChildren(...list.map(g=>{
-    const row=el('li','','game-row'+(g.installed?' installed':''));row.dataset.package=g.id;const info=el('div','');info.append(el('b',g.label));
+    const row=el('li','','game-row'+(g.installed?' installed':''));row.dataset.package=g.id;const info=el('div','');info.append(el('b',g.label));if(g.stage==='alpha')info.querySelector('b').append(el('span','ALPHA','cockpit-alpha'));
     const note=g.status==='planned'?(g.web?`Geplant · Schon jetzt: ${g.web}`:'Geplant'):g.installed?`Installiert · ${g.features.join(', ')}`:`Nicht installiert · ${g.features.join(', ')}`;info.append(el('small',note));
     const button=el('button','');button.type='button';
     if(g.status==='planned'){button.textContent='Herunterladen';button.disabled=true;button.className='subtle';button.title='Kommt in einem späteren Update.';}
@@ -819,7 +826,7 @@ function guessGame(){
 }
 document.querySelectorAll('[data-game]').forEach(b=>b.addEventListener('click',()=>(gameArea=b.closest('.card').querySelector('.game-area'),{reaction:reactionGame,rps:rpsGame,quiz:quizGame,price:priceGame,aim:aimGame,memory:memoryGame,guess:guessGame})[b.dataset.game]()));
 loadPet();setInterval(loadPet,5000);
-if(['#spiele','#tecmon','#games','#clips','#wardogs','#quiz','#rundentipps','#chat','#chat-overlay-card','#chat-fenster','#fadenkreuz','#videos'].includes(location.hash))setTimeout(()=>document.querySelector(location.hash)?.scrollIntoView({behavior:'smooth'}),300);
+if(['#spiele','#tecmon','#games','#clips','#quiz','#rundentipps','#chat','#chat-overlay-card','#chat-fenster','#fadenkreuz','#videos'].includes(location.hash))setTimeout(()=>document.querySelector(location.hash)?.scrollIntoView({behavior:'smooth'}),300);
 
 /* Clip-Puffer: Einstellungen, Liste, Branding. Hochladen zu YouTube läuft auf der Webseite. */
 const CLIP_GAMES=[['cs2','CS2'],['valorant','Valorant'],['dota2','Dota 2'],['deadlock','Deadlock'],['wardogs','Wardogs'],['lol','League of Legends'],['other','Anderes Spiel']];
@@ -932,7 +939,7 @@ var favoriteSaves=0;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('skins-consent').hidden){$('skins-consent').hidden=true;$('skins-accept').checked=false;}});
 /* Ansicht „Einfach“/„Erweitert“ (Nutzerwunsch 25.11.2026, desktop.json `ui`). „Einfach“ zeigt nur das Nötigste mit
    kurzen Erklärungen; alles mit data-expert erscheint erst in „Erweitert“. Neue Karten für Fortgeschrittene hier eintragen. */
-const EXPERT_ONLY=['#advanced-toggle','#advanced-panel','#skin-tausch','#cfgs','#tips-options','#dota-tipps .tips-options','#wardogs .tips-options','#auto-note','#tips-note','#chat>p:first-of-type','.bridge-devices'];
+const EXPERT_ONLY=['#advanced-toggle','#advanced-panel','#skin-tausch','#cfgs','#tips-options','#dota-tipps .tips-options','#auto-note','#tips-note','#chat>p:first-of-type','.bridge-devices'];
 const SIMPLE_HINTS=[
   ['.activity-summary','Hier siehst du, was TecMon gerade macht, zum Beispiel eine Demo laden oder ein Video aufnehmen.'],
   ['#auto-highlights','Nach deinem Match fragt TecMon, ob ein Video mit deinen besten Szenen entstehen soll. Du klickst nur „Ja“.'],
@@ -1058,43 +1065,6 @@ window.startTutorial=startTutorial;
 $('tutorial-start').addEventListener('click',startTutorial);
 if(location.hash==='#tutorial'){tourOffered=true;setTimeout(startTutorial,300);}
 
-/* Wardogs: Scoreboard-Foto (scoreboard.mjs). Werte nur der eigenen Zeile, Differenz zum vorigen Foto. */
-const WARDOGS_LABELS={kills:'Kills',deaths:'Tode',assists:'Assists',revives:'Wiederbelebungen',score:'Punkte',money:'Geld',cash:'Kontostand'};
-let wardogsState=null,wardogsSignature='';
-function wardogsText(values,previous){
-  return Object.keys(WARDOGS_LABELS).filter(k=>values[k]!==undefined).map(k=>{
-    const diff=previous&&previous[k]!==undefined?values[k]-previous[k]:null;
-    return `${WARDOGS_LABELS[k]} ${values[k].toLocaleString('de-DE')}${diff?` (${diff>0?'+':''}${diff.toLocaleString('de-DE')})`:''}`;
-  }).join(' · ');
-}
-async function loadWardogs(){
-  if($('wardogs').hidden)return;
-  const {scoreboard,snapshots}=await api('/api/wardogs/scoreboard');wardogsState=scoreboard;
-  $('wardogs-heading').textContent=scoreboard.enabled?`Scoreboard-Foto an · ${scoreboard.hotkey}`:'Scoreboard-Foto ist aus';
-  $('wardogs-toggle').textContent=scoreboard.enabled?'Ausschalten':'Einschalten';
-  $('wardogs-capture').disabled=!scoreboard.enabled||!scoreboard.available||scoreboard.busy;
-  if(document.activeElement!==$('wardogs-name'))$('wardogs-name').value=scoreboard.playerName||'';
-  if(!scoreboard.available)$('wardogs-note').dataset.hint='Braucht den installierten Windows-Companion.';
-  const signature=JSON.stringify(snapshots.map(s=>s.time));if(signature===wardogsSignature)return;wardogsSignature=signature;
-  const list=$('wardogs-list');list.replaceChildren();
-  if(!snapshots.length){list.append(el('li','Noch keine Werte.','recent-empty'));return;}
-  snapshots.slice(0,20).forEach((shot,i)=>{
-    const row=el('li','');const previous=snapshots[i+1];
-    const sameMatch=previous&&shot.time-previous.time<3*3600*1000&&(shot.values.kills??0)>=(previous.values.kills??0);
-    row.append(el('b',new Date(shot.time).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})));
-    row.append(el('span',' '+wardogsText(shot.values,sameMatch?previous.values:null)));
-    if(shot.moneySource==='hud')row.append(el('small',' · Geld aus dem HUD'));
-    const remove=el('button','Löschen','subtle');remove.type='button';
-    remove.addEventListener('click',()=>api('/api/wardogs/remove',{time:shot.time}).then(()=>{wardogsSignature='';loadWardogs();}).catch(notice));
-    row.append(remove);list.append(row);
-  });
-}
-const wardogsSettings=body=>api('/api/wardogs/settings',body).then(r=>{if(r.message)$('notice').textContent=r.message;wardogsSignature='';return loadWardogs();}).catch(notice);
-$('wardogs-toggle').addEventListener('click',()=>wardogsSettings({enabled:!wardogsState?.enabled,playerName:$('wardogs-name').value}));
-$('wardogs-save').addEventListener('click',()=>wardogsSettings({playerName:$('wardogs-name').value}));
-$('wardogs-capture').addEventListener('click',()=>{$('notice').textContent='Scoreboard-Foto läuft: Wardogs nach vorn holen und Tab halten …';api('/api/wardogs/capture',{}).then(r=>{$('notice').textContent=r.message;wardogsSignature='';loadWardogs();}).catch(notice);});
-setInterval(()=>{if(!restarting)loadWardogs().catch(()=>{});},5000);setTimeout(()=>loadWardogs().catch(()=>{}),800);
-
 /* CS2-Chat-Übersetzer (chat-translate.mjs): liest console.log, übersetzt lokal, Antwort per eigener cfg und Zwischenablage. */
 let chatState=null,chatSignature='',chatOptions='';
 const CHAT_STATUS={off:'',missing:'Wartet auf CS2: console.log fehlt. -condebug gehört in Steam unter Eigenschaften → Startoptionen, nicht in die CS2-Konsole.',stale:'console.log ist älter als 10 Minuten. Läuft CS2 mit -condebug?',active:'Liest mit.','no-cs2':'CS2 wurde auf diesem PC nicht gefunden.'};
@@ -1150,6 +1120,7 @@ $('chat-key-team')?.addEventListener('change',e=>chatSettings({keys:{all:$('chat
 $('chat-english')?.addEventListener('change',e=>chatSettings({assumeEnglish:e.target.checked}));
 $('chat-bubble')?.addEventListener('change',e=>chatSettings({bubble:e.target.checked}));
 $('screen-chat-bubble')?.addEventListener('change',e=>screenSettings({bubble:e.target.checked}));
+$('screen-chat-cover')?.addEventListener('change',e=>screenSettings({cover:e.target.checked}).then(()=>{if(e.target.checked&&$('screen-chat-window')?.checked)$('notice').textContent='Verdecken wirkt nur ohne Chat-Fenster: Bitte „Als eigenes Fenster“ ausschalten, dann liegt die Übersetzung direkt über dem Spielchat.';else if(e.target.checked)$('notice').textContent='Liegt ein markiertes Spiel vorn, deckt TecMon dessen Chat jetzt ganz ab und zeigt dort nur die Übersetzung. Im Chat-Fenster-Modus gilt das nicht. Auf Aufnahmen und Clips bleibt der Originalchat sichtbar.';}));
 $('screen-chat-window')?.addEventListener('change',e=>screenSettings({window:e.target.checked}).then(()=>{if(e.target.checked)$('notice').textContent='Das Chat-Fenster erscheint, sobald ein markiertes Spiel läuft. Mit der Maus auf einen anderen Bildschirm ziehen, die Stelle bleibt gespeichert.';}));
 $('chat-window')?.addEventListener('change',e=>chatSettings({window:e.target.checked}));
 /* Overlay und Chat-Fenster getrennt gestalten (Nutzerwunsch 04.12.2026): die Regler bearbeiten die gewählte Gestaltung. */
@@ -1256,6 +1227,7 @@ async function loadScreenChat(){
   if(document.activeElement!==$('screen-chat-interval'))$('screen-chat-interval').value=String(screen.interval);
   if($('screen-chat-bubble'))$('screen-chat-bubble').checked=Boolean(chat.bubble);
   if($('screen-chat-window'))$('screen-chat-window').checked=Boolean(screen.window);
+  if($('screen-chat-cover'))$('screen-chat-cover').checked=Boolean(screen.cover);
   const langs=Object.entries(chat.languages).sort((a,b)=>a[1].localeCompare(b[1],'de'));
   const options=JSON.stringify([chat.language,Object.keys(chat.languages)]);
   if(options!==screenOptions&&!['screen-chat-language','screen-chat-reply-to'].includes(document.activeElement?.id)){
@@ -1419,8 +1391,9 @@ function renderGemma(g){
   if(document.activeElement!==sel)sel.value=g.mode;
   sel.querySelector('option[value="exact"]').disabled=!g.installed;
   const mb=n=>`${Math.round(n/1048576).toLocaleString('de-DE')} MB`;
-  $('screen-chat-gemma-state').textContent=!g.offered?'Genau: noch nicht freigegeben':g.download?`lädt ${g.download.part==='model'?'Modell':'llama.cpp'} ${mb(g.download.bytes)} / ${mb(g.download.total)}`:g.installed?(g.noDevice?'keine passende Grafikkarte, Bergamot übersetzt':g.running?`Gemma läuft${g.device?' auf '+g.device:''}`:'Gemma bereit'):g.pending?'Gemma wird gleich geladen':'Gemma nicht geladen';
+  $('screen-chat-gemma-state').textContent=!g.offered?'Genau: noch nicht freigegeben':g.download?`lädt ${g.download.part==='model'?'Modell':'llama.cpp'} ${mb(g.download.bytes)} / ${mb(g.download.total)}`:g.installed?(g.economyActive?'Sparmodus beim Spielen: Bergamot übersetzt':g.noDevice?'keine passende Grafikkarte, Bergamot übersetzt':g.running?`Gemma läuft${g.device?' auf '+g.device:''}`:'Gemma bereit'):g.pending?'Gemma wird gleich geladen':'Gemma nicht geladen';
   $('screen-chat-gemma-install').hidden=!g.offered||g.installed;$('screen-chat-gemma-install').disabled=!!g.download;
+  const eco=$('screen-chat-economy');if(eco){$('screen-chat-economy-row').hidden=!g.installed;if(document.activeElement!==eco)eco.checked=!!g.economyFast;}
   $('screen-chat-gemma-remove').hidden=!g.installed||!!g.download;$('screen-chat-gemma-cancel').hidden=!g.download;
   const row=$('screen-chat-gpu-row'),gpu=$('screen-chat-gpu');row.hidden=!g.installed;
   if(g.installed&&!g.devices&&!gemmaDevicesAsked){gemmaDevicesAsked=true;api('/api/gemma/devices').then(r=>renderGemma(r.gemma)).catch(()=>{});}
@@ -1437,6 +1410,7 @@ function renderGemma(g){
   note.textContent=(g.error?`Gemma: ${g.error} `:'')+(g.offered?'':'Genau (Gemma) gibt es nur im installierten Windows-Companion. ')+note.dataset.base;
 }
 $('screen-chat-quality')?.addEventListener('change',e=>api('/api/gemma/mode',{mode:e.target.value}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(err=>{notice(err);loadScreenChat().catch(()=>{});}));
+$('screen-chat-economy')?.addEventListener('change',e=>api('/api/gemma/economy',{on:e.target.checked}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));
 $('screen-chat-gemma-install')?.addEventListener('click',()=>api('/api/gemma/install',{}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));
 $('screen-chat-gpu')?.addEventListener('change',e=>api('/api/gemma/device',{device:e.target.value}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));
 $('screen-chat-gemma-cancel')?.addEventListener('click',()=>api('/api/gemma/cancel',{}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));
@@ -1537,7 +1511,7 @@ function renderWorkFooter(state){
      if(row.progress!==null)progress.value=row.progress;
      if(row.error)progress.hidden=true;article.append(progress);
    }
-   if(row.action){const button=el('button',row.action==='stats'?'Stats öffnen':'Videos öffnen','subtle');button.type='button';button.addEventListener('click',()=>{if(row.action==='stats')api('/api/backlog/open',{}).catch(notice);else window.companionMenu?.select('videos');});article.append(button);}
+   if(row.action){const button=el('button',row.action==='stats'?'Stats öffnen':'Videos öffnen','subtle');button.type='button';button.addEventListener('click',()=>{if(row.action==='stats')api('/api/backlog/open',{}).catch(notice);else (()=>{const n=document.getElementById('videos');if(n)window.companionMenu?.reveal(n);})();});article.append(button);}
    container.append(article);
  }
  const announcement=rows.map(r=>r.title+': '+r.text).join(' · ');if($('work-footer-announcement').textContent!==announcement)$('work-footer-announcement').textContent=announcement;

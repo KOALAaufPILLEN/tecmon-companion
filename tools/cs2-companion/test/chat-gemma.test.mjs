@@ -104,6 +104,18 @@ test("Gemma: Download nur auf Wunsch, Prüfsumme, Fortsetzen per Range, Löschen
   assert.deepEqual(await readFile(path.join(root, "gemma", packages.model.file)), model);
   assert.equal((await gemma.setMode("exact")).mode, "exact");
   assert.equal(JSON.parse(await readFile(path.join(root, "gemma", "gemma.json"), "utf8")).mode, "exact");
+  // Sparmodus-Schalter (Nutzerentscheid 13.12.2026): Standard aus, nur mit Meldung der Figur greift „Schnell“.
+  assert.equal(gemma.state().economyFast, false);
+  gemma.setEconomy(true);
+  assert.equal(gemma.wanted(), true, "ohne Schalter bleibt Gemma");
+  assert.equal((await gemma.setEconomyFast(true)).economyFast, true);
+  assert.equal(gemma.state().economyActive, true);
+  assert.equal(gemma.wanted(), false, "Sparmodus: Bergamot übersetzt");
+  assert.equal(JSON.parse(await readFile(path.join(root, "gemma", "gemma.json"), "utf8")).economyFast, true);
+  gemma.setEconomy(false);
+  assert.equal(gemma.wanted(), true, "nach dem Spiel wieder Gemma");
+  await gemma.setEconomyFast(false);
+  assert.equal("economyFast" in JSON.parse(await readFile(path.join(root, "gemma", "gemma.json"), "utf8")), false);
   const removed = await gemma.remove();
   assert.equal(removed.installed, false);
   assert.equal(removed.mode, "fast");

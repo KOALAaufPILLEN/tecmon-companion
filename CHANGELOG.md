@@ -3,11 +3,83 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.71.4 · Symbolleiste links mit Suche, Videos je Spiel, alles zu CS2 unter Spiele › CS2 (13.12.2026)
+
+Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
+
+- Highlight-Video nach dem Match, CS2-Quiz und Skins & Agenten für Videos stehen jetzt unter Spiele › CS2 (neue
+  Zwischenüberschrift „Extras“), damit dort später weitere Spiele gleich aufgebaut werden können.
+- Neue Navigation (Nutzerentscheid 13.12.2026, ersetzt die zuerst gebaute Leiste oben): schmale Symbolleiste links mit
+  den sechs Bereichen als Symbol und Name, Untermenü rechts daneben, unten Favoriten und Erweitert. Oben „Suchen“ bzw.
+  Strg+K: Option tippen, Enter öffnet genau diese Karte. Das Logo steht im Fensterkopf. Auf dem PC noch ungetestet.
+- Kein eigener Bereich Videos mehr (sechs statt sieben Bereiche): Videos stehen je Spiel unter Spiele. CS2 bekommt die
+  Überschrift „Videos“ mit Highlight-Video, Letzte Videos und (Erweitert) Aufnahme-Setup, Aufträge und Demos; der
+  Clip-Puffer steht unter „Für alle Spiele“. Dota 2 und Deadlock tragen „ALPHA“ und zeigen Clips und Replays.
+  Alte Sprünge auf Videos führen zu Spiele, das CS2-Quiz bleibt unter TecMon als zweiter Zugang.
+- Sparmodus spart mehr Arbeitsspeicher (Messung auf dem Nutzer-PC beim Spielen: Gemma 3,5 GB, Dienst 575 MB,
+  verstecktes Menüfenster 262 MB): Neuer Schalter unter Übersetzer › Lokale Übersetzer, standardmäßig aus, lässt beim
+  Spielen im Sparmodus „Schnell“ (Bergamot) statt Gemma übersetzen und beendet Gemma. Im Sparmodus wird das versteckte
+  Menüfenster nach einer Minute ganz beendet. Ersparnis auf dem PC noch nicht nachgemessen.
+- Linksklick-Fenster passt sich dem Bildschirm an (etwa 62 % × 86 % des Arbeitsbereichs, mindestens 980×760, höchstens
+  1600×1300) und lässt sich an allen Rändern ziehen, an den abgeschrägten Ecken mit eigener größerer Greiffläche; die
+  gezogene Größe gilt bis zum Beenden. Ein Sprung aus dem Untermenü
+  landet nicht mehr hinter der Fortschrittsleiste unten (Karte steht oben). Das Logo steht dort nur
+  noch im Fensterkopf, nicht doppelt in der Leiste.
+- Spiele zeigt je Spiel nur eine Kachel mit Icon und Namen (Icons wie auf tecmon.online); erst ein Klick öffnet die
+  Optionen des Spiels, ein zweiter klappt sie zu. „Für alle Spiele“ bleibt darüber sichtbar.
+- Untermenüs scrollen bei wenig Platz nach unten statt seitwärts (PC-Test: im Spiele-Untermenü lagen bei 980 px Breite
+  Aufnahme-Setup, Aufträge, Demos und Fertige Configs außerhalb).
+- Overlay-Feld und freies Chat-Fenster zeigen nicht mehr „ziehen zum Verschieben“; Ziehen geht weiter.
+- Wardogs-Paket entfernt (Nutzerentscheid 13.12.2026: ohne Schnittstelle bringt eine eigene Wardogs-Statistik auf
+  Dauer nichts): kein Scoreboard-Foto auf Strg+Alt+S mehr, keine Karte unter Spiele, kein `/api/wardogs/*`, keine
+  Bridge-Capability `scoreboard-v1` (die Webseite nutzte sie nicht). Eigene Spiel-Statistik gibt es damit vorerst keine (siehe nächster Punkt). Alte Auswahl mit Wardogs lädt still, alte Dateien im Ordner `wardogs/` bleiben liegen. Das Setup bietet
+  statt Wardogs „Andere Spiele“ ohne Paket an; „Nur Stats und Tipps“ lädt kein FFmpeg mehr. Wardogs bleibt als Spiel im
+  Clip-Puffer, bei den Fadenkreuz-Vorlagen und in der Sparmodus-Erkennung.
+- „Scoreboard für alle Spiele“ vorerst ausgeklammert (Nutzerentscheid 13.12.2026): Karte und Menüeintrag sind
+  ausgeblendet, der Dienst meldet es fest als aus (`GAME_SCOREBOARD_PAUSED`), die Figur fragt keine Scoreboard-Taste mehr
+  ab und macht keine Fotos. Code, Tests, gespeicherte Spiele und Werte bleiben für später erhalten.
+- Setup: Kann die installierte EXE am Ende nicht starten, zeigt das Setup einen Hinweis und bleibt offen.
+- Setup und Deinstallation (gefunden bei einer kompletten Neuinstallation auf dem Nutzer-PC): Der Deinstaller entfernt den
+  Programmordner wieder (der Löschhelfer startete in diesem Ordner und sperrte ihn); „TecMon starten“ am Ende des Setups
+  startet die installierte EXE als eigenen Prozess, sodass die Figur erscheint; die Signaturprüfung der cs2.exe erbt
+  keinen PowerShell-7-Modulpfad mehr und lehnt die echte cs2.exe nicht mehr ab; die Setup-Zusammenfassung nennt HLAE und
+  FFmpeg statt des alten Demo-Managers.
+- Deinstallation schützt Nutzerordner: Liegt der Daten-, Demo-, Video- oder Profilordner im Programmordner oder lässt
+  sich `installation.json` bzw. `installation.pending.json` nicht lesen, entfernt der Deinstaller nichts und sagt das.
+  Das Setup lehnt einen Demo-Ordner im Programmordner ab (wie schon den Datenordner). Der Löschhelfer löscht nur mit
+  seiner eigenen Kennung; solange diese jünger als zwei Minuten ist, entpackt das Setup nicht in denselben Ordner, eine
+  ältere entfernt es vorher, und lässt sie sich nicht entfernen, bricht es ab (Hinweise von CodeRabbit zu #219).
+  Die Prüfung folgt auch Junctions und symbolischen Links; die Kennung wird vor dem Entfernen des App-Eintrags
+  geschrieben, damit ein Fehler die Deinstallation wiederholbar lässt.
+- Sparmodus-Schalter: Speichern läuft nacheinander, ein fehlgeschlagenes Speichern nimmt die Änderung zurück. Alte
+  Sprünge auf die Videos-Seite öffnen Spiele › CS2 mit den Aufnahme-Karten.
+
+- Fadenkreuz-Overlay (Nutzermeldung 13.12.2026: „keine Speichertaste“, „erst nach aus/an sichtbar“, „F9 geht nicht“): Der
+  Knopf „Fadenkreuz speichern“ steht jetzt am Ende der Karte und bleibt beim Scrollen sichtbar, daneben ein Hinweis bei
+  nicht gespeicherten Änderungen. Der Hinweis erscheint auch nach Vorlagen, „Standard laden“ und
+  „Eigenes Design“, nicht aber für „Bewegtes Fadenkreuz“ (eigener Knopf) und die Spielauswahl (filtert nur). Bisher übernahm nur Aus-/Einschalten (speichert vorher) die Änderungen. Status und Hilfe
+  nennen die echte Tastenkombination (Standard Strg+Alt+F9, F9 allein tut nichts). Auf dem PC noch ungetestet.
+
+- Sparmodus erkennt auch Unreal-Spiele am Prozessnamen `*-Win64-Shipping`/`*-WinGDK-Shipping` (gefunden mit „Edge of
+  Memories“ auf dem Nutzer-PC 13.12.2026), nicht nur die festen Namen. Auf dem PC noch ungetestet.
+- Fadenkreuz-Overlay („aktives Fenster“) blendet sich über TecMons eigenem Menü nicht mehr ein. Vorher holte es sich dort
+  alle 250 ms den Fokus, sodass Tippen und Strg+K im Menü nicht zuverlässig ankamen. Overlays erscheinen jetzt ohne Aktivieren
+  (SW_SHOWNA), auch Chat-Overlay und Zielpunkt; holt Windows ein Overlay über einem eigenen TecMon-Fenster trotzdem
+  nach vorn, bekommt dieses Fenster den Fokus sofort zurück. Nachtest auf dem PC: Schon das Anlegen des Fensters
+  (Form.TopMost) holte den Vordergrund. Chat-Overlay, Fadenkreuz und Zielpunkt setzen kein TopMost mehr (oben hält sie
+  WS_EX_TOPMOST), und der Vordergrund wird vor dem Anlegen gemerkt.
+- Neu „Originalchat verdecken“ (Nutzerwunsch 13.12.2026, Vorbild Game Chat Translator), Übersetzer › Chat aller Spiele,
+  standardmäßig aus: Liegt ein markiertes Spiel vorn, steht das Overlay deckend genau über dem markierten Chat und zeigt
+  dort nur die übersetzten Zeilen (neueste unten). Das Fenster ist aus Bildschirmfotos ausgenommen
+  (WDA_EXCLUDEFROMCAPTURE, ab Windows 10 2004), die Texterkennung liest also weiter den echten Chat darunter; Aufnahmen
+  und Clips zeigen den Originalchat. Klappt das Ausnehmen nicht, bleibt es das normale Overlay. Auf dem PC noch ungetestet.
+- Sparmodus erkennt Unreal-Spiele ohne „-Shipping“ (etwa SWZeroCompany.exe) am Exe-Pfad `\Binaries\Win64\`, nicht unter
+  `\Engine\Binaries\` (Editor, Absturzmelder). Auf dem PC noch ungetestet.
+
 ## 0.71.3 · Menü neu sortiert, eigener Bereich für den Übersetzer (13.12.2026)
 
-Stand: PR [#217](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/217) am 13.12.2026 gemergt (`aadd15c`), Release
-wird automatisch gebaut. PC-Test des letzten Stands (`9b70ab7`) bestanden; eine echte CS2-Runde und eine echte
-Nachinstallation der Video-Werkzeuge sind noch ungetestet.
+Stand: PR [#217](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/217) am 13.12.2026 gemergt (`aadd15c`), PC-Test
+bestanden.
 
 - Übersetzer: drei Kategorien „Direkt im Spiel übersetzen“ (Chat aller Spiele, CS2-Chat als zweiter Zugang), „Lokale
   Übersetzer“ (neue Karte Bergamot und Gemma, vorher ein Aufklapper in Chat aller Spiele) und „Anzeige“.

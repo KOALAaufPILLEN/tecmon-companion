@@ -42,6 +42,8 @@ export const GEMMA_PACKAGES = Object.freeze({
   }),
 });
 export const GEMMA_MODES = ["fast", "exact"];
+/** So lange gilt die letzte Sparmodus-Meldung der Figur (sie meldet etwa alle 5 s). */
+export const ECONOMY_MS = 30000;
 const ALLOWED_SOURCES = [
   "https://github.com/ggml-org/llama.cpp/releases/download/",
   "https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF/resolve/",
@@ -175,6 +177,7 @@ export async function createGemma({
     if (typeof saved.device === "string" && /^(cpu|[A-Za-z]{1,16}\d{1,2})$/.test(saved.device)) settings.device = saved.device;
     if (settings.device && typeof saved.deviceName === "string") settings.deviceName = saved.deviceName.replace(/[\x00-\x1f\x7f]/g, "").slice(0, 80);
     settings.pending = saved.pending === true;
+    if (saved.economyFast === true) settings.economyFast = true;
   } catch { /* Standard: schnell */ }
   const runtimeDir = () => path.join(root, `runtime-${packages.runtime.sha256.slice(0, 12)}`);
   const modelFile = () => path.join(root, packages.model.file);
@@ -196,8 +199,18 @@ export async function createGemma({
   let downloadError = "";
   let child = null, port = 0, starting = null, launch = 0, lastUse = 0, serverError = "", device = undefined, devices = null;
   const ready = () => installed.runtime && installed.model;
+  /* Sparmodus (Nutzerentscheid 13.12.2026, eigener Schalter, Standard aus): Meldet die Figur „sparsam beim Spielen“,
+     übersetzt Bergamot statt Gemma und llama-server wird beendet (spart rund 3,5 GB). Die Meldung gilt ECONOMY_MS lang. */
+  let economyAt = 0;
+  const economy = () => settings.economyFast === true && economyAt > 0 && now() - economyAt < ECONOMY_MS;
   const offered = () => platform === "win32" && packageReady(packages.runtime) && packageReady(packages.model);
-  const save = async () => { await mkdir(root, { recursive: true }); await writeAtomic(settingsFile, JSON.stringify(settings)); };
+  /* Schreibvorgänge nacheinander, Stand erst beim Schreiben bilden: ein schnelles An/Aus endet immer mit dem letzten Wert. */
+  let saving = Promise.resolve();
+  const save = () => {
+    const run = saving.then(async () => { await mkdir(root, { recursive: true }); await writeAtomic(settingsFile, JSON.stringify(settings)); });
+    saving = run.catch(() => {});
+    return run;
+  };
 
   /** Lädt nach `target`; mit `resume` wird eine vorhandene Teildatei per HTTP-Range fortgesetzt. */
   async function fetchTo(item, target, progress, { resume = false } = {}) {
@@ -326,7 +339,7 @@ export async function createGemma({
         if (child !== proc || mine !== launch) throw new Error(serverError || "Gemma startet nicht.");
         try {
           const r = await request(`http://127.0.0.1:${p}/health`, { signal: AbortSignal.timeout(2000) });
-          if (r.ok) { port = p; serverError = ""; return p; }
+          if (r.ok && child === proc && mine === launch) { port = p; serverError = ""; return p; }
         } catch { /* lädt noch */ }
         await new Promise((r) => setTimeout(r, 500));
       }
@@ -343,6 +356,8 @@ export async function createGemma({
   const api = {
     state: () => ({
       mode: settings.mode,
+      economyFast: settings.economyFast === true,
+      economyActive: economy(),
       offered: offered(),
       installed: ready(),
       pending: settings.pending,
@@ -359,7 +374,25 @@ export async function createGemma({
       runtime: { label: packages.runtime.label, version: packages.runtime.version, size: packages.runtime.size || packages.runtime.maxSize, license: packages.runtime.license },
     }),
     /** Soll eine Zeile genau übersetzt werden? Nur bei „Genau“, fertig installiert und nicht ohne passende Karte. */
-    wanted: () => settings.mode === "exact" && ready() && device !== null,
+    wanted: () => settings.mode === "exact" && ready() && device !== null && !economy(),
+    /** Figur meldet alle paar Sekunden, ob sie gerade beim Spielen sparsam ist. */
+    setEconomy(active) {
+      economyAt = active === true ? now() : 0;
+      if (economy()) stopServer();
+    },
+    /** Schalter „Im Sparmodus Schnell nutzen“. */
+    async setEconomyFast(on) {
+      const before = settings;
+      settings = { ...settings, economyFast: on === true };
+      if (!settings.economyFast) delete settings.economyFast;
+      try { await save(); } catch (error) {
+        /* Nur das eigene Feld zurücknehmen: eine inzwischen geänderte Stufe (setMode) bleibt erhalten. */
+        if (settings.economyFast === (on === true || undefined)) { settings = { ...settings }; if (before.economyFast) settings.economyFast = before.economyFast; else delete settings.economyFast; }
+        throw error;
+      }
+      if (economy()) stopServer();
+      return api.state();
+    },
     /** Grafikkarten lesen (nur bei installiertem Gemma, auf Knopfdruck bzw. beim Öffnen der Karte). */
     async devices() {
       if (!ready()) return [];
