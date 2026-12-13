@@ -16,6 +16,11 @@ optimieren, bestimmte Dinge werden nicht korrekt angezeigt“) nach einer Menüp
 - Schmales Fenster: Untermenüs öffnen nicht mehr beim Überfahren (man landete im falschen Bereich); ein zweiter Tipp
   auf den gewählten Bereich öffnet sein Untermenü, auch auf Touch-Geräten.
 - „Verbindung zur Webseite“ und „Aktueller Auftrag“ haben einen Favoriten-Stern; „Weitere Spiele“ heißt überall gleich.
+- Chat markieren bei laufendem Spiel (Nutzermeldung 13.12.2026, CS2 randlos): Der Rahmen holt sich jetzt den
+  Vordergrund über die Eingabe des Spiels, gibt den gefangenen Mauszeiger frei und fasst eine Sekunde lang nach, falls
+  das Spiel den Fokus zurückholt. Vorher behielt das Spiel nach dem Knopf (5 s Wartezeit) Maus und Tastatur, es ließ
+  sich nichts aufziehen. Im exklusiven Vollbild erklärt ein Hinweis, auf randloses Fenster zu stellen; ist
+  Strg+Alt+C von einem anderen Programm belegt, kommt einmal ein Hinweis auf den Knopf.
 - Schnellmenü: „Anstupsen“ und der Hinweis beim Übersetzer werden nicht mehr abgeschnitten.
 
 ## 0.71.1 · Weniger Speicher und kein Stau bei langsamer Grafik (13.12.2026)

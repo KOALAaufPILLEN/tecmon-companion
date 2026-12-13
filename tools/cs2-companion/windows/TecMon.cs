@@ -2138,7 +2138,32 @@ class ChatRegionPicker : Form {
     int m=0;if(Math.Abs(p.X-box.Left)<=Grip)m|=2;if(Math.Abs(p.Y-box.Top)<=Grip)m|=4;if(Math.Abs(p.X-box.Right)<=Grip)m|=8;if(Math.Abs(p.Y-box.Bottom)<=Grip)m|=16;
     return m!=0?m:box.Contains(p)?1:0;
   }
-  protected override void OnShown(EventArgs e){base.OnShown(e);Activate();}
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr window,out int process);
+  [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern int GetCurrentThreadId();
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool AttachThreadInput(int from,int to,bool attach);
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr window);
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool ClipCursor(IntPtr rect);
+  /* Laufende Spiele halten Fokus und Mauszeiger (versteckt, in der Bildmitte gefangen). Der Waehler holt sich darum
+     den Vordergrund ueber die Eingabe-Warteschlange des Spiels und gibt den Zeiger frei; keine Eingaben ans Spiel. */
+  public void TakeFocus(){
+    try{
+      int pid;int other=GetWindowThreadProcessId(GetForegroundWindow(),out pid),self=GetCurrentThreadId();
+      bool joined=other!=0&&other!=self&&AttachThreadInput(self,other,true);
+      try{BringWindowToTop(Handle);SetForegroundWindow(Handle);Activate();Focus();}
+      finally{if(joined)AttachThreadInput(self,other,false);}
+      ClipCursor(IntPtr.Zero);
+    }catch(Exception){}
+  }
+  int focusTries;readonly System.Windows.Forms.Timer focusTimer=new System.Windows.Forms.Timer{Interval=150};
+  protected override void OnShown(EventArgs e){
+    base.OnShown(e);TakeFocus();
+    /* Manche Spiele holen sich den Fokus kurz zurueck: eine Sekunde lang nachfassen, solange der Waehler nicht vorn ist. */
+    focusTimer.Tick+=(s,a)=>{if(++focusTries>7||IsDisposed){focusTimer.Stop();return;}if(GetForegroundWindow()!=Handle)TakeFocus();else ClipCursor(IntPtr.Zero);};
+    focusTimer.Start();
+  }
+  protected override void OnFormClosed(FormClosedEventArgs e){focusTimer.Stop();focusTimer.Dispose();base.OnFormClosed(e);}
   protected override void OnKeyDown(KeyEventArgs e){base.OnKeyDown(e);if(e.KeyCode==Keys.Escape)Close();else if(e.KeyCode==Keys.Enter)Save();}
   protected override void OnMouseDoubleClick(MouseEventArgs e){base.OnMouseDoubleClick(e);if(e.Button==MouseButtons.Left&&box.Contains(e.Location))Save();}
   protected override void OnMouseDown(MouseEventArgs e){
@@ -3772,20 +3797,23 @@ class DesktopPet : Form {
   }
   /* Chat-Übersetzer für alle Spiele: Strg+Alt+C (nur angemeldet, solange er an ist) oder der Knopf auf der Companion-Seite
      öffnet den Bereichswähler über dem Spiel im Vordergrund. Kein Tastatur-Hook; gespeichert wird nur das Rechteck. */
-  const int ChatPickHotkey=0x7C5;bool chatPickHotkey,pickingChat;long lastChatPick=-1;
+  const int ChatPickHotkey=0x7C5;bool chatPickHotkey,chatPickWarned,pickingChat;long lastChatPick=-1;
   void ShowScreenChat(Dictionary<string,object> state){
     object raw;var sc=state.TryGetValue("screenChat",out raw)?raw as Dictionary<string,object>:null;
     bool on=sc!=null&&sc.ContainsKey("enabled")&&Convert.ToBoolean(sc["enabled"]);
     long pick=sc!=null&&sc.ContainsKey("pick")?Convert.ToInt64(sc["pick"]):0;
     chatApps.Clear();object appList;if(on&&sc.TryGetValue("apps",out appList)&&appList is System.Collections.IEnumerable&&!(appList is string))foreach(var a in (System.Collections.IEnumerable)appList){string n=Convert.ToString(a);if(n.Length>0)chatApps.Add(n);}
     if(preview||!IsHandleCreated)return;
-    if(on&&!chatPickHotkey)chatPickHotkey=RegisterHotKey(Handle,ChatPickHotkey,0x0001|0x0002|0x4000,(uint)Keys.C);
+    if(on&&!chatPickHotkey){chatPickHotkey=RegisterHotKey(Handle,ChatPickHotkey,0x0001|0x0002|0x4000,(uint)Keys.C);
+      /* Belegt ein anderes Programm Strg+Alt+C, einmal sichtbar melden statt still nichts zu tun. */
+      if(!chatPickHotkey&&!chatPickWarned&&tray!=null){chatPickWarned=true;tray.ShowBalloonTip(8000,"TecMon Chat","Strg+Alt+C ist schon von einem anderen Programm belegt. Chatbereich über den Knopf „Chatbereich markieren“ wählen (danach 5 Sekunden Zeit, ins Spiel zu wechseln).",ToolTipIcon.Warning);}}
     else if(!on&&chatPickHotkey){UnregisterHotKey(Handle,ChatPickHotkey);chatPickHotkey=false;}
     bool now=lastChatPick>=0&&pick>lastChatPick;lastChatPick=pick;
     if(now){var ignored=PickChatRegion(true);}
   }
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
   [System.Runtime.InteropServices.DllImport("user32.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode)] static extern int GetWindowText(IntPtr window,StringBuilder text,int max);
+  [System.Runtime.InteropServices.DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int state);
   async Task PickChatRegion(bool wait){
     if(pickingChat)return;pickingChat=true;
     try{
@@ -3793,6 +3821,8 @@ class DesktopPet : Form {
       IntPtr game=GetForegroundWindow();int id;GetWindowThreadProcessId(game,out id);string app="";
       if(id>0)try{using(var p=Process.GetProcessById(id))app=p.ProcessName;}catch(Exception){}
       if(id==Process.GetCurrentProcess().Id||app.Length==0){if(tray!=null)tray.ShowBalloonTip(5000,"TecMon Chat","Kein Spiel im Vordergrund. Spiel anklicken und Strg+Alt+C drücken.",ToolTipIcon.Warning);return;}
+      /* Exklusives Vollbild: Windows zeigt dann keine fremden Fenster ueber dem Spiel, der Waehler bliebe unsichtbar. */
+      int quns;if(SHQueryUserNotificationState(out quns)==0&&quns==3){if(tray!=null)tray.ShowBalloonTip(8000,"TecMon Chat","Das Spiel läuft im exklusiven Vollbild. Darüber kann Windows den Rahmen nicht zeigen. Im Spiel auf „Randloses Fenster“ oder „Fenster-Vollbild“ stellen, dann Strg+Alt+C.",ToolTipIcon.Warning);return;}
       var title=new StringBuilder(128);GetWindowText(game,title,128);
       var screen=Screen.FromHandle(game).Bounds;Rectangle chosen;Rectangle current=Rectangle.Empty;
       /* Vorhandenen Bereich dieses Spiels zum Nachziehen anzeigen. */
@@ -3924,6 +3954,8 @@ class DesktopPet : Form {
       IntPtr game=GetForegroundWindow();int id;GetWindowThreadProcessId(game,out id);string app="";
       if(id>0)try{using(var p=Process.GetProcessById(id))app=p.ProcessName;}catch(Exception){}
       if(id==Process.GetCurrentProcess().Id||app.Length==0){if(tray!=null)tray.ShowBalloonTip(5000,"TecMon Scoreboard","Kein Spiel im Vordergrund erkannt.",ToolTipIcon.Warning);return;}
+      /* Exklusives Vollbild: Windows zeigt dann keine fremden Fenster ueber dem Spiel, der Waehler bliebe unsichtbar. */
+      int quns;if(SHQueryUserNotificationState(out quns)==0&&quns==3){if(tray!=null)tray.ShowBalloonTip(8000,"TecMon Chat","Das Spiel läuft im exklusiven Vollbild. Darüber kann Windows den Rahmen nicht zeigen. Im Spiel auf „Randloses Fenster“ oder „Fenster-Vollbild“ stellen, dann Strg+Alt+C.",ToolTipIcon.Warning);return;}
       var title=new StringBuilder(128);GetWindowText(game,title,128);
       var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/game-scoreboard/game",true,TecMon.Json.Serialize(new Dictionary<string,object>{{"app",app},{"label",title.ToString().Trim()}})));
       if(tray!=null)tray.ShowBalloonTip(4000,"TecMon Scoreboard",Convert.ToString(result["message"]),ToolTipIcon.Info);
