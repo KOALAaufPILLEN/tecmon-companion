@@ -3,6 +3,16 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.71.5 · Chat-Fenster verdeckt die neueste Chatzeile nicht mehr (13.12.2026)
+
+Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
+
+- PC-Test in CS2: Das Chat-Fenster lag auf der untersten, neuesten Zeile des markierten Chats. Die Texterkennung schwärzt
+  eigene Fenster, las diese Zeile dann als Unsinn („Alil“) und übersetzte nichts. Das Chat-Fenster ist jetzt aus
+  Bildschirmfotos ausgenommen (wie „Originalchat verdecken“), die Texterkennung sieht den Chat darunter.
+- „Originalchat verdecken“ hat Vorrang vor dem Chat-Fenster, solange ein markiertes Spiel vorn liegt; sonst steht das
+  Chat-Fenster an seiner Stelle. Vorher wirkte Verdecken bei eingeschaltetem Chat-Fenster gar nicht.
+
 ## 0.71.4 · Symbolleiste links mit Suche, Videos je Spiel, alles zu CS2 unter Spiele › CS2 (13.12.2026)
 
 Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.

@@ -1061,6 +1061,8 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   gibt nur Programm und Bereich (Zehntausendstel) der eingeschalteten Spiele; die Figur legt `ChatOverlay` deckend genau
   darüber (`PaintCover()`, neueste Zeilen unten), aber nur, wenn `SetWindowDisplayAffinity(…, 0x11)` gelingt, sonst
   normales Overlay. Der Lese-Helfer schwärzt solche Fenster nicht (sie fehlen im Foto). Nur Darstellung, kein Spielzugriff.
+  Verdecken hat Vorrang vor dem Chat-Fenster, solange ein markiertes Spiel vorn liegt. Das Chat-Fenster (`Free`) ist immer
+  aus Fotos ausgenommen, damit es auf dem markierten Bereich keine Zeilen schwärzt (PC-Test 13.12.2026).
 - Overlays (Chat, Fadenkreuz, Zielpunkt) nie mit `Form.TopMost=true` anlegen: das aktiviert beim Erzeugen des Handles
   (PC-Test 13.12.2026). Oben halten sie `WS_EX_TOPMOST` in CreateParams und `OverlayZ.Raise()`; zeigen nur über
   `OverlayZ.ShowQuiet()`, das den Vordergrund vor `f.Handle` liest.

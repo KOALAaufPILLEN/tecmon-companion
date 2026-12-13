@@ -397,7 +397,10 @@ export async function createCompanion({
       const head = screenHeader();
       // Chat-Fenster für alle Spiele (Nutzerwunsch 13.12.2026): frei verschiebbar, auch auf einem anderen Bildschirm; die
       // Figur zeigt es nur, solange eines der markierten Spiele läuft (nur Prozessname, kein Zugriff auf das Spiel).
-      if (screenOn && screen.window) return { enabled: true, window: true, cs2: false, apps: screenChat.apps(), look: nativeLook(c.look), lines: chatTranslator.overlayLines(), header: head.text, warn: head.warn, move: chatMoveRequest };
+      // „Originalchat verdecken“ hat Vorrang vor dem Chat-Fenster, solange ein markiertes Spiel vorn liegt (PC-Test 13.12.2026:
+      // das Chat-Fenster lag auf der neuesten Chatzeile, die Texterkennung las sie dann nicht mehr).
+      const windowCovers = screenOn ? screenChat.covers() : [];
+      if (screenOn && screen.window) return { enabled: true, window: true, cs2: false, apps: screenChat.apps(), covers: windowCovers, coverLines: windowCovers.length ? chatTranslator.overlayLines() : [], look: nativeLook(c.look), lines: chatTranslator.overlayLines(), header: head.text, warn: head.warn, move: chatMoveRequest };
       // Chat verdecken (Nutzerwunsch 13.12.2026): die Figur legt das Overlay deckend genau über den markierten Bereich, mit
       // dem längeren Verlauf (wie der Spielchat); klappt das Ausblenden aus Fotos nicht, bleibt es das normale Overlay.
       const covers = screenOn ? screenChat.covers() : [];
