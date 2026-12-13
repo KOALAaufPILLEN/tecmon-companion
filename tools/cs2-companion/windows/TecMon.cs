@@ -1941,7 +1941,16 @@ class ChatOverlay : Form {
       if(bitmap==null){if(Visible)Hide();return;}
       /* Standard: ganz unten mittig am CS2-Bildschirm, zwischen Lebens- und Munitionsanzeige. Sonst die gespeicherte Position. */
       Point at;int height=bitmap.Height,width=bitmap.Width;
-      if(Anchor.HasValue&&OnScreen(Anchor.Value))at=new Point(Anchor.Value.X,Anchor.Value.Y-height);
+      if(Anchor.HasValue&&OnScreen(Anchor.Value)){
+        var p=Anchor.Value;
+        /* Overlay (nicht das freie Chat-Fenster): die gespeicherte Stelle gilt relativ zum Bildschirm. Läuft das Spiel auf einem
+           anderen Bildschirm, an die gleiche Stelle dort (PC-Test 13.12.2026: Overlay blieb sonst auf dem Hauptmonitor). */
+        if(!Free&&!moving){
+          var from=Screen.FromPoint(new Point(p.X,Math.Max(p.Y-1,0))).Bounds;var to=Screen.FromRectangle(bounds).Bounds;
+          if(from!=to)p=new Point(to.Left+(int)((long)(p.X-from.Left)*to.Width/Math.Max(1,from.Width)),to.Top+(int)((long)(p.Y-from.Top)*to.Height/Math.Max(1,from.Height)));
+        }
+        at=new Point(p.X,p.Y-height);
+      }
       else at=new Point(bounds.Left+(bounds.Width-width)/2,bounds.Bottom-height-(int)(2*scale));
       shown=bitmap.Size;Location=at;Size=bitmap.Size;Layered.Push(this,bitmap,at);
     }
@@ -2044,14 +2053,21 @@ class ChatOverlay : Form {
       var regions=g.MeasureCharacterRanges(text,font,area,format);
       if(regions.Length==0)return;
       var old=g.Clip;
-      try{using(var part=regions[0]){g.SetClip(part,System.Drawing.Drawing2D.CombineMode.Intersect);using(var ink=new SolidBrush(color))g.DrawString(text,font,ink,area,format);}}
+      /* Mit demselben schlichten Format zeichnen wie Shadowed (ohne Format setzt GDI+ anders, PC-Test 13.12.2026: Russisch
+         doppelt versetzt); die Fläche um 1 px nach links und rechts erweitern, damit Überhänge wie der Doppelpunkt bleiben. */
+      try{using(var part=regions[0])using(var wide=part.Clone())using(var plain=new StringFormat()){
+        part.Translate(1,0);wide.Union(part);part.Translate(-2,0);wide.Union(part);
+        g.SetClip(wide,System.Drawing.Drawing2D.CombineMode.Intersect);using(var ink=new SolidBrush(color))g.DrawString(text,font,ink,area,plain);}}
       finally{g.Clip=old;old.Dispose();for(int i=1;i<regions.Length;i++)regions[i].Dispose();}
     }
   }
   static void Shadowed(Graphics g,string text,Font font,Color color,RectangleF area,float scale,bool withShadow){
     float o=Math.Max(1f,1.2f*scale);
-    if(withShadow)using(var shadow=new SolidBrush(Color.FromArgb(230,0,0,0))){g.DrawString(text,font,shadow,new RectangleF(area.X+o,area.Y+o,area.Width,area.Height));g.DrawString(text,font,shadow,new RectangleF(area.X-o*0.6f,area.Y-o*0.6f,area.Width,area.Height));}
-    using(var ink=new SolidBrush(color))g.DrawString(text,font,ink,area);
+    /* Immer mit einem schlichten StringFormat wie InkPart, damit nachgezeichnete Köpfe genau auf der Zeile liegen. */
+    using(var plain=new StringFormat()){
+      if(withShadow)using(var shadow=new SolidBrush(Color.FromArgb(230,0,0,0))){g.DrawString(text,font,shadow,new RectangleF(area.X+o,area.Y+o,area.Width,area.Height),plain);g.DrawString(text,font,shadow,new RectangleF(area.X-o*0.6f,area.Y-o*0.6f,area.Width,area.Height),plain);}
+      using(var ink=new SolidBrush(color))g.DrawString(text,font,ink,area,plain);
+    }
   }
 }
 
