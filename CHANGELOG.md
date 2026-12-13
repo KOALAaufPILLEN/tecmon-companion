@@ -5,7 +5,8 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.71.2 · Menü zeigt alles richtig an (13.12.2026)
 
-Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt. Nutzerwunsch 13.12.2026 („Menüführung
+Stand: PR [#215](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/215) am 13.12.2026 gemergt (`da0a9dc`), Release
+über die Pipeline; vorher auf dem Nutzer-PC geprüft (echte CS2-Runde noch offen). Nutzerwunsch 13.12.2026 („Menüführung
 optimieren, bestimmte Dinge werden nicht korrekt angezeigt“) nach einer Menüprüfung auf dem Nutzer-PC.
 
 - Absturz behoben: Wurde ein Spiel mit markiertem Chat beendet, konnte das Chat-Overlay mit „Ungültiger Parameter“
