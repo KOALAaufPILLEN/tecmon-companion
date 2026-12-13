@@ -219,7 +219,8 @@ const GAME_NOTICE = /^[+\-−–]\s*(?:[$€£¥₽]\s*\d|\d[\d.,]*\s*[$€£¥�
 const fuzzy = (t) => String(t).toLowerCase().replace(/[^\p{L}\p{N}]/gu, "").replace(/[a0]/g, "o").replace(/[1l|!í]/g, "i").replace(/5/g, "s");
 /* Feste Spielmeldungen von CS2 (englisch und deutsch), die im Chatbereich stehen, aber kein Chat sind. */
 const GAME_PHRASES = ["team income", "neutralizing an enemy", "eliminating the enemy", "just saved you by killing", "attacked a teammate",
-  "killed a teammate", "has joined the game", "has left the game", "teameinkommen", "hat einen teamkameraden angegriffen"].map(fuzzy);
+  "killed a teammate", "has joined the game", "has left the game", "teameinkommen", "hat einen teamkameraden angegriffen",
+  "kill penalty", "teameinnahmen"].map(fuzzy);
 /* Kaufzeilen („$3050 1 Equipment 1 Kevlar Vest“) nur mit Betrag oder Zahl; ein umgebrochenes „equipment for next round“ ist Chat. */
 const SHOP_WORDS = ["equipment", "kevlar"].map(fuzzy);
 /* Funk- und Granatenrufe: nur, wenn der GANZE Text so ein Ruf ist; ein getipptes „smoke at B“ bleibt Chat. */
@@ -279,7 +280,12 @@ export function parseScreenLine(raw, rules = DEFAULT_RULES, { cs2 = false } = {}
      sehen anders aus, dort wäre „$50“ ein Preis im Chat). */
   if (cs2) {
     line = line.replace(/^[\[(]\s*([Cc]?[Tt])\s*[lI1|\])](?=\s|[•·]|$)\s*[•·]?\s*/u, (m, side) => `[${side.toUpperCase()}] `).replace(/^[•·]\s*/u, "");
-    if (GAME_NOTICE.test(line)) return { notice: true };
+    /* Betrag vorn: Meldung, außer es folgt ein Satz ohne Meldungswort; der kann ein Umbruch sein („we get“ / „+$2400 next
+       round if we lose“) und wird dann nur an eine Nachricht davor gehängt, sonst verworfen. */
+    if (GAME_NOTICE.test(line)) {
+      const words = line.replace(GAME_NOTICE, "").match(/\p{L}{2,}/gu) || [];
+      return isGameNotice(line) || words.length < 3 ? { notice: true } : { notice: true, soft: true, text: line.slice(0, TEXT_MAX) };
+    }
   }
   let rest = line, rule = null, m;
   for (let i = 0; i < 5; i++) {
@@ -328,8 +334,12 @@ export function screenMessages(lines, rules = DEFAULT_RULES, options = {}) {
   const named = parsed.some((p) => p.named);
   let joinable = false;
   for (const p of parsed) {
-    if (p.notice) { joinable = false; continue; }
     const last = out.at(-1);
+    if (p.notice) {
+      if (p.soft && joinable && last) last.text = `${last.text} ${p.text}`.slice(0, TEXT_MAX);
+      else joinable = false;
+      continue;
+    }
     if (!p.named && !p.channel) {
       if (joinable && last) { last.text = `${last.text} ${p.text}`.slice(0, TEXT_MAX); continue; }
       if (named) continue;

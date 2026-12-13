@@ -59,6 +59,11 @@ test("CS2-Spielmeldungen, Funk und Granatenrufe sind kein Chat (Nutzer-PC 13.12.
   assert.equal(parseScreenLine("[Tl • Falke: hello", undefined, cs2).name, "Falke");
   assert.equal(parseScreenLine("[T] Mara: we get +$2400 next round if we lose", undefined, cs2).text, "we get +$2400 next round if we lose");
   assert.deepEqual(screenMessages(["[T] Mara: I need better", "equipment for next round"], undefined, cs2).map((m) => m.text), ["I need better equipment for next round"]);
+  assert.deepEqual(screenMessages(["[T] Mara: we get", "+$2400 next round if we lose", "+$2400 team income for losing"], undefined, cs2)
+    .map((m) => m.text), ["we get +$2400 next round if we lose"]);
+  assert.deepEqual(screenMessages(["+$2400 next round if we lose", "[T] Mara: ok"], undefined, cs2).map((m) => m.text), ["ok"]);
+  for (const line of ["[T] Mara: go B -$300 team kill penalty", "[T] Mara: go B +2400 $ Teameinnahmen für die Niederlage"])
+    assert.equal(parseScreenLine(line, undefined, cs2).text, "go B", line);
   // Meldungen werden nie an die Nachricht davor gehängt; echte Umbrüche schon, auch mit Rufwörtern oder Beträgen.
   const msgs = screenMessages(["[T] Falke: push B now", "+$2400 team income for losing", "[ALL] Mara: nice shot",
     "Falke attacked a teammate", "[ALL] Juan: wait for me at the", "bridge please", "[T] Mara: stop running around and", "follow me",

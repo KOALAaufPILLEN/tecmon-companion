@@ -536,8 +536,9 @@ body.holo .cockpit-nav button,body.holo .cockpit-star{font-family:inherit}
 body.holo .cockpit-nav .cockpit-entry{min-height:48px;grid-template-columns:8px minmax(0,1fr) 34px}
 /* Menüprüfung 13.12.2026: Namen und Hinweise brechen um statt abgeschnitten zu werden; Untermenü etwas breiter. */
 .cockpit-entry-text :is(strong,small){white-space:normal;overflow-wrap:anywhere}
-.cockpit-flyout{z-index:61}
-@media(min-width:681px){.cockpit-flyout{width:min(600px,calc(100vw - 230px))}}
+/* Breite setzt fitFlyout() nach der echten linken Kante; unter der festen Fußleiste (z-index 60) bleiben. */
+.cockpit-flyout{z-index:59}
+@media(min-width:681px){.cockpit-flyout{width:min(600px,calc(100vw - 420px))}}
 .cockpit-entry-state{text-align:right}
 .cockpit-set>h3+.cockpit-set-expert{display:none}
 /* Chatregeln (Nutzerwunsch 13.12.2026): zwei kompakte Zeilen je Regel (an · Name · Kennwörter · ×, darunter Farbe · Modus). */
