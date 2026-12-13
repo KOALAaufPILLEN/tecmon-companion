@@ -3652,7 +3652,8 @@ class DesktopPet : Form {
   /* Einstellungen aus dem Companion (auch aus dem Fenster geändert) übernehmen. */
   void ShowDesktop(Dictionary<string,object> state){
     object raw;var d=state.TryGetValue("desktop",out raw)?raw as Dictionary<string,object>:null;if(d==null)return;
-    ReportMenuHotkey();var signature=TecMon.Json.Serialize(d);if(signature==desktopSignature)return;desktopSignature=signature;ApplyDesktop(d);Render();
+    ReportMenuHotkey();object language;LoadLanguage(d.TryGetValue("language",out language)?Convert.ToString(language):"de");
+    var signature=TecMon.Json.Serialize(d);if(signature==desktopSignature)return;desktopSignature=signature;ApplyDesktop(d);Render();
   }
   bool autostartApplied,autostartState;
   void ApplyAutostart(){
@@ -3907,12 +3908,16 @@ class DesktopPet : Form {
      public/menu.js), je Bereich höchstens eine Direktaktion. In „Einfach“ und „Erweitert“ gleich, damit nichts verrutscht. */
   /* Sprache der Oberfläche (Nutzerwunsch 13.12.2026): Katalog der gewählten Sprache vom lokalen Dienst holen
      (/i18n/<sprache>.json, derselbe wie im Fenster). Fehlt er oder schlägt das fehl, bleibt alles deutsch. */
-  string languageWanted="de";
+  /* Jeder Abgleich (auch ohne geänderte Einstellungen) ruft LoadLanguage(); schlägt das Laden fehl, bleibt es vorerst
+     deutsch und wird nach LanguageRetrySeconds erneut versucht. */
+  string languageWanted="de",languageFailed="";DateTime languageRetry=DateTime.MinValue;const int LanguageRetrySeconds=30;
   async void LoadLanguage(string lang){
-    if(lang==languageWanted)return;languageWanted=lang;
+    if(lang==languageWanted)return;
+    if(lang==languageFailed&&DateTime.UtcNow<languageRetry)return;
+    languageWanted=lang;
     if(!UiText.Known(lang)||lang=="de"){UiText.Use("de",null);return;}
-    try{var raw=await Request("/i18n/"+lang+".json",false);if(languageWanted!=lang)return;UiText.Use(lang,TecMon.Json.Deserialize<Dictionary<string,object>>(raw));}
-    catch(Exception){if(languageWanted==lang){UiText.Use("de",null);languageWanted="";}}
+    try{var raw=await Request("/i18n/"+lang+".json",false);if(languageWanted!=lang)return;UiText.Use(lang,TecMon.Json.Deserialize<Dictionary<string,object>>(raw));languageFailed="";}
+    catch(Exception){if(languageWanted==lang){UiText.Use("de",null);languageWanted="";languageFailed=lang;languageRetry=DateTime.UtcNow.AddSeconds(LanguageRetrySeconds);}}
   }
   public QuickMenu BuildQuick(Point at){
     var q=new QuickMenu();q.Status=(statusItem!=null?statusItem.Text:"")+(gameSession&&gameEconomy?" · sparsam":"");

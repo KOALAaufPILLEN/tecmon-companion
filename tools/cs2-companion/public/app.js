@@ -52,6 +52,8 @@ async function api(url, body) {
 }
 function notice(error) { $('notice').textContent = error.message || String(error); }
 function el(tag, text, className) { const node = document.createElement(tag); if (text) node.textContent = text; if (className) node.className = className; return node; }
+// Chattexte, Spielernamen und übersetzte Antworten nie durch die Oberflächen-Übersetzung schicken.
+function raw(node) { node.setAttribute('translate', 'no'); return node; }
 const statuses = { preparing:'VISUALS WERDEN GEPRÜFT', branding:'VIDEO-BRANDING LÄUFT', ready: 'BEREIT', analyzing: 'DEMO WIRD GEPRÜFT', recording: 'AUFNAHME LÄUFT', done: 'FERTIG', error: 'FEHLER', downloading:'DEMO WIRD GELADEN' };
 const tipLabels={economy:'Wirtschaft',buy:'Kauf-Check',death:'Nach dem Tod',habit:'Gewohnheit',mindset:'Kopf',summary:'Zusammenfassung',weapon:'Waffe',map:'Map',warmup:'Aufwärmen',praise:'Stark',history:'Deine Matches',team:'Team',farm:'Farm',buyback:'Buyback',actives:'Items',gold:'Gold'};
 let tipsSignature='';let featuresSignature='';
@@ -1111,8 +1113,8 @@ async function loadChat(){
   for(const m of messages){
     const row=el('li','',m.channel==='team'?'chat-team':'');
     row.append(el('b',`${chatLabel(m)} `));
-    row.append(el('b',`${m.name}${m.dead?' ✝':''}${m.lang?` (${m.lang.toUpperCase()})`:''}: `,m.team==='ct'?'chat-ct':m.team==='t'?'chat-t':''));
-    const main=m.status==='done'?m.translated:m.text;row.append(el('span',main));
+    row.append(raw(el('b',`${m.name}${m.dead?' ✝':''}${m.lang?` (${m.lang.toUpperCase()})`:''}: `,m.team==='ct'?'chat-ct':m.team==='t'?'chat-t':'')));
+    const main=m.status==='done'?m.translated:m.text;row.append(raw(el('span',main)));
     if(m.status==='done')row.append(el('small',`Original: ${m.text}`));
     else if(m.status==='pending')row.append(el('small','wird übersetzt …'));
     else if(m.status==='unsupported')row.append(el('small','Diese Sprache kann TecMon noch nicht übersetzen.'));
@@ -1273,9 +1275,9 @@ async function loadScreenChat(){
   const list=$('screen-chat-list');list.replaceChildren();
   if(!messages.length)list.append(el('li','Noch keine Chatnachrichten.','recent-empty'));
   for(const m of messages.slice(0,20)){
-    const row=el('li');const who=el('b',`${m.game?m.game+' · ':''}${m.tag?'['+m.tag+'] ':''}${m.name||'?'}: `);if(m.lineColor||m.ink)who.style.color=m.lineColor||m.ink;row.append(who);
-    row.append(el('span',m.status==='done'?m.translated:m.text));
-    if(m.status==='done')row.append(el('small',` (${m.lang}: ${m.text})`,'muted'));
+    const row=el('li');const who=raw(el('b',`${m.game?m.game+' · ':''}${m.tag?'['+m.tag+'] ':''}${m.name||'?'}: `));if(m.lineColor||m.ink)who.style.color=m.lineColor||m.ink;row.append(who);
+    row.append(raw(el('span',m.status==='done'?m.translated:m.text)));
+    if(m.status==='done')row.append(raw(el('small',` (${m.lang}: ${m.text})`,'muted')));
     else if(m.status==='pending')row.append(el('small',' · wird übersetzt …','muted'));
     else if(m.status==='unsupported')row.append(el('small',' · noch nicht übersetzbar','muted'));
     if(m.name){const hide=el('button','Ausblenden','subtle');hide.type='button';hide.title=`Nachrichten von ${m.name} in TecMon nicht mehr zeigen (alle Spiele)`;
