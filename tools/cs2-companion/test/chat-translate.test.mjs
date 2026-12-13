@@ -7,7 +7,7 @@ import { existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import {
   parseChatLine, detectLanguage, normalizeChatText, modelsFor, keepEmotes, sameText, MAX_LOADED_MODELS, cleanSay, chatCfg, keysCfg, consoleLogPath, createTail, lineTime, sourceText,
-  ensureEngine, ensureModel, patchEngineFile, ENGINE_PATCH, cleanLook, nativeLook, CHAT_LOOK_DEFAULT, CHAT_SHAPES, CHAT_COLORS, createChatTranslator, LANGUAGES, CHAT_OVERLAY_NOTICE_VERSION, SAY_MAX,
+  ensureEngine, ensureModel, patchEngineFile, ENGINE_PATCH, cleanLook, nativeLook, CHAT_LOOK_DEFAULT, CHAT_SHAPES, CHAT_COLORS, CHAT_TEXTURES, createChatTranslator, LANGUAGES, CHAT_OVERLAY_NOTICE_VERSION, SAY_MAX,
 } from "../chat-translate.mjs";
 import { CHAT_MODELS } from "../chat-models.mjs";
 import { CHAT_LAUNCH_URL, cleanLaunchOptions, launchUrl } from "../chat-translate.mjs";
@@ -317,7 +317,7 @@ test("Chat-Übersetzer: aus, an, Nachrichten, Antwort-cfg, Reset", async () => {
   state = await chat.setSettings({ overlay: true, accept: CHAT_OVERLAY_NOTICE_VERSION });
   assert.equal(state.overlay, true);
   // Kopfzeile steht auch ohne Nachrichten und sagt, warum noch nichts kommt.
-  assert.deepEqual(chat.overlayHeader(), { text: "TECMON CHAT · kein Chat-Log: CS2 über TecMon mit -condebug starten", warn: true });
+  assert.deepEqual(chat.overlayHeader(), { text: "TecMon - Counter-Strike 2 - kein Chat-Log: CS2 über TecMon mit -condebug starten", warn: true });
 
   chat.feed("[ALL] Hans\u200e: ich bin B");
   chat.feed("[ALL] Ivan\u200e: давай быстрее на б");
@@ -548,6 +548,20 @@ test("Aussehen des Chat-Fensters wird begrenzt", () => {
   assert.equal(cleanLook({ width: "abc" }).width, 30);
 });
 
+test("Übersetzer: Hintergrund-Muster, Schriftart und Kopfzeile (Nutzerwunsch 13.12.2026)", () => {
+  for (const texture of CHAT_TEXTURES) assert.equal(cleanLook({ texture }).texture, texture);
+  assert.equal(cleanLook({ texture: "url(x)" }).texture, "none");
+  assert.equal(cleanLook({ texture: "../bild.png" }, { ...CHAT_LOOK_DEFAULT, texture: "grid" }).texture, "grid");
+  // Nur ein schlichter Schriftname: keine Pfade, Anführungszeichen, Steuerzeichen oder überlange Werte.
+  assert.equal(cleanLook({ face: "Comic Sans MS" }).face, "Comic Sans MS");
+  assert.equal(cleanLook({ face: "  Segoe Print " }).face, "Segoe Print");
+  for (const bad of ["C:\\Windows\\Fonts\\a.ttf", "a\"b", "x\ny", "f".repeat(60), "url(x)"])
+    assert.equal(cleanLook({ face: bad }).face, "", String(bad));
+  assert.equal(cleanLook({ face: "" }, { ...CHAT_LOOK_DEFAULT, face: "Consolas" }).face, "");
+  assert.equal(nativeLook(cleanLook({ texture: "stars", face: "Consolas" })).face, "Consolas");
+  assert.equal(nativeLook(cleanLook({ texture: "stars" })).texture, "stars");
+});
+
 test("Overlay und Chat-Fenster sind getrennt frei gestaltbar (Nutzerwunsch 04.12.2026)", async () => {
   // Nur sechsstellige Hexwerte, bekannte Formen und echte Wahrheitswerte; alles andere bleibt beim alten Wert.
   const look = cleanLook({ text: "ff00aa", fill: "#123456", accent: "url(x)", name: "abcdeg", shape: "star", frame: "nein", shadow: false });
@@ -563,7 +577,7 @@ test("Overlay und Chat-Fenster sind getrennt frei gestaltbar (Nutzerwunsch 04.12
   assert.equal(cleanLook({ color: "gold" }, look).text, "");
   assert.equal(nativeLook(cleanLook({ color: "gold" }, look)).color, CHAT_COLORS.gold);
   assert.equal(nativeLook(look).color, "FF00AA");
-  assert.deepEqual(Object.keys(nativeLook(look)).sort(), ["accent", "background", "color", "fill", "font", "frame", "name", "shadow", "shape", "width"]);
+  assert.deepEqual(Object.keys(nativeLook(look)).sort(), ["accent", "background", "color", "face", "fill", "font", "frame", "name", "shadow", "shape", "texture", "width"]);
 
   const dir = await mkdtemp(path.join(os.tmpdir(), "tecmon-chatlook-"));
   // Ältere Datei ohne windowLook: das Chat-Fenster übernimmt einmal die Gestaltung des Overlays.
@@ -584,6 +598,13 @@ test("Overlay und Chat-Fenster sind getrennt frei gestaltbar (Nutzerwunsch 04.12
   const saved = JSON.parse(await readFile(path.join(dir, "chat-translate.json"), "utf8"));
   assert.equal(saved.windowLook.shape, "hud");
   assert.equal(saved.look.shape, "round");
+  // Übersetzer für alle Spiele (13.12.2026): setLook ändert nur die Overlay-Gestaltung, unbekanntes bleibt beim alten Wert.
+  await chat.setLook({ texture: "carbon", face: "Consolas", font: 22 });
+  await chat.setLook({ texture: "bild.png", face: "a;b" });
+  assert.equal(chat.state().look.texture, "carbon");
+  assert.equal(chat.state().look.face, "Consolas");
+  assert.equal(chat.state().look.font, 22);
+  assert.equal(chat.state().windowLook.texture, "none");
 });
 
 test("Smileys bleiben, unveränderte Ausgaben gelten nicht als Übersetzung (Chat 23.11.2026)", () => {

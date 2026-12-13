@@ -1116,8 +1116,15 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   sonst Kennung des letzten Team-Chats) und Namen aus dem Team-Chat (Mitspieler, neue Map = vergessen) bekommen ein
   Team. Andere Namen bleiben ohne Team, nie raten und keine Gegnerdaten aus GSI.
 - **Aussehen** (Nutzerwunsch 22.11.2026, `look` in `chat-translate.json`, `cleanLook()`): Breite, Zeilen, Schriftgröße,
-  Hintergrund und Anzeigedauer nur als begrenzte Ganzzahlen (`LOOK_RANGES`); nie Schriftnamen, Ausdrücke oder Pfade aus
-  der Oberfläche. Zeilen und Anzeigedauer der aktiven Gestaltung begrenzen `overlayLines()`.
+  Hintergrund und Anzeigedauer nur als begrenzte Ganzzahlen (`LOOK_RANGES`); nie Ausdrücke oder Pfade aus der Oberfläche.
+  Nutzerwunsch 13.12.2026: Schriftart `face` nur als schlichter Name (`FONT_FACE`, höchstens 48 Zeichen, keine Pfade oder
+  Anführungszeichen); die Liste meldet die Figur aus `InstalledFontCollection` über `/api/desktop/runtime`, die Figur nutzt
+  die Schrift nur, wenn sie installiert ist. Zeilen mit Zeichen ab U+0370 (Griechisch, Kyrillisch, Arabisch, CJK usw.,
+  `NeedsDefaultFont()`) zeichnet sie immer in der Standardschrift. Hintergrund-Muster `texture` nur aus `CHAT_TEXTURES`
+  (= `ChatOverlay.Textures`, nur anhängen), per Code gezeichnet aus Füllung/Akzent, keine Bilddateien; Web-Vorschau
+  (`data-texture`) zeigt dasselbe Muster. Die Gestaltung steht auch in der Karte „Chat-Übersetzer für alle Spiele“
+  (`POST /api/screen-chat/settings` mit `look`, ohne CS2-Paket) und ist dort immer sichtbar. Kopfzeile des Overlays
+  „TecMon - Spielname - Sprache“ (CS2: „Counter-Strike 2“), Hinweise ersetzen nur den letzten Teil. Zeilen und Anzeigedauer der aktiven Gestaltung begrenzen `overlayLines()`.
   Seit Nutzerwunsch 04.12.2026 sind Overlay (`look`, `chatPos`) und Chat-Fenster (`windowLook`, `chatWindowPos`) getrennt:
   eigene Gestaltung und Position, alte Dateien übernehmen einmal `look`. Farben frei, aber nur als sechsstellige Hexwerte
   (`text`, `name`, `accent`, `fill`; leeres `text` = Schnellfarbe aus `CHAT_COLORS`), Form nur aus `CHAT_SHAPES`

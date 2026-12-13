@@ -97,7 +97,7 @@ window.TecMonCockpit=function(document){
       if(kind==='mark'){if(node.hidden===on)node.hidden=!on;continue;}
       const label=node.closest('.cockpit-entry-row')?(on?'★':'☆'):(on?'★ In den Favoriten':'☆ Zu den Favoriten');
       if(node.textContent!==label)node.textContent=label;
-      node.setAttribute('aria-pressed',String(on));node.setAttribute('aria-label',(on?'Aus den Favoriten nehmen: ':'Zu den Favoriten: ')+(known.get(cardKey(card))?.label||''));
+      node.setAttribute('aria-pressed',String(on));node.setAttribute('aria-label',(on?'Aus den Favoriten nehmen: ':'Zu den Favoriten: ')+(known.get(cardKey(card))?.label||card.closest('details')?.querySelector(':scope>summary')?.textContent?.replace(/[★☆]/g,'').trim()||card.querySelector('h2,h3')?.textContent?.trim()||'Option'));
     }
   }
   function toggleFavorite(card){

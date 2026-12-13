@@ -1827,7 +1827,33 @@ class ChatOverlay : Form {
   public static readonly string[] Shapes={"cut","plain","round","hud","pixel"};
   int lookWidth=30,lookFont=15,lookBackground=30;Color lookColor=Color.FromArgb(255,243,241,247),lookFill=Color.FromArgb(255,15,12,22),lookAccent=Color.FromArgb(255,167,139,250),lookName=Color.FromArgb(255,232,197,115);
   string lookShape="cut";bool lookFrame=true,lookShadow=true;
+  /* Hintergrund-Muster und lokale Schriftart (Nutzerwunsch 13.12.2026). Muster nur aus Textures, selbst gezeichnet, keine Bilder.
+     Schrift nur, wenn sie installiert ist; Zeilen mit Kyrillisch, Griechisch, Japanisch usw. nehmen immer die Standardschrift. */
+  public static readonly string[] Textures={"none","carbon","grid","scan","dots","stars","glow"};
+  string lookTexture="none",lookFace="";
   public string Shape {get{return lookShape;}}
+  static HashSet<string> installedFonts;
+  public static HashSet<string> InstalledFonts(){
+    if(installedFonts!=null)return installedFonts;var set=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    try{using(var fonts=new System.Drawing.Text.InstalledFontCollection())foreach(var f in fonts.Families)if(f.Name.Length>0&&f.Name.Length<=48)set.Add(f.Name);}catch{}
+    installedFonts=set;return set;
+  }
+  /* Schrift ohne passende Zeichen: alles ab Griechisch (außer Satzzeichen/Symbole von U+2000 bis U+206F) bekommt die Standardschrift. */
+  public static bool NeedsDefaultFont(string text){if(text==null)return false;foreach(char c in text)if(c>=0x0370&&!(c>=0x2000&&c<=0x206F))return true;return false;}
+  /* Muster als Kachel, aus Akzent- und Schriftfarbe; bei „glow“ ein Verlauf statt Kachel. */
+  public static Brush TextureBrush(string texture,Color accent,Color text,int alpha,RectangleF area){
+    if(texture=="glow")return new System.Drawing.Drawing2D.LinearGradientBrush(new RectangleF(area.X,area.Y,Math.Max(1,area.Width),Math.Max(1,area.Height)),Color.FromArgb(Math.Min(255,alpha),accent),Color.FromArgb(0,accent),0f);
+    int size=texture=="stars"?64:texture=="grid"?14:texture=="scan"?4:8;var tile=new Bitmap(size,size,System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+    using(var g=Graphics.FromImage(tile)){
+      g.Clear(Color.Transparent);
+      if(texture=="carbon"){using(var a=new SolidBrush(Color.FromArgb(alpha*45/100,accent)))using(var b=new SolidBrush(Color.FromArgb(alpha*20/100,text))){g.FillRectangle(a,0,0,4,4);g.FillRectangle(a,4,4,4,4);g.FillRectangle(b,4,0,4,1);g.FillRectangle(b,0,4,4,1);}}
+      else if(texture=="grid"){using(var pen=new Pen(Color.FromArgb(alpha*55/100,accent),1f)){g.DrawLine(pen,0,0,size,0);g.DrawLine(pen,0,0,0,size);}}
+      else if(texture=="scan"){using(var b=new SolidBrush(Color.FromArgb(alpha*60/100,0,0,0)))g.FillRectangle(b,0,0,size,1);using(var b=new SolidBrush(Color.FromArgb(alpha*18/100,accent)))g.FillRectangle(b,0,2,size,1);}
+      else if(texture=="dots"){using(var b=new SolidBrush(Color.FromArgb(alpha*60/100,accent)))g.FillRectangle(b,3,3,2,2);}
+      else if(texture=="stars"){var random=new Random(7);for(int i=0;i<14;i++){int x=random.Next(size),y=random.Next(size),a=alpha*(30+random.Next(70))/100;using(var b=new SolidBrush(Color.FromArgb(a,i%4==0?accent:text)))g.FillRectangle(b,x,y,i%5==0?2:1,i%5==0?2:1);}}
+    }
+    var brush=new System.Drawing.TextureBrush(tile,System.Drawing.Drawing2D.WrapMode.Tile);tile.Dispose();return brush;
+  }
   public static Color Hex(string hex,Color fallback){if(hex==null||hex.Length!=6)return fallback;try{return Color.FromArgb(255,Convert.ToInt32(hex.Substring(0,2),16),Convert.ToInt32(hex.Substring(2,2),16),Convert.ToInt32(hex.Substring(4,2),16));}catch{return fallback;}}
   public void SetLook(Dictionary<string,object> look){
     if(look==null)return;
@@ -1835,8 +1861,10 @@ class ChatOverlay : Form {
     Color c=Hex(Str(look,"color"),lookColor),fill=Hex(Str(look,"fill"),Color.FromArgb(255,15,12,22)),accent=Hex(Str(look,"accent"),Color.FromArgb(255,167,139,250)),name=Hex(Str(look,"name"),Color.FromArgb(255,232,197,115));
     string shape=Str(look,"shape");if(Array.IndexOf(Shapes,shape)<0)shape="cut";
     bool frame=!look.ContainsKey("frame")||Str(look,"frame")=="True",shadow=!look.ContainsKey("shadow")||Str(look,"shadow")=="True";
-    if(w!=lookWidth||f!=lookFont||b!=lookBackground||c!=lookColor||fill!=lookFill||accent!=lookAccent||name!=lookName||shape!=lookShape||frame!=lookFrame||shadow!=lookShadow){
-      lookWidth=w;lookFont=f;lookBackground=b;lookColor=c;lookFill=fill;lookAccent=accent;lookName=name;lookShape=shape;lookFrame=frame;lookShadow=shadow;drawn="";
+    string texture=Str(look,"texture");if(Array.IndexOf(Textures,texture)<0)texture="none";
+    string face=Str(look,"face");if(face.Length>48||!InstalledFonts().Contains(face))face="";
+    if(w!=lookWidth||f!=lookFont||b!=lookBackground||c!=lookColor||fill!=lookFill||accent!=lookAccent||name!=lookName||shape!=lookShape||frame!=lookFrame||shadow!=lookShadow||texture!=lookTexture||face!=lookFace){
+      lookWidth=w;lookFont=f;lookBackground=b;lookColor=c;lookFill=fill;lookAccent=accent;lookName=name;lookShape=shape;lookFrame=frame;lookShadow=shadow;lookTexture=texture;lookFace=face;drawn="";
     }
   }
   /* Umriss einer Chatzeile bzw. der Kopfzeile in der gewählten Form. */
@@ -1905,8 +1933,9 @@ class ChatOverlay : Form {
     } else if(Free&&title.Length>0)title+=" · ziehen zum Verschieben";
     using(var nameFont=new Font("Segoe UI Semibold",12f*scale,FontStyle.Regular,GraphicsUnit.Pixel))
     using(var textFont=new Font("Segoe UI Semibold",lookFont*scale,FontStyle.Regular,GraphicsUnit.Pixel))
+    using(var faceFont=lookFace.Length>0?new Font(lookFace,lookFont*scale,FontStyle.Regular,GraphicsUnit.Pixel):null)
     using(var measure=new Bitmap(1,1))using(var mg=Graphics.FromImage(measure)){
-      var rows=new List<string[]>();var heights=new List<int>();int total=0;int gap=(int)Math.Max(1,pad*0.25f);
+      var rows=new List<string[]>();var heights=new List<int>();var fonts=new List<Font>();int total=0;int gap=(int)Math.Max(1,pad*0.25f);
       if(source!=null)foreach(object raw in source){
         var d=raw as Dictionary<string,object>;if(d==null)continue;
         string channel=Str(d,"channel"),team=Str(d,"team");
@@ -1915,9 +1944,10 @@ class ChatOverlay : Form {
         string tag=channel=="screen"?"":"["+ChatTag(channel)+"]",who=Str(d,"name");
         string head=who.Length>0?(tag.Length>0?tag+" ":"")+who+(Str(d,"dead")=="True"?" †":"")+":":tag;
         string text=(head.Length>0?head+" ":"")+Str(d,"text");
-        var size=mg.MeasureString(text,textFont,width-2*pad);
+        var rowFont=faceFont!=null&&!NeedsDefaultFont(text)?faceFont:textFont;
+        var size=mg.MeasureString(text,rowFont,width-2*pad);
         int h=(int)Math.Ceiling(size.Height);
-        rows.Add(new[]{head,text,channel,team,tag});heights.Add(h);total+=h;
+        rows.Add(new[]{head,text,channel,team,tag});heights.Add(h);fonts.Add(rowFont);total+=h;
       }
       int block=rows.Count>0?total+2*gap:0;
       int headH=title.Length>0?(int)(nameFont.GetHeight()+2*pad*0.6f):0;
@@ -1931,6 +1961,7 @@ class ChatOverlay : Form {
           if(rows.Count>0){
             using(var shape=RowPath(lookShape,0,0,width,block,cut)){
               using(var fill=new SolidBrush(Color.FromArgb(Math.Min(235,lookBackground*235/100),lookFill)))g.FillPath(fill,shape);
+              if(lookTexture!="none")using(var tex=TextureBrush(lookTexture,lookAccent,lookColor,Math.Min(220,60+lookBackground*160/100),new RectangleF(0,0,width,block)))g.FillPath(tex,shape);
               if(lookFrame)using(var edge=new Pen(Color.FromArgb(150,lookAccent),Math.Max(1f,scale)))g.DrawPath(edge,shape);
             }
             y=gap;
@@ -1939,10 +1970,11 @@ class ChatOverlay : Form {
               Color nameInk=TeamInk(rows[i][3],NameInk(lookName,lookColor));
               if(lookShape=="hud")using(var bar=new SolidBrush(nameInk))g.FillRectangle(bar,0,y,Math.Max(2,(int)(2*scale)),h);
               var line=new RectangleF(pad,y,width-2*pad,h+gap);
-              Shadowed(g,rows[i][1],textFont,lookColor,line,scale,lookShadow);
+              var rowFont=fonts[i];
+              Shadowed(g,rows[i][1],rowFont,lookColor,line,scale,lookShadow);
               /* Gleiche Schrift und Position: erst „[Kennung] Name:“ in Team- bzw. Namensfarbe, dann die Kennung in der Schriftfarbe. */
-              using(var ink=new SolidBrush(nameInk))g.DrawString(rows[i][0],textFont,ink,line);
-              using(var ink=new SolidBrush(lookColor))g.DrawString(rows[i][4],textFont,ink,line);
+              using(var ink=new SolidBrush(nameInk))g.DrawString(rows[i][0],rowFont,ink,line);
+              using(var ink=new SolidBrush(lookColor))g.DrawString(rows[i][4],rowFont,ink,line);
               y+=h;
             }
             y=block+(headH>0?(int)(4*scale):0);
@@ -3543,9 +3575,13 @@ class DesktopPet : Form {
     uint code,flags;if(MenuShortcut(menuKey,menuModifier,out code,out flags)&&code!=0)menuHotkeyRegistered=RegisterHotKey(Handle,MenuHotkey,flags,code);
     menuHotkeyReported=-100;
   }
+  double fontsReported=-1000;
   async void ReportMenuHotkey(){
     if(preview||clock.Elapsed.TotalSeconds-menuHotkeyReported<5)return;menuHotkeyReported=clock.Elapsed.TotalSeconds;
-    try{await Request("/api/desktop/runtime",true,TecMon.Json.Serialize(new Dictionary<string,object>{{"key",menuKey},{"modifier",menuModifier},{"registered",menuHotkeyRegistered}}));}catch{}
+    var report=new Dictionary<string,object>{{"key",menuKey},{"modifier",menuModifier},{"registered",menuHotkeyRegistered}};
+    /* Installierte Schriftarten (nur Namen) höchstens jede Minute, für die Auswahl der Chat-Schrift; der Dienst hält sie nur im Speicher. */
+    if(clock.Elapsed.TotalSeconds-fontsReported>=60){fontsReported=clock.Elapsed.TotalSeconds;var names=new List<string>(ChatOverlay.InstalledFonts());names.Sort(StringComparer.OrdinalIgnoreCase);if(names.Count>600)names=names.GetRange(0,600);report["fonts"]=names;}
+    try{await Request("/api/desktop/runtime",true,TecMon.Json.Serialize(report));}catch{}
   }
   protected override void OnHandleCreated(EventArgs e){base.OnHandleCreated(e);if(!preview){clipHotkey=RegisterHotKey(Handle,ClipHotkey,0x0001|0x0002|0x4000,(uint)Keys.T);UpdateMenuHotkey();}}
   protected override void OnHandleDestroyed(EventArgs e){if(menuHotkeyRegistered)UnregisterHotKey(Handle,MenuHotkey);menuHotkeyRegistered=false;menuHotkeySignature="";if(clipHotkey)UnregisterHotKey(Handle,ClipHotkey);clipHotkey=false;if(scoreHotkey)UnregisterHotKey(Handle,ScoreHotkey);scoreHotkey=false;if(chatPickHotkey)UnregisterHotKey(Handle,ChatPickHotkey);chatPickHotkey=false;base.OnHandleDestroyed(e);}

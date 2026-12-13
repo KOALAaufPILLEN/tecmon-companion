@@ -661,6 +661,26 @@
             {
               "value": "retro",
               "label": "Retro-Pixel"
+            },
+            {
+              "value": "carbon",
+              "label": "Carbon"
+            },
+            {
+              "value": "sterne",
+              "label": "Sternenhimmel"
+            },
+            {
+              "value": "scan",
+              "label": "Scanlines"
+            },
+            {
+              "value": "glow",
+              "label": "Lila Verlauf"
+            },
+            {
+              "value": "raster",
+              "label": "Blaues Raster"
             }
           ]
         },
@@ -714,6 +734,52 @@
           "kind": "color",
           "label": "Hintergrundfarbe",
           "options": []
+        },
+        {
+          "id": "chat-look-texture",
+          "kind": "select",
+          "label": "Hintergrund-Muster",
+          "options": [
+            {
+              "value": "none",
+              "label": "Nur Farbe"
+            },
+            {
+              "value": "carbon",
+              "label": "Carbon"
+            },
+            {
+              "value": "grid",
+              "label": "Raster"
+            },
+            {
+              "value": "scan",
+              "label": "Scanlines"
+            },
+            {
+              "value": "dots",
+              "label": "Punkte"
+            },
+            {
+              "value": "stars",
+              "label": "Sternenhimmel"
+            },
+            {
+              "value": "glow",
+              "label": "Verlauf"
+            }
+          ]
+        },
+        {
+          "id": "chat-look-face",
+          "kind": "select",
+          "label": "Schriftart (installierte Schriften, Standard für Kyrillisch/Japanisch usw.)",
+          "options": [
+            {
+              "value": "",
+              "label": "Standard (Segoe UI)"
+            }
+          ]
         },
         {
           "id": "chat-look-frame",

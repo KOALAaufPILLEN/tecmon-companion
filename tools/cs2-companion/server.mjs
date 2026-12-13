@@ -28,7 +28,7 @@ import { cleanDotaPayload, dotaGsiConfigPath, installDotaGsiConfig, removeDotaGs
 import { createInsightsStore } from "./insights.mjs";
 import { createGamePackages } from "./games.mjs";
 import { createClips, CLIP_CAPABILITY } from "./clips.mjs";
-import { createChatTranslator, nativeLook } from "./chat-translate.mjs";
+import { createChatTranslator, nativeLook, CHAT_COLORS, CHAT_TEXTURES, FONT_FACE } from "./chat-translate.mjs";
 import { createScreenChat } from "./screen-chat.mjs";
 import { createGameScoreboard } from "./game-scoreboard.mjs";
 import { createGemma } from "./chat-gemma.mjs";
@@ -354,6 +354,8 @@ export async function createCompanion({
   let overlayRuntime = { connected: false, paused: false, hotkey: null };
   let overlayRuntimeAt = 0;
   let desktopRuntime = { registered: null, key: "none", modifier: "none" }, desktopRuntimeAt = 0;
+  /* Installierte Schriftarten meldet die Figur (nur Familiennamen, nur im Arbeitsspeicher) für die Auswahl der Chat-Schrift. */
+  let desktopFonts = [];
   const overlayRuntimeState = () => ({ ...overlayRuntime, connected: overlayRuntime.connected && Date.now() - overlayRuntimeAt < 15_000 });
   const refreshWindowMode = (force = false) => {
     if ((!force && !overlay.get().enabled) || Date.now() - windowModeAt < 10000) return;
@@ -381,11 +383,13 @@ export async function createCompanion({
   const screenHeader = () => {
     const s = screenChat.state(), c = chatTranslator.state(), target = (c.language || "de").toUpperCase();
     const profile = s.profiles.find((p) => p.app === s.front);
-    if (s.error === "no-ocr") return { text: "TECMON CHAT · Windows-Texterkennung fehlt für diese Sprache", warn: true };
-    if (s.error && !s.running) return { text: "TECMON CHAT · Texterkennung startet neu …", warn: true };
-    if (c.engine === "error") return { text: "TECMON CHAT · Übersetzung fehlgeschlagen", warn: true };
-    if (c.engine === "download") return { text: `TECMON CHAT · lade Sprachmodell → ${target} …`, warn: false };
-    return { text: `TECMON CHAT · liest ${profile ? profile.label : "Chat"} → ${target}`, warn: false };
+    // „TecMon - Spielname - DE“ (Nutzerwunsch 13.12.2026): Name des markierten Spiels, dann die gewählte Übersetzungssprache.
+    const head = (tail) => `TecMon - ${profile ? profile.label : "Chat"} - ${tail}`;
+    if (s.error === "no-ocr") return { text: head("Windows-Texterkennung fehlt für diese Sprache"), warn: true };
+    if (s.error && !s.running) return { text: head("Texterkennung startet neu …"), warn: true };
+    if (c.engine === "error") return { text: head("Übersetzung fehlgeschlagen"), warn: true };
+    if (c.engine === "download") return { text: head(`lade Sprachmodell ${target} …`), warn: false };
+    return { text: head(target), warn: false };
   };
   const chatOverlayState = () => {
     const c = chatTranslator.state();
@@ -1308,11 +1312,11 @@ export async function createCompanion({
       if (req.method === "GET" && url.pathname === "/api/gemma") return json(res, 200, gemma.state());
       if (req.method === "GET" && url.pathname === "/api/gemma/devices") return json(res, 200, { devices: await gemma.devices(), gemma: gemma.state() });
       if (req.method === "GET" && url.pathname === "/api/screen-chat")
-        return json(res, 200, { screen: screenChat.state(), chat: { language: chatTranslator.state().language, languages: chatTranslator.state().languages, engine: chatTranslator.state().engine, replyLanguage: chatTranslator.state().replyLanguage, bubble: chatTranslator.state().bubble }, gemma: gemma.state(), messages: chatTranslator.messages().filter((m) => m.source === "screen") });
+        return json(res, 200, { screen: screenChat.state(), chat: { language: chatTranslator.state().language, languages: chatTranslator.state().languages, engine: chatTranslator.state().engine, replyLanguage: chatTranslator.state().replyLanguage, bubble: chatTranslator.state().bubble, look: chatTranslator.state().look, colors: CHAT_COLORS, textures: CHAT_TEXTURES, fonts: desktopFonts }, gemma: gemma.state(), messages: chatTranslator.messages().filter((m) => m.source === "screen") });
       if (req.method === "GET" && url.pathname === "/api/chat") {
         if (!games.has("cs2")) throw new Error("Das CS2-Paket ist nicht installiert. Unter „Games“ installieren.");
         if (chatTranslator.state().overlay) refreshWindowMode(true);
-        return json(res, 200, { chat: { ...chatTranslator.state(), windowMode }, messages: chatTranslator.messages() });
+        return json(res, 200, { chat: { ...chatTranslator.state(), windowMode, textures: CHAT_TEXTURES, fonts: desktopFonts }, messages: chatTranslator.messages() });
       }
       if (req.method === "GET" && url.pathname === "/api/cfgs") return json(res, 200, cfgs.state(detected.cs2));
       if (req.method === "GET" && url.pathname === "/api/wardogs/scoreboard") {
@@ -1480,6 +1484,7 @@ export async function createCompanion({
       if (url.pathname === "/api/figure-paint/open") return json(res, 200, {open:figurePaint.open()});
       if (url.pathname === "/api/desktop/settings") return json(res, 200, { desktop: await desktop.set(input) });
       if (url.pathname === "/api/desktop/runtime") {
+        if (Array.isArray(input.fonts)) desktopFonts = [...new Set(input.fonts.filter((f) => typeof f === "string" && FONT_FACE.test(f)))].sort((a, b) => a.localeCompare(b)).slice(0, 600);
         const chosen = desktop.get();
         if (input.key === chosen.menuKey && input.modifier === chosen.menuModifier) {
           desktopRuntime = { registered: input.registered === true, key: chosen.menuKey, modifier: chosen.menuModifier };
@@ -1583,6 +1588,11 @@ export async function createCompanion({
         if (typeof input.language === "string") await chatTranslator.setLanguage(input.language);
         // Sprechblase auch ohne CS2-Paket schaltbar (gleiche Einstellung wie beim CS2-Chat).
         if (typeof input.bubble === "boolean") await chatTranslator.setBubble(input.bubble);
+        // Schriftgröße, Schriftart, Farben und Hintergrund der Übersetzung (gleiche Gestaltung wie das CS2-Overlay).
+        if (input.look && typeof input.look === "object" && !Array.isArray(input.look)) {
+          await chatTranslator.setLook(input.look);
+          if (Object.keys(input).length === 1) return json(res, 200, { screen: screenChat.state(), look: chatTranslator.state().look, message: "Aussehen gespeichert." });
+        }
         const state = await screenChat.setSettings(input);
         return json(res, 200, { screen: state, message: state.enabled ? (state.profiles.length ? "Chat-Übersetzer für alle Spiele an." : `An. Jetzt im Spiel ${state.hotkey} drücken und den Chat markieren.`) : "Chat-Übersetzer für alle Spiele aus." });
       }

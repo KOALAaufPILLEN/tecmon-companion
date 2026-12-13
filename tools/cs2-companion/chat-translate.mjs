@@ -597,10 +597,15 @@ export async function ensureModel(modelDir, key, request = fetch) {
 export const CHAT_COLORS = { weiss: "F3F1F7", gold: "E8C573", lila: "C4B5FD", gruen: "86EFAC", cyan: "67E8F9", rot: "FCA5A5" };
 /** Formen der Chatzeilen; nur anhängen. Die native Anzeige (`ChatOverlay.Shapes`) kennt dieselben Namen. */
 export const CHAT_SHAPES = ["cut", "plain", "round", "hud", "pixel"];
+/** Hintergrund-Muster (Nutzerwunsch 13.12.2026): nur feste Namen, gezeichnet von der Figur (`ChatOverlay.Textures`), keine Bilder. Nur anhängen. */
+export const CHAT_TEXTURES = ["none", "carbon", "grid", "scan", "dots", "stars", "glow"];
+/** Lokale Schriftart: nur ein Familienname aus Buchstaben, Ziffern und wenigen Zeichen; die Figur nimmt ihn nur, wenn er installiert ist. */
+export const FONT_FACE = /^[\p{L}\p{N} ._'&+-]{1,48}$/u;
+export function cleanFontFace(value) { const v = String(value ?? "").trim(); return v === "" || FONT_FACE.test(v) ? v : null; }
 /** Stand der Standardwerte, siehe DEFAULTS_VERSION in gsi-config.mjs. */
 export const CHAT_DEFAULTS = 2;
 /* text leer = Schnellfarbe `color`. Farben nur als sechsstellige Hexwerte ohne #, nie Namen, Ausdrücke oder Schriftarten. */
-export const CHAT_LOOK_DEFAULT = { width: 30, lines: 6, font: 15, color: "weiss", background: 30, seconds: 30, text: "", fill: "0F0C16", accent: "A78BFA", name: "E8C573", shape: "cut", frame: true, shadow: true };
+export const CHAT_LOOK_DEFAULT = { width: 30, lines: 6, font: 15, color: "weiss", background: 30, seconds: 30, text: "", fill: "0F0C16", accent: "A78BFA", name: "E8C573", shape: "cut", frame: true, shadow: true, texture: "none", face: "" };
 const LOOK_RANGES = { width: [15, 70], lines: [1, 15], font: [10, 32], background: [0, 100], seconds: [5, 600] };
 const HEX = /^[0-9a-f]{6}$/i;
 
@@ -616,9 +621,13 @@ export function cleanLook(input = {}, base = CHAT_LOOK_DEFAULT) {
   if (input?.text === "") look.text = "";
   for (const key of ["text", "fill", "accent", "name"]) if (typeof input?.[key] === "string" && HEX.test(input[key])) look[key] = input[key].toUpperCase();
   if (CHAT_SHAPES.includes(input?.shape)) look.shape = input.shape;
+  if (CHAT_TEXTURES.includes(input?.texture)) look.texture = input.texture;
+  if (input?.face !== undefined) { const face = cleanFontFace(input.face); if (face !== null) look.face = face; }
   for (const key of ["frame", "shadow"]) if (typeof input?.[key] === "boolean") look[key] = input[key];
   for (const key of ["text", "fill", "accent", "name"]) if (!(key === "text" && look.text === "") && !HEX.test(String(look[key]))) look[key] = CHAT_LOOK_DEFAULT[key];
   if (!CHAT_SHAPES.includes(look.shape)) look.shape = CHAT_LOOK_DEFAULT.shape;
+  if (!CHAT_TEXTURES.includes(look.texture)) look.texture = "none";
+  if (cleanFontFace(look.face) === null) look.face = "";
   if (!CHAT_COLORS[look.color]) look.color = CHAT_LOOK_DEFAULT.color;
   return look;
 }
@@ -626,7 +635,7 @@ export function cleanLook(input = {}, base = CHAT_LOOK_DEFAULT) {
 /** Für die Figur: nur geprüfte Zahlen, Hexfarben und eine Form aus CHAT_SHAPES. */
 export function nativeLook(look) {
   const l = cleanLook(look, look);
-  return { width: l.width, font: l.font, background: l.background, color: l.text || CHAT_COLORS[l.color], fill: l.fill, accent: l.accent, name: l.name, shape: l.shape, frame: l.frame, shadow: l.shadow };
+  return { width: l.width, font: l.font, background: l.background, color: l.text || CHAT_COLORS[l.color], fill: l.fill, accent: l.accent, name: l.name, shape: l.shape, frame: l.frame, shadow: l.shadow, texture: l.texture, face: l.face };
 }
 
 /* ---------- Gesamtfunktion ---------- */
@@ -880,11 +889,13 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
     overlayHeader() {
       const target = (settings.language || "de").toUpperCase();
       const state = condebug();
-      if (state === "missing") return { text: "TECMON CHAT · kein Chat-Log: CS2 über TecMon mit -condebug starten", warn: true };
-      if (state === "stale") return { text: "TECMON CHAT · wartet auf CS2 (console.log alt, -condebug aktiv?)", warn: true };
-      if (engine.status === "error") return { text: "TECMON CHAT · Übersetzung fehlgeschlagen", warn: true };
-      if (engine.status === "download") return { text: `TECMON CHAT · lade Sprachmodell → ${target} …`, warn: false };
-      return { text: `TECMON CHAT · übersetzt automatisch → ${target}`, warn: false };
+      // Kopfzeile „TecMon - Spiel - Zielsprache“ (Nutzerwunsch 13.12.2026); Hinweise stehen an Stelle der Sprache.
+      const head = (tail) => `TecMon - Counter-Strike 2 - ${tail}`;
+      if (state === "missing") return { text: head("kein Chat-Log: CS2 über TecMon mit -condebug starten"), warn: true };
+      if (state === "stale") return { text: head("wartet auf CS2 (console.log alt, -condebug aktiv?)"), warn: true };
+      if (engine.status === "error") return { text: head("Übersetzung fehlgeschlagen"), warn: true };
+      if (engine.status === "download") return { text: head(`lade Sprachmodell ${target} …`), warn: false };
+      return { text: head(target), warn: false };
     },
     observeSide,
     /** Für das Overlay der Figur: nur frische Zeilen. */
@@ -931,6 +942,8 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       if (settings.enabled && cfgDir && existsSync(cfgDir)) await writeAtomic(path.join(cfgDir, "tecmon_chat_keys.cfg"), keysCfg(settings.keys)).catch(() => {});
       return api.state();
     },
+    /** Gestaltung der Übersetzung über dem Spiel (Chat aller Spiele, auch ohne CS2-Paket); lässt alles andere unberührt. */
+    async setLook(patch) { settings.look = cleanLook(patch, settings.look); await persist(); return api.state(); },
     /** Nur die Sprechblase schalten (Chat-Übersetzer für alle Spiele, auch ohne CS2); lässt Chatzeilen und CS2-Zustand unberührt. */
     async setBubble(value) { settings.bubble = Boolean(value); await persist(); return api.state(); },
     /** Während einer Demo-Aufnahme schreibt CS2 die Chats der Demo: dann nichts annehmen. */
