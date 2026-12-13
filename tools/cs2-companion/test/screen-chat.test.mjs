@@ -66,6 +66,8 @@ test("CS2-Spielmeldungen, Funk und Granatenrufe sind kein Chat (Nutzer-PC 13.12.
   assert.deepEqual(screenMessages(["[T] Mara: go B", "+$300 far neutralizing an", "enemy"], undefined, cs2).map((m) => m.text), ["go B"]);
   assert.deepEqual(screenMessages(["[T] Mara: we get", "+$2400 next round if", "we lose"], undefined, cs2).map((m) => m.text),
     ["we get +$2400 next round if we lose"]);
+  assert.deepEqual(screenMessages(["[T] Mara: go B", "Uther just saved you by", "killing Falke"], undefined, cs2).map((m) => m.text), ["go B"]);
+  assert.deepEqual(screenMessages(["[T] Mara: go B", "and then", "rotate A"], undefined, cs2).map((m) => m.text), ["go B and then rotate A"]);
   assert.deepEqual(screenMessages(["[T] Mara: go", "-$300 for killing a teammate"], undefined, cs2).map((m) => m.text), ["go"]);
   for (const line of ["[T] Mara: go B -$300 team kill penalty", "[T] Mara: go B +2400 $ Teameinnahmen für die Niederlage"])
     assert.equal(parseScreenLine(line, undefined, cs2).text, "go B", line);
@@ -128,6 +130,7 @@ test("Helfer liest nur den Bereich im Speicher und schreibt keine Dateien", () =
   // Eigene Übersetzungsfenster werden vor der Texterkennung geschwärzt (Echo mit großer Schrift, 13.12.2026).
   assert.match(OCR_WORKER, /OwnOverlays\(\)/);
   assert.match(OCR_WORKER, /"TecMon Chat"/);
+  assert.match(OCR_WORKER, /PickerOpen\(\)\) \{ continue \}/);
   assert.match(OCR_WORKER, /FillRectangle\(\[System\.Drawing\.Brushes\]::Black/);
   assert.match(OCR_WORKER, /MemoryStream/);
   assert.match(OCR_WORKER, /\$env:TECMON_SCREEN_CHAT/);

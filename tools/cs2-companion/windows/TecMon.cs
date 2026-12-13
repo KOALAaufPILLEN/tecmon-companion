@@ -2122,6 +2122,7 @@ class ChatRegionPicker : Form {
   const int Grip=12;
   public ChatRegionPicker(Rectangle bounds):this(bounds,Rectangle.Empty){}
   public ChatRegionPicker(Rectangle bounds,Rectangle current){
+    /* Titel nicht ändern: der Texterkennungs-Helfer (screen-chat.mjs, PickerOpen) liest nicht, solange er sichtbar ist. */
     area=bounds;Text="TecMon Chatbereich";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;
     Bounds=bounds;TopMost=true;BackColor=Color.FromArgb(255,12,8,20);TransparencyKey=Clear;Opacity=0.62;Cursor=Cursors.Cross;DoubleBuffered=true;KeyPreview=true;
     if(current.Width>0&&current.Height>0){box=new Rectangle(current.X-bounds.X,current.Y-bounds.Y,current.Width,current.Height);box.Intersect(new Rectangle(0,0,bounds.Width,bounds.Height));}

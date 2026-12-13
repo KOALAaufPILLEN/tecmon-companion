@@ -348,6 +348,13 @@ export function screenMessages(lines, rules = DEFAULT_RULES, options = {}) {
       continue;
     }
     if (!p.named && !p.channel) {
+      /* CS2: umgebrochene Spielmeldung („Uther just saved you by“ / „killing Falke“) als ganzen Block prüfen. */
+      if (options.cs2) {
+        let block = p.text;
+        let end = i;
+        while (end + 1 < parsed.length && !parsed[end + 1].notice && !parsed[end + 1].named && !parsed[end + 1].channel) block += ` ${parsed[++end].text}`;
+        if (end > i && isGameNotice(block)) { joinable = false; i = end; continue; }
+      }
       if (joinable && last) { last.text = `${last.text} ${p.text}`.slice(0, TEXT_MAX); continue; }
       if (named) continue;
     }
@@ -436,8 +443,7 @@ public static class TecMonScreenChat {
   [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr window);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr window, StringBuilder text, int max);
   [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out Rect rect);
-  /* Eigene Fenster (Chat-Overlay und Chat-Fenster „TecMon Chat“): nur Titel und Lage, kein Inhalt. Der Bereichswähler
-     („TecMon Chatbereich“) deckt den ganzen Bildschirm ab und ist innen durchsichtig, er wird nicht geschwärzt. */
+  /* Eigene Fenster (Chat-Overlay und Chat-Fenster „TecMon Chat“): nur Titel und Lage, kein Inhalt. */
   public static Rect[] OwnOverlays() {
     var list = new List<Rect>();
     EnumWindows(delegate(IntPtr w, IntPtr d) {
@@ -449,6 +455,18 @@ public static class TecMonScreenChat {
       return true;
     }, IntPtr.Zero);
     return list.ToArray();
+  }
+  /* Bereichswähler „TecMon Chatbereich“ sichtbar: gar nicht lesen (seine Knöpfe wären sonst Chat, Nutzer-PC 13.12.2026). */
+  public static bool PickerOpen() {
+    bool open = false;
+    EnumWindows(delegate(IntPtr w, IntPtr d) {
+      if (!IsWindowVisible(w)) return true;
+      var text = new StringBuilder(32);
+      GetWindowText(w, text, 32);
+      if (text.ToString() == "TecMon Chatbereich") { open = true; return false; }
+      return true;
+    }, IntPtr.Zero);
+    return open;
   }
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, out uint pid);
@@ -499,6 +517,7 @@ while ($true) {
   $mw = $info.Monitor.Right - $info.Monitor.Left; $mh = $info.Monitor.Bottom - $info.Monitor.Top
   $x = $info.Monitor.Left + [int]($mw * $profile.region.x / 10000); $y = $info.Monitor.Top + [int]($mh * $profile.region.y / 10000)
   $w = [Math]::Max(8, [int]($mw * $profile.region.w / 10000)); $h = [Math]::Max(8, [int]($mh * $profile.region.h / 10000))
+  if ([TecMonScreenChat]::PickerOpen()) { continue }
   $shot = New-Object System.Drawing.Bitmap $w, $h
   $memory = New-Object System.IO.MemoryStream
   try {
