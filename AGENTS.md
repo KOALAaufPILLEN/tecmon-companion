@@ -803,11 +803,20 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 - Wardogs war von 0.45.0 bis 0.71.3 ein Paket (Scoreboard-Foto); seit 0.71.4 entfernt, siehe „Scoreboard-Bausteine“.
 - Geplante Spiele (`status: "planned"`) lassen sich nicht installieren, bis es
   echte Funktionen dafür gibt.
-- Die Highlight-Aufnahme gehört zum Companion, nicht zu einem Paket.
+- Paket „Highlights & Clips“ (Nutzerentscheid 13.12.2026, ersetzt „Die Highlight-Aufnahme gehört zum Companion, nicht zu
+  einem Paket“): eigener Eintrag `highlights` mit `kind: "tools"` in `GAME_CATALOG`, Gruppe „Valve“ (`group`) wie CS2,
+  Dota 2 und Deadlock. Es enthält die Video-Werkzeuge: FFmpeg (Clip-Puffer, Clip-Branding, alle Spiele) und HLAE nur mit
+  CS2-Paket (Demo-Aufnahme). Installiert = FFmpeg liegt im Programmordner (`gamesState()`), nie in `games.json`; bestehende
+  Installationen mit Tools sind deshalb sofort „installiert“. `partial` = CS2 da, HLAE fehlt („HLAE ergänzen“); neu
+  installiertes CS2 lädt HLAE nach, wenn FFmpeg schon da ist. Installieren nur über `ensureVideoTools()` (Manifest, SHA256).
+  Entfernen nur mit Bestätigung, nicht während Aufnahme, Download, Tool-Update oder Clip-Branding; schaltet den Clip-Puffer
+  aus und löscht ausschließlich `tools/ffmpeg` und `tools/hlae`, nie Videos, Clips oder Pfade außerhalb. Das Setup
+  behandelt das Paket weiter über die Frage `videoTools`, nicht über `games`. Automatische Highlight-Videos gibt es bisher
+  nur für CS2; für Dota 2 und Deadlock bringt das Paket Clip-Puffer und Branding.
 
 ## Clip-Puffer (`clips.mjs`, `clip-branding.mjs`)
 
-- Gehört zum Companion, nicht zu einem Spiel-Paket. Standardmäßig aus
+- Gehört zu keinem Spiel, braucht aber das Paket „Highlights & Clips“ (FFmpeg). Standardmäßig aus
   (`clips.json`). Nur Bildschirmaufnahme per FFmpeg `ddagrab`; kein Hook, keine
   Injektion, kein Overlay im Spiel, kein Mitlesen der Tastatur. Die Figur
   registriert nur Strg+Alt+T (`RegisterHotKey`) und zeigt Rückmeldungen als

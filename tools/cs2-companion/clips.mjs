@@ -1,6 +1,7 @@
 import path from "node:path";
 import { mkdir, readdir, stat, rm, readFile, writeFile, rename, unlink } from "node:fs/promises";
 import { spawn as nodeSpawn } from "node:child_process";
+import { existsSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 
 /**
@@ -305,7 +306,7 @@ export async function createClips({ dir, settingsDir = dir, ffmpeg, spawnProcess
       audio: !!child && !!settings.audioDevice && !audioFailed,
       encoder,
       error,
-      available: !!ffmpeg,
+      available: !!ffmpeg && existsSync(ffmpeg),
       hotkey: "Strg+Alt+T",
     }),
     get: () => ({ ...settings }),

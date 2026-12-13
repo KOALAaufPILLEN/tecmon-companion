@@ -747,17 +747,20 @@ function showGames(list){
   const cs2=list.find(g=>g.id==='cs2');document.querySelectorAll('.cs2-only').forEach(n=>{n.hidden=!(cs2&&cs2.installed);});
   const dota=list.find(g=>g.id==='dota2');document.querySelectorAll('.dota2-only').forEach(n=>{n.hidden=!(dota&&dota.installed);});
   if(crosshairInfo?.motion)showPatternReset(crosshairInfo.motion);
-  const signature=JSON.stringify(list.map(g=>[g.id,g.installed,g.status]));if(signature===gamesSignature)return;gamesSignature=signature;
-  $('game-library').replaceChildren(...list.map(g=>{
+  const signature=JSON.stringify(list.map(g=>[g.id,g.installed,g.status,g.partial,g.busy,g.available]));if(signature===gamesSignature)return;gamesSignature=signature;
+  /* Gruppen wie „Valve“ (CS2, Dota 2, Deadlock und das Werkzeug-Paket „Highlights & Clips“), in Reihenfolge des Katalogs. */
+  const groups=[...new Set(list.map(g=>g.group||'Weitere Spiele'))];
+  $('game-library').replaceChildren(...groups.flatMap(name=>[Object.assign(el('li',name,'game-group-head'),{role:'presentation'}),...list.filter(g=>(g.group||'Weitere Spiele')===name).map(g=>{
     const row=el('li','','game-row'+(g.installed?' installed':''));row.dataset.package=g.id;const info=el('div','');info.append(el('b',g.label));if(g.stage==='alpha')info.querySelector('b').append(el('span','ALPHA','cockpit-alpha'));
-    const note=g.status==='planned'?(g.web?`Geplant · Schon jetzt: ${g.web}`:'Geplant'):g.installed?`Installiert · ${g.features.join(', ')}`:`Nicht installiert · ${g.features.join(', ')}`;info.append(el('small',note));
+    const note=g.status==='planned'?(g.web?`Geplant · Schon jetzt: ${g.web}`:'Geplant'):g.kind==='tools'&&g.available===false?'Nur im installierten Windows-Companion':g.busy?'Wird installiert …':g.partial?`Installiert, für CS2-Highlights fehlt noch HLAE · ${g.features.join(', ')}`:g.installed?`Installiert · ${g.features.join(', ')}`:`Nicht installiert · ${g.features.join(', ')}`;info.append(el('small',note));
     const button=el('button','');button.type='button';
-    if(g.status==='planned'){button.textContent='Herunterladen';button.disabled=true;button.className='subtle';button.title='Kommt in einem späteren Update.';}
+    if(g.kind==='tools'&&(g.busy||g.available===false||g.partial)){button.textContent=g.busy?'Wird installiert …':g.partial?'⬇ HLAE ergänzen':'Nicht verfügbar';button.disabled=!g.partial;if(g.partial)button.addEventListener('click',async()=>{try{const r=await api('/api/games/install',{id:g.id});notice(r.message);showGames(r.games);}catch(error){notice(error);}});}
+    else if(g.status==='planned'){button.textContent='Herunterladen';button.disabled=true;button.className='subtle';button.title='Kommt in einem späteren Update.';}
     else if(g.installed){button.textContent='Entfernen';button.className='subtle';button.addEventListener('click',async()=>{
-      if(!confirm(`${g.label} entfernen?\n\nGelöscht werden: ${g.data.join('; ')}.\nTipps für dieses Spiel werden ausgeschaltet. Du kannst das Paket jederzeit wieder installieren.`))return;
+      if(!confirm(g.kind==='tools'?`${g.label} entfernen?\n\nGelöscht werden: ${g.data.join('; ')}.\nClip-Puffer und Highlight-Videos gehen danach nicht mehr, bis du das Paket wieder installierst. ${g.keeps||''}`:`${g.label} entfernen?\n\nGelöscht werden: ${g.data.join('; ')}.\nTipps für dieses Spiel werden ausgeschaltet. Du kannst das Paket jederzeit wieder installieren.`))return;
       try{const r=await api('/api/games/remove',{id:g.id,confirm:true});notice(r.message);showGames(r.games);}catch(error){notice(error);}});}
     else{button.textContent='⬇ Installieren';button.addEventListener('click',async()=>{try{const r=await api('/api/games/install',{id:g.id});notice(r.message);showGames(r.games);}catch(error){notice(error);}});}
-    row.append(info,button);return row;}));
+    row.append(info,button);return row;})]));
   window.companionMenu?.filterGames();
 }
 let gameArea=$('game-area');const area=()=>gameArea;

@@ -6,23 +6,27 @@ import path from "node:path";
  * Spiel-Pakete: Der Nutzer entscheidet, für welche Spiele TecMon Daten anlegt.
  * Ein entferntes Paket schreibt keine Dateien mehr (keine cfg im Spielordner,
  * keine übertragenen Webseiten-Daten) und seine Einträge verschwinden aus den
- * Menüs. Die Highlight-Aufnahme gehört nicht dazu: Sie ist Teil des
- * Companions und bleibt, damit die Webseite weiter aufnehmen kann.
+ * Menüs. Gruppen (`group`) ordnen die Liste, etwa „Valve“ für CS2, Dota 2 und Deadlock.
+ * Werkzeug-Pakete (`kind: "tools"`, Nutzerentscheid 13.12.2026: „Highlights & Clips“ unter Valve) speichert
+ * diese Datei nicht: Ob sie installiert sind, entscheiden die Programmdateien; Installieren und Entfernen macht
+ * der Dienst (FFmpeg für alle Spiele, HLAE nur zusammen mit CS2).
  */
 export const GAME_CATALOG = [
   {
     id: "cs2",
     label: "Counter-Strike 2",
     short: "CS2",
+    group: "Valve",
     status: "available",
     features: ["Rundentipps", "CS2-Fadenkreuz-CFG-Export", "CFG-Sammlung", "CS2-Quiz", "Webseiten-Daten aus „Meine Stats“"],
     data: ["gamestate_integration_tecmon.cfg, tecmon_crosshair.cfg und tecmon_cfg_*.cfg im CS2-Ordner", "crosshair.json, crosshair-overlay.json, cfgs.json und insights.json im Companion-Profil"],
   },
-  { id: "valorant", label: "Valorant", short: "Valorant", status: "planned", features: [], data: [] },
+  { id: "valorant", label: "Valorant", short: "Valorant", group: "Weitere Spiele", status: "planned", features: [], data: [] },
   {
     id: "dota2",
     label: "Dota 2",
     short: "Dota 2",
+    group: "Valve",
     status: "available",
     // ALPHA (Nutzerwunsch 13.12.2026): erst wenige Companion-Funktionen, im Menü so markiert.
     stage: "alpha",
@@ -33,6 +37,7 @@ export const GAME_CATALOG = [
     id: "deadlock",
     label: "Deadlock",
     short: "Deadlock",
+    group: "Valve",
     status: "planned",
     stage: "alpha",
     features: [],
@@ -40,6 +45,17 @@ export const GAME_CATALOG = [
     // Deadlock hat keine offizielle Game State Integration. Die Replay-Auswertung
     // laeuft deshalb auf der Webseite im Browser, nicht im Companion.
     web: "Replay-Auswertung auf der Webseite unter Games → Deadlock → Replay",
+  },
+  {
+    id: "highlights",
+    label: "Highlights & Clips",
+    short: "Highlights",
+    group: "Valve",
+    kind: "tools",
+    status: "available",
+    features: ["Clip-Puffer (Strg+Alt+T) für alle Spiele", "TecMon-Branding für Clips", "Highlight-Videos aus CS2-Demos (mit CS2-Paket)"],
+    data: ["FFmpeg und HLAE im Programmordner (tools)"],
+    keeps: "Deine fertigen Videos und Clips bleiben.",
   },
 ];
 
@@ -62,7 +78,7 @@ export async function createGamePackages(dir) {
     const saved = JSON.parse(await readFile(file, "utf8"));
     if (saved && typeof saved.installed === "object") {
       installed = {};
-      for (const game of GAME_CATALOG) if (saved.installed[game.id] === true && game.status === "available") installed[game.id] = true;
+      for (const game of GAME_CATALOG) if (saved.installed[game.id] === true && game.status === "available" && game.kind !== "tools") installed[game.id] = true;
     }
   } catch { /* noch nichts gespeichert */ }
   const save = async () => {
@@ -72,6 +88,7 @@ export async function createGamePackages(dir) {
   const find = (id) => {
     const game = GAME_CATALOG.find((g) => g.id === id);
     if (!game) throw new Error("Unbekanntes Spiel.");
+    if (game.kind === "tools") throw new Error(`${game.label} installiert der Companion selbst.`);
     return game;
   };
   return {

@@ -29,7 +29,7 @@ export async function applySetupChoices(profileDir, options = {}) {
     if (fresh) {
       const games = await createGamePackages(profileDir);
       for (const game of GAME_CATALOG) {
-        if (game.status !== "available") continue;
+        if (game.status !== "available" || game.kind === "tools") continue; // Werkzeug-Paket: videoTools im Setup
         if (options.games.includes(game.id)) await games.install(game.id);
         else await games.remove(game.id);
       }

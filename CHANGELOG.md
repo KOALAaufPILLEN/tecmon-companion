@@ -7,6 +7,10 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
 
+- Neues Paket „Highlights & Clips“ (Nutzerentscheid 13.12.2026): In den Spiel-Paketen steht jetzt die Gruppe „Valve“ mit
+  CS2, Dota 2, Deadlock und diesem Paket. Es bringt FFmpeg (Clip-Puffer und Branding, auch für Dota 2 und Deadlock) und
+  mit CS2-Paket HLAE für Highlight-Videos aus Demos, lässt sich einzeln installieren und entfernen (nur die Werkzeuge im
+  Programmordner, Videos und Clips bleiben). Wer die Werkzeuge schon hat, sieht es gleich als installiert.
 - Recoil nachzeichnen genauer (Nutzerwunsch 13.12.2026): Der Knopf heißt „Einschalten“ und stellt alles für CS2 ein
   (App cs2, „CS2-genau“, Waffe) und übernimmt Sensitivity sowie neu `m_yaw`/`m_pitch` nur lesend aus der CS2-Datei
   (Nutzerentscheid 13.12.2026; auf dem Nutzer-PC m_pitch 0,0165, vorher 33 % zu viel Mausweg senkrecht). Kurze Feuerstöße

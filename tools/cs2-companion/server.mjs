@@ -728,7 +728,33 @@ export async function createCompanion({
       videoTools.installed[name] = await stat(exe).then((s) => s.isFile(), () => false);
   };
   await readVideoTools();
-  function installVideoTools() {
+  /* Spiel-Pakete mit dem Werkzeug-Paket „Highlights & Clips“ (Nutzerentscheid 13.12.2026): installiert, sobald FFmpeg da ist;
+     mit CS2-Paket gehört HLAE dazu (`partial`, wenn es fehlt). Zustand nur aus den Programmdateien. */
+  const gamesState = () => games.state().map((g) => g.kind !== "tools" ? g : {
+    ...g,
+    available: !!installation,
+    installed: !!installation && videoTools.installed.ffmpeg,
+    partial: !!installation && videoTools.installed.ffmpeg && games.has("cs2") && !videoTools.installed.hlae,
+    busy: videoTools.busy,
+  });
+  const highlightTools = () => ["ffmpeg", ...(games.has("cs2") ? ["hlae"] : [])];
+  /** Werkzeug-Paket entfernen: nur die eigenen Ordner tools/ffmpeg und tools/hlae, nie Videos oder fremde Pfade. */
+  async function removeVideoTools() {
+    if (!installation) throw new Error("Das Paket gibt es nur im installierten Windows-Companion.");
+    if (active || externalBusy || videoTools.busy || clipBranding) throw new Error("Gerade läuft eine Aufnahme, ein Download oder ein Tool-Update. Danach erneut versuchen.");
+    if (clips.state().enabled) await clips.setSettings({ enabled: false });
+    active = externalBusy = true;
+    try {
+      for (const dir of [path.dirname(installation.hlaeExe), path.dirname(path.dirname(installation.ffmpegExe))]) {
+        if (!["hlae", "ffmpeg"].includes(path.basename(dir)) || path.basename(path.dirname(dir)) !== "tools") continue;
+        await rm(dir, { recursive: true, force: true });
+      }
+    } finally {
+      await readVideoTools().catch(() => {});
+      active = externalBusy = false;
+    }
+  }
+  function installVideoTools(names) {
     if (!installation) throw new Error("Die Video-Aufnahme gibt es nur im installierten Windows-Companion.");
     const install = engineSystem.videoTools || (process.platform === "win32" ? ensureVideoTools : null);
     if (!install) throw new Error("Die Video-Aufnahme gibt es nur unter Windows.");
@@ -738,9 +764,9 @@ export async function createCompanion({
     Object.assign(videoTools, { busy: true, error: "", message: "Download wird vorbereitet …" });
     (async () => {
       try {
-        await install(root, runTool, (message) => { videoTools.message = String(message).slice(0, 200); });
+        await install(root, runTool, (message) => { videoTools.message = String(message).slice(0, 200); }, ...(names ? [names] : []));
         await readVideoTools();
-        videoTools.message = "Video-Aufnahme ist installiert.";
+        videoTools.message = names && !names.includes("hlae") ? "Highlights & Clips ist installiert." : "Video-Aufnahme ist installiert.";
       } catch (error) {
         videoTools.error = error?.message || "Installation fehlgeschlagen.";
         videoTools.message = "";
@@ -1292,7 +1318,7 @@ export async function createCompanion({
           skins: skinSwap.state(),
           dota: dotaState(),
           pet: pet.state(),
-          games: games.state(),
+          games: gamesState(),
           clips: { ...clips.state(), branding: clipBranding },
           overlay: overlayState(),
           motionAutoSpray: motionSpray({ pattern: "auto" }),
@@ -1399,6 +1425,15 @@ export async function createCompanion({
         installVideoTools();
         return json(res, 200, { message: "Video-Aufnahme wird installiert …" });
       }
+      if (url.pathname === "/api/games/install" && input.id === "highlights") {
+        installVideoTools(highlightTools());
+        return json(res, 200, { message: "Highlights & Clips wird installiert …", games: gamesState() });
+      }
+      if (url.pathname === "/api/games/remove" && input.id === "highlights") {
+        if (input.confirm !== true) throw new Error("Entfernen bitte ausdrücklich bestätigen.");
+        await removeVideoTools();
+        return json(res, 200, { message: "Highlights & Clips entfernt. Clip-Puffer und Highlight-Videos gehen erst nach erneuter Installation wieder; deine Videos und Clips bleiben.", games: gamesState() });
+      }
       if (url.pathname === "/api/games/install") {
         const id = String(input.id || "");
         const fresh = id === "cs2" && !games.has("cs2");
@@ -1409,8 +1444,10 @@ export async function createCompanion({
           await auto.setEnabled(true);
           await chatTranslator.setSettings({ enabled: true, bubble: true });
           if (detected.cs2) await syncGsiConfig();
+          // Ist „Highlights & Clips“ schon da, gehört zu CS2 noch HLAE für die Demo-Aufnahme.
+          if (installation && videoTools.installed.ffmpeg && !videoTools.installed.hlae) try { installVideoTools(["hlae"]); } catch { /* später über das Paket */ }
         }
-        return json(res, 200, { message: "Paket installiert.", games: games.state() });
+        return json(res, 200, { message: "Paket installiert.", games: gamesState() });
       }
       if (url.pathname === "/api/games/remove") {
         if (input.confirm !== true) throw new Error("Entfernen bitte ausdrücklich bestätigen.");
@@ -1432,7 +1469,7 @@ export async function createCompanion({
           await dotaGsi.setFeatures(Object.fromEntries(DOTA_FEATURES.map((f) => [f.id, true])));
           await syncDotaConfig();
         }
-        return json(res, 200, { message: "Paket entfernt. Seine Daten wurden gelöscht.", games: games.state(), gsi: gsiState() });
+        return json(res, 200, { message: "Paket entfernt. Seine Daten wurden gelöscht.", games: gamesState(), gsi: gsiState() });
       }
       if (url.pathname.startsWith("/api/dota2/") && !games.has("dota2"))
         throw new Error("Das Dota-2-Paket ist nicht installiert. Unter Spiele › Spiel-Pakete installieren.");

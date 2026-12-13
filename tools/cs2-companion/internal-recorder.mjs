@@ -387,7 +387,7 @@ export async function internalProblem(installation, cs2Exe, job) {
   if (!cs2Exe || !existsSync(cs2Exe)) return "CS2 wurde nicht gefunden.";
   for (const exe of [installation.hlaeExe, installation.ffmpegExe])
     if (!(await stat(exe).then((s) => s.isFile(), () => false)))
-      return "Die Video-Aufnahme ist auf diesem PC noch nicht installiert. Im Companion unter Videos › Clip-Puffer → „Video-Aufnahme nachinstallieren“.";
+      return "Die Video-Aufnahme ist auf diesem PC noch nicht installiert. Im Companion unter Spiele › Spiel-Pakete „Highlights & Clips“ installieren.";
   return "";
 }
 
