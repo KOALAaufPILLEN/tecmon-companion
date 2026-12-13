@@ -122,9 +122,9 @@ Measured on the developer's gaming laptop (Intel Core i9-13900HX with 32 threads
 
 | What | Time per chat line | CPU (one core) | Memory | Graphics memory |
 | --- | --- | --- | --- | --- |
-| Gemma „Genau“ on the RTX 4080 (Vulkan) | about 0.2–0.3 s | about 7 % (0.22 s of CPU time per line) | about 3.2 GB | about 3.2 GB |
+| Gemma „Genau“ on the RTX 4080 (Vulkan) | about 0.2–0.3 s | about 7 % (0.22 s of CPU time per line) | about 3.2 GB | about 3.3 GB |
 | Gemma „Genau“ on the processor (4 threads) | about 1.2–2.4 s | about 175 % (5.4 s of CPU time per line) | about 5.3 GB (2.7 GB of it its own, the rest the mapped model file) | none |
-| Gemma „Genau“ on integrated Intel graphics | about 13 s | not measured | not measured | shared |
+| Gemma „Genau“ on integrated Intel graphics | about 13 s | about 41 % | about 5.6 GB (shared with the graphics) | uses main memory |
 | Bergamot „Schnell“ (default) | about 0.03 s from English, 0.03–0.05 s from other languages (via English); first line after a language change 0.6–0.7 s | about 1.5 % (0.05 s of CPU time per line) | about 0.25–0.5 GB | none |
 
 | Part that keeps running | CPU (one core) | Notes |
@@ -141,8 +141,17 @@ Measured on the developer's gaming laptop (Intel Core i9-13900HX with 32 threads
 | --- | --- | --- | --- | --- |
 | Chat reading without translation | about 14 % | about 0.4 % | about 0.4 GB | none |
 | With Bergamot | about 16 % | about 0.5 % | about 0.7 GB | none |
-| With Gemma on the RTX 4080 | about 21 % | about 0.7 % | about 3.6 GB | about 3.2 GB |
+| With Gemma on the RTX 4080 | about 21 % | about 0.7 % | about 3.6 GB | about 3.3 GB |
 | With Gemma on the processor | about 190 % | about 6 % | about 5.7 GB | none |
+
+**Graphics card, power and disk:**
+
+- Gemma on the RTX 4080 keeps the card busy about 4 % on average (short peaks up to 38 %) with one message every 3 s, and 0 % while it waits. Its graphics memory (about 3.3 GB) stays in use until Gemma unloads after a break.
+- The whole NVIDIA card drew roughly 10–13 W more while Gemma translated (rough guide only: other programs used the card at the same time).
+- I, the desktop figure, use no graphics card and no graphics memory; I draw on the processor.
+- Disk space: the Companion folder about 2.2 GB, Gemma with llama.cpp about 4.8 GB, Bergamot about 5 MB plus about 20–40 MB per language pair (382 MB on the reference PC with the languages used so far). The update file is about 7 MB.
+- Network: translation runs offline; only setup, Gemma and new languages download anything (not measured).
+- **Not measured yet:** how many frames per second the Companion costs in a real game.
 
 For a busier or quieter chat: CPU in % of one core ≈ 14 + messages per minute × CPU time per line in ms ÷ 600. Example, Gemma on the RTX 4080 with 20 messages a minute: 14 + 20 × 216 ÷ 600 ≈ 21 %. Divide by the number of threads of your processor for its share of the whole CPU.
 
