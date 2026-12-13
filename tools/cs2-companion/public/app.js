@@ -1228,6 +1228,8 @@ async function loadScreenChat(){
   if(document.activeElement!==$('screen-chat-interval'))$('screen-chat-interval').value=String(screen.interval);
   if($('screen-chat-bubble'))$('screen-chat-bubble').checked=Boolean(chat.bubble);
   if($('screen-chat-window'))$('screen-chat-window').checked=Boolean(screen.window);
+  /* Das Overlay (ohne eigenes Fenster) lässt sich auch beim Chat aller Spiele verschieben (Nutzermeldung 13.12.2026). */
+  for(const id of ['screen-chat-move','screen-chat-reset'])if($(id))$(id).hidden=!(screen.enabled&&!screen.window);
   if($('screen-chat-cover'))$('screen-chat-cover').checked=Boolean(screen.cover);
   if($('screen-chat-cover-opacity')&&document.activeElement!==$('screen-chat-cover-opacity'))$('screen-chat-cover-opacity').value=String(Math.round((screen.coverOpacity||100)/10)*10);
   const langs=Object.entries(chat.languages).sort((a,b)=>a[1].localeCompare(b[1],'de'));
@@ -1423,6 +1425,8 @@ $('screen-chat-toggle')?.addEventListener('click',()=>{
   if(!screenState?.accepted&&!$('screen-chat-accept').checked){$('screen-chat-consent').hidden=false;$('notice').textContent='Bitte den Hinweis lesen und bestätigen.';return;}
   screenSettings({enabled:true,accept:screenState?.noticeVersion});
 });
+$('screen-chat-move')?.addEventListener('click',()=>api('/api/chat/overlay-move',{}).then(r=>{$('notice').textContent=r.message;}).catch(notice));
+$('screen-chat-reset')?.addEventListener('click',()=>api('/api/desktop/settings',{chatPos:null}).then(()=>{$('notice').textContent='Chat-Overlay steht wieder ganz unten mittig.';}).catch(notice));
 $('screen-chat-pick')?.addEventListener('click',()=>api('/api/screen-chat/pick',{}).then(r=>{$('notice').textContent=r.message;}).catch(notice));
 $('screen-chat-language')?.addEventListener('change',e=>screenSettings({language:e.target.value}));
 $('screen-chat-interval')?.addEventListener('change',e=>screenSettings({interval:Number(e.target.value)}));

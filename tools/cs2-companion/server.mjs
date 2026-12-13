@@ -1620,7 +1620,9 @@ export async function createCompanion({
       }
       if (url.pathname === "/api/chat/overlay-move") {
         const c = chatTranslator.state();
-        if (!c.enabled || !c.overlay) throw new Error("Erst Chat-Übersetzer und Chat-Overlay einschalten.");
+        // Auch für den Chat aller Spiele: dessen Overlay steht sonst fest unten mittig (Nutzermeldung 13.12.2026).
+        const screen = screenChat.state();
+        if (!(c.enabled && c.overlay) && !screen.enabled) throw new Error("Erst den Chat-Übersetzer und sein Overlay einschalten.");
         chatMoveRequest += 1;
         return json(res, 200, { message: "Das Overlay steht jetzt auf dem Bildschirm: mit der Maus ziehen, auch auf einen zweiten Bildschirm. Rechtsklick oder Doppelklick speichert." });
       }

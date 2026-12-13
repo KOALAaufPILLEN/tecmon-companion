@@ -3,6 +3,15 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.71.6 · Chat-Overlay für alle Spiele verschiebbar (13.12.2026)
+
+Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
+
+- Nutzermeldung: Das Overlay des Chat-Übersetzers für alle Spiele stand fest unten mittig und ließ sich nicht verschieben
+  („Overlay verschieben“ gab es nur beim CS2-Chat). Die Karte „Chat-Übersetzer für alle Spiele“ hat jetzt „Overlay
+  verschieben“ und „Nach unten mittig“, solange kein eigenes Chat-Fenster gewählt ist; `/api/chat/overlay-move` nimmt den
+  Auftrag auch ohne CS2-Chat an. Die Stelle bleibt wie beim CS2-Overlay in `chatPos` gespeichert.
+
 ## 0.71.5 · Chat-Fenster verdeckt die neueste Chatzeile nicht mehr, Abdeckung nur so groß wie nötig (13.12.2026)
 
 Stand: PR [#222](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/222) am 13.12.2026 gemergt (`e153add`), Release über die Pipeline. Auf dem Nutzer-PC mit Testfenstern geprüft; echte CS2-Runde ungeprüft.

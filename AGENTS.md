@@ -1063,6 +1063,8 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   normales Overlay. Der Lese-Helfer schwärzt solche Fenster nicht (sie fehlen im Foto). Nur Darstellung, kein Spielzugriff.
   Verdecken hat Vorrang vor dem Chat-Fenster, solange ein markiertes Spiel vorn liegt. Das Chat-Fenster (`Free`) ist immer
   aus Fotos ausgenommen, damit es auf dem markierten Bereich keine Zeilen schwärzt (PC-Test 13.12.2026).
+  Ohne Chat-Fenster lässt sich das Overlay auch hier über „Overlay verschieben“ ziehen (`/api/chat/overlay-move`, Position `chatPos`,
+  Nutzermeldung 13.12.2026); „Nach unten mittig“ setzt es zurück.
   Abdeckung nie größer als nötig (Nutzermeldung 13.12.2026, „versteckt zu viel“): nur so hoch wie die frischen Zeilen
   (`CoverHeight()`, Anzeigedauer/Zeilen aus `look`), unten am Bereich; ohne Zeilen ausblenden. Deckkraft `coverOpacity`
   nur 40–100 (`cleanCoverOpacity()`), Kopfzeile nur bei Warnung. Der Lesebereich bleibt der ganze markierte Bereich.
