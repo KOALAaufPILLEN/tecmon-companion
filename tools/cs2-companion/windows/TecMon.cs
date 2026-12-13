@@ -4021,7 +4021,8 @@ class DesktopPet : Form {
     bool on=c!=null&&c.ContainsKey("enabled")&&Convert.ToBoolean(c["enabled"]);
     long move=c!=null&&c.ContainsKey("move")?Convert.ToInt64(c["move"]):0;
     /* Knopf „Overlay verschieben“ auf der Companion-Seite: der Zähler steigt, die Figur startet das Verschieben. */
-    bool moveNow=lastChatMove>=0&&move>lastChatMove;lastChatMove=move;
+    bool moveNow=on&&lastChatMove>=0&&move>lastChatMove;lastChatMove=move; /* aus = Zähler nur merken, nicht verschieben */
+    if(!on&&chatOverlay!=null&&chatOverlay.Moving)chatOverlay.StopMove(false); /* Chat ausgeschaltet: Verschieben ohne Speichern beenden */
     if(!on&&chatOverlay==null&&!moveNow)return;
     EnsureChatOverlay();
     if(moveNow)chatOverlay.StartMove();
