@@ -81,11 +81,13 @@ function gameTips(gsi){
 $('tips-insights-clear').addEventListener('click',async()=>{const button=$('tips-insights-clear');button.disabled=true;try{await api('/api/gsi/insights/clear',{});await refresh();}catch(error){notice(error);}finally{button.disabled=false;}});
 $('tips-toggle').addEventListener('click',async()=>{const button=$('tips-toggle');button.disabled=true;try{const on=latestState?.gsi?.enabled;const result=await api(on?'/api/gsi/disable':'/api/gsi/enable',on?{}:{confirm:true});notice({message:result.message});await refresh();}catch(error){notice(error);}finally{button.disabled=false;}});
 /* Desktop-Figur: Darstellung und Schalter, gespeichert im Companion (desktop.json). */
-let figureState;
+let figureState,savedLanguage;
 function showFigure(desktop){
   figureState=desktop;
   if(!favoriteSaves&&Array.isArray(desktop.favorites))window.companionMenu?.setFavorites(desktop.favorites);
   // Auswahl zeigt die gespeicherte Sprache, auch wenn ihr Katalog fehlte und die Seite deutsch blieb.
+  // Sprache in einer anderen offenen Seite geändert: neu laden, damit diese Seite nicht in der alten Sprache bleibt.
+  if(desktop.language){if(savedLanguage&&desktop.language!==savedLanguage&&!$('ui-language')?.disabled){location.reload();return;}savedLanguage=desktop.language;}
   {const pick=$('ui-language');if(pick&&!pick.disabled&&document.activeElement!==pick&&desktop.language)pick.value=desktop.language;}
   for(const control of document.querySelectorAll('[data-appearance]')){
     if(control.disabled||document.activeElement===control)continue;
@@ -765,7 +767,8 @@ function showGames(list){
     const button=el('button','');button.type='button';
     if(g.status==='planned'){button.textContent='Herunterladen';button.disabled=true;button.className='subtle';button.title='Kommt in einem späteren Update.';}
     else if(g.installed){button.textContent='Entfernen';button.className='subtle';button.addEventListener('click',async()=>{
-      if(!confirm(`${g.label} entfernen?\n\nGelöscht werden: ${g.data.join('; ')}.\nTipps für dieses Spiel werden ausgeschaltet. Du kannst das Paket jederzeit wieder installieren.`))return;
+      const i18n=window.TecMonI18n;const question=i18n&&i18n.lang!=='de'?i18n.format('{0} entfernen? Gelöscht werden: {1}. Tipps für dieses Spiel werden ausgeschaltet. Du kannst das Paket jederzeit wieder installieren.',g.label,g.data.map(d=>i18n.t(d)).join('; ')):`${g.label} entfernen?\n\nGelöscht werden: ${g.data.join('; ')}.\nTipps für dieses Spiel werden ausgeschaltet. Du kannst das Paket jederzeit wieder installieren.`;
+      if(!confirm(question))return;
       try{const r=await api('/api/games/remove',{id:g.id,confirm:true});notice(r.message);showGames(r.games);}catch(error){notice(error);}});}
     else{button.textContent='⬇ Installieren';button.addEventListener('click',async()=>{try{const r=await api('/api/games/install',{id:g.id});notice(r.message);showGames(r.games);}catch(error){notice(error);}});}
     row.append(info,button);return row;}));

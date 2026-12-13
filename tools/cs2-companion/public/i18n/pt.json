@@ -1293,5 +1293,6 @@
  "★ Favoriten": "★ Favoritos",
  "⚠ Eingebaute Grafik ist für laufenden Chat zu langsam (gemessen etwa {0} s je Zeile). Zeilen, die länger warten, übersetzt Bergamot, sobald seine Sprachmodelle heruntergeladen sind. Besser eine eigene Grafikkarte oder den Prozessor wählen.": "⚠ A placa de vídeo integrada é muito lenta para o chat em tempo real (medido cerca de {0} s por linha). Linhas que esperam mais tempo serão traduzidas pelo Bergamot assim que seus modelos de idioma forem baixados. É melhor escolher uma placa de vídeo dedicada ou o processador.",
  "⬇ Installieren": "⬇ Instalar",
- "＋ Auftrag / Matches öffnen": "＋ Abrir tarefa / partidas"
+ "＋ Auftrag / Matches öffnen": "＋ Abrir tarefa / partidas",
+ "{0} entfernen? Gelöscht werden: {1}. Tipps für dieses Spiel werden ausgeschaltet. Du kannst das Paket jederzeit wieder installieren.": "Remover {0}? Serão apagados: {1}. As dicas deste jogo serão desativadas. Pode reinstalar o pacote a qualquer momento."
 }
