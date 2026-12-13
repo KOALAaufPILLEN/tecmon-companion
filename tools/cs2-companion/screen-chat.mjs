@@ -596,13 +596,17 @@ while ($true) {
       $inks = @()
       if ($cfg.colors) {
         $inks = @(foreach ($line in $result.Lines) {
-          $words = @($line.Words); $cut = -1
+          $words = @($line.Words); $cut = -1; $at = -1
           for ($i = 0; $i -lt $words.Count; $i++) { if ($words[$i].Text.Contains(':')) { $cut = $i; break } }
+          # Name = letztes Wort vor „@Ort“ bzw. vor dem Doppelpunkt (nicht der farbige Punkt davor, nicht der Ort dahinter).
+          for ($i = 0; $i -le $cut; $i++) { if ($words[$i].Text -match '^[@﹫＠]') { $at = $i; break } }
+          $nameAt = if ($at -gt 0) { $at - 1 } else { $cut }
           $nameInk = ''; $textInk = ''
           for ($i = 0; $i -lt $words.Count; $i++) {
+            if ($i -le $cut -and $i -ne $nameAt) { continue }
             $b = $words[$i].BoundingRect
             $c = [TecMonInk]::Of($shot, [int]($b.X / $scale), [int]($b.Y / $scale), [int][Math]::Ceiling($b.Width / $scale), [int][Math]::Ceiling($b.Height / $scale))
-            if ($i -le $cut) { if (-not $nameInk) { $nameInk = $c } } elseif (-not $textInk) { $textInk = $c }
+            if ($i -eq $nameAt) { $nameInk = $c } elseif (-not $textInk) { $textInk = $c; break }
           }
           ,@($nameInk, $textInk)
         })
@@ -617,6 +621,15 @@ while ($true) {
   } finally { $memory.Dispose(); $shot.Dispose() }
 }
 `;
+
+/**
+ * Skript ohne Kommentare und Einrückung: -EncodedCommand geht über die Befehlszeile (Windows-Grenze 32.767 Zeichen samt
+ * Programmpfad, UTF-16 und Base64 machen daraus rund das 2,7-Fache). Nur ganze Kommentarzeilen und C#-Blockkommentare;
+ * Zeilen bleiben Zeilen, damit Here-Strings ('@ am Zeilenanfang) gültig bleiben.
+ */
+export function compactScript(script) {
+  return String(script).replace(/\/\*[\s\S]*?\*\//g, "").split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#")).join("\n");
+}
 
 /** Nur „#rrggbb“ aus der Texterkennung, sonst leer. */
 const inkHex = (v) => (/^#[0-9a-f]{6}$/i.test(String(v || "")) ? String(v).toLowerCase() : "");
@@ -775,7 +788,7 @@ export async function createScreenChat({
   function start() {
     if (child || !wanted() || now() < restartAt) return;
     const config = JSON.stringify({ parent: process.pid, interval: settings.interval, colors: settings.gameColors, profiles: live().map(({ app, region, ocrLang }) => ({ app, region, ocrLang })) });
-    const proc = spawnProcess(powershell, powershellArgs(OCR_WORKER), {
+    const proc = spawnProcess(powershell, powershellArgs(compactScript(OCR_WORKER)), {
       windowsHide: true,
       stdio: ["ignore", "pipe", "pipe"],
       env: { ...process.env, TECMON_SCREEN_CHAT: config },

@@ -19,12 +19,14 @@ import {
   MAX_RULES,
   parseWorkerLine,
   gameInks,
+  compactScript,
   cleanApp,
   cleanRegion,
   cleanOcrLang,
   OCR_WORKER,
   SCREEN_CHAT_NOTICE_VERSION,
 } from "../screen-chat.mjs";
+import { powershellArgs } from "../powershell.mjs";
 import { createChatTranslator } from "../chat-translate.mjs";
 
 test("Chatzeilen anderer Spiele: Kanal, Name, Text und Umbrüche", () => {
@@ -157,6 +159,11 @@ test("Farben aus dem Spielchat: nur Hex je Zeile, Zuordnung über Name und Texta
   // Farbwerte nur aus dem Foto im Arbeitsspeicher, nur als Zahl.
   assert.match(OCR_WORKER, /TecMonInk/);
   assert.deepEqual(parseWorkerLine('{"front":"x","active":true,"lines":["a"]}').inks, []);
+  // Befehlszeile bleibt unter der Windows-Grenze (32.767 Zeichen samt Programmpfad), Here-Strings bleiben gültig.
+  const args = powershellArgs(compactScript(OCR_WORKER)).join(" ");
+  assert.ok(args.length < 28000, `Befehlszeile zu lang: ${args.length}`);
+  assert.match(compactScript(OCR_WORKER), /\n'@\n/);
+  assert.doesNotMatch(compactScript(OCR_WORKER), /^#/m);
 });
 
 function fakeSpawn(calls) {

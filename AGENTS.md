@@ -1065,7 +1065,8 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   aus Fotos ausgenommen, damit es auf dem markierten Bereich keine Zeilen schwärzt (PC-Test 13.12.2026).
   Farben aus dem Spiel (Nutzerwunsch 13.12.2026, `gameColors`, Standard an): der Lese-Helfer bestimmt je OCR-Zeile nur die
   Schriftfarbe von Name (bis zum Doppelpunkt) und Text aus demselben Foto im Arbeitsspeicher (`TecMonInk`), gibt nur `#rrggbb`
-  weiter (`gameInks()`), grau/weiß = keine Farbe. Vorrang: eigene Zeile/Erwähnung > Regelfarbe > Spielfarbe > Gestaltung.
+  weiter (`gameInks()`), grau/weiß = keine Farbe. Name = letztes Wort vor „@Ort“ bzw. Doppelpunkt.
+  `OCR_WORKER` geht über `compactScript()` als -EncodedCommand; Befehlszeile < 28.000 Zeichen halten (Windows-Grenze 32.767, Test). Vorrang: eigene Zeile/Erwähnung > Regelfarbe > Spielfarbe > Gestaltung.
   Ohne Chat-Fenster lässt sich das Overlay auch hier über „Overlay verschieben“ ziehen (`/api/chat/overlay-move`, Position `chatPos`,
   Nutzermeldung 13.12.2026); „Nach unten mittig“ setzt es zurück.
   Abdeckung nie größer als nötig (Nutzermeldung 13.12.2026, „versteckt zu viel“): nur so hoch wie die frischen Zeilen
