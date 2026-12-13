@@ -391,7 +391,7 @@ export async function createCompanion({
     const screen = screenChat.state();
     const screenOn = screen.enabled && screen.profiles.length > 0;
     const cs2On = games.has("cs2") && c.enabled && c.overlay;
-    if (!cs2On && !screenOn) return { enabled: false };
+    if (!cs2On && !screenOn) return { enabled: false, move: chatMoveRequest }; // Zähler behalten: sonst startet Verschieben nach Wiedereinschalten erneut
     // Andere Spiele: Overlay nur über dem Programm, dessen Chat TecMon gerade liest (die Figur prüft den Vordergrund).
     if (!cs2On || (screen.reading && screen.front)) {
       const head = screenHeader();
