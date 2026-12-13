@@ -699,3 +699,20 @@ test("Zensierte Stellen erreichen den Übersetzer nie als Sternchen (Nutzer-PC 1
   for (const m of chat.messages()) if (m.status === "done") assert.ok(!/noob/i.test(m.translated) && m.translated.includes("****"), m.translated);
   assert.ok(chat.messages().some((m) => m.status === "done"), JSON.stringify(chat.messages()));
 });
+
+test("Zeilen, die zu lange auf Gemma warten, übersetzt Bergamot (Nutzer-PC 13.12.2026, eingebaute Grafik)", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "tecmon-stale-"));
+  let clock = 1_000_000;
+  const seen = [];
+  // Langsame Karte: jede Zeile dauert 10 s.
+  const precise = { wanted: () => true, translate: async (text) => { seen.push(text); clock += 10_000; return "Hallo zusammen, wie geht es euch"; } };
+  const chat = await createChatTranslator({ dir, now: () => clock, precise, request: async () => { throw new Error("offline"); }, loadEngine: async () => { throw new Error("nicht gebraucht"); } });
+  await chat.setLanguage("de");
+  chat.addChat({ name: "A", text: "hello everyone how are you doing today" });
+  chat.addChat({ name: "B", text: "hello again everyone how are you" });
+  await chat.idle();
+  assert.equal(seen.length, 1, JSON.stringify(seen));
+  const late = chat.messages().find((m) => m.name === "B");
+  assert.equal(late.engine, "bergamot");
+  assert.equal(chat.messages().find((m) => m.name === "A").engine, "gemma");
+});

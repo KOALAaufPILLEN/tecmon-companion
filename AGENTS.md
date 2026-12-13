@@ -1064,6 +1064,9 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   (`deviceName`), der Name gilt vor der Nummer. Zusätzlich „Prozessor“ (`device: "cpu"`, `--device none -ngl 0 -t 4`,
   `CPU_THREADS`), gemessen 1,3–1,5 s je Zeile ohne Grafikspeicher. Chattext nur als JSON-String-Daten mit fester Anweisung, Antwort
   auf eine Zeile gekürzt (`cleanAnswer()`). Chattexte nie speichern oder protokollieren.
+- Seit 0.71.1 (Nutzerentscheid 13.12.2026): Zeilen, die länger als `STALE_MS` in der Schlange warten, übersetzt Bergamot
+  statt Gemma (ohne erkannte Sprache bleiben sie im Original); der Bergamot-Worker endet nach `ENGINE_IDLE_MS` ohne
+  Übersetzung, nie während einer laufenden. Eingebaute Grafik beim Auswählen deutlich als zu langsam für Live-Chat warnen.
 
 ## Scoreboard für alle Spiele (`game-scoreboard.mjs`, Nutzerentscheid 12.12.2026, ab 0.71.0)
 

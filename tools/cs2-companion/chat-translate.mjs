@@ -67,6 +67,13 @@ export const MAX_MESSAGES = 40;
 /** Höchstens so viele Modelle gleichzeitig im Übersetzer (je 13–70 MB im WebAssembly-Speicher). */
 export const MAX_LOADED_MODELS = 4;
 export const TRANSLATE_TIMEOUT_MS = 60000;
+/** Bergamot-Worker nach so langer Pause beenden (Nutzer-PC 13.12.2026: ~0,35 GB blieben neben Gemma geladen). */
+export const ENGINE_IDLE_MS = 5 * 60 * 1000;
+/**
+ * Wartet eine Zeile länger in der Schlange, übersetzt Bergamot statt Gemma, damit sich der Chat nicht staut
+ * (Nutzer-PC 13.12.2026: Gemma auf eingebauter Grafik 13 s je Zeile, Übersetzungen kamen 10–38 s zu spät).
+ */
+export const STALE_MS = 6000;
 export const SAY_MAX = 120;
 const NAME_MAX = 40;
 const TEXT_MAX = 256;
@@ -726,7 +733,13 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
   let side = { team: "", name: "", map: "", time: 0 }, teamChatSide = "";
   const mates = new Map();
   let log = { exists: false, mtime: 0 }, engine = { status: "idle", error: "" };
-  let paused = false, timer = null, translator = null, loading = null, queue = Promise.resolve();
+  let paused = false, timer = null, translator = null, loading = null, queue = Promise.resolve(), engineIdle = null;
+  /** Bergamot nach ENGINE_IDLE_MS ohne Übersetzung entladen; der nächste Satz startet den Worker neu. */
+  function touchEngine() {
+    clearTimeout(engineIdle);
+    engineIdle = setTimeout(() => { if (translator || loading) { resetEngine(); engine = { status: "idle", error: "" }; } }, ENGINE_IDLE_MS);
+    engineIdle.unref?.();
+  }
   const registry = new Map();
 
   async function backing() {
@@ -750,6 +763,7 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
   }
 
   async function translate(text, from, to) {
+    clearTimeout(engineIdle); // Während einer Übersetzung nie entladen.
     const keys = modelsFor(from, to);
     if (!keys.length) throw new Error(`${LANGUAGES[from] || from} → ${LANGUAGES[to] || to} kann TecMon noch nicht übersetzen.`);
     const missing = keys.filter((k) => !registry.has(k));
@@ -774,11 +788,13 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       // Abgestürzter oder hängender Worker: beim nächsten Mal frisch starten.
       resetEngine();
       throw error;
-    } finally { clearTimeout(timeout); }
+    } finally { clearTimeout(timeout); touchEngine(); }
   }
+  /** Zu lange in der Schlange: dann nicht mehr auf Gemma warten (STALE_MS). */
+  const stale = (message) => Boolean(message && now() - message.time > STALE_MS);
   /** „Genau“ (Gemma) zuerst, wenn gewählt und installiert; bei jedem Fehler übersetzt Bergamot. */
   async function translateBest(text, from, to, message = null) {
-    if (precise?.wanted()) {
+    if (precise?.wanted() && !stale(message)) {
       try {
         const out = cleanText(await precise.translate(text, from, to), TEXT_MAX);
         // Gibt Gemma den Text unverändert zurück, übersetzt Bergamot (Nutzer-PC: Antwort de→en blieb deutsch).
@@ -832,6 +848,8 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       // Sprache unklar (etwa kurze es/pt-Sätze): „Genau“ fragt Gemma ohne Quellsprache. Kein Bergamot-Rückfall möglich.
       message.status = "pending";
       enqueue(async () => {
+        // Ohne erkannte Sprache gibt es keinen Bergamot-Rückfall: veraltete Zeilen im Original lassen.
+        if (stale(message)) { message.status = "unknown"; return; }
         try {
           const held = holdWords(chat.text, chat.keepWords);
           const back = held.restore(await precise.translate(held.text, "", settings.language));
@@ -1069,7 +1087,7 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       for (const target of [file, ...(cfgDir ? CHAT_FILES.map((f) => path.join(cfgDir, f)) : [])])
         try { await unlink(target); } catch (error) { if (error.code !== "ENOENT") throw error; }
     },
-    close() { stopTimer(); resetEngine(); },
+    close() { stopTimer(); clearTimeout(engineIdle); resetEngine(); },
     /** Für Tests: eine Zeile so verarbeiten, als stünde sie in console.log. */
     feed: onLine,
     tick,

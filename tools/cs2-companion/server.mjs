@@ -1563,7 +1563,7 @@ export async function createCompanion({
       }
       if (url.pathname === "/api/gemma/device") {
         const state = await gemma.setDevice(input.device);
-        return json(res, 200, { gemma: state, message: state.chosenDevice === "cpu" ? "Gemma läuft auf dem Prozessor (langsamer, ohne Grafikspeicher)." : state.chosenDevice ? "Gemma nutzt die gewählte Grafikkarte." : "Gemma wählt die Grafikkarte automatisch." });
+        return json(res, 200, { gemma: state, message: state.chosenDevice === "cpu" ? "Gemma läuft auf dem Prozessor (langsamer, ohne Grafikspeicher)." : gemma.lastIntegrated ? "Achtung: Eingebaute Grafik ist für laufenden Chat zu langsam. Zeilen, die länger warten, übersetzt Bergamot." : state.chosenDevice ? "Gemma nutzt die gewählte Grafikkarte." : "Gemma wählt die Grafikkarte automatisch." });
       }
       if (url.pathname === "/api/gemma/cancel") return json(res, 200, { gemma: gemma.cancel(), message: "Download wird abgebrochen. „Gemma laden“ setzt ihn später fort." });
       if (url.pathname === "/api/gemma/remove") return json(res, 200, { gemma: await gemma.remove(), message: "Gemma entfernt. Bergamot übersetzt." });

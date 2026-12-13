@@ -10,7 +10,7 @@
   <a href="tools/cs2-companion/README.md">Setup guide</a>
 </p>
 
-**Current version: 0.71.0.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
+**Current version: 0.71.1.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
 
 I live on your Windows desktop. I help turn CS2 demos into highlight videos, translate your match chat locally and keep you company between rounds. You choose my look, my voice and which tools you want to use.
 
@@ -154,7 +154,7 @@ Measured on the developer's gaming laptop (Intel Core i9-13900HX with 32 threads
 - Network: translation runs offline; only setup, Gemma and new languages download anything (not measured).
 - **Not measured yet:** how many frames per second the Companion costs in a real game.
 
-For a busier or quieter chat: CPU in % of one core ≈ 14 + messages per minute × CPU time per line in ms ÷ 600. Example, Gemma on the RTX 4080 with 20 messages a minute: 14 + 20 × 216 ÷ 600 ≈ 21 %. Divide by the number of threads of your processor for its share of the whole CPU. This only holds while the translator keeps up: lines are translated one after another, so if messages arrive faster than one translation takes, they wait in line instead of raising the load further. Gemma on integrated Intel graphics already fell behind at one message every 3 s (translations arrived 10–38 s late), so I don't recommend it for live chat.
+For a busier or quieter chat: CPU in % of one core ≈ 14 + messages per minute × CPU time per line in ms ÷ 600. Example, Gemma on the RTX 4080 with 20 messages a minute: 14 + 20 × 216 ÷ 600 ≈ 21 %. Divide by the number of threads of your processor for its share of the whole CPU. This only holds while the translator keeps up: lines are translated one after another, so if messages arrive faster than one translation takes, they wait in line instead of raising the load further. Gemma on integrated Intel graphics already fell behind at one message every 3 s (translations arrived 10–38 s late), so I don't recommend it for live chat. If a line waits longer than about 6 s for Gemma, Bergamot translates it instead, and Bergamot unloads itself after 5 minutes without a line to free its memory.
 
 One photo of a 6-line chat box takes the text recognition about 0.03 s. From the moment a line appears in the game until its translation is shown, it took about 3.3 s in the middle (2.4–3.8 s, 23 lines, Gemma on the RTX 4080, reading pause 1.5 s); most of that is waiting for the next photo, so a shorter pause makes it faster and costs more CPU.
 

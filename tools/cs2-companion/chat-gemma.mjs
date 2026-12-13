@@ -369,6 +369,7 @@ export async function createGemma({
       const found = wanted ? (await api.devices()).find((d) => d.id === wanted) : null;
       if (wanted && !found) throw new Error("Diese Grafikkarte gibt es nicht.");
       settings = { ...settings, device: wanted, deviceName: found && !found.cpu ? found.name : "" };
+      api.lastIntegrated = Boolean(found && found.integrated);
       device = undefined;
       stopServer(); // Neustart auf der neuen Karte beim nächsten Satz.
       await save();
