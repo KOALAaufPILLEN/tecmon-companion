@@ -1606,6 +1606,18 @@ export async function createCompanion({
         const result = await chatTranslator.translateOwn({ text: String(input.text || ""), to: String(input.to || "auto") });
         return json(res, 200, { reply: result, message: "Übersetzt. Mit Kopieren in die Zwischenablage legen und im Spiel einfügen." });
       }
+      // Vor der CS2-Paketprüfung: auch der Chat aller Spiele (ohne CS2-Paket) verschiebt sein Overlay hier.
+      if (url.pathname === "/api/chat/overlay-move") {
+        const c = chatTranslator.state();
+        // Auch für den Chat aller Spiele: dessen Overlay steht sonst fest unten mittig (Nutzermeldung 13.12.2026).
+        const screen = screenChat.state();
+        const cs2Ready = games.has("cs2") && c.enabled && c.overlay;
+        if (!cs2Ready && !screen.enabled) throw new Error("Erst den Chat-Übersetzer und sein Overlay einschalten.");
+        // Ohne markierten Bereich zeigt die Figur kein Overlay: nicht still mitzählen, sonst startet das Verschieben später unerwartet.
+        if (!cs2Ready && !screenChat.apps().length) throw new Error("Erst einen Chatbereich markieren, dann lässt sich das Overlay verschieben.");
+        chatMoveRequest += 1;
+        return json(res, 200, { message: "Das Overlay steht jetzt auf dem Bildschirm: mit der Maus ziehen, auch auf einen zweiten Bildschirm. Rechtsklick oder Doppelklick speichert." });
+      }
       if (url.pathname.startsWith("/api/chat/") && !games.has("cs2"))
         throw new Error("Das CS2-Paket ist nicht installiert. Unter Spiele › Spiel-Pakete installieren.");
       if (url.pathname === "/api/chat/settings") {
@@ -1617,14 +1629,6 @@ export async function createCompanion({
         if (process.platform !== "win32") throw new Error("Nur unter Windows mit Steam möglich.");
         openUrl(chatTranslator.launchUrl());
         return json(res, 200, { message: `Steam startet CS2 mit ${chatTranslator.state().launchOptions}. Bestätige die Rückfrage von Steam.` });
-      }
-      if (url.pathname === "/api/chat/overlay-move") {
-        const c = chatTranslator.state();
-        // Auch für den Chat aller Spiele: dessen Overlay steht sonst fest unten mittig (Nutzermeldung 13.12.2026).
-        const screen = screenChat.state();
-        if (!(c.enabled && c.overlay) && !screen.enabled) throw new Error("Erst den Chat-Übersetzer und sein Overlay einschalten.");
-        chatMoveRequest += 1;
-        return json(res, 200, { message: "Das Overlay steht jetzt auf dem Bildschirm: mit der Maus ziehen, auch auf einen zweiten Bildschirm. Rechtsklick oder Doppelklick speichert." });
       }
       if (url.pathname === "/api/chat/reply") {
         const result = await chatTranslator.reply({ text: String(input.text || ""), to: String(input.to || "auto"), team: input.team === true });

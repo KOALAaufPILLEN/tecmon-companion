@@ -1231,7 +1231,7 @@ async function loadScreenChat(){
   if($('screen-chat-window'))$('screen-chat-window').checked=Boolean(screen.window);
   if($('screen-chat-game-colors'))$('screen-chat-game-colors').checked=screen.gameColors!==false;
   /* Das Overlay (ohne eigenes Fenster) lässt sich auch beim Chat aller Spiele verschieben (Nutzermeldung 13.12.2026). */
-  for(const id of ['screen-chat-move','screen-chat-reset'])if($(id))$(id).hidden=!(screen.enabled&&!screen.window);
+  for(const id of ['screen-chat-move','screen-chat-reset'])if($(id))$(id).hidden=!(screen.enabled&&!screen.window&&!screen.cover); // Verdecken legt das Overlay fest auf den markierten Bereich
   if($('screen-chat-cover'))$('screen-chat-cover').checked=Boolean(screen.cover);
   if($('screen-chat-cover-opacity')&&document.activeElement!==$('screen-chat-cover-opacity'))$('screen-chat-cover-opacity').value=String(Math.round((screen.coverOpacity||100)/10)*10);
   const langs=Object.entries(chat.languages).sort((a,b)=>a[1].localeCompare(b[1],'de'));

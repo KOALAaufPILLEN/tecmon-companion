@@ -597,7 +597,7 @@ while ($true) {
       if ($cfg.colors) {
         $inks = @(foreach ($line in $result.Lines) {
           $words = @($line.Words); $cut = -1; $at = -1
-          for ($i = 0; $i -lt $words.Count; $i++) { if ($words[$i].Text.Contains(':')) { $cut = $i; break } }
+          for ($i = 0; $i -lt $words.Count; $i++) { $t = $words[$i].Text; if ($t.Contains(':') -and $t -notmatch '^\[?\d{1,2}:\d{2}(:\d{2})?\]?$') { $cut = $i; break } } # Uhrzeit wie 12:04 ist kein Namenstrenner
           # Name = letztes Wort vor „@Ort“ bzw. vor dem Doppelpunkt (nicht der farbige Punkt davor, nicht der Ort dahinter).
           for ($i = 0; $i -le $cut; $i++) { if ($words[$i].Text -match '^[@﹫＠]') { $at = $i; break } }
           $nameAt = if ($at -gt 0) { $at - 1 } else { $cut }
@@ -636,8 +636,21 @@ const inkHex = (v) => (/^#[0-9a-f]{6}$/i.test(String(v || "")) ? String(v).toLow
 /** Spielfarben einer Nachricht: die Zeile, in der Name und Textanfang stehen (Name, Text als Hex oder leer). */
 export function gameInks(m, lines = [], inks = []) {
   if (!m?.name || !Array.isArray(inks) || !inks.length) return ["", ""];
-  const first = String(m.text || "").split(/\s+/)[0] || "";
-  const i = lines.findIndex((l) => String(l).includes(m.name) && (!first || String(l).includes(first)));
+  // Genau die Quellzeile: Name als ganzes Wort direkt vor Doppelpunkt/@Ort/Klammer, dazu die ersten Wörter des Texts.
+  // So bekommt „Ann“ nicht die Farben von „Anna“ und zwei Nachrichten desselben Spielers werden getrennt.
+  const words = String(m.text || "").split(/\s+/).filter(Boolean).slice(0, 3);
+  const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const nameAt = new RegExp(`(^|[\\s\\])>|])${esc(String(m.name))}\\s*(?:[:@\uFE6B\uFF20\\[(]|$)`, "u");
+  const score = (l) => {
+    const line = String(l);
+    if (!nameAt.test(line)) return 0;
+    let n = 1;
+    for (const w of words) if (line.includes(w)) n += 1; else break;
+    return n;
+  };
+  let i = -1, best = 0;
+  lines.forEach((l, k) => { const s = score(l); if (s > best) { best = s; i = k; } });
+  if (words.length && best < 2) return ["", ""]; // nur Name ohne Textanfang: lieber keine fremde Farbe
   return i >= 0 && Array.isArray(inks[i]) ? [inkHex(inks[i][0]), inkHex(inks[i][1])] : ["", ""];
 }
 
