@@ -1064,6 +1064,14 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   (`deviceName`), der Name gilt vor der Nummer. Zusätzlich „Prozessor“ (`device: "cpu"`, `--device none -ngl 0 -t 4`,
   `CPU_THREADS`), gemessen 1,3–1,5 s je Zeile ohne Grafikspeicher. Chattext nur als JSON-String-Daten mit fester Anweisung, Antwort
   auf eine Zeile gekürzt (`cleanAnswer()`). Chattexte nie speichern oder protokollieren.
+- Seit 0.71.1 (Nutzerentscheid 13.12.2026): Zeilen, die länger als `STALE_MS` in der Schlange warten, übersetzt Bergamot
+  statt Gemma, aber nur mit geladenen oder im Cache liegenden Bergamot-Modellen (`modelCached()`, kein Download mitten
+  in der Schlange; ohne erkannte Sprache bleiben sie im Original). Gemma bekommt je Zeile nur die Restfrist bis `STALE_MS`;
+  läuft sie darüber, übersetzt Bergamot, und bis die Gemma-Zeile fertig ist (`preciseBusy`) gehen alle Zeilen an Bergamot; dieser Rückfall lädt nie herunter (`translate(…, offline)`), scheitert er oder liefert nichts Brauchbares, gilt die Gemma-Antwort, und die schnellere brauchbare Antwort gewinnt (Zeilen ohne erkannte Sprache:
+  gleiche Frist, danach Original); vollständig gelesene Bildschirmzeilen ersetzen ihren abgeschnittenen Anfang (kurze Anfänge nur an einer Wortgrenze ab zwei Wörtern, ab drei Wörtern oder `CUT_LONG` Zeichen auch mitten im Wort mit bis zu zwei verlesenen Endzeichen; gleicher Name und gleiches Programm `app`, nie solange die alte Zeile im aktuellen Foto (`visible`, nur zum Vergleich, nicht gespeichert) noch für sich steht,
+  `CUT_LINE_MS`); der Bergamot-Worker endet nach `ENGINE_IDLE_MS` ohne
+  Übersetzung, nie während einer laufenden, auch nach Download-Fehlern. Eingebaute Grafik beim Auswählen deutlich als zu langsam für Live-Chat warnen; maßgeblich ist die
+  tatsächlich benutzte Karte nach Namensabgleich (`integrated` in `state()`), nicht die gespeicherte Nummer.
 
 ## Scoreboard für alle Spiele (`game-scoreboard.mjs`, Nutzerentscheid 12.12.2026, ab 0.71.0)
 

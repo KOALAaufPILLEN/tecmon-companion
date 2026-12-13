@@ -10,7 +10,7 @@ import {
   ensureEngine, ensureModel, patchEngineFile, ENGINE_PATCH, cleanLook, nativeLook, CHAT_LOOK_DEFAULT, CHAT_SHAPES, CHAT_COLORS, CHAT_TEXTURES, createChatTranslator, LANGUAGES, CHAT_OVERLAY_NOTICE_VERSION, SAY_MAX,
 } from "../chat-translate.mjs";
 import { CHAT_MODELS } from "../chat-models.mjs";
-import { CHAT_LAUNCH_URL, cleanLaunchOptions, launchUrl } from "../chat-translate.mjs";
+import { STALE_MS, CHAT_LAUNCH_URL, cleanLaunchOptions, launchUrl } from "../chat-translate.mjs";
 
 test("Romanian short greetings are recognized without stealing Italian sentences or handles", () => {
   for (const text of ["salutare", "SALUTARE!", "te pup", "Te pup! :D", "va pup", "vă pup", "Nu te pup.", "salutare, te pup", "salutare frate"]) {
@@ -698,4 +698,123 @@ test("Zensierte Stellen erreichen den Übersetzer nie als Sternchen (Nutzer-PC 1
   assert.ok(seen.length >= 1 && seen.every((t) => !t.includes("*")), JSON.stringify(seen));
   for (const m of chat.messages()) if (m.status === "done") assert.ok(!/noob/i.test(m.translated) && m.translated.includes("****"), m.translated);
   assert.ok(chat.messages().some((m) => m.status === "done"), JSON.stringify(chat.messages()));
+});
+
+test("Zeilen, die zu lange auf Gemma warten, übersetzt Bergamot (Nutzer-PC 13.12.2026, eingebaute Grafik)", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "tecmon-stale-"));
+  const bytes = Buffer.from("modell"), hash = createHash("sha256").update(bytes).digest("hex");
+  const original = structuredClone(CHAT_MODELS);
+  for (const part of Object.keys(CHAT_MODELS.ende)) if (part !== "config") Object.assign(CHAT_MODELS.ende[part], { size: bytes.length, sha256: hash });
+  let clock = 1_000_000, chat;
+  const seen = [];
+  // Langsame Karte: jede Zeile dauert 10 s.
+  const precise = { wanted: () => true, translate: async (text) => {
+    seen.push(text);
+    if (/slow/i.test(text)) { await new Promise((r) => setTimeout(r, 300)); return "Langsam"; }
+    clock += 10_000; return /same/i.test(text) ? text : "Hallo zusammen, wie geht es euch";
+  } };
+  const loadEngine = async () => ({
+    TranslatorBacking: class { constructor() { this.models = new Map(); } },
+    BatchTranslator: class { async translate({ text }) { if (/broken/i.test(text)) throw new Error("kaputt"); if (/unchanged/i.test(text)) return { target: { text } }; return { target: { text: `B:${text}` } }; } delete() {} },
+  });
+  let downloads = 0;
+  try {
+    chat = await createChatTranslator({ dir: path.join(root, "p"), cacheDir: path.join(root, "c"), now: () => clock, precise, request: async () => { downloads += 1; return fakeResponse(bytes); }, loadEngine });
+    await chat.setLanguage("de");
+    // Ohne geladenes Bergamot-Modell bleibt auch eine wartende Zeile bei Gemma (kein Download mitten in der Schlange).
+    chat.addChat({ name: "A", text: "hello everyone how are you doing today" });
+    chat.addChat({ name: "B", text: "hello again everyone how are you" });
+    await chat.idle();
+    assert.equal(seen.length, 2, JSON.stringify(seen));
+    // Gemma gibt den Text unverändert zurück: Bergamot übersetzt, Modell ist danach geladen.
+    chat.addChat({ name: "C", text: "same words from the team here" });
+    chat.addChat({ name: "D", text: "see you all later my friends" });
+    await chat.idle();
+    const late = chat.messages().find((m) => m.name === "D");
+    assert.equal(late.engine, "bergamot", JSON.stringify(chat.messages()));
+    assert.equal(late.translated, "B:See you all later my friends");
+    assert.equal(seen.length, 3, JSON.stringify(seen));
+    // Eine Gemma-Zeile, die über ihre Frist läuft, hält die Schlange nicht auf: sie und die folgenden nimmt Bergamot.
+    chat.addChat({ name: "E", text: "slow line from the enemy team" });
+    chat.addChat({ name: "F", text: "next line comes right after it" });
+    clock += STALE_MS - 20;
+    await chat.idle();
+    assert.deepEqual(["E", "F"].map((n) => chat.messages().find((m) => m.name === n).engine), ["bergamot", "bergamot"]);
+    assert.equal(seen.length, 4, JSON.stringify(seen));
+    // Scheitert Bergamot nach der Übergabe, gilt die Gemma-Antwort doch noch (keine Zeile geht verloren), ohne Download.
+    const before = downloads;
+    chat.addChat({ name: "G", text: "slow broken line from the enemy" });
+    clock += STALE_MS - 20;
+    await chat.idle();
+    const g = chat.messages().find((m) => m.name === "G");
+    assert.deepEqual([g.engine, g.translated], ["gemma", "Langsam"], JSON.stringify(g));
+    assert.equal(downloads, before);
+    // Gibt Bergamot nach der Übergabe nur den Ausgangstext zurück, gilt die spätere Gemma-Antwort.
+    chat.addChat({ name: "H", text: "slow unchanged line from them" });
+    clock += STALE_MS - 20;
+    await chat.idle();
+    const h = chat.messages().find((m) => m.name === "H");
+    assert.deepEqual([h.engine, h.translated], ["gemma", "Langsam"], JSON.stringify(h));
+  } finally {
+    chat?.close();
+    for (const key of Object.keys(original)) CHAT_MODELS[key] = original[key];
+  }
+});
+
+test("Abgeschnitten gelesene Zeile wird durch die ganze ersetzt (Nutzer-PC 13.12.2026, Overlay über dem Chat)", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "tecmon-cut-"));
+  const chat = await createChatTranslator({ dir, loadEngine: async () => { throw new Error("nicht gebraucht"); } });
+  await chat.setLanguage("en");
+  chat.addChat({ name: "A", text: "I have no ammo" });
+  chat.addChat({ name: "B", text: "I have no" });
+  chat.addChat({ name: "A", text: "I have no ammo left" });
+  await chat.idle();
+  const texts = chat.messages().map((m) => `${m.name}:${m.text}`);
+  assert.deepEqual(texts, ["A:I have no ammo left", "B:I have no"]);
+  // Eigene kurze Rufe bleiben: kein Wortanfang oder nur ein Wort.
+  chat.addChat({ name: "C", text: "go" });
+  chat.addChat({ name: "C", text: "good game" });
+  chat.addChat({ name: "D", text: "go" });
+  chat.addChat({ name: "D", text: "go mid" });
+  await chat.idle();
+  assert.equal(chat.messages().filter((m) => m.name === "C" || m.name === "D").length, 4);
+  // Overlay schneidet meist mitten im Wort, am Rand mit Lesefehler (Nutzer-PC 13.12.2026).
+  const pairs = [["watch out behin", "watch out behind you"], ["let us defend th", "let us defend this point first"],
+    ["do not go there a", "do not go there alone"], ["I will open the g", "I will open the gate for you"],
+    ["heal me before tF", "heal me before the next fight"]];
+  for (const [i, [cut, full]] of pairs.entries()) { chat.addChat({ name: `P${i}`, text: cut }); chat.addChat({ name: `P${i}`, text: full }); }
+  await chat.idle();
+  for (const [i, [, full]] of pairs.entries()) assert.deepEqual(chat.messages().filter((m) => m.name === `P${i}`).map((m) => m.text), [full]);
+  // Beide Zeilen gleichzeitig im Foto: zwei echte Nachrichten (PC-Test „wait here“).
+  chat.addChat({ name: "Mara", text: "wait here", visible: ["[Team] Mara: wait here"] });
+  chat.addChat({ name: "Mara", text: "wait here for our healer", visible: ["[Team] Mara: wait here", "[Team] Mara: wait here for our healer"] });
+  // Abgeschnittene Zeile ist im neuen Foto nicht mehr da: ersetzen.
+  chat.addChat({ name: "Ola", text: "rotate to b now", visible: ["Ola: rotate to b now"] });
+  chat.addChat({ name: "Ola", text: "rotate to b now please", visible: ["Ola: rotate to b now please"] });
+  await chat.idle();
+  assert.deepEqual(chat.messages().filter((m) => m.name === "Mara").map((m) => m.text).sort(), ["wait here", "wait here for our healer"]);
+  assert.deepEqual(chat.messages().filter((m) => m.name === "Ola").map((m) => m.text), ["rotate to b now please"]);
+  assert.equal(chat.messages().some((m) => "visible" in m), false);
+  // Zwei Programme mit gleichem Anzeigenamen löschen sich nichts gegenseitig.
+  chat.addChat({ name: "E", text: "push long now", game: "Spiel", app: "spiel-a" });
+  chat.addChat({ name: "E", text: "push long now please", game: "Spiel", app: "spiel-b" });
+  await chat.idle();
+  assert.equal(chat.messages().filter((m) => m.name === "E").length, 2);
+  chat.close();
+});
+
+test("Zeilen ohne erkannte Sprache warten nicht länger als die Frist auf Gemma", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "tecmon-nolang-"));
+  let clock = 1_000_000;
+  const seen = [];
+  const precise = { wanted: () => true, translate: async (text) => { seen.push(text); await new Promise((r) => setTimeout(r, 300)); return "Übersetzt"; } };
+  const chat = await createChatTranslator({ dir, now: () => clock, precise, loadEngine: async () => { throw new Error("nicht gebraucht"); } });
+  await chat.setLanguage("de");
+  chat.addChat({ name: "A", text: "can someone drop me a potion" });
+  chat.addChat({ name: "B", text: "can someone drop me a potion" });
+  clock += STALE_MS - 20;
+  await chat.idle();
+  assert.equal(seen.length, 1, JSON.stringify(seen));
+  assert.deepEqual(chat.messages().map((m) => m.status), ["unknown", "unknown"]);
+  chat.close();
 });

@@ -3,6 +3,23 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.71.1 · Weniger Speicher und kein Stau bei langsamer Grafik (13.12.2026)
+
+Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt. Nutzerentscheid 13.12.2026 nach der
+Gesamtmessung auf dem Nutzer-PC.
+
+- Bergamot-Worker wird nach 5 Minuten ohne Übersetzung beendet (`ENGINE_IDLE_MS`); neben Gemma blieben vorher
+  rund 0,35 GB im Hintergrunddienst belegt. Der nächste Satz startet ihn neu (einmal rund 0,5 s länger).
+- Wartet eine Zeile länger als 6 s auf Gemma (`STALE_MS`), übersetzt Bergamot sie, sofern seine Modelle geladen
+  sind oder im Cache liegen (sonst bleibt Gemma, damit kein Download die Schlange aufhält). Eine Gemma-Zeile, die über
+  ihre Frist läuft, hält die Schlange nicht mehr auf: bis sie fertig ist, übersetzt Bergamot alle Zeilen. Dieser
+  Rückfall lädt nie etwas herunter; scheitert Bergamot oder hängt es, gilt die Gemma-Antwort. Zeilen ohne erkannte Sprache
+  bekommen dieselbe Frist und bleiben danach im Original. Auf eingebauter Grafik kamen Übersetzungen vorher 10–38 s zu spät.
+- Chat aller Spiele: Liest die Texterkennung eine Zeile erst abgeschnitten und nach dem Scrollen ganz, ersetzt die
+  ganze Zeile die abgeschnittene (gleicher Name und gleiches Programm, höchstens 20 s; kurze Anfänge nur an einer Wortgrenze ab zwei Wörtern, ab drei Wörtern oder 12 Zeichen auch mitten im Wort mit bis zu zwei verlesenen Endzeichen; nicht, solange die alte Zeile im aktuellen Foto noch für sich steht), statt beide zu übersetzen.
+- Wahl der eingebauten Grafik für Gemma zeigt eine deutliche Warnung (eigene Zeile in Warnfarbe über dem Hinweis und Meldung), passend zur tatsächlich
+  benutzten Karte, auch wenn sich die Vulkan-Nummern nach einem Neustart ändern.
+
 ## 0.71.0 · Chat-Übersetzer für alle Spiele (12.12.2026)
 
 Stand: gemergt am 13.12.2026 mit PR #206 (Commit 0c92a4c), Release über die Pipeline; Nachtrag Doku und Test-Aufräumen mit PR #210 (Commit 6825f19) gemergt, Gesamtmessung auf `claude/project-thread-3lpw0s`. Nutzerwunsch

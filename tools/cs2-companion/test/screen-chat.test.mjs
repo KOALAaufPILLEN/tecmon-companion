@@ -126,7 +126,7 @@ test("Übersetzer für alle Spiele: Hinweis, Bereich, Helfer und neue Zeilen", a
     const line = '{"front":"valorant-win64-shipping","active":true,"lines":["[Team] Ivan: давай быстрее"]}\n';
     calls[0].child.stdout.emit("data", line);
     calls[0].child.stdout.emit("data", line);
-    assert.deepEqual(chats, [{ channel: "team", name: "Ivan", text: "давай быстрее", game: "Valorant", tag: "Team", ink: "#6eaaeb", keep: false, keepWords: [], maskWords: [], mark: "", lineColor: "", sound: false }]);
+    assert.deepEqual(chats, [{ channel: "team", name: "Ivan", text: "давай быстрее", game: "Valorant", app: "valorant-win64-shipping", visible: ["[Team] Ivan: давай быстрее"], tag: "Team", ink: "#6eaaeb", keep: false, keepWords: [], maskWords: [], mark: "", lineColor: "", sound: false }]);
     assert.equal(screen.state().reading, true);
     assert.deepEqual(screen.apps(), ["valorant-win64-shipping"]);
     const saved = JSON.parse(await readFile(path.join(dir, "screen-chat.json"), "utf8"));

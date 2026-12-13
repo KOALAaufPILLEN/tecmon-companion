@@ -350,6 +350,8 @@ export async function createGemma({
       device: device ? device.name : device === null ? "" : null,
       noDevice: device === null,
       chosenDevice: settings.device,
+      // Tatsächlich benutzte Karte (nach Namensabgleich), nicht die gespeicherte Nummer.
+      integrated: Boolean(device ? device.integrated : devices && settings.device ? pickDevice(devices, settings.device, settings.deviceName || "")?.integrated : false),
       devices: devices ? devices.map((d) => ({ ...d })) : null,
       download: download ? { ...download } : null,
       error: downloadError || serverError,
@@ -369,6 +371,7 @@ export async function createGemma({
       const found = wanted ? (await api.devices()).find((d) => d.id === wanted) : null;
       if (wanted && !found) throw new Error("Diese Grafikkarte gibt es nicht.");
       settings = { ...settings, device: wanted, deviceName: found && !found.cpu ? found.name : "" };
+      api.lastIntegrated = Boolean(found && found.integrated);
       device = undefined;
       stopServer(); // Neustart auf der neuen Karte beim nächsten Satz.
       await save();
