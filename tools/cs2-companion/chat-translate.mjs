@@ -766,8 +766,10 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       }
       // Optionen gehen per postMessage an den Worker: dort keine Funktionen hineinlegen.
       const local = new LocalBacking({ downloadTimeout: 0 });
-      local.onerror = (e) => { engine = { status: "error", error: String(e?.message || e).slice(0, 200) }; resetEngine(); };
-      translator = new lib.BatchTranslator({}, local);
+      let mine = null;
+      // Nur den eigenen Worker zurücksetzen, nie einen inzwischen neu gestarteten.
+      local.onerror = (e) => { if (mine && translator !== mine) return; engine = { status: "error", error: String(e?.message || e).slice(0, 200) }; resetEngine(mine); };
+      translator = mine = new lib.BatchTranslator({}, local);
       engine = { status: "ready", error: "" };
       return translator;
     })().catch((error) => { loading = null; engine = { status: "error", error: error.message }; throw error; });
@@ -800,8 +802,9 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       ]);
       return cleanText(response?.target?.text, TEXT_MAX);
     } catch (error) {
-      // Abgestürzter oder hängender Worker: beim nächsten Mal frisch starten.
-      resetEngine();
+      // Abgestürzter oder hängender Worker: beim nächsten Mal frisch starten. Nur diesen Worker: eine abgehängte
+      // Rückfall-Übersetzung (Gemma war schneller) darf keinen später gestarteten Worker beenden.
+      resetEngine(t);
       throw error;
     } finally { clearTimeout(timeout); }
   }
@@ -879,7 +882,8 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
     if (message) message.engine = "bergamot";
     return translate(text, from, to);
   }
-  function resetEngine() {
+  function resetEngine(only = null) {
+    if (only && translator !== only) return;
     const old = translator;
     translator = null; loading = null;
     try { old?.delete?.(); } catch { /* Worker schon weg */ }
