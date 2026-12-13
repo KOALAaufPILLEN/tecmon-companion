@@ -10,7 +10,7 @@
   <a href="tools/cs2-companion/README.md">Setup guide</a>
 </p>
 
-**Current version: 0.70.2.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
+**Current version: 0.71.0.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
 
 I live on your Windows desktop. I help turn CS2 demos into highlight videos, translate your match chat locally and keep you company between rounds. You choose my look, my voice and which tools you want to use.
 
@@ -112,7 +112,32 @@ I read CS2's `console.log`, enabled through the **`-condebug` launch option**, a
 
 I can show translated messages in my bubble, a movable chat window or an overlay. Like CS2, each line starts with `[ALLE]` or `[TEAM]`, and overlay and window list messages directly below each other with the name in its team colour (CT blue, T yellow). CS2's log names no team for all-chat, so I colour only you (from your own GSI) and teammates who used team chat; other names keep your chosen name colour. Write your own reply in TecMon, then copy it or use a configured CFG hotkey. I don't simulate typing into the game.
 
+**Every other game:** turn on „Chat aller Spiele“ (Übersetzer › Einrichten), switch to your game and press **Ctrl+Alt+C**, then drag a box around its chat. I remember one box per game, recognised by its program name. While that game is in front, I photograph only that box every 0.5 to 3 seconds, read it with the **Windows text recognition** (Windows.Media.Ocr) and translate new lines with the same offline Bergamot models. The images stay in memory and are never saved. Translations appear in the chat overlay above the game and in my bubble. For replies I translate your text and put it on the clipboard; you paste it into the game chat yourself, because I never press keys in a game. Limits: text recognition can misread names or letters, it needs borderless or windowed mode, and Windows reads only scripts whose OCR language is installed (Settings › Time & language › Language). Some anti-cheat systems or tournaments forbid overlays or screen reading, so you confirm a notice first. The same card holds the look of my overlay: font size, colours, shape, a background colour or pattern (carbon, grid, scanlines, dots, starry sky, gradient), any font installed on your PC (lines in Cyrillic, Japanese, Arabic and similar scripts always use the standard font) and ready-made presets. The header reads „TecMon - game - DE“, ending with the language you chose. Under „Chatregeln“ you name the chat channels a game uses: each rule has a name, plain keywords (for example „gruppe, party“), an optional colour and a mode (show, show without translating, hide). Ready-made rules cover all, team, group, guild, raid, local, trade and whisper; every game can get its own set. Matches show „[rule name]“ in front, in the rule's colour. You can enter your own names: your own lines and lines that mention you get a colour of their own, with an optional system sound on a mention. Under „Moderation“ you can hide players (a „Ausblenden“ button next to each message, or a list for all games or one game) and add your own expressions: keep them untranslated (for example gg or callouts), censor them with *** or hide the whole message. Hidden players and messages are dropped before translating. This only changes what I show; the game chat itself stays the same. A test field shows how I read a typed chat line, and a recognised line can be clicked to test it. If you prefer, „Als eigenes Fenster“ shows the translations in a window you can drag anywhere, including another monitor, instead of the overlay on top of the game; it appears while one of your marked games is running.
+
 Short Romanian greetings such as “salutare” and “te pup” are recognised too. Language detection is still a guess, and slang can trip up a model. Unknown messages stay in their original form. Chat text is neither saved nor sent to a translation service.
+
+#### How fast is it, and what does it cost? (reference PC)
+
+Measured on the developer's gaming laptop (Intel Core i9-13900HX with 32 threads and integrated graphics, 64 GB RAM, NVIDIA GeForce RTX 4080 Laptop GPU with 12 GB, Windows 11) in December 2026. Treat these as a guide, not a promise: your hardware, drivers, the game running at the same time and the length of a line all change the result. CPU load is given as a share of **one** processor core, averaged over 20 seconds; on this CPU, 100 % of one core is about 3 % of the whole processor.
+
+| What | Time per chat line | CPU (one core) | Memory | Graphics memory |
+| --- | --- | --- | --- | --- |
+| Gemma „Genau“ on the RTX 4080 (Vulkan) | about 0.2–0.3 s | about 4–5 % | about 3.2 GB | about 3.2 GB |
+| Gemma „Genau“ on the processor | about 1.2–2.4 s | not measured yet | not measured yet | none |
+| Gemma „Genau“ on integrated Intel graphics | about 13 s | not measured | not measured | shared |
+| Bergamot „Schnell“ (default) | about 0.03 s from English, 0.03–0.05 s from other languages (via English); first line after a language change 0.6–0.7 s | not measured yet | about 0.55 GB | none |
+
+| Part that keeps running | CPU (one core) | Notes |
+| --- | --- | --- |
+| Chat reading for other games (Windows text recognition) | about 7–8 % | One photo of the marked chat box every 0.5–3 s (adjustable); nothing runs while a recording is active. |
+| Me, the desktop figure, with full 3D drawing | about 14–15 % | Measured while a marked game was running. |
+| Me in power-saving mode | about 4–5.5 % | Switches on by itself while a supported or marked game runs („Beim Spielen automatisch sparsam“). |
+| Background service (Node) | under 1 % | |
+| Check that keeps my overlays in front of the game | about 0.004 ms per check | Every tick for the first 5 s after a game starts, then at most once a second. |
+
+One photo of a 6-line chat box takes the text recognition about 0.03 s. From the moment a line appears in the game until its translation is shown, it took about 3.3 s in the middle (2.4–3.8 s, 23 lines, Gemma on the RTX 4080, reading pause 1.5 s); most of that is waiting for the next photo, so a shorter pause makes it faster and costs more CPU.
+
+Loading Gemma from scratch takes about 15 s; after a short break, when Windows still has the model in memory, the first line takes about 4–5 s. Twice the figure briefly used far more (up to about one full core) while the test game was not in focus; the cause isn't known yet. On a weaker PC, keep Bergamot and choose a longer reading pause.
 
 ### Other games and overlays
 
@@ -120,6 +145,8 @@ Short Romanian greetings such as “salutare” and “te pup” are recognised 
 | --- | --- |
 | Dota 2 package | Optional tips from official GSI, such as last-hit pace, buyback gold and unspent gold. Your own data, during pauses, after death and at match end. Requires Steam's `-gamestateintegration` launch option. |
 | Wardogs package | **Ctrl+Alt+S** reads your own scoreboard row with local Windows OCR. Images are deleted afterwards and the resulting values are marked as OCR-derived. |
+| Precise chat translation (optional) | Bergamot stays my fast default. If you want, I download Gemma 4 E4B (about 5 GB, Apache-2.0) and llama.cpp (MIT) from their original sources, check fixed checksums and then translate chat lines more naturally, slang and typos included, on your own graphics card (5 GB or more; integrated graphics stay on Bergamot unless you pick a card yourself). Choose it in the setup or later under Übersetzer › Einrichten; you can pause, resume or delete the download. Nothing leaves your PC, and if Gemma fails, Bergamot translates. |
+| Scoreboard for every game | Add a game and pick its scoreboard key (Tab by default, hold or toggle). While that game is in front I check only that one key; when you open the scoreboard I take up to three screenshots, read only your own row with Windows OCR and delete the images at once. Off by default, with a notice first. |
 | Crosshair overlay | Optional click-through window with shapes, game templates, pixel editing, a pause hotkey and optional CS2 sniper behaviour. |
 | Moving crosshair experiment | Input-based sway, lag, movement, sprint, crouch, aim and recoil estimates for games such as Bodycam. Holding the left mouse button can walk a real CS2 spray pattern for practice. You pick the weapon under Games › CS2 › „Recoil nachzeichnen“, where every pattern is drawn as a tile; „Automatisch“ follows your active weapon via your own GSI data. „CS2-genau“ drops the estimated movement and shows where the next bullet lands, calculated from CS2's field of view and your screen; a purple diamond shows where your target moved through your own mouse movement (from your CS2 sensitivity, which I can read on request from CS2's own settings file without changing it, or you enter it), and the card estimates the mouse distance per magazine from sensitivity and DPI. Off by default, with its own notice and calibration area. |
 | Valorant and Deadlock | Planned Companion packages; not implemented. |
@@ -161,9 +188,11 @@ I keep level, mood, energy and friendship locally. Give me an energy snack or tr
 <details>
 <summary><strong>A quick tour of my menu</strong></summary>
 
-Right-click my figure or tray icon, left-click for my settings window, or open the local Companion page. All lead to the same six areas: **Start, Games, Videos, Customize, TecMon and Settings** (in German: Start, Spiele, Videos, Anpassen, TecMon, Einstellungen).
+Right-click my figure or tray icon, left-click for my settings window, or open the local Companion page. All lead to the same seven areas: **Start, Games, Translator, Videos, Customize, TecMon and Settings** (in German: Start, Spiele, Übersetzer, Videos, Anpassen, TecMon, Einstellungen).
 
-Hover an area in my window and a submenu opens next to it, like the game selector on the website, with every option of that area in groups; pick one and I open exactly that card. **Customize** gathers everything you can style: my look, my speech bubble, the crosshair overlay, the in-game CS2 crosshair, the chat overlay and chat window, and skins in your videos. Things that only exist for one game, such as tracing CS2 spray patterns, live under that game in **Games**.
+Hover an area in my window and a submenu opens next to it, like the game selector on the website, with every option of that area in groups; pick one and I open exactly that card. **Customize** gathers everything you can style: my look, my speech bubble, the crosshair overlay, the in-game CS2 crosshair and skins in your videos. **Translator** holds everything for chat translation: setup for any game and for CS2 chat, then the chat overlay and chat window. Things that only exist for one game, such as tracing CS2 spray patterns, live under that game in **Games**, sorted into in game, after the game and setup.
+
+My settings window always opens at full size. Mark the options you use most with the star (☆) in the header of each option, right next to on/off, or in the submenu; the ★ at the top of my window (**★ Favoriten** in the browser) then shows only your favorites and switches back to the whole menu. I keep the list locally, the same for my window and the browser.
 
 Pick Simple or Advanced view, replay the guided tour, or set a menu hotkey. My bubble can sit by me, on the CS2 monitor or in both places, without taking focus from the game. It avoids my figure and open menus.
 
@@ -177,7 +206,7 @@ The visual language is shared with the website: dark starfields, violet edges, g
 
 I run with your Windows account's permissions. My local API listens on **`127.0.0.1:31977`**, checks the host, origin and session token, and asks you to approve each browser connection. Your demo files, recording and encoding stay on your PC; the website only receives results through the permitted workflow.
 
-I don't ship website secrets, YouTube credentials or personal installation files. My chat translator works locally. Round tips use your own official GSI data, without reading game memory or injecting into the game. The optional moving-crosshair input behaviour is described above.
+I don't ship website secrets, YouTube credentials or personal installation files. My chat translators work locally; the one for every game reads only the screen box you marked, keeps it in memory and never saves it. Round tips use your own official GSI data, without reading game memory or injecting into the game. The optional moving-crosshair input behaviour is described above.
 
 **Open source and automated tests aren't an independent security audit.** My [security notes](SECURITY.md) explain the trust boundaries, reporting route and limits in detail.
 

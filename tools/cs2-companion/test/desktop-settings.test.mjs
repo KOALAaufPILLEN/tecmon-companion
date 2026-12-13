@@ -13,7 +13,13 @@ test('independent sizes and bubble colours survive concurrent saves and restart'
 });
 
 test("Desktop-Einstellungen: Standard ist 3D, Umherfliegen an, Autostart aus", () => {
-  assert.deepEqual(cleanDesktopSettings(null), { ...APPEARANCE_DEFAULTS, followMouse: true, lookDefaults: LOOK_DEFAULTS, quality: "high", motion: "chill", gameEconomy: true, wander: true, animate: true, foreground: true, autostart: false, chatPos: null, chatWindowPos: null, ui: "advanced", tutorial: TUTORIAL_VERSION, bubblePlacement: "both", menuKey: "none", menuModifier: "none" });
+  assert.deepEqual(cleanDesktopSettings(null), { ...APPEARANCE_DEFAULTS, followMouse: true, lookDefaults: LOOK_DEFAULTS, quality: "high", motion: "chill", gameEconomy: true, wander: true, animate: true, foreground: true, autostart: false, chatPos: null, chatWindowPos: null, ui: "advanced", tutorial: TUTORIAL_VERSION, bubblePlacement: "both", menuKey: "none", menuModifier: "none", favorites: [] });
+});
+
+test("Menü-Favoriten: nur Kennungen, ohne Dubletten, Reihenfolge bleibt", () => {
+  assert.deepEqual(cleanDesktopSettings({ favorites: ["fadenkreuz", "screen-chat", "fadenkreuz", "../x", 5, "panel-updates"] }).favorites, ["fadenkreuz", "screen-chat", "panel-updates"]);
+  assert.deepEqual(cleanDesktopSettings({ favorites: Array(41).fill("a") }, { favorites: ["chat"] }).favorites, ["chat"], "zu lange Liste wird abgelehnt");
+  assert.deepEqual(cleanDesktopSettings({ favorites: [] }, { favorites: ["chat"] }).favorites, []);
 });
 
 test("Popup-Taste und Anzeigeorte validieren und Neustarts überstehen",async()=>{

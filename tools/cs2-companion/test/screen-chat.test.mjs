@@ -1,0 +1,298 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, rm, readFile } from "node:fs/promises";
+import { EventEmitter } from "node:events";
+import os from "node:os";
+import path from "node:path";
+import {
+  createScreenChat,
+  isBlockedName,
+  moderate,
+  cleanWords,
+  createLineTracker,
+  parseScreenLine,
+  screenMessages,
+  cleanRules,
+  cleanNames,
+  nameMark,
+  DEFAULT_RULES,
+  MAX_RULES,
+  parseWorkerLine,
+  cleanApp,
+  cleanRegion,
+  cleanOcrLang,
+  OCR_WORKER,
+  SCREEN_CHAT_NOTICE_VERSION,
+} from "../screen-chat.mjs";
+import { createChatTranslator } from "../chat-translate.mjs";
+
+test("Chatzeilen anderer Spiele: Kanal, Name, Text und Umbrüche", () => {
+  assert.deepEqual(parseScreenLine("[Team] Kowalski: idziemy na B"), { channel: "team", name: "Kowalski", text: "idziemy na B", named: true });
+  assert.deepEqual(parseScreenLine("(All) Juan: vamos amigos"), { channel: "all", name: "Juan", text: "vamos amigos", named: true });
+  assert.equal(parseScreenLine("12:04 Ana: hola").name, "Ana");
+  // „]“ als l, I, 1 oder | verlesen: nur nach bekannten Kanalwörtern als Kanal werten.
+  assert.deepEqual(parseScreenLine("[Teaml Falke: idziemy na B"), { channel: "team", name: "Falke", text: "idziemy na B", named: true });
+  assert.equal(parseScreenLine("[All| Juan: vamos").channel, "all");
+  assert.equal(parseScreenLine("[Hotel Juan: vamos").channel, "", "unbekanntes Wort bleibt ohne Kanal");
+  assert.equal(parseScreenLine("https://example.com/x").named, false);
+  assert.equal(parseScreenLine("  ...  "), null);
+  const msgs = screenMessages(["Ivan: давай быстрее", "на точку Б", "Pierre: merci"]);
+  assert.deepEqual(msgs.map((m) => m.text), ["давай быстрее на точку Б", "merci"]);
+});
+
+test("Nur neue, zweimal gelesene Zeilen gelten als neu; OCR-Schwankungen zählen nicht doppelt", () => {
+  let t = 0;
+  const tracker = createLineTracker({ now: () => t });
+  const a = { channel: "", name: "Juan", text: "vamos al punto B" };
+  assert.deepEqual(tracker.take([a]), []);
+  assert.deepEqual(tracker.take([a]), [a]);
+  t += 1000;
+  assert.deepEqual(tracker.take([{ ...a, text: "vamos aI punto B" }]), []);
+  const b = { channel: "", name: "Ana", text: "gracias" };
+  assert.deepEqual(tracker.take([a, b]), []);
+  assert.deepEqual(tracker.take([a, b]), [b]);
+});
+
+test("Fast gleiche neue Nachricht später geht nicht verloren, Programmwechsel behält Bekanntes", () => {
+  let t = 0;
+  const tracker = createLineTracker({ now: () => t });
+  const a = { channel: "", name: "Juan", text: "go b now" };
+  tracker.take([a]);
+  assert.deepEqual(tracker.take([a]), [a]);
+  t += 1000; tracker.take([]); tracker.take([]); // Zeile ist weggescrollt
+  const later = { ...a, text: "go a now" };
+  tracker.take([later]);
+  assert.deepEqual(tracker.take([later]), [later]);
+  tracker.restart();
+  tracker.take([a, later]);
+  assert.deepEqual(tracker.take([a, later]), []);
+});
+
+test("Eingaben werden streng geprüft", () => {
+  assert.equal(cleanApp("Valorant-Win64-Shipping.exe"), "valorant-win64-shipping");
+  assert.equal(cleanApp("..\\evil"), "");
+  assert.equal(cleanApp("a;b"), "");
+  assert.deepEqual(cleanRegion({ x: 100, y: 6000, w: 3000, h: 2500 }), { x: 100, y: 6000, w: 3000, h: 2500 });
+  assert.equal(cleanRegion({ x: 9000, y: 0, w: 3000, h: 2500 }), null);
+  assert.equal(cleanRegion({ x: 0, y: 0, w: 10, h: 10 }), null);
+  assert.equal(cleanOcrLang("de-DE"), "de-DE");
+  assert.equal(cleanOcrLang("de'; rm"), "");
+});
+
+test("Helfer liest nur den Bereich im Speicher und schreibt keine Dateien", () => {
+  assert.match(OCR_WORKER, /CopyFromScreen/);
+  // Eigene Übersetzungsfenster werden vor der Texterkennung geschwärzt (Echo mit großer Schrift, 13.12.2026).
+  assert.match(OCR_WORKER, /OwnOverlays\(\)/);
+  assert.match(OCR_WORKER, /"TecMon Chat"/);
+  assert.match(OCR_WORKER, /FillRectangle\(\[System\.Drawing\.Brushes\]::Black/);
+  assert.match(OCR_WORKER, /MemoryStream/);
+  assert.match(OCR_WORKER, /\$env:TECMON_SCREEN_CHAT/);
+  assert.doesNotMatch(OCR_WORKER, /SendInput|keybd_event|GetAsyncKeyState|SetWindowsHook|ReadProcessMemory|OpenProcess/);
+  for (const save of OCR_WORKER.match(/\.Save\([^,)]*/g)) assert.match(save, /\.Save\(\$(memory|png)$/, "Speichern nur in MemoryStreams");
+  assert.doesNotMatch(OCR_WORKER, /Out-File|Set-Content|WriteAllBytes/);
+  const parsed = parseWorkerLine('{"front":"valorant-win64-shipping","active":true,"lines":["Ana: hola"]}');
+  assert.equal(parsed.front, "valorant-win64-shipping");
+  assert.deepEqual(parsed.lines, ["Ana: hola"]);
+  assert.equal(parseWorkerLine("kein json"), null);
+});
+
+function fakeSpawn(calls) {
+  return (exe, args, options) => {
+    const child = new EventEmitter();
+    child.stdout = new EventEmitter();
+    child.stdout.setEncoding = () => {};
+    child.stderr = new EventEmitter();
+    child.kill = () => { child.killed = true; child.emit("close", 0); };
+    calls.push({ exe, args, options, child });
+    return child;
+  };
+}
+
+test("Übersetzer für alle Spiele: Hinweis, Bereich, Helfer und neue Zeilen", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "screen-chat-"));
+  const calls = [], chats = [];
+  try {
+    const screen = await createScreenChat({ dir, onChat: (c) => chats.push(c), powershell: "powershell.exe", spawnProcess: fakeSpawn(calls), platform: "win32" });
+    await assert.rejects(screen.setSettings({ enabled: true }), /Hinweis/);
+    await screen.setSettings({ enabled: true, accept: SCREEN_CHAT_NOTICE_VERSION });
+    assert.equal(calls.length, 0, "ohne Bereich läuft kein Helfer");
+    await assert.rejects(screen.setRegion({ app: "explorer", region: { x: 0, y: 0, w: 3000, h: 3000 } }), /Spiel/);
+    const profile = await screen.setRegion({ app: "valorant-win64-shipping", label: "Valorant", region: { x: 100, y: 6000, w: 3000, h: 2500 } });
+    assert.equal(profile.app, "valorant-win64-shipping");
+    assert.equal(calls.length, 1);
+    const config = JSON.parse(calls[0].options.env.TECMON_SCREEN_CHAT);
+    assert.deepEqual(config.profiles.map((p) => p.app), ["valorant-win64-shipping"]);
+    assert.ok(!calls[0].args.some((a) => a.endsWith(".ps1")), "keine Skriptdatei");
+    const line = '{"front":"valorant-win64-shipping","active":true,"lines":["[Team] Ivan: давай быстрее"]}\n';
+    calls[0].child.stdout.emit("data", line);
+    calls[0].child.stdout.emit("data", line);
+    assert.deepEqual(chats, [{ channel: "team", name: "Ivan", text: "давай быстрее", game: "Valorant", tag: "Team", ink: "#6eaaeb", keep: false, keepWords: [], maskWords: [], mark: "", lineColor: "", sound: false }]);
+    assert.equal(screen.state().reading, true);
+    assert.deepEqual(screen.apps(), ["valorant-win64-shipping"]);
+    const saved = JSON.parse(await readFile(path.join(dir, "screen-chat.json"), "utf8"));
+    assert.equal(saved.profiles[0].label, "Valorant");
+    assert.deepEqual(screen.state().seen.lines, ["[Team] Ivan: давай быстрее"], "erkannter Text nur zur Anzeige");
+    assert.ok(!JSON.stringify(saved).includes("Ivan"), "Chattext nie in der Datei");
+    // Name ändern bleibt beim erneuten Markieren erhalten; ausgeschaltete Spiele liest der Helfer nicht.
+    await screen.setSettings({ profile: { app: "valorant-win64-shipping", label: "Valo" } });
+    await screen.setRegion({ app: "valorant-win64-shipping", label: "VALORANT  ", region: { x: 200, y: 6000, w: 3000, h: 2500 } });
+    assert.equal(screen.profiles()[0].label, "Valo");
+    await screen.setSettings({ profile: { app: "valorant-win64-shipping", on: false } });
+    assert.deepEqual(screen.apps(), []);
+    assert.equal(screen.state().running, false, "ohne eingeschaltetes Spiel kein Helfer");
+    await screen.setSettings({ profile: { app: "valorant-win64-shipping", on: true } });
+    await screen.setSettings({ enabled: false });
+    assert.equal(calls.at(-1).child.killed, true);
+    screen.close();
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("Gelesene Zeilen landen im vorhandenen Übersetzer, auch wenn der CS2-Chat aus ist", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "screen-chat-tr-"));
+  try {
+    const chat = await createChatTranslator({ dir, cacheDir: dir, loadEngine: async () => ({}) });
+    const message = chat.addChat({ name: "Juan", text: "hola amigos, vamos", game: "Valorant" });
+    assert.equal(message.source, "screen");
+    assert.equal(message.channel, "screen");
+    assert.equal(chat.messages()[0].name, "Juan");
+    // CS2-Chat ausschalten oder CS2-Paket entfernen löscht nur CS2-Zeilen, nicht den Chat anderer Spiele.
+    await chat.setSettings({ enabled: false });
+    assert.equal(chat.messages()[0]?.name, "Juan");
+    await chat.reset();
+    assert.equal(chat.messages()[0]?.name, "Juan");
+    await chat.setLanguage("en");
+    assert.equal(chat.state().language, "en");
+    await assert.rejects(chat.setLanguage("xx"), /Unbekannte/);
+    chat.close();
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("OCR-Helfer: UTF-8-Ausgabe und zweite Lesung bei ruhigem Bild", () => {
+  assert.match(OCR_WORKER, /\[Console\]::OutputEncoding = New-Object System\.Text\.UTF8Encoding \$false/);
+  // Unverändertes Bild: letztes Ergebnis genau einmal wiederholen, weil der Tracker zwei Lesungen verlangt.
+  assert.match(OCR_WORKER, /if \(\$hash -eq \$lastHash\) \{ if \(\$repeat\) \{ \[Console\]::Out\.WriteLine\(\$repeat\); \$repeat = '' \}; continue \}/);
+  assert.match(OCR_WORKER, /\$lastApp = \$app; \$lastHash = ''; \$repeat = '';/);
+});
+
+test("Chatregeln: Kanäle verschiedener Spiele (Nutzerwunsch 13.12.2026)", () => {
+  const cases = [
+    ["Gruppe: Mara: komm her", "group", "Mara", "komm her"],
+    ["[1. General] [Thrall]: hi there", "all", "Thrall", "hi there"],
+    ["[Party] [Mara]: los", "group", "Mara", "los"],
+    ["[2] [Trade] Thrall: wts sword", "trade", "Thrall", "wts sword"],
+    ["[12:45] [Team] Max: go", "team", "Max", "go"],
+    ["Spieler [Alle]: gg", "all", "Spieler", "gg"],
+    ["Kim whispers: hey du", "whisper", "Kim", "hey du"],
+    ["To Kim: bin da", "whisper", "→ Kim", "bin da"],
+    ["Von Kim: hallo", "whisper", "Kim", "hallo"],
+    ["[Raid] Bob: pull", "raid", "Bob", "pull"],
+    ["[Whisper] Ann: psst", "whisper", "Ann", "psst"],
+    ["[Crew] Joe: yo", "guild", "Joe", "yo"],
+    ["[Local] Zed: hi", "local", "Zed", "hi"],
+    ["[Guild] Abe: x1", "guild", "Abe", "x1"],
+    ["[Gilde] Bea: moin", "guild", "Bea", "moin"],
+    ["[Party] Kai: ready", "group", "Kai", "ready"],
+    ["[Teaml Falke: rush b", "team", "Falke", "rush b"],
+    ["[Team] Falke: hi", "team", "Falke", "hi"],
+    ["(Team) Falke: hi", "team", "Falke", "hi"],
+    ["<Alle> Falke: gg", "all", "Falke", "gg"],
+    ["Falke: hallo", "", "Falke", "hallo"],
+    ["12:04 Name: test", "", "Name", "test"],
+    ["[Xyz] Max: hm", "", "Max", "hm"],
+    ["Von mir aus: klar", "", "Von mir aus", "klar"],
+    ["To be honest: nope", "", "To be honest", "nope"],
+  ];
+  for (const [line, channel, name, text] of cases) {
+    const got = parseScreenLine(line);
+    assert.deepEqual([got.channel, got.name, got.text], [channel, name, text], line);
+  }
+  // Eigene Regel: „Clan“ als eigener Kanal, vor der Standardliste; abgeschaltete Regeln greifen nicht.
+  const rules = cleanRules([{ label: "Clan", words: ["clan"], color: "#FF0000" }, ...DEFAULT_RULES]);
+  assert.equal(rules[0].color, "#ff0000");
+  assert.equal(parseScreenLine("[Clan] Rex: hi", rules).channel, rules[0].id);
+  assert.equal(parseScreenLine("[Gruppe] Rex: hi", cleanRules(DEFAULT_RULES.map((r) => ({ ...r, on: r.id !== "group" })))).channel, "");
+});
+
+test("Chatregeln: Grenzen, eigene Namen und Erwähnung", () => {
+  assert.equal(cleanRules(Array.from({ length: 30 }, (_, i) => ({ label: `R${i}`, words: ["x" + i] }))).length, MAX_RULES);
+  assert.deepEqual(cleanRules([{ label: "", words: ["a"] }, { label: "A", words: [] }, { label: "B", words: "b, [c], d:" , color: "rot", mode: "boom" }]),
+    [{ id: "r3", label: "B", words: ["b", "c", "d"], color: "", mode: "show", on: true }]);
+  assert.deepEqual(cleanNames("Falke, falke ,  , Falke"), ["Falke", "falke"]);
+  assert.equal(nameMark({ name: "Falke", text: "hi" }, ["falke"]), "own");
+  assert.equal(nameMark({ name: "Max", text: "falke komm" }, ["Falke"]), "mention");
+  assert.equal(nameMark({ name: "Max", text: "falkenauge" }, ["Falke"]), "", "nur ganze Wörter");
+  assert.equal(nameMark({ name: "Max", text: "jo bob" }, ["Jo"]), "", "kurze Namen nur genau");
+  assert.equal(nameMark({ name: "Max", text: "Jo komm" }, ["Jo"]), "mention");
+});
+
+test("Chatregeln: ausblenden, nicht übersetzen, Testfeld und Speichern", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "screen-chat-"));
+  const calls = [], chats = [];
+  try {
+    const screen = await createScreenChat({ dir, onChat: (c) => chats.push(c), powershell: "powershell.exe", spawnProcess: fakeSpawn(calls), platform: "win32" });
+    await screen.setSettings({ enabled: true, accept: SCREEN_CHAT_NOTICE_VERSION });
+    await screen.setRegion({ app: "wow", label: "WoW", region: { x: 100, y: 6000, w: 3000, h: 2500 } });
+    await screen.setSettings({ app: "wow", rules: DEFAULT_RULES.map((r) => (r.id === "trade" ? { ...r, mode: "hide" } : r.id === "group" ? { ...r, mode: "raw" } : r)) });
+    await screen.setSettings({ names: "Falke", mentionSound: true });
+    assert.equal(screen.test("[Trade] Bob: wts", "wow").hidden, true);
+    assert.equal(screen.test("[Trade] Bob: wts").hidden, false, "andere Spiele nutzen die Regeln für alle Spiele");
+    assert.equal(screen.test("[Party] Falke: los", "wow").mark, "own");
+    const child = calls.at(-1).child;
+    const line = JSON.stringify({ front: "wow", active: true, lines: ["[Trade] Bob: wts", "[Party] Ann: Falke komm"] }) + "\n";
+    child.stdout.emit("data", line); child.stdout.emit("data", line);
+    assert.equal(chats.length, 1, "Handel ausgeblendet");
+    assert.deepEqual([chats[0].tag, chats[0].keep, chats[0].mark, chats[0].lineColor, chats[0].sound], ["Gruppe", true, "mention", "#ffb347", true]);
+    const saved = JSON.parse(await readFile(path.join(dir, "screen-chat.json"), "utf8"));
+    assert.equal(saved.profiles[0].rules.find((r) => r.id === "trade").mode, "hide");
+    assert.deepEqual(saved.names, ["Falke"]);
+    assert.equal(screen.state().window, false, "Chat-Fenster standardmäßig aus");
+    await screen.setSettings({ window: true });
+    assert.equal(JSON.parse(await readFile(path.join(dir, "screen-chat.json"), "utf8")).window, true, "Chat-Fenster für alle Spiele bleibt gespeichert");
+    await screen.setSettings({ app: "wow", rules: null });
+    assert.equal(screen.state().profiles[0].rules, null, "zurück zu den Regeln für alle Spiele");
+    screen.close();
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+test("Moderation: ausgeblendete Spieler und Ausdrücke (Nutzerwunsch 13.12.2026)", async () => {
+  assert.ok(isBlockedName("Falke", ["falke"]), "ohne Groß/klein");
+  assert.ok(isBlockedName("TestKoaIa", ["TestKoala"]), "ab 6 Zeichen ein verlesenes Zeichen");
+  assert.ok(!isBlockedName("Bob1", ["Bob"]), "kurze Namen nur genau");
+  assert.ok(!isBlockedName("Mara", ["Marko"]));
+  const words = cleanWords([{ text: "gg", mode: "keep" }, { text: "ass", mode: "mask" }, { text: "kys", mode: "hide" }, { text: "GG", mode: "mask" }, { text: "x", mode: "falsch" }]);
+  assert.deepEqual(words, [{ text: "gg", mode: "keep" }, { text: "ass", mode: "mask" }, { text: "kys", mode: "hide" }, { text: "x", mode: "keep" }], "Dubletten und unbekannte Modi");
+  assert.equal(moderate("just kys", words), null, "ganze Nachricht ausblenden");
+  assert.equal(moderate("pass the ass", words).text, "pass the ***", "nur ganze Wörter");
+  assert.deepEqual(moderate("GG!", words), { text: "GG!", keep: ["gg"], masked: [], raw: true, maskWords: ["ass"] }, "nur feste Ausdrücke: nicht übersetzen");
+  assert.equal(moderate("gg wp alle", words).raw, false);
+  assert.equal(moderate("バカ野郎", cleanWords([{ text: "バカ", mode: "mask" }])).text, "***野郎", "Japanisch als Teiltreffer");
+
+  const dir = await mkdtemp(path.join(os.tmpdir(), "screen-chat-"));
+  const calls = [], chats = [], forgot = [];
+  try {
+    const screen = await createScreenChat({ dir, onChat: (c) => chats.push(c), onBlocked: (t) => forgot.push(t), powershell: "powershell.exe", spawnProcess: fakeSpawn(calls), platform: "win32" });
+    await screen.setSettings({ enabled: true, accept: SCREEN_CHAT_NOTICE_VERSION, names: "Koala" });
+    await screen.setRegion({ app: "valorant-win64-shipping", label: "Valorant", region: { x: 100, y: 6000, w: 3000, h: 2500 } });
+    await screen.setSettings({ block: "Ivan" });
+    await screen.setSettings({ block: "Koala" });
+    assert.deepEqual(screen.state().blocked, ["Ivan"], "eigener Name lässt sich nicht ausblenden");
+    assert.equal(forgot.length, 2);
+    assert.ok(forgot[0]("ivan", "Valorant"), "schon gezeigte Zeilen entfernen");
+    await screen.setSettings({ words: [{ text: "noob", mode: "mask" }] });
+    const feed = '{"front":"valorant-win64-shipping","active":true,"lines":["[Team] Ivan: hallo","[Team] Mara: du noob"]}\n';
+    calls.at(-1).child.stdout.emit("data", feed);
+    calls.at(-1).child.stdout.emit("data", feed);
+    assert.deepEqual(chats.map((c) => [c.name, c.text]), [["Mara", "du ****"]]);
+    assert.equal(screen.moderateCs2("Ivan", "hi"), null, "gilt auch für den CS2-Chat");
+    await screen.setSettings({ unblock: "ivan" });
+    assert.deepEqual(screen.state().blocked, []);
+    const saved = JSON.parse(await readFile(path.join(dir, "screen-chat.json"), "utf8"));
+    assert.deepEqual(saved.words, [{ text: "noob", mode: "mask" }], "Ausdrücke bleiben gespeichert");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

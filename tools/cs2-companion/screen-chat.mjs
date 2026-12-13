@@ -1,0 +1,793 @@
+import { readFile, writeFile, rename, mkdir, unlink } from "node:fs/promises";
+import { spawn as nodeSpawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import path from "node:path";
+import { powershellArgs } from "./powershell.mjs";
+
+/**
+ * Chat-Übersetzer für alle Spiele (Nutzerentscheid 12.12.2026, Capability-frei, nur lokal).
+ *
+ * Spiele ohne Chat-Datei (alles außer CS2) lesen wir wie ein Mensch: Der Nutzer markiert einmal den Chatbereich
+ * eines Spiels. Solange der Übersetzer an ist und genau dieses Spiel vorn liegt, fotografiert ein lokaler
+ * PowerShell-Helfer nur dieses Rechteck (GDI-Kopie, kein Zugriff auf den Spielprozess) und liest es mit der
+ * Texterkennung von Windows (Windows.Media.Ocr). Die Bilder liegen nur im Arbeitsspeicher und werden nie
+ * gespeichert; neue Zeilen gehen an den vorhandenen lokalen Übersetzer (Bergamot). Kein Hook, keine Injektion,
+ * keine Eingaben ans Spiel. Antworten nur über die Zwischenablage.
+ */
+
+export const SCREEN_CHAT_NOTICE_VERSION = 1;
+export const SCREEN_CHAT_NOTICE = [
+  "TecMon liest nur den Chatbereich, den du markierst, und nur solange das Spiel vorn liegt und der Übersetzer an ist.",
+  "Die Bilder bleiben im Arbeitsspeicher und werden nie gespeichert oder verschickt. Übersetzt wird offline auf deinem PC.",
+  "Gelesen wird per Texterkennung: Namen und einzelne Buchstaben können falsch sein.",
+  "TecMon greift nicht ins Spiel ein und drückt keine Tasten. Antworten landen nur in der Zwischenablage.",
+  "Manche Anti-Cheat-Systeme oder Turniere verbieten Overlays oder Bildschirmauswertung. Nutzung auf eigenes Risiko, keine Haftung.",
+];
+export const SCREEN_CHAT_HOTKEY = "Strg+Alt+C";
+const SEEN_LINES = 12;
+export const MAX_PROFILES = 16;
+export const INTERVAL_RANGE = [500, 3000];
+const REGION_MAX = 10000;
+const NAME_MAX = 32;
+const TEXT_MAX = 400;
+const LABEL_MAX = 40;
+const SEEN_MS = 15 * 60 * 1000;
+const SEEN_MAX = 400;
+const RESTART_MS = 5000;
+
+/** Prozessname wie in Windows ohne „.exe“: nur Buchstaben, Ziffern, Punkt, Minus, Unterstrich, Leerzeichen. */
+export function cleanApp(value) {
+  const app = String(value || "").trim().toLowerCase().replace(/\.exe$/, "");
+  if (!/^[a-z0-9 ._-]{1,64}$/.test(app)) return "";
+  return app;
+}
+const cleanLabel = (value, fallback) => String(value || "").replace(/[\x00-\x1f"\\<>]/g, "").trim().slice(0, LABEL_MAX) || fallback;
+/** OCR-Sprache als BCP-47-Kennung, etwa „de-DE“, „ru“, „ja“. Leer = Sprachen des Windows-Profils. */
+export const cleanOcrLang = (value) => (/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2}$/.test(String(value || "")) ? String(value) : "");
+
+/** Bereich als Anteile des Bildschirms in Zehntausendsteln, damit Windows-Skalierung keine Rolle spielt. */
+export function cleanRegion(r) {
+  const n = (v) => Math.round(Number(v));
+  if (!r || typeof r !== "object") return null;
+  const x = n(r.x), y = n(r.y), w = n(r.w), h = n(r.h);
+  if (![x, y, w, h].every(Number.isFinite)) return null;
+  if (x < 0 || y < 0 || w < 200 || h < 150 || x + w > REGION_MAX || y + h > REGION_MAX) return null;
+  return { x, y, w, h };
+}
+
+export function cleanProfile(p) {
+  const app = cleanApp(p?.app);
+  const region = cleanRegion(p?.region);
+  if (!app || !region) return null;
+  // rules: null = Regeln für alle Spiele; eine Liste = eigene Regeln dieses Spiels. names: eigene Namen nur in diesem Spiel.
+  return { app, label: cleanLabel(p?.label, app), region, ocrLang: cleanOcrLang(p?.ocrLang), on: p?.on !== false, rules: Array.isArray(p?.rules) ? cleanRules(p.rules) : null, names: cleanNames(p?.names), blocked: cleanNames(p?.blocked, MAX_BLOCKED), words: cleanWords(p?.words) };
+}
+
+/* ---------- Chatregeln (Nutzerwunsch 13.12.2026) ---------- */
+
+/**
+ * Spiele schreiben Kanäle verschieden („[Gruppe]“, „Gilde:“, „[1. General]“). Eine Regel hat einen Namen, feste
+ * Kennwörter (nur Text, kein Muster vom Nutzer), eine Farbe und einen Modus: anzeigen, nicht übersetzen, ausblenden.
+ */
+export const MAX_RULES = 12;
+export const MAX_RULE_WORDS = 12;
+export const MAX_NAMES = 6;
+/** Ausgeblendete Spieler (Nutzerwunsch 13.12.2026): höchstens so viele Namen je Liste. */
+export const MAX_BLOCKED = 50;
+/** Chat-Moderation (Nutzerwunsch 13.12.2026): eigene Ausdrücke mit Modus; keine fertige Schimpfwortliste. */
+export const MAX_WORDS = 100;
+export const WORD_MODES = ["keep", "mask", "hide"];
+const WORD_MAX = 40;
+export const RULE_MODES = ["show", "raw", "hide"];
+const RULE_LABEL_MAX = 16;
+const RULE_WORD_MAX = 20;
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+export const cleanColor = (value) => (HEX_COLOR.test(String(value || "")) ? String(value).toLowerCase() : "");
+export const DEFAULT_RULES = Object.freeze([
+  { id: "all", label: "Alle", words: ["all", "alle", "global", "allgemein", "general", "match", "world", "welt", "tous", "todos", "все", "herkes"], color: "", mode: "show", on: true },
+  { id: "team", label: "Team", words: ["team", "équipe", "equipe", "equipo", "команда", "takım", "takim", "drużyna", "druzyna"], color: "#6eaaeb", mode: "show", on: true },
+  { id: "group", label: "Gruppe", words: ["gruppe", "group", "party", "squad", "trupp", "grupo", "groupe"], color: "#7fd8e6", mode: "show", on: true },
+  { id: "guild", label: "Gilde", words: ["gilde", "guild", "clan", "crew", "guilde", "gremio"], color: "#5fd38d", mode: "show", on: true },
+  { id: "raid", label: "Raid", words: ["raid", "schlachtzug", "raid leader", "schlachtzugsleiter"], color: "#ff8a5c", mode: "show", on: true },
+  { id: "local", label: "Umgebung", words: ["local", "lokal", "say", "sagen", "nearby", "umgebung", "proximity"], color: "", mode: "show", on: true },
+  { id: "trade", label: "Handel", words: ["handel", "trade", "trading", "markt", "market", "lfg"], color: "#c9a95c", mode: "show", on: true },
+  { id: "whisper", label: "Flüstern", words: ["flüstern", "whisper", "privat", "private", "pm", "dm", "w"], color: "#e27ad8", mode: "show", on: true },
+]);
+const cleanWord = (value) => String(value || "").replace(/[\x00-\x1f\x7f"\\<>[\](){}:：]/g, " ").replace(/\s+/g, " ").trim().toLowerCase().slice(0, RULE_WORD_MAX);
+export function cleanRule(r, index = 0) {
+  if (!r || typeof r !== "object") return null;
+  const label = String(r.label || "").replace(/[\x00-\x1f\x7f"\\<>[\]]/g, "").trim().slice(0, RULE_LABEL_MAX);
+  const words = [...new Set((Array.isArray(r.words) ? r.words : String(r.words || "").split(",")).map(cleanWord).filter(Boolean))].slice(0, MAX_RULE_WORDS);
+  if (!label || !words.length) return null;
+  const id = /^[a-z0-9-]{1,16}$/.test(String(r.id || "")) ? String(r.id) : `r${index + 1}`;
+  return { id, label, words, color: cleanColor(r.color), mode: RULE_MODES.includes(r.mode) ? r.mode : "show", on: r.on !== false };
+}
+export function cleanRules(list) {
+  const out = [], ids = new Set();
+  for (const [i, r] of (Array.isArray(list) ? list : []).entries()) {
+    const rule = cleanRule(r, i);
+    if (!rule) continue;
+    while (ids.has(rule.id)) rule.id = `r${out.length + i + 2}`.slice(0, 16);
+    ids.add(rule.id); out.push(rule);
+    if (out.length >= MAX_RULES) break;
+  }
+  return out;
+}
+export function cleanNames(list, max = MAX_NAMES) {
+  const raw = Array.isArray(list) ? list : String(list || "").split(",");
+  return [...new Set(raw.map((n) => String(n || "").replace(/[\x00-\x1f\x7f"\\<>]/g, "").replace(/\s+/g, " ").trim().slice(0, NAME_MAX)).filter(Boolean))].slice(0, max);
+}
+/**
+ * Ausgeblendeter Spieler? Ohne Groß/klein und Akzente; ab 6 Zeichen auch mit einem verlesenen, fehlenden oder
+ * zusätzlichen Zeichen (Texterkennung), kürzere Namen nur genau so.
+ */
+export function isBlockedName(name, list = []) {
+  const fold = (v) => String(v || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").trim();
+  const a = fold(name);
+  if (!a) return false;
+  for (const entry of list) {
+    const b = fold(entry);
+    if (!b) continue;
+    if (a === b) return true;
+    if (b.length >= 6 && Math.abs(a.length - b.length) <= 1 && editDistance(a, b) <= 1) return true;
+  }
+  return false;
+}
+/** Wortliste prüfen: fester Text (kein Muster vom Nutzer), Modus aus WORD_MODES, ohne Dubletten. */
+export function cleanWords(list) {
+  const out = [], seen = new Set();
+  for (const raw of Array.isArray(list) ? list : []) {
+    const text = String(raw?.text || "").replace(/[\x00-\x1f\x7f]/g, "").replace(/\s+/g, " ").trim().slice(0, WORD_MAX);
+    const mode = WORD_MODES.includes(raw?.mode) ? raw.mode : "keep";
+    const key = text.toLowerCase();
+    if (!text || seen.has(key)) continue;
+    seen.add(key); out.push({ text, mode });
+    if (out.length >= MAX_WORDS) break;
+  }
+  return out;
+}
+const escapeRe = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** Ganzes Wort bzw. Wortgruppe, ohne Groß/klein; Schriften ohne Leerzeichen (Japanisch, Chinesisch, Thai) als Teiltreffer. */
+function wordPattern(text) {
+  const loose = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u.test(text);
+  const body = escapeRe(text).replace(/\s+/g, "\\s+");
+  return new RegExp(loose ? body : `(?<![\\p{L}\\p{N}])${body}(?![\\p{L}\\p{N}])`, "giu");
+}
+/**
+ * Moderation einer Nachricht. null = ganze Nachricht ausblenden. Sonst Text mit *** statt zensierter Ausdrücke,
+ * dazu die Ausdrücke, die unübersetzt bleiben sollen (keep), und raw = nur solche Ausdrücke, also gar nicht übersetzen.
+ */
+export function moderate(text, words = []) {
+  let out = String(text || "");
+  const keep = [], hits = [];
+  for (const w of words) if (w.mode === "hide" && wordPattern(w.text).test(out)) return null;
+  for (const w of words) {
+    if (w.mode !== "mask") continue;
+    const next = out.replace(wordPattern(w.text), (m) => "*".repeat(Math.min(8, Math.max(3, m.length))));
+    if (next !== out) hits.push(w.text);
+    out = next;
+  }
+  for (const w of words) if (w.mode === "keep" && wordPattern(w.text).test(out)) keep.push(w.text);
+  let rest = out;
+  for (const k of keep) rest = rest.replace(wordPattern(k), " ");
+  const raw = keep.length > 0 && !/[\p{L}\p{N}]/u.test(rest.replace(/\*+/g, ""));
+  return { text: out, keep, masked: hits, raw, maskWords: words.filter((w) => w.mode === "mask").map((w) => w.text) };
+}
+function editDistance(a, b) {
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = row;
+  }
+  return prev[b.length];
+}
+/** Vergleichsschlüssel für Kennwörter: klein, ohne Akzente, mit den OCR-Verwechslungen wie lineKey(). */
+const wordKey = (value) => String(value || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+  .replace(/[|!1lí]/g, "i").replace(/0/g, "o").replace(/5/g, "s").replace(/rn/g, "m").replace(/[^\p{L}\p{N}]/gu, "");
+/** Regel zu einem Kennwort; „1. General“ (Kanalnummer davor) zählt wie „General“. */
+export function ruleFor(word, rules = DEFAULT_RULES) {
+  const key = wordKey(String(word || "").replace(/^\s*\d{1,2}\s*[.:-]?\s*/, ""));
+  if (!key) return null;
+  return rules.find((r) => r.on !== false && r.words.some((w) => wordKey(w) === key)) || null;
+}
+
+/**
+ * Eigener Name: „own“, wenn die Zeile von einem der Namen stammt, „mention“, wenn einer im Text als ganzes Wort steht.
+ * Kurze Namen (unter 4 Zeichen) zählen nur genau so geschrieben, sonst ohne Groß/klein und Akzente.
+ */
+export function nameMark(message, names = []) {
+  const fold = (v) => String(v || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").trim();
+  const escape = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  for (const n of names) if (n.length < 4 ? message.name === n : fold(message.name) === fold(n)) return "own";
+  for (const n of names) {
+    const short = n.length < 4;
+    const hay = short ? String(message.text || "") : fold(message.text);
+    const needle = short ? n : fold(n);
+    if (needle && new RegExp(`(?<![\\p{L}\\p{N}])${escape(needle)}(?![\\p{L}\\p{N}])`, "u").test(hay)) return "mention";
+  }
+  return "";
+}
+
+/* ---------- Zeilen aus der Texterkennung ---------- */
+
+const NOISE = /^[^\p{L}\p{N}]*$/u;
+const OPEN = "[[(<{]", CLOSE = "[\\])>}]";
+const LEAD_TIME = new RegExp(`^${OPEN}?\\s*\\d{1,2}[:.]\\d{2}(?:[:.]\\d{2})?\\s*(?:[ap]\\.?m\\.?)?\\s*${CLOSE}?\\s+(.*)$`, "iu");
+const LEAD_NUMBER = new RegExp(`^${OPEN}\\s*\\d{1,2}\\s*${CLOSE}\\s*(.*)$`, "u");
+const LEAD_TAG = new RegExp(`^${OPEN}\\s*([^\\])>}:：]{1,24}?)\\s*${CLOSE}\\s*(.*)$`, "u");
+// Texterkennung liest die schließende Klammer oft als l, I, 1 oder | („[Teaml Falke: …“): nur bei bekannten Kennwörtern.
+const LEAD_MISREAD = new RegExp(`^${OPEN}\\s*(\\p{L}{2,13})[lI1|]\\s+(.*)$`, "u");
+const TAIL_TAG = new RegExp(`^(.*?\\S)\\s*${OPEN}\\s*([^\\])>}]{1,24}?)\\s*${CLOSE}$`, "u");
+const WHISPER_FROM = /^([^:：]{1,32}?)\s+(?:whispers|whispered|flüstert|flüsterte|chuchote|susurra)\s*[:：]\s*(.+)$/iu;
+const WHISPER_TO = /^(to|an|von|from|à|de|para)\s+([^:：\s]{1,32})\s*[:：]\s*(.+)$/iu;
+
+/**
+ * Eine gelesene Zeile zu `{ channel, name, text }`; `channel` ist die Kennung der passenden Chatregel oder leer.
+ * Erkannt werden „[Kanal] Name: Text“, „Kanal: Name: Text“, „Name [Kanal]: Text“, Uhrzeit und Kanalnummer davor,
+ * Namen in Klammern und Flüstern („Kim whispers:“, „An Kim:“). Ohne Doppelpunkt ist es die Fortsetzung der Zeile davor
+ * (Umbruch) oder ein Satz ohne Namen.
+ */
+export function parseScreenLine(raw, rules = DEFAULT_RULES) {
+  const line = String(raw || "").replace(/[\x00-\x1f\x7f]/g, " ").replace(/\s+/g, " ").trim();
+  if (!line || NOISE.test(line) || line.length > 600) return null;
+  let rest = line, rule = null, m;
+  for (let i = 0; i < 5; i++) {
+    if ((m = rest.match(LEAD_TIME)) || (m = rest.match(LEAD_NUMBER))) { rest = m[1]; continue; }
+    if ((m = rest.match(LEAD_TAG))) {
+      if (/^[:：]/.test(m[2])) break; // „[Thrall]: …“: der Name steht in Klammern
+      const hit = ruleFor(m[1], rules);
+      if (hit && !rule) rule = hit;
+      rest = m[2];
+      continue;
+    }
+    if ((m = rest.match(LEAD_MISREAD)) && ruleFor(m[1], rules)) { rule ||= ruleFor(m[1], rules); rest = m[2]; continue; }
+    break;
+  }
+  if (!rule && (m = rest.match(/^([^:：\s][^:：]{0,19}?)\s*[:：]\s*(.+)$/u)) && ruleFor(m[1], rules)) { rule = ruleFor(m[1], rules); rest = m[2]; }
+  const whisper = rules.find((r) => r.id === "whisper" && r.on !== false) || null;
+  let name = "", text = "";
+  if ((m = rest.match(WHISPER_FROM))) { rule ||= whisper; name = m[1]; text = m[2]; }
+  else if (!rule && (m = rest.match(WHISPER_TO))) { rule = whisper; name = /^(to|an|à|para)$/i.test(m[1]) ? `→ ${m[2]}` : m[2]; text = m[3]; }
+  else {
+    const split = rest.match(/^([^:：]{1,40}?)\s*[:：]\s+(.+)$/u) || rest.match(/^([^:：\s][^:：]{0,39}?)[:：](\S.*)$/u);
+    if (split && !/^https?$/i.test(split[1])) { name = split[1]; text = split[2]; }
+  }
+  if (name) {
+    name = name.trim();
+    if ((m = name.match(TAIL_TAG)) && ruleFor(m[2], rules)) { rule ||= ruleFor(m[2], rules); name = m[1]; }
+    name = name.replace(new RegExp(`^${OPEN}\\s*(.+?)\\s*${CLOSE}$`, "u"), "$1").trim().slice(0, NAME_MAX);
+    text = text.trim().slice(0, TEXT_MAX);
+    if (name && text && !NOISE.test(text)) return { channel: rule?.id || "", name, text, named: true };
+  }
+  if (!rest || NOISE.test(rest)) return null;
+  return { channel: rule?.id || "", name: "", text: rest.slice(0, TEXT_MAX), named: false };
+}
+
+/** OCR-Zeilen (von oben nach unten) zu Chatnachrichten; Umbrüche werden an die Nachricht davor gehängt. */
+export function screenMessages(lines, rules = DEFAULT_RULES) {
+  const out = [];
+  for (const raw of lines) {
+    const parsed = parseScreenLine(raw, rules);
+    if (!parsed) continue;
+    const last = out.at(-1);
+    if (!parsed.named && last && !parsed.channel) { last.text = `${last.text} ${parsed.text}`.slice(0, TEXT_MAX); continue; }
+    out.push({ channel: parsed.channel, name: parsed.name, text: parsed.text });
+  }
+  return out.filter((m) => m.text.replace(/[^\p{L}\p{N}]/gu, "").length >= 2);
+}
+
+/** Schlüssel gegen OCR-Schwankungen: klein, ohne Satzzeichen, typische Verwechslungen zusammengelegt. */
+export function lineKey(m) {
+  return `${m.name}:${m.text}`
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[|!1lí]/g, "i")
+    .replace(/0/g, "o")
+    .replace(/5/g, "s")
+    .replace(/rn/g, "m")
+    .replace(/[^\p{L}\p{N}]/gu, "");
+}
+
+function similar(a, b) {
+  if (a === b) return true;
+  const longer = Math.max(a.length, b.length);
+  if (!longer || Math.abs(a.length - b.length) > longer * 0.2) return false;
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[b.length] <= Math.max(1, Math.floor(longer * 0.12));
+}
+
+/**
+ * Merkt sich, was schon im Chat stand. Eine Zeile gilt erst als neu, wenn sie in zwei Fotos hintereinander
+ * steht (Einblend-Animationen, halbe Buchstaben) und in den letzten SEEN_MS nicht schon so ähnlich da war.
+ */
+export function createLineTracker({ now = Date.now } = {}) {
+  // Ähnlich (ein verlesener Buchstabe) zählt nur gegen eine Zeile, die im letzten Foto noch stand; ältere Zeilen
+  // nur bei genau gleichem Text. Sonst ginge eine neue Nachricht verloren, die sich von einer alten kaum unterscheidet.
+  let seen = [], previous = new Set(), frame = 0;
+  return {
+    take(messages) {
+      const t = now();
+      frame += 1;
+      seen = seen.filter((s) => t - s.time <= SEEN_MS).slice(-SEEN_MAX);
+      const current = new Set(), fresh = [];
+      for (const m of messages) {
+        const key = lineKey(m);
+        if (key.length < 2) continue;
+        current.add(key);
+        const known = seen.find((s) => s.key === key) || seen.find((s) => s.frame >= frame - 1 && similar(s.key, key));
+        if (known) { known.time = t; known.frame = frame; continue; }
+        if (![...previous].some((p) => similar(p, key))) continue;
+        seen.push({ key, time: t, frame });
+        fresh.push(m);
+      }
+      previous = current;
+      return fresh;
+    },
+    /** Programmwechsel: Folge der Fotos neu beginnen, bekannte Zeilen behalten. */
+    restart() { previous = new Set(); frame += 1; },
+    clear() { seen = []; previous = new Set(); },
+  };
+}
+
+/* ---------- Lokaler Helfer: Bereich fotografieren und lesen ---------- */
+
+/**
+ * Läuft dauerhaft in Windows PowerShell 5.1 (ohne Skriptdatei, siehe powershell.mjs). Werte kommen nur über
+ * TECMON_SCREEN_CHAT (JSON: Profile, Intervall, Eltern-PID). Ausgabe: eine JSON-Zeile je Foto mit neuem Inhalt
+ * oder Wechsel des Vordergrundprogramms. Kein Bild verlässt den Prozess, nichts wird auf die Platte geschrieben.
+ */
+export const OCR_WORKER = String.raw`$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
+$cfg = ConvertFrom-Json $env:TECMON_SCREEN_CHAT
+Add-Type -AssemblyName System.Runtime.WindowsRuntime
+Add-Type -AssemblyName System.Drawing
+Add-Type -TypeDefinition @'
+using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Text;
+public static class TecMonScreenChat {
+  public delegate bool EnumProc(IntPtr window, IntPtr data);
+  [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc proc, IntPtr data);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr window);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr window, StringBuilder text, int max);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out Rect rect);
+  /* Eigene Übersetzungsfenster (Chat-Overlay und Chat-Fenster heißen „TecMon Chat“): nur Titel und Lage, kein Inhalt. */
+  public static Rect[] OwnOverlays() {
+    var list = new List<Rect>();
+    EnumWindows(delegate(IntPtr w, IntPtr d) {
+      if (!IsWindowVisible(w)) return true;
+      var text = new StringBuilder(16);
+      GetWindowText(w, text, 16);
+      Rect r;
+      if (text.ToString() == "TecMon Chat" && GetWindowRect(w, out r)) list.Add(r);
+      return true;
+    }, IntPtr.Zero);
+    return list.ToArray();
+  }
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, out uint pid);
+  [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll")] public static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
+  [DllImport("user32.dll")] public static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
+  [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
+  [StructLayout(LayoutKind.Sequential)] public struct MonitorInfo { public int Size; public Rect Monitor; public Rect Work; public uint Flags; }
+}
+'@
+[void][TecMonScreenChat]::SetProcessDPIAware()
+$null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType = WindowsRuntime]
+$null = [Windows.Graphics.Imaging.BitmapDecoder, Windows.Graphics, ContentType = WindowsRuntime]
+$null = [Windows.Globalization.Language, Windows.Globalization, ContentType = WindowsRuntime]
+$asTask = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation` + "`" + String.raw`1' })[0]
+function Wait-Op($op, [Type]$type) { $task = $asTask.MakeGenericMethod($type).Invoke($null, @($op)); $task.Wait() | Out-Null; $task.Result }
+$langs = @([Windows.Media.Ocr.OcrEngine]::AvailableRecognizerLanguages | ForEach-Object { $_.LanguageTag })
+[Console]::Out.WriteLine((ConvertTo-Json -Compress @{ ready = $true; langs = $langs }))
+$engines = @{}
+function Get-Engine([string]$tag) {
+  if ($engines.ContainsKey($tag)) { return $engines[$tag] }
+  $engine = $null
+  if ($tag) { try { $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage([Windows.Globalization.Language]::new($tag)) } catch { $engine = $null } }
+  if (-not $engine) { $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages() }
+  $engines[$tag] = $engine
+  return $engine
+}
+$md5 = [System.Security.Cryptography.MD5]::Create()
+$lastHash = ''; $lastApp = '?'; $repeat = ''
+while ($true) {
+  if (-not (Get-Process -Id ([int]$cfg.parent) -ErrorAction SilentlyContinue)) { exit 0 }
+  Start-Sleep -Milliseconds ([int]$cfg.interval)
+  $window = [TecMonScreenChat]::GetForegroundWindow()
+  $procId = [uint32]0
+  [void][TecMonScreenChat]::GetWindowThreadProcessId($window, [ref]$procId)
+  $app = ''
+  if ($procId -ne 0) { try { $app = (Get-Process -Id $procId -ErrorAction Stop).ProcessName.ToLowerInvariant() } catch { $app = '' } }
+  $profile = $null
+  foreach ($p in $cfg.profiles) { if ($p.app -eq $app) { $profile = $p } }
+  if (-not $profile) {
+    if ($app -ne $lastApp) { $lastApp = $app; $lastHash = ''; $repeat = ''; [Console]::Out.WriteLine((ConvertTo-Json -Compress @{ front = $app; active = $false })) }
+    continue
+  }
+  $lastApp = $app
+  $info = New-Object TecMonScreenChat+MonitorInfo
+  $info.Size = [System.Runtime.InteropServices.Marshal]::SizeOf($info)
+  if (-not [TecMonScreenChat]::GetMonitorInfo([TecMonScreenChat]::MonitorFromWindow($window, 2), [ref]$info)) { continue }
+  $mw = $info.Monitor.Right - $info.Monitor.Left; $mh = $info.Monitor.Bottom - $info.Monitor.Top
+  $x = $info.Monitor.Left + [int]($mw * $profile.region.x / 10000); $y = $info.Monitor.Top + [int]($mh * $profile.region.y / 10000)
+  $w = [Math]::Max(8, [int]($mw * $profile.region.w / 10000)); $h = [Math]::Max(8, [int]($mh * $profile.region.h / 10000))
+  $shot = New-Object System.Drawing.Bitmap $w, $h
+  $memory = New-Object System.IO.MemoryStream
+  try {
+    $g = [System.Drawing.Graphics]::FromImage($shot)
+    try {
+      $g.CopyFromScreen($x, $y, 0, 0, $shot.Size)
+      # Eigene Übersetzungen nie mitlesen (Nutzer-PC 13.12.2026): Flächen von Chat-Overlay und Chat-Fenster im Bild schwärzen.
+      foreach ($o in [TecMonScreenChat]::OwnOverlays()) {
+        $ox = [Math]::Max($o.Left, $x) - $x; $oy = [Math]::Max($o.Top, $y) - $y
+        $ow = [Math]::Min($o.Right, $x + $w) - $x - $ox; $oh = [Math]::Min($o.Bottom, $y + $h) - $y - $oy
+        if ($ow -gt 0 -and $oh -gt 0) { $g.FillRectangle([System.Drawing.Brushes]::Black, $ox, $oy, $ow, $oh) }
+      }
+    } finally { $g.Dispose() }
+    $shot.Save($memory, [System.Drawing.Imaging.ImageFormat]::Bmp)
+    $hash = [BitConverter]::ToString($md5.ComputeHash($memory.ToArray()))
+    # Der Tracker braucht zwei Lesungen; bei ruhigem Bild das letzte Ergebnis einmal wiederholen.
+    if ($hash -eq $lastHash) { if ($repeat) { [Console]::Out.WriteLine($repeat); $repeat = '' }; continue }
+    # Kleine Chatschrift liest die Windows-Texterkennung doppelt so groß deutlich besser.
+    $scale = if ($h -lt 700) { 2 } else { 1 }
+    $source = $shot
+    if ($scale -gt 1) {
+      $source = New-Object System.Drawing.Bitmap ($w * $scale), ($h * $scale)
+      $g = [System.Drawing.Graphics]::FromImage($source)
+      try { $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic; $g.DrawImage($shot, 0, 0, $w * $scale, $h * $scale) } finally { $g.Dispose() }
+    }
+    $png = New-Object System.IO.MemoryStream
+    try {
+      $source.Save($png, [System.Drawing.Imaging.ImageFormat]::Png)
+      $png.Position = 0
+      $stream = [System.IO.WindowsRuntimeStreamExtensions]::AsRandomAccessStream($png)
+      $decoder = Wait-Op ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
+      $bitmap = Wait-Op ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+      $engine = Get-Engine ([string]$profile.ocrLang)
+      if (-not $engine) { [Console]::Out.WriteLine((ConvertTo-Json -Compress @{ error = 'no-ocr' })); continue }
+      $result = Wait-Op ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
+      $lines = @(foreach ($line in $result.Lines) { $line.Text })
+      $repeat = (ConvertTo-Json -Compress -Depth 3 @{ front = $app; active = $true; lines = $lines })
+      [Console]::Out.WriteLine($repeat)
+      $lastHash = $hash # erst nach gelungener Texterkennung: ein Fehler wird beim nächsten Foto erneut versucht
+      $bitmap.Dispose()
+    } finally { $png.Dispose(); if ($source -ne $shot) { $source.Dispose() } }
+  } catch {
+    [Console]::Out.WriteLine((ConvertTo-Json -Compress @{ error = 'capture'; detail = $_.Exception.Message }))
+  } finally { $memory.Dispose(); $shot.Dispose() }
+}
+`;
+
+export function parseWorkerLine(text) {
+  const line = String(text || "").trim();
+  if (!line.startsWith("{")) return null;
+  try {
+    const data = JSON.parse(line);
+    const lines = Array.isArray(data.lines) ? data.lines : typeof data.lines === "string" ? [data.lines] : [];
+    return {
+      ready: data.ready === true,
+      langs: Array.isArray(data.langs) ? data.langs.filter((l) => cleanOcrLang(l)).slice(0, 40) : typeof data.langs === "string" && cleanOcrLang(data.langs) ? [data.langs] : null,
+      front: typeof data.front === "string" ? cleanApp(data.front) : null,
+      active: data.active === true,
+      lines: lines.map((l) => String(l)).slice(0, 60),
+      error: typeof data.error === "string" ? data.error.slice(0, 40) : "",
+      detail: typeof data.detail === "string" ? data.detail.replace(/[\x00-\x1f]/g, " ").slice(0, 160) : "",
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function writeAtomic(file, text) {
+  const temporary = `${file}.${randomUUID()}.tmp`;
+  await writeFile(temporary, text, { mode: 0o600 });
+  await rename(temporary, file);
+}
+
+/**
+ * @param {object} o
+ * @param {string} o.dir Profilordner (screen-chat.json).
+ * @param {(chat: object) => void} o.onChat Neue Chatnachricht an den Übersetzer.
+ * @param {() => boolean} [o.busy] Während Aufnahmen nichts lesen.
+ */
+export async function createScreenChat({
+  dir,
+  onChat = () => {},
+  busy = () => false,
+  onBlocked = null,
+  powershell = process.env.SystemRoot ? path.join(process.env.SystemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe") : "",
+  spawnProcess = nodeSpawn,
+  now = Date.now,
+  platform = process.platform,
+} = {}) {
+  const file = path.join(dir, "screen-chat.json");
+  const DEFAULT_LOOKS = { ownColor: "#5fd38d", mentionColor: "#ffb347", mentionSound: false, window: false };
+  let settings = { enabled: false, accepted: 0, interval: 1000, profiles: [], rules: cleanRules(DEFAULT_RULES), names: [], blocked: [], words: [], ...DEFAULT_LOOKS };
+  try {
+    const saved = JSON.parse(await readFile(file, "utf8"));
+    settings = {
+      enabled: saved?.enabled === true,
+      accepted: Number.isInteger(saved?.accepted) ? saved.accepted : 0,
+      interval: Math.min(INTERVAL_RANGE[1], Math.max(INTERVAL_RANGE[0], Math.round(Number(saved?.interval) || 1000))),
+      profiles: (Array.isArray(saved?.profiles) ? saved.profiles : []).map(cleanProfile).filter(Boolean).slice(0, MAX_PROFILES),
+      // Ältere Dateien ohne Regeln bekommen die Standardregeln; eine gespeicherte (auch leere) Liste bleibt.
+      rules: Array.isArray(saved?.rules) ? cleanRules(saved.rules) : cleanRules(DEFAULT_RULES),
+      names: cleanNames(saved?.names),
+      blocked: cleanNames(saved?.blocked, MAX_BLOCKED),
+      words: cleanWords(saved?.words),
+      ownColor: cleanColor(saved?.ownColor) || DEFAULT_LOOKS.ownColor,
+      mentionColor: cleanColor(saved?.mentionColor) || DEFAULT_LOOKS.mentionColor,
+      mentionSound: saved?.mentionSound === true,
+      // Eigenes Chat-Fenster (Nutzerwunsch 13.12.2026): frei verschiebbar, auch auf einem anderen Bildschirm.
+      window: saved?.window === true,
+    };
+  } catch { /* noch nichts gespeichert */ }
+  // Neue Hinweisversion: erst nach erneuter Bestätigung wieder lesen.
+  if (settings.accepted !== SCREEN_CHAT_NOTICE_VERSION) settings.enabled = false;
+
+  /** Je Spiel eigene Liste schon gesehener Zeilen: ein Wechsel ins Menü und zurück meldet alte Zeilen nicht neu. */
+  const trackers = new Map();
+  const trackerFor = (app) => {
+    if (!trackers.has(app)) trackers.set(app, createLineTracker({ now }));
+    return trackers.get(app);
+  };
+  let child = null, front = "", active = false, langs = [], error = "", restartAt = 0, pickRequest = 0, paused = false;
+  /** Zuletzt erkannter Text (nur Arbeitsspeicher), damit man auf der Seite sieht, ob der Bereich passt. */
+  let seen = null;
+  const available = () => platform === "win32" && Boolean(powershell);
+  const live = () => settings.profiles.filter((p) => p.on);
+  // Während Aufnahmen (busy) läuft der Helfer gar nicht, nicht nur seine Ausgabe wird verworfen.
+  const wanted = () => settings.enabled && live().length > 0 && available() && !paused && !busy();
+
+  const persist = async () => {
+    await mkdir(dir, { recursive: true });
+    await writeAtomic(file, JSON.stringify(settings));
+  };
+
+  function handle(data) {
+    if (!data) return;
+    if (data.langs) langs = data.langs;
+    if (data.ready) error = "";
+    if (data.error) { error = data.error === "no-ocr" ? "no-ocr" : "capture"; return; }
+    if (data.front !== null) { if (data.front !== front) { trackers.get(data.front)?.restart(); seen = null; } front = data.front; active = data.active; }
+    if (!data.active || busy()) return;
+    error = ""; // ein gelungenes Foto beendet eine alte Fehlermeldung
+    seen = { app: front, time: now(), lines: (data.lines || []).slice(-SEEN_LINES).map((l) => l.slice(0, 200)) };
+    const profile = settings.profiles.find((p) => p.app === front);
+    const rules = rulesFor(profile);
+    for (const m of trackerFor(front).take(screenMessages(data.lines, rules))) {
+      const chat = decorate(m, profile, rules);
+      if (chat) onChat({ ...chat, game: profile?.label || front });
+    }
+  }
+  /** Regeln eines Spiels: eigene, sonst die für alle Spiele. */
+  function rulesFor(profile) { return profile?.rules || settings.rules; }
+  /** Regel, eigener Name und Farben an eine Nachricht hängen; null = ausgeblendet. */
+  function decorate(m, profile, rules) {
+    // Ausgeblendete Spieler: vor der Übersetzung verwerfen, kein Ton, keine Sprechblase.
+    if (isBlockedName(m.name, [...settings.blocked, ...(profile?.blocked || [])])) return null;
+    const mod = moderate(m.text, [...settings.words, ...(profile?.words || [])]);
+    if (!mod) return null;
+    m = { ...m, text: mod.text };
+    const rule = rules.find((r) => r.id === m.channel && r.on !== false) || null;
+    if (rule?.mode === "hide") return null;
+    const mark = nameMark(m, [...settings.names, ...(profile?.names || [])]);
+    return {
+      ...m, channel: rule?.id || "", tag: rule?.label || "", ink: rule?.color || "", keep: rule?.mode === "raw" || mod.raw, keepWords: mod.keep, maskWords: mod.maskWords, mark,
+      lineColor: mark === "mention" ? settings.mentionColor : mark === "own" ? settings.ownColor : "",
+      sound: mark === "mention" && settings.mentionSound,
+    };
+  }
+
+  function stop() {
+    const old = child;
+    child = null; active = false; front = ""; seen = null;
+    for (const t of trackers.values()) t.restart();
+    if (old) try { old.kill(); } catch { /* schon weg */ }
+  }
+
+  function start() {
+    if (child || !wanted() || now() < restartAt) return;
+    const config = JSON.stringify({ parent: process.pid, interval: settings.interval, profiles: live().map(({ app, region, ocrLang }) => ({ app, region, ocrLang })) });
+    const proc = spawnProcess(powershell, powershellArgs(OCR_WORKER), {
+      windowsHide: true,
+      stdio: ["ignore", "pipe", "pipe"],
+      env: { ...process.env, TECMON_SCREEN_CHAT: config },
+    });
+    child = proc;
+    let buffer = "", errors = "";
+    proc.stdout?.setEncoding?.("utf8");
+    proc.stdout?.on("data", (chunk) => {
+      if (child !== proc) return; // alter Helfer nach Neustart: nichts mehr annehmen
+      buffer += chunk;
+      if (buffer.length > 1024 * 1024) buffer = "";
+      let at;
+      while (child === proc && (at = buffer.indexOf("\n")) >= 0) { const line = buffer.slice(0, at); buffer = buffer.slice(at + 1); handle(parseWorkerLine(line)); }
+    });
+    proc.stderr?.on("data", (d) => { errors = (errors + d).slice(-2000); });
+    const ended = () => {
+      if (child !== proc) return;
+      child = null; active = false;
+      if (wanted()) { error = errors.trim() ? "worker" : error || "worker"; restartAt = now() + RESTART_MS; }
+    };
+    proc.on("error", ended);
+    proc.on("close", ended);
+  }
+  const restart = () => { stop(); restartAt = 0; start(); };
+  const timer = setInterval(() => { if (wanted()) start(); else if (child) stop(); }, 500); // Aufnahme beginnt: Helfer spätestens nach 0,5 s beendet.
+  timer.unref?.();
+  start();
+
+  const api = {
+    state: () => ({
+      enabled: settings.enabled,
+      accepted: settings.accepted === SCREEN_CHAT_NOTICE_VERSION,
+      available: available(),
+      running: Boolean(child),
+      reading: Boolean(child) && active,
+      front,
+      interval: settings.interval,
+      intervalRange: INTERVAL_RANGE,
+      profiles: settings.profiles,
+      ocrLangs: langs,
+      error,
+      hotkey: SCREEN_CHAT_HOTKEY,
+      notice: SCREEN_CHAT_NOTICE,
+      noticeVersion: SCREEN_CHAT_NOTICE_VERSION,
+      pick: pickRequest,
+      seen,
+      rules: settings.rules,
+      defaultRules: DEFAULT_RULES,
+      names: settings.names,
+      blocked: settings.blocked,
+      words: settings.words,
+      wordModes: WORD_MODES,
+      ownColor: settings.ownColor,
+      mentionColor: settings.mentionColor,
+      mentionSound: settings.mentionSound,
+      window: settings.window,
+      limits: { rules: MAX_RULES, words: MAX_RULE_WORDS, names: MAX_NAMES, blocked: MAX_BLOCKED, expressions: MAX_WORDS },
+    }),
+    /** Testfeld der Karte: wie TecMon eine eingetippte Zeile für ein Spiel liest (nichts wird gespeichert). */
+    test(line, app = "") {
+      const profile = settings.profiles.find((p) => p.app === cleanApp(app));
+      const rules = rulesFor(profile);
+      const parsed = parseScreenLine(String(line || "").slice(0, 600), rules);
+      if (!parsed) return { parsed: null };
+      const chat = decorate({ channel: parsed.channel, name: parsed.name, text: parsed.text }, profile, rules);
+      const rule = rules.find((r) => r.id === parsed.channel) || null;
+      const profileForTest = profile;
+      const blocked = isBlockedName(parsed.name, [...settings.blocked, ...(profileForTest?.blocked || [])]);
+      const mod = blocked ? null : moderate(parsed.text, [...settings.words, ...(profileForTest?.words || [])]);
+      return { parsed, rule, hidden: !chat, blocked, moderated: mod ? { text: mod.text, keep: mod.keep, masked: mod.masked, raw: mod.raw } : null, mark: chat?.mark || "" };
+    },
+    /**
+     * CS2-Chat aus der console.log: dieselbe Moderation (Listen für alle Spiele plus ein Spiel mit Programm „cs2“).
+     * null = nicht anzeigen.
+     */
+    moderateCs2(name, text) {
+      const profile = settings.profiles.find((p) => p.app === "cs2");
+      if (isBlockedName(name, [...settings.blocked, ...(profile?.blocked || [])])) return null;
+      return moderate(text, [...settings.words, ...(profile?.words || [])]);
+    },
+    /** Für das Overlay: in welchen Programmen der Chat gerade übersetzt wird. */
+    apps: () => (settings.enabled ? live().map((p) => p.app) : []),
+    profiles: () => settings.profiles,
+    async setSettings(input = {}) {
+      if (typeof input.enabled === "boolean") {
+        if (input.enabled) {
+          if (input.accept !== SCREEN_CHAT_NOTICE_VERSION && settings.accepted !== SCREEN_CHAT_NOTICE_VERSION)
+            throw new Error("Bitte erst den Hinweis lesen und bestätigen.");
+          if (!available()) throw new Error("Der Chat-Übersetzer für alle Spiele braucht den installierten Windows-Companion.");
+          settings.accepted = SCREEN_CHAT_NOTICE_VERSION;
+        }
+        settings.enabled = input.enabled;
+      }
+      if (input.interval !== undefined) {
+        const value = Math.round(Number(input.interval));
+        if (!Number.isFinite(value)) throw new Error("Ungültiges Intervall.");
+        settings.interval = Math.min(INTERVAL_RANGE[1], Math.max(INTERVAL_RANGE[0], value));
+      }
+      if (Array.isArray(input.rules) || input.rules === null) {
+        // Mit app: eigene Regeln dieses Spiels (null = wieder die für alle Spiele), sonst die Regeln für alle Spiele.
+        const app = cleanApp(input.app);
+        if (app) {
+          const profile = settings.profiles.find((p) => p.app === app);
+          if (!profile) throw new Error("Dieses Spiel hat noch keinen Chatbereich.");
+          profile.rules = input.rules === null ? null : cleanRules(input.rules);
+        } else settings.rules = input.rules === null ? cleanRules(DEFAULT_RULES) : cleanRules(input.rules);
+      }
+      if (input.names !== undefined) {
+        const app = cleanApp(input.app);
+        if (app) {
+          const profile = settings.profiles.find((p) => p.app === app);
+          if (!profile) throw new Error("Dieses Spiel hat noch keinen Chatbereich.");
+          profile.names = cleanNames(input.names);
+        } else settings.names = cleanNames(input.names);
+      }
+      if (input.blocked !== undefined || input.block !== undefined || input.unblock !== undefined) {
+        // Ganze Liste (blocked), einen Namen dazu (block) oder einen freigeben (unblock); mit app nur dieses Spiel.
+        const app = cleanApp(input.app);
+        const profile = app ? settings.profiles.find((p) => p.app === app) : null;
+        if (app && !profile) throw new Error("Dieses Spiel hat noch keinen Chatbereich.");
+        const holder = profile || settings;
+        let next = input.blocked !== undefined ? cleanNames(input.blocked, MAX_BLOCKED) : [...holder.blocked];
+        if (input.block !== undefined) next = cleanNames([...next, ...cleanNames([input.block], 1)], MAX_BLOCKED);
+        if (input.unblock !== undefined) next = next.filter((n) => !isBlockedName(n, cleanNames([input.unblock], 1)));
+        // Eigene Namen lassen sich nicht ausblenden.
+        const own = [...settings.names, ...(profile?.names || [])];
+        holder.blocked = next.filter((n) => !isBlockedName(n, own));
+        if (onBlocked) onBlocked((name, game) => isBlockedName(name, [...settings.blocked, ...((settings.profiles.find((p) => p.label === game || p.app === game) || {}).blocked || [])]));
+      }
+      if (input.words !== undefined) {
+        const app = cleanApp(input.app);
+        const profile = app ? settings.profiles.find((p) => p.app === app) : null;
+        if (app && !profile) throw new Error("Dieses Spiel hat noch keinen Chatbereich.");
+        (profile || settings).words = cleanWords(input.words);
+      }
+      if (input.ownColor !== undefined) settings.ownColor = cleanColor(input.ownColor) || settings.ownColor;
+      if (input.mentionColor !== undefined) settings.mentionColor = cleanColor(input.mentionColor) || settings.mentionColor;
+      if (typeof input.mentionSound === "boolean") settings.mentionSound = input.mentionSound;
+      if (typeof input.window === "boolean") settings.window = input.window;
+      if (input.profile && typeof input.profile === "object") {
+        const app = cleanApp(input.profile.app);
+        const index = settings.profiles.findIndex((p) => p.app === app);
+        if (index < 0) throw new Error("Dieses Spiel hat noch keinen Chatbereich.");
+        const next = cleanProfile({ ...settings.profiles[index], ...input.profile, region: settings.profiles[index].region, app });
+        if (!next) throw new Error("Ungültige Angaben.");
+        settings.profiles[index] = next;
+      }
+      await persist();
+      restart();
+      return api.state();
+    },
+    /** Vom Bereichswähler der Figur: Programm im Vordergrund und markiertes Rechteck. */
+    async setRegion(input = {}) {
+      const app = cleanApp(input.app);
+      if (!app) throw new Error("Kein Spiel im Vordergrund erkannt. Spiel anklicken und erneut markieren.");
+      if (["tecmon companion", "explorer", "powershell", "cmd"].includes(app)) throw new Error("Bitte zuerst das Spiel in den Vordergrund holen.");
+      const region = cleanRegion(input.region);
+      if (!region) throw new Error("Der markierte Bereich ist zu klein. Bitte den ganzen Chat aufziehen.");
+      const old = settings.profiles.find((p) => p.app === app);
+      const profile = cleanProfile({ app, label: old?.label || input.label || app, region, ocrLang: old?.ocrLang || "", on: old ? old.on : true, rules: old?.rules ?? null, names: old?.names || [], blocked: old?.blocked || [], words: old?.words || [] });
+      const others = settings.profiles.filter((p) => p.app !== app);
+      if (!old && others.length >= MAX_PROFILES) throw new Error(`Höchstens ${MAX_PROFILES} Spiele.`);
+      settings.profiles = [...others, profile];
+      await persist();
+      restart();
+      return profile;
+    },
+    async removeProfile(app) {
+      settings.profiles = settings.profiles.filter((p) => p.app !== cleanApp(app));
+      trackers.delete(cleanApp(app));
+      await persist();
+      restart();
+      return api.state();
+    },
+    /** Knopf „Bereich markieren“: die Figur öffnet den Wähler nach kurzer Wartezeit über dem Spiel im Vordergrund. */
+    requestPick() {
+      if (!available()) throw new Error("Bereich markieren geht nur mit dem installierten Windows-Companion.");
+      pickRequest += 1;
+      return pickRequest;
+    },
+    /** Während einer Demo-Aufnahme nichts lesen. */
+    pause(value) { const next = Boolean(value); if (next !== paused) { paused = next; if (paused) stop(); else start(); } },
+    async reset() {
+      stop();
+      settings = { enabled: false, accepted: 0, interval: 1000, profiles: [], rules: cleanRules(DEFAULT_RULES), names: [], blocked: [], words: [], ...DEFAULT_LOOKS };
+      trackers.clear();
+      try { await unlink(file); } catch (e) { if (e.code !== "ENOENT") throw e; }
+    },
+    close() { clearInterval(timer); stop(); },
+    /** Für Tests: eine Ausgabezeile des Helfers verarbeiten. */
+    feed: (line) => handle(parseWorkerLine(line)),
+  };
+  return api;
+}

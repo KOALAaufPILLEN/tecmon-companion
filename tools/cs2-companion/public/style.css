@@ -284,6 +284,7 @@ body.holo .panel-cat>.cat-card::after{display:none}
 .chat-reply{margin:.8rem 0 .4rem}
 .chat-reply textarea{margin:6px 0 0}
 .chat-reply-out{display:block;padding:8px 12px;border-left:3px solid #e8c573;background:#e8c57312;font-weight:600;user-select:all}
+.chat-seen{margin:6px 0;padding:8px 12px;max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.4 ui-monospace,Consolas,monospace;background:#0000004d;border-left:3px solid #9b6dff}
 .chat-list li{display:block}
 .chat-list b.chat-ct,.chat-list li.chat-team b.chat-ct{color:#6eaaeb}
 .chat-list b.chat-t,.chat-list li.chat-team b.chat-t{color:#eabe54}
@@ -387,6 +388,11 @@ body.holo .game-crosshair-choice[aria-pressed="true"]{--edge:var(--gold);--fill:
 .companion-cockpit details[open]>summary::before{border-color:var(--gold);background-color:#e8c57322;color:var(--gold);background-image:linear-gradient(currentColor,currentColor);background-size:10px 2px}
 .companion-cockpit summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .cockpit-divider[hidden]{display:none}
+/* Zwischenüberschrift im Bereich (13.12.2026): Gold wie aktive Wahl, kleiner als die Bereichsüberschrift. */
+.cockpit-subhead{margin:16px 0 6px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--gold,#e6c26e);font-weight:700}
+.cockpit-subhead+.cockpit-game-picker{margin-top:6px}
+.cockpit-game-picker+.cockpit-subhead{margin-top:10px}
+.cockpit-subhead[hidden]{display:none}
 @media(hover:hover) and (pointer:fine){.companion-cockpit summary:hover{color:var(--gold);background-color:#a78bfa12}}
 
 /* Fester Arbeitsstatus auf jeder Menüseite; zählt keine geschätzten Prozent als echten Fortschritt. */
@@ -488,3 +494,56 @@ body.holo .recoil-weapon[aria-pressed="true"]{--edge:var(--gold);--fill:linear-g
 .recoil-weapon-text{display:grid;min-width:0}.recoil-weapon-text strong{font-size:12px}.recoil-weapon-text small{font-size:10px;color:var(--muted)}
 #recoil-status.on{color:var(--gold)}
 @media(max-width:680px){.recoil-stage{grid-template-columns:minmax(0,1fr)}#recoil-preview{max-width:200px}}
+/* Favoriten (13.12.2026, ersetzt die schmale Ansicht): Stern je Option, Stern oben zeigt nur die markierten Karten. */
+.cockpit-entry-row{display:flex;align-items:stretch;gap:4px;min-width:0}.cockpit-entry-row[hidden]{display:none}
+body.holo .cockpit-nav .cockpit-entry-row .cockpit-entry{flex:1 1 auto;min-width:0}
+body.holo .cockpit-star{--cut:4px;--edge:transparent;--fill:transparent;width:32px;height:32px;min-width:32px;min-height:32px;padding:0;display:inline-grid;place-items:center;color:var(--muted);font-size:17px;line-height:1;box-shadow:none;flex:0 0 32px;border:0;background:transparent}
+body.holo .cockpit-star[aria-pressed="true"]{color:var(--gold)}
+@media (hover:hover) and (pointer:fine){body.holo .cockpit-star:hover{color:var(--gold);--edge:#e8c57388}}
+body.holo .cockpit-star:focus-visible{--edge:var(--gold);outline:none}
+/* Stern links neben „an“/„aus“ in der Kopfzeile (Nutzerwunsch 13.12.2026); Lücke hält die Spalte bei Karten ohne Stern gleich. */
+.cockpit-fold>summary .cockpit-star{margin-left:auto;margin-right:4px}.cockpit-fold>summary .cockpit-star-gap{display:inline-block;width:32px;margin-left:auto;margin-right:4px}
+.cockpit-fold>summary .cockpit-star+.fold-state,.cockpit-fold>summary .cockpit-star-gap+.fold-state{margin-left:0}
+.cockpit-fav-empty{color:var(--muted);max-width:60ch}
+body.holo .cockpit-nav .cockpit-fav-btn{color:var(--gold)}
+body.holo .cockpit-nav .cockpit-fav-btn[aria-pressed="true"]{--edge:#e8c573c8;box-shadow:inset 3px 0 0 #e8c573}
+body.desktop-panel .cockpit-nav .cockpit-fav-btn{display:none}
+/* Übersetzer-Gestaltung (Nutzerwunsch 13.12.2026): Schriftart und Hintergrund-Muster wie ChatOverlay.TextureBrush. */
+body.holo .chat-look-preview[style*="--chat-face"] .chat-look-row{font-family:var(--chat-face,"Segoe UI"),"Segoe UI",system-ui,sans-serif}
+body.holo .chat-look-preview[data-texture="carbon"] .chat-look-row{background-image:repeating-linear-gradient(45deg,rgba(0,0,0,.28) 0 3px,transparent 3px 6px),repeating-linear-gradient(-45deg,color-mix(in srgb,var(--chat-accent) 8%,transparent) 0 1px,transparent 1px 6px)}
+body.holo .chat-look-preview[data-texture="grid"] .chat-look-row{background-image:linear-gradient(color-mix(in srgb,var(--chat-accent) 35%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--chat-accent) 35%,transparent) 1px,transparent 1px);background-size:12px 12px}
+body.holo .chat-look-preview[data-texture="scan"] .chat-look-row{background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.45) 0 1px,transparent 1px 3px)}
+body.holo .chat-look-preview[data-texture="dots"] .chat-look-row{background-image:radial-gradient(color-mix(in srgb,var(--chat-accent) 45%,transparent) 1px,transparent 1.5px);background-size:8px 8px}
+body.holo .chat-look-preview[data-texture="stars"] .chat-look-row{background-image:radial-gradient(1px 1px at 20% 30%,#fff8 50%,transparent),radial-gradient(1px 1px at 70% 60%,#fff6 50%,transparent),radial-gradient(1px 1px at 45% 80%,color-mix(in srgb,var(--chat-accent) 70%,transparent) 50%,transparent);background-size:48px 24px}
+body.holo .chat-look-preview[data-texture="glow"] .chat-look-row{background-image:linear-gradient(90deg,color-mix(in srgb,var(--chat-accent) 45%,transparent),transparent 75%)}
+.screen-chat-look:empty{display:none}
+.cockpit-fold>summary .cockpit-star~.fold-state,.cockpit-fold>summary .cockpit-star-gap~.fold-state{min-width:34px;text-align:right}
+
+/* Sterne im Untermenü und auf der Favoritenseite: nur das Symbol, kein Knopfrahmen (Nutzerwunsch 13.12.2026). */
+body.holo .cockpit-star,body.holo .cockpit-nav .cockpit-star{border:0!important;background:none!important;clip-path:none;box-shadow:none!important;align-self:center}
+@media (hover:hover) and (pointer:fine){body.holo .cockpit-star:not(:disabled):hover{background:none!important;color:var(--gold)}}
+body.holo .cockpit-star:focus-visible{box-shadow:inset 0 0 0 1px var(--gold)!important}
+.cockpit-entry-row{align-items:center}
+/* Favoritenseite: Gruppen je Bereich mit lila Trennlinie wie im Untermenü, Hinweis unter dem Namen. */
+.cockpit-fav-lead{margin:2px 0 6px;color:var(--muted);font-size:13px}.cockpit-fav-lead[hidden]{display:none}
+.cockpit-fav-group{display:flex;align-items:center;gap:10px;margin:16px 0 2px;color:#a78bfa;font-size:11px;font-weight:800;letter-spacing:2px;text-transform:uppercase}
+.cockpit-fav-group::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,#a78bfa66,transparent)}
+.cockpit-fav-fold>summary .fold-name{display:grid;gap:1px;min-width:0}
+.cockpit-fav-fold>summary .fold-hint{color:var(--muted);font-size:12px;font-weight:400}
+/* Untermenü ruhiger (Nutzerwunsch 13.12.2026): Knöpfe erben die Seitenschrift, gleich hohe Einträge mit einzeiligem
+   Hinweis, Zustand in fester Spalte vor dem Stern; „Für Fortgeschrittene“ nur, wenn darüber normale Einträge stehen. */
+body.holo .cockpit-nav button,body.holo .cockpit-star{font-family:inherit}
+body.holo .cockpit-nav .cockpit-entry{min-height:48px;grid-template-columns:8px minmax(0,1fr) 34px}
+.cockpit-entry-text small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cockpit-entry-text strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cockpit-entry-state{text-align:right}
+.cockpit-set>h3+.cockpit-set-expert{display:none}
+/* Chatregeln (Nutzerwunsch 13.12.2026): zwei kompakte Zeilen je Regel (an · Name · Kennwörter · ×, darunter Farbe · Modus). */
+.chat-rules .chat-rule{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(0,2fr) 40px;gap:6px 8px;align-items:center;padding:8px 0}
+.chat-rules .chat-rule>*{min-width:0;width:auto;margin:0}
+.chat-rules .rule-on{grid-column:1}.chat-rules .rule-label{grid-column:2}.chat-rules .rule-words{grid-column:3}.chat-rules .rule-x{grid-column:4;min-height:40px}
+.chat-rules .rule-color{grid-column:2;display:flex;align-items:center;gap:6px}.chat-rules .rule-mode{grid-column:3/5}
+#screen-chat-rules input[type=color]{width:44px;min-width:44px;height:30px;padding:2px;flex:none;cursor:pointer}
+#screen-chat-rules .clip-settings label:has(input[type=color]){flex:0 0 auto}
+.chat-seen-line{cursor:pointer}
+@media (hover:hover) and (pointer:fine){.chat-seen-line:hover{color:var(--gold,#e8c573)}}

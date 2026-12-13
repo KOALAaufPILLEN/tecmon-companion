@@ -46,6 +46,9 @@ const norm = (text) =>
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9$]/g, "");
 
+/** Name so vergleichen, wie die Zeilensuche ihn sieht (Ö → o, Zeichen ohne Buchstaben/Ziffern fallen weg). */
+export const nameKey = (text) => norm(text).replace(/\$/g, "");
+
 export function cleanName(value) {
   return String(value || "")
     .replace(/[\x00-\x1f"\\<>]/g, "")
@@ -168,6 +171,25 @@ function nameMatch(line, name) {
   return best;
 }
 
+/**
+ * Genau der eingestellte Name (auch über bis zu 3 Wörter verteilt), nicht nur enthalten oder ähnlich.
+ * Zahlen unter einer Spalte sind Werte, kein Name: Spieler „10“ darf nicht die Kills „10“ eines anderen treffen.
+ */
+function exactName(line, name, header, columns, tolerance) {
+  const wanted = norm(name);
+  if (wanted.length < 2) return false;
+  const cell = (word) => readNumber(word.t) !== null && columns.some((column) => gapTo(word, header[column]) <= tolerance);
+  for (let i = 0; i < line.words.length; i++) {
+    let text = "";
+    for (let j = i; j < Math.min(line.words.length, i + 3); j++) {
+      if (cell(line.words[j])) break;
+      text += norm(line.words[j].t);
+      if (text === wanted) return true;
+    }
+  }
+  return false;
+}
+
 /** Kennung so vereinheitlichen, wie die Texterkennung sie verwechselt (O/0, I/l/1). */
 const codeNorm = (text) =>
   String(text || "")
@@ -228,7 +250,7 @@ function rowValues(line, header, columns, tolerance, dollars) {
  * (`cash`); fehlt die Geld-Spalte, zählt ein „$1234“ außerhalb der Tabelle als Geld aus dem
  * HUD. Gibt `null` zurück, wenn kein Scoreboard mit eigener Zeile zu sehen ist.
  */
-export function parseScoreboard({ words = [], width = 0 } = {}, playerName) {
+export function parseScoreboard({ words = [], width = 0 } = {}, playerName, { hud = true, relay: useRelay = true } = {}) {
   const lines = groupLines(words);
   const tolerance = Math.max(40, (width || 1920) * 0.04);
   let best = null;
@@ -240,23 +262,24 @@ export function parseScoreboard({ words = [], width = 0 } = {}, playerName) {
     const rows = [];
     for (let r = h + 1; r < lines.length; r++) {
       const match = nameMatch(lines[r], playerName);
-      if (match) rows.push({ r, match });
+      if (match) rows.push({ r, match, exact: exactName(lines[r], playerName, header, columns, tolerance) });
     }
-    if (!rows.length) {
+    if (!rows.length && useRelay) {
       const r = relayRow(lines, h + 1);
       if (r >= 0) rows.push({ r, match: 0.6, relay: true });
     }
-    for (const { r, match, relay } of rows) {
+    for (const { r, match, relay, exact } of rows) {
       const values = rowValues(lines[r], header, columns, tolerance, dollars);
       const count = Object.keys(values).length;
-      const score = count + columns.length * 0.1 + match;
+      // Genau gleicher Name schlägt immer eine ähnliche oder nur enthaltende Zeile, auch wenn dort mehr Werte lesbar sind.
+      const score = count + columns.length * 0.1 + match + (exact ? 100 : 0);
       if (count && (!best || score > best.score))
-        best = { score, values, columns, match, relay: !!relay, top: Math.min(...Object.values(header).map((s) => s.top)) };
+        best = { score, values, columns, match, exact: !!exact, relay: !!relay, top: Math.min(...Object.values(header).map((s) => s.top)) };
     }
   }
   if (!best) return null;
   let moneySource = best.values.money !== undefined ? "scoreboard" : "";
-  for (const word of [...words].sort((a, b) => a.y - b.y)) {
+  for (const word of hud ? [...words].sort((a, b) => a.y - b.y) : []) {
     if (!/^\$\s?\d/.test(String(word.t || "").trim())) continue;
     const value = readNumber(word.t);
     if (value === null) continue;
@@ -273,20 +296,22 @@ export function parseScoreboard({ words = [], width = 0 } = {}, playerName) {
     confidence: Math.round(Math.min(1, best.match) * 100) / 100,
     moneySource,
     ...(best.relay ? { matchedBy: "relay" } : {}),
+    ...(best.exact ? { exactName: true } : {}),
   };
 }
 
-/** Bestes Foto einer Serie: das mit den meisten gelesenen Werten. */
-export function pickBest(results, playerName) {
+/** Bestes Foto einer Serie: genau passender Name zuerst, dann das mit den meisten gelesenen Werten. */
+export function pickBest(results, playerName, options) {
   let best = null;
   for (const result of results) {
-    const parsed = parseScoreboard(result, playerName);
+    const parsed = parseScoreboard(result, playerName, options);
     if (!parsed) continue;
-    const count = Object.keys(parsed.values).length + parsed.confidence;
+    const count = Object.keys(parsed.values).length + parsed.confidence + (parsed.exactName ? 100 : 0);
     if (!best || count > best.count) best = { ...parsed, count };
   }
   if (!best) return null;
   delete best.count;
+  delete best.exactName;
   return best;
 }
 
@@ -313,6 +338,7 @@ export function burstArgs() {
 /** Windows PowerShell 5.1 kann die WinRT-Texterkennung direkt laden. Kein Download, keine Fremdsoftware. */
 export const OCR_SCRIPT = String.raw`param([Parameter(Mandatory=$true)][string]$Folder)
 $ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 $null = [Windows.Storage.StorageFile, Windows.Storage, ContentType = WindowsRuntime]
 $null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType = WindowsRuntime]
@@ -334,11 +360,12 @@ Get-ChildItem -LiteralPath $Folder -Filter 'foto*.png' | Sort-Object Name | ForE
 }
 `;
 
-function run(spawnProcess, exe, args, cwd, timeout) {
+export function run(spawnProcess, exe, args, cwd, timeout) {
   return new Promise((resolve, reject) => {
     const child = spawnProcess(exe, args, { cwd, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
     let out = "";
     let errors = "";
+    child.stdout?.setEncoding?.("utf8");
     child.stdout?.on("data", (d) => {
       out += d;
       if (out.length > 8 * 1024 * 1024) child.kill();
@@ -372,7 +399,7 @@ export function parseOcrOutput(text) {
   return results;
 }
 
-async function writeAtomic(file, text) {
+export async function writeAtomic(file, text) {
   const temporary = `${file}.${randomUUID()}.tmp`;
   await writeFile(temporary, text, { mode: 0o600 });
   await rename(temporary, file);

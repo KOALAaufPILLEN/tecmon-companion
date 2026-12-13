@@ -148,11 +148,11 @@ export function parseChatLine(raw) {
 /** Häufige Chatwörter je Sprache mit lateinischer Schrift. Bosnisch fehlt bewusst: von Kroatisch/Serbisch kaum zu trennen. */
 const WORDS = {
   de: "ich du er wir ihr und nicht ist das der die den dem ein eine ja nein bitte danke gut mal kein keine was wie warum wo geh los schnell hab habe bin bist sind auch noch nur schon jetzt hier da mit für auf von zu aber oder wenn dann sorry geil alter digga junge leute komm kommt gegen ficken fick scheiße scheisse hallo moin servus geht spast hurensohn",
-  en: "the you your is are and not i we me my it to of in on for that this what why where how please thanks thank nice good bad go come lol wtf guys rush push noob bro dont don't can't cant im i'm its it's they he she was have has just no yes yeah ok okay sorry man stop wait team fuck fucking aimbot cheat cheats cheater cheating hack hacker hacking wallhack",
-  es: "que el la los las es no por para hola vamos gracias bien pero muy porque como donde estoy esta está yo tu tú eres soy hermano amigo jaja malo bueno equipo",
+  en: "the you your is are and not i we me my it to of in on for that this what why where how please thanks thank nice good bad go come lol wtf guys rush push noob bro dont don't can't cant im i'm its it's they he she was have has just no yes yeah ok okay sorry man stop wait team fuck fucking aimbot cheat cheats cheater cheating hack hacker hacking wallhack one shot finish him behind he's he him them there here with from gonna got low last",
+  es: "que el la los las es no por para hola vamos gracias bien pero muy porque como donde estoy esta está yo tu tú eres soy hermano amigo jaja malo bueno equipo tengo mientras munición municion cúbreme cubreme recargo recargando ayuda ayúdame ahora cuidado detrás enemigo enemigos tiene tienen hay ellos quiero puedo necesito partida juego dale",
   fr: "je tu il le les est pas et oui non merci mais c'est vous nous suis une des du sur avec pour mec putain allez bien",
   it: "che il non sono perché perche grazie ciao andiamo bene io sei è gli della questo fratello cazzo dai",
-  pt: "não nao você voce obrigado vamos que é com uma eu tá ta mano cara isso aqui porra time boa",
+  pt: "não nao você voce obrigado vamos que é com uma eu tá ta mano cara isso aqui porra time boa alguém alguem estou quase morto ajuda agora inimigo inimigos tenho preciso posso eles também tambem bala balas jogo bora",
   cs: "je to ne ano jsem jak proč proc díky diky dobrý dobry kurva tady jsi máme",
   et: "ja ei on mina ma sina sa aitäh aitah tere kas mis miks see oled siin seal hästi halb tule mine kiiresti",
   tr: "ve bir bu ne mi mı mu mü ben sen biz siz onlar evet hayır hayir tamam teşekkürler tesekkurler sağol sagol abi kardeş kardes hadi gel git yok var çok cok iyi kötü kotu neden niye nasıl nasil ile için icin diye ama gibi şey sey oyna takım takim adam lan aferin sana bana sizi bizi kişi kisi oldu olur değil degil naber nbr haber selam slm merhaba kanka kanki olm oğlum oglum nasılsın nasilsin iyiyim napıyon napiyon noldu sikeyim siktir sik amk aq anan ananı anani gidelim oyun oyundu kardeşim kardesim bekle yardım yardim",
@@ -395,6 +395,13 @@ export function keepEmotes(source, translated) {
 }
 
 /** Gleicher Text ohne Groß-/Kleinschreibung, Satzzeichen und Leerraum. */
+/** Vergleichsschlüssel für Echo-Zeilen: wie `sameText`, dazu typische OCR-Verwechslungen. */
+export function echoKey(value) {
+  return String(value || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[|!1lí]/g, "i").replace(/0/g, "o").replace(/rn/g, "m").replace(/[^\p{L}\p{N}]+/gu, "");
+}
+const ECHO_MS = 120000;
+
 export function sameText(a, b) {
   const norm = (v) => String(v || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
   return norm(a) === norm(b);
@@ -590,10 +597,15 @@ export async function ensureModel(modelDir, key, request = fetch) {
 export const CHAT_COLORS = { weiss: "F3F1F7", gold: "E8C573", lila: "C4B5FD", gruen: "86EFAC", cyan: "67E8F9", rot: "FCA5A5" };
 /** Formen der Chatzeilen; nur anhängen. Die native Anzeige (`ChatOverlay.Shapes`) kennt dieselben Namen. */
 export const CHAT_SHAPES = ["cut", "plain", "round", "hud", "pixel"];
+/** Hintergrund-Muster (Nutzerwunsch 13.12.2026): nur feste Namen, gezeichnet von der Figur (`ChatOverlay.Textures`), keine Bilder. Nur anhängen. */
+export const CHAT_TEXTURES = ["none", "carbon", "grid", "scan", "dots", "stars", "glow"];
+/** Lokale Schriftart: nur ein Familienname aus Buchstaben, Ziffern und wenigen Zeichen; die Figur nimmt ihn nur, wenn er installiert ist. */
+export const FONT_FACE = /^[\p{L}\p{N} ._'&+-]{1,48}$/u;
+export function cleanFontFace(value) { const v = String(value ?? "").trim(); return v === "" || FONT_FACE.test(v) ? v : null; }
 /** Stand der Standardwerte, siehe DEFAULTS_VERSION in gsi-config.mjs. */
 export const CHAT_DEFAULTS = 2;
 /* text leer = Schnellfarbe `color`. Farben nur als sechsstellige Hexwerte ohne #, nie Namen, Ausdrücke oder Schriftarten. */
-export const CHAT_LOOK_DEFAULT = { width: 30, lines: 6, font: 15, color: "weiss", background: 30, seconds: 30, text: "", fill: "0F0C16", accent: "A78BFA", name: "E8C573", shape: "cut", frame: true, shadow: true };
+export const CHAT_LOOK_DEFAULT = { width: 30, lines: 6, font: 15, color: "weiss", background: 30, seconds: 30, text: "", fill: "0F0C16", accent: "A78BFA", name: "E8C573", shape: "cut", frame: true, shadow: true, texture: "none", face: "" };
 const LOOK_RANGES = { width: [15, 70], lines: [1, 15], font: [10, 32], background: [0, 100], seconds: [5, 600] };
 const HEX = /^[0-9a-f]{6}$/i;
 
@@ -609,9 +621,13 @@ export function cleanLook(input = {}, base = CHAT_LOOK_DEFAULT) {
   if (input?.text === "") look.text = "";
   for (const key of ["text", "fill", "accent", "name"]) if (typeof input?.[key] === "string" && HEX.test(input[key])) look[key] = input[key].toUpperCase();
   if (CHAT_SHAPES.includes(input?.shape)) look.shape = input.shape;
+  if (CHAT_TEXTURES.includes(input?.texture)) look.texture = input.texture;
+  if (input?.face !== undefined) { const face = cleanFontFace(input.face); if (face !== null) look.face = face; }
   for (const key of ["frame", "shadow"]) if (typeof input?.[key] === "boolean") look[key] = input[key];
   for (const key of ["text", "fill", "accent", "name"]) if (!(key === "text" && look.text === "") && !HEX.test(String(look[key]))) look[key] = CHAT_LOOK_DEFAULT[key];
   if (!CHAT_SHAPES.includes(look.shape)) look.shape = CHAT_LOOK_DEFAULT.shape;
+  if (!CHAT_TEXTURES.includes(look.texture)) look.texture = "none";
+  if (cleanFontFace(look.face) === null) look.face = "";
   if (!CHAT_COLORS[look.color]) look.color = CHAT_LOOK_DEFAULT.color;
   return look;
 }
@@ -619,12 +635,49 @@ export function cleanLook(input = {}, base = CHAT_LOOK_DEFAULT) {
 /** Für die Figur: nur geprüfte Zahlen, Hexfarben und eine Form aus CHAT_SHAPES. */
 export function nativeLook(look) {
   const l = cleanLook(look, look);
-  return { width: l.width, font: l.font, background: l.background, color: l.text || CHAT_COLORS[l.color], fill: l.fill, accent: l.accent, name: l.name, shape: l.shape, frame: l.frame, shadow: l.shadow };
+  return { width: l.width, font: l.font, background: l.background, color: l.text || CHAT_COLORS[l.color], fill: l.fill, accent: l.accent, name: l.name, shape: l.shape, frame: l.frame, shadow: l.shadow, texture: l.texture, face: l.face };
 }
 
 /* ---------- Gesamtfunktion ---------- */
 
-export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request = fetch, now = Date.now, loadEngine, busy = () => false, defaultEnabled = false } = {}) {
+const LOOSE_SCRIPT = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u;
+/** Ganzes Wort bzw. Wortgruppe, ohne Groß/klein; Schriften ohne Leerzeichen als Teiltreffer (wie moderate()). */
+function wordRe(w) {
+  const body = String(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+  return new RegExp(LOOSE_SCRIPT.test(w) ? body : `(?<![\\p{L}\\p{N}])${body}(?![\\p{L}\\p{N}])`, "giu");
+}
+/**
+ * Ausdrücke vor der Übersetzung festhalten: jeder Treffer wird zu „ZQ1“, „ZQ2“ …; restore() tauscht zurück und gibt
+ * null, wenn ein Platzhalter fehlt. Sternchen (zensiert, auch vom Spieler selbst getippt) gehen nie ans Modell:
+ * sonst rät es ein Schimpfwort dazu (Nutzer-PC 13.12.2026, „a ****“ → „ein Arschloch“). Ohne Treffer unverändert.
+ */
+export function holdWords(text, words = []) {
+  const kept = [];
+  const hold = (m) => { kept.push(m); return `ZQ${kept.length}`; };
+  let out = String(text || "").replace(/\*{2,}/g, hold);
+  for (const w of words || []) out = out.replace(wordRe(w), hold);
+  return {
+    text: out,
+    restore(result) {
+      if (!kept.length) return result;
+      let back = String(result || "");
+      for (let i = kept.length; i >= 1; i--) {
+        const re = new RegExp(`ZQ\\s?${i}(?!\\d)`, "i");
+        if (!re.test(back)) return null;
+        back = back.replace(re, () => kept[i - 1]);
+      }
+      return back;
+    },
+  };
+}
+/** Zensierte Ausdrücke auch in der fertigen Übersetzung durch *** ersetzen. */
+export function maskWords(text, words = []) {
+  let out = String(text || "");
+  for (const w of words || []) out = out.replace(wordRe(w), (m) => "*".repeat(Math.min(8, Math.max(3, m.length))));
+  return out;
+}
+
+export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request = fetch, now = Date.now, loadEngine, busy = () => false, defaultEnabled = false, precise = null, moderate = null } = {}) {
   const file = path.join(dir, "chat-translate.json");
   /* Seit 23.11.2026 standardmäßig an (Nutzerentscheid: in CS2 alles an außer Fadenkreuz-Overlay): Übersetzer und
      Sprechblase. Overlay und Chat-Fenster brauchen weiter den bestätigten Hinweis und bleiben bis dahin aus. */
@@ -723,6 +776,18 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       throw error;
     } finally { clearTimeout(timeout); }
   }
+  /** „Genau“ (Gemma) zuerst, wenn gewählt und installiert; bei jedem Fehler übersetzt Bergamot. */
+  async function translateBest(text, from, to, message = null) {
+    if (precise?.wanted()) {
+      try {
+        const out = cleanText(await precise.translate(text, from, to), TEXT_MAX);
+        // Gibt Gemma den Text unverändert zurück, übersetzt Bergamot (Nutzer-PC: Antwort de→en blieb deutsch).
+        if (out && !sameText(out, text)) { if (message) message.engine = "gemma"; return out; }
+      } catch { /* Rückfall auf Bergamot */ }
+    }
+    if (message) message.engine = "bergamot";
+    return translate(text, from, to);
+  }
   function resetEngine() {
     const old = translator;
     translator = null; loading = null;
@@ -735,26 +800,63 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
     if (paused || busy()) return;
     // Nach einem Neustart nur Chatzeilen der letzten BACKLOG_MS nachholen, nichts Älteres.
     if (backlog) { const t = lineTime(line, now()); if (!(Math.abs(now() - t) <= BACKLOG_MS)) return; }
-    const chat = parseChatLine(line);
+    let chat = parseChatLine(line);
     if (!chat) return;
+    // Moderation (Nutzerwunsch 13.12.2026): ausgeblendete Spieler und Ausdrücke wie beim Chat aller Spiele.
+    if (moderate) {
+      const mod = moderate(chat.name, chat.text);
+      if (!mod) return;
+      chat = { ...chat, text: mod.text, keepWords: mod.keep, maskWords: mod.maskWords || [], keep: mod.raw };
+    }
     const mine = ownSide();
     for (const [name, time] of mates) if (now() - time > MATE_MAX_AGE) mates.delete(name);
     if (chat.channel === "team") {
       mates.set(chat.name, now());
       if (chat.team) teamChatSide = chat.team;
     } else if (chat.channel === "all" && mine && (chat.name === side.name || mates.has(chat.name))) chat.team = mine;
+    pushChat(chat);
+  }
+
+  /** Bereits angezeigte Nachrichten entfernen, etwa nach dem Ausblenden eines Spielers. */
+  function forget(test) { messages = messages.filter((m) => !test(m.name, m.game || "")); }
+  /** Chatregel einer Nachricht anderer Spiele für Overlay und Sprechblase (leer beim CS2-Chat). */
+  const ruleView = (m) => (m.source === "screen" ? { tag: m.tag || "", ink: m.ink || "", lineColor: m.lineColor || "", mark: m.mark || "", sound: Boolean(m.sound) } : {});
+  /** Neue Chatnachricht übersetzen und vorn einreihen (CS2-console.log oder Texterkennung anderer Spiele). */
+  function pushChat(chat) {
     const lang = detectLanguage(chat.text, { assumeEnglish: settings.assumeEnglish });
     const message = { id: ++serial, time: now(), ...chat, lang, translated: "", status: "" };
     if (lang && lang !== settings.language) lastForeign = lang;
-    if (!lang) message.status = "unknown";
+    // Chatregel „nicht übersetzen“ (etwa Handel): Original zeigen, nichts an die Engine geben.
+    if (chat.keep) message.status = "same";
+    else if (!lang && precise?.wanted() && chat.text.trim().split(/\s+/).length >= 3) {
+      // Sprache unklar (etwa kurze es/pt-Sätze): „Genau“ fragt Gemma ohne Quellsprache. Kein Bergamot-Rückfall möglich.
+      message.status = "pending";
+      enqueue(async () => {
+        try {
+          const held = holdWords(chat.text, chat.keepWords);
+          const back = held.restore(await precise.translate(held.text, "", settings.language));
+          if (back === null) { message.status = "same"; return; }
+          const out = maskWords(keepEmotes(chat.text, back), chat.maskWords);
+          if (sameText(out, chat.text)) message.status = "unknown";
+          else { message.translated = out; message.status = "done"; message.engine = "gemma"; }
+        } catch { message.status = "unknown"; }
+      });
+    }
+    else if (!lang) message.status = "unknown";
     else if (lang === settings.language) message.status = "same";
     else if (!modelsFor(lang, settings.language).length) message.status = "unsupported";
     else {
       message.status = "pending";
       enqueue(async () => {
         try {
-          const prepared = sourceText(chat.text, lang);
-          const out = keepEmotes(chat.text, await translate(prepared, lang, settings.language));
+          // Ausdrücke, die unübersetzt bleiben sollen: vorher durch Platzhalter ersetzen, danach zurücktauschen.
+          // Geht ein Platzhalter im Modell verloren, bleibt die Nachricht im Original (nie halb falsch).
+          const held = holdWords(chat.text, chat.keepWords);
+          const prepared = sourceText(held.text, lang);
+          const raw = await translateBest(prepared, lang, settings.language, message);
+          const back = held.restore(raw);
+          if (back === null) { message.status = "same"; return; }
+          const out = maskWords(keepEmotes(chat.text, back), chat.maskWords);
           // Gibt das Modell den Text unverändert zurück (Dialekt, Namen), ist das keine Übersetzung.
           if (sameText(out, chat.text) || sameText(out, prepared)) message.status = "unknown";
           else { message.translated = out; message.status = "done"; }
@@ -763,6 +865,24 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       });
     }
     messages = [message, ...messages].slice(0, MAX_MESSAGES);
+    return message;
+  }
+
+  /**
+   * Liegt das Chat-Overlay im markierten Bereich, liest die Texterkennung TecMons eigene Übersetzungen mit
+   * (Nutzer-PC 13.12.2026). Zeilen verwerfen, die einer frischen Übersetzung gleichen oder ein umbrochenes Stück
+   * davon sind. Vergleich nur mit Übersetzungen der letzten ECHO_MS, nichts wird gespeichert.
+   */
+  function isEcho(full, text) {
+    const a = echoKey(text), b = echoKey(full);
+    if (a.length < 4) return false;
+    for (const m of messages) {
+      if (now() - m.time > ECHO_MS) break;
+      const t = echoKey(m.translated);
+      if (t.length < 4) continue;
+      if (t === a || t === b || (a.length >= 8 && t.includes(a)) || (t.length >= 8 && (a.includes(t) || b.includes(t)))) return true;
+    }
+    return false;
   }
 
   function ownSide() {
@@ -827,11 +947,13 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
     overlayHeader() {
       const target = (settings.language || "de").toUpperCase();
       const state = condebug();
-      if (state === "missing") return { text: "TECMON CHAT · kein Chat-Log: CS2 über TecMon mit -condebug starten", warn: true };
-      if (state === "stale") return { text: "TECMON CHAT · wartet auf CS2 (console.log alt, -condebug aktiv?)", warn: true };
-      if (engine.status === "error") return { text: "TECMON CHAT · Übersetzung fehlgeschlagen", warn: true };
-      if (engine.status === "download") return { text: `TECMON CHAT · lade Sprachmodell → ${target} …`, warn: false };
-      return { text: `TECMON CHAT · übersetzt automatisch → ${target}`, warn: false };
+      // Kopfzeile „TecMon - Spiel - Zielsprache“ (Nutzerwunsch 13.12.2026); Hinweise stehen an Stelle der Sprache.
+      const head = (tail) => `TecMon - Counter-Strike 2 - ${tail}`;
+      if (state === "missing") return { text: head("kein Chat-Log: CS2 über TecMon mit -condebug starten"), warn: true };
+      if (state === "stale") return { text: head("wartet auf CS2 (console.log alt, -condebug aktiv?)"), warn: true };
+      if (engine.status === "error") return { text: head("Übersetzung fehlgeschlagen"), warn: true };
+      if (engine.status === "download") return { text: head(`lade Sprachmodell ${target} …`), warn: false };
+      return { text: head(target), warn: false };
     },
     observeSide,
     /** Für das Overlay der Figur: nur frische Zeilen. */
@@ -840,13 +962,13 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
     overlayLines(maxAge = (settings.window ? settings.windowLook : settings.look).seconds * 1000, limit = (settings.window ? settings.windowLook : settings.look).lines) {
       return messages.filter((m) => now() - m.time <= maxAge).slice(0, limit).reverse().map((m) => ({
         id: m.id, channel: m.channel, team: m.team, dead: m.dead, name: m.name, lang: m.lang,
-        text: m.status === "done" ? m.translated : m.text, translated: m.status === "done",
+        text: m.status === "done" ? m.translated : m.text, translated: m.status === "done", ...ruleView(m),
       }));
     },
     /** Für TecMons Sprechblase (Nutzerwunsch 22.11.2026): nur fertig übersetzte, frische Zeilen, älteste zuerst. */
     bubbleLines(maxAge = 20000, limit = 4) {
       return messages.filter((m) => m.status === "done" && now() - m.time <= maxAge).slice(0, limit).reverse().map((m) => ({
-        id: m.id, channel: m.channel, team: m.team, dead: m.dead, name: m.name, lang: m.lang, text: m.translated,
+        id: m.id, channel: m.channel, team: m.team, dead: m.dead, name: m.name, lang: m.lang, text: m.translated, ...ruleView(m),
       }));
     },
     async setSettings(input = {}) {
@@ -872,12 +994,16 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
         }
         settings.overlay = input.overlay;
       }
-      if (!settings.enabled) { stopTimer(); messages = []; }
+      if (!settings.enabled) { stopTimer(); messages = messages.filter((m) => m.source === "screen"); } // Chat anderer Spiele bleibt
       await persist();
       if (settings.enabled) start();
       if (settings.enabled && cfgDir && existsSync(cfgDir)) await writeAtomic(path.join(cfgDir, "tecmon_chat_keys.cfg"), keysCfg(settings.keys)).catch(() => {});
       return api.state();
     },
+    /** Gestaltung der Übersetzung über dem Spiel (Chat aller Spiele, auch ohne CS2-Paket); lässt alles andere unberührt. */
+    async setLook(patch) { settings.look = cleanLook(patch, settings.look); await persist(); return api.state(); },
+    /** Nur die Sprechblase schalten (Chat-Übersetzer für alle Spiele, auch ohne CS2); lässt Chatzeilen und CS2-Zustand unberührt. */
+    async setBubble(value) { settings.bubble = Boolean(value); await persist(); return api.state(); },
     /** Während einer Demo-Aufnahme schreibt CS2 die Chats der Demo: dann nichts annehmen. */
     pause(value) { paused = Boolean(value); },
     /** Steam-Link mit den gespeicherten Startoptionen. */
@@ -888,7 +1014,8 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       if (!source) throw new Error("Bitte erst eine Nachricht schreiben.");
       const target = to === "auto" ? lastForeign || "en" : to;
       if (!LANGUAGES[target]) throw new Error("Unbekannte Zielsprache.");
-      const translated = target === settings.language ? source : cleanSay(await enqueue(() => translate(sourceText(source, settings.language), settings.language, target)));
+      const own = settings.language;
+      const translated = target === own ? source : cleanSay(await enqueue(() => translateBest(sourceText(source, own), own, target)));
       let written = false;
       if (cfgDir && existsSync(cfgDir)) {
         await writeAtomic(path.join(cfgDir, team ? "tecmon_chat_team.cfg" : "tecmon_chat_all.cfg"), chatCfg(translated, team));
@@ -897,10 +1024,47 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       }
       return { text: translated, to: target, team: Boolean(team), written, key: team ? settings.keys.team : settings.keys.all };
     },
+    /**
+     * Chat aus anderen Spielen (screen-chat.mjs, Texterkennung des markierten Bereichs). Läuft unabhängig vom
+     * CS2-Schalter; nur Name und Text, Kanal ohne CS2-Kennung („screen“, wenn das Spiel keinen zeigt).
+     */
+    forget,
+    addChat(input = {}) {
+      if (paused || busy()) return null;
+      const text = cleanText(input.text, TEXT_MAX);
+      if (!text) return null;
+      if (isEcho(`${cleanText(input.name, NAME_MAX)} ${text}`, text)) return null;
+      // Kanal kommt als Chatregel (Name, Farbe) aus screen-chat.mjs; die CS2-Kennungen gelten hier nicht.
+      const hex = (v) => (/^#[0-9a-f]{6}$/i.test(String(v || "")) ? String(v).toLowerCase() : "");
+      return pushChat({
+        channel: "screen", team: "", dead: false, location: "", name: cleanText(input.name, NAME_MAX), text, source: "screen", game: cleanText(input.game, 40),
+        tag: cleanText(input.tag, 16), ink: hex(input.ink), lineColor: hex(input.lineColor), mark: ["own", "mention"].includes(input.mark) ? input.mark : "",
+        sound: input.sound === true, keep: input.keep === true,
+        keepWords: Array.isArray(input.keepWords) ? input.keepWords.map((w) => cleanText(w, 40)).filter(Boolean).slice(0, 20) : [],
+        maskWords: Array.isArray(input.maskWords) ? input.maskWords.map((w) => cleanText(w, 40)).filter(Boolean).slice(0, 100) : [],
+      });
+    },
+    /** Eigene Sprache auch ohne CS2-Paket ändern (Chat-Übersetzer für alle Spiele). */
+    async setLanguage(language) {
+      if (!LANGUAGES[language]) throw new Error("Unbekannte Sprache.");
+      settings.language = language;
+      await persist();
+      return api.state();
+    },
+    /** Eigene Nachricht übersetzen, ohne cfg (andere Spiele: nur Zwischenablage). */
+    async translateOwn({ text, to = "auto" } = {}) {
+      const source = cleanText(text, TEXT_MAX);
+      if (!source) throw new Error("Bitte erst eine Nachricht schreiben.");
+      const target = to === "auto" ? lastForeign || "en" : to;
+      if (!LANGUAGES[target]) throw new Error("Unbekannte Zielsprache.");
+      const own = settings.language; // Sprache beim Absenden festhalten, nicht erst wenn die Warteschlange dran ist.
+      const translated = target === own ? source : cleanText(await enqueue(() => translateBest(sourceText(source, own), own, target)), TEXT_MAX);
+      return { text: translated, to: target };
+    },
     /** Beim Entfernen des CS2-Pakets: Einstellungen und eigene cfgs löschen. */
     async reset() {
       stopTimer();
-      messages = [];
+      messages = messages.filter((m) => m.source === "screen");
       settings = { ...fresh(), enabled: false, bubble: false };
       for (const target of [file, ...(cfgDir ? CHAT_FILES.map((f) => path.join(cfgDir, f)) : [])])
         try { await unlink(target); } catch (error) { if (error.code !== "ENOENT") throw error; }

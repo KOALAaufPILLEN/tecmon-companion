@@ -3,6 +3,91 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.71.0 · Chat-Übersetzer für alle Spiele (12.12.2026)
+
+Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt und nicht veröffentlicht. Nutzerwunsch
+12.12.2026 nach dem Vorbild der Steam-App „Game Chat Translator“ (nur die Funktionsidee, kein Code und keine Grafiken
+übernommen). Nutzerentscheid 12.12.2026: Der markierte Chatbereich darf laufend gelesen werden.
+
+- README (Nutzerwunsch 13.12.2026): Tabelle „How fast is it? (reference PC)“ mit den auf dem Nutzer-PC gemessenen
+  Zeiten je Chatzeile (Gemma auf RTX 4080, Prozessor, eingebauter Grafik; Lese-Takt), dazu CPU je Kern, Arbeits- und
+  Grafikspeicher der Teile (Messung 13.12.). Nachgetragen: Bergamot (Englisch 27 ms, andere Sprachen 34–47 ms, erster
+  Satz nach Sprachwechsel 0,6–0,7 s, ~550 MB), Texterkennung 26 ms je Foto, ganze Kette Chatzeile → Übersetzung Median
+  3,3 s bei 1,5 s Lese-Pause, Gemma-Neuladen nach Pause ~4–5 s, genaue Hardware (i9-13900HX, 64 GB). Anleitung nennt
+  die neuen Menüpfade (Übersetzer › Einrichten, Spiele › Für alle Spiele).
+- Sparmodus der Figur springt jetzt auch bei selbst markierten Spielen (Chat aller Spiele, Scoreboard) an, nicht nur bei
+  neun festen Spielen (PC-Messung 13.12.: Figur 14–15 % eines Kerns statt 4–5 %; auf dem PC bestätigt: 5,2–5,5 %).
+
+- Neue Karte „Chat-Übersetzer für alle Spiele“ unter Spiele › Alle Spiele (`screen-chat.mjs`): einschalten nach Hinweis,
+  im Spiel Strg+Alt+C drücken (oder „Chatbereich markieren“) und den Chat aufziehen. Je Spiel ein Bereich (Programmname,
+  bis 16 Spiele), wählbare Lese-Pause 0,5–3 s und OCR-Sprache je Spiel.
+- Ein dauerhaft laufender Windows-PowerShell-Helfer liest nur dieses Rechteck, nur wenn das Spiel vorn liegt
+  (GDI-Bildkopie im Arbeitsspeicher, Windows.Media.Ocr), und überspringt unveränderte Bilder. Nichts wird gespeichert.
+- Neue Zeilen („[Team] Name: Text“, „Name: Text“, Umbrüche) gelten erst nach zwei gleichen Lesungen als neu und werden
+  trotz OCR-Schwankungen nicht doppelt übersetzt. Übersetzung mit dem vorhandenen Bergamot; Anzeige im Chat-Overlay über
+  dem jeweiligen Spiel und in der Sprechblase, ohne „[ALLE]“-Kennung, wenn das Spiel keinen Kanal zeigt.
+- Antworten: übersetzen und in die Zwischenablage, TecMon drückt keine Tasten im Spiel.
+- Zweite Code-Prüfung: Die Chatliste im Menü aktualisiert sich wieder (Fehler beim Neuzeichnen), die Sprechblase lässt sich beim Chat-Übersetzer für alle Spiele auch ohne CS2-Paket schalten, das Overlay nutzt dort seine eigene Anzeigedauer, ein genau passender Name gewinnt im Scoreboard gegen ähnliche Namen, Abbrechen stoppt auch die Prüfung eines fertigen Gemma-Teildownloads, und eine Aufnahme beendet den Texterkennungs-Helfer nach spätestens 0,5 s.
+- Gestaltung des Übersetzers (Nutzerwunsch 13.12.2026): Schriftgröße, Farben, Form und Vorlagen stehen jetzt direkt in der Karte „Chat-Übersetzer für alle Spiele“ und sind dort auch sichtbar, wenn der CS2-Chat aus ist (vorher versteckt). Neu sind Hintergrund-Muster (Nur Farbe, Carbon, Raster, Scanlines, Punkte, Sternenhimmel, Verlauf, per Code gezeichnet), eine Schriftart aus den auf dem PC installierten Schriften (Zeilen mit Kyrillisch, Japanisch, Arabisch usw. immer in der Standardschrift) und fünf weitere Vorlagen. Die Kopfzeile heißt „TecMon - Spielname - DE“ mit der gewählten Sprache am Ende. Stern-Knöpfe ohne Kartennamen haben jetzt eine Beschriftung.
+- Favoriten statt schmaler Ansicht (Nutzerwunsch 13.12.2026): Das Menü-Fenster öffnet immer groß. Jede Option lässt sich mit einem Stern als Favorit markieren (Stern in der Kopfzeile links neben „an“/„aus“, auch bei zugeklappter Option, oder im Untermenü); der Stern oben im Fenster (im Browser „★ Favoriten“) zeigt nur diese Optionen und wechselt zurück zum ganzen Menü. Die Liste liegt lokal in `desktop.json` und gilt für Fenster und Browser. Die Favoritenseite ist nach Bereichen gruppiert und zeigt unter jedem Namen einen kurzen Hinweis; die Sterne im Untermenü sind nur noch Symbole ohne Kasten.
+- Test auf einem Windows-PC (13.12.2026, Testfenster, noch kein echtes Spiel): Liegt das Chat-Overlay im markierten Bereich, liest TecMon seine eigenen Übersetzungen nicht mehr als neue Nachrichten. „[Team]“ wird auch erkannt, wenn die Texterkennung die Klammer als l, I, 1 oder | liest. Gibt Gemma einen Text unverändert zurück, übersetzt Bergamot. Die Meldung bei Gemma auf dem Prozessor stimmt jetzt, und Ausschalten des CS2-Chats löscht nicht mehr den Chat anderer Spiele.
+- Chatregeln (Nutzerwunsch 13.12.2026, nach dem Vorbild der Namensfunktionen des Game Chat Translators, benannte Kanäle
+  gehen darüber hinaus): Unter „Chatregeln“ benennt man Kanäle mit festen Kennwörtern, Farbe und Modus (anzeigen, nicht
+  übersetzen, ausblenden), für alle Spiele oder je Spiel. Fertige Regeln: Alle, Team, Gruppe, Gilde, Raid, Umgebung,
+  Handel, Flüstern. Erkannt werden jetzt auch „Gruppe: Name: …“, „[1. General] [Name]: …“, „[2] [Trade] Name: …“,
+  Uhrzeit vorn, „Name [Alle]: …“ und Flüstern („Kim whispers:“, „An Kim:“, „Von Kim:“); vorher wurden Gilde und Party
+  als Team gezeigt und Raid/Flüstern gar nicht erkannt (25 Schreibweisen als Test). Eigene Namen (auch je Spiel) färben
+  eigene Zeilen und Erwähnungen, optional mit Windows-Ton. Testfeld zum Ausprobieren, „Gerade erkannt“-Zeilen lassen
+  sich anklicken, unbekannte Kennungen direkt als Regel anlegen. Auf echtem Windows noch nicht getestet.
+- Zweiter PC-Test (13.12.2026): Mit großer Schrift kamen eigene Übersetzungen wieder als Echo zurück. Der Lesehelfer
+  schwärzt jetzt vor der Texterkennung die Flächen der eigenen Fenster „TecMon Chat“ im Bild (nur im Arbeitsspeicher).
+  Hintergrund-Muster sind dezenter (Carbon vor allem), die Grundfarbe bleibt sichtbar. Untermenü ruhiger: Knöpfe in der
+  Seitenschrift, gleich hohe Einträge mit einzeiligem Hinweis, Zustand in fester Spalte, „Für Fortgeschrittene“ nur unter
+  normalen Einträgen.
+- Nach der Code-Prüfung: Eine neue Nachricht, die sich nur in einem Buchstaben von einer älteren unterscheidet, geht nicht
+  mehr verloren; bekannte Zeilen gelten je Spiel weiter, auch nach einem Wechsel ins Menü. Während Aufnahmen läuft der
+  Lesehelfer nicht. Der Bereichswähler hat eine Verschiebe-Leiste, weil Klicks in die klare Mitte ans Spiel gehen.
+  CS2-Antworten nutzen ebenfalls Gemma, wenn „Genau“ an ist. Die Sprechblase zeigt Übersetzungen auch ohne CS2-Paket.
+  Scoreboard: zwei Lesungen gleichzeitig ausgeschlossen, kein Wardogs-HUD-Geld bei anderen Spielen, Fotoordner auch bei
+  Abbruch gelöscht. Gemma: Prozessor-Auswahl erscheint in der Liste, der Installer-Wunsch behält die gewählte Karte.
+- Grenzen: Texterkennung kann Namen/Buchstaben falsch lesen; echtes Vollbild geht nicht; Windows liest nur Schriften mit
+  installierter OCR-Sprache. Sprachchat ist nicht dabei.
+- Scoreboard für alle Spiele (Nutzerentscheid 12.12.2026, `game-scoreboard.mjs`): Spiel per Knopf eintragen, Scoreboard-Taste je
+  Spiel wählen (Standard Tab, Halten oder Umschalten). Nur solange an, bestätigt und dieses Spiel vorn liegt, prüft die
+  Figur genau diese Taste; beim Öffnen bis zu drei GDI-Fotos, Windows-Texterkennung liest nur die eigene Zeile, Fotos
+  werden sofort gelöscht. Braucht kein FFmpeg. Auf echtem Windows noch nicht getestet.
+- Chatbereich wie gewohnt aus Chat-Übersetzer-Apps: Der Wähler zeigt einen schon markierten Bereich, der Rahmen lässt
+  sich verschieben und an Ecken/Kanten ziehen, gespeichert wird erst mit „Speichern“, Enter oder Doppelklick. Die Karte
+  zeigt „Gerade erkannt“ (nur Arbeitsspeicher), je Spiel Name ändern, an/aus, „Neu markieren“ und OCR-Sprachen mit
+  deutschen Namen samt Hinweis, wie man weitere Windows-Sprachen hinzufügt.
+- Spracherkennung: einfache spanische, portugiesische und englische Spielsätze („no tengo munición …“, „estou quase morto“,
+  „finish him behind …“) blieben im Windows-Test ohne Sprache und damit unübersetzt; die Wortlisten kennen jetzt typische
+  Spielwörter.
+- Genauer Übersetzer mit Gemma (Nutzerentscheid 12.12.2026, `chat-gemma.mjs`): Bergamot bleibt „Schnell“ und Standard,
+  „Genau“ nutzt Gemma 4 E4B (Q4_K_M, 4,98 GB, Apache-2.0) über llama.cpp b12418 (Vulkan, MIT). Beides ist nicht in EXE
+  oder Installer, sondern ein freiwilliger Download von den Originalquellen mit fester Prüfsumme (auf dem Nutzer-PC
+  geprüft), fortsetzbar, abbrechbar und löschbar; Platz wird vorher geprüft. Der Installer hat eine neue Frage
+  „Schneller Übersetzer“ oder „zusätzlich genauer Übersetzer“; gewählt lädt der Companion nach dem Start im Hintergrund,
+  ein Fehler stört die Installation nicht. Gemma läuft nur lokal (127.0.0.1), nur auf einer eigenen Grafikkarte ab 5 GB
+  (eingebaute Grafik: rund 13 s je Zeile gemessen), nur solange gebraucht; bei jedem Fehler übersetzt Bergamot. Gilt für
+  CS2-Chat, alle Spiele und eigene Antworten. Messung auf dem Nutzer-PC (RTX 4080 Laptop, Vulkan): Median 0,22 s je
+  Zeile, Laden 15 s, +3,1 GB Grafikspeicher. Nach dem Laden lässt sich die Grafikkarte wählen (Nutzerwunsch
+  12.12.2026): „Automatisch“ nimmt die beste eigene Karte, man kann aber jede gefundene Karte festlegen, etwa die
+  eingebaute Grafik, damit die Spiel-Grafikkarte frei bleibt (dort sehr langsam: TecMon wartet bis 30 s je Zeile,
+  danach übersetzt Bergamot), oder den Prozessor (4 Threads, auf dem Nutzer-PC 1,3–1,5 s je Zeile, kein Grafikspeicher).
+  Fehler behoben, auf dem Nutzer-PC gefunden: „Automatisch“ nahm die Intel-RaptorLake-Grafik, weil ihr Name nicht als
+  eingebaut erkannt wurde und sie 32 GB geteilten Speicher meldet; Intel zählt jetzt als eingebaut (außer Arc), und die
+  gewählte Karte wird zusätzlich über ihren Namen wiedergefunden. Ob das Vulkan-Paket den Prozessor-Betrieb enthält
+  und wie viel FPS beide Wege im Spiel kosten, ist noch nicht auf Windows geprüft. Der Download- und Übersetzungsweg im Companion ist auf echtem Windows noch
+  nicht getestet.
+- Windows-Test des OCR-Helfers mit einem Testfenster (12.12.2026): Umlaute kamen kaputt an (Ausgabe jetzt UTF-8, ebenso
+  im Wardogs-Scoreboard), und bei ruhigem Bild blieben neue Zeilen liegen (das letzte Ergebnis wird jetzt einmal
+  wiederholt, damit die zweite Lesung zustande kommt). Overlay, Strg+Alt+C und echte Spiele sind noch ungetestet.
+- Chat-Fenster für alle Spiele (Nutzerwunsch 13.12.2026): In der Karte „Chat aller Spiele“ zeigt „Als eigenes Fenster“ die Übersetzungen in einem frei verschiebbaren Fenster statt im Overlay über dem Spiel, auch auf einem anderen Bildschirm. Die Stelle bleibt gespeichert, sichtbar nur, solange eines der markierten Spiele läuft. Bisher gab es das nur für CS2.
+- Moderation (Nutzerwunsch 13.12.2026): Spieler ausblenden (Knopf je Nachricht oder Liste, für alle Spiele oder ein Spiel; ab 6 Zeichen auch bei einem verlesenen Zeichen) und eigene Ausdrücke mit „Nicht übersetzen“, „Zensieren“ (***) oder „Nachricht ausblenden“. Gilt für den Chat aller Spiele und den CS2-Chat, wird vor der Übersetzung angewendet und gilt nur in TecMon. Eigene Namen lassen sich nicht ausblenden. Auf dem PC noch ungetestet; ob Bergamot und Gemma die Platzhalter für „Nicht übersetzen“ behalten, muss sich zeigen (sonst bleibt die Nachricht im Original). PC-Test 13.12.: „Nicht übersetzen“, Ausblenden und Spieler ausblenden funktionieren; „Zensieren“ ließ Gemma das Wort hinter *** raten (aus „a ****“ wurde ein Schimpfwort) – behoben: Sternchen gehen nur als Platzhalter durch das Modell, zensierte Ausdrücke werden auch in der Übersetzung ersetzt. Die Grenze je Chatregel zeigt wieder 12 Kennwörter statt 100.
+- Fixes nach PC-Test 13.12.2026: Das Chat-Overlay folgt dem Bildschirm des Spiels (gespeicherte Stelle gilt relativ zum Bildschirm; das freie Chat-Fenster bleibt, wo es ist). Kanal und Name stehen bei Russisch nicht mehr doppelt versetzt: Zeile und farbiger Kopf werden mit demselben Format gezeichnet. Chat- und Fadenkreuz-Overlay prüfen, ob ein fremdes Fenster sie überdeckt (in den ersten 5 s nach dem Einblenden viermal, danach einmal je Sekunde, nur über die Fensterliste), und holen sich dann wieder nach vorn (Spiele heben sich teils mehrmals ohne Fokuswechsel).
+- Menü neu gruppiert und zweiter PC-Test (Nutzerentscheid 13.12.2026): Neuer Bereich „Übersetzer“ direkt nach Spiele mit „Einrichten“ (Chat aller Spiele, CS2-Chat) und „Anzeige“ (Chat-Overlay, Chat-Fenster & Sprechblase); Spiele zeigt „Für alle Spiele“, dann die Spielauswahl und je Spiel „Im Spiel“, „Nach dem Spiel“, „Einrichten“, leere Überschriften verschwinden. In der Karte „Chat-Übersetzer für alle Spiele“ stehen Übersetzungsstufe und Aussehen jetzt in eigenen Aufklappern, Spieleliste und „Gerade erkannt“ direkt unter dem Einrichten. Behoben: Chat- und Fadenkreuz-Overlay rutschten ab dem zweiten Spielstart hinter ein Spiel, das selbst „immer oben“ liegt; bei japanischen und anderen Zeilen mit Ersatzschrift standen Kennung und Name doppelt und versetzt.
+
 ## 0.70.2 · Chat-Übersetzer wie der CS2-Chat (09.12.2026)
 
 Stand: mit [#203](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/203) am 09.12.2026 gemergt (`8ade0fc`). Der

@@ -47,8 +47,10 @@ Paketverwaltung; weitere/geplante Pakete bleiben erreichbar. Bestehende DOM-Knot
 werden verschoben, damit IDs, Eingabewerte, Bestätigungen und Listener erhalten
 bleiben. Direkte Sprünge und Hashlinks öffnen Seite, Spiel und Unterkarte.
 
-↔ im nativen Fensterkopf wechselt von 520×640 zu höchstens 980×760 und zurück;
-beide Größen bleiben innerhalb des aktuellen Monitor-Arbeitsbereichs. Unter
+Das native Fenster öffnet seit 13.12.2026 immer groß (höchstens 980×760, innerhalb
+des Monitor-Arbeitsbereichs); die schmale Ansicht ist entfallen. ★ im Fensterkopf
+(im Browser „★ Favoriten“ oben in der Bereichsleiste) wechselt zwischen dem ganzen
+Menü und den eigenen Favoriten, die man je Option mit dem Stern markiert. Unter
 680 px Breite wird die Seitennavigation zur umgebrochenen oberen Navigation.
 Kein Fokuswechsel während eines Spiels ohne Nutzeraktion. Die Sprechblase bleibt
 eine getrennte, nicht aktivierende Fläche mit bestehender Kollisionsvermeidung.
@@ -145,8 +147,8 @@ im Entwurf erhalten. Spielübergreifende Funktionen bleiben in ihren Hauptbereic
 Aufruf und Platzierung: Linksklick auf die Figur bzw. das Tray-Symbol öffnet die
 Einstellungen, Rechtsklick auf die Figur den Schnellzugriff; Esc schließt das
 Einstellungsfenster. Das native Fenster öffnet bereits neben der Figur und wird
-auf den Monitor begrenzt. Für den neuen Aufbau ist die kompakte Ansicht dort
-vorgesehen, das große Cockpit als ausdrücklich geöffnete Erweiterung. Während
+auf den Monitor begrenzt und zeigt immer das große Cockpit; eigene Favoriten
+erreicht man über ★ im Fensterkopf. Während
 das Menü offen ist, pausiert der Flug. Sprechblasen berücksichtigen das Fenster
 als Hindernis; bei kleinem Monitor ist vollständige Trennung nicht garantiert.
 

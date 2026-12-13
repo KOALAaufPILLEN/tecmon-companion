@@ -72,6 +72,41 @@ test("Scoreboard: ohne Geld-Spalte zählt das Geld aus dem HUD", () => {
   assert.equal(summary(parsed.values), "Kills 5 · Tode 2 · Assists 3 · Punkte 1250 · Geld 4800");
 });
 
+test("Andere Spiele: kein HUD-Geld und keine RELAY-Zeile, nur die eigene Zeile über den Namen", () => {
+  const parsed = parseScoreboard(board({ withMoneyColumn: false }), "KOALA", { hud: false, relay: false });
+  assert.equal(parsed.values.money, undefined);
+  assert.equal(parsed.moneySource, "");
+  assert.equal(parseScoreboard(wardogs({ name: "K#@!%" }), "KOALA", { hud: false, relay: false }), null);
+});
+
+test("Andere Spiele: genau passender Name schlägt eine ähnliche Zeile mit mehr Werten", () => {
+  // „Koali“ (ähnlich) hat drei lesbare Werte, „Koala“ (genau) nur zwei.
+  const words = [
+    word("Name", 200, 100), word("K", 800, 100, 14), word("D", 880, 100, 14), word("A", 960, 100, 14),
+    word("Koali", 200, 140, 80), word("9", 802, 141, 12), word("1", 882, 141, 12), word("4", 962, 141, 12),
+    word("Koala", 200, 180, 80), word("5", 802, 181, 12), word("2", 882, 181, 12),
+  ];
+  const frame = { width: 1920, height: 1080, words };
+  const options = { hud: false, relay: false };
+  assert.deepEqual(parseScoreboard(frame, "Koala", options).values, { kills: 5, deaths: 2 });
+  // Auch über mehrere Fotos: ein Foto nur mit der ähnlichen Zeile verliert gegen das mit dem genauen Namen.
+  const fuzzyOnly = { width: 1920, height: 1080, words: words.slice(0, 8) };
+  assert.deepEqual(pickBest([fuzzyOnly, frame], "Koala", options).values, { kills: 5, deaths: 2 });
+});
+
+test("Andere Spiele: ein Name, der den eigenen nur enthält, bekommt keinen Vorrang", () => {
+  // „KoalaFan“ enthält „KOALA“ (ein Wert), die eigene Zeile ist als „K0ALA“ verlesen (drei Werte).
+  const words = [
+    word("Name", 200, 100), word("K", 800, 100, 14), word("D", 880, 100, 14), word("A", 960, 100, 14),
+    word("KoalaFan", 200, 140, 90), word("9", 802, 141, 12),
+    word("K0ALA", 200, 180, 80), word("5", 802, 181, 12), word("2", 882, 181, 12), word("3", 962, 181, 12),
+  ];
+  const frame = { width: 1920, height: 1080, words };
+  const options = { hud: false, relay: false };
+  assert.deepEqual(parseScoreboard(frame, "KOALA", options).values, { kills: 5, deaths: 2, assists: 3 });
+  assert.equal(pickBest([frame], "KOALA", options).exactName, undefined, "Hilfsfeld wird nicht gespeichert");
+});
+
 /**
  * Wardogs-„PUNKTELISTE“ mit den Koordinaten aus echten Screenshots (1920×1080): zweizeilige
  * Kopfzeile, abgeschnittenes „WIEDERBELEBUN…“, „VERDIENTES GELD“ aus zwei Wörtern, „$“ als
@@ -136,6 +171,7 @@ test("Scoreboard: nur Bildschirmfotos, Texterkennung von Windows, Ausgabe robust
   assert.ok(args.includes("foto%02d.png"));
   assert.match(OCR_SCRIPT, /Windows\.Media\.Ocr\.OcrEngine/);
   assert.match(OCR_SCRIPT, /IAsyncOperation`1/);
+  assert.match(OCR_SCRIPT, /OutputEncoding = New-Object System\.Text\.UTF8Encoding \$false/, "Umlaute in Spaltenköpfen");
   assert.doesNotMatch(OCR_SCRIPT, /Invoke-WebRequest|Net\.WebClient|Start-Process/, "nichts nachladen, nichts starten");
   const out = parseOcrOutput('Warnung\n{"file":"foto01.png","width":1920,"height":1080,"words":{"t":"K","x":1,"y":2,"w":3,"h":4}}\n{kaputt');
   assert.equal(out.length, 1);
@@ -226,4 +262,18 @@ test("Wardogs-Paket: API nur installiert, Entfernen löscht die Werte", async (t
   assert.equal((await (await fetch(base + "/api/state", { headers })).json()).scoreboard, null);
   await post("/api/games/install", { id: "wardogs" });
   assert.equal((await (await fetch(base + "/api/wardogs/scoreboard", { headers })).json()).scoreboard.playerName, "", "Werte wurden gelöscht");
+});
+
+test("Andere Spiele: Zahlen in den Spalten zählen nie als genauer Name", () => {
+  // Spieler heißt „10“: die Kills „10“ eines Gegners sind kein Name, die eigene Zeile ist als „1O“ verlesen.
+  const words = [
+    word("Name", 200, 100), word("K", 800, 100, 14), word("D", 880, 100, 14), word("A", 960, 100, 14),
+    word("Gegner", 200, 140, 90), word("10", 802, 141, 20),
+    word("1O", 200, 180, 40), word("5", 802, 181, 12), word("2", 882, 181, 12), word("3", 962, 181, 12),
+  ];
+  const frame = { width: 1920, height: 1080, words };
+  const options = { hud: false, relay: false };
+  const parsed = parseScoreboard(frame, "10", options);
+  assert.deepEqual(parsed.values, { kills: 5, deaths: 2, assists: 3 });
+  assert.equal(parsed.exactName, undefined);
 });
