@@ -90,7 +90,7 @@ function showFigure(desktop){
   // einmal Bescheid geben; die Auswahl bleibt auf der Sprache dieser Seite, die neue Wahl lädt dann neu.
   if(desktop.language){
     const pick=$('ui-language');
-    if(savedLanguage===undefined){if(pick&&!pick.disabled)pick.value=desktop.language;}
+    if(savedLanguage===undefined){if(pick&&!pick.disabled){pick.value=desktop.language;pick.dataset.shown=pick.value;}}
     else if(desktop.language!==savedLanguage&&!pick?.disabled)notice({message:'Die Sprache wurde in einem anderen Fenster geändert. Wähle sie hier erneut, um diese Seite neu zu laden.'});
     savedLanguage=desktop.language;
   }
@@ -125,8 +125,8 @@ for(const box of document.querySelectorAll('.figure-flags [data-flag]'))box.addE
 if($('ui-language')){
   const pick=$('ui-language');pick.setAttribute('translate','no');
   for(const [id,name] of (window.TecMonI18n?.languages||[['de','Deutsch']])){const option=el('option',name);option.value=id;option.lang=id;pick.append(option);}
-  pick.value=document.documentElement.lang||'de';
-  pick.addEventListener('change',async()=>{pick.disabled=true;try{await api('/api/desktop/settings',{language:pick.value});location.reload();}catch(error){notice(error);pick.disabled=false;pick.value=savedLanguage||document.documentElement.lang||'de';}});
+  pick.value=document.documentElement.lang||'de';pick.dataset.shown=pick.value;
+  pick.addEventListener('change',async()=>{pick.disabled=true;try{await api('/api/desktop/settings',{language:pick.value});location.reload();}catch(error){notice(error);pick.disabled=false;pick.value=pick.dataset.shown;}});
 }
 
 // Zurücksetzen betrifft nur Größen und Aussehen; Position, freie Blase und Overlay-Feld bleiben.
