@@ -17,6 +17,9 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
   Zeilen stehen, gilt aus „Aussehen“ (Anzeigedauer, Zeilen). Neu: Deckkraft 40–100 % (`coverOpacity`, Standard 100).
   Die Kopfzeile steht in der Abdeckung nur noch bei einer Warnung. Grenze: Die Höhe richtet sich nach den übersetzten
   Zeilen, nicht nach der Lage der Originalzeilen; ist das Original höher gesetzt, kann es oben herausschauen.
+- Die Abdeckung zeigt nur Zeilen des Spiels, das gerade vorn liegt (vorher konnte nach einem Spielwechsel der Chat des
+  anderen Spiels darüber stehen). Warnungen bleiben auch ohne Zeilen sichtbar. Schlägt das Ausnehmen des Chat-Fensters
+  aus Fotos einmal fehl, sperrt das nicht mehr das Verdecken.
 
 ## 0.71.4 · Symbolleiste links mit Suche, Videos je Spiel, alles zu CS2 unter Spiele › CS2 (13.12.2026)
 
