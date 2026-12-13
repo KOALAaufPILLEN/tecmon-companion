@@ -3453,6 +3453,67 @@
           "options": []
         }
       ]
+    },
+    {
+      "id": "studio-face-layers",
+      "title": "Malstudio · Gesicht entwerfen",
+      "controls": [
+        {
+          "id": "studio-face-layer",
+          "kind": "select",
+          "label": "Gesichtsebene",
+          "options": [
+            {
+              "value": "eyes",
+              "label": "Augen malen / laden"
+            },
+            {
+              "value": "mouth",
+              "label": "Mund in Ruhe"
+            },
+            {
+              "value": "talk",
+              "label": "Mund beim Sprechen"
+            }
+          ]
+        },
+        {
+          "id": "studio-face-png",
+          "kind": "button",
+          "label": "PNG hochladen …",
+          "options": []
+        },
+        {
+          "id": "studio-face-clear",
+          "kind": "button",
+          "label": "Diese Ebene leeren",
+          "options": []
+        },
+        {
+          "id": "studio-face-aligned",
+          "kind": "checkbox",
+          "label": "PNG enthält die ganze Gesichtsfläche (Position beibehalten, ideal 3:2)",
+          "options": []
+        },
+        {
+          "id": "studio-face-brush",
+          "kind": "button",
+          "label": "Pinsel",
+          "options": []
+        },
+        {
+          "id": "studio-face-eraser",
+          "kind": "button",
+          "label": "Radierer",
+          "options": []
+        },
+        {
+          "id": "studio-face-brush-size",
+          "kind": "number",
+          "label": "Pinselgröße",
+          "options": []
+        }
+      ]
     }
   ]
 }

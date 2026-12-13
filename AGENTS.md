@@ -73,6 +73,22 @@
   Fade, Hyper Beast) vor der Veröffentlichung neutral umbenennen; danach sind IDs fest. Bestehende Katalogeinträge
   dürfen durch eine Lieferung nie verändert werden. Galerie-Vorschauen trotzdem nur aus der Windows-CI.
 
+## Getrennte Gesichtsebenen und lokale PNGs (Nutzerwunsch 13.12.2026, ab 0.74.0)
+
+- Malstudio → Gesicht entwerfen: Augen, Ruhemund und optionaler Sprechmund separat malen/laden/leeren.
+  PNG nur im nativen Prozess dekodieren, Signatur/Abmessungen vorab prüfen (32 MB, 4096²), keine Pfade im Profil.
+  Transparenz und gemeinsame 3:2-Gesichtsfläche erhalten; alternativ zugeschnittenes Motiv proportional einpassen.
+- Optionales additives `faceLayers` mit `eyes`, `mouth`, optional `talk`: je genau 48×32 RGBA Base64.
+  Der Dienst prüft alle Ebenen streng; `face` ist die passende abgeflachte Ruheansicht für ältere Clients.
+  Alpha-Komposition in JS und C# identisch (Mund über Augen, gerundetes Straight Alpha). Neue Ebenen erst beim
+  Bearbeiten erzeugen; alte Gesichter/Pakete bytegleich erhalten. Legacy-Aufteilung bei Zeile 21, nur als Startpunkt.
+- Bei Ebenen-Gesichtern nutzt nur `talkA` den Sprechmund; `talkB` die Ruheansicht. Ohne Sprechmund Ruhemund behalten.
+  Andere Ausdrücke behalten das eigene Ruhegesicht; Blinzeln staucht nur Augen, nie den Mund. Alte einteilige
+  Designs behalten ihre bisherige Ausdruckslogik. Keine automatische Mikrofonabfrage oder Audio-Lippensynchronisation.
+- Alle Ebenen gehören zu Entwurf/Undo/Redo/Design-Export und dem ausgewählten Basismodell. Vorlage aus der
+  Augen-Galerie ersetzt wie bisher das vollständige Gesicht; PNG-Import ersetzt nur die gewählte Ebene.
+  Native `FaceLayerSelfTest` prüft PNG/History/Import/Export sowie Ruhe/Sprechen/Blinzeln/Rückseite aller Basismodelle.
+
 ## Augen-Downloads und Darstellung (Nutzerwunsch, ab 0.65.0)
 
 - Augen-Pakete verwenden feste IDs/URLs, SHA-256 und begrenzte Dateigrößen. Neue Varianten mit neuer ID anhängen.

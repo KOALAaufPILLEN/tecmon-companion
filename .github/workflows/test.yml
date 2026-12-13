@@ -146,6 +146,23 @@ jobs:
         with:
           name: base-model-renders
           path: ${{ runner.temp }}/base-model-test/renders
+      - name: Verify independent face PNG layers and talking mouths
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $stage=Join-Path $env:RUNNER_TEMP 'base-model-test'
+          $compiler=Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+          $native=(Resolve-Path -LiteralPath 'tools/cs2-companion/windows/TecMon.cs').Path
+          $exe=Join-Path $stage 'FaceLayerSelfTest.exe'
+          & $compiler /nologo /langversion:5 /target:exe /main:FaceLayerSelfTest /platform:x64 /optimize+ /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Web.Extensions.dll /r:Microsoft.CSharp.dll ("/resource:"+(Resolve-Path -LiteralPath 'tools/cs2-companion/windows/desktop-bot-model.zip').Path+",TecMonModel") ("/resource:"+(Resolve-Path -LiteralPath 'tools/cs2-companion/public/splash-logo.png').Path+",TecMonLogo") "/out:$exe" $native (Resolve-Path -LiteralPath 'tools/cs2-companion/windows/FaceLayerSelfTest.cs').Path
+          if($LASTEXITCODE -ne 0){throw 'Face layer test compilation failed'}
+          & $exe (Join-Path $stage 'face-layers')
+          if($LASTEXITCODE -ne 0){throw 'Face PNG/painting/talking mouth test failed'}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        with:
+          name: face-layer-renders
+          path: ${{ runner.temp }}/base-model-test/face-layers
       - name: Verify native chat replacement area
         if: runner.os == 'Windows'
         shell: pwsh

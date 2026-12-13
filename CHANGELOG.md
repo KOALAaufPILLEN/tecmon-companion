@@ -3,6 +3,21 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.74.0 · Augen und Münder separat malen oder als PNG laden (13.12.2026)
+
+Stand: Ergänzung zu PR #209, noch nicht gemergt und nicht veröffentlicht.
+
+- Malstudio → Gesicht entwerfen: Augen, Mund in Ruhe und Mund beim Sprechen getrennt auswählen, malen,
+  radieren, als lokales PNG laden oder leeren. Ganze Gesichtsfläche ausrichten oder zugeschnittene Motive einpassen.
+- PNG-Grenzen vor Dekodierung prüfen: echte Signatur, höchstens 32 MB und 4096²; Transparenz erhalten.
+  Gespeichert werden 48×32 RGBA-Pixel pro Ebene, keine Quelldateien oder Pfade. Kein Detailgewinn durch große Quellen.
+- Sprechmund wechselt mit Ruhemund im vorhandenen Sprechzustand; Blinzeln verändert nur Augen. Ohne eigene
+  Sprechvariante gilt der Ruhemund. Bei neuen Ebenengesichtern behalten sonstige Gefühle das eigene Ruhegesicht.
+  Keine Audio-Lippensynchronisation. Alte einteilige Gesichter behalten ihr bisheriges Verhalten.
+- Ebenen bleiben in Undo/Redo, Entwürfen, Design-Dateien und basismodellspezifischen Profilen erhalten.
+  `faceLayers` ergänzt das bestehende Format; `face` bleibt als abgeflachte Ruheansicht abwärtskompatibel.
+- Native PNG-/Studio-/Mundwechsel-/Rückseitenprüfung für alle acht Basismodelle sowie strenge Server-Tests.
+
 ## 0.73.0 · Meshy-Basismodelle im Companion (13.12.2026)
 
 Stand: Ergänzung zu PR #208, noch nicht gemergt und nicht veröffentlicht.

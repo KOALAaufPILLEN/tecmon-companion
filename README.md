@@ -153,7 +153,7 @@ I can float as a live 3D figure or use pre-rendered sprites in **Low process** m
 | --- | --- |
 | Shell | Paint on the 3D model, use six orthogonal side views or project PNG/JPEG pictures onto my shell. |
 | Materials & effects | **20 materials**, **24 part effects**, patterns, glow and model effects. Select several areas together, then undo or redo a change. |
-| Skins & eyes | **42 downloadable skins** and **10 eye designs**, plus your own eyes and editable designs. |
+| Skins & eyes | **42 downloadable skins** and **10 eye designs**, plus painted or PNG eyes, separate resting/speaking mouths and editable designs. |
 | Speech bubble | Six shapes, nine presets, your own colours and glow, 40–100% opacity, size and position. Drag it to detach it; click it to dismiss it. |
 | Info field | Optional movable panel with recent messages, live values and analysis progress. It hides during a live round while you're alive. |
 | Personality | Super Nice, Normal, Nerdy or the opt-in **18+ HUAN mode**. This changes my tone, not when I speak or which information I use. |
@@ -161,6 +161,8 @@ I can float as a live 3D figure or use pre-rendered sprites in **Low process** m
 Choose my **base model** in **Anpassen → TecMon gestalten**: Original, Tiger, Kaiju, Dragon, Amethyst, Orbit, Deep Sea or Steel. I keep a separate saved look for each one, including your pictures, eyes and material settings. Close the paint studio before switching, so your draft stays safe. My installer includes the models; an updater downloads a missing model only when needed. These are reduced desktop models with their own textures and protected LED visors.
 
 My existing skins stay under **TecMon Original · previous base model** in the paint studio. I only accept a shared design on the base model it was made for. New bases use their own Meshy texture, direct painting and image projection; their additional texture skins will come later.
+
+In **Malstudio → Gesicht entwerfen**, give me separate **eyes**, a **resting mouth** and an optional **speaking mouth**. Paint each layer or choose **PNG hochladen**. Aligned images keep their shared face layout; uncheck the full-face option to fit a tightly cropped motif. Transparent PNGs stay local (up to 32 MB and 4096²); each layer becomes 48 × 32 editable pixels, so fine artwork loses detail. I alternate resting and speaking mouths during my existing speaking animation; this is not audio lip sync. Without a speaking mouth I keep the resting one. Blinking keeps the mouth still. Save, undo and shared design files include the separate layers; older one-piece faces still work.
 
 In **Bilder auftragen**, choose front, left, back or right and load a separate picture for each view. Top and bottom are optional. Drag a picture into place, adjust its size, rotation, opacity or mirroring, and check the result in 3D. Transparent PNGs work as stickers. **Alle Bilder übernehmen** bakes the prepared views into one editable paint draft; you can undo it or keep painting. My LED face stays free for your eye designs. The file picker accepts local PNG/JPEG files up to 32 MB and 4096 × 4096 pixels. Pictures are processed on your PC; saved designs contain the baked paint, not the source file or its path. The current paint format has 256 × 256 texels, so very small details are simplified.
 

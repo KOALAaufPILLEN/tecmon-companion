@@ -80,6 +80,26 @@ export function cleanModelEffects(input) {
  for(const [key,value] of Object.entries(input)){const bounds=limits[key];if(!Object.hasOwn(limits,key)||!inRange(value,bounds[0],bounds[1]))throw new Error('Ungültiger Modelleffekt.');if(value!==bounds[2])out[key]=value;}
  return out;
 }
+/* Independent local face layers; keep a flattened face for older clients. Mouth is over eyes. */
+export function composeFaceLayers(eyes, mouth) {
+  const out=Buffer.alloc(FACE_W*FACE_H*4);
+  for(let i=0;i<out.length;i+=4){
+    const ea=eyes[i+3],ma=mouth[i+3],den=ma*255+ea*(255-ma);
+    if(!den)continue;
+    out[i+3]=Math.floor((den+127)/255);
+    for(let k=0;k<3;k++)out[i+k]=Math.floor((mouth[i+k]*ma*255+eyes[i+k]*ea*(255-ma)+Math.floor(den/2))/den);
+  }
+  return out;
+}
+export function cleanFaceLayers(input) {
+  if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!['eyes','mouth','talk'].includes(k)))throw new Error('Ungültige Gesichtsebenen.');
+  const out={};
+  for(const key of ['eyes','mouth','talk']){
+    if(key==='talk'&&input[key]===undefined)continue;
+    canonical(input[key],FACE_W*FACE_H*4,FACE_CHARS,'Gesichtsebene');out[key]=input[key];
+  }
+  return out;
+}
 export function cleanFigurePaint(input) {
   if (input?.version !== 1) throw new Error('Ungültige Bemalung.');
   canonical(input.pixels, PAINT_SIZE * PAINT_SIZE * 4, PAINT_CHARS, 'Bemalung');
@@ -90,6 +110,12 @@ export function cleanFigurePaint(input) {
   if (input.face !== undefined && input.face !== null) {
     const face = canonical(input.face, FACE_W * FACE_H * 4, FACE_CHARS, 'Augen');
     if (visible(face)) out.face = input.face;
+  }
+  if(input.faceLayers!==undefined){
+    out.faceLayers=cleanFaceLayers(input.faceLayers);
+    const face=composeFaceLayers(Buffer.from(out.faceLayers.eyes,'base64'),Buffer.from(out.faceLayers.mouth,'base64'));
+    if(input.face!==undefined&&input.face!==null&&!face.equals(Buffer.from(input.face,'base64')))throw new Error('Gesicht passt nicht zu seinen Ebenen.');
+    if(visible(face))out.face=face.toString('base64');else delete out.face;
   }
   const strokes = cleanStrokes(input.strokes);
   if (strokes.length) out.strokes = strokes;
@@ -105,7 +131,7 @@ export function cleanFigurePaint(input) {
   const model=cleanModelEffects(input.model);if(Object.keys(model).length)out.model=model;
   return out;
 }
-const isActive = (value) => visible(Buffer.from(value.pixels, 'base64')) || Boolean(value.face) || Boolean(value.strokes?.length) || Boolean(value.parts?.length) || Boolean(value.model && Object.keys(value.model).length);
+const isActive = (value) => visible(Buffer.from(value.pixels, 'base64')) || Boolean(value.face) || Boolean(value.faceLayers) || Boolean(value.strokes?.length) || Boolean(value.parts?.length) || Boolean(value.model && Object.keys(value.model).length);
 export async function createFigurePaint(dir) {
   let baseModel='tecmon-original';
   const selection=path.join(dir,'figure-base.json');
@@ -125,7 +151,7 @@ export async function createFigurePaint(dir) {
     });writing=task;return task;
   };
   return {
-    get:()=>structuredClone(current), state:()=>({baseModel,revision,open,active,face:Boolean(current.face),strokes:current.strokes?.length||0,parts:current.parts?.length||0}), open:()=>++open,
+    get:()=>structuredClone(current), state:()=>({baseModel,revision,open,active,face:Boolean(current.face||current.faceLayers),strokes:current.strokes?.length||0,parts:current.parts?.length||0}), open:()=>++open,
     select(id){
       figureBaseModel(id);
       const task=writing.catch(()=>{}).then(async()=>{

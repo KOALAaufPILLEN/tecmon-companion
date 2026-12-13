@@ -207,12 +207,12 @@ static class TecMon {
     } catch {}
   }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.73.0",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.74.0",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.73.0");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.74.0");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -227,7 +227,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.73.0"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.74.0"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -404,7 +404,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.73.0 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.74.0 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }
@@ -1074,7 +1074,7 @@ sealed class FigureModel : IDisposable {
     int w=box.Width,h=box.Height;if(patch.Length!=w*2*h*3)return;
     if(visor==null){byte[] idle;LearnVisor(patches.TryGetValue("idle",out idle)&&idle.Length==patch.Length?idle:patch,w,h);}
     surfaceVersion++;face=name;gazeX=sx;gazeY=sy;int ox=-sy,oy=sx;
-    if(UsesCustom(name)){CustomFace(name=="blink",ox,oy);return;}
+    if(UsesCustom(name)){CustomFace(name=="blink"&&customBlink==null,ox,oy,CustomPixels(name));return;}
     for(int y=0;y<h;y++)for(int x=0;x<w;x++){
       int t=((box.Top+y)*tex+box.Left+x)*6,qx=x-ox,qy=y-oy;
       bool inside=visor[y*w+x]&&(ox!=0||oy!=0);
@@ -1085,11 +1085,11 @@ sealed class FigureModel : IDisposable {
   void ProjectedFace(string name,int sx,int sy){
     sx=Math.Max(-GazeRangeX,Math.Min(GazeRangeX,sx));sy=Math.Max(-GazeRangeY,Math.Min(GazeRangeY,sy));
     byte[] data;if(!leds.TryGetValue(name,out data)||(name==face&&sx==gazeX&&sy==gazeY))return;
-    bool own=UsesCustom(name);if(own)data=custom;surfaceVersion++;face=name;gazeX=sx;gazeY=sy;
+    bool own=UsesCustom(name);if(own)data=CustomPixels(name);surfaceVersion++;face=name;gazeX=sx;gazeY=sy;
     foreach(int q in facePixels){
       float u=faceProjection[q*3]/255f,v=faceProjection[q*3+1]/255f;
       u-=sx/(float)FaceW;v-=sy/(float)FaceH;
-      if(own&&name=="blink")v=customRow+(v-customRow)*5;
+      if(own&&name=="blink"&&customBlink==null)v=customRow+(v-customRow)*5;
       int t=q*6;texels[t]=16;texels[t+1]=10;texels[t+2]=26;texels[t+3]=texels[t+4]=texels[t+5]=0;
       if(u<0||v<0||u>=1||v>=1)continue;
       int c=((int)(v*FaceH)*FaceW+(int)(u*FaceW))*4;float a=data[c+3]/255f;
@@ -1100,17 +1100,19 @@ sealed class FigureModel : IDisposable {
    * Eigene Augen (48×32 RGBA, Bildschirmrichtung) ersetzen das Grundgesicht, Seitenblicke und Fokus; Gefühle wie
    * lachen, reden, schlafen behalten ihr LED-Gesicht. Blinzeln staucht die eigenen Augen zu einem Strich.
    */
-  public const int FaceW=48,FaceH=32;byte[] custom;  int vx0,vx1,vy0,vy1;float customRow=0.5f;
+  public const int FaceW=48,FaceH=32;byte[] custom,customTalk,customBlink;  int vx0,vx1,vy0,vy1;float customRow=0.5f;
   static readonly string[] CustomNames={"idle","lookL","lookR","focus","blink"};
-  public bool UsesCustom(string name){return custom!=null&&Array.IndexOf(CustomNames,name)>=0;}
+  public bool UsesCustom(string name){return customTalk!=null?HasFace(name):custom!=null&&Array.IndexOf(CustomNames,name)>=0;}
+  byte[] CustomPixels(string name){return name=="talkA"&&customTalk!=null?customTalk:name=="blink"&&customBlink!=null?customBlink:custom??customTalk;}
+  public void SetCustomFace(byte[] data,byte[] talk,byte[] blink){SetCustomFace(data);if(talk==null||blink==null||talk.Length!=FaceW*FaceH*4||blink.Length!=FaceW*FaceH*4)throw new InvalidDataException("Ungültige Gesichtsebenen.");custom=(byte[])data.Clone();customTalk=(byte[])talk.Clone();customBlink=(byte[])blink.Clone();}
   public void SetCustomFace(byte[] data){
-    surfaceVersion++;
+    customTalk=customBlink=null;surfaceVersion++;
     if(data!=null&&data.Length!=FaceW*FaceH*4)throw new InvalidDataException("Ungültige Augen.");
     bool any=false;if(data!=null)for(int i=3;i<data.Length;i+=4)if(data[i]>0){any=true;break;}
     custom=any?(byte[])data.Clone():null;face="";
     if(custom!=null){double sum=0,weight=0;for(int y=0;y<FaceH;y++)for(int x=0;x<FaceW;x++){int a=custom[(y*FaceW+x)*4+3];sum+=a*(y+0.5);weight+=a;}customRow=(float)(sum/weight/FaceH);}
   }
-  void CustomFace(bool blink,int ox,int oy){
+  void CustomFace(bool blink,int ox,int oy,byte[] pixels){
     byte[] idle;int w=box.Width,h=box.Height;if(!patches.TryGetValue("idle",out idle)||idle.Length!=w*2*h*3)return;
     if(visor==null)LearnVisor(idle,w,h);
     if(vx1<=vx0)LearnFaceArea();
@@ -1121,9 +1123,9 @@ sealed class FigureModel : IDisposable {
       /* Textur liegt um 90° gedreht: Bildschirm rechts = +y, unten = −x. */
       float u=(y-oy-vy0)/(float)Math.Max(1,vy1-vy0),v=(vx1-(x-ox))/(float)Math.Max(1,vx1-vx0);
       if(blink){if(Math.Abs(v-customRow)>0.035f)continue;v=customRow+(v-customRow)*5f;}
-      if(u<0||v<0||u>=1||v>=1)continue;int c=(((int)(v*FaceH))*FaceW+(int)(u*FaceW))*4;int a=custom[c+3];if(a==0)continue;
-      texels[t]=(byte)(texels[t]+(custom[c]*0.45f-texels[t])*a/255f);texels[t+1]=(byte)(texels[t+1]+(custom[c+1]*0.45f-texels[t+1])*a/255f);texels[t+2]=(byte)(texels[t+2]+(custom[c+2]*0.45f-texels[t+2])*a/255f);
-      texels[t+3]=(byte)(custom[c]*a/255);texels[t+4]=(byte)(custom[c+1]*a/255);texels[t+5]=(byte)(custom[c+2]*a/255);
+      if(u<0||v<0||u>=1||v>=1)continue;int c=(((int)(v*FaceH))*FaceW+(int)(u*FaceW))*4;int a=pixels[c+3];if(a==0)continue;
+      texels[t]=(byte)(texels[t]+(pixels[c]*0.45f-texels[t])*a/255f);texels[t+1]=(byte)(texels[t+1]+(pixels[c+1]*0.45f-texels[t+1])*a/255f);texels[t+2]=(byte)(texels[t+2]+(pixels[c+2]*0.45f-texels[t+2])*a/255f);
+      texels[t+3]=(byte)(pixels[c]*a/255);texels[t+4]=(byte)(pixels[c+1]*a/255);texels[t+5]=(byte)(pixels[c+2]*a/255);
     }
   }
   /*
@@ -1136,6 +1138,12 @@ sealed class FigureModel : IDisposable {
       for(int y=0;y<h;y++)for(int x=0;x<w;x++){int e=(y*w*2+x)*3+w*3;if(visor[y*w+x]&&patch[e]+patch[e+1]+patch[e+2]>90&&patch[e+2]>patch[e+1]){vx0=Math.Min(vx0,x);vx1=Math.Max(vx1,x);vy0=Math.Min(vy0,y);vy1=Math.Max(vy1,y);}}}
     if(vx1<=vx0||vy1<=vy0){vx0=w/5;vx1=w*4/5;vy0=h/5;vy1=h*4/5;}
     int mx=Math.Max(2,(vx1-vx0)/8),my=Math.Max(2,(vy1-vy0)/14);vx0=Math.Max(0,vx0-mx);vx1=Math.Min(w-1,vx1+mx);vy0=Math.Max(0,vy0-my);vy1=Math.Min(h-1,vy1+my);
+  }
+  public byte[] DefaultFacePixels(){
+    byte[] data;if(faceProjection!=null&&leds.TryGetValue("idle",out data))return (byte[])data.Clone();
+    var result=new byte[FaceW*FaceH*4];byte[] idle;int w=box.Width,h=box.Height;if(!patches.TryGetValue("idle",out idle))return result;
+    if(visor==null)LearnVisor(idle,w,h);if(vx1<=vx0)LearnFaceArea();
+    for(int y=0;y<FaceH;y++)for(int x=0;x<FaceW;x++){int px=Math.Max(0,Math.Min(w-1,vx1-(int)((y+0.5)*(vx1-vx0)/FaceH))),py=Math.Max(0,Math.Min(h-1,vy0+(int)((x+0.5)*(vy1-vy0)/FaceW)));if(!visor[py*w+px])continue;int e=(py*w*2+px+w)*3,o=(y*FaceW+x)*4;if(idle[e]+idle[e+1]+idle[e+2]<12)continue;result[o]=idle[e];result[o+1]=idle[e+1];result[o+2]=idle[e+2];result[o+3]=255;}return result;
   }
   /* Breite/Höhe eines Augen-Pixels auf der Figur: der Editor zeigt die Zellen genauso, damit Gemaltes passt. */
   public float FaceAspect{get{if(faceProjection!=null)return projectedAspect;if(vx1<=vx0)LearnFaceArea();return ((vy1-vy0)/(float)FaceW)/((vx1-vx0)/(float)FaceH);}}
@@ -4120,15 +4128,56 @@ sealed class FigureEffects {
   public static FigureEffects Parse(object raw){var fx=new FigureEffects();if(raw==null)return fx;var d=raw as Dictionary<string,object>;if(d==null)throw new InvalidDataException("Ungültige Modelleffekte.");foreach(var item in d){switch(item.Key){case "brightness":fx.Brightness=Number(item.Value,0,250);break;case "contrast":fx.Contrast=Number(item.Value,0,200);break;case "saturation":fx.Saturation=Number(item.Value,0,200);break;case "glow":fx.Glow=Number(item.Value,0,300);break;case "finish":fx.Finish=Number(item.Value,0,FigureModel.Finishes.Length-1);break;case "roughness":fx.Roughness=Number(item.Value,-1,100);break;case "metal":fx.Metal=Number(item.Value,-1,100);break;case "rim":fx.Rim=Number(item.Value,0,100);break;default:throw new InvalidDataException("Unbekannter Modelleffekt.");}}return fx;}
 }
 
+/* Local editable layers. Source PNGs never enter profiles; only bounded RGBA pixels do. */
+sealed class FigureFaceLayers {
+  public const int Length=48*32*4,SplitRow=21;
+  public byte[] Eyes=new byte[Length],Mouth=new byte[Length],Talk;
+  public FigureFaceLayers Clone(){return new FigureFaceLayers{Eyes=(byte[])Eyes.Clone(),Mouth=(byte[])Mouth.Clone(),Talk=Talk==null?null:(byte[])Talk.Clone()};}
+  public static byte[] Compose(byte[] eyes,byte[] mouth){
+    var result=new byte[Length];
+    for(int i=0;i<Length;i+=4){int ea=eyes[i+3],ma=mouth[i+3],den=ma*255+ea*(255-ma);if(den==0)continue;result[i+3]=(byte)((den+127)/255);for(int k=0;k<3;k++)result[i+k]=(byte)((mouth[i+k]*ma*255+eyes[i+k]*ea*(255-ma)+den/2)/den);}
+    return result;
+  }
+  public byte[] Idle(){return Compose(Eyes,Mouth);}
+  public byte[] Speaking(){return Compose(Eyes,Talk??Mouth);}
+  public byte[] Blink(){
+    var closed=new byte[Length];double sum=0,weight=0;
+    for(int y=0;y<32;y++)for(int x=0;x<48;x++){int a=Eyes[(y*48+x)*4+3];sum+=a*(y+0.5);weight+=a;}
+    if(weight>0){double center=sum/weight;for(int y=0;y<32;y++)for(int x=0;x<48;x++){int fromY=(int)(center+(y+0.5-center)*5);if(fromY>=0&&fromY<32)Array.Copy(Eyes,(fromY*48+x)*4,closed,(y*48+x)*4,4);}}
+    return Compose(closed,Mouth);
+  }
+  public static FigureFaceLayers Split(byte[] face){var l=new FigureFaceLayers();if(face!=null){Array.Copy(face,0,l.Eyes,0,SplitRow*48*4);Array.Copy(face,SplitRow*48*4,l.Mouth,SplitRow*48*4,(32-SplitRow)*48*4);}return l;}
+  public byte[] Layer(int slot){return slot==0?Eyes:slot==1?Mouth:Talk??new byte[Length];}
+  public void Set(int slot,byte[] data){if(data==null||data.Length!=Length)throw new InvalidDataException("Ungültige Gesichtsebene.");if(slot==0)Eyes=(byte[])data.Clone();else if(slot==1)Mouth=(byte[])data.Clone();else if(slot==2)Talk=(byte[])data.Clone();else throw new InvalidDataException("Unbekannte Gesichtsebene.");}
+  static byte[] Read(object value){string raw=value as string;if(raw==null||raw.Length!=8192)throw new InvalidDataException("Ungültige Gesichtsebene.");var data=Convert.FromBase64String(raw);if(data.Length!=Length||Convert.ToBase64String(data)!=raw)throw new InvalidDataException("Ungültige Gesichtsebene.");return data;}
+  public static FigureFaceLayers Parse(object value){var d=value as Dictionary<string,object>;if(d==null||!d.ContainsKey("eyes")||!d.ContainsKey("mouth")||d.Keys.Any(k=>k!="eyes"&&k!="mouth"&&k!="talk"))throw new InvalidDataException("Ungültige Gesichtsebenen.");return new FigureFaceLayers{Eyes=Read(d["eyes"]),Mouth=Read(d["mouth"]),Talk=d.ContainsKey("talk")?Read(d["talk"]):null};}
+  public Dictionary<string,object> ToJson(){var d=new Dictionary<string,object>{{"eyes",Convert.ToBase64String(Eyes)},{"mouth",Convert.ToBase64String(Mouth)}};if(Talk!=null)d["talk"]=Convert.ToBase64String(Talk);return d;}
+  public static byte[] ReadPng(string file,int slot,bool aligned){
+    if(slot<0||slot>2)throw new InvalidDataException("Unbekannte Gesichtsebene.");
+    using(var stream=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.Read)){
+      if(stream.Length<33||stream.Length>32*1024*1024)throw new InvalidDataException("PNG höchstens 32 MB.");
+      var header=new byte[24];if(stream.Read(header,0,24)!=24||!header.Take(8).SequenceEqual(new byte[]{137,80,78,71,13,10,26,10})||Encoding.ASCII.GetString(header,12,4)!="IHDR")throw new InvalidDataException("Bitte eine echte PNG-Datei wählen.");
+      long w=0,h=0;for(int i=0;i<4;i++){w=w*256+header[16+i];h=h*256+header[20+i];}if(w<1||h<1||w>4096||h>4096)throw new InvalidDataException("PNG höchstens 4096 × 4096 Pixel.");
+      stream.Position=0;using(var image=Image.FromStream(stream,true,true))using(var bitmap=new Bitmap(48,32,System.Drawing.Imaging.PixelFormat.Format32bppArgb)){
+        RectangleF target=aligned?new RectangleF(0,0,48,32):slot==0?new RectangleF(2,2,44,18):new RectangleF(7,22,34,8);
+        float scale=Math.Min(target.Width/image.Width,target.Height/image.Height),dw=image.Width*scale,dh=image.Height*scale;
+        using(var g=Graphics.FromImage(bitmap)){g.Clear(Color.Transparent);g.CompositingMode=System.Drawing.Drawing2D.CompositingMode.SourceCopy;g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;g.PixelOffsetMode=System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;using(var attributes=new System.Drawing.Imaging.ImageAttributes()){attributes.SetWrapMode(System.Drawing.Drawing2D.WrapMode.TileFlipXY);g.DrawImage(image,new[]{new PointF(target.X+(target.Width-dw)/2,target.Y+(target.Height-dh)/2),new PointF(target.X+(target.Width+dw)/2,target.Y+(target.Height-dh)/2),new PointF(target.X+(target.Width-dw)/2,target.Y+(target.Height+dh)/2)},new RectangleF(0,0,image.Width,image.Height),GraphicsUnit.Pixel,attributes);}}
+        var pixels=new byte[Length];for(int y=0;y<32;y++)for(int x=0;x<48;x++){var c=bitmap.GetPixel(x,y);int o=(y*48+x)*4;if(c.A==0)continue;pixels[o]=c.R;pixels[o+1]=c.G;pixels[o+2]=c.B;pixels[o+3]=c.A;}return pixels;
+      }
+    }
+  }
+}
+
 sealed class FigureLook {
   public const string DesignFormat="tecmon-figure-design",DesignExtension=".tecmon-design";public const int MaxDesignBytes=2*1024*1024;
   public byte[] Paint=new byte[FigureModel.PaintSize*FigureModel.PaintSize*4],PaintParts,Face;
+  public FigureFaceLayers FaceLayers;
   public List<FigureModel.Stroke3D> Strokes=new List<FigureModel.Stroke3D>();
   public List<FigureModel.PartStyle> Styles=new List<FigureModel.PartStyle>();
   public string Name="",BaseModel="tecmon-original";public FigureEffects Effects=new FigureEffects();
-  public void ApplyTo(FigureModel m){if(BaseModel!=m.BaseModel)throw new InvalidDataException("Dieses Design gehört zu einem anderen Basismodell.");if(BaseModel!="tecmon-original"&&Styles.Any(style=>style.Atlas>=0))throw new InvalidDataException("UV-Skins gehören zum Original-TecMon.");m.Effects=Effects.Clone();m.SetPaint(Paint,PaintParts);try{m.SetCustomFace(Face);}catch{m.SetCustomFace(null);}m.SetStrokes(Strokes);m.SetStyles(Styles);}
+  public void ApplyTo(FigureModel m){if(BaseModel!=m.BaseModel)throw new InvalidDataException("Dieses Design gehört zu einem anderen Basismodell.");if(BaseModel!="tecmon-original"&&Styles.Any(style=>style.Atlas>=0))throw new InvalidDataException("UV-Skins gehören zum Original-TecMon.");m.Effects=Effects.Clone();m.SetPaint(Paint,PaintParts);try{if(FaceLayers==null)m.SetCustomFace(Face);else m.SetCustomFace(FaceLayers.Idle(),FaceLayers.Speaking(),FaceLayers.Blink());}catch{m.SetCustomFace(null);}m.SetStrokes(Strokes);m.SetStyles(Styles);}
   public static FigureLook From(FigureModel m,byte[] face){return new FigureLook{BaseModel=m.BaseModel,Effects=m.Effects.Clone(),Paint=m.PaintData,PaintParts=m.PaintParts,Face=face==null?null:(byte[])face.Clone(),Strokes=m.Strokes,Styles=m.Styles};}
-  public FigureLook Clone(){return new FigureLook{BaseModel=BaseModel,Effects=Effects.Clone(),Paint=(byte[])Paint.Clone(),PaintParts=PaintParts==null?null:(byte[])PaintParts.Clone(),Face=Face==null?null:(byte[])Face.Clone(),Strokes=Strokes.Select(x=>x.Clone()).ToList(),Styles=Styles.Select(x=>x.Clone()).ToList(),Name=Name};}
+  public FigureLook Clone(){return new FigureLook{BaseModel=BaseModel,Effects=Effects.Clone(),Paint=(byte[])Paint.Clone(),PaintParts=PaintParts==null?null:(byte[])PaintParts.Clone(),Face=Face==null?null:(byte[])Face.Clone(),FaceLayers=FaceLayers==null?null:FaceLayers.Clone(),Strokes=Strokes.Select(x=>x.Clone()).ToList(),Styles=Styles.Select(x=>x.Clone()).ToList(),Name=Name};}
   static int Int(object v,int min,int max,int fallback){try{int x=Convert.ToInt32(v);return x<min||x>max?fallback:x;}catch{return fallback;}}
   static bool Rgb(object raw,out Color c){c=Color.Empty;var l=raw as System.Collections.IList;if(l==null||l.Count!=3)return false;try{int r=Convert.ToInt32(l[0]),g=Convert.ToInt32(l[1]),b=Convert.ToInt32(l[2]);if(r<0||g<0||b<0||r>255||g>255||b>255)return false;c=Color.FromArgb(255,r,g,b);return true;}catch{return false;}}
   static int[] Rgb(Color c){return new[]{(int)c.R,(int)c.G,(int)c.B};}
@@ -4166,6 +4215,7 @@ sealed class FigureLook {
     if(d.TryGetValue("pixels",out v)&&v!=null)look.Paint=Bytes(v,FigureModel.PaintSize*FigureModel.PaintSize*4,"Bemalung");else if(requirePixels)throw new InvalidDataException("Ungültige Bemalung.");
     if(d.TryGetValue("pp",out v)&&v!=null){look.PaintParts=Bytes(v,FigureModel.PaintSize*FigureModel.PaintSize,"Teilmaske");for(int i=0;i<look.PaintParts.Length;i++)if(look.PaintParts[i]>=FigureModel.PartNames.Length)look.PaintParts[i]=0;}
     if(d.TryGetValue("face",out v)&&v!=null)look.Face=Bytes(v,FigureModel.FaceW*FigureModel.FaceH*4,"Augen");
+    if(d.TryGetValue("faceLayers",out v)){look.FaceLayers=FigureFaceLayers.Parse(v);var flat=look.FaceLayers.Idle();if(look.Face!=null&&!look.Face.SequenceEqual(flat))throw new InvalidDataException("Gesicht passt nicht zu seinen Ebenen.");look.Face=flat;}
     if(d.TryGetValue("strokes",out v))look.Strokes=ParseStrokes(v);
     if(d.TryGetValue("model",out v))look.Effects=FigureEffects.Parse(v);
     if(d.TryGetValue("parts",out v))look.Styles=ParseStyles(v);
@@ -4182,8 +4232,10 @@ sealed class FigureLook {
     if(s.Pattern>=0&&s.Pattern<FigureModel.PatternIds.Length){d["pt"]=FigureModel.PatternIds[s.Pattern];if(s.Scale!=4)d["ps"]=s.Scale;}if(s.Glow!=5)d["gl"]=s.Glow;return d;}
   /* Format für POST /api/figure-paint (Version 1, nur ergänzte Felder). */
   public Dictionary<string,object> ToJson(){
+    if(FaceLayers!=null)Face=FaceLayers.Idle();
     bool anyFace=Face!=null&&Face.Where((x,i)=>i%4==3).Any(x=>x>0),anyParts=PaintParts!=null&&PaintParts.Any(x=>x!=0);
     var d=new Dictionary<string,object>{{"version",1},{"pixels",Convert.ToBase64String(Paint)},{"face",anyFace?Convert.ToBase64String(Face):null},{"strokes",Strokes.Select(StrokeJson).ToArray()}};
+    if(FaceLayers!=null)d["faceLayers"]=FaceLayers.ToJson();
     if(BaseModel!="tecmon-original")d["baseModel"]=BaseModel;if(!Effects.Plain)d["model"]=Effects.ToJson();
     if(anyParts)d["pp"]=Convert.ToBase64String(PaintParts);
     var styles=Styles.Where(x=>!x.Plain).Select(StyleJson).ToArray();if(styles.Length>0)d["parts"]=styles;
@@ -4757,7 +4809,8 @@ sealed class FigurePaintStudio : Form {
   readonly Random experiment=new Random();readonly List<Button> animationButtons=new List<Button>();bool animatePreview=true;double pausedTime,previewOffset;
   static readonly string[] FxPresets={"Matt","Chrom","Neon","Keramik","Comic","Pastell","Dunkel","Holo-Folie","Gold","Candy-Lack","Perlmutt","Keine Effekte"};
   readonly System.Windows.Forms.Timer renderTimer=new System.Windows.Forms.Timer{Interval=33};
-  readonly CheckBox mirror=new CheckBox();
+  readonly CheckBox mirror=new CheckBox(),faceAligned=new CheckBox();
+  FigureFaceLayers faceLayers;int faceSlot;readonly List<Button> faceSlotButtons=new List<Button>();
   readonly List<Control> modelFxRows=new List<Control>();readonly Dictionary<string,TrackBar> modelFxSliders=new Dictionary<string,TrackBar>();readonly Dictionary<string,Label> modelFxLabels=new Dictionary<string,Label>();
   readonly List<Button> sideButtons=new List<Button>();int sideIndex,renderedSide=-1;
   bool Is2D{get{return mode==Mode.Flat||mode==Mode.Sides||mode==Mode.Images;}}
@@ -4774,7 +4827,7 @@ sealed class FigurePaintStudio : Form {
   bool eraser{get{return tool==Tool.Eraser;}}
   public FigurePaintStudio(FigureLook look,Func<Dictionary<string,object>,Task> saveAction){
     save=saveAction;using(var stream=FigureModelSource.Open()){if(stream==null)throw new Exception("3D-Modell fehlt.");model=FigureModel.Load(stream,RenderScale);}
-    look=look==null?new FigureLook{BaseModel=model.BaseModel}:look.Clone();look.ApplyTo(model);if(look.Face!=null&&look.Face.Length==face.Length)face=(byte[])look.Face.Clone();model.SetCustomFace(face);model.SetFace("idle",0,0);designName.Text=look.Name;
+    look=look==null?new FigureLook{BaseModel=model.BaseModel}:look.Clone();look.ApplyTo(model);if(look.Face!=null&&look.Face.Length==face.Length)face=(byte[])look.Face.Clone();faceLayers=look.FaceLayers==null?null:look.FaceLayers.Clone();RefreshFaceModel();designName.Text=look.Name;
     Text="TecMon · Malstudio";BackColor=TecMon.Background;ForeColor=Color.White;Font=new Font("Segoe UI",10);ClientSize=new Size(1220,820);MinimumSize=new Size(1040,720);StartPosition=FormStartPosition.CenterScreen;KeyPreview=true;
     int W=ClientSize.Width,H=ClientSize.Height,sx=W-18-SideW,centerW=W-36-SideW-18;
     Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
@@ -4784,7 +4837,7 @@ sealed class FigurePaintStudio : Form {
     Controls.Add(new Label{Text="TECMON\nMALSTUDIO",ForeColor=TecMon.Gold,AutoSize=true,Location=new Point(62,10),Font=new Font("Segoe UI",9,FontStyle.Bold)});
     Paint+=(s,e)=>{using(var pen=new Pen(TecMon.Violet))e.Graphics.DrawLine(pen,18,52,ClientSize.Width-18,52);using(var pen=new Pen(TecMon.Gold,2)){e.Graphics.DrawLine(pen,18,52,130,52);e.Graphics.DrawLine(pen,ClientSize.Width-38,52,ClientSize.Width-18,32);}};
     /* Reiter: fertige Designs, Hülle oder Augen. */
-    var tabs=new[]{"Designs","Hülle bemalen","Augen entwerfen","Modell-Effekte","Augen-Designs"};
+    var tabs=new[]{"Designs","Hülle bemalen","Gesicht entwerfen","Modell-Effekte","Augen-Designs"};
     for(int i=0;i<tabs.Length;i++){int k=i;var b=Chip(this,tabs[i],200+i*158,12,150,36,()=>SetTab(k));tabButtons.Add(b);}
     /* Malweg der Hülle. */
     var modes=new[]{"3D-Modell","2D-Seitenansichten","Bilder auftragen","3D-Striche"};
@@ -4802,7 +4855,7 @@ sealed class FigurePaintStudio : Form {
     gallery.Location=new Point(18,60);gallery.Size=new Size(centerW,H-60-96);gallery.Anchor=AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Bottom;gallery.BackColor=Surface;gallery.AutoScroll=true;gallery.Padding=new Padding(10);Controls.Add(gallery);
     /* Rechte Spalte: scrollbare Liste von Zeilen; ausgeblendete Zeilen rücken von selbst nach. */
     side.Location=new Point(sx,58);side.Size=new Size(SideW,H-58-96);side.Anchor=AnchorStyles.Top|AnchorStyles.Right|AnchorStyles.Bottom;side.FlowDirection=FlowDirection.TopDown;side.WrapContents=false;side.AutoScroll=true;side.BackColor=TecMon.Background;Controls.Add(side);
-    BuildModelEffects();BuildImageTools();BuildParts();BuildColor();BuildTools();BuildPartAppearance();BuildStrokes();BuildEyes();BuildDesigns();
+    BuildModelEffects();BuildImageTools();BuildParts();BuildFaceControls();BuildColor();BuildTools();BuildPartAppearance();BuildStrokes();BuildEyes();BuildDesigns();
     toolHelp.Size=new Size(RowW,110);toolHelp.ForeColor=Muted;toolHelp.Font=new Font("Segoe UI",9);toolHelp.Margin=new Padding(0,6,0,0);side.Controls.Add(toolHelp);
     /* Unter der Vorschau: Drehen und Neigen (nur auf dem Modell und bei 3D-Strichen). */
     int by=H-170;
@@ -4824,7 +4877,7 @@ sealed class FigurePaintStudio : Form {
     view.MouseLeave+=(s,e)=>{hoverAt=new Point(-1,-1);hoverPart=0;view.Invalidate();};
     view.MouseWheel+=(s,e)=>{if(tab==3||mode==Mode.Images)return;brush.Value=Math.Max(brush.Minimum,Math.Min(brush.Maximum,brush.Value+(e.Delta>0?1:-1)));};
     view.MouseEnter+=(s,e)=>view.Focus();view.Paint+=(s,e)=>PaintCursor(e.Graphics);
-    eyes.MouseDown+=(s,e)=>{if(e.Button!=MouseButtons.Left)return;if(tool==Tool.Picker){SetTool(Tool.Brush);}BeginGesture();drawing=true;eyes.Capture=true;EyePixel(e.Location);};
+    eyes.MouseDown+=(s,e)=>{if(e.Button!=MouseButtons.Left)return;BeginGesture();drawing=true;eyes.Capture=true;EyePixel(e.Location);};
     eyes.MouseMove+=(s,e)=>{if(drawing&&(Control.MouseButtons&MouseButtons.Left)!=0)EyePixel(e.Location);};
     eyes.MouseUp+=(s,e)=>EndGesture();eyes.MouseCaptureChanged+=(s,e)=>{if(!eyes.Capture)EndGesture();};
     eyes.Resize+=(s,e)=>eyes.Invalidate();
@@ -5087,13 +5140,40 @@ sealed class FigurePaintStudio : Form {
     ToolButton(row,"Auf letzten Strich anwenden",0,0,RowW,()=>ApplyToStrokes(false)).Height=40;
     ToolButton(row,"Auf alle Striche anwenden",0,44,RowW,()=>ApplyToStrokes(true)).Height=40;AnimationButton(strokeRows);
   }
+  void BuildFaceControls(){
+    Header("GETRENNTE GESICHTSEBENEN",eyeRows);
+    var select=Row(126,eyeRows);string[] labels={"Augen malen / laden","Mund in Ruhe","Mund beim Sprechen"};
+    for(int k=0;k<3;k++){int slot=k;var b=ToolButton(select,labels[k],0,k*42,RowW,()=>SelectFaceSlot(slot));b.Height=40;faceSlotButtons.Add(b);}Mark(faceSlotButtons[0],true);
+    var files=Row(80,eyeRows);ToolButton(files,"PNG hochladen …",0,0,RowW,LoadFacePng);ToolButton(files,"Diese Ebene leeren",0,42,RowW,ClearFaceLayer);
+    var alignment=Row(50,eyeRows);faceAligned.Text="PNG enthält die ganze Gesichtsfläche\n(Position beibehalten, ideal 3:2)";faceAligned.Checked=true;faceAligned.Size=new Size(RowW,48);alignment.Controls.Add(faceAligned);
+    var help=Row(105,eyeRows);help.Controls.Add(new Label{Text="Augen und Münder unabhängig malen oder als PNG laden. Ruhe: geschlossener Mund. Sprechen: offene Variante; ohne sie bleibt der Ruhemund. PNG bleibt lokal, maximal 32 MB / 4096². Gespeichert werden 48 × 32 Pixel je Ebene.",Size=new Size(RowW,105),ForeColor=Muted,Font=new Font("Segoe UI",9)});
+    var mouths=Row(84,eyeRows);string[] mouthNames={"Lächeln","Neutral","Offen","Fänge"};for(int k=0;k<4;k++){int kind=k;ToolButton(mouths,mouthNames[k],(k%2)*(RowW/2+2),(k/2)*42,RowW/2-3,()=>ApplyMouthTemplate(kind));}
+    var tools=Row(42,eyeRows);ToolButton(tools,"Pinsel",0,0,RowW/2-3,()=>SetTool(Tool.Brush));ToolButton(tools,"Radierer",RowW/2+3,0,RowW/2-3,()=>SetTool(Tool.Eraser));
+    var size=Row(52,eyeRows);var label=new Label();var faceBrush=new TrackBar();Slider(size,faceBrush,label,"PINSELGRÖSSE",1,12,Math.Max(1,(brush.Value+2)/4),0);label.Text=faceBrush.Value+" px";faceBrush.ValueChanged+=(a,b)=>{brush.Value=Math.Min(brush.Maximum,faceBrush.Value*4-2);label.Text=faceBrush.Value+" px";};brush.ValueChanged+=(a,b)=>{faceBrush.Value=Math.Min(faceBrush.Maximum,Math.Max(1,(brush.Value+2)/4));};
+  }
   void BuildEyes(){
     var row=Row(28,eyeRows);mirror.Text="Spiegeln (beide Augen)";mirror.Checked=true;mirror.AutoSize=false;mirror.Size=new Size(RowW,26);mirror.Location=new Point(0,0);mirror.CheckedChanged+=(s,e)=>eyes.Invalidate();row.Controls.Add(mirror);
     var sizeRow=Row(50,eyeRows);var eyeSize=new Label();Slider(sizeRow,new TrackBar(),eyeSize,"",1,1,1,0).Visible=false;sizeRow.Height=0;
     Header("VORLAGEN (IN DER AKTUELLEN FARBE)",eyeRows);
     int n=Templates.Length+1;row=Row(((n+2)/3)*38,eyeRows);
     for(int i=0;i<Templates.Length;i++){string name=Templates[i];var b=ToolButton(row,name,(i%3)*(RowW/3+1),(i/3)*38,RowW/3-2,()=>ApplyTemplate(name));b.Height=34;CutCorners(b,6);}
-    var original=ToolButton(row,"Original",(Templates.Length%3)*(RowW/3+1),(Templates.Length/3)*38,RowW/3-2,()=>{Remember();Array.Clear(face,0,face.Length);FaceChanged();note.Text="Original-Augen · Speichern übernimmt es.";});original.Height=34;CutCorners(original,6);
+    var original=ToolButton(row,"Original",(Templates.Length%3)*(RowW/3+1),(Templates.Length/3)*38,RowW/3-2,()=>{Remember();faceLayers=null;Array.Clear(face,0,face.Length);FaceChanged();note.Text="Original-Gesicht · Speichern übernimmt es.";});original.Height=34;CutCorners(original,6);
+  }
+  void SelectFaceSlot(int slot){EndGesture();faceSlot=slot;for(int k=0;k<faceSlotButtons.Count;k++)Mark(faceSlotButtons[k],k==slot);mirror.Text=slot==0?"Spiegeln (beide Augen)":"Symmetrisch malen";RefreshFaceModel();eyes.Invalidate();needRender=true;note.Text=slot==2?"Sprechmund-Vorschau · erscheint nur beim Sprechen. Ohne eigene Variante gilt der Ruhemund.":slot==1?"Ruhemund · hier einen geschlossenen Mund malen oder laden.":"Augen-Ebene · PNG laden oder ins Raster malen.";}
+  void EnsureFaceLayers(){if(faceLayers!=null)return;faceLayers=FigureFaceLayers.Split(face.Any((value)=>value!=0)?face:model.DefaultFacePixels());}
+  void RefreshFaceModel(){
+    if(faceLayers==null)model.SetCustomFace(face);else{face=faceLayers.Idle();model.SetCustomFace(face,faceLayers.Speaking(),faceLayers.Blink());}
+    model.SetFace("",0,0);model.SetFace(faceSlot==2&&faceLayers!=null?"talkA":"idle",0,0);
+  }
+  void ImportFacePng(string file,bool aligned){var data=FigureFaceLayers.ReadPng(file,faceSlot,aligned);EndGesture();Remember();EnsureFaceLayers();faceLayers.Set(faceSlot,data);FaceChanged();note.Text="PNG als "+(faceSlot==0?"Augen":faceSlot==1?"Ruhemund":"Sprechmund")+" übernommen · lokal auf 48 × 32 verkleinert · weiter malen oder speichern.";}
+  void LoadFacePng(){using(var dialog=new OpenFileDialog{Title="PNG für "+(faceSlot==0?"Augen":faceSlot==1?"Ruhemund":"Sprechmund")+" laden",Filter="PNG (*.png)|*.png",CheckFileExists=true}){if(dialog.ShowDialog(this)!=DialogResult.OK)return;try{ImportFacePng(dialog.FileName,faceAligned.Checked);}catch(Exception error){note.Text="PNG konnte nicht geladen werden: "+error.Message;}}}
+  void ClearFaceLayer(){EndGesture();Remember();EnsureFaceLayers();if(faceSlot==2)faceLayers.Talk=null;else faceLayers.Set(faceSlot,new byte[FigureFaceLayers.Length]);FaceChanged();note.Text=faceSlot==2?"Sprechmund entfernt · beim Sprechen gilt jetzt der Ruhemund.":"Ebene geleert · andere Gesichtsebenen bleiben erhalten.";}
+  void ApplyMouthTemplate(int kind){
+    EndGesture();Remember();EnsureFaceLayers();var data=new byte[FigureFaceLayers.Length];
+    Action<int,int> dot=(x,y)=>{int o=(y*48+x)*4;data[o]=color.R;data[o+1]=color.G;data[o+2]=color.B;data[o+3]=255;};
+    for(int x=17;x<=30;x++){int y=kind==1?25:kind==2?23:25+(int)Math.Round(2*(1-Math.Pow((x-23.5)/6.5,2)));dot(x,y);if(kind==2){dot(x,28);if(x==17||x==30)for(int j=24;j<28;j++)dot(x,j);}}
+    if(kind==3)foreach(int x in new[]{18,29})for(int y=24;y<=27;y++)dot(x,y);
+    int slot=faceSlot==2?2:1;faceLayers.Set(slot,data);SelectFaceSlot(slot);FaceChanged();
   }
   void BuildDesigns(){
     var resetRow=Row(48,designRows);
@@ -5150,7 +5230,7 @@ sealed class FigurePaintStudio : Form {
     foreach(var c in modeOnly)c.Visible=hull;view.Visible=hull||fx;view.Cursor=fx?Cursors.Default:mode==Mode.Images?Cursors.SizeAll:Cursors.Cross;foreach(var c in rotateOnly)c.Visible=(hull&&!Is2D)||fx;
     galleryBaseModel.Visible=tab==0;int galleryTop=tab==0?124:60;gallery.SetBounds(gallery.Left,galleryTop,gallery.Width,ClientSize.Height-galleryTop-96);
     foreach(var b in sideButtons)b.Visible=hull&&(mode==Mode.Sides||mode==Mode.Images);eyes.Visible=eye;eyePreview.Visible=eye;gallery.Visible=designs;if(designs)BuildGallery();
-    UpdateHelp();Hint();needRender=true;eyes.Invalidate();
+    if(eye){brush.Maximum=48;RefreshFaceModel();}UpdateHelp();Hint();needRender=true;eyes.Invalidate();
   }
   public void SetMode(Mode next){EndGesture();mode=next;int limit=mode==Mode.Strokes?12:48;brush.Value=Math.Min(brush.Value,limit);brush.Maximum=limit;for(int i=0;i<modeButtons.Count;i++)Mark(modeButtons[i],(next==Mode.Images?2:(int)next)==i);SetTab(1);DrawModel();}
   void SetSide(int next){EndGesture();sideIndex=next;SyncImageTools();for(int i=0;i<sideButtons.Count;i++)Mark(sideButtons[i],i==next);needRender=true;}
@@ -5212,10 +5292,10 @@ sealed class FigurePaintStudio : Form {
   void ApplyHex(){string t=hex.Text.Trim().TrimStart('#');int v;if(t.Length==6&&int.TryParse(t,System.Globalization.NumberStyles.HexNumber,null,out v))SetColor(Color.FromArgb(v>>16&255,v>>8&255,v&255),true);else hex.Text="#"+color.R.ToString("X2")+color.G.ToString("X2")+color.B.ToString("X2");}
   void UseColor(){if(eraser)return;recent.RemoveAll(c=>c.ToArgb()==color.ToArgb());recent.Insert(0,color);if(recent.Count>8)recent.RemoveAt(8);for(int i=0;i<recentButtons.Count;i++){var b=recentButtons[i];b.Visible=i<recent.Count;if(i<recent.Count){b.BackColor=recent[i];b.FlatAppearance.MouseOverBackColor=recent[i];b.FlatAppearance.MouseDownBackColor=recent[i];}}}
   void ShowSliders(){brushLabel.Text=brush.Value+" px";opacityLabel.Text=opacity.Value*10+" %";scaleLabel.Text=patternScale.Value+" / 8";glowLabel.Text=glow.Value+" / 10";strengthLabel.Text=strength.Value+" / 10";speedLabel.Text=speed.Value+" / 10";}
-  void Hint(){note.Text=tab==4?"Augen-Design herunterladen und auswählen · danach bearbeiten · erst Speichern ändert deine Figur.":dirty?"Entwurf geändert · Speichern übernimmt ihn für deine Figur.":tab==3?"Effekte für die ganze Figur · Original erhält Materialien je Teil · rechts ziehen zum Drehen.":tab==1&&mode==Mode.Images?"Bild pro Seite laden und ziehen · Vorschau ist lokal · Bilder übernehmen oder Speichern trägt sie auf.":tab==2?"Male Pixel ins Raster · rechts siehst du TecMon live · leer = Original-Augen.":tab==0?"TecMon Original · bisheriges Basismodell. Klick auf einen Skin übernimmt ihn als Entwurf · danach weiter bemalen oder speichern.":"Bereiche oben wählen (auch mehrere), dann malen oder unter „Effekte“ umfärben · erst Speichern übernimmt alles.";}
+  void Hint(){note.Text=tab==4?"Augen-Design herunterladen und auswählen · danach bearbeiten · erst Speichern ändert deine Figur.":dirty?"Entwurf geändert · Speichern übernimmt ihn für deine Figur.":tab==3?"Effekte für die ganze Figur · Original erhält Materialien je Teil · rechts ziehen zum Drehen.":tab==1&&mode==Mode.Images?"Bild pro Seite laden und ziehen · Vorschau ist lokal · Bilder übernehmen oder Speichern trägt sie auf.":tab==2?"Augen, Ruhemund oder Sprechmund wählen · malen oder PNG hochladen · rechts die Vorschau.":tab==0?"TecMon Original · bisheriges Basismodell. Klick auf einen Skin übernimmt ihn als Entwurf · danach weiter bemalen oder speichern.":"Bereiche oben wählen (auch mehrere), dann malen oder unter „Effekte“ umfärben · erst Speichern übernimmt alles.";}
   void UpdateHistory(){undoButton.Enabled=undo.Count>0;redoButton.Enabled=redo.Count>0;Text=dirty?"TecMon · Malstudio *":"TecMon · Malstudio";}
-  FigureLook Snapshot(){var l=FigureLook.From(model,face);l.Name=designName.Text;return l;}
-  void Restore(FigureLook look){look.ApplyTo(model);face=look.Face==null?new byte[face.Length]:(byte[])look.Face.Clone();FaceChanged(false);SyncStyle();SyncModelEffects();}
+  FigureLook Snapshot(){var l=FigureLook.From(model,face);l.FaceLayers=faceLayers==null?null:faceLayers.Clone();l.Name=designName.Text;return l;}
+  void Restore(FigureLook look){look.ApplyTo(model);face=look.Face==null?new byte[face.Length]:(byte[])look.Face.Clone();faceLayers=look.FaceLayers==null?null:look.FaceLayers.Clone();FaceChanged(false);SyncStyle();SyncModelEffects();}
   void Changed(){imageRevision++;dirty=true;needRender=true;Hint();UpdateHistory();}
   /* Höchstens 30 Schritte merken; älteste fallen heraus. */
   void Remember(){Remember(Snapshot());}
@@ -5230,13 +5310,13 @@ sealed class FigurePaintStudio : Form {
     if(gestureStart!=null){if(changedInGesture){Remember(gestureStart);Changed();}gestureStart=null;}
   }
   void EndRotate(){if(!rotating)return;rotating=false;view.Capture=false;view.Cursor=tool==Tool.Picker?Cursors.Hand:Cursors.Cross;}
-  void ClearAll(){if(MessageBox.Show(this,(tab==2||tab==4)?"Eigene Augen entfernen und Original zurückholen?":"Bemalung, vorbereitete Bilder, Teile, Muster und 3D-Striche entfernen? Bis zum Speichern bleibt die bisherige an deiner Figur.","TecMon",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;Remember();if(tab==2||tab==4){Array.Clear(face,0,face.Length);FaceChanged();}else{for(int side=0;side<6;side++)imagePlacements[side]=null;SyncImageTools();ProjectionChanged();model.SetPaint(new byte[256*256*4]);model.SetStrokes(null);model.SetStyles(null);model.Effects=new FigureEffects();SyncModelEffects();FaceChanged(false);SyncStyle();SyncModelEffects();}Changed();}
-  void ApplyTemplate(string name){Remember();UseColor();face=Template(name,eraser?Palette[1]:color);FaceChanged();note.Text="Vorlage „"+name+"“ · passe sie im Raster an.";}
+  void ClearAll(){if(MessageBox.Show(this,(tab==2||tab==4)?"Alle eigenen Gesichtsebenen entfernen und Original zurückholen?":"Bemalung, vorbereitete Bilder, Teile, Muster und 3D-Striche entfernen? Bis zum Speichern bleibt die bisherige an deiner Figur.","TecMon",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;Remember();if(tab==2||tab==4){faceLayers=null;Array.Clear(face,0,face.Length);FaceChanged();}else{for(int side=0;side<6;side++)imagePlacements[side]=null;SyncImageTools();ProjectionChanged();model.SetPaint(new byte[256*256*4]);model.SetStrokes(null);model.SetStyles(null);model.Effects=new FigureEffects();SyncModelEffects();FaceChanged(false);SyncStyle();SyncModelEffects();}Changed();}
+  void ApplyTemplate(string name){EndGesture();Remember();UseColor();EnsureFaceLayers();faceLayers.Eyes=FigureFaceLayers.Split(Template(name,eraser?Palette[1]:color)).Eyes;SelectFaceSlot(0);FaceChanged();note.Text="Vorlage „"+name+"“ · passe sie im Raster an.";}
   void FaceChanged(){FaceChanged(true);}
-  void FaceChanged(bool mark){model.SetCustomFace(face);model.SetFace("",0,0);model.SetFace("idle",0,0);eyes.Invalidate();if(mark)Changed();else needRender=true;}
+  void FaceChanged(bool mark){RefreshFaceModel();eyes.Invalidate();if(mark)Changed();else needRender=true;}
   /* ---------- Designs ---------- */
   void ApplyLook(FigureLook look,string message){
-    Remember();EndGesture();var l=look.Clone();l.ApplyTo(model);face=l.Face==null?new byte[face.Length]:(byte[])l.Face.Clone();if(!string.IsNullOrEmpty(l.Name))designName.Text=l.Name;FaceChanged(false);SyncStyle();SyncModelEffects();Changed();note.Text=message;
+    Remember();EndGesture();var l=look.Clone();l.ApplyTo(model);face=l.Face==null?new byte[face.Length]:(byte[])l.Face.Clone();faceLayers=l.FaceLayers==null?null:l.FaceLayers.Clone();if(!string.IsNullOrEmpty(l.Name))designName.Text=l.Name;FaceChanged(false);SyncStyle();SyncModelEffects();Changed();note.Text=message;
   }
   void PreviewSkin(FigureLook look,string message){
     ApplyLook(look,message);turn.Value=FigureDesigns.PreviewYaw;tilt.Value=FigureDesigns.PreviewPitch;SetMode(Mode.Model);note.Text=message;
@@ -5299,7 +5379,7 @@ sealed class FigurePaintStudio : Form {
       if(action=="choose"){
         var data=TecMon.Json.Deserialize<Dictionary<string,object>>(await PackRequest("/api/figure-eyes/face?id="+Uri.EscapeDataString(id),false,"{}"));if(IsDisposed)return;
         byte[] pixels=Convert.FromBase64String(Convert.ToString(data["face"]));if(pixels.Length!=face.Length)throw new Exception("Ungültige Augen-Datei.");
-        EndGesture();Remember();face=pixels;FaceChanged();SetTab(2);note.Text=name+" als Entwurf übernommen · Hülle und Effekte bleiben erhalten.";
+        EndGesture();Remember();face=pixels;faceLayers=null;FaceChanged();SetTab(2);note.Text=name+" als Entwurf übernommen · Hülle und Effekte bleiben erhalten.";
       }else{
         await PackRequest("/api/figure-eyes/"+action,true,TecMon.Json.Serialize(new Dictionary<string,object>{{"id",id}}));
         if(IsDisposed)return;note.Text=action=="remove"?"Download entfernt · bereits gemalte Augen bleiben erhalten.":"Augen-Design geladen · jetzt Auswählen.";
@@ -5361,7 +5441,7 @@ sealed class FigurePaintStudio : Form {
   }
   async void SaveNow(){
     if(saving)return;EndGesture();if(ImagesPending&&!ApplyImages())return;saving=true;saveButton.Enabled=false;note.Text="Speichern …";
-    try{await save(Snapshot().ToJson());dirty=false;UpdateHistory();note.Text="Gespeichert. Bemalung, Teile, Augen und 3D-Striche bleiben an deiner Figur, auch nach Neustart und Update.";}
+    try{await save(Snapshot().ToJson());dirty=false;UpdateHistory();note.Text="Gespeichert. Bemalung, Teile, Gesichtsebenen und 3D-Striche bleiben an deiner Figur, auch nach Neustart und Update.";}
     catch(Exception error){note.Text="Speichern fehlgeschlagen: "+error.Message;}
     finally{saving=false;saveButton.Enabled=true;}
   }
@@ -5445,24 +5525,27 @@ sealed class FigurePaintStudio : Form {
   /* LED-Raster der Augen; Zellen im Seitenverhältnis wie auf der Figur, damit Gemaltes passt. */
   RectangleF EyeRect(){float aspect=Math.Max(0.6f,Math.Min(1.8f,model.FaceAspect));float cell=Math.Min((eyes.Width-24)/(FigureModel.FaceW*aspect),(eyes.Height-24)/(float)FigureModel.FaceH);float w=cell*aspect*FigureModel.FaceW,h=cell*FigureModel.FaceH;return new RectangleF((eyes.Width-w)/2,(eyes.Height-h)/2,w,h);}
   void PaintEyes(Graphics g){
+    var shown=faceLayers==null?face:faceSlot==2?faceLayers.Speaking():faceLayers.Idle();
     var r=EyeRect();float cw=r.Width/FigureModel.FaceW,ch=r.Height/FigureModel.FaceH;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
     using(var path=CutPath(new RectangleF(r.X-10,r.Y-10,r.Width+20,r.Height+20),14))using(var fill=new SolidBrush(Color.FromArgb(10,8,16)))using(var pen=new Pen(TecMon.Violet,1.5f)){g.FillPath(fill,path);g.DrawPath(pen,path);}
     using(var off=new SolidBrush(Color.FromArgb(24,20,36)))
     for(int y=0;y<FigureModel.FaceH;y++)for(int x=0;x<FigureModel.FaceW;x++){
       int o=(y*FigureModel.FaceW+x)*4;var cellRect=new RectangleF(r.X+x*cw+1,r.Y+y*ch+1,cw-2,ch-2);
-      if(face[o+3]==0){g.FillRectangle(off,cellRect);continue;}
-      var c=Color.FromArgb(face[o+3],face[o],face[o+1],face[o+2]);using(var halo=new SolidBrush(Color.FromArgb(60*face[o+3]/255,c)))g.FillRectangle(halo,cellRect.X-1.5f,cellRect.Y-1.5f,cellRect.Width+3,cellRect.Height+3);using(var on=new SolidBrush(c))g.FillRectangle(on,cellRect);
+      if(shown[o+3]==0){g.FillRectangle(off,cellRect);continue;}
+      var c=Color.FromArgb(shown[o+3],shown[o],shown[o+1],shown[o+2]);using(var halo=new SolidBrush(Color.FromArgb(60*shown[o+3]/255,c)))g.FillRectangle(halo,cellRect.X-1.5f,cellRect.Y-1.5f,cellRect.Width+3,cellRect.Height+3);using(var on=new SolidBrush(c))g.FillRectangle(on,cellRect);
     }
     using(var axis=new Pen(Color.FromArgb(mirror.Checked?90:0,TecMon.Gold),1){DashStyle=System.Drawing.Drawing2D.DashStyle.Dash})g.DrawLine(axis,r.X+r.Width/2,r.Y-6,r.X+r.Width/2,r.Bottom+6);
   }
   void EyePixel(Point p){
     var r=EyeRect();int x=(int)((p.X-r.X)/(r.Width/FigureModel.FaceW)),y=(int)((p.Y-r.Y)/(r.Height/FigureModel.FaceH));if(x<0||y<0||x>=FigureModel.FaceW||y>=FigureModel.FaceH)return;
+    if(tool==Tool.Picker){var shown=faceLayers==null?face:faceSlot==2?faceLayers.Speaking():faceLayers.Idle();int o=(y*48+x)*4;if(shown[o+3]>0)SetColor(Color.FromArgb(shown[o],shown[o+1],shown[o+2]),true);return;}
+    EnsureFaceLayers();if(faceSlot==2&&faceLayers.Talk==null)faceLayers.Talk=(byte[])faceLayers.Mouth.Clone();var pixels=faceLayers.Layer(faceSlot);
     int size=Math.Max(1,(brush.Value+2)/4),from=-(size-1)/2;bool changed=false;
     for(int j=from;j<from+size;j++)for(int i=from;i<from+size;i++)foreach(int xx in mirror.Checked?new[]{x+i,FigureModel.FaceW-1-(x+i)}:new[]{x+i}){
       int yy=y+j;if(xx<0||yy<0||xx>=FigureModel.FaceW||yy>=FigureModel.FaceH)continue;int o=(yy*FigureModel.FaceW+xx)*4;
       byte a=(byte)(eraser?0:255),rr=eraser?(byte)0:color.R,gg=eraser?(byte)0:color.G,bb=eraser?(byte)0:color.B;
-      if(face[o]==rr&&face[o+1]==gg&&face[o+2]==bb&&face[o+3]==a)continue;face[o]=rr;face[o+1]=gg;face[o+2]=bb;face[o+3]=a;changed=true;}
-    if(changed){changedInGesture=true;model.SetCustomFace(face);model.SetFace("",0,0);model.SetFace("idle",0,0);dirty=true;needRender=true;eyes.Invalidate();Hint();UpdateHistory();}
+      if(pixels[o]==rr&&pixels[o+1]==gg&&pixels[o+2]==bb&&pixels[o+3]==a)continue;pixels[o]=rr;pixels[o+1]=gg;pixels[o+2]=bb;pixels[o+3]=a;changed=true;}
+    if(changed){changedInGesture=true;RefreshFaceModel();dirty=true;needRender=true;eyes.Invalidate();Hint();UpdateHistory();}
   }
   public void DrawModel(){
     needRender=false;model.Time=animatePreview?clock.Elapsed.TotalSeconds-previewOffset:pausedTime;renderedYaw=turn.Value;renderedPitch=tilt.Value;renderedMode=mode;renderedSide=sideIndex;
