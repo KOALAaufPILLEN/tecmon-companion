@@ -11,9 +11,12 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt und nic
 
 - README (Nutzerwunsch 13.12.2026): Tabelle „How fast is it? (reference PC)“ mit den auf dem Nutzer-PC gemessenen
   Zeiten je Chatzeile (Gemma auf RTX 4080, Prozessor, eingebauter Grafik; Lese-Takt), dazu CPU je Kern, Arbeits- und
-  Grafikspeicher der Teile (Messung 13.12.). Bergamot noch nicht gemessen.
+  Grafikspeicher der Teile (Messung 13.12.). Nachgetragen: Bergamot (Englisch 27 ms, andere Sprachen 34–47 ms, erster
+  Satz nach Sprachwechsel 0,6–0,7 s, ~550 MB), Texterkennung 26 ms je Foto, ganze Kette Chatzeile → Übersetzung Median
+  3,3 s bei 1,5 s Lese-Pause, Gemma-Neuladen nach Pause ~4–5 s, genaue Hardware (i9-13900HX, 64 GB). Anleitung nennt
+  die neuen Menüpfade (Übersetzer › Einrichten, Spiele › Für alle Spiele).
 - Sparmodus der Figur springt jetzt auch bei selbst markierten Spielen (Chat aller Spiele, Scoreboard) an, nicht nur bei
-  neun festen Spielen (PC-Messung 13.12.: Figur 14–15 % eines Kerns statt 4–5 %).
+  neun festen Spielen (PC-Messung 13.12.: Figur 14–15 % eines Kerns statt 4–5 %; auf dem PC bestätigt: 5,2–5,5 %).
 
 - Neue Karte „Chat-Übersetzer für alle Spiele“ unter Spiele › Alle Spiele (`screen-chat.mjs`): einschalten nach Hinweis,
   im Spiel Strg+Alt+C drücken (oder „Chatbereich markieren“) und den Chat aufziehen. Je Spiel ein Bereich (Programmname,
