@@ -640,7 +640,35 @@ export function nativeLook(look) {
 
 /* ---------- Gesamtfunktion ---------- */
 
-export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request = fetch, now = Date.now, loadEngine, busy = () => false, defaultEnabled = false, precise = null } = {}) {
+/**
+ * Ausdrücke vor der Übersetzung festhalten: jeder Treffer wird zu „ZQ1“, „ZQ2“ …; restore() tauscht zurück und gibt
+ * null, wenn ein Platzhalter fehlt. Ohne Ausdrücke unverändert.
+ */
+export function holdWords(text, words = []) {
+  const kept = [];
+  let out = String(text || "");
+  for (const w of words || []) {
+    const loose = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u.test(w);
+    const body = String(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+    const re = new RegExp(loose ? body : `(?<![\\p{L}\\p{N}])${body}(?![\\p{L}\\p{N}])`, "giu");
+    out = out.replace(re, (m) => { kept.push(m); return `ZQ${kept.length}`; });
+  }
+  return {
+    text: out,
+    restore(result) {
+      if (!kept.length) return result;
+      let back = String(result || "");
+      for (let i = kept.length; i >= 1; i--) {
+        const re = new RegExp(`ZQ\\s?${i}(?!\\d)`, "i");
+        if (!re.test(back)) return null;
+        back = back.replace(re, kept[i - 1]);
+      }
+      return back;
+    },
+  };
+}
+
+export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request = fetch, now = Date.now, loadEngine, busy = () => false, defaultEnabled = false, precise = null, moderate = null } = {}) {
   const file = path.join(dir, "chat-translate.json");
   /* Seit 23.11.2026 standardmäßig an (Nutzerentscheid: in CS2 alles an außer Fadenkreuz-Overlay): Übersetzer und
      Sprechblase. Overlay und Chat-Fenster brauchen weiter den bestätigten Hinweis und bleiben bis dahin aus. */
@@ -763,8 +791,14 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
     if (paused || busy()) return;
     // Nach einem Neustart nur Chatzeilen der letzten BACKLOG_MS nachholen, nichts Älteres.
     if (backlog) { const t = lineTime(line, now()); if (!(Math.abs(now() - t) <= BACKLOG_MS)) return; }
-    const chat = parseChatLine(line);
+    let chat = parseChatLine(line);
     if (!chat) return;
+    // Moderation (Nutzerwunsch 13.12.2026): ausgeblendete Spieler und Ausdrücke wie beim Chat aller Spiele.
+    if (moderate) {
+      const mod = moderate(chat.name, chat.text);
+      if (!mod) return;
+      chat = { ...chat, text: mod.text, keepWords: mod.keep, keep: mod.raw };
+    }
     const mine = ownSide();
     for (const [name, time] of mates) if (now() - time > MATE_MAX_AGE) mates.delete(name);
     if (chat.channel === "team") {
@@ -774,6 +808,8 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
     pushChat(chat);
   }
 
+  /** Bereits angezeigte Nachrichten entfernen, etwa nach dem Ausblenden eines Spielers. */
+  function forget(test) { messages = messages.filter((m) => !test(m.name, m.game || "")); }
   /** Chatregel einer Nachricht anderer Spiele für Overlay und Sprechblase (leer beim CS2-Chat). */
   const ruleView = (m) => (m.source === "screen" ? { tag: m.tag || "", ink: m.ink || "", lineColor: m.lineColor || "", mark: m.mark || "", sound: Boolean(m.sound) } : {});
   /** Neue Chatnachricht übersetzen und vorn einreihen (CS2-console.log oder Texterkennung anderer Spiele). */
@@ -801,8 +837,14 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       message.status = "pending";
       enqueue(async () => {
         try {
-          const prepared = sourceText(chat.text, lang);
-          const out = keepEmotes(chat.text, await translateBest(prepared, lang, settings.language, message));
+          // Ausdrücke, die unübersetzt bleiben sollen: vorher durch Platzhalter ersetzen, danach zurücktauschen.
+          // Geht ein Platzhalter im Modell verloren, bleibt die Nachricht im Original (nie halb falsch).
+          const held = holdWords(chat.text, chat.keepWords);
+          const prepared = sourceText(held.text, lang);
+          const raw = await translateBest(prepared, lang, settings.language, message);
+          const back = held.restore(raw);
+          if (back === null) { message.status = "same"; return; }
+          const out = keepEmotes(chat.text, back);
           // Gibt das Modell den Text unverändert zurück (Dialekt, Namen), ist das keine Übersetzung.
           if (sameText(out, chat.text) || sameText(out, prepared)) message.status = "unknown";
           else { message.translated = out; message.status = "done"; }
@@ -974,6 +1016,7 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
      * Chat aus anderen Spielen (screen-chat.mjs, Texterkennung des markierten Bereichs). Läuft unabhängig vom
      * CS2-Schalter; nur Name und Text, Kanal ohne CS2-Kennung („screen“, wenn das Spiel keinen zeigt).
      */
+    forget,
     addChat(input = {}) {
       if (paused || busy()) return null;
       const text = cleanText(input.text, TEXT_MAX);
@@ -985,6 +1028,7 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
         channel: "screen", team: "", dead: false, location: "", name: cleanText(input.name, NAME_MAX), text, source: "screen", game: cleanText(input.game, 40),
         tag: cleanText(input.tag, 16), ink: hex(input.ink), lineColor: hex(input.lineColor), mark: ["own", "mention"].includes(input.mark) ? input.mark : "",
         sound: input.sound === true, keep: input.keep === true,
+        keepWords: Array.isArray(input.keepWords) ? input.keepWords.map((w) => cleanText(w, 40)).filter(Boolean).slice(0, 20) : [],
       });
     },
     /** Eigene Sprache auch ohne CS2-Paket ändern (Chat-Übersetzer für alle Spiele). */

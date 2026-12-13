@@ -6,6 +6,9 @@ import os from "node:os";
 import path from "node:path";
 import {
   createScreenChat,
+  isBlockedName,
+  moderate,
+  cleanWords,
   createLineTracker,
   parseScreenLine,
   screenMessages,
@@ -123,7 +126,7 @@ test("Übersetzer für alle Spiele: Hinweis, Bereich, Helfer und neue Zeilen", a
     const line = '{"front":"valorant-win64-shipping","active":true,"lines":["[Team] Ivan: давай быстрее"]}\n';
     calls[0].child.stdout.emit("data", line);
     calls[0].child.stdout.emit("data", line);
-    assert.deepEqual(chats, [{ channel: "team", name: "Ivan", text: "давай быстрее", game: "Valorant", tag: "Team", ink: "#6eaaeb", keep: false, mark: "", lineColor: "", sound: false }]);
+    assert.deepEqual(chats, [{ channel: "team", name: "Ivan", text: "давай быстрее", game: "Valorant", tag: "Team", ink: "#6eaaeb", keep: false, keepWords: [], mark: "", lineColor: "", sound: false }]);
     assert.equal(screen.state().reading, true);
     assert.deepEqual(screen.apps(), ["valorant-win64-shipping"]);
     const saved = JSON.parse(await readFile(path.join(dir, "screen-chat.json"), "utf8"));
@@ -253,4 +256,43 @@ test("Chatregeln: ausblenden, nicht übersetzen, Testfeld und Speichern", async 
     assert.equal(screen.state().profiles[0].rules, null, "zurück zu den Regeln für alle Spiele");
     screen.close();
   } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+test("Moderation: ausgeblendete Spieler und Ausdrücke (Nutzerwunsch 13.12.2026)", async () => {
+  assert.ok(isBlockedName("Falke", ["falke"]), "ohne Groß/klein");
+  assert.ok(isBlockedName("TestKoaIa", ["TestKoala"]), "ab 6 Zeichen ein verlesenes Zeichen");
+  assert.ok(!isBlockedName("Bob1", ["Bob"]), "kurze Namen nur genau");
+  assert.ok(!isBlockedName("Mara", ["Marko"]));
+  const words = cleanWords([{ text: "gg", mode: "keep" }, { text: "ass", mode: "mask" }, { text: "kys", mode: "hide" }, { text: "GG", mode: "mask" }, { text: "x", mode: "falsch" }]);
+  assert.deepEqual(words, [{ text: "gg", mode: "keep" }, { text: "ass", mode: "mask" }, { text: "kys", mode: "hide" }, { text: "x", mode: "keep" }], "Dubletten und unbekannte Modi");
+  assert.equal(moderate("just kys", words), null, "ganze Nachricht ausblenden");
+  assert.equal(moderate("pass the ass", words).text, "pass the ***", "nur ganze Wörter");
+  assert.deepEqual(moderate("GG!", words), { text: "GG!", keep: ["gg"], masked: [], raw: true }, "nur feste Ausdrücke: nicht übersetzen");
+  assert.equal(moderate("gg wp alle", words).raw, false);
+  assert.equal(moderate("バカ野郎", cleanWords([{ text: "バカ", mode: "mask" }])).text, "***野郎", "Japanisch als Teiltreffer");
+
+  const dir = await mkdtemp(path.join(os.tmpdir(), "screen-chat-"));
+  const calls = [], chats = [], forgot = [];
+  try {
+    const screen = await createScreenChat({ dir, onChat: (c) => chats.push(c), onBlocked: (t) => forgot.push(t), powershell: "powershell.exe", spawnProcess: fakeSpawn(calls), platform: "win32" });
+    await screen.setSettings({ enabled: true, accept: SCREEN_CHAT_NOTICE_VERSION, names: "Koala" });
+    await screen.setRegion({ app: "valorant-win64-shipping", label: "Valorant", region: { x: 100, y: 6000, w: 3000, h: 2500 } });
+    await screen.setSettings({ block: "Ivan" });
+    await screen.setSettings({ block: "Koala" });
+    assert.deepEqual(screen.state().blocked, ["Ivan"], "eigener Name lässt sich nicht ausblenden");
+    assert.equal(forgot.length, 2);
+    assert.ok(forgot[0]("ivan", "Valorant"), "schon gezeigte Zeilen entfernen");
+    await screen.setSettings({ words: [{ text: "noob", mode: "mask" }] });
+    const feed = '{"front":"valorant-win64-shipping","active":true,"lines":["[Team] Ivan: hallo","[Team] Mara: du noob"]}\n';
+    calls.at(-1).child.stdout.emit("data", feed);
+    calls.at(-1).child.stdout.emit("data", feed);
+    assert.deepEqual(chats.map((c) => [c.name, c.text]), [["Mara", "du ****"]]);
+    assert.equal(screen.moderateCs2("Ivan", "hi"), null, "gilt auch für den CS2-Chat");
+    await screen.setSettings({ unblock: "ivan" });
+    assert.deepEqual(screen.state().blocked, []);
+    const saved = JSON.parse(await readFile(path.join(dir, "screen-chat.json"), "utf8"));
+    assert.deepEqual(saved.words, [{ text: "noob", mode: "mask" }], "Ausdrücke bleiben gespeichert");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

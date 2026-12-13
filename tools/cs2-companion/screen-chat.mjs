@@ -60,7 +60,7 @@ export function cleanProfile(p) {
   const region = cleanRegion(p?.region);
   if (!app || !region) return null;
   // rules: null = Regeln für alle Spiele; eine Liste = eigene Regeln dieses Spiels. names: eigene Namen nur in diesem Spiel.
-  return { app, label: cleanLabel(p?.label, app), region, ocrLang: cleanOcrLang(p?.ocrLang), on: p?.on !== false, rules: Array.isArray(p?.rules) ? cleanRules(p.rules) : null, names: cleanNames(p?.names) };
+  return { app, label: cleanLabel(p?.label, app), region, ocrLang: cleanOcrLang(p?.ocrLang), on: p?.on !== false, rules: Array.isArray(p?.rules) ? cleanRules(p.rules) : null, names: cleanNames(p?.names), blocked: cleanNames(p?.blocked, MAX_BLOCKED), words: cleanWords(p?.words) };
 }
 
 /* ---------- Chatregeln (Nutzerwunsch 13.12.2026) ---------- */
@@ -72,6 +72,12 @@ export function cleanProfile(p) {
 export const MAX_RULES = 12;
 export const MAX_RULE_WORDS = 12;
 export const MAX_NAMES = 6;
+/** Ausgeblendete Spieler (Nutzerwunsch 13.12.2026): höchstens so viele Namen je Liste. */
+export const MAX_BLOCKED = 50;
+/** Chat-Moderation (Nutzerwunsch 13.12.2026): eigene Ausdrücke mit Modus; keine fertige Schimpfwortliste. */
+export const MAX_WORDS = 100;
+export const WORD_MODES = ["keep", "mask", "hide"];
+const WORD_MAX = 40;
 export const RULE_MODES = ["show", "raw", "hide"];
 const RULE_LABEL_MAX = 16;
 const RULE_WORD_MAX = 20;
@@ -107,9 +113,74 @@ export function cleanRules(list) {
   }
   return out;
 }
-export function cleanNames(list) {
+export function cleanNames(list, max = MAX_NAMES) {
   const raw = Array.isArray(list) ? list : String(list || "").split(",");
-  return [...new Set(raw.map((n) => String(n || "").replace(/[\x00-\x1f\x7f"\\<>]/g, "").replace(/\s+/g, " ").trim().slice(0, NAME_MAX)).filter(Boolean))].slice(0, MAX_NAMES);
+  return [...new Set(raw.map((n) => String(n || "").replace(/[\x00-\x1f\x7f"\\<>]/g, "").replace(/\s+/g, " ").trim().slice(0, NAME_MAX)).filter(Boolean))].slice(0, max);
+}
+/**
+ * Ausgeblendeter Spieler? Ohne Groß/klein und Akzente; ab 6 Zeichen auch mit einem verlesenen, fehlenden oder
+ * zusätzlichen Zeichen (Texterkennung), kürzere Namen nur genau so.
+ */
+export function isBlockedName(name, list = []) {
+  const fold = (v) => String(v || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").trim();
+  const a = fold(name);
+  if (!a) return false;
+  for (const entry of list) {
+    const b = fold(entry);
+    if (!b) continue;
+    if (a === b) return true;
+    if (b.length >= 6 && Math.abs(a.length - b.length) <= 1 && editDistance(a, b) <= 1) return true;
+  }
+  return false;
+}
+/** Wortliste prüfen: fester Text (kein Muster vom Nutzer), Modus aus WORD_MODES, ohne Dubletten. */
+export function cleanWords(list) {
+  const out = [], seen = new Set();
+  for (const raw of Array.isArray(list) ? list : []) {
+    const text = String(raw?.text || "").replace(/[\x00-\x1f\x7f]/g, "").replace(/\s+/g, " ").trim().slice(0, WORD_MAX);
+    const mode = WORD_MODES.includes(raw?.mode) ? raw.mode : "keep";
+    const key = text.toLowerCase();
+    if (!text || seen.has(key)) continue;
+    seen.add(key); out.push({ text, mode });
+    if (out.length >= MAX_WORDS) break;
+  }
+  return out;
+}
+const escapeRe = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** Ganzes Wort bzw. Wortgruppe, ohne Groß/klein; Schriften ohne Leerzeichen (Japanisch, Chinesisch, Thai) als Teiltreffer. */
+function wordPattern(text) {
+  const loose = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u.test(text);
+  const body = escapeRe(text).replace(/\s+/g, "\\s+");
+  return new RegExp(loose ? body : `(?<![\\p{L}\\p{N}])${body}(?![\\p{L}\\p{N}])`, "giu");
+}
+/**
+ * Moderation einer Nachricht. null = ganze Nachricht ausblenden. Sonst Text mit *** statt zensierter Ausdrücke,
+ * dazu die Ausdrücke, die unübersetzt bleiben sollen (keep), und raw = nur solche Ausdrücke, also gar nicht übersetzen.
+ */
+export function moderate(text, words = []) {
+  let out = String(text || "");
+  const keep = [], hits = [];
+  for (const w of words) if (w.mode === "hide" && wordPattern(w.text).test(out)) return null;
+  for (const w of words) {
+    if (w.mode !== "mask") continue;
+    const next = out.replace(wordPattern(w.text), (m) => "*".repeat(Math.min(8, Math.max(3, m.length))));
+    if (next !== out) hits.push(w.text);
+    out = next;
+  }
+  for (const w of words) if (w.mode === "keep" && wordPattern(w.text).test(out)) keep.push(w.text);
+  let rest = out;
+  for (const k of keep) rest = rest.replace(wordPattern(k), " ");
+  const raw = keep.length > 0 && !/[\p{L}\p{N}]/u.test(rest.replace(/\*+/g, ""));
+  return { text: out, keep, masked: hits, raw };
+}
+function editDistance(a, b) {
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = row;
+  }
+  return prev[b.length];
 }
 /** Vergleichsschlüssel für Kennwörter: klein, ohne Akzente, mit den OCR-Verwechslungen wie lineKey(). */
 const wordKey = (value) => String(value || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
@@ -430,6 +501,7 @@ export async function createScreenChat({
   dir,
   onChat = () => {},
   busy = () => false,
+  onBlocked = null,
   powershell = process.env.SystemRoot ? path.join(process.env.SystemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe") : "",
   spawnProcess = nodeSpawn,
   now = Date.now,
@@ -437,7 +509,7 @@ export async function createScreenChat({
 } = {}) {
   const file = path.join(dir, "screen-chat.json");
   const DEFAULT_LOOKS = { ownColor: "#5fd38d", mentionColor: "#ffb347", mentionSound: false, window: false };
-  let settings = { enabled: false, accepted: 0, interval: 1000, profiles: [], rules: cleanRules(DEFAULT_RULES), names: [], ...DEFAULT_LOOKS };
+  let settings = { enabled: false, accepted: 0, interval: 1000, profiles: [], rules: cleanRules(DEFAULT_RULES), names: [], blocked: [], words: [], ...DEFAULT_LOOKS };
   try {
     const saved = JSON.parse(await readFile(file, "utf8"));
     settings = {
@@ -448,6 +520,8 @@ export async function createScreenChat({
       // Ältere Dateien ohne Regeln bekommen die Standardregeln; eine gespeicherte (auch leere) Liste bleibt.
       rules: Array.isArray(saved?.rules) ? cleanRules(saved.rules) : cleanRules(DEFAULT_RULES),
       names: cleanNames(saved?.names),
+      blocked: cleanNames(saved?.blocked, MAX_BLOCKED),
+      words: cleanWords(saved?.words),
       ownColor: cleanColor(saved?.ownColor) || DEFAULT_LOOKS.ownColor,
       mentionColor: cleanColor(saved?.mentionColor) || DEFAULT_LOOKS.mentionColor,
       mentionSound: saved?.mentionSound === true,
@@ -497,11 +571,16 @@ export async function createScreenChat({
   function rulesFor(profile) { return profile?.rules || settings.rules; }
   /** Regel, eigener Name und Farben an eine Nachricht hängen; null = ausgeblendet. */
   function decorate(m, profile, rules) {
+    // Ausgeblendete Spieler: vor der Übersetzung verwerfen, kein Ton, keine Sprechblase.
+    if (isBlockedName(m.name, [...settings.blocked, ...(profile?.blocked || [])])) return null;
+    const mod = moderate(m.text, [...settings.words, ...(profile?.words || [])]);
+    if (!mod) return null;
+    m = { ...m, text: mod.text };
     const rule = rules.find((r) => r.id === m.channel && r.on !== false) || null;
     if (rule?.mode === "hide") return null;
     const mark = nameMark(m, [...settings.names, ...(profile?.names || [])]);
     return {
-      ...m, channel: rule?.id || "", tag: rule?.label || "", ink: rule?.color || "", keep: rule?.mode === "raw", mark,
+      ...m, channel: rule?.id || "", tag: rule?.label || "", ink: rule?.color || "", keep: rule?.mode === "raw" || mod.raw, keepWords: mod.keep, mark,
       lineColor: mark === "mention" ? settings.mentionColor : mark === "own" ? settings.ownColor : "",
       sound: mark === "mention" && settings.mentionSound,
     };
@@ -567,11 +646,14 @@ export async function createScreenChat({
       rules: settings.rules,
       defaultRules: DEFAULT_RULES,
       names: settings.names,
+      blocked: settings.blocked,
+      words: settings.words,
+      wordModes: WORD_MODES,
       ownColor: settings.ownColor,
       mentionColor: settings.mentionColor,
       mentionSound: settings.mentionSound,
       window: settings.window,
-      limits: { rules: MAX_RULES, words: MAX_RULE_WORDS, names: MAX_NAMES },
+      limits: { rules: MAX_RULES, words: MAX_RULE_WORDS, names: MAX_NAMES, blocked: MAX_BLOCKED, words: MAX_WORDS },
     }),
     /** Testfeld der Karte: wie TecMon eine eingetippte Zeile für ein Spiel liest (nichts wird gespeichert). */
     test(line, app = "") {
@@ -581,7 +663,19 @@ export async function createScreenChat({
       if (!parsed) return { parsed: null };
       const chat = decorate({ channel: parsed.channel, name: parsed.name, text: parsed.text }, profile, rules);
       const rule = rules.find((r) => r.id === parsed.channel) || null;
-      return { parsed, rule, hidden: !chat, mark: chat?.mark || "" };
+      const profileForTest = profile;
+      const blocked = isBlockedName(parsed.name, [...settings.blocked, ...(profileForTest?.blocked || [])]);
+      const mod = blocked ? null : moderate(parsed.text, [...settings.words, ...(profileForTest?.words || [])]);
+      return { parsed, rule, hidden: !chat, blocked, moderated: mod ? { text: mod.text, keep: mod.keep, masked: mod.masked, raw: mod.raw } : null, mark: chat?.mark || "" };
+    },
+    /**
+     * CS2-Chat aus der console.log: dieselbe Moderation (Listen für alle Spiele plus ein Spiel mit Programm „cs2“).
+     * null = nicht anzeigen.
+     */
+    moderateCs2(name, text) {
+      const profile = settings.profiles.find((p) => p.app === "cs2");
+      if (isBlockedName(name, [...settings.blocked, ...(profile?.blocked || [])])) return null;
+      return moderate(text, [...settings.words, ...(profile?.words || [])]);
     },
     /** Für das Overlay: in welchen Programmen der Chat gerade übersetzt wird. */
     apps: () => (settings.enabled ? live().map((p) => p.app) : []),
@@ -618,6 +712,26 @@ export async function createScreenChat({
           profile.names = cleanNames(input.names);
         } else settings.names = cleanNames(input.names);
       }
+      if (input.blocked !== undefined || input.block !== undefined || input.unblock !== undefined) {
+        // Ganze Liste (blocked), einen Namen dazu (block) oder einen freigeben (unblock); mit app nur dieses Spiel.
+        const app = cleanApp(input.app);
+        const profile = app ? settings.profiles.find((p) => p.app === app) : null;
+        if (app && !profile) throw new Error("Dieses Spiel hat noch keinen Chatbereich.");
+        const holder = profile || settings;
+        let next = input.blocked !== undefined ? cleanNames(input.blocked, MAX_BLOCKED) : [...holder.blocked];
+        if (input.block !== undefined) next = cleanNames([...next, ...cleanNames([input.block], 1)], MAX_BLOCKED);
+        if (input.unblock !== undefined) next = next.filter((n) => !isBlockedName(n, cleanNames([input.unblock], 1)));
+        // Eigene Namen lassen sich nicht ausblenden.
+        const own = [...settings.names, ...(profile?.names || [])];
+        holder.blocked = next.filter((n) => !isBlockedName(n, own));
+        if (onBlocked) onBlocked((name, game) => isBlockedName(name, [...settings.blocked, ...((settings.profiles.find((p) => p.label === game || p.app === game) || {}).blocked || [])]));
+      }
+      if (input.words !== undefined) {
+        const app = cleanApp(input.app);
+        const profile = app ? settings.profiles.find((p) => p.app === app) : null;
+        if (app && !profile) throw new Error("Dieses Spiel hat noch keinen Chatbereich.");
+        (profile || settings).words = cleanWords(input.words);
+      }
       if (input.ownColor !== undefined) settings.ownColor = cleanColor(input.ownColor) || settings.ownColor;
       if (input.mentionColor !== undefined) settings.mentionColor = cleanColor(input.mentionColor) || settings.mentionColor;
       if (typeof input.mentionSound === "boolean") settings.mentionSound = input.mentionSound;
@@ -642,7 +756,7 @@ export async function createScreenChat({
       const region = cleanRegion(input.region);
       if (!region) throw new Error("Der markierte Bereich ist zu klein. Bitte den ganzen Chat aufziehen.");
       const old = settings.profiles.find((p) => p.app === app);
-      const profile = cleanProfile({ app, label: old?.label || input.label || app, region, ocrLang: old?.ocrLang || "", on: old ? old.on : true, rules: old?.rules ?? null, names: old?.names || [] });
+      const profile = cleanProfile({ app, label: old?.label || input.label || app, region, ocrLang: old?.ocrLang || "", on: old ? old.on : true, rules: old?.rules ?? null, names: old?.names || [], blocked: old?.blocked || [], words: old?.words || [] });
       const others = settings.profiles.filter((p) => p.app !== app);
       if (!old && others.length >= MAX_PROFILES) throw new Error(`Höchstens ${MAX_PROFILES} Spiele.`);
       settings.profiles = [...others, profile];
@@ -667,7 +781,7 @@ export async function createScreenChat({
     pause(value) { const next = Boolean(value); if (next !== paused) { paused = next; if (paused) stop(); else start(); } },
     async reset() {
       stop();
-      settings = { enabled: false, accepted: 0, interval: 1000, profiles: [], rules: cleanRules(DEFAULT_RULES), names: [], ...DEFAULT_LOOKS };
+      settings = { enabled: false, accepted: 0, interval: 1000, profiles: [], rules: cleanRules(DEFAULT_RULES), names: [], blocked: [], words: [], ...DEFAULT_LOOKS };
       trackers.clear();
       try { await unlink(file); } catch (e) { if (e.code !== "ENOENT") throw e; }
     },

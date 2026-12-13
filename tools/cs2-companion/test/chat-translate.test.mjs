@@ -6,7 +6,7 @@ import { mkdtemp, mkdir, writeFile, appendFile, readFile, readdir } from "node:f
 import { existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import {
-  parseChatLine, detectLanguage, normalizeChatText, modelsFor, keepEmotes, sameText, MAX_LOADED_MODELS, cleanSay, chatCfg, keysCfg, consoleLogPath, createTail, lineTime, sourceText,
+  parseChatLine, holdWords, detectLanguage, normalizeChatText, modelsFor, keepEmotes, sameText, MAX_LOADED_MODELS, cleanSay, chatCfg, keysCfg, consoleLogPath, createTail, lineTime, sourceText,
   ensureEngine, ensureModel, patchEngineFile, ENGINE_PATCH, cleanLook, nativeLook, CHAT_LOOK_DEFAULT, CHAT_SHAPES, CHAT_COLORS, CHAT_TEXTURES, createChatTranslator, LANGUAGES, CHAT_OVERLAY_NOTICE_VERSION, SAY_MAX,
 } from "../chat-translate.mjs";
 import { CHAT_MODELS } from "../chat-models.mjs";
@@ -670,4 +670,13 @@ test("Einfache Spielsätze auf Spanisch, Portugiesisch und Englisch werden erkan
   assert.equal(detectLanguage("estou sem bala"), "pt");
   assert.equal(detectLanguage("he's one shot, finish him behind the crates", { assumeEnglish: false }), "en");
   assert.equal(detectLanguage("gg"), "");
+});
+
+test("Ausdrücke bleiben unübersetzt: Platzhalter hin und zurück, sonst Original (Nutzerwunsch 13.12.2026)", () => {
+  const held = holdWords("gg wp, rush B now", ["gg", "rush B"]);
+  assert.equal(held.text, "ZQ1 wp, ZQ2 now");
+  assert.equal(held.restore("ZQ1 gut gespielt, ZQ 2 jetzt"), "gg gut gespielt, rush B jetzt");
+  assert.equal(held.restore("gut gespielt"), null, "Platzhalter verloren: Original zeigen");
+  assert.equal(holdWords("hallo", []).restore("hello"), "hello");
+  assert.equal(holdWords("pass", ["ass"]).text, "pass", "nur ganze Wörter");
 });

@@ -286,6 +286,30 @@
           "options": []
         },
         {
+          "id": "screen-chat-blocked",
+          "kind": "text",
+          "label": "Ausgeblendete Spieler",
+          "options": []
+        },
+        {
+          "id": "screen-chat-blocked-save",
+          "kind": "button",
+          "label": "Spieler speichern",
+          "options": []
+        },
+        {
+          "id": "screen-chat-words-add",
+          "kind": "button",
+          "label": "Ausdruck hinzufügen",
+          "options": []
+        },
+        {
+          "id": "screen-chat-words-save",
+          "kind": "button",
+          "label": "Ausdrücke speichern",
+          "options": []
+        },
+        {
           "id": "screen-chat-test-line",
           "kind": "text",
           "label": "Chatzeile testen",

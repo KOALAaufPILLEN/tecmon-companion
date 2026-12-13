@@ -603,6 +603,7 @@ export async function createCompanion({
   // CS2-Chat-Übersetzer: liest nur console.log (-condebug), übersetzt lokal (Bergamot), nichts verlässt den PC.
   // Genauer Übersetzer (Nutzerentscheid 12.12.2026): Gemma über llama.cpp, nur als freiwilliger Download, sonst Bergamot.
   const gemma = await createGemma({ dir: engineCache, run: runTool, ...(engineSystem.gemma || {}) });
+  let screenChat = null;
   const chatTranslator = await createChatTranslator({
     precise: gemma,
     dir: installation?.profileDir || dataDir,
@@ -610,12 +611,16 @@ export async function createCompanion({
     cs2Exe: detected.cs2,
     busy: () => active,
     defaultEnabled: cs2Defaults,
+    // Moderation wie beim Chat aller Spiele (screenChat entsteht direkt danach, Aufruf erst bei neuen Zeilen).
+    moderate: (name, text) => (screenChat ? screenChat.moderateCs2(name, text) : { text, keep: [], raw: false }),
     ...(engineSystem.chat || {}),
   });
   // Chat-Übersetzer für alle Spiele (Nutzerentscheid 12.12.2026): liest nur den markierten Chatbereich per Windows-Texterkennung.
-  const screenChat = await createScreenChat({
+  screenChat = await createScreenChat({
     dir: installation?.profileDir || dataDir,
     onChat: (chat) => chatTranslator.addChat(chat),
+    // Nach dem Ausblenden eines Spielers seine schon gezeigten Zeilen sofort aus Overlay und Chat-Fenster nehmen.
+    onBlocked: (test) => chatTranslator.forget(test),
     busy: () => active,
     ...(engineSystem.screenChat || {}),
   });
@@ -1597,6 +1602,9 @@ export async function createCompanion({
           if (Object.keys(input).length === 1) return json(res, 200, { screen: screenChat.state(), look: chatTranslator.state().look, message: "Aussehen gespeichert." });
         }
         const state = await screenChat.setSettings(input);
+        if (input.blocked !== undefined || input.block !== undefined || input.unblock !== undefined)
+          return json(res, 200, { screen: state, message: "Ausgeblendete Spieler gespeichert." });
+        if (input.words !== undefined) return json(res, 200, { screen: state, message: "Ausdrücke gespeichert." });
         if (input.rules !== undefined || input.names !== undefined || input.ownColor !== undefined || input.mentionColor !== undefined || typeof input.mentionSound === "boolean")
           return json(res, 200, { screen: state, message: "Chatregeln gespeichert." });
         return json(res, 200, { screen: state, message: state.enabled ? (state.profiles.length ? "Chat-Übersetzer für alle Spiele an." : `An. Jetzt im Spiel ${state.hotkey} drücken und den Chat markieren.`) : "Chat-Übersetzer für alle Spiele aus." });

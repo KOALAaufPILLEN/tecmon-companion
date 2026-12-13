@@ -1298,9 +1298,39 @@ async function loadScreenChat(){
     if(m.status==='done')row.append(el('small',` (${m.lang}: ${m.text})`,'muted'));
     else if(m.status==='pending')row.append(el('small',' · wird übersetzt …','muted'));
     else if(m.status==='unsupported')row.append(el('small',' · noch nicht übersetzbar','muted'));
+    if(m.name){const hide=el('button','Ausblenden','subtle');hide.type='button';hide.title=`Nachrichten von ${m.name} in TecMon nicht mehr zeigen (alle Spiele)`;
+      hide.addEventListener('click',()=>api('/api/screen-chat/settings',{block:m.name}).then(()=>{$('notice').textContent=`${m.name} wird ausgeblendet. Freigeben unter Chatregeln › Moderation.`;moderationSignature='';screenMessages='';return loadScreenChat();}).catch(notice));
+      row.append(' ',hide);}
     list.append(row);
   }
 }
+/* Moderation (Nutzerwunsch 13.12.2026): ausgeblendete Spieler und Ausdrücke, global oder je Spiel. Entwurf bis „Speichern“. */
+const WORD_MODE_NAMES=[['keep','Nicht übersetzen'],['mask','Zensieren'],['hide','Nachricht ausblenden']];
+let wordsDraft=null,moderationSignature='';
+function renderModeration(screen,profile){
+  const signature=JSON.stringify([rulesFor,screen.blocked,profile?.blocked,screen.words,profile?.words]);
+  const box=$('screen-chat-blocked');if(!box||signature===moderationSignature)return;
+  if(box.parentElement.parentElement.contains(document.activeElement)||$('screen-chat-words-list').contains(document.activeElement))return;
+  moderationSignature=signature;
+  box.value=(profile?profile.blocked||[]:screen.blocked||[]).join(', ');
+  box.placeholder=profile?`zusätzlich nur in ${profile.label}`:'Name, Name';
+  wordsDraft=structuredClone(profile?profile.words||[]:screen.words||[]);drawWords(screen);
+}
+function drawWords(screen){
+  const list=$('screen-chat-words-list');list.replaceChildren();
+  if(!wordsDraft.length)list.append(el('li','Noch keine Ausdrücke.','recent-empty'));
+  wordsDraft.forEach((w,i)=>{
+    const row=el('li');const text=document.createElement('input');text.maxLength=40;text.value=w.text;text.placeholder='Ausdruck';text.setAttribute('aria-label','Ausdruck');
+    text.addEventListener('input',()=>{w.text=text.value;});
+    const mode=document.createElement('select');mode.setAttribute('aria-label','Was passiert');fillSelect(mode,WORD_MODE_NAMES,w.mode);mode.addEventListener('change',()=>{w.mode=mode.value;});
+    const remove=el('button','×','subtle');remove.type='button';remove.setAttribute('aria-label',`${w.text||'Ausdruck'} entfernen`);remove.addEventListener('click',()=>{wordsDraft.splice(i,1);drawWords(screen);});
+    row.append(text,' ',mode,' ',remove);list.append(row);
+  });
+  $('screen-chat-words-add').disabled=wordsDraft.length>=(screen.limits?.words||100);
+}
+$('screen-chat-words-add')?.addEventListener('click',()=>{if(!wordsDraft)wordsDraft=[];wordsDraft.push({text:'',mode:'keep'});drawWords(screenState||{});const inputs=$('screen-chat-words-list').querySelectorAll('input');inputs[inputs.length-1]?.focus();});
+$('screen-chat-words-save')?.addEventListener('click',()=>api('/api/screen-chat/settings',{words:(wordsDraft||[]).filter(w=>w.text.trim()),...(rulesFor?{app:rulesFor}:{})}).then(r=>{$('notice').textContent=r.message;moderationSignature='';return loadScreenChat();}).catch(notice));
+$('screen-chat-blocked-save')?.addEventListener('click',()=>api('/api/screen-chat/settings',{blocked:$('screen-chat-blocked').value,...(rulesFor?{app:rulesFor}:{})}).then(r=>{$('notice').textContent=r.message;moderationSignature='';return loadScreenChat();}).catch(notice));
 /* Chatregeln (Nutzerwunsch 13.12.2026): Kanäle je Spiel benennen und färben, eigener Name, Testfeld. Entwurf bis „Speichern“. */
 const RULE_MODE_NAMES=[['show','Anzeigen'],['raw','Nicht übersetzen'],['hide','Ausblenden']];
 let rulesFor='',rulesDraft=null,rulesSignature='',namesSignature='';
@@ -1326,6 +1356,7 @@ function renderScreenRules(screen){
     $('screen-chat-own-color').value=screen.ownColor;$('screen-chat-mention-color').value=screen.mentionColor;$('screen-chat-mention-sound').checked=screen.mentionSound;
     $('screen-chat-names-note').textContent=(profile?`Diese Namen gelten zusätzlich zu den Namen für alle Spiele (${screen.names.join(', ')||'keine'}). `:'')+'Mehrere Namen mit Komma. Deine eigenen Zeilen und Zeilen, in denen dein Name steht, bekommen ganz die gewählte Farbe. Namen unter 4 Zeichen zählen nur genau so geschrieben.';
   }
+  renderModeration(screen,profile);
   // Ingame-Name vom Scoreboard als Vorschlag, nie still übernehmen.
   const board=($('game-scoreboard-name')?.value||'').trim(),suggest=$('screen-chat-names-suggest');
   const have=$('screen-chat-names').value.split(',').map(x=>x.trim().toLowerCase());
@@ -1365,7 +1396,9 @@ function runRuleTest(){
     if(!r.parsed){out.textContent='Keine Chatzeile erkannt (nur Zeichen ohne Text).';return;}
     const p=r.parsed;
     out.append(el('span',`Kanal: ${r.rule?r.rule.label:'keiner'} · Name: ${p.name||'keiner'} · Text: ${p.text}`));
-    if(r.hidden)out.append(el('span',' · wird ausgeblendet','muted'));
+    if(r.blocked)out.append(el('span',' · Spieler ist ausgeblendet','muted'));
+    else if(r.hidden)out.append(el('span',' · wird ausgeblendet','muted'));
+    if(r.moderated&&!r.hidden){if(r.moderated.masked.length)out.append(el('span',` · zensiert: ${r.moderated.text}`,'muted'));if(r.moderated.raw)out.append(el('span',' · nur feste Ausdrücke, wird nicht übersetzt','muted'));else if(r.moderated.keep.length)out.append(el('span',` · bleibt im Original: ${r.moderated.keep.join(', ')}`,'muted'));}
     else if(r.rule?.mode==='raw')out.append(el('span',' · wird nicht übersetzt','muted'));
     if(r.mark)out.append(el('span',r.mark==='own'?' · deine eigene Zeile':' · erwähnt deinen Namen','muted'));
     // Keine Regel, aber eine Kennung vorn („[Clan]“, „Clan:“): direkt als Regel anlegen.
