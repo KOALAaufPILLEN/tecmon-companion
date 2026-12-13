@@ -18,23 +18,22 @@ test('Cockpit erhält jedes bestehende Eingabefeld und dessen Listener genau ein
   const {window,document,originals,changes}=setup();
   for(const node of originals){assert.ok(document.contains(node),node.id||node.textContent);if(node.id)assert.equal(document.querySelectorAll('[id="'+node.id+'"]').length,1,node.id);}
   assert.deepEqual([...document.querySelectorAll('.cockpit-area-btn')].map(b=>b.textContent),['Start','Spiele','Übersetzer','Videos','Anpassen','TecMon','Einstellungen']);
-  assert.ok(document.querySelector('#external-updates').closest('[data-menu-page="start"]'));
+  assert.ok(document.querySelector('#external-updates').closest('[data-menu-page="settings"]'));
   assert.ok(document.querySelector('#import').closest('[data-menu-page="videos"]'));
   assert.ok(document.querySelector('#share-codes').closest('[data-menu-page="videos"]'));
   document.getElementById('share-codes').dispatchEvent(new window.Event('input'));
   assert.equal(changes(),1,'Vor dem Umbau gebundener Listener geht verloren');
 });
-test('Spielauswahl trennt Optionen und Paketverwaltung, einschließlich weiterer Pakete',()=>{
+test('Spielauswahl trennt Optionen; Spiel-Pakete stehen einmal für alle Spiele (Menüprüfung 13.12.2026)',()=>{
   const {window,document,menu}=setup();menu.select('games');
   for(const id of ['cs2','dota2','wardogs','deadlock']){const row=document.createElement('li');row.dataset.package=id;document.getElementById('game-library').append(row);}
   document.querySelector('[data-pick-game="dota2"]').dispatchEvent(new window.Event('click'));
   assert.equal(document.querySelector('.cockpit-content [data-menu-game="cs2"]').hidden,true);
   assert.equal(document.querySelector('.cockpit-content [data-menu-game="dota2"]').hidden,false);
-  assert.equal(document.querySelector('[data-package="cs2"]').hidden,true);
-  assert.equal(document.querySelector('[data-package="dota2"]').hidden,false);
-  document.querySelector('[data-pick-game="other"]').dispatchEvent(new window.Event('click'));
-  assert.equal(document.querySelector('[data-package="deadlock"]').hidden,false);
-  assert.equal(document.querySelector('[data-package="dota2"]').hidden,true);
+  for(const id of ['cs2','dota2','wardogs','deadlock'])assert.equal(document.querySelector('[data-package="'+id+'"]').hidden,false,id);
+  assert.equal(document.getElementById('games').closest('[data-menu-game]'),null,'Pakete hängen an keinem Spiel');
+  assert.equal(document.querySelector('[data-pick-game="other"]'),null);
+  assert.equal(document.getElementById('chat').closest('[data-menu-game]').dataset.menuGame,'cs2','CS2-Chat steht unter CS2');
 });
 test('Direkte Menüsprünge öffnen Zielseite und Spiel ohne vorhandene Eingaben zu verlieren',()=>{
   const {document,menu}=setup('#fadenkreuz');
@@ -90,7 +89,7 @@ test('Fortgeschrittene divider disappears for games without visible advanced car
  const {window,document,menu}=setup();menu.select('games');
  const page=document.querySelector('[data-menu-page="games"]'),divider=page.querySelector('.cockpit-divider');
  assert.equal(divider.hidden,false,'CS2 has an available Configs card');
- for(const game of ['dota2','wardogs','other']){
+ for(const game of ['dota2','wardogs']){
    document.querySelector('[data-pick-game="'+game+'"]').dispatchEvent(new window.Event('click'));
    assert.equal(divider.hidden,true,game+' has no advanced card');
  }
@@ -101,40 +100,45 @@ test('Fortgeschrittene divider disappears for games without visible advanced car
  document.getElementById('cfgs').hidden=false;menu.filterGames();assert.equal(divider.hidden,false);
 });
 
-test('Übersetzer ist ein eigener Bereich: Einrichten und Anzeige, ohne Spielauswahl und ohne Doppel (Nutzerentscheid 13.12.2026)',()=>{
+test('Übersetzer: direkt im Spiel, lokale Übersetzer, Anzeige; CS2-Chat unter Spiele › CS2 (Nutzerwunsch 13.12.2026)',()=>{
  const {window,document,menu}=setup();
  const page=document.querySelector('[data-menu-page="translator"]');
- assert.deepEqual([...page.querySelectorAll(':scope>.cockpit-subhead')].map(h=>h.textContent),['Einrichten','Anzeige']);
- assert.deepEqual([...page.querySelectorAll(':scope>.cockpit-fold .fold-name')].map(n=>n.textContent),['Chat aller Spiele','CS2-Chat','Chat-Overlay','Chat-Fenster & Sprechblase']);
+ assert.deepEqual([...page.querySelectorAll(':scope>.cockpit-subhead')].map(h=>h.textContent),['Direkt im Spiel übersetzen','Lokale Übersetzer','Anzeige']);
+ assert.deepEqual([...page.querySelectorAll(':scope>.cockpit-fold .fold-name')].map(n=>n.textContent),['Chat aller Spiele','CS2-Chat-Übersetzer','Bergamot und Gemma','Chat-Overlay','Chat-Fenster & Sprechblase']);
  assert.equal(page.querySelector('.cockpit-game-picker'),null);
- for(const id of ['screen-chat','chat','chat-overlay-card','chat-fenster']){
+ assert.ok(document.getElementById('screen-chat-quality').closest('#local-translators'),'Bergamot/Gemma-Wahl im eigenen Punkt');
+ assert.equal(document.getElementById('chat').closest('[data-menu-page]').dataset.menuPage,'games');
+ assert.equal(document.querySelectorAll('[data-also="chat"]').length,1,'CS2-Chat zusätzlich unter Direkt im Spiel, dieselbe Karte');
+ for(const id of ['screen-chat','local-translators','chat-overlay-card','chat-fenster']){
    assert.equal(document.getElementById(id).closest('[data-menu-page]').dataset.menuPage,'translator',id);
    assert.equal(document.querySelectorAll('[data-also="'+id+'"]').length,0,id+' ohne zweiten Zugang');
  }
  menu.reveal(document.getElementById('chat-overlay-move'));
  assert.equal(page.hidden,false,'Sprung auf das Overlay führt zum Übersetzer');
  const fly=document.getElementById('cockpit-flyout-translator');
- assert.deepEqual([...fly.querySelectorAll('.cockpit-set>h3')].map(h=>h.textContent),['Einrichten','Anzeige']);
+ assert.deepEqual([...fly.querySelectorAll('.cockpit-set>h3')].map(h=>h.textContent),['Direkt im Spiel übersetzen','Lokale Übersetzer','Anzeige']);
 });
 
-test('Spiele: erst „Für alle Spiele“, dann Spielauswahl, dann Im Spiel / Nach dem Spiel / Einrichten',()=>{
+test('Spiele: erst „Für alle Spiele“, dann Spielauswahl, dann Im Spiel / Nach dem Spiel',()=>{
  const {window,document,menu}=setup();
  const page=document.querySelector('[data-menu-page="games"]');
  const order=[...page.children].map(n=>n.classList.contains('cockpit-subhead')?'#'+n.textContent:n.classList.contains('cockpit-game-picker')?'picker':'').filter(Boolean);
- assert.deepEqual(order,['#Für alle Spiele','picker','#Im Spiel','#Nach dem Spiel','#Einrichten']);
+ assert.deepEqual(order,['#Für alle Spiele','picker','#Im Spiel','#Nach dem Spiel']);
  const heads=()=>[...page.querySelectorAll(':scope>.cockpit-subhead')].filter(h=>!h.hidden).map(h=>h.textContent);
+ document.getElementById('stats-backlog').hidden=false;
  document.querySelector('[data-pick-game="cs2"]').dispatchEvent(new window.Event('click'));
  assert.ok(heads().includes('Nach dem Spiel'));
- document.querySelector('[data-pick-game="other"]').dispatchEvent(new window.Event('click'));
+ document.querySelector('[data-pick-game="dota2"]').dispatchEvent(new window.Event('click'));
  assert.ok(!heads().includes('Nach dem Spiel'),'leere Überschrift verschwindet');
- assert.ok(heads().includes('Einrichten'),'Spiel-Pakete bleiben erreichbar');
+ assert.ok(heads().includes('Für alle Spiele'),'Spiel-Pakete bleiben erreichbar');
+ assert.equal(document.getElementById('games').closest('details').hidden,false);
 });
 
 test('Anpassen bündelt alle Gestaltungsoptionen ohne Spielauswahl (Nutzerwunsch 08.12.2026)',()=>{
  const {document,menu}=setup();menu.select('customize');
  const page=document.querySelector('[data-menu-page="customize"]');
  const names=[...page.querySelectorAll(':scope>.cockpit-fold .fold-name')].map(n=>n.textContent);
- assert.deepEqual(names,['TecMon gestalten','Sprechblase & Größe','Fadenkreuz-Overlay','CS2-Fadenkreuz','Skins & Agenten für Videos']);
+ assert.deepEqual(names,['TecMon gestalten','Sprechblase & Größe','Fadenkreuz-Overlay','CS2-Fadenkreuz']);
  assert.equal(page.querySelector('.cockpit-game-picker'),null,'keine Spielauswahl unter Anpassen');
  assert.equal(page.querySelector('[data-menu-game]'),null,'nichts wird nach Spiel versteckt');
  assert.ok(page.querySelector('[data-also="cs2-fadenkreuz"]'),'CS2-Fadenkreuz als zweiter Zugang');
@@ -150,7 +154,7 @@ test('Hover öffnet das Untermenü mit Gruppen, ein Eintrag öffnet genau diese 
  const fly=box.querySelector('.cockpit-flyout');assert.equal(fly.hidden,true);
  box.dispatchEvent(new window.Event('mouseenter'));
  assert.equal(fly.hidden,false);assert.equal(box.querySelector('.cockpit-area-btn').getAttribute('aria-expanded'),'true');
- assert.deepEqual([...fly.querySelectorAll('.cockpit-set>h3')].map(h=>h.textContent),['TecMon','Fadenkreuz','Videos']);
+ assert.deepEqual([...fly.querySelectorAll('.cockpit-set>h3')].map(h=>h.textContent),['TecMon','Fadenkreuz']);
  assert.equal(document.querySelector('[data-menu-page="start"]').hidden,false,'Hover allein wechselt die Seite nicht');
  fly.querySelector('[data-entry="fadenkreuz@customize"]').dispatchEvent(new window.Event('click'));
  assert.equal(fly.hidden,true);
@@ -161,7 +165,7 @@ test('Untermenü Spiele wählt mit dem Eintrag das Spiel und holt zweite Zugäng
  const {window,document,menu}=setup();
  document.getElementById('dota-tipps').hidden=false;menu.filterGames();
  const fly=document.getElementById('cockpit-flyout-games');
- assert.deepEqual([...fly.querySelectorAll('.cockpit-set>h3')].map(h=>h.textContent),['Alle Spiele','Counter-Strike 2','Dota 2','Wardogs','Weitere Spiele']);
+ assert.deepEqual([...fly.querySelectorAll('.cockpit-set>h3')].map(h=>h.textContent),['Für alle Spiele','Counter-Strike 2','Dota 2','Wardogs']);
  fly.querySelector('[data-entry="dota-tipps@games:dota2"]').dispatchEvent(new window.Event('click'));
  assert.equal(document.querySelector('[data-pick-game="dota2"]').getAttribute('aria-pressed'),'true');
  assert.equal(document.getElementById('dota-tipps').closest('details').open,true);
