@@ -118,26 +118,46 @@ Short Romanian greetings such as “salutare” and “te pup” are recognised 
 
 #### How fast is it, and what does it cost? (reference PC)
 
-Measured on the developer's gaming laptop (Intel Core i9-13900HX with 32 threads and integrated graphics, 64 GB RAM, NVIDIA GeForce RTX 4080 Laptop GPU with 12 GB, Windows 11) in December 2026. Treat these as a guide, not a promise: your hardware, drivers, the game running at the same time and the length of a line all change the result. CPU load is given as a share of **one** processor core, averaged over 20 seconds; on this CPU, 100 % of one core is about 3 % of the whole processor.
+Measured on the developer's gaming laptop (Intel Core i9-13900HX with 32 threads and integrated graphics, 64 GB RAM, NVIDIA GeForce RTX 4080 Laptop GPU with 12 GB, Windows 11) in December 2026. Treat these as a guide, not a promise: your hardware, drivers, the game running at the same time and the length of a line all change the result. CPU load is given as a share of **one** processor core, averaged over 20–30 seconds; memory is the working set; on this CPU, 100 % of one core is about 3 % of the whole processor.
 
 | What | Time per chat line | CPU (one core) | Memory | Graphics memory |
 | --- | --- | --- | --- | --- |
-| Gemma „Genau“ on the RTX 4080 (Vulkan) | about 0.2–0.3 s | about 4–5 % | about 3.2 GB | about 3.2 GB |
-| Gemma „Genau“ on the processor | about 1.2–2.4 s | not measured yet | not measured yet | none |
-| Gemma „Genau“ on integrated Intel graphics | about 13 s | not measured | not measured | shared |
-| Bergamot „Schnell“ (default) | about 0.03 s from English, 0.03–0.05 s from other languages (via English); first line after a language change 0.6–0.7 s | not measured yet | about 0.55 GB | none |
+| Gemma „Genau“ on the RTX 4080 (Vulkan) | about 0.2–0.3 s | about 7 % (0.22 s of CPU time per line) | about 3.2 GB | about 3.3 GB |
+| Gemma „Genau“ on the processor (4 threads) | about 1.2–2.4 s | about 175 % (5.4 s of CPU time per line) | about 5.3 GB (2.7 GB of it its own, the rest the mapped model file) | none |
+| Gemma „Genau“ on integrated Intel graphics | about 13 s | about 41 % | about 5.6 GB (shared with the graphics) | uses main memory |
+| Bergamot „Schnell“ (default) | about 0.03 s from English, 0.03–0.05 s from other languages (via English); first line after a language change 0.6–0.7 s | about 1.5 % (0.05 s of CPU time per line) | about 0.25–0.5 GB | none |
 
 | Part that keeps running | CPU (one core) | Notes |
 | --- | --- | --- |
-| Chat reading for other games (Windows text recognition) | about 7–8 % | One photo of the marked chat box every 0.5–3 s (adjustable); nothing runs while a recording is active. |
+| Chat reading for other games (Windows text recognition) | about 7–8 %, about 140 MB | One photo of the marked chat box every 0.5–3 s (adjustable); nothing runs while a recording is active. |
 | Me, the desktop figure, with full 3D drawing | about 14–15 % | Measured while a marked game was running. |
-| Me in power-saving mode | about 4–5.5 % | Switches on by itself while a supported or marked game runs („Beim Spielen automatisch sparsam“). |
-| Background service (Node) | under 1 % | |
+| Me in power-saving mode | about 4–5.5 %, about 200 MB | Switches on by itself while a supported or marked game runs („Beim Spielen automatisch sparsam“). |
+| Background service (Node) | under 1 %, about 80 MB | |
 | Check that keeps my overlays in front of the game | about 0.004 ms per check | Every tick for the first 5 s after a game starts, then at most once a second. |
+
+**Adding it up while you play** (power-saving figure, text recognition every 1.5 s, one short message every 3 s; added from the parts above, not measured as a whole):
+
+| Setup | CPU (one core) | Share of the whole i9-13900HX | Memory | Graphics memory |
+| --- | --- | --- | --- | --- |
+| Chat reading without translation | about 14 % | about 0.4 % | about 0.4 GB | none |
+| With Bergamot | about 16 % | about 0.5 % | about 0.7 GB | none |
+| With Gemma on the RTX 4080 | about 21 % | about 0.7 % | about 3.6 GB | about 3.3 GB |
+| With Gemma on the processor | about 190 % | about 6 % | about 5.7 GB | none |
+
+**Graphics card, power and disk:**
+
+- Gemma on the RTX 4080 keeps the card busy about 4 % on average (short peaks up to 38 %) with one message every 3 s, and 0 % while it waits. Its graphics memory (about 3.3 GB) stays in use until Gemma unloads after a break.
+- The whole NVIDIA card drew roughly 10–13 W more while Gemma translated (rough guide only: other programs used the card at the same time).
+- I, the desktop figure, use no graphics card and no graphics memory; I draw on the processor.
+- Disk space: the Companion folder about 2.2 GB, Gemma with llama.cpp about 4.8 GB, Bergamot about 5 MB plus its language models (382 MB on the reference PC with the languages used so far). The update file is about 7 MB.
+- Network: translation runs offline; only setup, Gemma and new languages download anything (not measured).
+- **Not measured yet:** how many frames per second the Companion costs in a real game.
+
+For a busier or quieter chat: CPU in % of one core ≈ 14 + messages per minute × CPU time per line in ms ÷ 600. Example, Gemma on the RTX 4080 with 20 messages a minute: 14 + 20 × 216 ÷ 600 ≈ 21 %. Divide by the number of threads of your processor for its share of the whole CPU.
 
 One photo of a 6-line chat box takes the text recognition about 0.03 s. From the moment a line appears in the game until its translation is shown, it took about 3.3 s in the middle (2.4–3.8 s, 23 lines, Gemma on the RTX 4080, reading pause 1.5 s); most of that is waiting for the next photo, so a shorter pause makes it faster and costs more CPU.
 
-Loading Gemma from scratch takes about 15 s; after a short break, when Windows still has the model in memory, the first line takes about 4–5 s. Twice the figure briefly used far more (up to about one full core) while the test game was not in focus; the cause isn't known yet. On a weaker PC, keep Bergamot and choose a longer reading pause.
+Loading Gemma from scratch takes about 15 s; after a short break, when Windows still has the model in memory, the first line takes about 4–5 s. Once, right after a cold start, a single Gemma test on the graphics card used about one full core; this did not happen inside the Companion. Twice the figure briefly used far more (up to about one full core) while the test game was not in focus; the cause isn't known yet. On a weaker PC, keep Bergamot and choose a longer reading pause.
 
 ### Other games and overlays
 
