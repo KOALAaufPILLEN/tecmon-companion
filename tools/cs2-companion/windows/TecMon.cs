@@ -2100,16 +2100,27 @@ class ChatOverlay : Form {
   public void Apply(bool on,System.Collections.IList next,string head,bool warning,bool free){if(free!=Free){Free=free;drawn="";if(!moving)ClickThrough(!free);}wanted=on;lines=next;header=head??"";warn=warning;if(wanted||moving)check.Start();else{check.Stop();if(Visible)Hide();}Update2();}
   /* Verschieben: Fenster fängt kurz die Maus (nie den Fokus), zeigt Beispielzeilen und steht auch ohne CS2 vorn. Rechtsklick oder Doppelklick beendet. */
   public void StartMove(){if(moving)return;moving=true;ClickThrough(false);check.Start();drawn="";Update2();}
-  public void StopMove(bool save){if(!moving)return;moving=false;dragging=false;ClickThrough(!Free);drawn="";if(save&&Moved!=null)Moved(Anchor);if(!wanted){check.Stop();if(Visible)Hide();}else Update2();}
+  public void StopMove(bool save){if(!moving)return;moving=false;dragging=false;Anchor=Snap(Anchor);ClickThrough(!Free);drawn="";if(save&&Moved!=null)Moved(Anchor);if(!wanted){check.Stop();if(Visible)Hide();}else Update2();}
   public void ResetPosition(){SetAnchor(null);}
   public void SetAnchor(Point? p){Anchor=p;drawn="";Update2();}
   void ClickThrough(bool on){if(!IsHandleCreated)return;int style=GetWindowLong(Handle,-20);SetWindowLong(Handle,-20,on?style|0x20:style&~0x20);}
   static string Str(Dictionary<string,object> d,string k){object v;return d!=null&&d.TryGetValue(k,out v)&&v!=null?Convert.ToString(v):"";}
   /* Eine gespeicherte Position gilt nur, solange sie auf einem angeschlossenen Bildschirm liegt. */
   static bool OnScreen(Point p){foreach(var screen in Screen.AllScreens)if(screen.Bounds.Contains(new Point(p.X+4,p.Y-4)))return true;return false;}
+  /* Etwas über den Rand gezogen (bis EdgeSlack Pixel) zählt noch als dieser Bildschirm und wird hineingeschoben; sonst sprang
+     das Fenster in die Mitte zurück (Nutzer-PC 13.12.2026: Unterkante 16 px unter dem Rand). Weit weg = Bildschirm fehlt. */
+  const int EdgeSlack=200;
+  static Point? Snap(Point? anchor){
+    if(!anchor.HasValue||OnScreen(anchor.Value))return anchor;
+    var p=anchor.Value;Rectangle best=Rectangle.Empty;long bestDist=long.MaxValue;
+    foreach(var screen in Screen.AllScreens){var b=screen.Bounds;long dx=p.X<b.Left?b.Left-p.X:p.X>b.Right-8?p.X-(b.Right-8):0,dy=p.Y>b.Bottom?p.Y-b.Bottom:p.Y<b.Top+8?b.Top+8-p.Y:0;long d=dx*dx+dy*dy;if(d<bestDist){bestDist=d;best=b;}}
+    if(bestDist>(long)EdgeSlack*EdgeSlack)return anchor;
+    return new Point(Math.Max(best.Left,Math.Min(best.Right-8,p.X)),Math.Max(best.Top+8,Math.Min(best.Bottom,p.Y)));
+  }
   IntPtr zFront=IntPtr.Zero;
   void Update2(){
     Rectangle bounds;
+    Anchor=Snap(Anchor);
     if(moving){
       /* Beim Verschieben die Größe vom Bildschirm mit der Position nehmen, sonst vom Hauptbildschirm. */
       bounds=Anchor.HasValue&&OnScreen(Anchor.Value)?Screen.FromPoint(Anchor.Value).Bounds:Screen.PrimaryScreen.Bounds;
@@ -2149,7 +2160,7 @@ class ChatOverlay : Form {
   }
   protected override void OnMouseDown(MouseEventArgs e){base.OnMouseDown(e);if(!moving&&!Free)return;if(!moving&&e.Button!=MouseButtons.Left)return;if(e.Button==MouseButtons.Right){StopMove(true);return;}if(e.Button==MouseButtons.Left){dragging=true;grab=new Point(Cursor.Position.X-Left,Cursor.Position.Y-Top);}}
   protected override void OnMouseMove(MouseEventArgs e){base.OnMouseMove(e);if((!moving&&!Free)||!dragging)return;var at=new Point(Cursor.Position.X-grab.X,Cursor.Position.Y-grab.Y);Anchor=new Point(at.X,at.Y+shown.Height);Update2();}
-  protected override void OnMouseUp(MouseEventArgs e){base.OnMouseUp(e);bool was=dragging;dragging=false;if(was&&Free&&!moving&&Moved!=null)Moved(Anchor);}
+  protected override void OnMouseUp(MouseEventArgs e){base.OnMouseUp(e);bool was=dragging;dragging=false;if(was){Anchor=Snap(Anchor);drawn="";Update2();}if(was&&Free&&!moving&&Moved!=null)Moved(Anchor);}
   protected override void OnMouseDoubleClick(MouseEventArgs e){base.OnMouseDoubleClick(e);if(moving)StopMove(true);}
   void Push(Rectangle bounds){
     if(!IsHandleCreated)return;

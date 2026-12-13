@@ -1239,7 +1239,8 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Nutzerwunsch 22.11.2026: durchsichtig (nur ein Hauch Hintergrund, Schrift mit Schatten), Standard ganz unten
   mittig am CS2-Bildschirm. Verschieben nur auf ausdrücklichen Wunsch (Figurmenü oder `POST /api/chat/overlay-move`):
   dann fängt das Fenster kurz die Maus, nie den Fokus, Rechtsklick/Doppelklick beendet. Die Position (`chatPos`,
-  auch zweiter Bildschirm) liegt in `desktop.json`; liegt sie auf keinem angeschlossenen Bildschirm, gilt der Standard.
+  auch zweiter Bildschirm) liegt in `desktop.json`; liegt sie auf keinem angeschlossenen Bildschirm, gilt der Standard. Ragt sie nur über einen Rand (bis `EdgeSlack`
+  = 200 px), schiebt `Snap()` sie hinein, beim Laden, Ziehen und Loslassen (Nutzer-PC 13.12.2026: sprang sonst in die Mitte).
 
 ## Oberfläche (Figurmenü, Fenster, Companion-Seite)
 

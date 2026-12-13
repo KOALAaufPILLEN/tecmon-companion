@@ -11,6 +11,9 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
   („Overlay verschieben“ gab es nur beim CS2-Chat). Die Karte „Chat-Übersetzer für alle Spiele“ hat jetzt „Overlay
   verschieben“ und „Nach unten mittig“, solange kein eigenes Chat-Fenster gewählt ist; `/api/chat/overlay-move` nimmt den
   Auftrag auch ohne CS2-Chat an. Die Stelle bleibt wie beim CS2-Overlay in `chatPos` gespeichert.
+- Nutzer-PC: Lag die gespeicherte Stelle von Chat-Fenster oder Overlay etwas über dem Bildschirmrand (Unterkante 16 px
+  darunter), sprang es unten in die Mitte, auch beim Ziehen. Jetzt wird es bis 200 px Abstand in den nächsten Bildschirm
+  geschoben (`Snap()`); nur weit außerhalb, etwa bei abgezogenem Monitor, gilt die Standardlage.
 
 ## 0.71.5 · Chat-Fenster verdeckt die neueste Chatzeile nicht mehr, Abdeckung nur so groß wie nötig (13.12.2026)
 
