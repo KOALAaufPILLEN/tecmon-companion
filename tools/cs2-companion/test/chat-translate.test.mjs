@@ -715,7 +715,7 @@ test("Zeilen, die zu lange auf Gemma warten, übersetzt Bergamot (Nutzer-PC 13.1
   } };
   const loadEngine = async () => ({
     TranslatorBacking: class { constructor() { this.models = new Map(); } },
-    BatchTranslator: class { async translate({ text }) { if (/broken/i.test(text)) throw new Error("kaputt"); return { target: { text: `B:${text}` } }; } delete() {} },
+    BatchTranslator: class { async translate({ text }) { if (/broken/i.test(text)) throw new Error("kaputt"); if (/unchanged/i.test(text)) return { target: { text } }; return { target: { text: `B:${text}` } }; } delete() {} },
   });
   let downloads = 0;
   try {
@@ -749,6 +749,12 @@ test("Zeilen, die zu lange auf Gemma warten, übersetzt Bergamot (Nutzer-PC 13.1
     const g = chat.messages().find((m) => m.name === "G");
     assert.deepEqual([g.engine, g.translated], ["gemma", "Langsam"], JSON.stringify(g));
     assert.equal(downloads, before);
+    // Gibt Bergamot nach der Übergabe nur den Ausgangstext zurück, gilt die spätere Gemma-Antwort.
+    chat.addChat({ name: "H", text: "slow unchanged line from them" });
+    clock += STALE_MS - 20;
+    await chat.idle();
+    const h = chat.messages().find((m) => m.name === "H");
+    assert.deepEqual([h.engine, h.translated], ["gemma", "Langsam"], JSON.stringify(h));
   } finally {
     chat?.close();
     for (const key of Object.keys(original)) CHAT_MODELS[key] = original[key];
@@ -765,6 +771,13 @@ test("Abgeschnitten gelesene Zeile wird durch die ganze ersetzt (Nutzer-PC 13.12
   await chat.idle();
   const texts = chat.messages().map((m) => `${m.name}:${m.text}`);
   assert.deepEqual(texts, ["A:I have no ammo left", "B:I have no"]);
+  // Eigene kurze Rufe bleiben: kein Wortanfang oder nur ein Wort.
+  chat.addChat({ name: "C", text: "go" });
+  chat.addChat({ name: "C", text: "good game" });
+  chat.addChat({ name: "D", text: "go" });
+  chat.addChat({ name: "D", text: "go mid" });
+  await chat.idle();
+  assert.equal(chat.messages().filter((m) => m.name === "C" || m.name === "D").length, 4);
   chat.close();
 });
 

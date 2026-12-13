@@ -850,17 +850,30 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       } catch { /* Rückfall auf Bergamot */ }
     }
     if (skipped || pending) {
-      // Nur wegen der Frist zu Bergamot: ohne Download. Scheitert Bergamot, gilt doch Gemma (keine Zeile geht verloren).
+      // Nur wegen der Frist zu Bergamot: ohne Download. Die abgehängte Gemma-Anfrage läuft weiter; wer zuerst eine
+      // brauchbare Übersetzung liefert, gewinnt (hängt Bergamot, wartet die Schlange nicht auf dessen Zeitlimit).
+      let raw = null;
+      const fromBergamot = translate(text, from, to, true).then((out) => {
+        raw = out;
+        const good = usable(out, text);
+        if (!good) throw new Error("Bergamot ohne Übersetzung.");
+        return { out: good, engine: "bergamot" };
+      });
+      const fromGemma = (run) => run.then((out) => {
+        const good = usable(out, text);
+        if (!good) throw new Error("Gemma ohne Übersetzung.");
+        return { out: good, engine: "gemma" };
+      });
       try {
-        const out = await translate(text, from, to, true);
-        if (message) message.engine = "bergamot";
-        return out;
-      } catch (error) {
-        try {
-          const good = usable(await (pending || askPrecise(text, from, to)), text);
-          if (good) { message.engine = "gemma"; return good; }
-        } catch { /* beide gescheitert */ }
-        throw error;
+        const best = pending ? await Promise.any([fromBergamot, fromGemma(pending)]) : await fromBergamot;
+        if (message) message.engine = best.engine;
+        return best.out;
+      } catch (failure) {
+        if (!pending) {
+          try { const best = await fromGemma(askPrecise(text, from, to)); if (message) message.engine = best.engine; return best.out; } catch { /* auch Gemma ohne Ergebnis */ }
+        }
+        if (raw !== null) { if (message) message.engine = "bergamot"; return raw; } // unverändert: Aufrufer zeigt „unknown“
+        throw failure?.errors?.[0] || failure;
       }
     }
     if (message) message.engine = "bergamot";
@@ -906,8 +919,11 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
     if (chat.source === "screen") {
       const norm = (t) => String(t || "").toLowerCase().replace(/\s+/g, " ").trim();
       const text = norm(chat.text);
+      // Nur echte Anfänge: alter Text endet an einer Wortgrenze des neuen und hat mindestens zwei Wörter
+      // („go“ und „good game“ oder „go“ und „go mid“ bleiben zwei Nachrichten).
+      const cutOff = (old, full) => old.includes(" ") && old.length < full.length && full.startsWith(old) && full[old.length] === " ";
       messages = messages.filter((m) => !(m.source === "screen" && m.name === chat.name && (m.game || "") === (chat.game || "")
-        && now() - m.time <= CUT_LINE_MS && norm(m.text).length < text.length && text.startsWith(norm(m.text))));
+        && now() - m.time <= CUT_LINE_MS && cutOff(norm(m.text), text)));
     }
     const lang = detectLanguage(chat.text, { assumeEnglish: settings.assumeEnglish });
     const message = { id: ++serial, time: now(), ...chat, lang, translated: "", status: "" };
