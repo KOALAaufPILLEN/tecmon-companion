@@ -7,6 +7,13 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
 
+- Einzelszenen nach dem Highlight (Nutzerwunsch 13.12.2026): Neben jedem fertigen Highlight liegen die Einzelszenen
+  (`sequence-…mp4`). Nach jedem Highlight fragt TecMon (Sprechblase der Figur, Auswahl unter Spiele › CS2 › Letzte Videos):
+  einzelne behalten und den Rest löschen, nur 24 Stunden behalten oder alle behalten, auf Wunsch als feste Wahl gemerkt.
+  Das fertige Highlight wird nie gelöscht, ohne Antwort nichts, während Aufnahme oder Branding auch nichts. Ältere Aufträge
+  nur über „Ältere Einzelszenen prüfen“. Nachbesserungen nach dem PC-Test von Recoil nachzeichnen: „Einschalten“ klappt den
+  Hinweis des bewegten Fadenkreuzes gleich auf, Sensitivity wird auch beim direkten Sprung auf die Karte gelesen, die
+  Vorschau zeigt bei „Automatisch“ „Waffe aus CS2“, veraltete Texte korrigiert.
 - Neues Paket „Highlights & Clips“ (Nutzerentscheid 13.12.2026): In den Spiel-Paketen steht jetzt die Gruppe „Valve“ mit
   CS2, Dota 2, Deadlock und diesem Paket. Es bringt FFmpeg (Clip-Puffer und Branding, auch für Dota 2 und Deadlock) und
   mit CS2-Paket HLAE für Highlight-Videos aus Demos, lässt sich einzeln installieren und entfernen (nur die Werkzeuge im

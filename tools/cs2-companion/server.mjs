@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { validateJob, recordingConfig, jobCameras } from "./job.mjs";
 import { matchDownloadRequest, shareCode } from "./share-code.mjs";
 import { recordingFailure, crashSince } from "./recording-engine.mjs";
+import { createSceneCleanup } from "./scene-cleanup.mjs";
 import { recordInternal, internalProblem, cameraSession, jobSlots, SLOTS_MISSING, ENGINE_CAPABILITY } from "./internal-recorder.mjs";
 import { downloadValveDemo, decodeShareCode, downloadLatestDemo, listRecentMatches, isProcessRunning, processQuery } from "./valve-download.mjs";
 import { createStatsBacklog, BACKLOG_CAPABILITY } from "./stats-backlog.mjs";
@@ -256,6 +257,8 @@ export async function createCompanion({
   }
   const detected = await detectTools();
   const bridge = await createBrowserBridge(installation?.profileDir || dataDir);
+  // Einzelszenen nach dem Highlight: fragen, temporär halten oder behalten (Nutzerwunsch 13.12.2026).
+  const scenes = await createSceneCleanup({ jobsDir: dataDir, settingsDir: installation?.profileDir || dataDir, busy: () => active || clipBranding });
   if (installation) detected.cs2 = installation.cs2Exe || detected.cs2;
   /*
    * Radarbilder für die Rundentipps: einmalig aus einem vorhandenen CS-Demo-Manager-Ordner
@@ -518,6 +521,7 @@ export async function createCompanion({
     },
   });
   const autoTimer = setInterval(() => {
+    scenes.tick().catch(() => {});
     if (games.has("cs2")) auto.tick().catch(() => {});
     if (games.has("cs2") && installation) statsBacklog.tick().catch(() => {});
   }, engineSystem.auto?.every || 10_000);
@@ -961,6 +965,7 @@ export async function createCompanion({
     } else job.files = await mp4s(output);
     if (!job.files.length) throw new Error("Keine MP4 erzeugt. Protokoll im Companion prüfen.");
     job.status = "done";
+    if (branding) job.scenes = await scenes.finished(job.id).catch(() => null);
   }
   async function readInput(req, limit = 65536) {
     if (req.method !== "POST" || req.headers["content-type"] !== "application/json")
@@ -1365,6 +1370,8 @@ export async function createCompanion({
         return externalBusy ? json(res, 409, { error: "Externe Komponenten werden aktualisiert." }) : json(res, 200, { devices: await clips.devices() });
       if (req.method === "GET" && url.pathname === "/api/videos")
         return json(res, 200, { videos: await recentVideos(), folder: dataDir });
+      if (req.method === "GET" && url.pathname === "/api/scenes")
+        return json(res, 200, { ...scenes.state(), jobs: await scenes.list() });
       if (req.method === "GET" && url.pathname === "/api/video")
         return await video(
           res,
@@ -1382,6 +1389,21 @@ export async function createCompanion({
       if (url.pathname === "/api/videos/open") {
         openPath(await videoPath(input.key), false);
         return json(res, 200, { ok: true });
+      }
+      if (url.pathname === "/api/scenes/decide") {
+        const result = await scenes.decide(input.job, { mode: input.mode, keep: input.keep, remember: input.remember === true });
+        const mb = (result.freed / 1e6).toFixed(1);
+        const message = input.mode === "all" ? "Alle Szenen bleiben." : input.mode === "temp" ? "Die Szenen bleiben 24 Stunden und werden dann gelöscht. Das Highlight bleibt."
+          : result.later ? "Läuft gerade eine Aufnahme: die übrigen Szenen werden danach gelöscht." : result.failed ? `${result.failed} Szene(n) waren gesperrt und werden später gelöscht.` : `Übrige Szenen gelöscht (${mb} MB frei). Das Highlight bleibt.`;
+        return json(res, 200, { ok: true, message, jobs: await scenes.list(), ...scenes.state() });
+      }
+      if (url.pathname === "/api/scenes/remember") {
+        await scenes.setRemember(input.remember);
+        return json(res, 200, { ok: true, ...scenes.state() });
+      }
+      if (url.pathname === "/api/scenes/review") {
+        const count = await scenes.review();
+        return json(res, 200, { ok: true, count, message: count ? `${count} ältere Highlights mit Einzelszenen gefunden. Bitte unten wählen.` : "Keine älteren Einzelszenen gefunden.", jobs: await scenes.list() });
       }
       if (url.pathname === "/api/videos/folder") {
         if (input.key) openPath(await videoPath(input.key), true);

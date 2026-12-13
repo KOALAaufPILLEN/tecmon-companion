@@ -931,6 +931,18 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   `tecmon-demo-rewriter compare original.dem umgeschrieben.dem` muss ohne
   Abweichung außerhalb der Modellfelder enden.
 
+## Einzelszenen nach dem Highlight (`scene-cleanup.mjs`, Nutzerwunsch 13.12.2026, ab 0.71.7)
+
+- Nach einem fertigen Highlight mit Branding (`tecmon-highlight.mp4` > 0 Byte) und vorhandenen Einzelszenen fragt TecMon:
+  einzelne behalten (Rest löschen), nur temporär (`TEMP_HOURS` = 24 h) oder alle behalten; gemerkte Wahl `remember`
+  (nur `temp`/`all`) in `scene-cleanup.json` im Profil. Zustand je Auftrag in `tecmon-scenes.json` im Auftragsordner.
+  Frage als fester Text in der Sprechblase (`workState()`, `scenes: "ask"`), Auswahl in der Karte Letzte Videos; kein
+  Fenster, das den Fokus nimmt.
+- Nie das fertige Highlight löschen, nie ohne Antwort, nie während Aufnahme oder Clip-Branding (`busy`, später erneut).
+  Gelöscht werden nur Dateien nach `SCENE_FILE` direkt im eigenen Auftragsordner (Auftrags-ID nach `JOB_DIR`, realpath
+  direkt unter dem Jobs-Ordner, keine Verknüpfungen); die Anfrage liefert nur Auftrags-ID und Szenennamen, nie Pfade.
+  Ältere Aufträge ohne Zustand nur über „Ältere Einzelszenen prüfen“ (`review()`), das selbst nichts löscht.
+
 ## Highlight-Video nach dem Match (`auto-highlights.mjs`)
 
 - Standardmäßig an (seit 23.11.2026, `auto-highlights.json`). Eingeschaltet braucht es die
