@@ -592,7 +592,7 @@ body.holo .cockpit-rail :is(.cockpit-area-btn[aria-current="page"],.cockpit-fav-
 body.holo .cockpit-rail .cockpit-area.is-open>.cockpit-area-btn{--edge:#a78bfa;color:#fff}
 body.holo .cockpit-rail .cockpit-fav-btn{color:var(--gold)}
 body.desktop-panel .cockpit-rail .cockpit-fav-btn{display:none}
-.cockpit-rail .header-actions{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.cockpit-rail .header-actions{display:flex;flex-direction:column;gap:6px;align-items:stretch;margin:0}
 .cockpit-rail .header-actions .version{display:none}
 body.holo .cockpit-rail .header-actions button{width:100%;padding:8px 2px;font-size:10.5px;white-space:normal;min-height:40px}
 /* Untermenü fest neben der Leiste; Lage und Höhe setzt fitFlyout(). */
@@ -618,3 +618,6 @@ body.holo .cockpit-search-hit[aria-selected="true"]{--edge:#e8c57399;--fill:#e8c
 /* Sprachauswahl (public/i18n.js): übersetzte Seiten erst zeigen, wenn der Katalog angewendet ist; spätestens nach 1,5 s. */
 html:not([lang="de"]):not(.i18n-ready) body{visibility:hidden;animation:i18n-show 0s linear 1.5s forwards}
 @keyframes i18n-show{to{visibility:visible}}
+body.has-rail .work-footer{left:var(--rail-right,var(--rail-w))}
+.cockpit-rail .header-actions button{overflow-wrap:anywhere;max-width:100%}
+@media(max-height:560px){.cockpit-rail{gap:2px;padding-top:6px;padding-bottom:6px}.cockpit-rail .cockpit-nav{gap:2px}body.holo .cockpit-rail :is(.cockpit-area-btn,.cockpit-fav-btn,.cockpit-search-btn){min-height:46px;padding:4px 2px;gap:2px}body.holo .cockpit-rail .cockpit-search-btn{min-height:42px}.cockpit-rail-icon{width:18px;height:18px}body.holo .cockpit-rail .header-actions button{min-height:34px;padding:5px 2px}}

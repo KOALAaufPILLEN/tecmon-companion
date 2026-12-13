@@ -68,7 +68,7 @@ window.TecMonCockpit=function(document){
   document.body.append(rail);document.body.classList.add('has-rail');
   /* Im Browser steht die Leiste rechts neben der Seitenleiste; ist diese schmal oben (≤ 650 px), beginnt sie darunter. */
   const main=document.querySelector('main');
-  const placeRail=()=>{if(!main||!main.getBoundingClientRect)return;const r=main.getBoundingClientRect();const left=Math.max(0,Math.round(r.left))+'px',top=Math.max(0,Math.round(r.top))+'px';if(rail.style.left!==left)rail.style.left=left;if(rail.style.top!==top)rail.style.top=top;};
+  const placeRail=()=>{if(!main||!main.getBoundingClientRect)return;const r=main.getBoundingClientRect();const left=Math.max(0,Math.round(r.left))+'px',top=Math.max(0,Math.round(r.top))+'px';if(rail.style.left!==left)rail.style.left=left;if(rail.style.top!==top)rail.style.top=top;const edge=Math.round(rail.getBoundingClientRect?rail.getBoundingClientRect().right:0)+'px';if(document.documentElement.style.getPropertyValue('--rail-right')!==edge)document.documentElement.style.setProperty('--rail-right',edge);};
   placeRail();window.addEventListener('resize',placeRail);window.addEventListener('scroll',placeRail,{passive:true});
   document.documentElement.style.setProperty('--topbar-h','0px');
   const pages=new Map(),buttons=new Map(),states=[],homes=new Map(),flyouts=new Map(),entries=[];let pendingOpen=0;
