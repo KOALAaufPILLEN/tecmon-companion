@@ -3910,14 +3910,15 @@ class DesktopPet : Form {
      (/i18n/<sprache>.json, derselbe wie im Fenster). Fehlt er oder schlägt das fehl, bleibt alles deutsch. */
   /* Jeder Abgleich (auch ohne geänderte Einstellungen) ruft LoadLanguage(); schlägt das Laden fehl, bleibt es vorerst
      deutsch und wird nach LanguageRetrySeconds erneut versucht. */
-  string languageWanted="de",languageFailed="";DateTime languageRetry=DateTime.MinValue;const int LanguageRetrySeconds=30;
+  string languageWanted="de",languageFailed="";DateTime languageRetry=DateTime.MinValue;const int LanguageRetrySeconds=30;int languageRequest;
+  // Jeder Wechsel der gewünschten Sprache macht ältere Anfragen ungültig (languageRequest), auch das Warten nach einem Fehler.
   async void LoadLanguage(string lang){
     if(lang==languageWanted)return;
-    if(lang==languageFailed&&DateTime.UtcNow<languageRetry)return;
-    languageWanted=lang;
+    if(lang==languageFailed&&DateTime.UtcNow<languageRetry){if(languageWanted!=""){languageRequest++;languageWanted="";UiText.Use("de",null);}return;}
+    int request=++languageRequest;languageWanted=lang;
     if(!UiText.Known(lang)||lang=="de"){UiText.Use("de",null);return;}
-    try{var raw=await Request("/i18n/"+lang+".json",false);if(languageWanted!=lang)return;UiText.Use(lang,TecMon.Json.Deserialize<Dictionary<string,object>>(raw));languageFailed="";}
-    catch(Exception){if(languageWanted==lang){UiText.Use("de",null);languageWanted="";languageFailed=lang;languageRetry=DateTime.UtcNow.AddSeconds(LanguageRetrySeconds);}}
+    try{var raw=await Request("/i18n/"+lang+".json",false);if(request!=languageRequest)return;UiText.Use(lang,TecMon.Json.Deserialize<Dictionary<string,object>>(raw));languageFailed="";}
+    catch(Exception){if(request==languageRequest){UiText.Use("de",null);languageWanted="";languageFailed=lang;languageRetry=DateTime.UtcNow.AddSeconds(LanguageRetrySeconds);}}
   }
   public QuickMenu BuildQuick(Point at){
     var q=new QuickMenu();q.Status=(statusItem!=null?statusItem.Text:"")+(gameSession&&gameEconomy?" · sparsam":"");

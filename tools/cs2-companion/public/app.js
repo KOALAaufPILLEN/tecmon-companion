@@ -85,6 +85,8 @@ let figureState;
 function showFigure(desktop){
   figureState=desktop;
   if(!favoriteSaves&&Array.isArray(desktop.favorites))window.companionMenu?.setFavorites(desktop.favorites);
+  // Auswahl zeigt die gespeicherte Sprache, auch wenn ihr Katalog fehlte und die Seite deutsch blieb.
+  {const pick=$('ui-language');if(pick&&!pick.disabled&&document.activeElement!==pick&&desktop.language)pick.value=desktop.language;}
   for(const control of document.querySelectorAll('[data-appearance]')){
     if(control.disabled||document.activeElement===control)continue;
     const value=desktop[control.dataset.appearance];
@@ -117,7 +119,7 @@ if($('ui-language')){
   const pick=$('ui-language');pick.setAttribute('translate','no');
   for(const [id,name] of (window.TecMonI18n?.languages||[['de','Deutsch']])){const option=el('option',name);option.value=id;option.lang=id;pick.append(option);}
   pick.value=document.documentElement.lang||'de';
-  pick.addEventListener('change',async()=>{pick.disabled=true;try{await api('/api/desktop/settings',{language:pick.value});location.reload();}catch(error){notice(error);pick.disabled=false;pick.value=document.documentElement.lang||'de';}});
+  pick.addEventListener('change',async()=>{pick.disabled=true;try{await api('/api/desktop/settings',{language:pick.value});location.reload();}catch(error){notice(error);pick.disabled=false;pick.value=figureState?.language||document.documentElement.lang||'de';}});
 }
 
 // Zurücksetzen betrifft nur Größen und Aussehen; Position, freie Blase und Overlay-Feld bleiben.
@@ -1115,7 +1117,7 @@ async function loadChat(){
     row.append(el('b',`${chatLabel(m)} `));
     row.append(raw(el('b',`${m.name}${m.dead?' ✝':''}${m.lang?` (${m.lang.toUpperCase()})`:''}: `,m.team==='ct'?'chat-ct':m.team==='t'?'chat-t':'')));
     const main=m.status==='done'?m.translated:m.text;row.append(raw(el('span',main)));
-    if(m.status==='done')row.append(el('small',`Original: ${m.text}`));
+    if(m.status==='done')row.append(raw(el('small',`Original: ${m.text}`)));
     else if(m.status==='pending')row.append(el('small','wird übersetzt …'));
     else if(m.status==='unsupported')row.append(el('small','Diese Sprache kann TecMon noch nicht übersetzen.'));
     else if(m.status==='error')row.append(el('small',m.error||'Übersetzung fehlgeschlagen.'));
