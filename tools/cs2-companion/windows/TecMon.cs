@@ -1977,17 +1977,20 @@ class ChatOverlay : Form {
      Bildschirmfotos ausnimmt (WDA_EXCLUDEFROMCAPTURE, ab Windows 10 2004): dann liest die Texterkennung weiter den echten
      Chat darunter. Sonst bleibt es das normale Overlay. Bereich nur als Anteile (Zehntausendstel) vom Dienst. */
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetWindowDisplayAffinity(IntPtr window,uint affinity);
-  readonly Dictionary<string,Rectangle> coverRegions=new Dictionary<string,Rectangle>();System.Collections.IList coverLines;bool excluded,coverFailed;
+  readonly Dictionary<string,Rectangle> coverRegions=new Dictionary<string,Rectangle>();readonly Dictionary<string,int> coverOpacities=new Dictionary<string,int>();
+  System.Collections.IList coverLines;bool excluded,coverFailed;public int coverOpacity=100;
   public void SetCovers(System.Collections.IList covers,System.Collections.IList history){
-    coverRegions.Clear();coverLines=history;
+    coverRegions.Clear();coverOpacities.Clear();coverLines=history;
     if(covers!=null)foreach(object raw in covers){var d=raw as Dictionary<string,object>;if(d==null)continue;string app=Str(d,"app").ToLowerInvariant();if(app.Length==0||app.Length>64)continue;
-      int x=Num(d,"x",-1,0,10000),y=Num(d,"y",-1,0,10000),w=Num(d,"w",0,0,10000),h=Num(d,"h",0,0,10000);if(x<0||y<0||w<50||h<50)continue;coverRegions[app]=new Rectangle(x,y,Math.Min(w,10000-x),Math.Min(h,10000-y));}
+      int x=Num(d,"x",-1,0,10000),y=Num(d,"y",-1,0,10000),w=Num(d,"w",0,0,10000),h=Num(d,"h",0,0,10000);if(x<0||y<0||w<50||h<50)continue;coverRegions[app]=new Rectangle(x,y,Math.Min(w,10000-x),Math.Min(h,10000-y));
+      coverOpacities[app]=Num(d,"o",100,40,100);}
   }
   /* Bereich in Bildschirmpunkten, wenn ein Programm mit „Chat verdecken“ vorn liegt; gleiche Rechnung wie der Lese-Helfer. */
   bool CoverInFront(out Rectangle area){
     area=Rectangle.Empty;if(coverRegions.Count==0)return false;
-    try{IntPtr window=GetForegroundWindow();int id;GetWindowThreadProcessId(window,out id);if(id==0)return false;Rectangle r;
-      using(var process=System.Diagnostics.Process.GetProcessById(id))if(!coverRegions.TryGetValue(process.ProcessName.ToLowerInvariant(),out r))return false;
+    try{IntPtr window=GetForegroundWindow();int id;GetWindowThreadProcessId(window,out id);if(id==0)return false;Rectangle r;string app;
+      using(var process=System.Diagnostics.Process.GetProcessById(id)){app=process.ProcessName.ToLowerInvariant();if(!coverRegions.TryGetValue(app,out r))return false;}
+      int o;coverOpacity=coverOpacities.TryGetValue(app,out o)?o:100;
       var m=Screen.FromHandle(window).Bounds;if(m.Width<=0||m.Height<=0)return false;
       area=CoverArea(m,r);return area.Width>=48&&area.Height>=24;}catch(Exception){return false;}
   }
@@ -2109,11 +2112,16 @@ class ChatOverlay : Form {
          (durchklickbar); sonst das Fenster an seiner Stelle. */
       if(CoverInFront(out bounds)&&Exclude(true)){
         if(Free)ClickThrough(true);
-        string ckey="cover"+TecMon.Json.Serialize(coverLines)+header+warn+bounds;
+        /* Nur so hoch wie die frischen Zeilen, unten am Bereich (Nutzerwunsch 13.12.2026: ganze Fläche verdeckte zu viel
+           von CS2). Ohne frische Zeilen nichts verdecken; der Originalchat ist dann sichtbar. */
+        int screenH=Screen.FromRectangle(bounds).Bounds.Height,need=CoverHeight(bounds.Width,bounds.Height,screenH);
+        if(need<=0){if(Visible)Hide();drawn="";return;}
+        bounds=new Rectangle(bounds.Left,bounds.Bottom-need,bounds.Width,need);
+        string ckey="cover"+TecMon.Json.Serialize(coverLines)+header+warn+bounds+coverOpacity;
         if(Visible)OverlayZ.Keep(this,ref zFront,false);
         if(ckey==drawn&&Visible)return;
         drawn=ckey;
-        using(var bitmap=PaintCover(bounds.Size,Screen.FromRectangle(bounds).Bounds.Height)){shown=bitmap.Size;Location=bounds.Location;Size=bitmap.Size;Layered.Push(this,bitmap,bounds.Location);}
+        using(var bitmap=PaintCover(bounds.Size,screenH)){shown=bitmap.Size;Location=bounds.Location;Size=bitmap.Size;Layered.Push(this,bitmap,bounds.Location);}
         if(!Visible){OverlayZ.ShowQuiet(this);OverlayZ.Keep(this,ref zFront,true);}
         return;
       }
@@ -2234,23 +2242,50 @@ class ChatOverlay : Form {
   }
   /* „Chat verdecken“: deckende Fläche in Größe des markierten Bereichs, Kopfzeile oben, die neuesten Zeilen unten wie im
      Spielchat; ältere Zeilen, die nicht mehr passen, fallen oben weg. Selbsttests rufen es direkt auf. */
+  /* Text einer Zeile in der Abdeckung, Kennung und Name vorn. */
+  string CoverRow(Dictionary<string,object> d,out string tag,out string head){
+    string channel=Str(d,"channel"),rule=Str(d,"tag"),who=Str(d,"name");
+    tag=channel=="screen"?(rule.Length>0?"["+rule+"]":""):"["+ChatTag(channel)+"]";
+    head=who.Length>0?(tag.Length>0?tag+" ":"")+who+(Str(d,"dead")=="True"?" †":"")+":":tag;
+    return (head.Length>0?head+" ":"")+Str(d,"text");
+  }
+  /* Benötigte Höhe der Abdeckung: Zeilen von unten, bis der markierte Bereich voll ist; 0 = keine Zeilen. Die Kopfzeile
+     steht nur bei einer Warnung (sonst verdeckt sie unnötig Spiel). */
+  public int CoverHeight(int width,int maxHeight,int screenHeight){
+    if(coverLines==null||coverLines.Count==0)return 0;
+    float scale=Math.Max(0.6f,screenHeight/1080f)*appearanceSize/100f;int pad=(int)Math.Max(3,6*scale);width=Math.Max(48,width);
+    using(var probe=new Bitmap(1,1))using(var g=Graphics.FromImage(probe))
+    using(var nameFont=new Font("Segoe UI Semibold",11f*scale,FontStyle.Regular,GraphicsUnit.Pixel))
+    using(var textFont=new Font("Segoe UI Semibold",lookFont*scale,FontStyle.Regular,GraphicsUnit.Pixel))
+    using(var faceFont=lookFace.Length>0?new Font(lookFace,lookFont*scale,FontStyle.Regular,GraphicsUnit.Pixel):null){
+      int used=2*pad,rows=0;
+      if(warn&&header.Length>0)used+=(int)(nameFont.GetHeight()+pad);
+      for(int i=coverLines.Count-1;i>=0;i--){
+        var d=coverLines[i] as Dictionary<string,object>;if(d==null)continue;string tag,head;string text=CoverRow(d,out tag,out head);
+        var rowFont=faceFont!=null&&!NeedsDefaultFont(text)?faceFont:textFont;
+        int h=(int)Math.Ceiling(g.MeasureString(text,rowFont,width-2*pad).Height);
+        if(used+h>maxHeight)break;used+=h;rows++;
+      }
+      return rows==0?0:Math.Min(maxHeight,used);
+    }
+  }
   public Bitmap PaintCover(Size size,int screenHeight){
     int width=Math.Max(48,size.Width),height=Math.Max(24,size.Height);float scale=Math.Max(0.6f,screenHeight/1080f)*appearanceSize/100f;
-    int pad=(int)Math.Max(3,6*scale),cut=(int)(6*scale);
+    int pad=(int)Math.Max(3,6*scale),cut=(int)(6*scale);int alpha=255*Math.Max(40,Math.Min(100,coverOpacity))/100;
     var bitmap=new Bitmap(width,height,System.Drawing.Imaging.PixelFormat.Format32bppArgb);
     using(var g=Graphics.FromImage(bitmap))
     using(var nameFont=new Font("Segoe UI Semibold",11f*scale,FontStyle.Regular,GraphicsUnit.Pixel))
     using(var textFont=new Font("Segoe UI Semibold",lookFont*scale,FontStyle.Regular,GraphicsUnit.Pixel))
     using(var faceFont=lookFace.Length>0?new Font(lookFace,lookFont*scale,FontStyle.Regular,GraphicsUnit.Pixel):null){
       g.Clear(Color.Transparent);g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-      /* Immer ganz deckend, sonst schimmert der Originalchat durch. Form und Muster wie gewählt. */
+      /* Deckkraft wie eingestellt (Standard ganz deckend, sonst schimmert der Originalchat durch). Form und Muster wie gewählt. */
       using(var shape=RowPath(lookShape,0,0,width,height,cut)){
-        using(var fill=new SolidBrush(Color.FromArgb(255,lookFill)))g.FillRectangle(fill,0,0,width,height);
+        using(var fill=new SolidBrush(Color.FromArgb(alpha,lookFill)))g.FillRectangle(fill,0,0,width,height);
         if(lookTexture!="none")using(var tex=TextureBrush(lookTexture,lookAccent,lookColor,Math.Min(110,25+lookBackground*85/100),new RectangleF(0,0,width,height)))g.FillRectangle(tex,0,0,width,height);
         if(lookFrame)using(var edge=new Pen(Color.FromArgb(150,lookAccent),Math.Max(1f,scale)))g.DrawPath(edge,shape);
       }
       int top=0;
-      if(header.Length>0){
+      if(warn&&header.Length>0){
         int headH=(int)(nameFont.GetHeight()+pad);
         Shadowed(g,header,nameFont,warn?Color.FromArgb(255,232,197,115):Color.FromArgb(235,Mix(lookAccent,lookColor)),new RectangleF(pad,pad*0.5f,width-2*pad,headH),scale,lookShadow);
         using(var line=new Pen(Color.FromArgb(90,lookAccent),1f))g.DrawLine(line,pad,headH+pad*0.5f,width-pad,headH+pad*0.5f);
@@ -2260,10 +2295,7 @@ class ChatOverlay : Form {
       int y=height-pad;
       for(int i=coverLines.Count-1;i>=0;i--){
         var d=coverLines[i] as Dictionary<string,object>;if(d==null)continue;
-        string channel=Str(d,"channel"),rule=Str(d,"tag"),who=Str(d,"name");
-        string tag=channel=="screen"?(rule.Length>0?"["+rule+"]":""):"["+ChatTag(channel)+"]";
-        string head=who.Length>0?(tag.Length>0?tag+" ":"")+who+(Str(d,"dead")=="True"?" †":"")+":":tag;
-        string text=(head.Length>0?head+" ":"")+Str(d,"text");
+        string tag,head;string text=CoverRow(d,out tag,out head);
         var rowFont=faceFont!=null&&!NeedsDefaultFont(text)?faceFont:textFont;
         int h=(int)Math.Ceiling(g.MeasureString(text,rowFont,width-2*pad).Height);
         if(y-h<top)break;
