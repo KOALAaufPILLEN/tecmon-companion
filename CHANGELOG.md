@@ -65,7 +65,14 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
 - Fadenkreuz-Overlay („aktives Fenster“) blendet sich über TecMons eigenem Menü nicht mehr ein. Vorher holte es sich dort
   alle 250 ms den Fokus, sodass Tippen und Strg+K im Menü nicht zuverlässig ankamen. Overlays erscheinen jetzt ohne Aktivieren
   (SW_SHOWNA), auch Chat-Overlay und Zielpunkt; holt Windows ein Overlay über einem eigenen TecMon-Fenster trotzdem
-  nach vorn, bekommt dieses Fenster den Fokus sofort zurück.
+  nach vorn, bekommt dieses Fenster den Fokus sofort zurück. Nachtest auf dem PC: Schon das Anlegen des Fensters
+  (Form.TopMost) holte den Vordergrund. Chat-Overlay, Fadenkreuz und Zielpunkt setzen kein TopMost mehr (oben hält sie
+  WS_EX_TOPMOST), und der Vordergrund wird vor dem Anlegen gemerkt.
+- Neu „Originalchat verdecken“ (Nutzerwunsch 13.12.2026, Vorbild Game Chat Translator), Übersetzer › Chat aller Spiele,
+  standardmäßig aus: Liegt ein markiertes Spiel vorn, steht das Overlay deckend genau über dem markierten Chat und zeigt
+  dort nur die übersetzten Zeilen (neueste unten). Das Fenster ist aus Bildschirmfotos ausgenommen
+  (WDA_EXCLUDEFROMCAPTURE, ab Windows 10 2004), die Texterkennung liest also weiter den echten Chat darunter; Aufnahmen
+  und Clips zeigen den Originalchat. Klappt das Ausnehmen nicht, bleibt es das normale Overlay. Auf dem PC noch ungetestet.
 - Sparmodus erkennt Unreal-Spiele ohne „-Shipping“ (etwa SWZeroCompany.exe) am Exe-Pfad `\Binaries\Win64\`, nicht unter
   `\Engine\Binaries\` (Editor, Absturzmelder). Auf dem PC noch ungetestet.
 
