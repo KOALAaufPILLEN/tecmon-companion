@@ -66,6 +66,8 @@ export const LANGUAGES = {
 export const MAX_MESSAGES = 40;
 /** Höchstens so viele Modelle gleichzeitig im Übersetzer (je 13–70 MB im WebAssembly-Speicher). */
 export const MAX_LOADED_MODELS = 4;
+/** Höchstens so viele 100-ms-Schritte auf einen noch ladenden Worker warten, bevor er beendet wird (60 s). */
+export const RETIRE_WAIT_STEPS = 600;
 export const TRANSLATE_TIMEOUT_MS = 60000;
 /** Bergamot-Worker nach so langer Pause beenden (Nutzer-PC 13.12.2026: ~0,35 GB blieben neben Gemma geladen). */
 export const ENGINE_IDLE_MS = 5 * 60 * 1000;
@@ -887,7 +889,15 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
     if (only && translator !== only) return;
     const old = translator;
     translator = null; loading = null;
-    try { old?.delete?.(); } catch { /* Worker schon weg */ }
+    if (old) retire(old);
+  }
+  /** Alten Worker erst beenden, wenn er fertig geladen ist (Nutzer-PC 13.12.2026: delete() während des Ladens traf den
+   *  Platzhalter ohne Worker, die abgelehnte Promise beendete den ganzen Dienst). Fehler hier nie weiterreichen. */
+  function retire(old) {
+    (async () => {
+      for (let i = 0; i < RETIRE_WAIT_STEPS && old.workers?.some?.((w) => !w?.worker); i++) await new Promise((r) => { const t = setTimeout(r, 100); t.unref?.(); });
+      await old.delete?.();
+    })().catch(() => { /* Worker schon weg oder nie geladen */ });
   }
   /* Nacheinander übersetzen, damit eine Flut im Chat die Engine nicht überlastet. */
   const enqueue = (work) => { const next = queue.then(work, work); queue = next.catch(() => {}); return next; };

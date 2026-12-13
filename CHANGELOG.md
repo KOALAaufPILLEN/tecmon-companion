@@ -7,6 +7,11 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
 
+- Absturz behoben (PC-Test, schon länger vorhanden): Kamen kurz nach dem Start Chatzeilen in verschiedenen Sprachen, während
+  der Bergamot-Worker noch lud, beendete `delete()` auf dem Platzhalter den ganzen Dienst. Alte Worker werden jetzt erst
+  nach dem Laden beendet, Fehler dabei abgefangen.
+- Spielfarben: Liest die Texterkennung „Name@Ort“ als ein Wort, zählt nur der Teil vor dem @ für die Namensfarbe (der
+  Name bekam sonst die grüne Ortsfarbe).
 - Nutzermeldung: Das Overlay des Chat-Übersetzers für alle Spiele stand fest unten mittig und ließ sich nicht verschieben
   („Overlay verschieben“ gab es nur beim CS2-Chat). Die Karte „Chat-Übersetzer für alle Spiele“ hat jetzt „Overlay
   verschieben“ und „Nach unten mittig“, solange kein eigenes Chat-Fenster gewählt ist; `/api/chat/overlay-move` nimmt den
