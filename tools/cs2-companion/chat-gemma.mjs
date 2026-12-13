@@ -333,7 +333,7 @@ export async function createGemma({
         if (child !== proc || mine !== launch) throw new Error(serverError || "Gemma startet nicht.");
         try {
           const r = await request(`http://127.0.0.1:${p}/health`, { signal: AbortSignal.timeout(2000) });
-          if (r.ok) { port = p; serverError = ""; return p; }
+          if (r.ok && child === proc && mine === launch) { port = p; serverError = ""; return p; }
         } catch { /* lädt noch */ }
         await new Promise((r) => setTimeout(r, 500));
       }

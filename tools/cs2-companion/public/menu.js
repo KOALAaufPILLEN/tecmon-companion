@@ -56,6 +56,9 @@ window.TecMonCockpit=function(document){
   brand.addEventListener('click',e=>{e.preventDefault();select('start');closeFlyouts();});
   topbar.append(brand,nav);const actions=document.querySelector('main>header .header-actions');if(actions)topbar.append(actions);
   (document.querySelector('main')||shell.parentElement).prepend(topbar);
+  // Höhe der Leiste als --topbar-h: Abstand für Sprungziele und stehende Vorschauen, auch wenn die Leiste umbricht.
+  const topbarHeight=()=>document.documentElement.style.setProperty('--topbar-h',Math.ceil(topbar.getBoundingClientRect().height)+'px');
+  topbarHeight();if(typeof ResizeObserver==='function')new ResizeObserver(topbarHeight).observe(topbar);else window.addEventListener('resize',topbarHeight);
   const pages=new Map(),buttons=new Map(),states=[],homes=new Map(),flyouts=new Map(),entries=[];let pendingOpen=0;
   const folds=new Map();// key + selector → Klappkarte in diesem Bereich
   const foldCards=new Map();// Klappzeile → ihre Karte, auch wenn die Karte gerade im anderen Zugang liegt

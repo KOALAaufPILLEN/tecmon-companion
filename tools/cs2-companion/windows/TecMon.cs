@@ -47,8 +47,13 @@ static class TecMon {
     if(target == Path.GetPathRoot(target).TrimEnd('\\')) throw new Exception("Bitte einen eigenen TecMon-Programmordner wählen.");
     if(Directory.Exists(target) && Directory.EnumerateFileSystemEntries(target).Any() && !File.Exists(Path.Combine(target,"tecmon-app.marker"))) throw new Exception("Der Zielordner ist nicht leer. Bitte einen eigenen TecMon-Ordner wählen.");
     Directory.CreateDirectory(target);
-    // Ein noch wartender Deinstallations-Helfer löscht nur mit seiner eigenen Kennung; ohne Datei bricht er ab.
-    try { File.Delete(Path.Combine(target,UninstallToken)); } catch(Exception) {}
+    // Eine frische Deinstallation (Kennung jünger als 2 Minuten) erst zu Ende laufen lassen, statt hineinzuentpacken.
+    // Eine alte Kennung (Helfer gescheitert) wird entfernt; geht das nicht, bricht das Setup ab, damit kein Helfer neue Dateien löscht.
+    var pending=Path.Combine(target,UninstallToken);
+    if(File.Exists(pending)) {
+      if(DateTime.UtcNow-File.GetLastWriteTimeUtc(pending)<TimeSpan.FromMinutes(2)) throw new Exception("TecMon wird in diesem Ordner gerade entfernt. Bitte zwei Minuten warten und das Setup erneut starten.");
+      try { File.Delete(pending); } catch(Exception e) { throw new Exception("Eine alte Deinstallation in diesem Ordner lässt sich nicht aufräumen ("+e.Message+"). Bitte die Datei "+UninstallToken+" löschen und das Setup erneut starten."); }
+    }
     using(var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("TecMonPayload")) {
       if(stream == null) throw new Exception("Installationspaket fehlt.");
       using(var zip = new ZipArchive(stream, ZipArchiveMode.Read)) {
@@ -331,8 +336,9 @@ static class TecMon {
     var root=Path.GetFullPath(Root).TrimEnd('\\');
     foreach(var name in new [] { "installation.json","installation.pending.json" }) {
       var file=Path.Combine(root,name); if(!File.Exists(file)) continue;
-      Dictionary<string,object> config; try { config=Json.Deserialize<Dictionary<string,object>>(File.ReadAllText(file)); } catch(Exception) { continue; }
-      if(config==null) continue;
+      // Unlesbare Einstellungen: lieber nichts entfernen, als einen Nutzerordner darin zu übersehen.
+      Dictionary<string,object> config=null; try { config=Json.Deserialize<Dictionary<string,object>>(File.ReadAllText(file)); } catch(Exception) {}
+      if(config==null) { MessageBox.Show("Die Datei "+name+" lässt sich nicht lesen. TecMon entfernt deshalb nichts.\n\nBitte TecMon beenden und es erneut versuchen.","TecMon entfernen",MessageBoxButtons.OK,MessageBoxIcon.Warning); return; }
       foreach(var key in new [] { "dataDir","demoDir","outputDir","profileDir" }) {
         object value; if(!config.TryGetValue(key,out value)) continue;
         var dir=Convert.ToString(value);

@@ -32,17 +32,11 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
   startet die installierte EXE als eigenen Prozess, sodass die Figur erscheint; die Signaturprüfung der cs2.exe erbt
   keinen PowerShell-7-Modulpfad mehr und lehnt die echte cs2.exe nicht mehr ab; die Setup-Zusammenfassung nennt HLAE und
   FFmpeg statt des alten Demo-Managers.
-- Deinstallation schützt Nutzerordner: Liegt der Daten-, Demo-, Video- oder Profilordner im Programmordner, entfernt
-  der Deinstaller nichts und sagt das. Das Setup lehnt einen Demo-Ordner im Programmordner ab (wie schon den
-  Datenordner). Der Löschhelfer löscht nur mit seiner eigenen Kennung; installiert das Setup in der Wartezeit neu in
-  denselben Ordner, löscht er nichts (Hinweise von CodeRabbit zu #219).
-
-## 0.71.3 · Menü neu sortiert, eigener Bereich für den Übersetzer (13.12.2026)
-
-Stand: PR [#217](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/217) am 13.12.2026 gemergt (`aadd15c`), Release
-wird automatisch gebaut. PC-Test des letzten Stands (`9b70ab7`) bestanden; eine echte CS2-Runde und eine echte
-Nachinstallation der Video-Werkzeuge sind noch ungetestet.
-
+- Deinstallation schützt Nutzerordner: Liegt der Daten-, Demo-, Video- oder Profilordner im Programmordner oder lässt
+  sich `installation.json` bzw. `installation.pending.json` nicht lesen, entfernt der Deinstaller nichts und sagt das.
+  Das Setup lehnt einen Demo-Ordner im Programmordner ab (wie schon den Datenordner). Der Löschhelfer löscht nur mit
+  seiner eigenen Kennung; solange diese jünger als zwei Minuten ist, entpackt das Setup nicht in denselben Ordner, eine
+  ältere entfernt es vorher, und lässt sie sich nicht entfernen, bricht es ab (Hinweise von CodeRabbit zu #219).
 - Übersetzer: drei Kategorien „Direkt im Spiel übersetzen“ (Chat aller Spiele, CS2-Chat als zweiter Zugang), „Lokale
   Übersetzer“ (neue Karte Bergamot und Gemma, vorher ein Aufklapper in Chat aller Spiele) und „Anzeige“.
 - Spiele: CS2-Chat-Übersetzer bleibt unter CS2; Scoreboard und Spiel-Pakete stehen einmal unter „Für alle Spiele“;
