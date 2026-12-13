@@ -154,20 +154,30 @@ window.TecMonCockpit=function(document){
   const infoIntro={'#clips':'#clips-note','#games':':scope>p','#rundentipps':'#tips-note','#chat':':scope>p','#cs2-recoil':':scope>p',
     '#cs2-fadenkreuz':':scope>p','#dota-tipps':'#dota-note','#stats-backlog':':scope>p','#auto-highlights':'#auto-note','#dota-videos':':scope>p',
     '#deadlock-videos':':scope>p','#skin-tausch':':scope>p','#cfgs':':scope>p','#screen-chat':':scope>p','#local-translators':':scope>p',
-    '#chat-overlay-card':'.overlay-box>p.crosshair-note','#chat-fenster':':scope>p','#tecmon-gestalten':':scope>p','#fadenkreuz':':scope>p'};
-  const intros=new Map();// Karte -> Erklärung
-  for(const [sel,inner] of Object.entries(infoIntro)){
-    const card=document.querySelector(sel);let intro=null;try{intro=card&&card.querySelector(inner);}catch{intro=null;}
-    if(!card||!intro||intro.hasAttribute('aria-live')||!intro.textContent.trim())continue;
-    intros.set(card,intro);const original=intro.textContent;
-    const sync=()=>{const moved=intro.textContent===original;intro.classList.toggle('cockpit-intro-info',moved);};
-    sync();try{new MutationObserver(sync).observe(intro,{childList:true,characterData:true,subtree:true});}catch{}
+    '#chat-overlay-card':'.overlay-box>p.crosshair-note','#chat-fenster':'all:.overlay-box>p.crosshair-note','[data-panel="demos"]':'#demo-download>p','#tecmon-gestalten':':scope>p','#fadenkreuz':':scope>p'};
+  // Erster Satz „was macht das?“, wo die Kartenerklärung nur die Datenquelle beschreibt.
+  const infoLead={'#rundentipps':'In der Kaufzeit gibt dir TecMon kurze Tipps, zum Beispiel was du dir leisten kannst.',
+    '#dota-tipps':'TecMon gibt dir kurze Tipps in Dota 2: vor dem Horn, in Pausen, nach deinem Tod und am Matchende.'};
+  const intros=new Map();// Karte -> Erklärungen („all:“ = mehrere Absätze, z. B. je Anzeigeart)
+  for(const [sel,spec] of Object.entries(infoIntro)){
+    const card=document.querySelector(sel);let list=[];
+    try{list=!card?[]:spec.startsWith('all:')?[...card.querySelectorAll(spec.slice(4))]:[card.querySelector(spec)].filter(Boolean);}catch{list=[];}
+    list=list.filter(intro=>!intro.hasAttribute('aria-live')&&intro.textContent.trim());
+    if(!list.length)continue;
+    intros.set(card,{list,lead:infoLead[sel]||''});
+    for(const intro of list){
+      const original=intro.textContent;
+      const sync=()=>{const moved=intro.textContent===original;intro.classList.toggle('cockpit-intro-info',moved);};
+      sync();try{new MutationObserver(sync).observe(intro,{childList:true,characterData:true,subtree:true});}catch{}
+    }
   }
   const infoPop=make('div','','cockpit-info-pop');infoPop.id='cockpit-info-pop';infoPop.setAttribute('role','tooltip');infoPop.hidden=true;document.body.append(infoPop);
   let infoFor=null,infoHide=0;
   function showInfo(btn){
-    const intro=intros.get(btn._card);if(!intro)return;window.clearTimeout(infoHide);infoFor=btn;
-    infoPop.replaceChildren(...[...intro.childNodes].map(n=>n.cloneNode(true)));infoPop.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
+    const info=intros.get(btn._card);if(!info)return;window.clearTimeout(infoHide);infoFor=btn;
+    const parts=[];if(info.lead)parts.push(make('p',info.lead));
+    for(const intro of info.list){const p=document.createElement('p');p.append(...[...intro.childNodes].map(n=>n.cloneNode(true)));parts.push(p);}
+    infoPop.replaceChildren(...parts);infoPop.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
     infoPop.hidden=false;btn.setAttribute('aria-expanded','true');
     const r=btn.getBoundingClientRect(),w=Math.min(420,window.innerWidth-16);infoPop.style.width=w+'px';
     const left=Math.max(8,Math.min(r.right-w,window.innerWidth-w-8));infoPop.style.left=left+'px';
@@ -175,7 +185,7 @@ window.TecMonCockpit=function(document){
   }
   function hideInfo(now){window.clearTimeout(infoHide);const go=()=>{infoPop.hidden=true;if(infoFor)infoFor.setAttribute('aria-expanded','false');infoFor=null;};if(now)go();else infoHide=window.setTimeout(go,120);}
   infoPop.addEventListener('mouseenter',()=>window.clearTimeout(infoHide));infoPop.addEventListener('mouseleave',()=>hideInfo());
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!infoPop.hidden){e.preventDefault();e.stopImmediatePropagation();const b=infoFor;hideInfo(true);b?.focus();}},true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!infoPop.hidden){e.preventDefault();e.stopImmediatePropagation();const b=infoFor,had=b&&document.activeElement===b;hideInfo(true);if(had){b._quiet=true;b.focus();}}},true);// Fokus nur zurückgeben, wenn er dort war, ohne neu zu öffnen
   // Beim Scrollen mitwandern statt schließen (ein Sprung-Scroll lief sonst direkt nach dem Öffnen und schloss das Feld).
   document.addEventListener('scroll',()=>{if(infoPop.hidden||!infoFor)return;const r=infoFor.getBoundingClientRect();if(r.bottom<0||r.top>window.innerHeight||!r.width)hideInfo(true);else showInfo(infoFor);},true);
   function infoButton(card){
@@ -185,7 +195,7 @@ window.TecMonCockpit=function(document){
     b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(infoFor===b&&!infoPop.hidden&&!canHover())hideInfo(true);else showInfo(b);});// mit Maus zeigt schon Hover, Klick schließt nicht
     b.addEventListener('mouseenter',()=>{if(canHover())showInfo(b);});b.addEventListener('mouseleave',()=>{if(canHover())hideInfo();});
     // Fokus per Maus öffnet nicht, sonst schlösse der folgende Klick das Feld gleich wieder.
-    b.addEventListener('mousedown',()=>{b._mouse=true;});b.addEventListener('focus',()=>{if(!b._mouse)showInfo(b);b._mouse=false;});b.addEventListener('blur',()=>hideInfo());
+    b.addEventListener('mousedown',()=>{b._mouse=true;});b.addEventListener('focus',()=>{if(!b._mouse&&!b._quiet)showInfo(b);b._mouse=false;b._quiet=false;});b.addEventListener('blur',()=>hideInfo());
     return b;
   }
   function syncStars(){
