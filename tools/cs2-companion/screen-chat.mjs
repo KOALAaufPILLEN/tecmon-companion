@@ -333,11 +333,18 @@ export function screenMessages(lines, rules = DEFAULT_RULES, options = {}) {
      dann Spielmeldungen oder der Rest einer Nachricht, deren Name schon oben herausgerutscht ist (früher gelesen). */
   const named = parsed.some((p) => p.named);
   let joinable = false;
-  for (const p of parsed) {
+  for (let i = 0; i < parsed.length; i++) {
+    const p = parsed[i];
     const last = out.at(-1);
     if (p.notice) {
-      if (p.soft && joinable && last) last.text = `${last.text} ${p.text}`.slice(0, TEXT_MAX);
+      /* Betragszeile ohne Meldungswort: erst den ganzen Block samt Umbrüchen prüfen („+$300 for neutralizing an“ /
+         „enemy“ ist eine Meldung, „+$2400 next round if we lose“ ein Chat-Umbruch). */
+      let block = p.soft ? p.text : "";
+      let end = i;
+      while (p.soft && end + 1 < parsed.length && !parsed[end + 1].notice && !parsed[end + 1].named && !parsed[end + 1].channel) block += ` ${parsed[++end].text}`;
+      if (p.soft && joinable && last && !isGameNotice(block)) last.text = `${last.text} ${block}`.slice(0, TEXT_MAX);
       else joinable = false;
+      i = end;
       continue;
     }
     if (!p.named && !p.channel) {
@@ -429,15 +436,16 @@ public static class TecMonScreenChat {
   [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr window);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr window, StringBuilder text, int max);
   [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out Rect rect);
-  /* Eigene Fenster (Chat-Overlay und Chat-Fenster „TecMon Chat“, Bereichswähler „TecMon Chatbereich“): nur Titel und Lage, kein Inhalt. */
+  /* Eigene Fenster (Chat-Overlay und Chat-Fenster „TecMon Chat“): nur Titel und Lage, kein Inhalt. Der Bereichswähler
+     („TecMon Chatbereich“) deckt den ganzen Bildschirm ab und ist innen durchsichtig, er wird nicht geschwärzt. */
   public static Rect[] OwnOverlays() {
     var list = new List<Rect>();
     EnumWindows(delegate(IntPtr w, IntPtr d) {
       if (!IsWindowVisible(w)) return true;
-      var text = new StringBuilder(16);
-      GetWindowText(w, text, 16);
+      var text = new StringBuilder(32);
+      GetWindowText(w, text, 32);
       Rect r;
-      if (text.ToString().StartsWith("TecMon Chat") && GetWindowRect(w, out r)) list.Add(r);
+      if (text.ToString() == "TecMon Chat" && GetWindowRect(w, out r)) list.Add(r);
       return true;
     }, IntPtr.Zero);
     return list.ToArray();
