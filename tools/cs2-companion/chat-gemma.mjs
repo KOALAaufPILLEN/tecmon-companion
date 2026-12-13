@@ -350,6 +350,8 @@ export async function createGemma({
       device: device ? device.name : device === null ? "" : null,
       noDevice: device === null,
       chosenDevice: settings.device,
+      // Tatsächlich benutzte Karte (nach Namensabgleich), nicht die gespeicherte Nummer.
+      integrated: Boolean(device ? device.integrated : devices && settings.device ? pickDevice(devices, settings.device, settings.deviceName || "")?.integrated : false),
       devices: devices ? devices.map((d) => ({ ...d })) : null,
       download: download ? { ...download } : null,
       error: downloadError || serverError,

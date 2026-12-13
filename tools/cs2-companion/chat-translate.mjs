@@ -764,6 +764,9 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
 
   async function translate(text, from, to) {
     clearTimeout(engineIdle); // Während einer Übersetzung nie entladen.
+    try { return await translateNow(text, from, to); } finally { touchEngine(); } // auch nach Download-Fehlern wieder entladen
+  }
+  async function translateNow(text, from, to) {
     const keys = modelsFor(from, to);
     if (!keys.length) throw new Error(`${LANGUAGES[from] || from} → ${LANGUAGES[to] || to} kann TecMon noch nicht übersetzen.`);
     const missing = keys.filter((k) => !registry.has(k));
@@ -788,13 +791,15 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       // Abgestürzter oder hängender Worker: beim nächsten Mal frisch starten.
       resetEngine();
       throw error;
-    } finally { clearTimeout(timeout); touchEngine(); }
+    } finally { clearTimeout(timeout); }
   }
   /** Zu lange in der Schlange: dann nicht mehr auf Gemma warten (STALE_MS). */
-  const stale = (message) => Boolean(message && now() - message.time > STALE_MS);
+  // Nur wenn Bergamot die Modelle schon geladen hat: ein Modell-Download würde die Schlange länger aufhalten als Gemma.
+  const stale = (message, from, to) => Boolean(message && now() - message.time > STALE_MS
+    && (!from || (modelsFor(from, to).length && modelsFor(from, to).every((k) => registry.has(k)))));
   /** „Genau“ (Gemma) zuerst, wenn gewählt und installiert; bei jedem Fehler übersetzt Bergamot. */
   async function translateBest(text, from, to, message = null) {
-    if (precise?.wanted() && !stale(message)) {
+    if (precise?.wanted() && !stale(message, from, to)) {
       try {
         const out = cleanText(await precise.translate(text, from, to), TEXT_MAX);
         // Gibt Gemma den Text unverändert zurück, übersetzt Bergamot (Nutzer-PC: Antwort de→en blieb deutsch).

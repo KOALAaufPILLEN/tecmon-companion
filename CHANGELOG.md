@@ -10,9 +10,11 @@ Gesamtmessung auf dem Nutzer-PC.
 
 - Bergamot-Worker wird nach 5 Minuten ohne Übersetzung beendet (`ENGINE_IDLE_MS`); neben Gemma blieben vorher
   rund 0,35 GB im Hintergrunddienst belegt. Der nächste Satz startet ihn neu (einmal rund 0,5 s länger).
-- Wartet eine Zeile länger als 6 s auf Gemma (`STALE_MS`), übersetzt Bergamot sie; Zeilen ohne erkannte Sprache
+- Wartet eine Zeile länger als 6 s auf Gemma (`STALE_MS`), übersetzt Bergamot sie, sofern seine Modelle schon
+  geladen sind (sonst bleibt Gemma, damit kein Download die Schlange aufhält); Zeilen ohne erkannte Sprache
   bleiben dann im Original. Auf eingebauter Grafik kamen Übersetzungen vorher 10–38 s zu spät.
-- Wahl der eingebauten Grafik für Gemma zeigt eine deutliche Warnung (Karte und Meldung).
+- Wahl der eingebauten Grafik für Gemma zeigt eine deutliche Warnung (Karte und Meldung), passend zur tatsächlich
+  benutzten Karte, auch wenn sich die Vulkan-Nummern nach einem Neustart ändern.
 
 ## 0.71.0 · Chat-Übersetzer für alle Spiele (12.12.2026)
 

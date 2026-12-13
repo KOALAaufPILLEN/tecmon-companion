@@ -1431,7 +1431,7 @@ function renderGemma(g){
     gpu.replaceChildren(el('option','Automatisch (beste eigene Karte)'),...devs.map(d=>{const o=el('option',d.cpu?'Prozessor (CPU) · Grafikkarte bleibt frei, etwas langsamer':`${d.name} · ${(d.mib/1024).toFixed(1).replace('.',',')} GB${d.integrated?' · eingebaut, sehr langsam':''}`);o.value=d.id;return o;}));
     gpu.firstChild.value='';gpu.value=g.chosenDevice||'';}
   const note=$('screen-chat-gemma-note');note.dataset.base??=note.textContent;
-  const slow=(g.devices||[]).find(d=>d.id&&d.id===g.chosenDevice)?.integrated;
+  const slow=g.integrated;
   note.textContent=(g.error?`Gemma: ${g.error} `:'')+(slow?'Eingebaute Grafik ist für laufenden Chat zu langsam (gemessen etwa 13 s je Zeile): Zeilen, die länger warten, übersetzt Bergamot. Besser eine eigene Grafikkarte oder den Prozessor wählen. ':'')+(g.offered?'':'Genau (Gemma) gibt es nur im installierten Windows-Companion. ')+note.dataset.base;
 }
 $('screen-chat-quality')?.addEventListener('change',e=>api('/api/gemma/mode',{mode:e.target.value}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(err=>{notice(err);loadScreenChat().catch(()=>{});}));

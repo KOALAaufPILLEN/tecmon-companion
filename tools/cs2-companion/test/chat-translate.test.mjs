@@ -701,18 +701,36 @@ test("Zensierte Stellen erreichen den Übersetzer nie als Sternchen (Nutzer-PC 1
 });
 
 test("Zeilen, die zu lange auf Gemma warten, übersetzt Bergamot (Nutzer-PC 13.12.2026, eingebaute Grafik)", async () => {
-  const dir = await mkdtemp(path.join(os.tmpdir(), "tecmon-stale-"));
-  let clock = 1_000_000;
+  const root = await mkdtemp(path.join(os.tmpdir(), "tecmon-stale-"));
+  const bytes = Buffer.from("modell"), hash = createHash("sha256").update(bytes).digest("hex");
+  const original = structuredClone(CHAT_MODELS);
+  for (const part of Object.keys(CHAT_MODELS.ende)) if (part !== "config") Object.assign(CHAT_MODELS.ende[part], { size: bytes.length, sha256: hash });
+  let clock = 1_000_000, chat;
   const seen = [];
   // Langsame Karte: jede Zeile dauert 10 s.
-  const precise = { wanted: () => true, translate: async (text) => { seen.push(text); clock += 10_000; return "Hallo zusammen, wie geht es euch"; } };
-  const chat = await createChatTranslator({ dir, now: () => clock, precise, request: async () => { throw new Error("offline"); }, loadEngine: async () => { throw new Error("nicht gebraucht"); } });
-  await chat.setLanguage("de");
-  chat.addChat({ name: "A", text: "hello everyone how are you doing today" });
-  chat.addChat({ name: "B", text: "hello again everyone how are you" });
-  await chat.idle();
-  assert.equal(seen.length, 1, JSON.stringify(seen));
-  const late = chat.messages().find((m) => m.name === "B");
-  assert.equal(late.engine, "bergamot");
-  assert.equal(chat.messages().find((m) => m.name === "A").engine, "gemma");
+  const precise = { wanted: () => true, translate: async (text) => { seen.push(text); clock += 10_000; return /same/i.test(text) ? text : "Hallo zusammen, wie geht es euch"; } };
+  const loadEngine = async () => ({
+    TranslatorBacking: class { constructor() { this.models = new Map(); } },
+    BatchTranslator: class { async translate({ text }) { return { target: { text: `B:${text}` } }; } delete() {} },
+  });
+  try {
+    chat = await createChatTranslator({ dir: path.join(root, "p"), cacheDir: path.join(root, "c"), now: () => clock, precise, request: async () => fakeResponse(bytes), loadEngine });
+    await chat.setLanguage("de");
+    // Ohne geladenes Bergamot-Modell bleibt auch eine wartende Zeile bei Gemma (kein Download mitten in der Schlange).
+    chat.addChat({ name: "A", text: "hello everyone how are you doing today" });
+    chat.addChat({ name: "B", text: "hello again everyone how are you" });
+    await chat.idle();
+    assert.equal(seen.length, 2, JSON.stringify(seen));
+    // Gemma gibt den Text unverändert zurück: Bergamot übersetzt, Modell ist danach geladen.
+    chat.addChat({ name: "C", text: "same words from the team here" });
+    chat.addChat({ name: "D", text: "see you all later my friends" });
+    await chat.idle();
+    const late = chat.messages().find((m) => m.name === "D");
+    assert.equal(late.engine, "bergamot", JSON.stringify(chat.messages()));
+    assert.equal(late.translated, "B:See you all later my friends");
+    assert.equal(seen.length, 3, JSON.stringify(seen));
+  } finally {
+    chat?.close();
+    for (const key of Object.keys(original)) CHAT_MODELS[key] = original[key];
+  }
 });
