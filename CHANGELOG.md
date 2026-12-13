@@ -11,14 +11,14 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt; PC-Tes
   Übersetzer“ (neue Karte Bergamot und Gemma, vorher ein Aufklapper in Chat aller Spiele) und „Anzeige“.
 - Spiele: CS2-Chat-Übersetzer bleibt unter CS2; Scoreboard und Spiel-Pakete stehen einmal unter „Für alle Spiele“;
   der Eintrag „Weitere Spiele“ fällt weg, alle Pakete sind dort immer sichtbar.
-- CS2-Quiz unter TecMon, Updates & Werkzeuge unter Einstellungen, Video-Werkzeuge in der Karte Highlight-Video.
+- CS2-Quiz unter TecMon, Updates & Werkzeuge unter Einstellungen, Video-Werkzeuge in der Karte Clip-Puffer.
 - Untermenü ohne leere Lücke (Spalten statt Raster), Wechsel per Hover zwischen Bereichen erst nach 220 ms, damit
   schräge Mauswege nicht das falsche Untermenü öffnen.
 - Veraltete Hinweise „Overlays → …“ auf „Übersetzer → …“ korrigiert, Kopfzeilen „GAMES“ heißen „SPIELE“.
 - Keine Funktion entfernt: 234 Bedienelemente vorher und nachher, alle Karten erreichbar.
 - Nach PC-Test: Untermenü Spiele ohne leere Fläche (Dota 2 und Wardogs links, CS2 rechts) und mit gleich hohen
   Überschriften; Spiel-Reiter ohne installiertes Paket zeigen einen Weg zu den Spiel-Paketen; Meldungen nennen die neuen
-  Orte (Spiele › Spiel-Pakete, Videos › Highlight-Video); Rechtsklick-Menü beschreibt Start, Anpassen und TecMon neu.
+  Orte (Spiele › Spiel-Pakete, Videos › Clip-Puffer); Rechtsklick-Menü beschreibt Start, Anpassen und TecMon neu.
 
 ## 0.71.2 · Menü zeigt alles richtig an (13.12.2026)
 

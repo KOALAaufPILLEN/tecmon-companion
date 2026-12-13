@@ -680,7 +680,9 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Spiele“ (Scoreboard, Spiel-Pakete genau einmal), dann die Spielauswahl (CS2, Dota 2, Wardogs; kein „Weitere Spiele“),
   „Im Spiel“, „Nach dem Spiel“; leere Überschriften blendet `syncDividers()` aus. Zweite Zugänge nur für CS2-Fadenkreuz
   (Anpassen) und CS2-Chat (Übersetzer). CS2-Quiz steht unter TecMon, Updates & Werkzeuge unter Einstellungen, die
-  Video-Werkzeuge in der Karte Highlight-Video. Beim Umbau nie eine Funktion entfernen: Bedienelemente und Karten-IDs
+  Video-Werkzeuge (HLAE/FFmpeg) in der Karte Clip-Puffer (nicht CS2-gebunden, der Clip-Puffer braucht FFmpeg auch ohne CS2).
+  Ein Spiel-Reiter ohne installiertes Paket zeigt `.cockpit-game-empty` mit Weg zu den Spiel-Paketen; Esc und Schließen
+  verwerfen ein verzögertes Öffnen (`pendingOpen`); bis 680 px Breite stehen Untermenü-Gruppen in einer Spalte. Beim Umbau nie eine Funktion entfernen: Bedienelemente und Karten-IDs
   vorher/nachher vergleichen. Wechsel zwischen offenen Untermenüs per Hover erst nach 220 ms, das erste öffnet sofort;
   Untermenü-Gruppen stehen in Spalten (`column-width`), ohne leere Lücken. Die Karte
   „Chat-Übersetzer für alle Spiele“ zeigt Einrichten, Spieleliste und „Gerade erkannt“ offen; Aussehen und Chatregeln

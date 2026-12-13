@@ -479,7 +479,7 @@ body.holo .cockpit-nav .cockpit-entry[hidden]{display:none}
 @media (hover:hover) and (pointer:fine){body.holo .cockpit-nav .cockpit-entry:hover{--edge:#a78bfa66;--fill:#a78bfa1c}body.holo .cockpit-nav .cockpit-entry:hover strong{color:var(--gold)}}
 body.holo .cockpit-nav .cockpit-entry:focus-visible{--edge:var(--gold);--fill:#e8c57314;outline:none}
 .ui-simple .cockpit-set:not(:has(.cockpit-entry:not([data-expert]):not([hidden]))){display:none}
-@media(max-width:680px){.cockpit-nav{position:relative}.cockpit-area{position:static}.cockpit-flyout{left:0;right:0;top:100%;width:auto;padding:6px 0 0}body.holo .cockpit-flyout-grid{grid-template-columns:minmax(0,1fr)}@keyframes cockpit-fly{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}}
+@media(max-width:680px){.cockpit-nav{position:relative}.cockpit-area{position:static}.cockpit-flyout{left:0;right:0;top:100%;width:auto;padding:6px 0 0}body.holo .cockpit-flyout-grid{column-width:auto;column-count:auto}@keyframes cockpit-fly{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}}
 @media (prefers-reduced-motion:reduce){.cockpit-flyout{animation:none}}
 
 /* Recoil nachzeichnen (Nutzerwunsch 08.12.2026): eigene CS2-Karte, Waffen als Kacheln mit gezeichnetem Muster. */

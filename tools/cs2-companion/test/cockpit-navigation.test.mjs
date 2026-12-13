@@ -293,3 +293,10 @@ test('Leerer Spiel-Reiter zeigt den Weg zu den Spiel-Paketen',()=>{
   note.querySelector('button').click();
   assert.ok(document.getElementById('games').closest('details').open,'Spiel-Pakete geöffnet');
 });
+
+test('Video-Werkzeuge bleiben ohne CS2-Paket erreichbar',()=>{
+  const {document}=setup();
+  const tools=document.getElementById('video-tools');
+  assert.equal(tools.closest('.cs2-only'),null,'nicht in einer CS2-Karte');
+  assert.ok(tools.closest('#clips'),'in der Karte Clip-Puffer');
+});

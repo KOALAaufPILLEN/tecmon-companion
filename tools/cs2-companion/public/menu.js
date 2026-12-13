@@ -48,7 +48,7 @@ window.TecMonCockpit=function(document){
   try{const saved=JSON.parse(localStorage.getItem('tecmon-cockpit')||'{}');const page=legacy[saved.page]||saved.page;if(groups.some(g=>g[0]===page)||page==='favorites')current=page;if(Object.hasOwn(gameNames,saved.game))game=saved.game;}catch{}
   const shell=make('div','','companion-cockpit'),nav=make('nav','','cockpit-nav'),content=make('div','','cockpit-content');nav.setAttribute('aria-label','Companion-Bereiche');shell.append(nav,content);
   document.querySelector('.minimal-hero').after(shell);
-  const pages=new Map(),buttons=new Map(),states=[],homes=new Map(),flyouts=new Map(),entries=[];
+  const pages=new Map(),buttons=new Map(),states=[],homes=new Map(),flyouts=new Map(),entries=[];let pendingOpen=0;
   const folds=new Map();// key + selector → Klappkarte in diesem Bereich
   const foldCards=new Map();// Klappzeile → ihre Karte, auch wenn die Karte gerade im anderen Zugang liegt
   /* Eine Klappzeile zählt als sichtbar, wenn sie selbst und ihre Karte sichtbar sind, egal wo die Karte gerade liegt
@@ -227,7 +227,7 @@ window.TecMonCockpit=function(document){
     let timer=0;
     /* Absicht prüfen (Menüprüfung 13.12.2026): erstes Öffnen sofort, Wechsel von einem offenen Untermenü erst nach 220 ms,
        damit ein kurzes Streifen auf dem Weg ins Untermenü nicht umspringt. Schließen weiter nach 280 ms. */
-    box.addEventListener('mouseenter',()=>{if(!canHover())return;window.clearTimeout(timer);const other=[...flyouts].some(([k,f])=>k!==key&&!f.fly.hidden);if(other)timer=window.setTimeout(()=>openFlyout(key),220);else openFlyout(key);});
+    box.addEventListener('mouseenter',()=>{if(!canHover())return;window.clearTimeout(timer);const other=[...flyouts].some(([k,f])=>k!==key&&!f.fly.hidden);window.clearTimeout(pendingOpen);if(other)pendingOpen=timer=window.setTimeout(()=>openFlyout(key),220);else openFlyout(key);});
     box.addEventListener('mouseleave',()=>{if(!canHover())return;window.clearTimeout(timer);timer=window.setTimeout(()=>closeFlyout(key),280);});
     button.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();openFlyout(key);(window.requestAnimationFrame||(f=>f()))(()=>{const first=[...fly.querySelectorAll('.cockpit-entry')].find(shownEntry);if(first)first.focus();});}});
     fly.addEventListener('keydown',e=>{
@@ -257,9 +257,10 @@ window.TecMonCockpit=function(document){
   const refit=()=>{for(const f of flyouts.values())if(!f.fly.hidden)fitFlyout(f);};
   window.addEventListener('resize',refit);window.addEventListener('scroll',e=>{if(e.target instanceof Element&&e.target.closest('.cockpit-flyout'))return;refit();},{passive:true,capture:true});
   function closeFlyout(key){const f=flyouts.get(key);if(f&&!f.fly.hidden){f.fly.hidden=true;f.button.setAttribute('aria-expanded','false');f.box.classList.remove('is-open');}}
-  function closeFlyouts(){for(const key of flyouts.keys())closeFlyout(key);}
+  /* Ein verzögertes Öffnen gilt nur, solange niemand das Menü schließt (Esc, Klick daneben). */
+  function closeFlyouts(){window.clearTimeout(pendingOpen);for(const key of flyouts.keys())closeFlyout(key);}
   /* Esc schließt zuerst nur ein offenes Untermenü, egal wo der Fokus liegt; sonst schließt Esc wie bisher das Fenster. */
-  document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;for(const [key,f] of flyouts)if(!f.fly.hidden){e.preventDefault();e.stopImmediatePropagation();const inside=f.fly.contains(document.activeElement);closeFlyout(key);if(inside)f.button.focus();return;}},true);
+  document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;window.clearTimeout(pendingOpen);for(const [key,f] of flyouts)if(!f.fly.hidden){e.preventDefault();e.stopImmediatePropagation();const inside=f.fly.contains(document.activeElement);closeFlyout(key);if(inside)f.button.focus();return;}},true);
   document.addEventListener('mousedown',e=>{if(!(e.target instanceof Element)||!nav.contains(e.target))closeFlyouts();});
   /* Zustand statt Titel: die erste Kartenüberschrift (von app.js laufend gesetzt) wird kurz rechts im Kopf gezeigt. */
   function shortState(text){
