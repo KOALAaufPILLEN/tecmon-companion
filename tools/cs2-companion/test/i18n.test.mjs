@@ -120,3 +120,22 @@ test("Seite: gewählte Sprache lädt ihren Katalog als eigene Datei, CSP bleibt 
   assert.equal((await fetch(base + "/i18n/xx.js")).status, 401, "unbekannte Sprache ist keine Datei");
   assert.equal((await fetch(base + "/i18n/../server.mjs")).status, 401);
 });
+
+/* Das Setup fragt zuerst die Sprache und übersetzt danach jeden Text über T()/F() aus denselben Katalogen
+   (aus dem Installer-Paket). Jeder feste Setup-Text braucht deshalb einen Eintrag in jeder Sprache. */
+test("Kataloge decken alle Texte des Setups ab", async () => {
+  const native = await readFile(path.join(here, "..", "windows", "TecMon.cs"), "utf8");
+  const start = native.indexOf("class SetupWindow : Form {");
+  const end = native.indexOf("// Native Windows desktop host", start);
+  assert.ok(start > 0 && end > start, "SetupWindow nicht gefunden");
+  const keys = new Set();
+  for (const m of native.slice(start, end).matchAll(/\b(?:T|F|report)\("((?:[^"\\]|\\.)*)"/g)) {
+    const key = JSON.parse(`"${m[1]}"`);
+    if (wanted(key)) keys.add(key);
+  }
+  assert.ok(keys.size > 60, `zu wenige Setup-Texte gefunden (${keys.size})`);
+  for (const [lang, table] of Object.entries(catalogs)) {
+    const missing = [...keys].filter((k) => !(k in table));
+    assert.deepEqual(missing, [], `${lang}: Setup-Texte fehlen`);
+  }
+});

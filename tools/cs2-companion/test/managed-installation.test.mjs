@@ -64,3 +64,14 @@ test("Setup-Fragen: Spiel-Pakete nur bei der ersten Einrichtung, Ansicht startet
   await assert.rejects(readFile(path.join(empty, "games.json")), /ENOENT/);
   await assert.rejects(readFile(path.join(empty, "desktop.json")), /ENOENT/);
 });
+
+test("Setup-Sprache landet in desktop.json, unbekannte Sprachen nicht", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "tecmon-setup-"));
+  await applySetupChoices(dir, { language: "en" });
+  assert.equal(JSON.parse(await readFile(path.join(dir, "desktop.json"), "utf8")).language, "en");
+  await applySetupChoices(dir, { language: "xx" });
+  assert.equal(JSON.parse(await readFile(path.join(dir, "desktop.json"), "utf8")).language, "en");
+  const other = await mkdtemp(path.join(tmpdir(), "tecmon-setup-"));
+  await applySetupChoices(other, { language: "../de" });
+  await assert.rejects(readFile(path.join(other, "desktop.json")), /ENOENT/);
+});

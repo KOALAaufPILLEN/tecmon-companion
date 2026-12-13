@@ -2,7 +2,7 @@
 
 [← Back to my overview](../../README.md)
 
-I'm TecMon. Let me walk you from setup to your first local recording. My app starts in German, so I've included the German labels where you need to click. You can switch my menus to English (or Spanish, French, Portuguese, Polish, Turkish, Russian) under Einstellungen › Figur, Ansicht, Autostart › „Sprache der Oberfläche“. Changes and release history live in [CHANGELOG.md](../../CHANGELOG.md).
+I'm TecMon. Let me walk you from setup to your first local recording. The installer asks for your language first and continues in it; parts of my app are still German, so I've included the German labels where you need to click. You can switch my menus to English (or Spanish, French, Portuguese, Polish, Turkish, Russian) under Einstellungen › Figur, Ansicht, Autostart › „Sprache der Oberfläche“. Changes and release history live in [CHANGELOG.md](../../CHANGELOG.md).
 
 <img src="../../docs/readme/start.svg" width="100%" alt="">
 

@@ -2,25 +2,26 @@
 
 ## Available now
 
-Since 0.71.6 the Companion page (browser and left-click window) and the figure's quick menu (right-click and tray) can be shown in **German, English, Spanish, French, Portuguese, Polish, Turkish or Russian**. German stays the default and the source language. The choice lives in `desktop.json` (`language`, list `UI_LANGUAGES` in `desktop-settings.mjs`, German label „Sprache der Oberfläche“ under Einstellungen › Figur, Ansicht, Autostart).
+Since 0.71.6 the Companion page (browser and left-click window) and the figure's quick menu (right-click and tray) can be shown in **German, English, Spanish, French, Portuguese, Polish, Turkish or Russian**. German stays the default and the source language. The choice lives in `desktop.json` (`language`, list `UI_LANGUAGES` in `desktop-settings.mjs`, German label „Sprache der Oberfläche“ under Einstellungen › Figur, Ansicht, Autostart). The installer asks for the language on its first page (preselected from the Windows display language, otherwise English), continues in that language and stores the choice for the Companion.
 
 How it works:
 
 - One catalogue per language in `tools/cs2-companion/public/i18n/<lang>.json`. The key is the German text itself (numbers as `{0}`, `{1}` …), the value is the translation. Missing entries fall back to German.
 - `public/i18n.js` translates the finished page: text nodes, `title`/`placeholder`/`aria-label`/`alt`, and short paragraphs with simple inline tags (`b`, `kbd`, `code` …) as a whole. A MutationObserver also translates text that `app.js` sets later. Areas with `translate="no"` stay as they are (raw OCR lines). Code that reads a state back from the page uses `TecMonI18n.text(el)` to get the German source.
 - The server writes `<html lang>` and loads the catalogue as `/i18n/<lang>.js` (the CSP stays `script-src 'self'`). The native figure fetches `/i18n/<lang>.json` and translates its quick menu with the same keys (`UiText` in `TecMon.cs`).
-- `test/i18n.test.mjs` checks that every static text of `index.html` and every menu name/hint in `menu.js` has an entry in every catalogue, and that placeholders and inline tags match.
+- The installer (`SetupWindow`) reads the same catalogues from its embedded payload and translates every text through `T()`/`F()`; the answer goes to `install-backend.mjs` as `language` and ends up in `desktop.json`.
+- `test/i18n.test.mjs` checks that every static text of `index.html`, every menu name/hint in `menu.js` and every setup text has an entry in every catalogue, and that placeholders and inline tags match.
 
 Still German:
 
 - Some runtime status and error messages from the service in French, Portuguese, Turkish and Russian (English, Spanish and Polish cover all collected texts).
-- TecMon's tips, jokes and speech bubbles (`personality.mjs`, `game-tips.mjs`), the figure's own dialogs (paint studio, picker, prompts), the installer and Windows notifications.
+- TecMon's tips, jokes and speech bubbles (`personality.mjs`, `game-tips.mjs`), the figure's own dialogs (paint studio, picker, prompts) and Windows notifications. Download and tool messages that come straight from the setup backend may still appear in German.
 
 ## Next
 
 1. Fill the remaining runtime messages for French, Portuguese, Turkish and Russian.
 2. Speech bubbles and tips: one catalogue per mode in `personality.mjs`/`game-tips.mjs`, same language setting.
-3. Native windows (paint studio, chat region picker, setup) via `UiText`.
+3. Native windows (paint studio, chat region picker) via `UiText`, like the installer already does.
 4. More languages only by appending to `UI_LANGUAGES`, `LANGUAGES` in `i18n.js` and `UiText.Languages`, with a full catalogue.
 
 ## Before calling a slice translated

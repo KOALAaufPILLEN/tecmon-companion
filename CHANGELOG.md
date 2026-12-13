@@ -13,7 +13,10 @@ Stand: offener PR #220 auf `main` (nach 0.71.5), noch nicht gemergt; auf dem PC 
 - Kataloge unter `public/i18n/` mit dem deutschen Text als Schlüssel; alles Fehlende bleibt deutsch. Englisch, Spanisch
   und Polnisch decken alle gesammelten Texte ab; Französisch, Portugiesisch, Türkisch und Russisch decken Seite und Menü
   ab, einige Status- und Fehlermeldungen des Dienstes sind dort noch deutsch.
-- Noch deutsch in allen Sprachen: Tipps, Witze und Sprechblasen der Figur, Malstudio und andere Fenster der Figur, Setup
+- Installer: neue erste Seite „Sprache“ mit allen acht Sprachen (Vorauswahl nach der Windows-Anzeigesprache, sonst
+  Englisch); danach läuft das ganze Setup in dieser Sprache, und der Companion startet gleich darin. Einige Download- und
+  Werkzeugmeldungen des Setup-Hintergrunds können noch deutsch sein.
+- Noch deutsch in allen Sprachen: Tipps, Witze und Sprechblasen der Figur, Malstudio und andere Fenster der Figur
   und Windows-Hinweise. Die Suche (Strg+K) findet Einträge in der gewählten Sprache und auf Deutsch.
 - Sprachwechsel lädt die Seite einmal neu; gespeicherte Einstellungen, Karten-IDs und Capabilities bleiben unverändert.
 

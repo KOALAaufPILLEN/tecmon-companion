@@ -373,7 +373,7 @@ Ebenso für Unreal-Spiele mit Prozessnamen auf `-Win64-Shipping`/`-WinGDK-Shippi
 Unreal-Spiele ohne dieses Suffix (SWZeroCompany.exe) erkennt `UnrealPath()` am Exe-Pfad `\Binaries\Win64\`/`\WinGDK\`, nie unter
 `\Engine\Binaries\`; Pfad nur per `QueryFullProcessImageName` (begrenzte Leserechte), einmal je Prozess-ID, kein Spielzugriff.
 Die beiden READMEs sind auf Nutzerwunsch vom 06.12.2026 auf Englisch; Stand und nächste Schritte der UI-Übersetzung
-stehen in `docs/localization.md`. Noch deutsche Teile (Tipps, Sprechblasen, Malstudio, Setup) nicht als übersetzt beschreiben.
+stehen in `docs/localization.md`. Noch deutsche Teile (Tipps, Sprechblasen, Malstudio) nicht als übersetzt beschreiben.
 
 ## Sprachauswahl der Oberfläche (Nutzerwunsch 13.12.2026, ab 0.71.6)
 
@@ -388,6 +388,10 @@ stehen in `docs/localization.md`. Noch deutsche Teile (Tipps, Sprechblasen, Mals
 - Code, der Zustände aus der Seite zurückliest, nimmt `TecMonI18n.text(el)` (deutsche Quelle), nie den angezeigten Text.
   Inhalte von Spielern oder aus der Texterkennung (Chatzeilen, Namen) mit `translate="no"` markieren, wenn sie roh stehen.
 - Gespeicherte Werte, IDs, Capabilities und Dateiformate ändern sich durch die Sprache nie; nur die Anzeige.
+- Setup (Nutzerwunsch 13.12.2026): erste Seite = Sprachwahl aus `UI_LANGUAGES` mit Namen in der eigenen Sprache; danach jeder
+  Setup-Text über `T()`/`F()` aus den Katalogen im Installer-Paket (`TecMonPayload`, sonst `public/i18n` neben der EXE, sonst
+  Deutsch). Die Wahl geht als `language` an `install-backend.mjs`, `applySetupChoices()` speichert sie nur, wenn sie in
+  `UI_LANGUAGES` steht. Neue Setup-Texte brauchen Einträge in allen Katalogen (`test/i18n.test.mjs`).
 
 ## README und Übersetzungslizenzen (Nutzerentscheid 06.12.2026)
 
@@ -418,11 +422,12 @@ stehen in `docs/localization.md`. Noch deutsche Teile (Tipps, Sprechblasen, Mals
 
 ## Einsteiger: Setup-Fragen, Ansicht „Einfach“/„Erweitert“ und Rundgang (Nutzerwunsch 25.11.2026)
 
-- Der Installer (`SetupWindow` in `TecMon.cs`) fragt in einfachen Schritten statt einer Seite voller Pfade: Spiele →
+- Der Installer (`SetupWindow` in `TecMon.cs`) fragt in einfachen Schritten statt einer Seite voller Pfade: Sprache (seit 0.71.6,
+  Vorauswahl Windows-Anzeigesprache, sonst Englisch) → Spiele →
   (nur mit CS2) „Videos und Stats (mit Demo-Manager)“ oder „Nur Stats und Tipps“ → Ansicht → Zusammenfassung und
   Lizenzen. Speicherorte erst nach „Speicherorte ändern …“. Eine Frage je Seite, Auswahlkarten (`ChoiceCard`) im
   TecMon-Stil. Neue Setup-Fragen nur mit einfacher Sprache und sinnvoller Vorauswahl.
-- Antworten gehen als `games`, `videoTools`, `ui` an `install-backend.mjs`. Fehlende Felder = altes Verhalten
+- Antworten gehen als `games`, `videoTools`, `ui`, `language` an `install-backend.mjs`. Fehlende Felder = altes Verhalten
   (`setupToolNames()`: alles laden). `videoTools: false` lädt weder HLAE noch FFmpeg. Spiel-Pakete setzt
   `applySetupChoices()` nur, wenn `games.json` noch fehlt; das Entfernen mit Aufräumen bleibt im Companion.
 - Video-Aufnahme lässt sich nachinstallieren (`POST /api/video-tools/install`, `videoTools` in `/api/state`), nur über
