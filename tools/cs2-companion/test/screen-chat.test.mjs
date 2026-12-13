@@ -195,8 +195,16 @@ test("Übersetzer für alle Spiele: Hinweis, Bereich, Helfer und neue Zeilen", a
     assert.equal(screen.state().cover, false);
     assert.deepEqual(screen.covers(), []);
     await screen.setSettings({ cover: true });
-    assert.deepEqual(screen.covers(), [{ app: "valorant-win64-shipping", x: 200, y: 6000, w: 3000, h: 2500 }]);
+    assert.deepEqual(screen.covers(), [{ app: "valorant-win64-shipping", x: 200, y: 6000, w: 3000, h: 2500, o: 100 }]);
     assert.equal(JSON.parse(await readFile(path.join(dir, "screen-chat.json"), "utf8")).cover, true);
+    // Deckkraft einstellbar, nur 40–100 %.
+    await screen.setSettings({ coverOpacity: 70 });
+    assert.equal(screen.covers()[0].o, 70);
+    await screen.setSettings({ coverOpacity: 5 });
+    assert.equal(screen.state().coverOpacity, 40);
+    await screen.setSettings({ coverOpacity: "x" });
+    assert.equal(screen.state().coverOpacity, 100);
+    assert.equal(JSON.parse(await readFile(path.join(dir, "screen-chat.json"), "utf8")).coverOpacity, 100);
     await screen.setSettings({ enabled: false });
     assert.deepEqual(screen.covers(), [], "aus = nichts verdecken");
     assert.equal(calls.at(-1).child.killed, true);

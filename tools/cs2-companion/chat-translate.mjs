@@ -1093,7 +1093,7 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
     activeLook: () => (settings.window ? settings.windowLook : settings.look),
     overlayLines(maxAge = (settings.window ? settings.windowLook : settings.look).seconds * 1000, limit = (settings.window ? settings.windowLook : settings.look).lines) {
       return messages.filter((m) => now() - m.time <= maxAge).slice(0, limit).reverse().map((m) => ({
-        id: m.id, channel: m.channel, team: m.team, dead: m.dead, name: m.name, lang: m.lang,
+        id: m.id, channel: m.channel, team: m.team, dead: m.dead, name: m.name, lang: m.lang, app: m.app || "",
         text: m.status === "done" ? m.translated : m.text, translated: m.status === "done", ...ruleView(m),
       }));
     },

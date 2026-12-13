@@ -214,12 +214,12 @@ static class TecMon {
     } catch {}
   }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.71.4",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.71.5",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.71.4");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.71.5");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -234,7 +234,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.71.4"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.71.5"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -468,7 +468,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.71.4 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.71.5 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }
@@ -1977,17 +1977,28 @@ class ChatOverlay : Form {
      Bildschirmfotos ausnimmt (WDA_EXCLUDEFROMCAPTURE, ab Windows 10 2004): dann liest die Texterkennung weiter den echten
      Chat darunter. Sonst bleibt es das normale Overlay. Bereich nur als Anteile (Zehntausendstel) vom Dienst. */
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetWindowDisplayAffinity(IntPtr window,uint affinity);
-  readonly Dictionary<string,Rectangle> coverRegions=new Dictionary<string,Rectangle>();System.Collections.IList coverLines;bool excluded,coverFailed;
-  public void SetCovers(System.Collections.IList covers,System.Collections.IList history){
-    coverRegions.Clear();coverLines=history;
+  readonly Dictionary<string,Rectangle> coverRegions=new Dictionary<string,Rectangle>();readonly Dictionary<string,int> coverOpacities=new Dictionary<string,int>();
+  System.Collections.IList coverLines,coverAll;bool excluded,coverFailed;public int coverOpacity=100,coverLimit=6;
+  public void SetCovers(System.Collections.IList covers,System.Collections.IList history,int limit){
+    coverLimit=Math.Max(1,Math.Min(50,limit));
+    coverRegions.Clear();coverOpacities.Clear();coverAll=history;coverLines=history;
     if(covers!=null)foreach(object raw in covers){var d=raw as Dictionary<string,object>;if(d==null)continue;string app=Str(d,"app").ToLowerInvariant();if(app.Length==0||app.Length>64)continue;
-      int x=Num(d,"x",-1,0,10000),y=Num(d,"y",-1,0,10000),w=Num(d,"w",0,0,10000),h=Num(d,"h",0,0,10000);if(x<0||y<0||w<50||h<50)continue;coverRegions[app]=new Rectangle(x,y,Math.Min(w,10000-x),Math.Min(h,10000-y));}
+      int x=Num(d,"x",-1,0,10000),y=Num(d,"y",-1,0,10000),w=Num(d,"w",0,0,10000),h=Num(d,"h",0,0,10000);if(x<0||y<0||w<50||h<50)continue;coverRegions[app]=new Rectangle(x,y,Math.Min(w,10000-x),Math.Min(h,10000-y));
+      coverOpacities[app]=Num(d,"o",100,40,100);}
   }
   /* Bereich in Bildschirmpunkten, wenn ein Programm mit „Chat verdecken“ vorn liegt; gleiche Rechnung wie der Lese-Helfer. */
   bool CoverInFront(out Rectangle area){
     area=Rectangle.Empty;if(coverRegions.Count==0)return false;
-    try{IntPtr window=GetForegroundWindow();int id;GetWindowThreadProcessId(window,out id);if(id==0)return false;Rectangle r;
-      using(var process=System.Diagnostics.Process.GetProcessById(id))if(!coverRegions.TryGetValue(process.ProcessName.ToLowerInvariant(),out r))return false;
+    try{IntPtr window=GetForegroundWindow();int id;GetWindowThreadProcessId(window,out id);if(id==0)return false;Rectangle r;string app;
+      using(var process=System.Diagnostics.Process.GetProcessById(id)){app=process.ProcessName.ToLowerInvariant();if(!coverRegions.TryGetValue(app,out r))return false;}
+      int o;coverOpacity=coverOpacities.TryGetValue(app,out o)?o:100;
+      /* Nur Zeilen dieses Spiels (Chat aller Spiele trägt das Programm, der CS2-Chat aus console.log keins). */
+      var rows=new System.Collections.ArrayList();
+      if(coverAll!=null)foreach(object raw in coverAll){var d=raw as Dictionary<string,object>;if(d==null)continue;string from=Str(d,"app").ToLowerInvariant();
+        if(from==app||(from.Length==0&&app=="cs2"))rows.Add(d);}
+      /* Erst nach dem Spiel filtern, dann die Zeilenzahl begrenzen (neueste zuerst behalten). */
+      if(rows.Count>coverLimit)rows.RemoveRange(0,rows.Count-coverLimit);
+      coverLines=rows;
       var m=Screen.FromHandle(window).Bounds;if(m.Width<=0||m.Height<=0)return false;
       area=CoverArea(m,r);return area.Width>=48&&area.Height>=24;}catch(Exception){return false;}
   }
@@ -1996,10 +2007,11 @@ class ChatOverlay : Form {
     return new Rectangle(x,y,Math.Max(8,(int)((long)monitor.Width*region.Width/10000)),Math.Max(8,(int)((long)monitor.Height*region.Height/10000)));
   }
   /* Aus Fotos ausnehmen bzw. wieder normal; schlägt es einmal fehl (älteres Windows), nicht mehr verdecken. */
-  bool Exclude(bool on){
-    if(on==excluded)return true;if(on&&coverFailed)return false;
+  bool Exclude(bool on,bool latch=true){
+    if(on==excluded)return true;if(on&&latch&&coverFailed)return false;
     try{if(SetWindowDisplayAffinity(Handle,on?0x11u:0u)){excluded=on;return true;}}catch(Exception){}
-    if(on)coverFailed=true;else excluded=false;return false;
+    /* Nur ein Fehlschlag beim Verdecken sperrt weitere Versuche; das Chat-Fenster versucht es jedes Mal neu. */
+    if(on&&latch)coverFailed=true;else if(!on)excluded=false;return false;
   }
   public void SetTargets(bool cs2,System.Collections.IList apps){cs2Target=cs2;appTargets.Clear();if(apps!=null)foreach(object a in apps){string name=Convert.ToString(a).ToLowerInvariant();if(name.Length>0&&name.Length<=64)appTargets.Add(name);}}
   bool AppInFront(out Rectangle bounds){
@@ -2105,19 +2117,29 @@ class ChatOverlay : Form {
     } else {
       /* Die Kopfzeile steht immer, solange das Overlay an ist: so sieht man, dass TecMon mitliest, auch ohne Nachrichten. */
       if(!wanted||(header.Length==0&&(lines==null||lines.Count==0))){if(Visible)Hide();return;}
-      if(Free){if(!TargetRunning()){if(Visible)Hide();return;}bounds=Anchor.HasValue&&OnScreen(Anchor.Value)?Screen.FromPoint(Anchor.Value).Bounds:Screen.PrimaryScreen.Bounds;}
-      else if(CoverInFront(out bounds)&&Exclude(true)){
-        string ckey="cover"+TecMon.Json.Serialize(coverLines)+header+warn+bounds;
+      /* Verdecken hat Vorrang, auch vor dem Chat-Fenster: liegt ein markiertes Spiel vorn, steht die Übersetzung über dessen Chat
+         (durchklickbar); sonst das Fenster an seiner Stelle. */
+      if(CoverInFront(out bounds)&&Exclude(true)){
+        if(Free)ClickThrough(true);
+        /* Nur so hoch wie die frischen Zeilen, unten am Bereich (Nutzerwunsch 13.12.2026: ganze Fläche verdeckte zu viel
+           von CS2). Ohne frische Zeilen nichts verdecken; der Originalchat ist dann sichtbar. */
+        int screenH=Screen.FromRectangle(bounds).Bounds.Height,need=CoverHeight(bounds.Width,bounds.Height,screenH);
+        if(need<=0){if(Visible)Hide();drawn="";return;}
+        bounds=new Rectangle(bounds.Left,bounds.Bottom-need,bounds.Width,need);
+        string ckey="cover"+TecMon.Json.Serialize(coverLines)+header+warn+bounds+coverOpacity;
         if(Visible)OverlayZ.Keep(this,ref zFront,false);
         if(ckey==drawn&&Visible)return;
         drawn=ckey;
-        using(var bitmap=PaintCover(bounds.Size,Screen.FromRectangle(bounds).Bounds.Height)){shown=bitmap.Size;Location=bounds.Location;Size=bitmap.Size;Layered.Push(this,bitmap,bounds.Location);}
+        using(var bitmap=PaintCover(bounds.Size,screenH)){shown=bitmap.Size;Location=bounds.Location;Size=bitmap.Size;Layered.Push(this,bitmap,bounds.Location);}
         if(!Visible){OverlayZ.ShowQuiet(this);OverlayZ.Keep(this,ref zFront,true);}
         return;
       }
+      if(Free){if(!TargetRunning()){if(Visible)Hide();return;}bounds=Anchor.HasValue&&OnScreen(Anchor.Value)?Screen.FromPoint(Anchor.Value).Bounds:Screen.PrimaryScreen.Bounds;}
       else if(!(cs2Target&&CrosshairOverlay.Cs2Borderless(out bounds))&&!AppInFront(out bounds)){if(Visible)Hide();return;}
     }
-    if(excluded)Exclude(false);
+    /* Chat-Fenster nie im Foto des Lese-Helfers: liegt es auf dem markierten Chat, würde es sonst geschwärzt und die neueste
+       Zeile ginge verloren (PC-Test 13.12.2026, CS2). Das Overlay über dem Spiel bleibt normal sichtbar (Aufnahmen). */
+    if(Free&&!moving)Exclude(true,false);else if(excluded)Exclude(false);
     string key=TecMon.Json.Serialize(lines)+header+warn+bounds+moving+Anchor;
     if(Visible)OverlayZ.Keep(this,ref zFront,false);
     if(key==drawn&&Visible)return;
@@ -2229,23 +2251,52 @@ class ChatOverlay : Form {
   }
   /* „Chat verdecken“: deckende Fläche in Größe des markierten Bereichs, Kopfzeile oben, die neuesten Zeilen unten wie im
      Spielchat; ältere Zeilen, die nicht mehr passen, fallen oben weg. Selbsttests rufen es direkt auf. */
+  /* Text einer Zeile in der Abdeckung, Kennung und Name vorn. */
+  string CoverRow(Dictionary<string,object> d,out string tag,out string head){
+    string channel=Str(d,"channel"),rule=Str(d,"tag"),who=Str(d,"name");
+    tag=channel=="screen"?(rule.Length>0?"["+rule+"]":""):"["+ChatTag(channel)+"]";
+    head=who.Length>0?(tag.Length>0?tag+" ":"")+who+(Str(d,"dead")=="True"?" †":"")+":":tag;
+    return (head.Length>0?head+" ":"")+Str(d,"text");
+  }
+  /* Benötigte Höhe der Abdeckung: Zeilen von unten, bis der markierte Bereich voll ist; 0 = keine Zeilen. Die Kopfzeile
+     steht nur bei einer Warnung (sonst verdeckt sie unnötig Spiel). */
+  public int CoverHeight(int width,int maxHeight,int screenHeight){
+    bool warning=warn&&header.Length>0;
+    if(!warning&&(coverLines==null||coverLines.Count==0))return 0;
+    float scale=Math.Max(0.6f,screenHeight/1080f)*appearanceSize/100f;int pad=(int)Math.Max(3,6*scale);width=Math.Max(48,width);
+    using(var probe=new Bitmap(1,1))using(var g=Graphics.FromImage(probe))
+    using(var nameFont=new Font("Segoe UI Semibold",11f*scale,FontStyle.Regular,GraphicsUnit.Pixel))
+    using(var textFont=new Font("Segoe UI Semibold",lookFont*scale,FontStyle.Regular,GraphicsUnit.Pixel))
+    using(var faceFont=lookFace.Length>0?new Font(lookFace,lookFont*scale,FontStyle.Regular,GraphicsUnit.Pixel):null){
+      int used=2*pad,rows=0;
+      if(warning)used+=(int)(nameFont.GetHeight()+pad);
+      if(coverLines!=null)for(int i=coverLines.Count-1;i>=0;i--){
+        var d=coverLines[i] as Dictionary<string,object>;if(d==null)continue;string tag,head;string text=CoverRow(d,out tag,out head);
+        var rowFont=faceFont!=null&&!NeedsDefaultFont(text)?faceFont:textFont;
+        int h=(int)Math.Ceiling(g.MeasureString(text,rowFont,width-2*pad).Height);
+        if(used+h>maxHeight)break;used+=h;rows++;
+      }
+      /* Eine Warnung (etwa fehlende Texterkennungssprache) bleibt sichtbar, auch ohne Zeilen. */
+      return rows==0&&!warning?0:Math.Min(maxHeight,used);
+    }
+  }
   public Bitmap PaintCover(Size size,int screenHeight){
     int width=Math.Max(48,size.Width),height=Math.Max(24,size.Height);float scale=Math.Max(0.6f,screenHeight/1080f)*appearanceSize/100f;
-    int pad=(int)Math.Max(3,6*scale),cut=(int)(6*scale);
+    int pad=(int)Math.Max(3,6*scale),cut=(int)(6*scale);int alpha=255*Math.Max(40,Math.Min(100,coverOpacity))/100;
     var bitmap=new Bitmap(width,height,System.Drawing.Imaging.PixelFormat.Format32bppArgb);
     using(var g=Graphics.FromImage(bitmap))
     using(var nameFont=new Font("Segoe UI Semibold",11f*scale,FontStyle.Regular,GraphicsUnit.Pixel))
     using(var textFont=new Font("Segoe UI Semibold",lookFont*scale,FontStyle.Regular,GraphicsUnit.Pixel))
     using(var faceFont=lookFace.Length>0?new Font(lookFace,lookFont*scale,FontStyle.Regular,GraphicsUnit.Pixel):null){
       g.Clear(Color.Transparent);g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-      /* Immer ganz deckend, sonst schimmert der Originalchat durch. Form und Muster wie gewählt. */
+      /* Deckkraft wie eingestellt (Standard ganz deckend, sonst schimmert der Originalchat durch). Form und Muster wie gewählt. */
       using(var shape=RowPath(lookShape,0,0,width,height,cut)){
-        using(var fill=new SolidBrush(Color.FromArgb(255,lookFill)))g.FillRectangle(fill,0,0,width,height);
+        using(var fill=new SolidBrush(Color.FromArgb(alpha,lookFill)))g.FillRectangle(fill,0,0,width,height);
         if(lookTexture!="none")using(var tex=TextureBrush(lookTexture,lookAccent,lookColor,Math.Min(110,25+lookBackground*85/100),new RectangleF(0,0,width,height)))g.FillRectangle(tex,0,0,width,height);
         if(lookFrame)using(var edge=new Pen(Color.FromArgb(150,lookAccent),Math.Max(1f,scale)))g.DrawPath(edge,shape);
       }
       int top=0;
-      if(header.Length>0){
+      if(warn&&header.Length>0){
         int headH=(int)(nameFont.GetHeight()+pad);
         Shadowed(g,header,nameFont,warn?Color.FromArgb(255,232,197,115):Color.FromArgb(235,Mix(lookAccent,lookColor)),new RectangleF(pad,pad*0.5f,width-2*pad,headH),scale,lookShadow);
         using(var line=new Pen(Color.FromArgb(90,lookAccent),1f))g.DrawLine(line,pad,headH+pad*0.5f,width-pad,headH+pad*0.5f);
@@ -2255,10 +2306,7 @@ class ChatOverlay : Form {
       int y=height-pad;
       for(int i=coverLines.Count-1;i>=0;i--){
         var d=coverLines[i] as Dictionary<string,object>;if(d==null)continue;
-        string channel=Str(d,"channel"),rule=Str(d,"tag"),who=Str(d,"name");
-        string tag=channel=="screen"?(rule.Length>0?"["+rule+"]":""):"["+ChatTag(channel)+"]";
-        string head=who.Length>0?(tag.Length>0?tag+" ":"")+who+(Str(d,"dead")=="True"?" †":"")+":":tag;
-        string text=(head.Length>0?head+" ":"")+Str(d,"text");
+        string tag,head;string text=CoverRow(d,out tag,out head);
         var rowFont=faceFont!=null&&!NeedsDefaultFont(text)?faceFont:textFont;
         int h=(int)Math.Ceiling(g.MeasureString(text,rowFont,width-2*pad).Height);
         if(y-h<top)break;
@@ -3968,7 +4016,7 @@ class DesktopPet : Form {
     if(moveNow)chatOverlay.StartMove();
     if(c!=null&&c.ContainsKey("look"))chatOverlay.SetLook(c["look"] as Dictionary<string,object>);
     chatOverlay.SetTargets(c==null||!c.ContainsKey("cs2")||Convert.ToBoolean(c["cs2"]),c!=null&&c.ContainsKey("apps")?c["apps"] as System.Collections.IList:null);
-    chatOverlay.SetCovers(c!=null&&c.ContainsKey("covers")?c["covers"] as System.Collections.IList:null,c!=null&&c.ContainsKey("coverLines")?c["coverLines"] as System.Collections.IList:null);
+    chatOverlay.SetCovers(c!=null&&c.ContainsKey("covers")?c["covers"] as System.Collections.IList:null,c!=null&&c.ContainsKey("coverLines")?c["coverLines"] as System.Collections.IList:null,c!=null&&c.ContainsKey("coverLimit")?Convert.ToInt32(c["coverLimit"]):6);
     bool windowMode=c!=null&&c.ContainsKey("window")&&Convert.ToBoolean(c["window"]);
     /* Beim Wechsel zwischen Overlay und Chat-Fenster die jeweils eigene Position nehmen. */
     if(!chatOverlay.Moving&&!chatOverlay.Dragging&&chatOverlay.Anchor!=ChatAnchorFor(windowMode))chatOverlay.Anchor=ChatAnchorFor(windowMode);

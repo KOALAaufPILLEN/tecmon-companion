@@ -3,6 +3,24 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.71.5 · Chat-Fenster verdeckt die neueste Chatzeile nicht mehr, Abdeckung nur so groß wie nötig (13.12.2026)
+
+Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
+
+- PC-Test in CS2: Das Chat-Fenster lag auf der untersten, neuesten Zeile des markierten Chats. Die Texterkennung schwärzt
+  eigene Fenster, las diese Zeile dann als Unsinn („Alil“) und übersetzte nichts. Das Chat-Fenster ist jetzt aus
+  Bildschirmfotos ausgenommen (wie „Originalchat verdecken“), die Texterkennung sieht den Chat darunter.
+- „Originalchat verdecken“ hat Vorrang vor dem Chat-Fenster, solange ein markiertes Spiel vorn liegt; sonst steht das
+  Chat-Fenster an seiner Stelle. Vorher wirkte Verdecken bei eingeschaltetem Chat-Fenster gar nicht.
+- Nutzermeldung 13.12.2026 („versteckt zu viel von CS2, nicht einstellbar“): Die Abdeckung ist nur noch so hoch wie die
+  frischen Übersetzungen, unten am markierten Bereich; ohne frische Zeilen verdeckt sie nichts. Wie lange und wie viele
+  Zeilen stehen, gilt aus „Aussehen“ (Anzeigedauer, Zeilen). Neu: Deckkraft 40–100 % (`coverOpacity`, Standard 100).
+  Die Kopfzeile steht in der Abdeckung nur noch bei einer Warnung. Grenze: Die Höhe richtet sich nach den übersetzten
+  Zeilen, nicht nach der Lage der Originalzeilen; ist das Original höher gesetzt, kann es oben herausschauen.
+- Die Abdeckung zeigt nur Zeilen des Spiels, das gerade vorn liegt (vorher konnte nach einem Spielwechsel der Chat des
+  anderen Spiels darüber stehen). Warnungen bleiben auch ohne Zeilen sichtbar. Schlägt das Ausnehmen des Chat-Fensters
+  aus Fotos einmal fehl, sperrt das nicht mehr das Verdecken.
+
 ## 0.71.4 · Symbolleiste links mit Suche, Videos je Spiel, alles zu CS2 unter Spiele › CS2 (13.12.2026)
 
 Stand: PR #219 am 13.12.2026 gemergt (`038aba8`), Release über die Pipeline. Auf dem PC mit Testfenstern geprüft;

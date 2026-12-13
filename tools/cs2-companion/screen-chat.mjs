@@ -607,6 +607,13 @@ async function writeAtomic(file, text) {
  * @param {(chat: object) => void} o.onChat Neue Chatnachricht an den Übersetzer.
  * @param {() => boolean} [o.busy] Während Aufnahmen nichts lesen.
  */
+/** Deckkraft der Abdeckung in Prozent (40 = Originalchat scheint deutlich durch, 100 = ganz deckend). */
+export const COVER_OPACITY_RANGE = [40, 100];
+export function cleanCoverOpacity(value) {
+  const n = Math.round(Number(value));
+  return Number.isFinite(n) ? Math.min(COVER_OPACITY_RANGE[1], Math.max(COVER_OPACITY_RANGE[0], n)) : COVER_OPACITY_RANGE[1];
+}
+
 export async function createScreenChat({
   dir,
   onChat = () => {},
@@ -618,7 +625,7 @@ export async function createScreenChat({
   platform = process.platform,
 } = {}) {
   const file = path.join(dir, "screen-chat.json");
-  const DEFAULT_LOOKS = { ownColor: "#5fd38d", mentionColor: "#ffb347", mentionSound: false, window: false, cover: false };
+  const DEFAULT_LOOKS = { ownColor: "#5fd38d", mentionColor: "#ffb347", mentionSound: false, window: false, cover: false, coverOpacity: 100 };
   let settings = { enabled: false, accepted: 0, interval: 1000, profiles: [], rules: cleanRules(DEFAULT_RULES), names: [], blocked: [], words: [], ...DEFAULT_LOOKS };
   try {
     const saved = JSON.parse(await readFile(file, "utf8"));
@@ -639,6 +646,8 @@ export async function createScreenChat({
       window: saved?.window === true,
       // Chat verdecken (Nutzerwunsch 13.12.2026, wie Game Chat Translator): Overlay deckend genau über dem markierten Bereich.
       cover: saved?.cover === true,
+      // Deckkraft der Abdeckung (Nutzerwunsch 13.12.2026: zu viel vom Spiel verdeckt, nicht einstellbar).
+      coverOpacity: cleanCoverOpacity(saved?.coverOpacity),
     };
   } catch { /* noch nichts gespeichert */ }
   // Neue Hinweisversion: erst nach erneuter Bestätigung wieder lesen.
@@ -766,6 +775,8 @@ export async function createScreenChat({
       mentionSound: settings.mentionSound,
       window: settings.window,
       cover: settings.cover,
+      coverOpacity: settings.coverOpacity,
+      coverOpacityRange: COVER_OPACITY_RANGE,
       limits: { rules: MAX_RULES, words: MAX_RULE_WORDS, names: MAX_NAMES, blocked: MAX_BLOCKED, expressions: MAX_WORDS },
     }),
     /** Testfeld der Karte: wie TecMon eine eingetippte Zeile für ein Spiel liest (nichts wird gespeichert). */
@@ -793,7 +804,7 @@ export async function createScreenChat({
     /** Für das Overlay: in welchen Programmen der Chat gerade übersetzt wird. */
     apps: () => (settings.enabled ? live().map((p) => p.app) : []),
     /** Für „Chat verdecken“: Programm und markierter Bereich (Anteile des Bildschirms) der eingeschalteten Spiele. */
-    covers: () => (settings.enabled && settings.cover ? live().map(({ app, region }) => ({ app, x: region.x, y: region.y, w: region.w, h: region.h })) : []),
+    covers: () => (settings.enabled && settings.cover ? live().map(({ app, region }) => ({ app, x: region.x, y: region.y, w: region.w, h: region.h, o: settings.coverOpacity })) : []),
     profiles: () => settings.profiles,
     async setSettings(input = {}) {
       if (typeof input.enabled === "boolean") {
@@ -852,6 +863,7 @@ export async function createScreenChat({
       if (typeof input.mentionSound === "boolean") settings.mentionSound = input.mentionSound;
       if (typeof input.window === "boolean") settings.window = input.window;
       if (typeof input.cover === "boolean") settings.cover = input.cover;
+      if (input.coverOpacity !== undefined) settings.coverOpacity = cleanCoverOpacity(input.coverOpacity);
       if (input.profile && typeof input.profile === "object") {
         const app = cleanApp(input.profile.app);
         const index = settings.profiles.findIndex((p) => p.app === app);
