@@ -123,7 +123,7 @@ test('Spiele: erst „Für alle Spiele“, dann Spielauswahl, dann Im Spiel / Na
  const {window,document,menu}=setup();
  const page=document.querySelector('[data-menu-page="games"]');
  const order=[...page.children].map(n=>n.classList.contains('cockpit-subhead')?'#'+n.textContent:n.classList.contains('cockpit-game-picker')?'picker':'').filter(Boolean);
- assert.deepEqual(order,['#Für alle Spiele','picker','#Im Spiel','#Nach dem Spiel']);
+ assert.deepEqual(order,['#Für alle Spiele','picker','#Im Spiel','#Nach dem Spiel','#Extras']);
  const heads=()=>[...page.querySelectorAll(':scope>.cockpit-subhead')].filter(h=>!h.hidden).map(h=>h.textContent);
  document.getElementById('stats-backlog').hidden=false;
  document.querySelector('[data-pick-game="cs2"]').dispatchEvent(new window.Event('click'));
@@ -299,4 +299,17 @@ test('Video-Werkzeuge bleiben ohne CS2-Paket erreichbar',()=>{
   const tools=document.getElementById('video-tools');
   assert.equal(tools.closest('.cs2-only'),null,'nicht in einer CS2-Karte');
   assert.ok(tools.closest('#clips'),'in der Karte Clip-Puffer');
+});
+
+test('Alles zu CS2 ist unter Spiele › CS2 zu Hause, alte Orte bleiben als zweiter Zugang (Nutzerwunsch 13.12.2026)',()=>{
+ const {document}=setup();
+ const games=document.querySelector('[data-menu-page="games"]');
+ for(const id of ['rundentipps','chat','cs2-recoil','cs2-fadenkreuz','stats-backlog','auto-highlights','quiz','skin-tausch','cfgs']){
+  const card=document.getElementById(id);
+  assert.ok(card.closest('[data-menu-page="games"]'),id+' steht unter Spiele');
+  assert.equal(card.closest('details').dataset.menuGame,'cs2',id+' gehört zu CS2');
+ }
+ for(const [id,page] of [['auto-highlights','videos'],['skin-tausch','videos'],['quiz','tecmon']])
+  assert.ok(document.querySelector('[data-menu-page="'+page+'"] [data-also="'+id+'"]'),id+' bleibt unter '+page+' erreichbar');
+ assert.ok(games);
 });

@@ -10,15 +10,16 @@ Stand 0.71.3 (Nutzerentscheid 13.12.2026):
 
 - **Start** · Status: Verbindung zur Webseite, Aktueller Auftrag.
 - **Spiele** · Für alle Spiele: Scoreboard (alle Spiele), Spiel-Pakete. CS2: Rundentipps, CS2-Chat-Übersetzer,
-  Recoil nachzeichnen, CS2-Fadenkreuz, Stats nach dem Spielen; Erweitert: Fertige Configs. Dota 2: Dota-2-Tipps.
+  Recoil nachzeichnen, CS2-Fadenkreuz, Stats nach dem Spielen, Highlight-Video nach dem Match, CS2-Quiz; Erweitert:
+  Skins & Agenten für Videos, Fertige Configs (seit 0.71.4 steht alles zu CS2 hier). Dota 2: Dota-2-Tipps.
   Wardogs: Scoreboard-Foto.
 - **Übersetzer** · Direkt im Spiel übersetzen: Chat aller Spiele, CS2-Chat-Übersetzer (zweiter Zugang) · Lokale
   Übersetzer: Bergamot und Gemma · Anzeige: Chat-Overlay, Chat-Fenster & Sprechblase.
-- **Videos**: Highlight-Video nach dem Match (mit Video-Werkzeugen), Clip-Puffer, Letzte Videos; Erweitert: Skins &
-  Agenten, Aufnahme-Setup, Aufträge & Szenen, Demos herunterladen.
+- **Videos**: Highlight-Video nach dem Match (zweiter Zugang), Clip-Puffer (mit Video-Werkzeugen), Letzte Videos; Erweitert: Skins &
+  Agenten (zweiter Zugang), Aufnahme-Setup, Aufträge & Szenen, Demos herunterladen.
 - **Anpassen** · TecMon: TecMon gestalten, Sprechblase & Größe · Fadenkreuz: Fadenkreuz-Overlay, CS2-Fadenkreuz
   (zweiter Zugang).
-- **TecMon**: Level und Persönlichkeit, Minispiele, CS2-Quiz.
+- **TecMon**: Level und Persönlichkeit, Minispiele, CS2-Quiz (zweiter Zugang).
 - **Einstellungen**: Figur, Ansicht und Autostart; Updates & Werkzeuge.
 
 Begründung: Wer etwas gestalten will, sucht nach dem Aussehen, nicht nach dem Ort, an dem es erscheint. Bisher lagen

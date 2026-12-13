@@ -3,6 +3,14 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.71.4 · Alles zu CS2 unter Spiele › CS2 (13.12.2026)
+
+Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
+
+- Highlight-Video nach dem Match, CS2-Quiz und Skins & Agenten für Videos stehen jetzt unter Spiele › CS2 (neue
+  Zwischenüberschrift „Extras“), damit dort später weitere Spiele gleich aufgebaut werden können.
+- Keine Funktion entfernt: Unter Videos und TecMon bleiben dieselben Karten als zweiter Zugang erreichbar.
+
 ## 0.71.3 · Menü neu sortiert, eigener Bereich für den Übersetzer (13.12.2026)
 
 Stand: PR [#217](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/217) am 13.12.2026 gemergt (`aadd15c`), Release

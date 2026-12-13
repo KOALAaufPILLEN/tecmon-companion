@@ -9,11 +9,11 @@ window.TecMonCockpit=function(document){
      „Anpassen“ (Nutzerwunsch 08.12.2026, ersetzt „Overlays“) bündelt alles, was das Aussehen bestimmt. */
   const groups=[
     ['start','Start',[['.connection-summary','Verbindung zur Webseite'],['.activity-summary','Aktueller Auftrag']]],
-    ['games','Spiele',[['#game-scoreboard','Scoreboard (alle Spiele)'],['#games','Spiel-Pakete'],['#rundentipps','Rundentipps'],['#chat','CS2-Chat-Übersetzer'],['#cs2-recoil','Recoil nachzeichnen'],['#cs2-fadenkreuz','CS2-Fadenkreuz'],['#dota-tipps','Dota-2-Tipps'],['#wardogs','Scoreboard-Foto'],['#stats-backlog','Stats nach dem Spielen'],['#cfgs','Fertige Configs',true]]],
+    ['games','Spiele',[['#game-scoreboard','Scoreboard (alle Spiele)'],['#games','Spiel-Pakete'],['#rundentipps','Rundentipps'],['#chat','CS2-Chat-Übersetzer'],['#cs2-recoil','Recoil nachzeichnen'],['#cs2-fadenkreuz','CS2-Fadenkreuz'],['#dota-tipps','Dota-2-Tipps'],['#wardogs','Scoreboard-Foto'],['#stats-backlog','Stats nach dem Spielen'],['#auto-highlights','Highlight-Video nach dem Match'],['#quiz','CS2-Quiz'],['#skin-tausch','Skins & Agenten für Videos',true],['#cfgs','Fertige Configs',true]]],
     ['translator','Übersetzer',[['#screen-chat','Chat aller Spiele'],['#chat','CS2-Chat-Übersetzer',false,'auch'],['#local-translators','Bergamot und Gemma'],['#chat-overlay-card','Chat-Overlay'],['#chat-fenster','Chat-Fenster & Sprechblase']]],
-    ['videos','Videos',[['#auto-highlights','Highlight-Video nach dem Match'],['#clips','Clip-Puffer'],['#videos','Letzte Videos'],['#skin-tausch','Skins & Agenten für Videos',true],['[data-panel="setup"]','Aufnahme-Setup',true],['[data-panel="jobs"]','Aufträge & Szenen',true],['[data-panel="demos"]','Demos herunterladen',true]]],
+    ['videos','Videos',[['#auto-highlights','Highlight-Video nach dem Match',false,'auch'],['#clips','Clip-Puffer'],['#videos','Letzte Videos'],['#skin-tausch','Skins & Agenten für Videos',true,'auch'],['[data-panel="setup"]','Aufnahme-Setup',true],['[data-panel="jobs"]','Aufträge & Szenen',true],['[data-panel="demos"]','Demos herunterladen',true]]],
     ['customize','Anpassen',[['#tecmon-gestalten','TecMon gestalten'],['#tecmon-sprechblase','Sprechblase & Größe'],['#fadenkreuz','Fadenkreuz-Overlay'],['#cs2-fadenkreuz','CS2-Fadenkreuz',false,'auch']]],
-    ['tecmon','TecMon',[['#tecmon','Level und Persönlichkeit'],['#spiele','Minispiele'],['#quiz','CS2-Quiz']]],
+    ['tecmon','TecMon',[['#tecmon','Level und Persönlichkeit'],['#spiele','Minispiele'],['#quiz','CS2-Quiz',false,'auch']]],
     ['settings','Einstellungen',[['#figur','Figur, Ansicht und Autostart'],['[data-panel="updates"]','Updates & Werkzeuge']]]
   ];
   /* Hover-Untermenü (Nutzerwunsch 08.12.2026, wie die Spieleauswahl der Webseite): je Bereich Gruppen mit Einträgen.
@@ -26,7 +26,7 @@ window.TecMonCockpit=function(document){
     '#tecmon':'Level, Werte und Ton','#spiele':'Kleine Spiele mit TecMon','#figur':'Bewegung, Ansicht, Autostart'};
   const sets={
     start:[['Überblick',['.connection-summary','.activity-summary']]],
-    games:[['Für alle Spiele',['#game-scoreboard','#games']],['Dota 2',['#dota-tipps'],'dota2'],['Wardogs',['#wardogs'],'wardogs'],['Counter-Strike 2',['#rundentipps','#chat','#cs2-recoil','#cs2-fadenkreuz','#stats-backlog','#cfgs'],'cs2']],
+    games:[['Für alle Spiele',['#game-scoreboard','#games']],['Dota 2',['#dota-tipps'],'dota2'],['Wardogs',['#wardogs'],'wardogs'],['Counter-Strike 2',['#rundentipps','#chat','#cs2-recoil','#cs2-fadenkreuz','#stats-backlog','#auto-highlights','#quiz','#skin-tausch','#cfgs'],'cs2']],
     videos:[['Automatisch',['#auto-highlights','#clips']],['Videos',['#videos','#skin-tausch','[data-panel="setup"]','[data-panel="jobs"]','[data-panel="demos"]']]],
     translator:[['Direkt im Spiel übersetzen',['#screen-chat','#chat']],['Lokale Übersetzer',['#local-translators']],['Anzeige',['#chat-overlay-card','#chat-fenster']]],
     customize:[['TecMon',['#tecmon-gestalten','#tecmon-sprechblase']],['Fadenkreuz',['#fadenkreuz','#cs2-fadenkreuz']]],
@@ -34,11 +34,11 @@ window.TecMonCockpit=function(document){
     settings:[['Programm',['#figur','[data-panel="updates"]']]]
   };
   const gameNames={cs2:'Counter-Strike 2',dota2:'Dota 2',wardogs:'Wardogs'};
-  const gameCards={'cs2-recoil':'cs2','cs2-fadenkreuz':'cs2','rundentipps':'cs2','stats-backlog':'cs2',chat:'cs2',cfgs:'cs2','dota-tipps':'dota2',wardogs:'wardogs'};
+  const gameCards={'cs2-recoil':'cs2','cs2-fadenkreuz':'cs2','rundentipps':'cs2','stats-backlog':'cs2',chat:'cs2',cfgs:'cs2','auto-highlights':'cs2',quiz:'cs2','skin-tausch':'cs2','dota-tipps':'dota2',wardogs:'wardogs'};
   /* Zwischenüberschriften je Bereich (Nutzerentscheid 13.12.2026, nach PC-Test): Spiele erst „Für alle Spiele“, dann die
      Spielauswahl und je Spiel „Im Spiel“, „Nach dem Spiel“, „Einrichten“; Übersetzer „Einrichten“ und „Anzeige“.
      Eine Überschrift verschwindet, wenn darunter für das gewählte Spiel nichts sichtbar bleibt. */
-  const heads={games:{'#game-scoreboard':'Für alle Spiele','#rundentipps':'Im Spiel','#stats-backlog':'Nach dem Spiel'},
+  const heads={games:{'#game-scoreboard':'Für alle Spiele','#rundentipps':'Im Spiel','#stats-backlog':'Nach dem Spiel','#quiz':'Extras'},
     translator:{'#screen-chat':'Direkt im Spiel übersetzen','#local-translators':'Lokale Übersetzer','#chat-overlay-card':'Anzeige'}};
   /* Nur Spiele hat eine Spielauswahl; „Anpassen“ zeigt Gestaltung für alle Spiele, CS2-Eigenes folgt dem CS2-Paket. */
   const pickerPages={games:Object.keys(gameNames)};

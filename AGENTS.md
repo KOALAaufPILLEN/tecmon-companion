@@ -678,8 +678,10 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   „Anzeige“ (Chat-Overlay, Chat-Fenster & Sprechblase). Der CS2-Chat-Übersetzer (console.log, weniger invasiv als OCR)
   bleibt erhalten und gehört zu Spiele › CS2. Zwischenüberschriften nur über `heads` in `menu.js`: Spiele zeigt „Für alle
   Spiele“ (Scoreboard, Spiel-Pakete genau einmal), dann die Spielauswahl (CS2, Dota 2, Wardogs; kein „Weitere Spiele“),
-  „Im Spiel“, „Nach dem Spiel“; leere Überschriften blendet `syncDividers()` aus. Zweite Zugänge nur für CS2-Fadenkreuz
-  (Anpassen) und CS2-Chat (Übersetzer). CS2-Quiz steht unter TecMon, Updates & Werkzeuge unter Einstellungen, die
+  „Im Spiel“, „Nach dem Spiel“, „Extras“; leere Überschriften blendet `syncDividers()` aus. Alles, was nur zu CS2 gehört, ist unter Spiele › CS2 zu
+  Hause (Nutzerwunsch 13.12.2026, ab 0.71.4: dort kommen später weitere Spiele dazu), auch Highlight-Video nach dem Match,
+  Skins & Agenten für Videos und CS2-Quiz; deren alte Orte (Videos, TecMon) bleiben als zweiter Zugang (`also`), ebenso
+  CS2-Fadenkreuz (Anpassen) und CS2-Chat (Übersetzer). Neue CS2-Karten in `gameCards` als `cs2` eintragen. Updates & Werkzeuge unter Einstellungen, die
   Video-Werkzeuge (HLAE/FFmpeg) in der Karte Clip-Puffer (nicht CS2-gebunden, der Clip-Puffer braucht FFmpeg auch ohne CS2).
   Ein Spiel-Reiter ohne installiertes Paket zeigt `.cockpit-game-empty` mit Weg zu den Spiel-Paketen; Esc und Schließen
   verwerfen ein verzögertes Öffnen (`pendingOpen`); bis 680 px Breite stehen Untermenü-Gruppen in einer Spalte. Beim Umbau nie eine Funktion entfernen: Bedienelemente und Karten-IDs
