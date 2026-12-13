@@ -175,7 +175,8 @@ window.TecMonCockpit=function(document){
   let infoFor=null,infoHide=0;
   function showInfo(btn){
     const info=intros.get(btn._card);if(!info)return;window.clearTimeout(infoHide);infoFor=btn;
-    const parts=[];if(info.lead)parts.push(make('p',info.lead));
+    const parts=[];// In „Einfach“ steht der Einstiegssatz schon als Hinweis in der Karte
+    if(info.lead&&!(document.body.classList.contains('ui-simple')&&btn._card.querySelector(':scope>.explain')))parts.push(make('p',info.lead));
     for(const intro of info.list){const p=document.createElement('p');p.append(...[...intro.childNodes].map(n=>n.cloneNode(true)));parts.push(p);}
     infoPop.replaceChildren(...parts);infoPop.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
     infoPop.hidden=false;btn.setAttribute('aria-expanded','true');
@@ -185,7 +186,7 @@ window.TecMonCockpit=function(document){
   }
   function hideInfo(now){window.clearTimeout(infoHide);const go=()=>{infoPop.hidden=true;if(infoFor)infoFor.setAttribute('aria-expanded','false');infoFor=null;};if(now)go();else infoHide=window.setTimeout(go,120);}
   infoPop.addEventListener('mouseenter',()=>window.clearTimeout(infoHide));infoPop.addEventListener('mouseleave',()=>hideInfo());
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!infoPop.hidden){e.preventDefault();e.stopImmediatePropagation();const b=infoFor,had=b&&document.activeElement===b;hideInfo(true);if(had){b._quiet=true;b.focus();}}},true);// Fokus nur zurückgeben, wenn er dort war, ohne neu zu öffnen
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!infoPop.hidden){e.preventDefault();e.stopImmediatePropagation();hideInfo(true);}},true);// Fokus bleibt, wo er war; kein erneutes focus(), das sonst wieder öffnete
   // Beim Scrollen mitwandern statt schließen (ein Sprung-Scroll lief sonst direkt nach dem Öffnen und schloss das Feld).
   document.addEventListener('scroll',()=>{if(infoPop.hidden||!infoFor)return;const r=infoFor.getBoundingClientRect();if(r.bottom<0||r.top>window.innerHeight||!r.width)hideInfo(true);else showInfo(infoFor);},true);
   function infoButton(card){
@@ -195,7 +196,7 @@ window.TecMonCockpit=function(document){
     b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(infoFor===b&&!infoPop.hidden&&!canHover())hideInfo(true);else showInfo(b);});// mit Maus zeigt schon Hover, Klick schließt nicht
     b.addEventListener('mouseenter',()=>{if(canHover())showInfo(b);});b.addEventListener('mouseleave',()=>{if(canHover())hideInfo();});
     // Fokus per Maus öffnet nicht, sonst schlösse der folgende Klick das Feld gleich wieder.
-    b.addEventListener('mousedown',()=>{b._mouse=true;});b.addEventListener('focus',()=>{if(!b._mouse&&!b._quiet)showInfo(b);b._mouse=false;b._quiet=false;});b.addEventListener('blur',()=>hideInfo());
+    b.addEventListener('mousedown',()=>{b._mouse=true;});b.addEventListener('focus',()=>{if(!b._mouse)showInfo(b);b._mouse=false;});b.addEventListener('blur',()=>hideInfo());
     return b;
   }
   function syncStars(){
