@@ -7,7 +7,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
 
-- Menü übersichtlicher (Nutzerwunsch 13.12.2026): Karten mit langer Erklärung zeigen links neben dem Stern ein **i**; die Erklärung erscheint erst beim Zeigen, Antippen oder per Tab-Fokus als Info-Feld (Esc schließt). 19 Karten haben ein i (etwa Chat aller Spiele, Lokale Übersetzer, Rundentipps, Clip-Puffer, Fadenkreuz-Overlay); kurze Texte, Statuszeilen und Karten ohne Erklärung nicht. Fehlermeldungen in diesen Texten bleiben sichtbar.
+- Menü übersichtlicher (Nutzerwunsch 13.12.2026): Karten mit langer Erklärung zeigen links neben dem Stern ein **i**; die Erklärung erscheint erst beim Zeigen, Antippen oder per Tab-Fokus als Info-Feld (Esc schließt). 18 Karten haben ein i (etwa Chat aller Spiele, Lokale Übersetzer, Rundentipps, Clip-Puffer, Fadenkreuz-Overlay); kurze Texte, Statuszeilen und Karten ohne Erklärung nicht. Fehlermeldungen in diesen Texten bleiben sichtbar.
 - Absturz behoben (PC-Test, schon länger vorhanden): Kamen kurz nach dem Start Chatzeilen in verschiedenen Sprachen, während
   der Bergamot-Worker noch lud, beendete `delete()` auf dem Platzhalter den ganzen Dienst. Alte Worker werden jetzt erst
   nach dem Laden beendet, Fehler dabei abgefangen.
