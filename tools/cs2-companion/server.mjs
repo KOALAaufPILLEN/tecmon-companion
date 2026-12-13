@@ -753,10 +753,12 @@ export async function createCompanion({
     try {
       // Nur die eigenen Ordner im Programmordner löschen, nie einen Pfad aus der Installationsdatei (PC-Test 13.12.2026).
       const tools = path.resolve(programDir, "tools");
+      let skipped = 0;
       for (const [name, dir] of [["hlae", path.dirname(installation.hlaeExe)], ["ffmpeg", path.dirname(path.dirname(installation.ffmpegExe))]]) {
-        if (path.resolve(dir) !== path.join(tools, name)) continue;
+        if (path.resolve(dir) !== path.join(tools, name)) { skipped++; continue; }
         await rm(path.join(tools, name), { recursive: true, force: true });
       }
+      return skipped;
     } finally {
       await readVideoTools().catch(() => {});
       active = externalBusy = false;
@@ -1398,7 +1400,7 @@ export async function createCompanion({
         const result = await scenes.decide(input.job, { mode: input.mode, keep: input.keep, remember: input.remember === true });
         const mb = (result.freed / 1e6).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
         const message = input.mode === "all" ? "Alle Szenen bleiben." : input.mode === "temp" ? "Die Szenen bleiben 24 Stunden und werden dann gelöscht. Das Highlight bleibt."
-          : result.later ? "Läuft gerade eine Aufnahme: die übrigen Szenen werden danach gelöscht." : result.failed ? `${result.failed} Szene(n) waren gesperrt und werden später gelöscht.` : `Übrige Szenen gelöscht (${mb} MB frei). Das Highlight bleibt.`;
+          : result.later ? "Läuft gerade eine Aufnahme: die übrigen Szenen werden danach gelöscht." : result.failed ? `${result.failed} Szene(n) waren gesperrt und werden später gelöscht.` : `${Array.isArray(input.keep) && input.keep.length ? "Übrige Szenen" : "Alle Szenen"} gelöscht (${mb} MB frei). Das Highlight bleibt.`;
         return json(res, 200, { ok: true, message, jobs: await scenes.list(), ...scenes.state() });
       }
       if (url.pathname === "/api/scenes/remember") {
@@ -1457,7 +1459,7 @@ export async function createCompanion({
       }
       if (url.pathname === "/api/games/remove" && input.id === "highlights") {
         if (input.confirm !== true) throw new Error("Entfernen bitte ausdrücklich bestätigen.");
-        await removeVideoTools();
+        if (await removeVideoTools()) return json(res, 200, { message: "Die Video-Werkzeuge liegen in einem eigenen Ordner außerhalb von TecMon und wurden deshalb nicht gelöscht. Der Clip-Puffer ist aus.", games: gamesState() });
         return json(res, 200, { message: "Highlights & Clips entfernt. Clip-Puffer und Highlight-Videos gehen erst nach erneuter Installation wieder; deine Videos und Clips bleiben.", games: gamesState() });
       }
       if (url.pathname === "/api/games/install") {
