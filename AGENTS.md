@@ -679,6 +679,11 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   `syncDividers()` aus. Zweite Zugänge nur noch für CS2-Fadenkreuz, Skins & Agenten und TecMon gestalten. Die Karte
   „Chat-Übersetzer für alle Spiele“ zeigt Einrichten, Spieleliste und „Gerade erkannt“ offen; Übersetzungsstufe,
   Aussehen und Chatregeln stehen in eigenen Aufklappern (`#screen-chat-quality-box`, `#screen-chat-look-box`, `#screen-chat-rules`).
+- **Anzeige-Regeln (Menüprüfung 13.12.2026, ab 0.71.2):** Überschriften richten sich nach der Klappzeile und ihrer
+  Karte (`foldCards`/`foldShown()`), nie danach, wo die Karte gerade liegt. Untermenüs passen sich beim Öffnen an
+  (`fitFlyout()`: nach oben schieben, sonst innen scrollen, nie hinter `#work-footer`). Kartentitel ohne Zustand zeigen
+  ihren Zustand über `.overlay-status` (`cardState()`). Hover öffnet Untermenüs nur breiter als 680 px; schmal und per
+  Touch öffnet der zweite Tipp auf den gewählten Bereich. Texte im Untermenü umbrechen statt abschneiden.
 - **Ein Menübaum:** Rechtsklick, Tray, Linksklick-Fenster und Companion-Seite im Browser nutzen
   dieselben sieben Bereiche in fester Reihenfolge: Start, Spiele, Übersetzer, Videos, Anpassen, TecMon, Einstellungen
   (`areas` in `public/menu.js`, `BuildQuick()` in `TecMon.cs`). Neue Funktionen kommen in genau einen Bereich.

@@ -207,12 +207,12 @@ static class TecMon {
     } catch {}
   }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.71.1",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.71.2",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.71.1");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.71.2");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -227,7 +227,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.71.1"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.71.2"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -404,7 +404,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.71.1 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.71.2 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }
@@ -2585,7 +2585,7 @@ class QuickMenu : Form {
   readonly List<Item> items=new List<Item>();int hot=-1,pressed=-1;int y;
   public string Status="";
   static readonly Color Top=Color.FromArgb(27,22,38),Bottom=Color.FromArgb(11,10,17),Violet=Color.FromArgb(167,139,250),Text2=Color.FromArgb(236,233,244),Muted=Color.FromArgb(160,154,182),Red=Color.FromArgb(251,113,133);
-  readonly Font eyebrow=new Font("Segoe UI",7.5f,FontStyle.Bold),label=new Font("Segoe UI",9.5f,FontStyle.Bold),small=new Font("Segoe UI",8f),body=new Font("Segoe UI",9.5f);
+  readonly Font eyebrow=new Font("Segoe UI",7.5f,FontStyle.Bold),label=new Font("Segoe UI",9.5f,FontStyle.Bold),small=new Font("Segoe UI",8f),tiny=new Font("Segoe UI",7f),body=new Font("Segoe UI",9.5f);
   const int W=320,Pad=14,Gap=6;
   readonly List<KeyValuePair<int,string>> headings=new List<KeyValuePair<int,string>>();
   protected override CreateParams CreateParams {get{var p=base.CreateParams;p.ExStyle|=0x80|0x8;p.ClassStyle|=0x20000;return p;}}
@@ -2634,7 +2634,9 @@ class QuickMenu : Form {
         if(over)using(var fill=new SolidBrush(Color.FromArgb(34,Violet)))using(var path=Cut(box,6))g.FillPath(fill,path);
         var mark=new PointF(box.X+6,box.Y+box.Height/2);using(var dia=new SolidBrush(over?TecMon.Gold:Violet))g.FillPolygon(dia,new[]{new PointF(mark.X,mark.Y-4),new PointF(mark.X+4,mark.Y),new PointF(mark.X,mark.Y+4),new PointF(mark.X-4,mark.Y)});
         TextRenderer.DrawText(g,item.Label+"  ›",label,new Rectangle((int)box.X+16,(int)box.Y,150,(int)box.Height),over?TecMon.Gold:Text2,TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix);
-        TextRenderer.DrawText(g,item.Sub??"",small,new Rectangle((int)box.X+120,(int)box.Y,(int)box.Width-126,(int)box.Height),Muted,TextFormatFlags.VerticalCenter|TextFormatFlags.Right|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix);
+        // Hinweis rechts beginnt erst hinter dem Bereichsnamen (Menüprüfung 13.12.2026: „…, Ov…“ war abgeschnitten).
+        int lead=16+TextRenderer.MeasureText(g,item.Label+"  ›",label,Size.Empty,TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix).Width+8;
+        TextRenderer.DrawText(g,item.Sub??"",small,new Rectangle((int)box.X+lead,(int)box.Y,Math.Max(10,(int)box.Width-lead-6),(int)box.Height),Muted,TextFormatFlags.VerticalCenter|TextFormatFlags.Right|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix);
       } else if(item.Kind=="tile"){
         using(var path=Cut(box,8)){using(var fill=new SolidBrush(over?Color.FromArgb(62,Violet):Color.FromArgb(26,255,255,255)))g.FillPath(fill,path);using(var pen=new Pen(over?TecMon.Gold:Color.FromArgb(70,Violet),1f))g.DrawPath(pen,path);}
         TextRenderer.DrawText(g,item.Label,label,new Rectangle((int)box.X+10,(int)box.Y+6,(int)box.Width-14,18),Text2,TextFormatFlags.EndEllipsis|TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix);
@@ -2655,7 +2657,9 @@ class QuickMenu : Form {
           if(on){using(var fill=new SolidBrush(Color.FromArgb(34,TecMon.Gold)))g.FillPath(fill,path);using(var pen=new Pen(TecMon.Gold))g.DrawPath(pen,path);}
           else{using(var fill=new SolidBrush(over?Color.FromArgb(60,Violet):Color.FromArgb(22,255,255,255)))g.FillPath(fill,path);using(var pen=new Pen(Color.FromArgb(80,Violet)))g.DrawPath(pen,path);}
         }
-        TextRenderer.DrawText(g,item.Label,small,Rectangle.Round(box),on?TecMon.Gold:Text2,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
+        // Lange Wörter („Anstupsen“) eine Stufe kleiner statt abgeschnitten.
+        var chipFont=TextRenderer.MeasureText(g,item.Label,small,Size.Empty,TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix).Width>(int)box.Width-6?tiny:small;
+        TextRenderer.DrawText(g,item.Label,chipFont,Rectangle.Round(box),on?TecMon.Gold:Text2,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix);
       } else {
         if(item.Primary){using(var path=Cut(box,7)){using(var fill=new SolidBrush(Color.FromArgb(over?60:30,TecMon.Gold)))g.FillPath(fill,path);using(var pen=new Pen(TecMon.Gold))g.DrawPath(pen,path);}
           TextRenderer.DrawText(g,item.Label,label,Rectangle.Round(box),TecMon.Gold,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix);continue;}
@@ -3624,7 +3628,7 @@ class DesktopPet : Form {
     q.Area("Start",offeredUpdate!=""?"Update "+offeredUpdate+" bereit":"Status, Auftrag, Updates",()=>OpenArea("start"));
     q.Area("Spiele",cs2Installed?"CS2, Dota 2, Wardogs":"Spiel hinzufügen",()=>OpenArea("games"));
     if(cs2Installed)q.Toggle("CS2-Rundentipps",()=>tipsEnabled,async()=>await ToggleTips());
-    q.Area("Übersetzer","Chat aller Spiele, CS2-Chat, Overlay",()=>OpenArea("translator"));
+    q.Area("Übersetzer","Alle Spiele, CS2-Chat, Overlay",()=>OpenArea("translator"));
     q.Area("Videos","Highlights und Clips",()=>OpenArea("videos"));
     q.Toggle("Clip-Puffer",()=>clipsEnabled,async()=>await ToggleClips());
     if(clipsEnabled)q.Chips(new[]{"Clip jetzt speichern (Strg+Alt+T)"},new[]{"save"},()=>"",async v=>await SaveClip());

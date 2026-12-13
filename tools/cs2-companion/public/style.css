@@ -534,8 +534,9 @@ body.holo .cockpit-star:focus-visible{box-shadow:inset 0 0 0 1px var(--gold)!imp
    Hinweis, Zustand in fester Spalte vor dem Stern; „Für Fortgeschrittene“ nur, wenn darüber normale Einträge stehen. */
 body.holo .cockpit-nav button,body.holo .cockpit-star{font-family:inherit}
 body.holo .cockpit-nav .cockpit-entry{min-height:48px;grid-template-columns:8px minmax(0,1fr) 34px}
-.cockpit-entry-text small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cockpit-entry-text strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Menüprüfung 13.12.2026: Namen und Hinweise brechen um statt abgeschnitten zu werden; Untermenü etwas breiter. */
+.cockpit-entry-text :is(strong,small){white-space:normal;overflow-wrap:anywhere}
+.cockpit-flyout{z-index:61;width:min(600px,calc(100vw - 230px))}
 .cockpit-entry-state{text-align:right}
 .cockpit-set>h3+.cockpit-set-expert{display:none}
 /* Chatregeln (Nutzerwunsch 13.12.2026): zwei kompakte Zeilen je Regel (an · Name · Kennwörter · ×, darunter Farbe · Modus). */

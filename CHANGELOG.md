@@ -3,6 +3,21 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.71.2 · Menü zeigt alles richtig an (13.12.2026)
+
+Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt. Nutzerwunsch 13.12.2026 („Menüführung
+optimieren, bestimmte Dinge werden nicht korrekt angezeigt“) nach einer Menüprüfung auf dem Nutzer-PC.
+
+- Zwischenüberschriften („Für alle Spiele“, „Für Fortgeschrittene“) verschwinden nicht mehr, wenn ihre Karte gerade
+  über die Favoriten oder den zweiten Zugang geöffnet ist.
+- Untermenüs rutschen nicht mehr unter die Fußleiste oder den Fensterrand: sie werden nach oben geschoben, wo Platz
+  ist, und scrollen sonst in sich. Etwas breiter; lange Namen und Hinweise brechen um statt abgeschnitten zu werden.
+- Fadenkreuz-Overlay, Chat-Overlay und Recoil nachzeichnen zeigen rechts wieder „an“/„aus“ (Menüzeile, Untermenü, Favoriten).
+- Schmales Fenster: Untermenüs öffnen nicht mehr beim Überfahren (man landete im falschen Bereich); ein zweiter Tipp
+  auf den gewählten Bereich öffnet sein Untermenü, auch auf Touch-Geräten.
+- „Verbindung zur Webseite“ und „Aktueller Auftrag“ haben einen Favoriten-Stern; „Weitere Spiele“ heißt überall gleich.
+- Schnellmenü: „Anstupsen“ und der Hinweis beim Übersetzer werden nicht mehr abgeschnitten.
+
 ## 0.71.1 · Weniger Speicher und kein Stau bei langsamer Grafik (13.12.2026)
 
 Stand: gemergt am 13.12.2026 mit PR #212 (Commit 44b0bc2), Release über die Pipeline; vorher auf dem Nutzer-PC mit
