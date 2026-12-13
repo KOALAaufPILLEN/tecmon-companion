@@ -1978,8 +1978,9 @@ class ChatOverlay : Form {
      Chat darunter. Sonst bleibt es das normale Overlay. Bereich nur als Anteile (Zehntausendstel) vom Dienst. */
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetWindowDisplayAffinity(IntPtr window,uint affinity);
   readonly Dictionary<string,Rectangle> coverRegions=new Dictionary<string,Rectangle>();readonly Dictionary<string,int> coverOpacities=new Dictionary<string,int>();
-  System.Collections.IList coverLines,coverAll;bool excluded,coverFailed;public int coverOpacity=100;
-  public void SetCovers(System.Collections.IList covers,System.Collections.IList history){
+  System.Collections.IList coverLines,coverAll;bool excluded,coverFailed;public int coverOpacity=100,coverLimit=6;
+  public void SetCovers(System.Collections.IList covers,System.Collections.IList history,int limit){
+    coverLimit=Math.Max(1,Math.Min(50,limit));
     coverRegions.Clear();coverOpacities.Clear();coverAll=history;coverLines=history;
     if(covers!=null)foreach(object raw in covers){var d=raw as Dictionary<string,object>;if(d==null)continue;string app=Str(d,"app").ToLowerInvariant();if(app.Length==0||app.Length>64)continue;
       int x=Num(d,"x",-1,0,10000),y=Num(d,"y",-1,0,10000),w=Num(d,"w",0,0,10000),h=Num(d,"h",0,0,10000);if(x<0||y<0||w<50||h<50)continue;coverRegions[app]=new Rectangle(x,y,Math.Min(w,10000-x),Math.Min(h,10000-y));
@@ -1995,6 +1996,8 @@ class ChatOverlay : Form {
       var rows=new System.Collections.ArrayList();
       if(coverAll!=null)foreach(object raw in coverAll){var d=raw as Dictionary<string,object>;if(d==null)continue;string from=Str(d,"app").ToLowerInvariant();
         if(from==app||(from.Length==0&&app=="cs2"))rows.Add(d);}
+      /* Erst nach dem Spiel filtern, dann die Zeilenzahl begrenzen (neueste zuerst behalten). */
+      if(rows.Count>coverLimit)rows.RemoveRange(0,rows.Count-coverLimit);
       coverLines=rows;
       var m=Screen.FromHandle(window).Bounds;if(m.Width<=0||m.Height<=0)return false;
       area=CoverArea(m,r);return area.Width>=48&&area.Height>=24;}catch(Exception){return false;}
@@ -4013,7 +4016,7 @@ class DesktopPet : Form {
     if(moveNow)chatOverlay.StartMove();
     if(c!=null&&c.ContainsKey("look"))chatOverlay.SetLook(c["look"] as Dictionary<string,object>);
     chatOverlay.SetTargets(c==null||!c.ContainsKey("cs2")||Convert.ToBoolean(c["cs2"]),c!=null&&c.ContainsKey("apps")?c["apps"] as System.Collections.IList:null);
-    chatOverlay.SetCovers(c!=null&&c.ContainsKey("covers")?c["covers"] as System.Collections.IList:null,c!=null&&c.ContainsKey("coverLines")?c["coverLines"] as System.Collections.IList:null);
+    chatOverlay.SetCovers(c!=null&&c.ContainsKey("covers")?c["covers"] as System.Collections.IList:null,c!=null&&c.ContainsKey("coverLines")?c["coverLines"] as System.Collections.IList:null,c!=null&&c.ContainsKey("coverLimit")?Convert.ToInt32(c["coverLimit"]):6);
     bool windowMode=c!=null&&c.ContainsKey("window")&&Convert.ToBoolean(c["window"]);
     /* Beim Wechsel zwischen Overlay und Chat-Fenster die jeweils eigene Position nehmen. */
     if(!chatOverlay.Moving&&!chatOverlay.Dragging&&chatOverlay.Anchor!=ChatAnchorFor(windowMode))chatOverlay.Anchor=ChatAnchorFor(windowMode);
