@@ -335,9 +335,12 @@ static class TecMon {
     // Nutzerordner (Demos, Videos, Daten) im Programmordner nie mitlöschen: dann gar nicht löschen.
     var root=Path.GetFullPath(Root).TrimEnd('\\');
     foreach(var name in new [] { "installation.json","installation.pending.json" }) {
-      var file=Path.Combine(root,name); if(!File.Exists(file)) continue;
-      // Unlesbare Einstellungen: lieber nichts entfernen, als einen Nutzerordner darin zu übersehen.
-      Dictionary<string,object> config=null; try { config=Json.Deserialize<Dictionary<string,object>>(File.ReadAllText(file)); } catch(Exception) {}
+      var file=Path.Combine(root,name);
+      // Unlesbare Einstellungen: lieber nichts entfernen, als einen Nutzerordner darin zu übersehen. Nur „gibt es nicht“ zählt als fehlend
+      // (File.Exists meldet auch bei fehlenden Rechten false).
+      Dictionary<string,object> config=null; string text=null;
+      try { text=File.ReadAllText(file); } catch(FileNotFoundException) { continue; } catch(Exception) {}
+      if(text!=null) try { config=Json.Deserialize<Dictionary<string,object>>(text); } catch(Exception) {}
       if(config==null) { MessageBox.Show("Die Datei "+name+" lässt sich nicht lesen. TecMon entfernt deshalb nichts.\n\nBitte TecMon beenden und es erneut versuchen.","TecMon entfernen",MessageBoxButtons.OK,MessageBoxIcon.Warning); return; }
       foreach(var key in new [] { "dataDir","demoDir","outputDir","profileDir" }) {
         object value; if(!config.TryGetValue(key,out value)) continue;
