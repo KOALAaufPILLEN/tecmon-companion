@@ -214,7 +214,7 @@ export function nameMark(message, names = []) {
 const NOISE = /^[^\p{L}\p{N}]*$/u;
 /* Spielmeldungen im Chatbereich (CS2: „+$2400 Team Income: Round Win“, „-$300 …“): beginnen mit Vorzeichen und Betrag
    oder bestehen nur aus Zahlen/Beträgen. Nie übersetzen und nie an die Nachricht davor hängen (Nutzer-PC 13.12.2026). */
-const GAME_NOTICE = /^[+\-−–]\s*[$€£¥₽]\s*\d/u;
+const GAME_NOTICE = /^[+\-−–]\s*(?:[$€£¥₽]\s*\d|\d[\d.,]*\s*[$€£¥₽])/u;
 /* OCR-tolerant vergleichen: a/o, 0/o, 1/l/I/|/i, 5/s verwechselt die Texterkennung oft („incame far“, „PLANTINGI“). */
 const fuzzy = (t) => String(t).toLowerCase().replace(/[^\p{L}\p{N}]/gu, "").replace(/[a0]/g, "o").replace(/[1l|!í]/g, "i").replace(/5/g, "s");
 /* Feste Spielmeldungen von CS2 (englisch und deutsch), die im Chatbereich stehen, aber kein Chat sind. */
@@ -307,6 +307,8 @@ export function parseScreenLine(raw, rules = DEFAULT_RULES, { cs2 = false } = {}
     if ((m = name.match(TAIL_TAG)) && ruleFor(m[2], rules)) { rule ||= ruleFor(m[2], rules); name = m[1]; }
     name = name.replace(new RegExp(`^${OPEN}\\s*(.+?)\\s*${CLOSE}$`, "u"), "$1").trim().slice(0, NAME_MAX);
     text = text.trim().slice(0, TEXT_MAX);
+    /* Legt die Texterkennung eine Geldzeile in dieselbe Zeile, ab „ +$Zahl“ abschneiden. */
+    if (cs2 && text) text = text.replace(/\s+[+\-−–]\s*(?:[$€£¥₽]\s*\d|\d[\d.,]*\s*[$€£¥₽]).*$/u, "").trim();
     if (cs2 && name && text && isRadioCall(text, /[@﹫＠]/u.test(name))) return { notice: true };
     if (name && text && !NOISE.test(text)) return { channel: rule?.id || "", name, text, named: true };
   }

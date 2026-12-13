@@ -45,7 +45,7 @@ test("CS2-Spielmeldungen, Funk und Granatenrufe sind kein Chat (Nutzer-PC 13.12.
   for (const line of ["+$2400 team income for lasing", "+$32SO team incame far eliminating the enemy", "+$300 far neutralizing an enemy",
     "-$300 team kill penalty", "$3050 1 Equipment 1 Kevlar Ves", "P1 just saved you by killing P2", "P1Ljust saved you by killing P2",
     "P1 attacked a teammate", "Smoke!", "PLANTINGI", "Decay!", "I drapped the bam", "[Tl • P1@Outside Long : Flashbang!",
-    "[Tl • A : PLANTING!", "[Tl • Falke@Outside Long : Flashb"])
+    "[Tl • A : PLANTING!", "[Tl • Falke@Outside Long : Flashb", "+2400 $ Teameinnahmen für die Niederlage"])
     assert.equal(parseScreenLine(line, undefined, cs2)?.notice, true, line);
   // Getippter Chat mit denselben Wörtern bleibt Chat, auch in CS2.
   for (const [line, text] of [["[ALL] Mara: smoke at B please", "smoke at B please"], ["[T] Falke @Outside Long: wait for me", "wait for me"],
@@ -53,6 +53,7 @@ test("CS2-Spielmeldungen, Funk und Granatenrufe sind kein Chat (Nutzer-PC 13.12.
     ["[ALL] Mara: i attacked a teammate sorry", "i attacked a teammate sorry"], ["[T] Mara: team income is low save", "team income is low save"]])
     assert.equal(parseScreenLine(line, undefined, cs2)?.text, text, line);
   assert.equal(parseScreenLine("[Tl • Falke@Mid : go b", undefined, cs2).channel !== undefined, true);
+  assert.equal(parseScreenLine("[T] Mara: go B +$3250 team income for winning", undefined, cs2).text, "go B");
   // Meldungen werden nie an die Nachricht davor gehängt; echte Umbrüche schon, auch mit Rufwörtern oder Beträgen.
   const msgs = screenMessages(["[T] Falke: push B now", "+$2400 team income for losing", "[ALL] Mara: nice shot",
     "Falke attacked a teammate", "[ALL] Juan: wait for me at the", "bridge please", "[T] Mara: stop running around and", "follow me",
