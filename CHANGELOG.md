@@ -3,7 +3,7 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## 0.71.6 · Chat-Overlay für alle Spiele verschiebbar (13.12.2026)
+## 0.71.7 · Chat-Overlay für alle Spiele verschiebbar (13.12.2026)
 
 Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
 
