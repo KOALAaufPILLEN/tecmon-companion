@@ -45,9 +45,6 @@ test("Kataloge: nur Texte, gleiche Platzhalter und Auszeichnungen wie das Deutsc
   }
 });
 
-/* Vollständige Sprachen; die übrigen zeigen fehlende Texte deutsch und werden nachgezogen (docs/localization.md). */
-const COMPLETE = new Set(["en", "es", "pl"]);
-
 /* Jeder feste Text der Seite und jeder Menüname braucht eine Übersetzung in jeder Sprache. Fehlt einer, zeigt
    die Meldung die deutschen Schlüssel; neue Texte gehören in alle Kataloge unter public/i18n/. */
 test("Kataloge decken alle festen Texte der Seite und des Menüs ab", async () => {
@@ -72,8 +69,7 @@ test("Kataloge decken alle festen Texte der Seite und des Menüs ab", async () =
   for (const [lang, table] of Object.entries(catalogs)) {
     const t = i18n.create(table, lang);
     const missing = [...keys].filter((k) => t.lookup(k) == null);
-    if (COMPLETE.has(lang)) assert.deepEqual(missing, [], `${lang}: fehlende Übersetzungen`);
-    else assert.ok(missing.length < keys.size * 0.25, `${lang}: ${missing.length} von ${keys.size} fehlen`);
+    assert.deepEqual(missing, [], `${lang}: fehlende Übersetzungen`);
   }
 });
 

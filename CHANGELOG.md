@@ -3,6 +3,20 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.71.5 · Sprachauswahl für die Oberfläche (13.12.2026)
+
+Stand: offener PR auf `claude/project-thread-tk9sox`, baut auf PR #219 (0.71.4) auf, noch nicht gemergt; auf dem PC ungetestet.
+
+- Neue Einstellung „Sprache der Oberfläche“ unter Einstellungen › Figur, Ansicht, Autostart: Deutsch (Standard), English,
+  Español, Français, Português, Polski, Türkçe, Русский. Gilt für die Companion-Seite im Browser, das Linksklick-Fenster
+  (Leiste, Untermenüs, Suche, Karten, Rückfragen) und das Schnellmenü der Figur (Rechtsklick und Tray).
+- Kataloge unter `public/i18n/` mit dem deutschen Text als Schlüssel; alles Fehlende bleibt deutsch. Englisch, Spanisch
+  und Polnisch decken alle gesammelten Texte ab; Französisch, Portugiesisch, Türkisch und Russisch decken Seite und Menü
+  ab, einige Status- und Fehlermeldungen des Dienstes sind dort noch deutsch.
+- Noch deutsch in allen Sprachen: Tipps, Witze und Sprechblasen der Figur, Malstudio und andere Fenster der Figur, Setup
+  und Windows-Hinweise. Die Suche (Strg+K) findet Einträge in der gewählten Sprache und auf Deutsch.
+- Sprachwechsel lädt die Seite einmal neu; gespeicherte Einstellungen, Karten-IDs und Capabilities bleiben unverändert.
+
 ## 0.71.4 · Symbolleiste links mit Suche, Videos je Spiel, alles zu CS2 unter Spiele › CS2 (13.12.2026)
 
 Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.

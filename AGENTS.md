@@ -365,13 +365,27 @@
   autorisierte Bridge, feste Phasen/Zähler ohne freie Protokolltexte oder Dateien;
   Heartbeat-Ausfall als pausiert zeigen. Verbindungsfehler dürfen die Analyse nicht stoppen.
 
-Gilt für alle Änderungen in diesem Repository. Oberflächentexte und Tipps bleiben vorerst auf Deutsch.
+Gilt für alle Änderungen in diesem Repository. Oberflächentexte werden auf Deutsch geschrieben (Quellsprache) und über die Sprachauswahl übersetzt (siehe „Sprachauswahl der Oberfläche“); Tipps und Sprechblasen bleiben vorerst auf Deutsch.
 Geschwindigkeiten im README (Nutzerwunsch 13.12.2026, Tabellen „How fast is it, and what does it cost?“: Zeit, CPU je Kern, Speicher, Grafikspeicher) nur aus echten
 Messungen auf dem Referenz-PC des Nutzers, mit Hardware und Monat, als Richtwert ohne Versprechen; Ungemessenes so nennen.
 Sparmodus der Figur (`gameEconomy`) gilt auch für selbst markierte Spiele aus Chat aller Spiele und Scoreboard (`MarkedGame()`).
 Ebenso für Unreal-Spiele mit Prozessnamen auf `-Win64-Shipping`/`-WinGDK-Shipping` (`UnrealGame()`, Nutzer-PC 13.12.2026).
-Die beiden READMEs sind auf Nutzerwunsch vom 06.12.2026 auf Englisch; die schrittweise UI-Übersetzung
-steht in `docs/localization.md` und darf nicht als bereits vorhandene Funktion beschrieben werden.
+Die beiden READMEs sind auf Nutzerwunsch vom 06.12.2026 auf Englisch; Stand und nächste Schritte der UI-Übersetzung
+stehen in `docs/localization.md`. Noch deutsche Teile (Tipps, Sprechblasen, Malstudio, Setup) nicht als übersetzt beschreiben.
+
+## Sprachauswahl der Oberfläche (Nutzerwunsch 13.12.2026, ab 0.71.5)
+
+- Sprachen nur aus `UI_LANGUAGES` (`desktop-settings.mjs`, Feld `language` in `desktop.json`, Standard `de`); dieselbe Liste
+  in `LANGUAGES` (`public/i18n.js`) und `UiText.Languages` (`TecMon.cs`), nur anhängen. Unbekannte Werte verwirft `cleanDesktopSettings()`.
+- Deutsch bleibt Quellsprache und Schlüssel: Kataloge `public/i18n/<lang>.json` = deutscher Text → Übersetzung, Zahlen als
+  `{0}`, kurze Absätze mit `b`/`kbd`/`code` … als Ganzes. Gleiche Platzhalter und Auszeichnungen, kein aktives HTML.
+  Fehlende Einträge bleiben deutsch. Jeder neue feste Text in `index.html` und jeder Name/Hinweis in `menu.js` braucht
+  einen Eintrag in allen Katalogen (`test/i18n.test.mjs`); Laufzeitmeldungen möglichst auch.
+- Der Server schreibt `<html lang>` und lädt den Katalog als `/i18n/<lang>.js` (CSP bleibt `script-src 'self'`, kein
+  Inline-Skript). Die Figur lädt `/i18n/<lang>.json` und übersetzt `QuickMenu` über `UiText.T()`.
+- Code, der Zustände aus der Seite zurückliest, nimmt `TecMonI18n.text(el)` (deutsche Quelle), nie den angezeigten Text.
+  Inhalte von Spielern oder aus der Texterkennung (Chatzeilen, Namen) mit `translate="no"` markieren, wenn sie roh stehen.
+- Gespeicherte Werte, IDs, Capabilities und Dateiformate ändern sich durch die Sprache nie; nur die Anzeige.
 
 ## README und Übersetzungslizenzen (Nutzerentscheid 06.12.2026)
 

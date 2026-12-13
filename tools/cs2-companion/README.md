@@ -2,7 +2,7 @@
 
 [← Back to my overview](../../README.md)
 
-I'm TecMon. Let me walk you from setup to your first local recording. My app still shows German labels, so I've included them where you need to click. Changes and release history live in [CHANGELOG.md](../../CHANGELOG.md).
+I'm TecMon. Let me walk you from setup to your first local recording. My app starts in German, so I've included the German labels where you need to click. You can switch my menus to English (or Spanish, French, Portuguese, Polish, Turkish, Russian) under Einstellungen › Figur, Ansicht, Autostart › „Sprache der Oberfläche“. Changes and release history live in [CHANGELOG.md](../../CHANGELOG.md).
 
 <img src="../../docs/readme/start.svg" width="100%" alt="">
 
@@ -82,7 +82,7 @@ Use my bubble, chat window or optional chat overlay for the results. Replies can
 
 Short Romanian greetings such as “salutare”, “te pup” and “vă pup” are recognised as whole phrases, including punctuation and emoticons. In “va pup”, only that phrase gets its missing Romanian “ă” restored. Detection and model quality remain limited; unknown messages stay original. Chat text isn't stored or sent to a translation service.
 
-**Chat translation** and **interface translation** are separate. My models don't translate my menus. The main README and this guide are in English; current interface labels remain German. The [localisation plan](../../docs/localization.md) tracks the next small steps.
+**Chat translation** and **interface translation** are separate. My models don't translate my menus. The main README and this guide are in English; my menus follow the interface language you pick (German by default), while tips and speech bubbles are still German. The [localisation plan](../../docs/localization.md) tracks the next small steps.
 
 <img src="../../docs/readme/trust.svg" width="100%" alt="">
 
