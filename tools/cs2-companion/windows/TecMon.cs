@@ -642,7 +642,10 @@ class SetupWindow : Form {
   }
   async Task Install() {
     // Installierte EXE als eigenen Prozess starten: ShowDialog() endete mit Hide() und das Setup nahm die Figur mit (PC-Test 13.12.2026).
-    if(complete) { string dir=Path.GetFullPath(app.Text).TrimEnd('\\');Process.Start(new ProcessStartInfo(Path.Combine(dir,"TecMon Companion.exe")){WorkingDirectory=dir,UseShellExecute=false});Close();return; }
+    if(complete) {
+      try { string dir=Path.GetFullPath(app.Text).TrimEnd('\\');Process.Start(new ProcessStartInfo(Path.Combine(dir,"TecMon Companion.exe")){WorkingDirectory=dir,UseShellExecute=false}); }
+      catch(Exception e) { MessageBox.Show(this,"TecMon Companion konnte nicht gestartet werden.\n\n"+e.Message+"\n\nDu kannst es hier erneut versuchen oder TecMon über das Startmenü öffnen.","TecMon Setup",MessageBoxButtons.OK,MessageBoxIcon.Warning); return; }
+      Close();return; }
     if(!accept.Checked) { MessageBox.Show(this,"Bitte zuerst die Lizenzhinweise lesen und bestätigen.","TecMon Setup",MessageBoxButtons.OK,MessageBoxIcon.Information); if(page!=PageFinish)ShowPage(PageFinish); return; }
     string target, dataDir;
     try { target=Path.GetFullPath(app.Text).TrimEnd('\\'); dataDir=Path.GetFullPath(data.Text).TrimEnd('\\');
