@@ -54,7 +54,8 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
 
 - Fadenkreuz-Overlay (Nutzermeldung 13.12.2026: „keine Speichertaste“, „erst nach aus/an sichtbar“, „F9 geht nicht“): Der
   Knopf „Fadenkreuz speichern“ steht jetzt am Ende der Karte und bleibt beim Scrollen sichtbar, daneben ein Hinweis bei
-  nicht gespeicherten Änderungen. Bisher übernahm nur Aus-/Einschalten (speichert vorher) die Änderungen. Status und Hilfe
+  nicht gespeicherten Änderungen. Der Hinweis erscheint auch nach Vorlagen, „Standard laden“ und
+  „Eigenes Design“, nicht aber für „Bewegtes Fadenkreuz“ (eigener Knopf) und die Spielauswahl (filtert nur). Bisher übernahm nur Aus-/Einschalten (speichert vorher) die Änderungen. Status und Hilfe
   nennen die echte Tastenkombination (Standard Strg+Alt+F9, F9 allein tut nichts). Auf dem PC noch ungetestet.
 
 ## 0.71.3 · Menü neu sortiert, eigener Bereich für den Übersetzer (13.12.2026)
