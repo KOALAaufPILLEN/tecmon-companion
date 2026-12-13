@@ -55,7 +55,7 @@ test("Video-Aufnahme nachinstallieren: Status in /api/state, Installation im Hin
   let current = await state();
   assert.deepEqual(current.videoTools.installed, { hlae: false, ffmpeg: false });
   assert.equal(current.videoTools.busy, false);
-  assert.match(await internalProblem(installation, process.execPath, { sequences: [{ slot: 1 }] }).catch((e) => e.message), /nachinstallieren|Windows/);
+  assert.match(await internalProblem(installation, process.execPath, { sequences: [{ slot: 1 }] }).catch((e) => e.message), /Highlights & Clips|Windows/);
 
   assert.equal((await post("/api/video-tools/install")).status, 200);
   current = await state();
