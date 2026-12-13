@@ -62,6 +62,7 @@ test("CS2-Spielmeldungen, Funk und Granatenrufe sind kein Chat (Nutzer-PC 13.12.
   assert.deepEqual(screenMessages(["[T] Mara: we get", "+$2400 next round if we lose", "+$2400 team income for losing"], undefined, cs2)
     .map((m) => m.text), ["we get +$2400 next round if we lose"]);
   assert.deepEqual(screenMessages(["+$2400 next round if we lose", "[T] Mara: ok"], undefined, cs2).map((m) => m.text), ["ok"]);
+  assert.deepEqual(screenMessages(["[T] Mara: go", "-$300 for killing a teammate"], undefined, cs2).map((m) => m.text), ["go"]);
   for (const line of ["[T] Mara: go B -$300 team kill penalty", "[T] Mara: go B +2400 $ Teameinnahmen für die Niederlage"])
     assert.equal(parseScreenLine(line, undefined, cs2).text, "go B", line);
   // Meldungen werden nie an die Nachricht davor gehängt; echte Umbrüche schon, auch mit Rufwörtern oder Beträgen.

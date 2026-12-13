@@ -220,7 +220,7 @@ const fuzzy = (t) => String(t).toLowerCase().replace(/[^\p{L}\p{N}]/gu, "").repl
 /* Feste Spielmeldungen von CS2 (englisch und deutsch), die im Chatbereich stehen, aber kein Chat sind. */
 const GAME_PHRASES = ["team income", "neutralizing an enemy", "eliminating the enemy", "just saved you by killing", "attacked a teammate",
   "killed a teammate", "has joined the game", "has left the game", "teameinkommen", "hat einen teamkameraden angegriffen",
-  "kill penalty", "teameinnahmen"].map(fuzzy);
+  "kill penalty", "teameinnahmen", "for killing a teammate"].map(fuzzy);
 /* Kaufzeilen („$3050 1 Equipment 1 Kevlar Vest“) nur mit Betrag oder Zahl; ein umgebrochenes „equipment for next round“ ist Chat. */
 const SHOP_WORDS = ["equipment", "kevlar"].map(fuzzy);
 /* Funk- und Granatenrufe: nur, wenn der GANZE Text so ein Ruf ist; ein getipptes „smoke at B“ bleibt Chat. */

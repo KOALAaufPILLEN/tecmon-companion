@@ -1857,7 +1857,8 @@ class ChatOverlay : Form {
     bounds=Rectangle.Empty;if(appTargets.Count==0)return false;
     try{IntPtr window=GetForegroundWindow();int id;GetWindowThreadProcessId(window,out id);if(id==0)return false;
       using(var process=System.Diagnostics.Process.GetProcessById(id))if(!appTargets.Contains(process.ProcessName.ToLowerInvariant()))return false;
-      bounds=Screen.FromHandle(window).Bounds;return true;}catch(Exception){return false;}
+      /* Schliesst sich das Fenster gerade, meldet Windows 0x0: dann nichts zeichnen (Absturz beim Spielende, PC-Test 13.12.2026). */
+      bounds=Screen.FromHandle(window).Bounds;return bounds.Width>0&&bounds.Height>0;}catch(Exception){return false;}
   }
   /* Chat-Fenster: sichtbar, solange CS2 (falls Ziel) oder eines der markierten Spiele läuft; nur Prozessnamen, alle 2 s. */
   bool appRunning;DateTime appChecked=DateTime.MinValue;
@@ -1873,7 +1874,7 @@ class ChatOverlay : Form {
   /* WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TRANSPARENT (durchklickbar, außer beim Verschieben) */
   protected override CreateParams CreateParams {get{var p=base.CreateParams;p.ExStyle|=0x08000000|0x80|0x8|0x80000|0x20;return p;}}
   /* Titel „TecMon Chat“ nicht ändern: der Texterkennungs-Helfer (screen-chat.mjs, OwnOverlays) schwärzt Fenster mit diesem Titel. */
-  public ChatOverlay(){Text="TecMon Chat";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;TopMost=true;Size=new Size(10,10);check.Tick+=(s,e)=>Update2();}
+  public ChatOverlay(){Text="TecMon Chat";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;TopMost=true;Size=new Size(10,10);check.Tick+=(s,e)=>{try{Update2();}catch(Exception){drawn="";if(Visible)Hide();}};}
   public bool Moving {get{return moving;}}
   /* Während der Nutzer das Chat-Fenster zieht, darf das Polling die gespeicherte Position nicht zurückschreiben. */
   public bool Dragging {get{return dragging;}}
@@ -1993,6 +1994,7 @@ class ChatOverlay : Form {
   /* Zeichnet Kopfzeile und Chatzeilen für einen Bildschirm; null, wenn nichts zu zeigen ist. Selbsttests rufen es direkt auf. */
   public Bitmap Paint(Rectangle bounds,out float scale){
     scale=Math.Max(0.6f,bounds.Height/1080f)*appearanceSize/100f;
+    if(bounds.Width<=48||bounds.Height<=48)return null;
     int width=Math.Min(bounds.Width-24,(int)(bounds.Width*lookWidth/100f*appearanceSize/100f)),pad=(int)(8*scale),cut=(int)(8*scale);
     var source=lines;string title=header;bool gold=warn;
     if(moving){
@@ -2362,7 +2364,7 @@ class CrosshairOverlay : Form {
   protected override CreateParams CreateParams {get{var p=base.CreateParams;p.ExStyle|=0x08000000|0x80|0x8|0x80000|0x20;return p;}}
   public CrosshairOverlay(){
     Text="TecMon Fadenkreuz";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;TopMost=true;Size=new Size(Box,Box);
-    check.Tick+=(s,e)=>Update2();
+    check.Tick+=(s,e)=>{try{Update2();}catch(Exception){if(Visible)Hide();}};
     motionTimer.Tick+=(s,e)=>MotionTick();
   }
   Dictionary<string,object> MotionOptions(){object raw;return options!=null&&options.TryGetValue("motion",out raw)?raw as Dictionary<string,object>:null;}
@@ -3818,13 +3820,23 @@ class DesktopPet : Form {
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
   [System.Runtime.InteropServices.DllImport("user32.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode)] static extern int GetWindowText(IntPtr window,StringBuilder text,int max);
   [System.Runtime.InteropServices.DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int state);
+  [System.Runtime.InteropServices.DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr window,int attribute,out int value,int size);
+  /* Windows-Oberflaechen (Suche, Startmenue) und unsichtbare (cloaked) Fenster sind kein Spiel (PC-Test 13.12.2026:
+     die versteckte Suche hatte den Fokus und wurde als Spiel eingetragen). */
+  static readonly string[] ShellHosts={"searchhost","searchapp","startmenuexperiencehost","shellexperiencehost","textinputhost","lockapp","applicationframehost"};
+  static bool NotAGame(IntPtr window,string app){
+    if(Array.IndexOf(ShellHosts,app.ToLowerInvariant())>=0)return true;
+    try{int cloaked;if(DwmGetWindowAttribute(window,14,out cloaked,4)==0&&cloaked!=0)return true;}catch(Exception){}
+    try{var b=Screen.FromHandle(window).Bounds;if(b.Width<=0||b.Height<=0)return true;}catch(Exception){return true;}
+    return false;
+  }
   async Task PickChatRegion(bool wait){
     if(pickingChat)return;pickingChat=true;
     try{
       if(wait){if(tray!=null)tray.ShowBalloonTip(4000,"TecMon Chat","Wechsle jetzt ins Spiel. In 5 Sekunden markierst du den Chat.",ToolTipIcon.Info);await Task.Delay(5000);}
       IntPtr game=GetForegroundWindow();int id;GetWindowThreadProcessId(game,out id);string app="";
       if(id>0)try{using(var p=Process.GetProcessById(id))app=p.ProcessName;}catch(Exception){}
-      if(id==Process.GetCurrentProcess().Id||app.Length==0){if(tray!=null)tray.ShowBalloonTip(5000,"TecMon Chat","Kein Spiel im Vordergrund. Spiel anklicken und Strg+Alt+C drücken.",ToolTipIcon.Warning);return;}
+      if(id==Process.GetCurrentProcess().Id||app.Length==0||NotAGame(game,app)){if(tray!=null)tray.ShowBalloonTip(5000,"TecMon Chat","Kein Spiel im Vordergrund. Erst ins Spiel klicken, dann Strg+Alt+C drücken.",ToolTipIcon.Warning);return;}
       /* Exklusives Vollbild: Windows zeigt dann keine fremden Fenster ueber dem Spiel, der Waehler bliebe unsichtbar. */
       int quns;if(SHQueryUserNotificationState(out quns)==0&&quns==3){if(tray!=null)tray.ShowBalloonTip(8000,"TecMon Chat","Das Spiel läuft im exklusiven Vollbild. Darüber kann Windows den Rahmen nicht zeigen. Im Spiel auf „Randloses Fenster“ oder „Fenster-Vollbild“ stellen, dann Strg+Alt+C.",ToolTipIcon.Warning);return;}
       var title=new StringBuilder(128);GetWindowText(game,title,128);
@@ -3957,7 +3969,7 @@ class DesktopPet : Form {
       await Task.Delay(5000);
       IntPtr game=GetForegroundWindow();int id;GetWindowThreadProcessId(game,out id);string app="";
       if(id>0)try{using(var p=Process.GetProcessById(id))app=p.ProcessName;}catch(Exception){}
-      if(id==Process.GetCurrentProcess().Id||app.Length==0){if(tray!=null)tray.ShowBalloonTip(5000,"TecMon Scoreboard","Kein Spiel im Vordergrund erkannt.",ToolTipIcon.Warning);return;}
+      if(id==Process.GetCurrentProcess().Id||app.Length==0||NotAGame(game,app)){if(tray!=null)tray.ShowBalloonTip(5000,"TecMon Scoreboard","Kein Spiel im Vordergrund erkannt. Erst ins Spiel klicken.",ToolTipIcon.Warning);return;}
       var title=new StringBuilder(128);GetWindowText(game,title,128);
       var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/game-scoreboard/game",true,TecMon.Json.Serialize(new Dictionary<string,object>{{"app",app},{"label",title.ToString().Trim()}})));
       if(tray!=null)tray.ShowBalloonTip(4000,"TecMon Scoreboard",Convert.ToString(result["message"]),ToolTipIcon.Info);

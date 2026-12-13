@@ -8,6 +8,10 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt. Nutzerwunsch 13.12.2026 („Menüführung
 optimieren, bestimmte Dinge werden nicht korrekt angezeigt“) nach einer Menüprüfung auf dem Nutzer-PC.
 
+- Absturz behoben: Wurde ein Spiel mit markiertem Chat beendet, konnte das Chat-Overlay mit „Ungültiger Parameter“
+  abstürzen (Windows meldet für ein schließendes Fenster 0×0). Overlay zeichnet dann nichts, Fehler im Takt blenden nur aus.
+- Chat markieren und Scoreboard-Spiel eintragen lehnen Windows-Oberflächen (Suche, Startmenü) und unsichtbare Fenster ab
+  („Erst ins Spiel klicken“).
 - Zwischenüberschriften („Für alle Spiele“, „Für Fortgeschrittene“) verschwinden nicht mehr, wenn ihre Karte gerade
   über die Favoriten oder den zweiten Zugang geöffnet ist.
 - Untermenüs rutschen nicht mehr unter die Fußleiste oder den Fensterrand: sie werden nach oben geschoben, wo Platz

@@ -238,7 +238,7 @@ window.TecMonCockpit=function(document){
     const wide=!window.matchMedia||!window.matchMedia('(max-width: 680px)').matches;
     const shift=wide?Math.max(0,Math.min(need-(bottom-top),top-10)):0;
     if(shift)f.fly.style.top=(-shift)+'px';
-    if(wide){const left=f.fly.getBoundingClientRect().left;f.fly.style.width=Math.max(260,Math.min(600,(window.innerWidth||0)-left-10))+'px';}else f.fly.style.width='';
+    if(wide){const left=f.fly.getBoundingClientRect().left;f.fly.style.width=Math.max(260,Math.min(600,(document.documentElement.clientWidth||window.innerWidth||0)-left-10))+'px';}else f.fly.style.width='';
     const room=bottom-(top-shift);if(room>=80)grid.style.maxHeight=room+'px'; // Platz ist harte Grenze; schmal ohne Platz fließt die Liste in der Seite
   }
   const refit=()=>{for(const f of flyouts.values())if(!f.fly.hidden)fitFlyout(f);};
