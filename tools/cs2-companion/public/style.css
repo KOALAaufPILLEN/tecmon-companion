@@ -615,3 +615,6 @@ body.holo .cockpit-search-hit[aria-selected="true"]{--edge:#e8c57399;--fill:#e8c
 .cockpit-search-hint{margin:0;font-size:11px;color:var(--muted)}
 @media(max-width:680px){:root{--rail-w:72px}.cockpit-rail{padding:8px 4px}.cockpit-rail-label{font-size:9px;letter-spacing:-.02em}body.holo .cockpit-rail :is(.cockpit-area-btn,.cockpit-fav-btn,.cockpit-search-btn){min-height:52px}body.holo .cockpit-flyout-grid{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.cockpit-rail .cockpit-flyout{animation:none}}
+/* Sprachauswahl (public/i18n.js): übersetzte Seiten erst zeigen, wenn der Katalog angewendet ist; spätestens nach 1,5 s. */
+html:not([lang="de"]):not(.i18n-ready) body{visibility:hidden;animation:i18n-show 0s linear 1.5s forwards}
+@keyframes i18n-show{to{visibility:visible}}

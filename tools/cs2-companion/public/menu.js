@@ -1,5 +1,7 @@
 /* Sechs Bereiche (MENU_AREAS, „Übersetzer“ seit 13.12.2026, „Videos“ seit 13.12.2026 je Spiel unter Spiele). Bestehende Karten verschieben, nie kopieren: IDs, Eingaben und Listener bleiben erhalten. */
 window.TecMonCockpit=function(document){
+  /* Sprachauswahl: Zustände aus dem deutschen Quelltext lesen, auch wenn die Seite übersetzt ist (public/i18n.js). */
+  const src=n=>!n?'':window.TecMonI18n?window.TecMonI18n.text(n):n.textContent;
   const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
   /* Symbole der Leiste links: eigene einfache Linien (currentColor), keine fremden Icons oder Bilddateien. */
   const ICONS={start:'M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10',games:'M6 8h12a4 4 0 014 4v2a3 3 0 01-5.2 2L15 14H9l-1.8 2A3 3 0 012 14v-2a4 4 0 014-4zM8 10v4M6 12h4M16 11h.01M18 13h.01',
@@ -304,7 +306,9 @@ window.TecMonCockpit=function(document){
       /* Eine Karte nur einmal, auch wenn sie einen zweiten Zugang hat: der erste Eintrag (ihr Zuhause) gewinnt. */
       const k=e.card;if(seen.has(k))continue;seen.add(k);
       const path=areaLabel(e.key)+(e.set&&e.set!==areaLabel(e.key)?' › '+e.set:'');
-      list.push({e,label:e.label,path,head:fold(e.label),meta:fold(path+' '+e.hint),body:null});
+      /* Übersetzte Oberfläche: in der gewählten Sprache und auf Deutsch suchen. */
+      const tr=x=>window.TecMonI18n?window.TecMonI18n.t(x):x;
+      list.push({e,label:e.label,path,head:fold(tr(e.label)+' '+e.label),meta:fold(tr(areaLabel(e.key))+' '+tr(e.set||'')+' '+tr(e.hint)+' '+path+' '+e.hint),body:null});
     }
     return list;
   }
@@ -364,12 +368,12 @@ window.TecMonCockpit=function(document){
     if(/(ist|sind) an$|: an$|^Eingeschaltet|läuft|^Live|liest mit|^Scoreboard-Foto an|^Chat-Übersetzer an/.test(t))return 'an';
     return /^Level \d|^Bereit|verbunden|^Verbindung|^Auftrag|^Download|^Aufnahme läuft|Update/i.test(t)&&t.length<=28?t:'';
   }
-  const setText=(node,v)=>{if(node.textContent!==v)node.textContent=v;const on=String(v==='an');if(node.dataset.on!==on)node.dataset.on=on;};
+  const setText=(node,v)=>{if(src(node)!==v)node.textContent=v;const on=String(v==='an');if(node.dataset.on!==on)node.dataset.on=on;};
   const setHidden=(node,v)=>{if(node.hidden!==v)node.hidden=v;};
   /* Karten mit festem Titel (Fadenkreuz-Overlay, Chat-Overlay, Recoil) zeigen ihren Zustand in .overlay-status. */
   function cardState(card){
-    const h=card.querySelector('h2'),v=shortState(h&&h.textContent);if(v)return v;
-    const s=card.querySelector('.overlay-status'),t=(s&&s.textContent||'').trim();
+    const h=card.querySelector('h2'),v=shortState(h&&src(h));if(v)return v;
+    const s=card.querySelector('.overlay-status'),t=(s&&src(s)||'').trim();
     return /^an\b/i.test(t)?'an':/^aus\b/i.test(t)?'aus':'';
   }
   function syncEntries(){
@@ -380,7 +384,7 @@ window.TecMonCockpit=function(document){
     for(const label of nav.querySelectorAll('.cockpit-set-expert'))setHidden(label,![...label.parentElement.querySelectorAll('.cockpit-entry[data-expert]')].some(n=>!n.hidden));
     for(const set of nav.querySelectorAll('.cockpit-set'))setHidden(set,![...set.querySelectorAll('.cockpit-entry')].some(n=>!n.hidden));
   }
-  function syncStates(){syncDividers();syncDoors();for(const [card,state] of states){const v=cardState(card);if(state.textContent===v)continue;state.textContent=v;state.dataset.on=String(v==='an');}syncEntries();}
+  function syncStates(){syncDividers();syncDoors();for(const [card,state] of states){const v=cardState(card);if(src(state)===v)continue;state.textContent=v;state.dataset.on=String(v==='an');}syncEntries();}
   syncStates();
   try{new window.MutationObserver(syncStates).observe(content,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});}catch{}
   // Der alte Erweitert-Bereich ist in Start/Videos aufgegangen; alte Sprünge bleiben gültig.

@@ -2716,6 +2716,33 @@ class AutoPrompt : Form {
  * Windows-Menüs. Kacheln für häufige Aktionen, Schalter, Persönlichkeit; alles Weitere
  * unter „Alle Optionen“. Hover nur mit Maus, gedrückte Buttons geben 4 % nach, Esc schließt.
  */
+/* Übersetzte Texte der Figur (Nutzerwunsch 13.12.2026). Schlüssel ist der deutsche Text wie in public/i18n.js:
+   erst genau, dann mit Zahlen als {0}, {1} …, dann Stück für Stück an „ · “. Nicht gefunden = deutsch.
+   Sprachen gleich UI_LANGUAGES in desktop-settings.mjs. */
+static class UiText {
+  static readonly string[] Languages={"de","en","es","fr","pt","pl","tr","ru"};
+  static Dictionary<string,string> table=new Dictionary<string,string>();
+  public static string Lang="de";
+  public static bool Known(string lang){return Array.IndexOf(Languages,lang)>=0;}
+  public static void Use(string lang,Dictionary<string,object> catalog){
+    var next=new Dictionary<string,string>();
+    if(catalog!=null)foreach(var pair in catalog){var value=pair.Value as string;if(!string.IsNullOrEmpty(value))next[pair.Key]=value;}
+    table=next;Lang=catalog==null?"de":lang;
+  }
+  static readonly System.Text.RegularExpressions.Regex Number=new System.Text.RegularExpressions.Regex(@"\d+(?:[.,:]\d+)*");
+  static readonly System.Text.RegularExpressions.Regex Hole=new System.Text.RegularExpressions.Regex(@"\{(\d+)\}");
+  static readonly System.Text.RegularExpressions.Regex Space=new System.Text.RegularExpressions.Regex(@"\s+");
+  public static string T(string text){
+    if(string.IsNullOrEmpty(text)||Lang=="de")return text;
+    var key=Space.Replace(text.Trim()," ");string found;
+    if(table.TryGetValue(key,out found))return found;
+    var numbers=new List<string>();
+    var template=Number.Replace(key,m=>{numbers.Add(m.Value);return "{"+(numbers.Count-1)+"}";});
+    if(numbers.Count>0&&table.TryGetValue(template,out found))return Hole.Replace(found,m=>{int i=int.Parse(m.Groups[1].Value);return i<numbers.Count?numbers[i]:m.Value;});
+    if(key.Contains(" · ")){var parts=key.Split(new[]{" · "},StringSplitOptions.None);bool hit=false;for(int i=0;i<parts.Length;i++){var t=T(parts[i]);if(t!=parts[i])hit=true;parts[i]=t;}if(hit)return string.Join(" · ",parts);}
+    return text;
+  }
+}
 class QuickMenu : Form {
   class Item {public string Kind,Label,Sub;public Rectangle Box;public Action Run;public Func<bool> On;public string Value;public bool Danger,Primary;}
   readonly List<Item> items=new List<Item>();int hot=-1,pressed=-1;int y;
@@ -2734,17 +2761,17 @@ class QuickMenu : Form {
     MouseUp+=(s,e)=>{int was=pressed;pressed=-1;Invalidate();if(was<0||Hit(e.Location)!=was)return;var item=items[was];if(item.Kind=="toggle"){if(item.Run!=null)item.Run();Invalidate();return;}if(item.Kind=="chip"){if(item.Run!=null)item.Run();Invalidate();return;}Close();if(item.Run!=null)item.Run();};
   }
   int Hit(Point p){for(int i=0;i<items.Count;i++)if(items[i].Box.Contains(p))return i;return -1;}
-  public void Heading(string text){y+=4;headings.Add(new KeyValuePair<int,string>(y,text));y+=18;}
+  public void Heading(string text){y+=4;headings.Add(new KeyValuePair<int,string>(y,UiText.T(text)));y+=18;}
   /* Kacheln immer paarweise: zwei Spalten. */
   int column;
-  public void Tile(string text,string sub,Action run){int w=(W-2*Pad-Gap)/2;var box=new Rectangle(Pad+column*(w+Gap),y,w,46);items.Add(new Item{Kind="tile",Label=text,Sub=sub,Run=run,Box=box});if(column==1){column=0;y+=46+Gap;}else column=1;}
+  public void Tile(string text,string sub,Action run){int w=(W-2*Pad-Gap)/2;var box=new Rectangle(Pad+column*(w+Gap),y,w,46);items.Add(new Item{Kind="tile",Label=UiText.T(text),Sub=UiText.T(sub),Run=run,Box=box});if(column==1){column=0;y+=46+Gap;}else column=1;}
   public void EndTiles(){if(column==1){column=0;y+=46+Gap;}}
-  public void Toggle(string text,Func<bool> on,Action run){items.Add(new Item{Kind="toggle",Label=text,On=on,Run=run,Box=new Rectangle(Pad,y,W-2*Pad,34)});y+=36;}
-  public void Chips(string[] labels,string[] values,Func<string> current,Action<string> pick){int w=(W-2*Pad-Gap*(labels.Length-1))/labels.Length;for(int i=0;i<labels.Length;i++){string v=values[i];items.Add(new Item{Kind="chip",Label=labels[i],Value=v,On=()=>current()==v,Run=()=>pick(v),Box=new Rectangle(Pad+i*(w+Gap),y,w,32)});}y+=32+Gap;}
+  public void Toggle(string text,Func<bool> on,Action run){items.Add(new Item{Kind="toggle",Label=UiText.T(text),On=on,Run=run,Box=new Rectangle(Pad,y,W-2*Pad,34)});y+=36;}
+  public void Chips(string[] labels,string[] values,Func<string> current,Action<string> pick){int w=(W-2*Pad-Gap*(labels.Length-1))/labels.Length;for(int i=0;i<labels.Length;i++){string v=values[i];items.Add(new Item{Kind="chip",Label=UiText.T(labels[i]),Value=v,On=()=>current()==v,Run=()=>pick(v),Box=new Rectangle(Pad+i*(w+Gap),y,w,32)});}y+=32+Gap;}
   /* Bereichszeile: dieselben sechs Bereiche in derselben Reihenfolge wie im Fenster; Klick öffnet genau diesen Bereich. */
-  public void Area(string name,string sub,Action open){y+=6;items.Add(new Item{Kind="area",Label=name,Sub=sub,Run=open,Box=new Rectangle(Pad,y,W-2*Pad,26)});y+=28;}
-  public void Primary(string text,Action run){items.Add(new Item{Kind="link",Label=text,Run=run,Primary=true,Box=new Rectangle(Pad,y,W-2*Pad,36)});y+=40;}
-  public void Footer(string text,Action run,bool danger){items.Add(new Item{Kind="link",Label=text,Run=run,Danger=danger,Box=new Rectangle(Pad,y,W-2*Pad,34)});y+=36;}
+  public void Area(string name,string sub,Action open){y+=6;items.Add(new Item{Kind="area",Label=UiText.T(name),Sub=UiText.T(sub),Run=open,Box=new Rectangle(Pad,y,W-2*Pad,26)});y+=28;}
+  public void Primary(string text,Action run){items.Add(new Item{Kind="link",Label=UiText.T(text),Run=run,Primary=true,Box=new Rectangle(Pad,y,W-2*Pad,36)});y+=40;}
+  public void Footer(string text,Action run,bool danger){items.Add(new Item{Kind="link",Label=UiText.T(text),Run=run,Danger=danger,Box=new Rectangle(Pad,y,W-2*Pad,34)});y+=36;}
   public void Fit(){ClientSize=new Size(W,y+Pad-4);}
   public void Open(Point at){
     Fit();var area=Screen.FromPoint(at).WorkingArea;
@@ -2759,7 +2786,7 @@ class QuickMenu : Form {
     using(var frame=Cut(new RectangleF(1,1,ClientSize.Width-3,ClientSize.Height-3),14))using(var pen=new Pen(TecMon.Gold,1.4f))g.DrawPath(pen,frame);
     using(var bar=new Pen(Violet,3f))g.DrawLine(bar,Pad,18,Pad+30,18);
     TextRenderer.DrawText(g,"TECMON",eyebrow,new Point(Pad+36,11),TecMon.Gold);
-    bool good=Status.StartsWith("●");string status=Status.TrimStart('●','○',' ');
+    bool good=Status.StartsWith("●");string status=UiText.T(Status.TrimStart('●','○',' '));
     using(var orb=new SolidBrush(good?Color.FromArgb(132,214,172):Violet))g.FillPolygon(orb,new[]{new PointF(Pad+4.5f,32),new PointF(Pad+9,36.5f),new PointF(Pad+4.5f,41),new PointF(Pad,36.5f)});
     TextRenderer.DrawText(g,status,body,new Rectangle(Pad+16,27,W-2*Pad-16,22),Text2,TextFormatFlags.EndEllipsis|TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix);
     foreach(var h in headings)TextRenderer.DrawText(g,h.Value,eyebrow,new Point(Pad,h.Key),Violet);
@@ -2783,7 +2810,7 @@ class QuickMenu : Form {
         TextRenderer.DrawText(g,item.Label,body,new Rectangle((int)box.X+8,(int)box.Y,(int)box.Width-60,(int)box.Height),Text2,TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix);
         /* Eckiger Schalter im TecMon-Stil: Raute als Knopf, Gold = an, Wort daneben. */
         var track=new RectangleF(box.Right-50,box.Y+box.Height/2-11,42,22);
-        TextRenderer.DrawText(g,on?"AN":"AUS",small,new Rectangle((int)track.X-38,(int)box.Y,34,(int)box.Height),on?TecMon.Gold:Muted,TextFormatFlags.VerticalCenter|TextFormatFlags.Right|TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix);
+        TextRenderer.DrawText(g,UiText.T(on?"AN":"AUS"),small,new Rectangle((int)track.X-38,(int)box.Y,34,(int)box.Height),on?TecMon.Gold:Muted,TextFormatFlags.VerticalCenter|TextFormatFlags.Right|TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix);
         using(var path=Cut(track,5)){using(var fill=new SolidBrush(on?Color.FromArgb(56,TecMon.Gold):Color.FromArgb(38,34,56)))g.FillPath(fill,path);using(var pen=new Pen(on?TecMon.Gold:Color.FromArgb(74,66,102)))g.DrawPath(pen,path);}
         float kx=on?track.Right-12:track.X+11,ky=track.Y+track.Height/2;
         using(var knob=new SolidBrush(on?TecMon.Gold:Muted))g.FillPolygon(knob,new[]{new PointF(kx,ky-6),new PointF(kx+6,ky),new PointF(kx,ky+6),new PointF(kx-6,ky)});
@@ -3508,6 +3535,7 @@ class DesktopPet : Form {
     mirrorAnchorAt=-100;object setting;bubblePlacement=d.TryGetValue("bubblePlacement",out setting)?Convert.ToString(setting):"both";menuKey=d.TryGetValue("menuKey",out setting)?Convert.ToString(setting):"none";menuModifier=d.TryGetValue("menuModifier",out setting)?Convert.ToString(setting):"none";UpdateMenuHotkey();
     object q;highQuality=!(d.TryGetValue("quality",out q)&&Convert.ToString(q)=="low");
     object ui;simpleUi=d.TryGetValue("ui",out ui)&&Convert.ToString(ui)=="simple";
+    object language;LoadLanguage(d.TryGetValue("language",out language)?Convert.ToString(language):"de");
     object anchorMode;bubbleFree=d.TryGetValue("bubbleAnchor",out anchorMode)&&Convert.ToString(anchorMode)=="free";bubbleFreePos=Position(d,"bubblePos");if(bubbleFree&&!bubbleFreePos.HasValue){var free=Screen.PrimaryScreen.WorkingArea;bubbleFreePos=new Point(free.Right-560,free.Top+40);}
     if(tip!=null&&!tip.IsDisposed&&(tip.Free!=bubbleFree||tip.FreePos!=bubbleFreePos)){tip.Free=bubbleFree;tip.FreePos=bubbleFreePos;if(tip.Visible)tip.Relayout(FollowTipAnchor());}
     infoEnabled=Flag(d,"infoPanel",false);infoPos=Position(d,"infoPanelPos");object lineCount;try{infoLines=d.TryGetValue("infoPanelLines",out lineCount)?Math.Max(2,Math.Min(8,Convert.ToInt32(lineCount))):4;}catch{infoLines=4;}
@@ -3755,6 +3783,15 @@ class DesktopPet : Form {
   }
   /* Schnellmenü (Rechtsklick auf Figur oder Tray-Symbol): dieselben sechs Bereiche wie im Fenster (Videos stehen seit 13.12.2026 je Spiel unter Spiele) (MENU_AREAS in
      public/menu.js), je Bereich höchstens eine Direktaktion. In „Einfach“ und „Erweitert“ gleich, damit nichts verrutscht. */
+  /* Sprache der Oberfläche (Nutzerwunsch 13.12.2026): Katalog der gewählten Sprache vom lokalen Dienst holen
+     (/i18n/<sprache>.json, derselbe wie im Fenster). Fehlt er oder schlägt das fehl, bleibt alles deutsch. */
+  string languageWanted="de";
+  async void LoadLanguage(string lang){
+    if(lang==languageWanted)return;languageWanted=lang;
+    if(!UiText.Known(lang)||lang=="de"){UiText.Use("de",null);return;}
+    try{var raw=await Request("/i18n/"+lang+".json",false);if(languageWanted!=lang)return;UiText.Use(lang,TecMon.Json.Deserialize<Dictionary<string,object>>(raw));}
+    catch(Exception){if(languageWanted==lang){UiText.Use("de",null);languageWanted="";}}
+  }
   public QuickMenu BuildQuick(Point at){
     var q=new QuickMenu();q.Status=(statusItem!=null?statusItem.Text:"")+(gameSession&&gameEconomy?" · sparsam":"");
     if(!Visible)q.Primary("Figur zeigen",()=>Show());

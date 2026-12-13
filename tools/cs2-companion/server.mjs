@@ -55,7 +55,7 @@ import { readInstallation, runTool } from "./managed-installation.mjs";
 import { updateHlae, ensureVideoTools, installedHlaeVersion } from "./download-tools.mjs";
 import { createExternalUpdates, installExternalTool, recoverExternalTools, ffmpegVersion } from "./external-updates.mjs";
 import { copyRadars, radarFile } from "./radars.mjs";
-import { createDesktopSettings } from "./desktop-settings.mjs";
+import { createDesktopSettings, UI_LANGUAGES } from "./desktop-settings.mjs";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const local = process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local");
@@ -111,6 +111,27 @@ async function mp4s(dir, base = dir) {
 }
 
 /** Datei mit dem Standardprogramm öffnen oder im Explorer markieren (nur Windows). */
+/* Sprachauswahl (Nutzerwunsch 13.12.2026): Katalog der gewählten Sprache direkt in die Seite legen, damit nichts
+   erst deutsch aufblitzt. Nur Sprachen aus UI_LANGUAGES, Katalog nur aus public/i18n/, fehlt er, bleibt die Seite deutsch. */
+const uiCatalogs = new Map();
+export async function uiCatalog(language) {
+  if (!UI_LANGUAGES.includes(language) || language === "de") return null;
+  if (!uiCatalogs.has(language)) {
+    try { uiCatalogs.set(language, JSON.parse(await readFile(path.join(root, "public", "i18n", `${language}.json`), "utf8"))); }
+    catch { uiCatalogs.set(language, null); }
+  }
+  return uiCatalogs.get(language);
+}
+export function localizePage(html, language, catalog) {
+  if (!catalog || !UI_LANGUAGES.includes(language) || language === "de") return html;
+  // CSP erlaubt nur Skripte von hier ('self'): Katalog als eigene Datei laden, blockierend vor allen anderen Skripten.
+  return html.replace('<html lang="de">', `<html lang="${language}">`).replace("<head>", `<head><script src="/i18n/${language}.js"></script>`);
+}
+export function catalogScript(catalog) {
+  const data = JSON.stringify(catalog || {}).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+  return `window.TECMON_I18N=${data};\n`;
+}
+
 function openInExplorer(target, select = false) {
   if (process.platform !== "win32") throw new Error("Nur in der Windows-Version verfügbar.");
   // Pfade sind vorher gegen den Datenordner geprüft; Windows-Pfade enthalten keine Anführungszeichen.
@@ -1241,6 +1262,9 @@ export async function createCompanion({
         "/crosshair-art.js": ["crosshair-art.js", "text/javascript; charset=utf-8"],
         "/crosshair-motion.js": ["crosshair-motion.js", "text/javascript; charset=utf-8"],
         "/menu.js": ["menu.js", "text/javascript; charset=utf-8"],
+        "/i18n.js": ["i18n.js", "text/javascript; charset=utf-8"],
+        // Sprachkataloge nur aus der festen Liste (UI_LANGUAGES), nie freie Pfade.
+        ...Object.fromEntries(UI_LANGUAGES.filter((l) => l !== "de").map((l) => [`/i18n/${l}.json`, [`i18n/${l}.json`, "application/json; charset=utf-8"]])),
         "/style.css": ["style.css", "text/css; charset=utf-8"],
         "/logo.webp": ["logo.webp", "image/webp"],
         "/favicon.ico": ["favicon.ico", "image/x-icon"],
@@ -1250,10 +1274,15 @@ export async function createCompanion({
         "/game-icons/deadlock.svg": ["game-icons/deadlock.svg", "image/svg+xml"],
           "/desktop-avatar.png": ["desktop-avatar.png", "image/png"],
       };
+      const catalogFile = req.method === "GET" && /^\/i18n\/([a-z]{2})\.js$/.exec(url.pathname);
+      if (catalogFile && UI_LANGUAGES.includes(catalogFile[1]) && catalogFile[1] !== "de") {
+        res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8" });
+        return res.end(catalogScript(await uiCatalog(catalogFile[1])));
+      }
       if (req.method === "GET" && assets[url.pathname]) {
         const [file, mime] = assets[url.pathname];
         let body = await readFile(path.join(root, "public", file));
-        if (file === "index.html") body = body.toString().replace("__TOKEN__", token);
+        if (file === "index.html") body = localizePage(body.toString().replace("__TOKEN__", token), desktop.get().language, await uiCatalog(desktop.get().language));
         res.writeHead(200, { "Content-Type": mime });
         return res.end(body);
       }

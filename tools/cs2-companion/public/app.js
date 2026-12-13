@@ -109,6 +109,14 @@ if($('figure-menu-key'))for(const key of [...Array.from({length:12},(_,i)=>`F${i
 for(const [id,key] of [['figure-menu-key','menuKey'],['figure-menu-modifier','menuModifier'],['figure-bubble-placement','bubblePlacement']])$(id)?.addEventListener('change',e=>figureSettings({[key]:e.target.value},e.target));
 for(const b of document.querySelectorAll('#figure-quality [data-quality]'))b.addEventListener('click',()=>figureSettings({quality:b.dataset.quality}));
 for(const box of document.querySelectorAll('.figure-flags [data-flag]'))box.addEventListener('change',()=>figureSettings({[box.dataset.flag]:box.checked},box));
+// Sprache der Oberfläche (Nutzerwunsch 13.12.2026): gespeichert in desktop.json, danach lädt die Seite neu.
+// Sprachnamen stehen immer in ihrer eigenen Sprache (translate="no"), damit man zurückfindet.
+if($('ui-language')){
+  const pick=$('ui-language');pick.setAttribute('translate','no');
+  for(const [id,name] of (window.TecMonI18n?.languages||[['de','Deutsch']])){const option=el('option',name);option.value=id;option.lang=id;pick.append(option);}
+  pick.value=document.documentElement.lang||'de';
+  pick.addEventListener('change',async()=>{pick.disabled=true;try{await api('/api/desktop/settings',{language:pick.value});location.reload();}catch(error){notice(error);pick.disabled=false;pick.value=document.documentElement.lang||'de';}});
+}
 
 // Zurücksetzen betrifft nur Größen und Aussehen; Position, freie Blase und Overlay-Feld bleiben.
 const appearanceDefaults={figureSize:100,bubbleSize:100,chatSize:100,bubbleStyle:'classic',bubbleBackground:'1B1626',bubbleAccent:'E8C573',bubbleText:'F3F1F7',bubbleGlow:true,bubbleOpacity:100};
@@ -1512,7 +1520,7 @@ function renderWorkFooter(state){
    if(row.action){const button=el('button',row.action==='stats'?'Stats öffnen':'Videos öffnen','subtle');button.type='button';button.addEventListener('click',()=>{if(row.action==='stats')api('/api/backlog/open',{}).catch(notice);else (()=>{const n=document.getElementById('videos');if(n)window.companionMenu?.reveal(n);})();});article.append(button);}
    container.append(article);
  }
- const announcement=rows.map(r=>r.title+': '+r.text).join(' · ');if($('work-footer-announcement').textContent!==announcement)$('work-footer-announcement').textContent=announcement;
+ const announcement=rows.map(r=>r.title+': '+r.text).join(' · ');if((window.TecMonI18n?TecMonI18n.text($('work-footer-announcement')):$('work-footer-announcement').textContent)!==announcement)$('work-footer-announcement').textContent=announcement;
  document.body.classList.add('has-work-footer');
  const height=$('work-footer').getBoundingClientRect().height;document.documentElement.style.setProperty('--work-footer-height',height+'px');
 }
