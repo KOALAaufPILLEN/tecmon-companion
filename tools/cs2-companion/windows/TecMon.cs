@@ -3726,13 +3726,31 @@ class DesktopPet : Form {
   bool MarkedGame(string name){if(chatApps.Contains(name))return true;foreach(var key in scoreGames.Keys)if(string.Equals(key,name,StringComparison.OrdinalIgnoreCase))return true;return false;}
   void UpdateGameSession(){
     bool running=false;gameForeground=false;
-    try{int id;GetWindowThreadProcessId(GetForegroundWindow(),out id);if(id>0)using(var p=Process.GetProcessById(id)){string name=p.ProcessName.ToLowerInvariant();if(new[]{"cs2","dota2","deadlock","citadel","wardogs","valorant-win64-shipping","r5apex","fortniteclient-win64-shipping","league of legends"}.Contains(name)||UnrealGame(name)||MarkedGame(name)){gameProcess=id;gameForeground=true;}}
+    try{int id;GetWindowThreadProcessId(GetForegroundWindow(),out id);if(id>0)using(var p=Process.GetProcessById(id)){string name=p.ProcessName.ToLowerInvariant();if(new[]{"cs2","dota2","deadlock","citadel","wardogs","valorant-win64-shipping","r5apex","fortniteclient-win64-shipping","league of legends"}.Contains(name)||UnrealGame(name)||UnrealPath(id)||MarkedGame(name)){gameProcess=id;gameForeground=true;}}
       if(gameProcess>0)using(var p=Process.GetProcessById(gameProcess))running=!p.HasExited;
     }catch{gameProcess=0;}
     SetGameSession(running);
   }
   /* Unreal-Spiele heißen fast immer „<Name>-Win64-Shipping“ (Nutzer-PC 13.12.2026: Edge of Memories); nur der Prozessname zählt. */
   static bool UnrealGame(string name){return name.EndsWith("-win64-shipping")||name.EndsWith("-wingdk-shipping");}
+  /* Manche Unreal-Spiele heißen ohne „-Shipping“ (Nutzer-PC 13.12.2026: SWZeroCompany.exe). Dann zählt der Exe-Pfad
+     „\Binaries\Win64\“ bzw. „\Binaries\WinGDK\“ außer unter „\Engine\Binaries\“ (Editor, CrashReportClient); nur Lesen des Pfads mit PROCESS_QUERY_LIMITED_INFORMATION, einmal je Prozess-ID. */
+  [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern IntPtr OpenProcess(int access,bool inherit,int id);
+  [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+  [System.Runtime.InteropServices.DllImport("kernel32.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr h,int flags,StringBuilder path,ref int size);
+  int unrealPathId=-1;bool unrealPathHit;
+  bool UnrealPath(int id){
+    if(id==unrealPathId)return unrealPathHit;unrealPathId=id;unrealPathHit=UnrealExePath(ImagePath(id));return unrealPathHit;
+  }
+  internal static bool UnrealExePath(string path){
+    if(string.IsNullOrEmpty(path))return false;string p=path.ToLowerInvariant().Replace('/','\\');
+    return p.EndsWith(".exe")&&!p.Contains("\\engine\\binaries\\")&&(p.Contains("\\binaries\\win64\\")||p.Contains("\\binaries\\wingdk\\"));
+  }
+  static string ImagePath(int id){
+    IntPtr h=OpenProcess(0x1000,false,id);if(h==IntPtr.Zero)return null;
+    try{var sb=new StringBuilder(1024);int n=sb.Capacity;return QueryFullProcessImageName(h,0,sb,ref n)?sb.ToString(0,n):null;}
+    finally{CloseHandle(h);}
+  }
   void SetGameSession(bool running){
     if(running==gameSession){animation.Interval=gameSession&&gameEconomy?50:15;return;}gameSession=running;animation.Interval=gameSession&&gameEconomy?50:15;frameKey="";
     if(running&&gameEconomy){transformStage=1;transformSpeakAt=clock.Elapsed.TotalSeconds+0.3;}
