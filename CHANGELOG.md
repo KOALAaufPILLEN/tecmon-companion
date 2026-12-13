@@ -62,6 +62,8 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
 
 - Sparmodus erkennt auch Unreal-Spiele am Prozessnamen `*-Win64-Shipping`/`*-WinGDK-Shipping` (gefunden mit „Edge of
   Memories“ auf dem Nutzer-PC 13.12.2026), nicht nur die festen Namen. Auf dem PC noch ungetestet.
+- Sparmodus erkennt Unreal-Spiele ohne „-Shipping“ (etwa SWZeroCompany.exe) am Exe-Pfad `\Binaries\Win64\`, nicht unter
+  `\Engine\Binaries\` (Editor, Absturzmelder). Auf dem PC noch ungetestet.
 
 ## 0.71.3 · Menü neu sortiert, eigener Bereich für den Übersetzer (13.12.2026)
 
