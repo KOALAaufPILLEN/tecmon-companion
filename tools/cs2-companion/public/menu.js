@@ -238,7 +238,7 @@ window.TecMonCockpit=function(document){
     const wide=!window.matchMedia||!window.matchMedia('(max-width: 680px)').matches;
     const shift=wide?Math.max(0,Math.min(need-(bottom-top),top-10)):0;
     if(shift)f.fly.style.top=(-shift)+'px';
-    grid.style.maxHeight=Math.max(160,bottom-(top-shift))+'px';
+    const room=bottom-(top-shift);if(room>=80)grid.style.maxHeight=room+'px'; // Platz ist harte Grenze; schmal ohne Platz fließt die Liste in der Seite
   }
   window.addEventListener('resize',()=>{for(const f of flyouts.values())if(!f.fly.hidden)fitFlyout(f);});
   function closeFlyout(key){const f=flyouts.get(key);if(f&&!f.fly.hidden){f.fly.hidden=true;f.button.setAttribute('aria-expanded','false');f.box.classList.remove('is-open');}}

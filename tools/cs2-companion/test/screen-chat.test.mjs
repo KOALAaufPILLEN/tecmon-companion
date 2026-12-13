@@ -54,6 +54,11 @@ test("CS2-Spielmeldungen, Funk und Granatenrufe sind kein Chat (Nutzer-PC 13.12.
     assert.equal(parseScreenLine(line, undefined, cs2)?.text, text, line);
   assert.equal(parseScreenLine("[Tl • Falke@Mid : go b", undefined, cs2).channel !== undefined, true);
   assert.equal(parseScreenLine("[T] Mara: go B +$3250 team income for winning", undefined, cs2).text, "go B");
+  // Review 13.12.2026: Namen in Klammern bleiben, ein getippter Betrag bleibt, Kaufwörter im Umbruch bleiben Chat.
+  assert.equal(parseScreenLine("[Tim]: hello", undefined, cs2).name, "Tim");
+  assert.equal(parseScreenLine("[Tl • Falke: hello", undefined, cs2).name, "Falke");
+  assert.equal(parseScreenLine("[T] Mara: we get +$2400 next round if we lose", undefined, cs2).text, "we get +$2400 next round if we lose");
+  assert.deepEqual(screenMessages(["[T] Mara: I need better", "equipment for next round"], undefined, cs2).map((m) => m.text), ["I need better equipment for next round"]);
   // Meldungen werden nie an die Nachricht davor gehängt; echte Umbrüche schon, auch mit Rufwörtern oder Beträgen.
   const msgs = screenMessages(["[T] Falke: push B now", "+$2400 team income for losing", "[ALL] Mara: nice shot",
     "Falke attacked a teammate", "[ALL] Juan: wait for me at the", "bridge please", "[T] Mara: stop running around and", "follow me",

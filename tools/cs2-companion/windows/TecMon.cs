@@ -2145,12 +2145,16 @@ class ChatRegionPicker : Form {
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr window);
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool ClipCursor(IntPtr rect);
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr window,int msg,IntPtr w,IntPtr l,int flags,int timeout,out IntPtr result);
   /* Laufende Spiele halten Fokus und Mauszeiger (versteckt, in der Bildmitte gefangen). Der Waehler holt sich darum
      den Vordergrund ueber die Eingabe-Warteschlange des Spiels und gibt den Zeiger frei; keine Eingaben ans Spiel. */
   public void TakeFocus(){
     try{
-      int pid;int other=GetWindowThreadProcessId(GetForegroundWindow(),out pid),self=GetCurrentThreadId();
-      bool joined=other!=0&&other!=self&&AttachThreadInput(self,other,true);
+      IntPtr front=GetForegroundWindow();int pid;int other=GetWindowThreadProcessId(front,out pid),self=GetCurrentThreadId();
+      /* Nur an ein Spiel koppeln, das gerade antwortet (WM_NULL, 100 ms, SMTO_ABORTIFHUNG|SMTO_BLOCK): an einer haengenden
+         Warteschlange wuerde die Aktivierung sonst mitwarten. Sonst nur ohne Kopplung versuchen. */
+      IntPtr ignored;bool alive=other!=0&&other!=self&&SendMessageTimeout(front,0,IntPtr.Zero,IntPtr.Zero,3,100,out ignored)!=IntPtr.Zero;
+      bool joined=alive&&AttachThreadInput(self,other,true);
       try{BringWindowToTop(Handle);SetForegroundWindow(Handle);Activate();Focus();}
       finally{if(joined)AttachThreadInput(self,other,false);}
       ClipCursor(IntPtr.Zero);
@@ -3954,8 +3958,6 @@ class DesktopPet : Form {
       IntPtr game=GetForegroundWindow();int id;GetWindowThreadProcessId(game,out id);string app="";
       if(id>0)try{using(var p=Process.GetProcessById(id))app=p.ProcessName;}catch(Exception){}
       if(id==Process.GetCurrentProcess().Id||app.Length==0){if(tray!=null)tray.ShowBalloonTip(5000,"TecMon Scoreboard","Kein Spiel im Vordergrund erkannt.",ToolTipIcon.Warning);return;}
-      /* Exklusives Vollbild: Windows zeigt dann keine fremden Fenster ueber dem Spiel, der Waehler bliebe unsichtbar. */
-      int quns;if(SHQueryUserNotificationState(out quns)==0&&quns==3){if(tray!=null)tray.ShowBalloonTip(8000,"TecMon Chat","Das Spiel läuft im exklusiven Vollbild. Darüber kann Windows den Rahmen nicht zeigen. Im Spiel auf „Randloses Fenster“ oder „Fenster-Vollbild“ stellen, dann Strg+Alt+C.",ToolTipIcon.Warning);return;}
       var title=new StringBuilder(128);GetWindowText(game,title,128);
       var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/game-scoreboard/game",true,TecMon.Json.Serialize(new Dictionary<string,object>{{"app",app},{"label",title.ToString().Trim()}})));
       if(tray!=null)tray.ShowBalloonTip(4000,"TecMon Scoreboard",Convert.ToString(result["message"]),ToolTipIcon.Info);

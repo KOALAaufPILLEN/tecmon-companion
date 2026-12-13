@@ -219,15 +219,16 @@ const GAME_NOTICE = /^[+\-−–]\s*(?:[$€£¥₽]\s*\d|\d[\d.,]*\s*[$€£¥�
 const fuzzy = (t) => String(t).toLowerCase().replace(/[^\p{L}\p{N}]/gu, "").replace(/[a0]/g, "o").replace(/[1l|!í]/g, "i").replace(/5/g, "s");
 /* Feste Spielmeldungen von CS2 (englisch und deutsch), die im Chatbereich stehen, aber kein Chat sind. */
 const GAME_PHRASES = ["team income", "neutralizing an enemy", "eliminating the enemy", "just saved you by killing", "attacked a teammate",
-  "killed a teammate", "has joined the game", "has left the game", "teameinkommen", "hat einen teamkameraden angegriffen",
-  "equipment", "kevlar"].map(fuzzy);
+  "killed a teammate", "has joined the game", "has left the game", "teameinkommen", "hat einen teamkameraden angegriffen"].map(fuzzy);
+/* Kaufzeilen („$3050 1 Equipment 1 Kevlar Vest“) nur mit Betrag oder Zahl; ein umgebrochenes „equipment for next round“ ist Chat. */
+const SHOP_WORDS = ["equipment", "kevlar"].map(fuzzy);
 /* Funk- und Granatenrufe: nur, wenn der GANZE Text so ein Ruf ist; ein getipptes „smoke at B“ bleibt Chat. */
 const RADIO_CALLS = new Set(["flashbang", "smoke", "decoy", "molotov", "incendiary", "fire in the hole", "he grenade", "planting",
   "i dropped the bomb", "i have the bomb", "bomb planted", "defusing", "defusing bomb", "enemy spotted", "need backup",
   "blendgranate", "rauchgranate", "brandgranate", "lege die bombe", "bombe gelegt"].map(fuzzy));
 /* Ohne „!“ am Ende nur diese Rufe (CS2 schreibt sie ohne Ausrufezeichen). */
 const BANGLESS = new Set(["i dropped the bomb", "i have the bomb"].map(fuzzy));
-const isGameNotice = (line) => { const f = fuzzy(line); return GAME_PHRASES.some((p) => f.includes(p)); };
+const isGameNotice = (line) => { const f = fuzzy(line); return GAME_PHRASES.some((p) => f.includes(p)) || (/[$€£¥₽]|\d/u.test(line) && SHOP_WORDS.some((p) => f.includes(p))); };
 /* Lange Rufe mit bis zu einem (ab 12 Zeichen zwei) verlesenen Zeichen; ein „!“ am Ende liest die Texterkennung oft als „I“. */
 function nearCall(a, b, max) {
   if (Math.abs(a.length - b.length) > max) return false;
@@ -277,7 +278,7 @@ export function parseScreenLine(raw, rules = DEFAULT_RULES, { cs2 = false } = {}
   /* CS2: „[T]“ wird als „[Tl •“, „[TI“ oder nur „•“ gelesen. Spielmeldungen nur in CS2 (Spielmeldungen anderer Spiele
      sehen anders aus, dort wäre „$50“ ein Preis im Chat). */
   if (cs2) {
-    line = line.replace(/^[\[(]\s*(CT|T)\s*[lI1|\])]\s*[•·]?\s*/iu, (m, side) => `[${side.toUpperCase()}] `).replace(/^[•·]\s*/u, "");
+    line = line.replace(/^[\[(]\s*([Cc]?[Tt])\s*[lI1|\])](?=\s|[•·]|$)\s*[•·]?\s*/u, (m, side) => `[${side.toUpperCase()}] `).replace(/^[•·]\s*/u, "");
     if (GAME_NOTICE.test(line)) return { notice: true };
   }
   let rest = line, rule = null, m;
@@ -308,7 +309,7 @@ export function parseScreenLine(raw, rules = DEFAULT_RULES, { cs2 = false } = {}
     name = name.replace(new RegExp(`^${OPEN}\\s*(.+?)\\s*${CLOSE}$`, "u"), "$1").trim().slice(0, NAME_MAX);
     text = text.trim().slice(0, TEXT_MAX);
     /* Legt die Texterkennung eine Geldzeile in dieselbe Zeile, ab „ +$Zahl“ abschneiden. */
-    if (cs2 && text) text = text.replace(/\s+[+\-−–]\s*(?:[$€£¥₽]\s*\d|\d[\d.,]*\s*[$€£¥₽]).*$/u, "").trim();
+    if (cs2 && text) text = text.replace(/\s+[+\-−–]\s*(?:[$€£¥₽]\s*\d|\d[\d.,]*\s*[$€£¥₽]).*$/u, (tail) => (isGameNotice(tail) ? "" : tail)).trim();
     if (cs2 && name && text && isRadioCall(text, /[@﹫＠]/u.test(name))) return { notice: true };
     if (name && text && !NOISE.test(text)) return { channel: rule?.id || "", name, text, named: true };
   }
