@@ -18,6 +18,7 @@ import {
   DEFAULT_RULES,
   MAX_RULES,
   parseWorkerLine,
+  gameInks,
   cleanApp,
   cleanRegion,
   cleanOcrLang,
@@ -144,6 +145,18 @@ test("Helfer liest nur den Bereich im Speicher und schreibt keine Dateien", () =
   assert.equal(parsed.front, "valorant-win64-shipping");
   assert.deepEqual(parsed.lines, ["Ana: hola"]);
   assert.equal(parseWorkerLine("kein json"), null);
+});
+
+test("Farben aus dem Spielchat: nur Hex je Zeile, Zuordnung über Name und Textanfang", () => {
+  const parsed = parseWorkerLine('{"front":"x","active":true,"lines":["[Team] Ana: hola amigos","Ben: hi"],"inks":[["#FF0000","#00ff00"],["rot","javascript:"]]}');
+  assert.deepEqual(parsed.inks, [["#ff0000", "#00ff00"], ["", ""]]);
+  assert.deepEqual(gameInks({ name: "Ana", text: "hola amigos" }, parsed.lines, parsed.inks), ["#ff0000", "#00ff00"]);
+  assert.deepEqual(gameInks({ name: "Ben", text: "hi" }, parsed.lines, parsed.inks), ["", ""]);
+  assert.deepEqual(gameInks({ name: "Cleo", text: "x" }, parsed.lines, parsed.inks), ["", ""]);
+  assert.deepEqual(gameInks({ name: "Ana", text: "hola" }, parsed.lines, []), ["", ""]);
+  // Farbwerte nur aus dem Foto im Arbeitsspeicher, nur als Zahl.
+  assert.match(OCR_WORKER, /TecMonInk/);
+  assert.deepEqual(parseWorkerLine('{"front":"x","active":true,"lines":["a"]}').inks, []);
 });
 
 function fakeSpawn(calls) {

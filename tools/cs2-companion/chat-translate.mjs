@@ -916,7 +916,7 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
   /** Bereits angezeigte Nachrichten entfernen, etwa nach dem Ausblenden eines Spielers. */
   function forget(test) { messages = messages.filter((m) => !test(m.name, m.game || "")); }
   /** Chatregel einer Nachricht anderer Spiele für Overlay und Sprechblase (leer beim CS2-Chat). */
-  const ruleView = (m) => (m.source === "screen" ? { tag: m.tag || "", ink: m.ink || "", lineColor: m.lineColor || "", mark: m.mark || "", sound: Boolean(m.sound) } : {});
+  const ruleView = (m) => (m.source === "screen" ? { tag: m.tag || "", ink: m.ink || "", textInk: m.textInk || "", lineColor: m.lineColor || "", mark: m.mark || "", sound: Boolean(m.sound) } : {});
   /** Neue Chatnachricht übersetzen und vorn einreihen (CS2-console.log oder Texterkennung anderer Spiele). */
   function pushChat(chat) {
     // Texterkennung las eine Zeile erst abgeschnitten, nach dem Scrollen ganz (Nutzer-PC 13.12.2026):
@@ -1171,7 +1171,7 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       return pushChat({
         channel: "screen", team: "", dead: false, location: "", name: cleanText(input.name, NAME_MAX), text, source: "screen", game: cleanText(input.game, 40), app: cleanText(input.app, 64),
         visible: Array.isArray(input.visible) ? input.visible.slice(-12).map((l) => cleanText(l, 200)).filter(Boolean) : [],
-        tag: cleanText(input.tag, 16), ink: hex(input.ink), lineColor: hex(input.lineColor), mark: ["own", "mention"].includes(input.mark) ? input.mark : "",
+        tag: cleanText(input.tag, 16), ink: hex(input.ink), textInk: hex(input.textInk), lineColor: hex(input.lineColor), mark: ["own", "mention"].includes(input.mark) ? input.mark : "",
         sound: input.sound === true, keep: input.keep === true,
         keepWords: Array.isArray(input.keepWords) ? input.keepWords.map((w) => cleanText(w, 40)).filter(Boolean).slice(0, 20) : [],
         maskWords: Array.isArray(input.maskWords) ? input.maskWords.map((w) => cleanText(w, 40)).filter(Boolean).slice(0, 100) : [],

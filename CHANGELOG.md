@@ -3,7 +3,7 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## 0.71.7 · Chat-Overlay für alle Spiele verschiebbar (13.12.2026)
+## 0.71.7 · Chat aller Spiele: Overlay verschiebbar, Farben aus dem Spiel (13.12.2026)
 
 Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
 
@@ -11,6 +11,9 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
   („Overlay verschieben“ gab es nur beim CS2-Chat). Die Karte „Chat-Übersetzer für alle Spiele“ hat jetzt „Overlay
   verschieben“ und „Nach unten mittig“, solange kein eigenes Chat-Fenster gewählt ist; `/api/chat/overlay-move` nimmt den
   Auftrag auch ohne CS2-Chat an. Die Stelle bleibt wie beim CS2-Overlay in `chatPos` gespeichert.
+- Nutzerwunsch: „Farben aus dem Spiel“ (Standard an) übernimmt die Farben von Namen und Text aus dem Spielchat, etwa
+  Team- oder Kanalfarben. Der Lese-Helfer misst sie im selben Foto im Arbeitsspeicher und gibt nur Farbwerte weiter;
+  weiße oder graue Schrift behält die eigene Gestaltung, eigene Zeilen, Erwähnungen und Regelfarben gehen vor.
 - Nutzer-PC: Lag die gespeicherte Stelle von Chat-Fenster oder Overlay etwas über dem Bildschirmrand (Unterkante 16 px
   darunter), sprang es unten in die Mitte, auch beim Ziehen. Jetzt wird es bis 200 px Abstand in den nächsten Bildschirm
   geschoben (`Snap()`); nur weit außerhalb, etwa bei abgezogenem Monitor, gilt die Standardlage.

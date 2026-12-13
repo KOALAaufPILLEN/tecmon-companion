@@ -2211,7 +2211,7 @@ class ChatOverlay : Form {
         var rowFont=faceFont!=null&&!NeedsDefaultFont(text)?faceFont:textFont;
         var size=mg.MeasureString(text,rowFont,width-2*pad);
         int h=(int)Math.Ceiling(size.Height);
-        rows.Add(new[]{head,text,channel,team,tag,Str(d,"ink"),Str(d,"lineColor")});heights.Add(h);fonts.Add(rowFont);total+=h;
+        rows.Add(new[]{head,text,channel,team,tag,Str(d,"ink"),Str(d,"lineColor"),Str(d,"textInk")});heights.Add(h);fonts.Add(rowFont);total+=h;
       }
       int block=rows.Count>0?total+2*gap:0;
       int headH=title.Length>0?(int)(nameFont.GetHeight()+2*pad*0.6f):0;
@@ -2233,7 +2233,7 @@ class ChatOverlay : Form {
               int h=heights[i];
               Color nameInk=HexInk(rows[i][5],TeamInk(rows[i][3],NameInk(lookName,lookColor)));
               /* Eigene Zeile oder Erwähnung des eigenen Namens: ganze Zeile in dieser Farbe, vor der Farbe der Regel. */
-              Color rowInk=HexInk(rows[i][6],lookColor);if(rows[i][6].Length>0)nameInk=rowInk;
+              Color rowInk=HexInk(rows[i][6],HexInk(rows[i][7],lookColor));if(rows[i][6].Length>0)nameInk=rowInk;
               if(lookShape=="hud")using(var bar=new SolidBrush(nameInk))g.FillRectangle(bar,0,y,Math.Max(2,(int)(2*scale)),h);
               var line=new RectangleF(pad,y,width-2*pad,h+gap);
               var rowFont=fonts[i];
@@ -2324,7 +2324,7 @@ class ChatOverlay : Form {
         y-=h;
         var area=new RectangleF(pad,y,width-2*pad,h+2);
         Color nameInk=HexInk(Str(d,"ink"),TeamInk(Str(d,"team"),NameInk(lookName,lookColor)));
-        Color rowInk=HexInk(Str(d,"lineColor"),lookColor);if(Str(d,"lineColor").Length>0)nameInk=rowInk;
+        Color rowInk=HexInk(Str(d,"lineColor"),HexInk(Str(d,"textInk"),lookColor));if(Str(d,"lineColor").Length>0)nameInk=rowInk;
         Shadowed(g,text,rowFont,rowInk,area,scale,lookShadow);
         InkPart(g,text,head.Length,rowFont,nameInk,area);
         InkPart(g,text,tag.Length,rowFont,Str(d,"ink").Length>0||Str(d,"lineColor").Length>0?nameInk:rowInk,area);
