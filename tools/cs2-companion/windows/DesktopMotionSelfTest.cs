@@ -43,9 +43,10 @@ class DesktopMotionSelfTest {
       Require(work.Contains(place)&&!place.IntersectsWith(corner),"Sprechblase liegt auf der Figur: "+corner);
     }
     using(var panel=new DesktopPanel()){
-      var area=Screen.FromRectangle(panel.Bounds).WorkingArea;
-      Require(panel.ClientSize.Width==Math.Min(980,area.Width)&&panel.ClientSize.Height==Math.Min(760,area.Height),"Menü öffnet nicht groß");
-      panel.ToggleFavorites();panel.ToggleFavorites();Require(panel.ClientSize.Width==Math.Min(980,area.Width),"Favoriten-Stern ändert die Fenstergröße");
+      /* Fenster passt sich dem Bildschirm an (13.12.2026): gleiche Rechnung wie beim Öffnen, mindestens 980×760. */
+      var area=Screen.FromPoint(Cursor.Position).WorkingArea;var opened=panel.ClientSize;
+      Require(opened==DesktopPanel.DynamicSize(area)&&opened.Width>=Math.Min(980,area.Width)&&opened.Height>=Math.Min(760,area.Height),"Menü öffnet nicht groß");
+      panel.ToggleFavorites();panel.ToggleFavorites();Require(panel.ClientSize==opened,"Favoriten-Stern ändert die Fenstergröße");
     }
     using(var pet=new DesktopPet(true)){
       Require(pet.HasModel&&pet.LoadFigureNow(),"Metall-Ressourcen fehlen");

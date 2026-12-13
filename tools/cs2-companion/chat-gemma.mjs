@@ -385,7 +385,11 @@ export async function createGemma({
       const before = settings;
       settings = { ...settings, economyFast: on === true };
       if (!settings.economyFast) delete settings.economyFast;
-      try { await save(); } catch (error) { if (settings.economyFast === (on === true || undefined)) settings = before; throw error; }
+      try { await save(); } catch (error) {
+        /* Nur das eigene Feld zurücknehmen: eine inzwischen geänderte Stufe (setMode) bleibt erhalten. */
+        if (settings.economyFast === (on === true || undefined)) { settings = { ...settings }; if (before.economyFast) settings.economyFast = before.economyFast; else delete settings.economyFast; }
+        throw error;
+      }
       if (economy()) stopServer();
       return api.state();
     },

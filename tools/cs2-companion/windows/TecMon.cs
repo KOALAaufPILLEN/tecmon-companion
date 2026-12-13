@@ -820,7 +820,7 @@ class DesktopPanel : Form {
   // Selbst gezogene Größe gilt bis zum Beenden, auch wenn der Sparmodus das versteckte Fenster freigibt.
   static Size userSize=Size.Empty;
   static int Clamp(int value,int low,int high){return Math.Max(low,Math.Min(high,value));}
-  static Size DynamicSize(Rectangle area){
+  internal static Size DynamicSize(Rectangle area){
     int w=Clamp((int)(area.Width*0.62),Math.Min(980,area.Width),Math.Min(1600,area.Width));
     int h=Clamp((int)(area.Height*0.86),Math.Min(760,area.Height),Math.Min(1300,area.Height));
     return new Size(w,h);
