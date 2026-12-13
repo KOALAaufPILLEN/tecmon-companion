@@ -225,7 +225,7 @@ window.TecMonCockpit=function(document){
     if(entry.game){game=entry.game;filterGames();save();}
     moveCard(entry.card,entry.fold);entry.fold.open=true;
     const summary=entry.fold.querySelector(':scope>summary');
-    (window.requestAnimationFrame||(f=>f()))(()=>{try{oldScroll&&oldScroll.call(summary,{block:'nearest'});}catch{}summary.focus&&summary.focus({preventScroll:true});});
+    (window.requestAnimationFrame||(f=>f()))(()=>{try{oldScroll&&oldScroll.call(summary,{block:'start'})/* start: nie hinter der festen Fußleiste (PC-Test 13.12.2026) */;}catch{}summary.focus&&summary.focus({preventScroll:true});});
   }
   for(const [key,,] of groups){
     const box=buttons.get(key).parentElement,button=buttons.get(key),fly=make('div','','cockpit-flyout'),grid=make('div','','cockpit-flyout-grid');

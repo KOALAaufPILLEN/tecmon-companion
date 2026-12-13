@@ -817,7 +817,8 @@ class DesktopPanel : Form {
   /* Dynamische Größe (Nutzerwunsch 13.12.2026): passt sich beim Öffnen dem Bildschirm an (rund 62 % Breite, 86 % Höhe,
      980×760 als Untergrenze, wo der Platz reicht) und lässt sich an den Rändern frei ziehen. Selbst gezogene Größe bleibt bis
      zum Beenden, wird aber immer auf den aktuellen Arbeitsbereich begrenzt. */
-  bool userSized;
+  // Selbst gezogene Größe gilt bis zum Beenden, auch wenn der Sparmodus das versteckte Fenster freigibt.
+  static Size userSize=Size.Empty;
   static int Clamp(int value,int low,int high){return Math.Max(low,Math.Min(high,value));}
   static Size DynamicSize(Rectangle area){
     int w=Clamp((int)(area.Width*0.62),Math.Min(980,area.Width),Math.Min(1600,area.Width));
@@ -825,10 +826,13 @@ class DesktopPanel : Form {
     return new Size(w,h);
   }
   public void FitScreen(Rectangle area){
-    var size=userSized?new Size(Math.Min(ClientSize.Width,area.Width),Math.Min(ClientSize.Height,area.Height)):DynamicSize(area);
+    var size=!userSize.IsEmpty?new Size(Math.Min(userSize.Width,area.Width),Math.Min(userSize.Height,area.Height)):DynamicSize(area);
     if(size!=ClientSize)ClientSize=size;
   }
-  protected override void OnResizeEnd(EventArgs e){base.OnResizeEnd(e);userSized=true;}
+  Size sizeBefore;
+  protected override void OnResizeBegin(EventArgs e){base.OnResizeBegin(e);sizeBefore=ClientSize;}
+  // ResizeEnd kommt auch nach bloßem Verschieben: nur eine geänderte Größe merken.
+  protected override void OnResizeEnd(EventArgs e){base.OnResizeEnd(e);if(ClientSize!=sizeBefore)userSize=ClientSize;}
   protected override void WndProc(ref Message message){
     base.WndProc(ref message);
     if(message.Msg!=0x84||message.Result.ToInt32()!=1)return;// WM_NCHITTEST, nur Client-Fläche umdeuten

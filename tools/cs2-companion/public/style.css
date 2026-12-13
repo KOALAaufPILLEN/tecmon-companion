@@ -577,6 +577,7 @@ body.holo .cockpit-topbar .cockpit-fav-btn{flex:0 0 auto;min-height:40px}
 .cockpit-topbar .cockpit-flyout{left:0;right:auto;top:100%;padding:6px 0 0;width:min(600px,calc(100vw - 24px))}
 @keyframes cockpit-fly{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 :is(.cockpit-fold,.cockpit-fold>summary,.cockpit-page,.card,.cockpit-subhead){scroll-margin-top:calc(var(--topbar-h,60px) + 16px)}
+.has-work-footer :is(.cockpit-fold,.cockpit-fold>summary,.cockpit-page,.card,.cockpit-subhead){scroll-margin-bottom:calc(var(--work-footer-height,100px) + 16px)}
 /* Stehende Fadenkreuz-Vorschau unter der festen Leiste (vorher top:16px bzw. 0, verdeckt). */
 .cockpit-shell .crosshair-preview-pane,body .crosshair-preview-pane{top:calc(var(--topbar-h,0px) + 16px)}
 @media(max-width:760px){body .crosshair-preview-pane{top:var(--topbar-h,0px)}}
