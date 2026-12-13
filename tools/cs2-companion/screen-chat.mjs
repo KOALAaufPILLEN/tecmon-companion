@@ -76,7 +76,10 @@ export function parseScreenLine(raw) {
   const line = String(raw || "").replace(/[\x00-\x1f\x7f]/g, " ").replace(/\s+/g, " ").trim();
   if (!line || NOISE.test(line) || line.length > 600) return null;
   let rest = line, channel = "";
-  const tag = rest.match(/^[[(<{]\s*([^\])>}]{1,14})\s*[\])>}]\s*(.*)$/u);
+  let tag = rest.match(/^[[(<{]\s*([^\])>}]{1,14})\s*[\])>}]\s*(.*)$/u);
+  // Texterkennung liest die schließende Klammer oft als l, I, 1 oder | („[Teaml Falke: …“): nur nach bekannten Kanalwörtern.
+  const misread = !tag && rest.match(/^[[(<{]\s*(\p{L}{2,13})[lI1|]\s+(.*)$/u);
+  if (misread && (TEAM_WORDS.has(misread[1].toLowerCase()) || ALL_WORDS.has(misread[1].toLowerCase()))) tag = misread;
   if (tag) {
     const word = tag[1].toLowerCase();
     if (TEAM_WORDS.has(word)) channel = "team";

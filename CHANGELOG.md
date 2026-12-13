@@ -19,6 +19,7 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt und nic
   dem jeweiligen Spiel und in der Sprechblase, ohne „[ALLE]“-Kennung, wenn das Spiel keinen Kanal zeigt.
 - Antworten: übersetzen und in die Zwischenablage, TecMon drückt keine Tasten im Spiel.
 - Zweite Code-Prüfung: Die Chatliste im Menü aktualisiert sich wieder (Fehler beim Neuzeichnen), die Sprechblase lässt sich beim Chat-Übersetzer für alle Spiele auch ohne CS2-Paket schalten, das Overlay nutzt dort seine eigene Anzeigedauer, ein genau passender Name gewinnt im Scoreboard gegen ähnliche Namen, Abbrechen stoppt auch die Prüfung eines fertigen Gemma-Teildownloads, und eine Aufnahme beendet den Texterkennungs-Helfer nach spätestens 0,5 s.
+- Test auf einem Windows-PC (13.12.2026, Testfenster, noch kein echtes Spiel): Liegt das Chat-Overlay im markierten Bereich, liest TecMon seine eigenen Übersetzungen nicht mehr als neue Nachrichten. „[Team]“ wird auch erkannt, wenn die Texterkennung die Klammer als l, I, 1 oder | liest. Gibt Gemma einen Text unverändert zurück, übersetzt Bergamot. Die Meldung bei Gemma auf dem Prozessor stimmt jetzt, und Ausschalten des CS2-Chats löscht nicht mehr den Chat anderer Spiele.
 - Nach der Code-Prüfung: Eine neue Nachricht, die sich nur in einem Buchstaben von einer älteren unterscheidet, geht nicht
   mehr verloren; bekannte Zeilen gelten je Spiel weiter, auch nach einem Wechsel ins Menü. Während Aufnahmen läuft der
   Lesehelfer nicht. Der Bereichswähler hat eine Verschiebe-Leiste, weil Klicks in die klare Mitte ans Spiel gehen.

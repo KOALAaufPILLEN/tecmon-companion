@@ -22,6 +22,10 @@ test("Chatzeilen anderer Spiele: Kanal, Name, Text und Umbrüche", () => {
   assert.deepEqual(parseScreenLine("[Team] Kowalski: idziemy na B"), { channel: "team", name: "Kowalski", text: "idziemy na B", named: true });
   assert.deepEqual(parseScreenLine("(All) Juan: vamos amigos"), { channel: "all", name: "Juan", text: "vamos amigos", named: true });
   assert.equal(parseScreenLine("12:04 Ana: hola").name, "Ana");
+  // „]“ als l, I, 1 oder | verlesen: nur nach bekannten Kanalwörtern als Kanal werten.
+  assert.deepEqual(parseScreenLine("[Teaml Falke: idziemy na B"), { channel: "team", name: "Falke", text: "idziemy na B", named: true });
+  assert.equal(parseScreenLine("[All| Juan: vamos").channel, "all");
+  assert.equal(parseScreenLine("[Hotel Juan: vamos").channel, "", "unbekanntes Wort bleibt ohne Kanal");
   assert.equal(parseScreenLine("https://example.com/x").named, false);
   assert.equal(parseScreenLine("  ...  "), null);
   const msgs = screenMessages(["Ivan: давай быстрее", "на точку Б", "Pierre: merci"]);

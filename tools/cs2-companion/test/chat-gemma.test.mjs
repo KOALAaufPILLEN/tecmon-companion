@@ -185,6 +185,19 @@ test("Gemma: Server nur auf 127.0.0.1 mit gewählter Karte; Bergamot springt bei
     m = chat.messages()[0];
     assert.equal(m.engine, "bergamot");
     assert.ok(bergamot.length > 0);
+    // Gemma gibt den Text unverändert zurück: auch dann übersetzt Bergamot.
+    answer = "Hola amigos, ¿dónde estáis ahora?";
+    chat.addChat({ name: "Ana", text: "hola amigos, ¿dónde estáis ahora?" });
+    await chat.idle();
+    m = chat.messages()[0];
+    assert.equal(m.engine, "bergamot");
+    assert.equal(m.translated, "BERGAMOT");
+    // TecMons eigene Übersetzung, vom Overlay im markierten Bereich wieder gelesen, ist keine neue Nachricht.
+    answer = "Hallo, alle zusammen";
+    const count = chat.messages().length;
+    assert.equal(chat.addChat({ name: "Ana", text: "BERGAMOT" }), null);
+    assert.equal(chat.addChat({ name: "[ALLE] Ana", text: "BERGAMOT" }), null);
+    assert.equal(chat.messages().length, count);
     // „Schnell“: Gemma wird gar nicht gefragt.
     await gemma.setMode("fast");
     const before = sent.length;

@@ -395,6 +395,13 @@ export function keepEmotes(source, translated) {
 }
 
 /** Gleicher Text ohne Groß-/Kleinschreibung, Satzzeichen und Leerraum. */
+/** Vergleichsschlüssel für Echo-Zeilen: wie `sameText`, dazu typische OCR-Verwechslungen. */
+export function echoKey(value) {
+  return String(value || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[|!1lí]/g, "i").replace(/0/g, "o").replace(/rn/g, "m").replace(/[^\p{L}\p{N}]+/gu, "");
+}
+const ECHO_MS = 120000;
+
 export function sameText(a, b) {
   const norm = (v) => String(v || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
   return norm(a) === norm(b);
@@ -728,7 +735,8 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
     if (precise?.wanted()) {
       try {
         const out = cleanText(await precise.translate(text, from, to), TEXT_MAX);
-        if (out) { if (message) message.engine = "gemma"; return out; }
+        // Gibt Gemma den Text unverändert zurück, übersetzt Bergamot (Nutzer-PC: Antwort de→en blieb deutsch).
+        if (out && !sameText(out, text)) { if (message) message.engine = "gemma"; return out; }
       } catch { /* Rückfall auf Bergamot */ }
     }
     if (message) message.engine = "bergamot";
@@ -791,6 +799,23 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
     }
     messages = [message, ...messages].slice(0, MAX_MESSAGES);
     return message;
+  }
+
+  /**
+   * Liegt das Chat-Overlay im markierten Bereich, liest die Texterkennung TecMons eigene Übersetzungen mit
+   * (Nutzer-PC 13.12.2026). Zeilen verwerfen, die einer frischen Übersetzung gleichen oder ein umbrochenes Stück
+   * davon sind. Vergleich nur mit Übersetzungen der letzten ECHO_MS, nichts wird gespeichert.
+   */
+  function isEcho(full, text) {
+    const a = echoKey(text), b = echoKey(full);
+    if (a.length < 4) return false;
+    for (const m of messages) {
+      if (now() - m.time > ECHO_MS) break;
+      const t = echoKey(m.translated);
+      if (t.length < 4) continue;
+      if (t === a || t === b || (a.length >= 8 && t.includes(a)) || (t.length >= 8 && (a.includes(t) || b.includes(t)))) return true;
+    }
+    return false;
   }
 
   function ownSide() {
@@ -937,6 +962,7 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       const text = cleanText(input.text, TEXT_MAX);
       if (!text) return null;
       const channel = input.channel === "team" || input.channel === "all" ? input.channel : "screen";
+      if (isEcho(`${cleanText(input.name, NAME_MAX)} ${text}`, text)) return null;
       return pushChat({ channel, team: "", dead: false, location: "", name: cleanText(input.name, NAME_MAX), text, source: "screen", game: cleanText(input.game, 40) });
     },
     /** Eigene Sprache auch ohne CS2-Paket ändern (Chat-Übersetzer für alle Spiele). */
