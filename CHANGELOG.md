@@ -16,6 +16,9 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt; PC-Tes
   schräge Mauswege nicht das falsche Untermenü öffnen.
 - Veraltete Hinweise „Overlays → …“ auf „Übersetzer → …“ korrigiert, Kopfzeilen „GAMES“ heißen „SPIELE“.
 - Keine Funktion entfernt: 234 Bedienelemente vorher und nachher, alle Karten erreichbar.
+- Nach PC-Test: Untermenü Spiele ohne leere Fläche (Dota 2 und Wardogs links, CS2 rechts) und mit gleich hohen
+  Überschriften; Spiel-Reiter ohne installiertes Paket zeigen einen Weg zu den Spiel-Paketen; Meldungen nennen die neuen
+  Orte (Spiele › Spiel-Pakete, Videos › Highlight-Video); Rechtsklick-Menü beschreibt Start, Anpassen und TecMon neu.
 
 ## 0.71.2 · Menü zeigt alles richtig an (13.12.2026)
 

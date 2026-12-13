@@ -26,7 +26,7 @@ window.TecMonCockpit=function(document){
     '#tecmon':'Level, Werte und Ton','#spiele':'Kleine Spiele mit TecMon','#figur':'Bewegung, Ansicht, Autostart'};
   const sets={
     start:[['Überblick',['.connection-summary','.activity-summary']]],
-    games:[['Für alle Spiele',['#game-scoreboard','#games']],['Counter-Strike 2',['#rundentipps','#chat','#cs2-recoil','#cs2-fadenkreuz','#stats-backlog','#cfgs'],'cs2'],['Dota 2',['#dota-tipps'],'dota2'],['Wardogs',['#wardogs'],'wardogs']],
+    games:[['Für alle Spiele',['#game-scoreboard','#games']],['Dota 2',['#dota-tipps'],'dota2'],['Wardogs',['#wardogs'],'wardogs'],['Counter-Strike 2',['#rundentipps','#chat','#cs2-recoil','#cs2-fadenkreuz','#stats-backlog','#cfgs'],'cs2']],
     videos:[['Automatisch',['#auto-highlights','#clips']],['Videos',['#videos','#skin-tausch','[data-panel="setup"]','[data-panel="jobs"]','[data-panel="demos"]']]],
     translator:[['Direkt im Spiel übersetzen',['#screen-chat','#chat']],['Lokale Übersetzer',['#local-translators']],['Anzeige',['#chat-overlay-card','#chat-fenster']]],
     customize:[['TecMon',['#tecmon-gestalten','#tecmon-sprechblase']],['Fadenkreuz',['#fadenkreuz','#cs2-fadenkreuz']]],
@@ -67,6 +67,12 @@ window.TecMonCockpit=function(document){
       const visible=[...page.querySelectorAll(':scope>.cockpit-fold[data-expert]')].some(foldShown);
       if(divider.hidden===visible)divider.hidden=!visible;
     }
+    /* Leerer Spiel-Reiter (PC-Test 13.12.2026): ohne installiertes Paket statt leerer Seite ein Weg zu den Spiel-Paketen. */
+    for(const note of content.querySelectorAll('.cockpit-game-empty')){
+      const page=note.closest('[data-menu-page]');
+      const visible=!!page&&[...page.querySelectorAll(':scope>.cockpit-fold[data-menu-game]')].some(f=>f.dataset.menuGame===game&&foldShown(f));
+      if(note.hidden===visible)continue;note.hidden=visible;
+    }
   }
   function filterGames(){
     for(const n of content.querySelectorAll('[data-menu-game]'))n.hidden=n.dataset.menuGame!==game;
@@ -90,6 +96,12 @@ window.TecMonCockpit=function(document){
     const picker=make('div','','cockpit-game-picker');picker.setAttribute('role','group');picker.setAttribute('aria-label','Spiel wählen');
     for(const id of pickerPages[key]){const b=make('button',gameNames[id]);b.type='button';b.dataset.pickGame=id;b.addEventListener('click',()=>{game=id;filterGames();save();});picker.append(b);}
     return picker;
+  }
+  function gameEmpty(){
+    const note=make('div','','cockpit-game-empty');note.hidden=true;
+    const text=make('p','Für dieses Spiel ist noch kein Paket installiert. Installieren kannst du es unter „Für alle Spiele“ › Spiel-Pakete.');
+    const go=make('button','Zu den Spiel-Paketen');go.type='button';go.addEventListener('click',()=>{const n=document.getElementById('games');if(n)reveal(n);});
+    note.append(text,go);return note;
   }
   /* Favoriten (Nutzerwunsch 13.12.2026, ersetzt die schmale Ansicht): Karten mit dem Stern markieren, der Stern oben
      zeigt nur sie. Gemerkt je Karte (nicht je Zugang), Reihenfolge des Markierens. Gespeichert lokal: im Dienst
@@ -131,11 +143,11 @@ window.TecMonCockpit=function(document){
       select(key);closeFlyouts();});
     box.append(button);nav.append(box);buttons.set(key,button);pages.set(key,page);content.append(page);
     const picker=pickerPages[key]?gamePicker(key):null,pageHeads=heads[key]||{};
-    if(picker&&!pageHeads[cards[0][0]])page.append(picker);
+    if(picker&&!pageHeads[cards[0][0]])page.append(picker,gameEmpty());
     let divider=null,headCount=0;
     for(const [selector,label,expert,also] of cards){
       const card=document.querySelector(selector);if(!card)continue;
-      if(pageHeads[selector]){if(picker&&headCount===1)page.append(picker);headCount++;page.append(make('p',pageHeads[selector],'cockpit-subhead'));}
+      if(pageHeads[selector]){if(picker&&headCount===1)page.append(picker,gameEmpty());headCount++;page.append(make('p',pageHeads[selector],'cockpit-subhead'));}
       if(expert&&!divider){divider=make('p','Für Fortgeschrittene','cockpit-divider');divider.dataset.expert='';page.append(divider);}
       const wrapper=make('details','','card-fold cockpit-fold'),summary=make('summary'),name=make('span',label,'fold-name'),state=make('span','','fold-state');
       summary.append(name,favStar(card),state);wrapper.append(summary);wrapper.dataset.fold='card-'+(card.id||key+'-'+page.children.length);

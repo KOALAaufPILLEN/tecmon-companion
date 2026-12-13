@@ -165,7 +165,7 @@ test('Untermenü Spiele wählt mit dem Eintrag das Spiel und holt zweite Zugäng
  const {window,document,menu}=setup();
  document.getElementById('dota-tipps').hidden=false;menu.filterGames();
  const fly=document.getElementById('cockpit-flyout-games');
- assert.deepEqual([...fly.querySelectorAll('.cockpit-set>h3')].map(h=>h.textContent),['Für alle Spiele','Counter-Strike 2','Dota 2','Wardogs']);
+ assert.deepEqual([...fly.querySelectorAll('.cockpit-set>h3')].map(h=>h.textContent),['Für alle Spiele','Dota 2','Wardogs','Counter-Strike 2']);
  fly.querySelector('[data-entry="dota-tipps@games:dota2"]').dispatchEvent(new window.Event('click'));
  assert.equal(document.querySelector('[data-pick-game="dota2"]').getAttribute('aria-pressed'),'true');
  assert.equal(document.getElementById('dota-tipps').closest('details').open,true);
@@ -279,4 +279,17 @@ test('Favoriten: Stern markiert Karten, der Stern oben zeigt nur sie, Karten wer
   menu.setFavorites(['screen-chat','gibt-es-nicht']);
   assert.equal(menu.favorites().join(),'screen-chat');
   assert.equal(document.querySelectorAll('[data-menu-page="favorites"]>.cockpit-fold').length,1);
+});
+
+test('Leerer Spiel-Reiter zeigt den Weg zu den Spiel-Paketen',()=>{
+  const {document,menu}=setup();
+  const note=document.querySelector('[data-menu-page="games"] .cockpit-game-empty');
+  assert.ok(note,'Hinweis vorhanden');
+  document.getElementById('dota-tipps').hidden=true;
+  document.querySelector('[data-pick-game="dota2"]').click();
+  assert.equal(note.hidden,false,'ohne Dota-Paket sichtbar');
+  document.getElementById('dota-tipps').hidden=false;menu.filterGames();
+  assert.equal(note.hidden,true,'mit Paket ausgeblendet');
+  note.querySelector('button').click();
+  assert.ok(document.getElementById('games').closest('details').open,'Spiel-Pakete geöffnet');
 });

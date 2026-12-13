@@ -1322,13 +1322,13 @@ export async function createCompanion({
       if (req.method === "GET" && url.pathname === "/api/screen-chat")
         return json(res, 200, { screen: screenChat.state(), chat: { language: chatTranslator.state().language, languages: chatTranslator.state().languages, engine: chatTranslator.state().engine, replyLanguage: chatTranslator.state().replyLanguage, bubble: chatTranslator.state().bubble, look: chatTranslator.state().look, colors: CHAT_COLORS, textures: CHAT_TEXTURES, fonts: desktopFonts }, gemma: gemma.state(), messages: chatTranslator.messages().filter((m) => m.source === "screen") });
       if (req.method === "GET" && url.pathname === "/api/chat") {
-        if (!games.has("cs2")) throw new Error("Das CS2-Paket ist nicht installiert. Unter „Games“ installieren.");
+        if (!games.has("cs2")) throw new Error("Das CS2-Paket ist nicht installiert. Unter Spiele › Spiel-Pakete installieren.");
         if (chatTranslator.state().overlay) refreshWindowMode(true);
         return json(res, 200, { chat: { ...chatTranslator.state(), windowMode, textures: CHAT_TEXTURES, fonts: desktopFonts }, messages: chatTranslator.messages() });
       }
       if (req.method === "GET" && url.pathname === "/api/cfgs") return json(res, 200, cfgs.state(detected.cs2));
       if (req.method === "GET" && url.pathname === "/api/wardogs/scoreboard") {
-        if (!games.has("wardogs")) throw new Error("Das Wardogs-Paket ist nicht installiert. Unter „Games“ installieren.");
+        if (!games.has("wardogs")) throw new Error("Das Wardogs-Paket ist nicht installiert. Unter Spiele › Spiel-Pakete installieren.");
         return json(res, 200, { scoreboard: scoreboard.state(), snapshots: scoreboard.list().slice(0, 50) });
       }
       if (req.method === "GET" && url.pathname === "/api/clips")
@@ -1434,7 +1434,7 @@ export async function createCompanion({
         return json(res, 200, { message: "Paket entfernt. Seine Daten wurden gelöscht.", games: games.state(), gsi: gsiState() });
       }
       if (url.pathname.startsWith("/api/wardogs/") && !games.has("wardogs"))
-        throw new Error("Das Wardogs-Paket ist nicht installiert. Unter „Games“ installieren.");
+        throw new Error("Das Wardogs-Paket ist nicht installiert. Unter Spiele › Spiel-Pakete installieren.");
       if (url.pathname === "/api/wardogs/settings") {
         const state = await scoreboard.setSettings(input);
         return json(res, 200, { scoreboard: state, message: state.enabled ? `Scoreboard-Foto an. ${state.hotkey} drücken und ${state.seconds} Sekunden Tab halten.` : "Scoreboard-Foto aus." });
@@ -1450,7 +1450,7 @@ export async function createCompanion({
         return json(res, 200, { snapshots: scoreboard.list().slice(0, 50) });
       }
       if (url.pathname.startsWith("/api/dota2/") && !games.has("dota2"))
-        throw new Error("Das Dota-2-Paket ist nicht installiert. Unter „Games“ installieren.");
+        throw new Error("Das Dota-2-Paket ist nicht installiert. Unter Spiele › Spiel-Pakete installieren.");
       if (url.pathname === "/api/dota2/enable") {
         if (input.confirm !== true) throw new Error("Dota-2-Tipps bitte ausdrücklich einschalten.");
         if (!dotaGsiConfigPath(detected.dota2)) throw new Error("Dota 2 wurde auf diesem PC nicht gefunden.");
@@ -1476,7 +1476,7 @@ export async function createCompanion({
         return json(res, 200, { dota: dotaState() });
       }
       if (url.pathname.startsWith("/api/gsi/") || ["/api/crosshair/save", "/api/crosshair/cs2-save"].includes(url.pathname) || url.pathname.startsWith("/api/cfgs/")) {
-        if (!games.has("cs2")) throw new Error("Das CS2-Paket ist nicht installiert. Unter „Games“ installieren.");
+        if (!games.has("cs2")) throw new Error("Das CS2-Paket ist nicht installiert. Unter Spiele › Spiel-Pakete installieren.");
       }
       if (url.pathname === "/api/gsi/enable") {
         if (input.confirm !== true) throw new Error("Rundentipps bitte ausdrücklich einschalten.");
@@ -1526,7 +1526,7 @@ export async function createCompanion({
       }
       if (url.pathname === "/api/crosshair/cs2-sens") {
         // Nutzerentscheid 09.12.2026: nur den Wert „sensitivity“ aus CS2s eigener Einstellungsdatei lesen, nichts ändern.
-        if (!games.has("cs2")) throw new Error("Das CS2-Paket ist nicht installiert. Unter „Games“ installieren.");
+        if (!games.has("cs2")) throw new Error("Das CS2-Paket ist nicht installiert. Unter Spiele › Spiel-Pakete installieren.");
         const library = detected.cs2 ? detected.cs2.split(/[\\/]steamapps[\\/]/i)[0] : "";
         const sens = await cs2Sensitivity([await steamClientDir(), path.join(process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)", "Steam"), library]);
         return json(res, 200, sens
@@ -1624,7 +1624,7 @@ export async function createCompanion({
         return json(res, 200, { reply: result, message: "Übersetzt. Mit Kopieren in die Zwischenablage legen und im Spiel einfügen." });
       }
       if (url.pathname.startsWith("/api/chat/") && !games.has("cs2"))
-        throw new Error("Das CS2-Paket ist nicht installiert. Unter „Games“ installieren.");
+        throw new Error("Das CS2-Paket ist nicht installiert. Unter Spiele › Spiel-Pakete installieren.");
       if (url.pathname === "/api/chat/settings") {
         const state = await chatTranslator.setSettings(input);
         return json(res, 200, { chat: state, message: state.enabled ? "Chat-Übersetzer an. CS2 braucht -condebug in Steam unter Eigenschaften → Startoptionen (nicht in der CS2-Konsole)." : "Chat-Übersetzer aus." });

@@ -3657,15 +3657,15 @@ class DesktopPet : Form {
   public QuickMenu BuildQuick(Point at){
     var q=new QuickMenu();q.Status=(statusItem!=null?statusItem.Text:"")+(gameSession&&gameEconomy?" · sparsam":"");
     if(!Visible)q.Primary("Figur zeigen",()=>Show());
-    q.Area("Start",offeredUpdate!=""?"Update "+offeredUpdate+" bereit":"Status, Auftrag, Updates",()=>OpenArea("start"));
+    q.Area("Start",offeredUpdate!=""?"Update "+offeredUpdate+" bereit":"Status und Auftrag",()=>OpenArea("start"));
     q.Area("Spiele",cs2Installed?"CS2, Dota 2, Wardogs":"Spiel hinzufügen",()=>OpenArea("games"));
     if(cs2Installed)q.Toggle("CS2-Rundentipps",()=>tipsEnabled,async()=>await ToggleTips());
     q.Area("Übersetzer","Alle Spiele, CS2-Chat, Overlay",()=>OpenArea("translator"));
     q.Area("Videos","Highlights und Clips",()=>OpenArea("videos"));
     q.Toggle("Clip-Puffer",()=>clipsEnabled,async()=>await ToggleClips());
     if(clipsEnabled)q.Chips(new[]{"Clip jetzt speichern (Strg+Alt+T)"},new[]{"save"},()=>"",async v=>await SaveClip());
-    q.Area("Anpassen",overlay!=null&&overlay.Wanted?"Fadenkreuz an":"TecMon, Fadenkreuz, Skins",()=>OpenArea("customize"));
-    q.Area("TecMon","Level, Persönlichkeit, Minispiele",()=>OpenArea("tecmon"));
+    q.Area("Anpassen",overlay!=null&&overlay.Wanted?"Fadenkreuz an":"TecMon, Fadenkreuz",()=>OpenArea("customize"));
+    q.Area("TecMon","Level, Persönlichkeit, Minispiele, Quiz",()=>OpenArea("tecmon"));
     /* Bleibt offen: Witz und Trick erscheinen in der Sprechblase neben dem Menü. */
     q.Chips(new[]{"Witz","Trick","Anstupsen","Snack","Bemalen"},new[]{"joke","trick","poke","feed","paint"},()=>"",async v=>{if(v=="paint")OpenPaintStudio();else await PetAction(v);});
     /* Sprechblase lösen und Overlay-Feld (04.12.2026): im Schnellmenü erreichbar, das Rechtsklick und Tray zeigen. */
