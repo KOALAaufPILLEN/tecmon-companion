@@ -47,7 +47,7 @@ echtes Spiel und echte CS2-Runde noch ungeprüft.
   Zwischenüberschrift „Extras“), damit dort später weitere Spiele gleich aufgebaut werden können.
 - Neue Navigation (Nutzerentscheid 13.12.2026, ersetzt die zuerst gebaute Leiste oben): schmale Symbolleiste links mit
   den sechs Bereichen als Symbol und Name, Untermenü rechts daneben, unten Favoriten und Erweitert. Oben „Suchen“ bzw.
-  Strg+K: Option tippen, Enter öffnet genau diese Karte. Das Logo steht im Fensterkopf. Auf dem PC noch ungetestet.
+  Strg+K: Option tippen, Enter öffnet genau diese Karte. Das Logo steht im Fensterkopf. Auf dem PC mit Testfenstern geprüft.
 - Kein eigener Bereich Videos mehr (sechs statt sieben Bereiche): Videos stehen je Spiel unter Spiele. CS2 bekommt die
   Überschrift „Videos“ mit Highlight-Video, Letzte Videos und (Erweitert) Aufnahme-Setup, Aufträge und Demos; der
   Clip-Puffer steht unter „Für alle Spiele“. Dota 2 und Deadlock tragen „ALPHA“ und zeigen Clips und Replays.
@@ -108,7 +108,8 @@ echtes Spiel und echte CS2-Runde noch ungeprüft.
   standardmäßig aus: Liegt ein markiertes Spiel vorn, steht das Overlay deckend genau über dem markierten Chat und zeigt
   dort nur die übersetzten Zeilen (neueste unten). Das Fenster ist aus Bildschirmfotos ausgenommen
   (WDA_EXCLUDEFROMCAPTURE, ab Windows 10 2004), die Texterkennung liest also weiter den echten Chat darunter; Aufnahmen
-  und Clips zeigen den Originalchat. Klappt das Ausnehmen nicht, bleibt es das normale Overlay. Auf dem PC noch ungetestet.
+  und Clips zeigen den Originalchat. Klappt das Ausnehmen nicht, bleibt es das normale Overlay. Auf dem PC mit Testfenster geprüft;
+  im echten CS2 verdeckte es zu viel, das behebt 0.71.5.
 - Sparmodus erkennt Unreal-Spiele ohne „-Shipping“ (etwa SWZeroCompany.exe) am Exe-Pfad `\Binaries\Win64\`, nicht unter
   `\Engine\Binaries\` (Editor, Absturzmelder). Auf dem PC noch ungetestet.
 
