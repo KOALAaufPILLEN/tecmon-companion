@@ -22,7 +22,7 @@ Stand: offener PR #220 auf `main` (nach 0.71.5), noch nicht gemergt; auf dem PC 
 
 ## 0.71.5 · Chat-Fenster verdeckt die neueste Chatzeile nicht mehr, Abdeckung nur so groß wie nötig (13.12.2026)
 
-Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
+Stand: PR [#222](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/222) am 13.12.2026 gemergt (`e153add`), Release über die Pipeline. Auf dem Nutzer-PC mit Testfenstern geprüft; echte CS2-Runde ungeprüft.
 
 - PC-Test in CS2: Das Chat-Fenster lag auf der untersten, neuesten Zeile des markierten Chats. Die Texterkennung schwärzt
   eigene Fenster, las diese Zeile dann als Unsinn („Alil“) und übersetzte nichts. Das Chat-Fenster ist jetzt aus
