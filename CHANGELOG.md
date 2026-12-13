@@ -3,13 +3,20 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## 0.71.4 · Alles zu CS2 unter Spiele › CS2 (13.12.2026)
+## 0.71.4 · Menüleiste oben, Videos je Spiel, alles zu CS2 unter Spiele › CS2 (13.12.2026)
 
 Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
 
 - Highlight-Video nach dem Match, CS2-Quiz und Skins & Agenten für Videos stehen jetzt unter Spiele › CS2 (neue
   Zwischenüberschrift „Extras“), damit dort später weitere Spiele gleich aufgebaut werden können.
-- Keine Funktion entfernt: Unter Videos und TecMon bleiben dieselben Karten als zweiter Zugang erreichbar.
+- Feste Menüleiste oben wie auf einer Webseite, mit TecMon-Logo links; sie bleibt beim Scrollen stehen, Untermenüs
+  klappen nach unten. Im Linksklick-Fenster steht das Logo zusätzlich oben links im Fensterkopf.
+- Kein eigener Bereich Videos mehr (sechs statt sieben Bereiche): Videos stehen je Spiel unter Spiele. CS2 bekommt die
+  Überschrift „Videos“ mit Highlight-Video, Letzte Videos und (Erweitert) Aufnahme-Setup, Aufträge und Demos; der
+  Clip-Puffer steht unter „Für alle Spiele“. Dota 2 und Deadlock tragen „ALPHA“ und zeigen Clips und Replays.
+  Alte Sprünge auf Videos führen zu Spiele, das CS2-Quiz bleibt unter TecMon als zweiter Zugang.
+- Overlay-Feld und freies Chat-Fenster zeigen nicht mehr „ziehen zum Verschieben“; Ziehen geht weiter.
+- Setup: Kann die installierte EXE am Ende nicht starten, zeigt das Setup einen Hinweis und bleibt offen.
 - Setup und Deinstallation (gefunden bei einer kompletten Neuinstallation auf dem Nutzer-PC): Der Deinstaller entfernt den
   Programmordner wieder (der Löschhelfer startete in diesem Ordner und sperrte ihn); „TecMon starten“ am Ende des Setups
   startet die installierte EXE als eigenen Prozess, sodass die Figur erscheint; die Signaturprüfung der cs2.exe erbt

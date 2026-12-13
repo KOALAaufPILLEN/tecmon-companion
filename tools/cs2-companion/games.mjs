@@ -24,6 +24,8 @@ export const GAME_CATALOG = [
     label: "Dota 2",
     short: "Dota 2",
     status: "available",
+    // ALPHA (Nutzerwunsch 13.12.2026): erst wenige Companion-Funktionen, im Menü so markiert.
+    stage: "alpha",
     features: ["Dota-2-Tipps in Pausen und nach dem Tod", "Replay-Auswertung mit Items auf der Webseite"],
     data: ["gamestate_integration_tecmon.cfg im Dota-2-Ordner (nur wenn eingeschaltet)", "dota2/gsi.json im Companion-Profil"],
   },
@@ -32,6 +34,7 @@ export const GAME_CATALOG = [
     label: "Deadlock",
     short: "Deadlock",
     status: "planned",
+    stage: "alpha",
     features: [],
     data: [],
     // Deadlock hat keine offizielle Game State Integration. Die Replay-Auswertung

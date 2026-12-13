@@ -633,13 +633,13 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Entwurf, veröffentlichte Version und installierte Version klar unterscheiden.
 - Das Cockpit verschiebt vorhandene Karten statt sie zu kopieren; IDs, Werte,
   Bestätigungen und Listener erhalten. Direkte Hash-/Figurmenüsprünge müssen die
-  Zielseite und das passende Spiel öffnen. Neue Karten einem der sieben Bereiche
+  Zielseite und das passende Spiel öffnen. Neue Karten einem der sechs Bereiche
   zuordnen, Spiel-Pakete bei der Spielauswahl halten. Das Fenster öffnet immer groß (siehe „Favoriten“).
 
 ### Ein Menü überall (Nutzerentscheid 27.11.2026, ab 0.53.0)
 
 - **Hover-Untermenü und „Anpassen“ (Nutzerwunsch 08.12.2026, Korrektur am selben Tag):** Aussehen und Aufbau des Menüs
-  bleiben wie bisher (Bereichsleiste links, Seite mit Klappkarten rechts, Spielauswahl unter Spiele). Dazu kommt nur ein
+  bleiben wie bisher (Seite mit Klappkarten, Spielauswahl unter Spiele; Bereichsleiste seit 13.12.2026 oben, siehe „Leiste oben“). Dazu kommt nur ein
   Untermenü je Bereich wie die Spieleauswahl der Webseite: Hovern mit Maus öffnet es (280 ms Schließverzögerung wie
   `NavDropdown`), sonst Pfeil nach unten; Esc schließt nur das Untermenü. Einträge stehen in Gruppen (`sets` in `menu.js`,
   Spiele je Spiel) mit Name, kurzem Hinweis (`hints`) und Zustand; ein Klick öffnet genau diese Klappkarte im Bereich und
@@ -680,7 +680,7 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Spiele“ (Scoreboard, Spiel-Pakete genau einmal), dann die Spielauswahl (CS2, Dota 2, Wardogs; kein „Weitere Spiele“),
   „Im Spiel“, „Nach dem Spiel“, „Extras“; leere Überschriften blendet `syncDividers()` aus. Alles, was nur zu CS2 gehört, ist unter Spiele › CS2 zu
   Hause (Nutzerwunsch 13.12.2026, ab 0.71.4: dort kommen später weitere Spiele dazu), auch Highlight-Video nach dem Match,
-  Skins & Agenten für Videos und CS2-Quiz; deren alte Orte (Videos, TecMon) bleiben als zweiter Zugang (`also`), ebenso
+  Skins & Agenten für Videos und CS2-Quiz; das Quiz bleibt unter TecMon als zweiter Zugang (`also`), ebenso
   CS2-Fadenkreuz (Anpassen) und CS2-Chat (Übersetzer). Neue CS2-Karten in `gameCards` als `cs2` eintragen. Updates & Werkzeuge unter Einstellungen, die
   Video-Werkzeuge (HLAE/FFmpeg) in der Karte Clip-Puffer (nicht CS2-gebunden, der Clip-Puffer braucht FFmpeg auch ohne CS2).
   Ein Spiel-Reiter ohne installiertes Paket zeigt `.cockpit-game-empty` mit Weg zu den Spiel-Paketen; Esc und Schließen
@@ -694,8 +694,19 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   (`fitFlyout()`: nach oben schieben, sonst innen scrollen, nie hinter `#work-footer`). Kartentitel ohne Zustand zeigen
   ihren Zustand über `.overlay-status` (`cardState()`). Hover öffnet Untermenüs nur breiter als 680 px; schmal und per
   Touch öffnet der zweite Tipp auf den gewählten Bereich. Texte im Untermenü umbrechen statt abschneiden.
+- **Videos je Spiel und Leiste oben (Nutzerwunsch 13.12.2026, ab 0.71.4):** Kein eigener Bereich „Videos“ mehr. Videos
+  stehen unter Spiele beim jeweiligen Spiel (Überschrift „Videos“): CS2 mit Highlight-Video, Letzte Videos und den
+  Aufnahme-Karten (Aufnahme-Setup, Aufträge, Demos; auch ohne CS2-Paket erreichbar, weil ohne `cs2-only`), Dota 2 und
+  Deadlock mit `#dota-videos`/`#deadlock-videos` (Clip-Puffer und Replays auf tecmon.online). Der Clip-Puffer gilt für
+  alle Spiele und steht unter „Für alle Spiele“. Dota 2 und Deadlock tragen „ALPHA“ (`alphaGames` in `menu.js`, `stage`
+  in `games.mjs`), bis sie mehr Companion-Funktionen haben; Deadlock hat noch kein Paket (`noPackage`). Alte Sprünge auf
+  `videos` führen über `legacy` zu Spiele. Die Bereichsleiste steht als feste Leiste oben (`.cockpit-topbar`,
+  `position: sticky`) mit TecMon-Logo links (im Browser steht es schon in der Seitenleiste), Erweitert rechts; Untermenüs
+  klappen nach unten und werden nie nach oben verschoben (`fitFlyout()`), Pfeil links/rechts wechselt den Bereich. Das
+  Linksklick-Fenster zeigt das Logo zusätzlich oben links im Fensterkopf. Vorfahren der Leiste ohne `overflow`/`clip-path`
+  halten, sonst steht sie nicht mehr. Nach Änderungen bei 980 px und ≤ 470 px Breite prüfen.
 - **Ein Menübaum:** Rechtsklick, Tray, Linksklick-Fenster und Companion-Seite im Browser nutzen
-  dieselben sieben Bereiche in fester Reihenfolge: Start, Spiele, Übersetzer, Videos, Anpassen, TecMon, Einstellungen
+  dieselben sechs Bereiche in fester Reihenfolge: Start, Spiele, Übersetzer, Anpassen, TecMon, Einstellungen
   (`areas` in `public/menu.js`, `BuildQuick()` in `TecMon.cs`). Neue Funktionen kommen in genau einen Bereich.
   Alte Bereichsnamen und Sprünge bildet `legacy` in `menu.js` ab.
 - **Schnellmenü:** Rechtsklick auf Figur oder Tray-Symbol zeigt dasselbe `QuickMenu`: je Bereich eine Zeile
@@ -1218,13 +1229,13 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   `prefers-reduced-motion` still). Kein Cyan-Holo-Look mehr; neue Elemente in diese
   Regeln einhängen statt eigene Farben festzulegen.
 - Rechtsklick auf Figur und Tray-Symbol öffnet `QuickMenu` (`OpenQuick()`/`BuildQuick()` in
-  `TecMon.cs`) mit den sieben Bereichen (siehe „Ein Menü überall“); „Alles öffnen“ öffnet das Fenster.
+  `TecMon.cs`) mit den sechs Bereichen (siehe „Ein Menü überall“); „Alles öffnen“ öffnet das Fenster.
   Keine Windows-Standarddialoge für Fragen während des Spiels.
 - Fortschritt beim Video: `/api/state` liefert `work` aus `workState()` (`work-status.mjs`),
   nur Status, Schritt und feste Texte, keine Pfade oder Protokollzeilen. `ShowWork()` in
   `TecMon.cs` zeigt ihn als stehende Sprechblase (`Present(..., sticky)`), „Fertig“ nur für
   einen selbst gesehenen Auftrag.
-- Das Linksklick-Fenster (`?desktop=1`) und die Companion-Seite im Browser zeigen sieben Bereiche im Cockpit
+- Das Linksklick-Fenster (`?desktop=1`) und die Companion-Seite im Browser zeigen sechs Bereiche im Cockpit
   (`public/menu.js`, `desktopSections()` in `public/app.js`), immer nur eine Seite
   und deren bewusst geöffnete Unterkarten. Neue Karten dort einem Bereich zuordnen.
 

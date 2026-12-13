@@ -741,7 +741,7 @@ function showGames(list){
   if(crosshairInfo?.motion)showPatternReset(crosshairInfo.motion);
   const signature=JSON.stringify(list.map(g=>[g.id,g.installed,g.status]));if(signature===gamesSignature)return;gamesSignature=signature;
   $('game-library').replaceChildren(...list.map(g=>{
-    const row=el('li','','game-row'+(g.installed?' installed':''));row.dataset.package=g.id;const info=el('div','');info.append(el('b',g.label));
+    const row=el('li','','game-row'+(g.installed?' installed':''));row.dataset.package=g.id;const info=el('div','');info.append(el('b',g.label));if(g.stage==='alpha')info.querySelector('b').append(el('span','ALPHA','cockpit-alpha'));
     const note=g.status==='planned'?(g.web?`Geplant · Schon jetzt: ${g.web}`:'Geplant'):g.installed?`Installiert · ${g.features.join(', ')}`:`Nicht installiert · ${g.features.join(', ')}`;info.append(el('small',note));
     const button=el('button','');button.type='button';
     if(g.status==='planned'){button.textContent='Herunterladen';button.disabled=true;button.className='subtle';button.title='Kommt in einem späteren Update.';}
@@ -1537,7 +1537,7 @@ function renderWorkFooter(state){
      if(row.progress!==null)progress.value=row.progress;
      if(row.error)progress.hidden=true;article.append(progress);
    }
-   if(row.action){const button=el('button',row.action==='stats'?'Stats öffnen':'Videos öffnen','subtle');button.type='button';button.addEventListener('click',()=>{if(row.action==='stats')api('/api/backlog/open',{}).catch(notice);else window.companionMenu?.select('videos');});article.append(button);}
+   if(row.action){const button=el('button',row.action==='stats'?'Stats öffnen':'Videos öffnen','subtle');button.type='button';button.addEventListener('click',()=>{if(row.action==='stats')api('/api/backlog/open',{}).catch(notice);else (()=>{const n=document.getElementById('videos');if(n)window.companionMenu?.reveal(n);})();});article.append(button);}
    container.append(article);
  }
  const announcement=rows.map(r=>r.title+': '+r.text).join(' · ');if($('work-footer-announcement').textContent!==announcement)$('work-footer-announcement').textContent=announcement;

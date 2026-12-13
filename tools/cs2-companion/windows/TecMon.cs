@@ -524,7 +524,7 @@ class SetupWindow : Form {
     /* Seite 1: Spiele */
     var games=Page();
     Card(games,cs2,"Counter-Strike 2","Highlight-Videos aus deinen Matches, Tipps in der Kaufzeit, Chat-Übersetzer und deine Stats auf TecMon.online.","",false,0,96);cs2.Checked=true;
-    Card(games,dota,"Dota 2","Kurze Tipps in Pausen und nach deinem Tod.","",false,106,80);
+    Card(games,dota,"Dota 2 · ALPHA","Kurze Tipps in Pausen und nach deinem Tod.","",false,106,80);
     Card(games,wardogs,"Wardogs","Scoreboard-Foto per Tastendruck: deine Kills, Tode und dein Geld werden auf deinem PC ausgelesen.","",false,196,80);
     cs2.CheckedChanged+=(s,e)=>UpdateTexts();
     /* Seite 2: Video-Aufnahme ja oder nein */
@@ -725,6 +725,10 @@ class DesktopPanel : Form {
     Text="TecMon · Menü";var startArea=Screen.FromPoint(Cursor.Position).WorkingArea;MinimumSize=new Size(Math.Min(440,startArea.Width),Math.Min(450,startArea.Height));ClientSize=new Size(Math.Min(980,startArea.Width),Math.Min(760,startArea.Height));StartPosition=FormStartPosition.Manual;BackColor=TecMon.Background;ForeColor=Color.White;ShowInTaskbar=false;FormBorderStyle=FormBorderStyle.None;DoubleBuffered=true;KeyPreview=true;Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
     surface.BackColor=Color.FromArgb(14,11,22);Controls.Add(surface);chrome.BackColor=Color.FromArgb(27,22,38);Controls.Add(chrome);
     var title=new Label{Text="TecMon",AutoSize=false,ForeColor=TecMon.Gold,Font=new Font("Segoe UI",10,FontStyle.Bold),TextAlign=ContentAlignment.MiddleLeft,Dock=DockStyle.Fill,Cursor=Cursors.SizeAll};chrome.Controls.Add(title);
+    /* TecMon-Logo oben links im Fensterkopf (Nutzerwunsch 13.12.2026). */
+    var logo=new PictureBox{Dock=DockStyle.Left,Width=40,SizeMode=PictureBoxSizeMode.Zoom,Padding=new Padding(6,5,6,5),BackColor=Color.Transparent};
+    using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("TecMonLogo"))if(stream!=null)using(var image=Image.FromStream(stream))logo.Image=new Bitmap(image);
+    chrome.Controls.Add(logo);
     var close=ChromeButton("×","Menü schließen",Color.FromArgb(251,113,133),()=>Hide());var collapse=ChromeButton("−","Menü einklappen",Violet,()=>Hide());var expand=ChromeButton("★","Nur Favoriten / ganzes Menü",TecMon.Gold,()=>ToggleFavorites());chrome.Controls.Add(close);chrome.Controls.Add(collapse);chrome.Controls.Add(expand);
     chrome.Resize+=(sender,args)=>{close.Location=new Point(chrome.Width-36,5);collapse.Location=new Point(chrome.Width-76,5);expand.Location=new Point(chrome.Width-116,5);title.Width=Math.Max(100,chrome.Width-130);close.BringToFront();collapse.BringToFront();expand.BringToFront();};
     title.MouseDown+=(sender,args)=>{if(args.Button!=MouseButtons.Left)return;moving=true;headerDrag=Cursor.Position;windowDrag=Location;title.Capture=true;};title.MouseMove+=(sender,args)=>{if(!moving)return;var point=DesktopPet.Fit(new Point(windowDrag.X+Cursor.Position.X-headerDrag.X,windowDrag.Y+Cursor.Position.Y-headerDrag.Y),Screen.FromPoint(Cursor.Position).WorkingArea,Size);int dx=point.X-Left,dy=point.Y-Top;Location=point;};title.MouseUp+=(sender,args)=>{moving=false;title.Capture=false;};
@@ -2006,7 +2010,7 @@ class ChatOverlay : Form {
     if(moving){
       source=new List<object>{new Dictionary<string,object>{{"channel","all"},{"name","Beispiel"},{"lang","en"},{"translated","True"},{"text","So sieht eine übersetzte Nachricht aus."}}};
       title="VERSCHIEBEN: mit der Maus ziehen · Rechtsklick oder Doppelklick = fertig";gold=true;
-    } else if(Free&&title.Length>0)title+=" · ziehen zum Verschieben";
+    }
     using(var nameFont=new Font("Segoe UI Semibold",12f*scale,FontStyle.Regular,GraphicsUnit.Pixel))
     using(var textFont=new Font("Segoe UI Semibold",lookFont*scale,FontStyle.Regular,GraphicsUnit.Pixel))
     using(var faceFont=lookFace.Length>0?new Font(lookFace,lookFont*scale,FontStyle.Regular,GraphicsUnit.Pixel):null)
@@ -3038,7 +3042,6 @@ class InfoOverlay : Form {
       /* Gold an den zwei Hauptecken wie bei großen TecMon-Karten. */
       using(var gold=new Pen(accent,2.4f)){g.DrawLines(gold,new[]{new Point(0,Cut+16),new Point(0,Cut),new Point(Cut,0),new Point(Cut+16,0)});g.DrawLines(gold,new[]{new Point(W,H-Cut-16),new Point(W,H-Cut),new Point(W-Cut,H),new Point(W-Cut-16,H)});}
       using(var a=new SolidBrush(accent))g.DrawString("TECMON · INFOS",head,a,Pad,10);
-      using(var m=new SolidBrush(Color.FromArgb(150,ink)))g.DrawString("ziehen zum Verschieben",small,m,Width0-Pad-g.MeasureString("ziehen zum Verschieben",small).Width,13);
       int y=36;
       if(rows.Count==0)using(var m=new SolidBrush(Color.FromArgb(170,ink)))g.DrawString("Noch keine Meldungen. Tipps, Live-Werte und Auswertungen erscheinen hier.",small,m,new RectangleF(Pad,y,inner,30));
       foreach(var r in rows){
@@ -3179,7 +3182,7 @@ class DesktopPet : Form {
     cs2.DropDownItems.Add(new ToolStripSeparator());cs2.DropDownItems.Add("CS2-Paket entfernen …",null,(s,e)=>OpenPanel("games",""));
     cs2Item=cs2;cs2Install=new ToolStripMenuItem("CS2 installieren",null,async(s,e)=>await PetRequest("/api/games/install","{\"id\":\"cs2\"}")){Visible=false};
     gamesRoot.DropDownItems.Add(cs2);gamesRoot.DropDownItems.Add(cs2Install);gamesRoot.DropDownItems.Add(new ToolStripSeparator());
-    foreach(var planned in new[]{"Valorant","Dota 2","Deadlock"})gamesRoot.DropDownItems.Add(new ToolStripMenuItem(planned+" · geplant"){Enabled=false});
+    foreach(var planned in new[]{"Valorant"})gamesRoot.DropDownItems.Add(new ToolStripMenuItem(planned+" · geplant"){Enabled=false});
     var wardogs=new ToolStripMenuItem("Wardogs");
     wardogs.DropDownItems.Add("Scoreboard-Foto jetzt (Strg+Alt+S)",null,async(s,e)=>await CaptureScoreboard());
     wardogs.DropDownItems.Add("Wardogs-Stats und Einstellungen",null,(s,e)=>OpenPanel("wardogs",""));
@@ -3658,16 +3661,15 @@ class DesktopPet : Form {
     if(tip!=null&&tip.Visible&&quick.Bounds.IntersectsWith(tip.Bounds))quick.Location=DesktopMotion.BubbleSpot(Bounds,Screen.FromRectangle(Bounds).WorkingArea,quick.Size,new[]{tip.Bounds});
     if(tip!=null&&tip.Visible)tip.Raise();
   }
-  /* Schnellmenü (Rechtsklick auf Figur oder Tray-Symbol): dieselben sieben Bereiche wie im Fenster (MENU_AREAS in
+  /* Schnellmenü (Rechtsklick auf Figur oder Tray-Symbol): dieselben sechs Bereiche wie im Fenster (Videos stehen seit 13.12.2026 je Spiel unter Spiele) (MENU_AREAS in
      public/menu.js), je Bereich höchstens eine Direktaktion. In „Einfach“ und „Erweitert“ gleich, damit nichts verrutscht. */
   public QuickMenu BuildQuick(Point at){
     var q=new QuickMenu();q.Status=(statusItem!=null?statusItem.Text:"")+(gameSession&&gameEconomy?" · sparsam":"");
     if(!Visible)q.Primary("Figur zeigen",()=>Show());
     q.Area("Start",offeredUpdate!=""?"Update "+offeredUpdate+" bereit":"Status und Auftrag",()=>OpenArea("start"));
-    q.Area("Spiele",cs2Installed?"CS2, Dota 2, Wardogs":"Spiel hinzufügen",()=>OpenArea("games"));
+    q.Area("Spiele",cs2Installed?"CS2, Dota 2, Deadlock, Videos":"Spiel hinzufügen, Videos",()=>OpenArea("games"));
     if(cs2Installed)q.Toggle("CS2-Rundentipps",()=>tipsEnabled,async()=>await ToggleTips());
     q.Area("Übersetzer","Alle Spiele, CS2-Chat, Overlay",()=>OpenArea("translator"));
-    q.Area("Videos","Highlights und Clips",()=>OpenArea("videos"));
     q.Toggle("Clip-Puffer",()=>clipsEnabled,async()=>await ToggleClips());
     if(clipsEnabled)q.Chips(new[]{"Clip jetzt speichern (Strg+Alt+T)"},new[]{"save"},()=>"",async v=>await SaveClip());
     q.Area("Anpassen",overlay!=null&&overlay.Wanted?"Fadenkreuz an":"TecMon, Fadenkreuz",()=>OpenArea("customize"));

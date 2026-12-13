@@ -551,3 +551,28 @@ body.holo .cockpit-nav .cockpit-entry{min-height:48px;grid-template-columns:8px 
 #screen-chat-rules .clip-settings label:has(input[type=color]){flex:0 0 auto}
 .chat-seen-line{cursor:pointer}
 @media (hover:hover) and (pointer:fine){.chat-seen-line:hover{color:var(--gold,#e8c573)}}
+/* ALPHA-Schild (Nutzerwunsch 13.12.2026) für Spiele mit wenig Companion-Funktionen: eckig, Gold auf Dunkel. */
+.cockpit-alpha{display:inline-block;margin-left:7px;padding:1px 6px;font-size:.68em;font-weight:700;letter-spacing:.08em;color:#e8c573;border:1px solid #e8c57399;background:#1b1626;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px);vertical-align:middle}
+/* Feste Leiste oben (Nutzerwunsch 13.12.2026): Logo links, Bereiche wie die Navigation einer Webseite, bleibt beim
+   Scrollen stehen. Gleiches Aussehen wie bisher (Lila-Kanten, Gold für den aktiven Bereich), Untermenüs klappen nach unten. */
+.cockpit-topbar{position:sticky;top:0;z-index:80;display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:8px 10px;background:linear-gradient(180deg,#15101ef7,#0e0b16f2);border-bottom:1px solid #3a2f4d;box-shadow:0 8px 18px #0009}
+.cockpit-topbar::after{content:"";position:absolute;left:0;bottom:-1px;width:100%;height:2px;background:linear-gradient(90deg,var(--gold,#e8c573),#a78bfa 45%,transparent);pointer-events:none}
+.cockpit-brand{display:flex;align-items:center;gap:8px;flex:0 0 auto;min-height:40px;color:var(--gold,#e8c573)!important;font-weight:800;letter-spacing:.06em;text-decoration:none;text-transform:uppercase;font-size:13px}
+.cockpit-brand img{width:30px;height:30px;object-fit:contain;filter:drop-shadow(0 0 6px #a78bfa66)}
+.companion-cockpit{display:block;margin:8px 0 12px}
+.cockpit-topbar .cockpit-nav{display:flex;flex-direction:row;flex-wrap:wrap;flex:1 1 auto;gap:6px;align-items:stretch;min-width:0;margin:0}
+.cockpit-topbar .cockpit-area{flex:1 1 auto;min-width:0;display:grid}
+body.holo .cockpit-topbar .cockpit-nav .cockpit-area-btn{min-height:40px;justify-content:center;text-align:center;padding:6px 10px;white-space:nowrap}
+body.holo .cockpit-topbar .cockpit-area-btn::after{content:"▾";margin-left:4px;font-size:11px}
+body.holo .cockpit-topbar .cockpit-nav button[aria-current="page"]{box-shadow:inset 0 -3px 0 #e8c573}
+body.holo .cockpit-topbar .cockpit-fav-btn{flex:0 0 auto;min-height:40px}
+.cockpit-topbar .header-actions{flex:0 0 auto;display:flex;gap:8px;align-items:center}
+.cockpit-topbar .cockpit-flyout{left:0;right:auto;top:100%;padding:6px 0 0;width:min(600px,calc(100vw - 24px))}
+@keyframes cockpit-fly{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+:is(.cockpit-fold,.cockpit-page,.card,.cockpit-subhead){scroll-margin-top:76px}
+.desktop-panel main>header{display:none}
+/* Im Browser steht das Logo schon oben links in der Seitenleiste. */
+body:not(.desktop-panel) .cockpit-brand{display:none}
+body:not(.desktop-panel) .cockpit-topbar .version{display:none}
+.desktop-panel .cockpit-topbar{margin:-10px -12px 10px;padding:8px 12px}
+@media(max-width:680px){.cockpit-topbar{flex-wrap:wrap;gap:6px}.cockpit-brand-name{display:none}.cockpit-topbar .cockpit-nav{order:3;flex-basis:100%;position:relative}.cockpit-topbar .cockpit-area{position:static;flex:1 1 30%}.cockpit-topbar .cockpit-flyout{left:0;right:0;width:auto}.cockpit-topbar .header-actions{margin-left:auto}}
