@@ -1616,7 +1616,8 @@ export async function createCompanion({
         // Ohne markierten Bereich zeigt die Figur kein Overlay: nicht still mitzählen, sonst startet das Verschieben später unerwartet.
         if (!cs2Ready && !screenChat.apps().length) throw new Error("Erst einen Chatbereich markieren, dann lässt sich das Overlay verschieben.");
         // Nur zählen, wenn die Figur das Overlay gerade zeigen darf (sonst verschiebt sie nicht und der Knopf täte still nichts).
-        if (!chatOverlayState().enabled) throw new Error("Das Overlay ist gerade aus (etwa CS2 im Fenstermodus statt randlos). Erst einschalten, dann verschieben.");
+        // Nur im reinen CS2-Fall prüfen: mit Chat aller Spiele wählt die Figur ihr Overlay selbst (Browser vorn = kein Spiel vorn).
+        if (!screen.enabled && !chatOverlayState().enabled) throw new Error("Das Overlay ist gerade aus (etwa CS2 im Fenstermodus statt randlos). Erst einschalten, dann verschieben.");
         chatMoveRequest += 1;
         return json(res, 200, { message: "Das Overlay steht jetzt auf dem Bildschirm: mit der Maus ziehen, auch auf einen zweiten Bildschirm. Rechtsklick oder Doppelklick speichert." });
       }
