@@ -589,3 +589,6 @@ body.desktop-panel .cockpit-brand{display:none}
 body:not(.desktop-panel) .cockpit-topbar .version{display:none}
 .desktop-panel .cockpit-topbar{margin:-10px -12px 10px;padding:8px 12px}
 @media(max-width:680px){.cockpit-topbar{flex-wrap:wrap;gap:6px}.cockpit-brand-name{display:none}.cockpit-topbar .cockpit-nav{order:3;flex-basis:100%;position:relative}.cockpit-topbar .cockpit-area{position:static;flex:1 1 30%}.cockpit-topbar .cockpit-flyout{left:0;right:0;width:auto}.cockpit-topbar .header-actions{margin-left:auto}}
+
+/* Fadenkreuz-Overlay: Speichern steht am Ende der Karte und bleibt beim Scrollen sichtbar (Nutzermeldung 13.12.2026). */
+.crosshair-savebar{position:sticky;bottom:calc(var(--work-footer-height,0px) + 8px);z-index:3;display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;margin-top:16px;padding:10px 12px;background:#0d0e18f2;border:1px solid var(--line)}body.holo .crosshair-savebar{clip-path:polygon(var(--cut,10px) 0,100% 0,100% calc(100% - var(--cut,10px)),calc(100% - var(--cut,10px)) 100%,0 100%,0 var(--cut,10px));border-radius:0}.crosshair-savebar span{flex:1 1 200px;min-width:0;font-size:12px;color:var(--gold)}#crosshair-save.is-dirty{box-shadow:0 0 0 2px var(--gold)}

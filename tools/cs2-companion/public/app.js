@@ -440,15 +440,20 @@ $('crosshair-style')?.addEventListener('change',e=>{crosshair.style=Number(e.tar
 $('crosshair-color')?.addEventListener('input',e=>{const v=e.target.value;crosshair.color=[1,3,5].map(i=>parseInt(v.slice(i,i+2),16));showCrosshair();});
 $('crosshair-import')?.addEventListener('click',async()=>{try{const result=await api('/api/crosshair/decode',{code:$('crosshair-code').value});cs2Draft=result.crosshair;showCs2Crosshair();$('crosshair-cfg-status').textContent='Code in den CS2-Entwurf übernommen. Noch nicht gespeichert.';}catch(error){notice(error);}});
 $('crosshair-copy')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(crossCommands(cs2Draft).join('; '));$('crosshair-cfg-status').textContent='CS2-Befehle kopiert. In der CS2-Konsole einfügen.';}catch(error){notice(error);}});
-$('crosshair-save')?.addEventListener('click',async()=>{const button=$('crosshair-save');button.disabled=true;try{const result=await api('/api/crosshair/profile',{crosshair,overlay:overlayDraft});crosshair=result.crosshair;overlayDraft={...result.overlay};artStudio?.saved();if($('crosshair-game-status'))$('crosshair-game-status').textContent='Gespeichert. Die Spielauswahl filtert nur die Vorlagen; dein Fadenkreuz bleibt erhalten.';showCrosshair();showOverlayEditor();showOverlay(result.overlay);notice({message:result.message});}catch(error){notice(error);}finally{button.disabled=false;}});
+$('crosshair-save')?.addEventListener('click',async()=>{const button=$('crosshair-save');button.disabled=true;try{const result=await api('/api/crosshair/profile',{crosshair,overlay:overlayDraft});crosshair=result.crosshair;overlayDraft={...result.overlay};artStudio?.saved();crosshairDirty(false);if($('crosshair-game-status'))$('crosshair-game-status').textContent='Gespeichert. Die Spielauswahl filtert nur die Vorlagen; dein Fadenkreuz bleibt erhalten.';showCrosshair();showOverlayEditor();showOverlay(result.overlay);notice({message:result.message});}catch(error){notice(error);}finally{button.disabled=false;}});
 for(const key of [...Array.from({length:12},(_,i)=>`F${i+1}`),...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789','Home','End','Insert','PageUp','PageDown','Pause']){if(![...($('overlay-hotkey')?.options||[])].some(o=>o.value===key)){const option=el('option',key);option.value=key;$('overlay-hotkey')?.append(option);}}
 $('overlay-autoSniper')?.addEventListener('change',e=>{if(overlayDraft)overlayDraft.autoSniper=e.target.checked;});
+/* Änderungen im Editor gelten erst nach dem Speichern; der Hinweis steht direkt neben dem Knopf. */
+for(const type of ['input','change'])$('fadenkreuz')?.addEventListener(type,e=>{const t=e.target;if(!t||t.closest?.('#overlay-consent,.crosshair-savebar')||t.id==='overlay-accept')return;if(t.closest?.('#cs2-fadenkreuz'))return;crosshairDirty(true);});
 loadCrosshair();
 /* Fadenkreuz-Overlay: erst nach gelesenem und bestätigtem Hinweis. */
+/* Zeigt die echte Tastenkombination (Standard Strg+Alt+F9), damit niemand F9 allein drückt. */
+function overlayShortcut(o){if(!o||!o.hotkey||o.hotkey==='none')return '';const mod={Control:'Strg+',Alt:'Alt+',Shift:'Umschalt+',Win:'Windows+',ControlAlt:'Strg+Alt+',none:''}[o.hotkeyModifier||'ControlAlt']??'';return mod+o.hotkey;}
+function crosshairDirty(on){const hint=$('crosshair-dirty');if(hint)hint.textContent=on?'Nicht gespeicherte Änderungen. Erst „Fadenkreuz speichern“ übernimmt sie ins Overlay.':'';$('crosshair-save')?.classList.toggle('is-dirty',!!on);}
 function showOverlay(o){
   if(!o||!$('overlay-toggle'))return;crosshairInfo.overlay=o;
-  const status=$('overlay-status');status.textContent=!o.enabled?'Aus':o.runtime?.paused?'An · per Taste ausgeblendet':'An';
-  $('overlay-runtime').textContent=o.enabled&&!o.runtime?.connected?'Warte auf die native Windows-Figur. Im Browser allein erscheint kein Bildschirm-Overlay.':o.enabled&&o.hotkey!=='none'&&o.runtime?.hotkey===false?'Tastenkombination nicht verfügbar. Andere Taste wählen und speichern.':o.enabled?o.autoSniper?'Sniper-Automatik aktiv. Wartet auf deine aktive Scout, AWP oder Autosniper in CS2. Die Taste kann die Anzeige pausieren.':'Overlay aktiv. Mit der gewählten Taste vorübergehend ausblenden.':'';status.classList.toggle('on',o.enabled);
+  const status=$('overlay-status');const keys=overlayShortcut(o);status.textContent=!o.enabled?'Aus':o.runtime?.paused?`An · ausgeblendet (wieder zeigen: ${keys})`:'An';
+  $('overlay-runtime').textContent=o.enabled&&!o.runtime?.connected?'Warte auf die native Windows-Figur. Im Browser allein erscheint kein Bildschirm-Overlay.':o.enabled&&o.hotkey!=='none'&&o.runtime?.hotkey===false?'Tastenkombination nicht verfügbar. Andere Taste wählen und speichern.':o.enabled?o.autoSniper?'Sniper-Automatik aktiv. Wartet auf deine aktive Scout, AWP oder Autosniper in CS2. Die Taste kann die Anzeige pausieren.':(keys?`Overlay aktiv. ${keys} blendet es vorübergehend aus und wieder ein.`:'Overlay aktiv. Keine Taste zum Ausblenden gewählt.'):'';status.classList.toggle('on',o.enabled);
   $('overlay-notice').replaceChildren(...o.notice.map(t=>el('li',t)));
   $('overlay-toggle').textContent=o.enabled?'Overlay ausschalten':o.accepted?'Overlay einschalten':'Overlay einschalten …';
   if(o.enabled||o.accepted)$('overlay-consent').hidden=true;
@@ -462,7 +467,7 @@ $('overlay-toggle')?.addEventListener('click',async()=>{
     if(!$('overlay-accept').checked){notice({message:'Bitte erst den Hinweis bestätigen.'});$('overlay-accept').focus();return;}
   }
   button.disabled=true;
-  try{if(!o.enabled){await api('/api/crosshair/profile',{crosshair,overlay:overlayDraft});}const result=await api('/api/crosshair/overlay',{enabled:!o.enabled,accept:o.noticeVersion});showOverlay(result.overlay);showMotion(result.motion);notice({message:result.message});}catch(error){notice(error);}finally{button.disabled=false;}
+  try{if(!o.enabled){await api('/api/crosshair/profile',{crosshair,overlay:overlayDraft});crosshairDirty(false);}const result=await api('/api/crosshair/overlay',{enabled:!o.enabled,accept:o.noticeVersion});showOverlay(result.overlay);showMotion(result.motion);notice({message:result.message});}catch(error){notice(error);}finally{button.disabled=false;}
 });
 /* Bewegtes Fadenkreuz (Experiment): nur nach eigenem Hinweis. Die Testfläche rechnet mit derselben Formel wie die Figur. */
 const motionNumeric=['sway','drag','mouse','walk','sprint','crouch','ads','recoil','recover','bloom','smooth','rpm'];

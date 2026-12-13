@@ -1002,6 +1002,9 @@ Gleiche Grenzen wie bei CS2, verbindlich:
     Transparenz, Seitenverhältnis und Nearest-Neighbor erhalten; Drehung/hohe DPI dürfen
     das 512px-Fenster nicht abschneiden. PNG-/Pixel-Designs nicht als CS2-cfg ausgeben.
     HTTP-Profilprüfung vor jeder Schreiboperation; Paketentfernung erhält das globale Design.
+- Speichern des Fadenkreuz-Overlays (Nutzermeldung 13.12.2026): genau ein Knopf `#crosshair-save` in der klebenden
+  Leiste `.crosshair-savebar` am Ende der Karte, mit Hinweis `#crosshair-dirty` bei ungespeicherten Änderungen. Status und
+  Hilfetexte nennen die echte Tastenkombination (`overlayShortcut()`), nie nur die Taste.
 
 - Hinweisversion bei dieser Ausweitung von 1 auf 2: vorhandene Einstellungen erhalten,
   aber erst nach erneuter Bestätigung wieder einschalten. `CrosshairSelfTest.cs` prüft das
