@@ -21,7 +21,8 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
   Spielen im Sparmodus „Schnell“ (Bergamot) statt Gemma übersetzen und beendet Gemma. Im Sparmodus wird das versteckte
   Menüfenster nach einer Minute ganz beendet. Ersparnis auf dem PC noch nicht nachgemessen.
 - Linksklick-Fenster passt sich dem Bildschirm an (etwa 62 % × 86 % des Arbeitsbereichs, mindestens 980×760, höchstens
-  1600×1300) und lässt sich an allen Rändern ziehen; die gezogene Größe gilt bis zum Beenden. Ein Sprung aus dem Untermenü
+  1600×1300) und lässt sich an allen Rändern ziehen, an den abgeschrägten Ecken mit eigener größerer Greiffläche; die
+  gezogene Größe gilt bis zum Beenden. Ein Sprung aus dem Untermenü
   landet nicht mehr hinter der Fortschrittsleiste unten (Karte steht oben). Das Logo steht dort nur
   noch im Fensterkopf, nicht doppelt in der Leiste.
 - Spiele zeigt je Spiel nur eine Kachel mit Icon und Namen (Icons wie auf tecmon.online); erst ein Klick öffnet die

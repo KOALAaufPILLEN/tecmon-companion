@@ -838,6 +838,9 @@ class DesktopPanel : Form {
     if(message.Msg!=0x84||message.Result.ToInt32()!=1)return;// WM_NCHITTEST, nur Client-Fläche umdeuten
     long raw=message.LParam.ToInt64();var point=PointToClient(new Point((short)(raw&0xFFFF),(short)((raw>>16)&0xFFFF)));
     const int grip=Edge+8;bool left=point.X<grip,right=point.X>=ClientSize.Width-grip,top=point.Y<grip,bottom=point.Y>=ClientSize.Height-grip;
+    /* Ecken sind abgeschrägt (Cut): dort trifft der schmale Rand kaum. Eigenes Quadrat je Ecke (PC-Test 13.12.2026). */
+    const int corner=Cut+Edge+12;bool cl=point.X<corner,cr=point.X>=ClientSize.Width-corner,ct=point.Y<corner,cb=point.Y>=ClientSize.Height-corner;
+    if((cl||cr)&&(ct||cb)&&(left||right||top||bottom||point.X+point.Y<corner+grip||ClientSize.Width-point.X+point.Y<corner+grip||point.X+ClientSize.Height-point.Y<corner+grip||ClientSize.Width-point.X+ClientSize.Height-point.Y<corner+grip)){left=cl;right=cr;top=ct;bottom=cb;}
     int hit=top&&left?13:top&&right?14:bottom&&left?16:bottom&&right?17:left?10:right?11:top?12:bottom?15:0;
     if(hit!=0)message.Result=(IntPtr)hit;
   }
