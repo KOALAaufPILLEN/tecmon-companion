@@ -46,6 +46,16 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
   Das Setup lehnt einen Demo-Ordner im Programmordner ab (wie schon den Datenordner). Der Löschhelfer löscht nur mit
   seiner eigenen Kennung; solange diese jünger als zwei Minuten ist, entpackt das Setup nicht in denselben Ordner, eine
   ältere entfernt es vorher, und lässt sie sich nicht entfernen, bricht es ab (Hinweise von CodeRabbit zu #219).
+  Die Prüfung folgt auch Junctions und symbolischen Links; die Kennung wird vor dem Entfernen des App-Eintrags
+  geschrieben, damit ein Fehler die Deinstallation wiederholbar lässt.
+- Sparmodus-Schalter: Speichern läuft nacheinander, ein fehlgeschlagenes Speichern nimmt die Änderung zurück. Alte
+  Sprünge auf die Videos-Seite öffnen Spiele › CS2 mit den Aufnahme-Karten.
+
+## 0.71.3 · Menü neu sortiert, eigener Bereich für den Übersetzer (13.12.2026)
+
+Stand: PR [#217](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/217) am 13.12.2026 gemergt (`aadd15c`), PC-Test
+bestanden.
+
 - Übersetzer: drei Kategorien „Direkt im Spiel übersetzen“ (Chat aller Spiele, CS2-Chat als zweiter Zugang), „Lokale
   Übersetzer“ (neue Karte Bergamot und Gemma, vorher ein Aufklapper in Chat aller Spiele) und „Anzeige“.
 - Spiele: CS2-Chat-Übersetzer bleibt unter CS2; Scoreboard und Spiel-Pakete stehen einmal unter „Für alle Spiele“;

@@ -313,7 +313,7 @@ window.TecMonCockpit=function(document){
   const advanced=document.getElementById('advanced-panel');if(advanced)advanced.hidden=true;
   const oldScroll=Element.prototype.scrollIntoView;
   Element.prototype.scrollIntoView=function(options){if(shell.contains(this))reveal(this);return oldScroll?.call(this,options);};
-  const hash=()=>{let id;try{id=decodeURIComponent(location.hash.slice(1));}catch{return;}let node=id?document.getElementById(id):null;const old=!node&&/^companion-page-(\w+)$/.exec(id||'');if(old&&legacy[old[1]])node=document.getElementById('companion-page-'+legacy[old[1]]);if(node)reveal(node);};
+  const hash=()=>{let id;try{id=decodeURIComponent(location.hash.slice(1));}catch{return;}let node=id?document.getElementById(id):null;const old=!node&&/^companion-page-(\w+)$/.exec(id||'');if(old&&legacy[old[1]])node=document.getElementById('companion-page-'+legacy[old[1]]);if(node)reveal(node);if(node&&old&&old[1]==='videos'){game='cs2';filterGames();save();}};/* Alte Videos-Sprünge zeigen die Videos bei CS2 */
   window.addEventListener('hashchange',hash);
   window.companionMenu={filterGames,reveal,select,toggleFavorites,
     favorites:()=>favorites.slice(),

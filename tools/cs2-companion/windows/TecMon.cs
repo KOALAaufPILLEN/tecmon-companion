@@ -326,9 +326,39 @@ static class TecMon {
   }
   const string UninstallToken="tecmon-uninstall.pending";
   public static bool Inside(string path,string root) {
-    if(String.IsNullOrEmpty(path)||!Path.IsPathRooted(path)) return false;
-    var full=Path.GetFullPath(path).TrimEnd('\\');
+    if(String.IsNullOrEmpty(path)||!Path.IsPathRooted(path)||String.IsNullOrEmpty(root)) return false;
+    var full=Path.GetFullPath(path).TrimEnd('\\'); var top=Path.GetFullPath(root).TrimEnd('\\');
+    if(Below(full,top)) return true;
+    // Junctions und symbolische Links auflösen: C:\Alias\demos kann in Wahrheit im Programmordner liegen (Hinweis CodeRabbit zu #219).
+    return Below(FinalPath(full),FinalPath(top));
+  }
+  static bool Below(string full,string root) {
     return full.Equals(root,StringComparison.OrdinalIgnoreCase)||full.StartsWith(root+"\\",StringComparison.OrdinalIgnoreCase);
+  }
+  [System.Runtime.InteropServices.DllImport("kernel32.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode,SetLastError=true)]
+  static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFileW(string name,uint access,uint share,IntPtr security,uint mode,uint flags,IntPtr template);
+  [System.Runtime.InteropServices.DllImport("kernel32.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode,SetLastError=true)]
+  static extern uint GetFinalPathNameByHandleW(Microsoft.Win32.SafeHandles.SafeFileHandle file,StringBuilder path,uint size,uint flags);
+  /// Echter Pfad: nächsten vorhandenen Ordner über Windows auflösen (folgt Junctions/Links), den Rest unverändert anhängen.
+  /// Ohne Auflösung (kein Windows, keine Rechte) bleibt der Pfad wie er ist.
+  public static string FinalPath(string full) {
+    var tail=new List<string>(); var current=full;
+    while(!String.IsNullOrEmpty(current)&&!Directory.Exists(current)&&!File.Exists(current)) { tail.Insert(0,Path.GetFileName(current)); current=Path.GetDirectoryName(current); }
+    if(String.IsNullOrEmpty(current)) return full;
+    string resolved=null;
+    try {
+      using(var handle=CreateFileW(current,0,7,IntPtr.Zero,3,0x02000000,IntPtr.Zero)) {
+        if(!handle.IsInvalid) {
+          var text=new StringBuilder(1024); uint length=GetFinalPathNameByHandleW(handle,text,(uint)text.Capacity,0);
+          if(length>0&&length<text.Capacity) resolved=text.ToString();
+        }
+      }
+    } catch(Exception) { return full; }
+    if(resolved==null) return full;
+    if(resolved.StartsWith(@"\\?\UNC\",StringComparison.OrdinalIgnoreCase)) resolved=@"\\"+resolved.Substring(8);
+    else if(resolved.StartsWith(@"\\?\")) resolved=resolved.Substring(4);
+    foreach(var part in tail) resolved=Path.Combine(resolved,part);
+    return resolved.TrimEnd('\\');
   }
   public static void Uninstall() {
     if(!File.Exists(Path.Combine(Root,"tecmon-app.marker"))) throw new Exception("Kein gültiger TecMon-Programmordner.");
@@ -349,12 +379,13 @@ static class TecMon {
       }
     }
     if(MessageBox.Show("TecMon Companion und die mitgelieferten Programmdateien entfernen?\n\nDeine Demos, Videos und Einstellungen bleiben im gewählten Datenordner erhalten. Vorher den Companion beenden.","TecMon entfernen",MessageBoxButtons.YesNo,MessageBoxIcon.Question) != DialogResult.Yes) return;
+    // Kennung zuerst schreiben: scheitert das, bleibt die Installation samt Eintrag in „Apps“ für einen neuen Versuch (CodeRabbit zu #219).
+    string token=Guid.NewGuid().ToString("N"); File.WriteAllText(Path.Combine(Root,UninstallToken),token);
     Registry.CurrentUser.DeleteSubKeyTree(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",false);
     try{SetAutostart(false);}catch(Exception){}
     foreach(var file in new [] { Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk") }) if(File.Exists(file)) File.Delete(file);
     // A helper removes only this marked installation directory after the executable has exited.
     // Eigene Kennung: Setup löscht die Datei, bevor es in denselben Ordner entpackt; dann löscht der Helfer nichts.
-    string token=Guid.NewGuid().ToString("N"); File.WriteAllText(Path.Combine(Root,UninstallToken),token);
     string literal = Root.Replace("'","''");
     string script = "Start-Sleep -Seconds 2; $target='"+literal+"'; $resolved=(Resolve-Path -LiteralPath $target -ErrorAction Stop).Path; $token=Join-Path $target '"+UninstallToken+"'; if ($resolved -eq $target -and (Test-Path -LiteralPath (Join-Path $target 'tecmon-app.marker')) -and (Test-Path -LiteralPath $token) -and ((Get-Content -LiteralPath $token -Raw).Trim() -eq '"+token+"')) { Remove-Item -LiteralPath $target -Recurse -Force }";
     // Arbeitsverzeichnis außerhalb des Zielordners, sonst sperrt Windows ihn und Remove-Item lässt ihn liegen (PC-Test 13.12.2026).

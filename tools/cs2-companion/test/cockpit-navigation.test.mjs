@@ -353,3 +353,8 @@ test('Spiele zeigen erst nur Kacheln mit Icon und Name; Klick zeigt die Optionen
  tiles[0].dispatchEvent(new window.Event('click'));
  assert.equal(gameFolds().length,0,'zweiter Klick klappt wieder zu');
 });
+test('Alter Sprung auf die Videos-Seite öffnet Spiele › CS2 mit den Aufnahme-Karten',()=>{
+ const {document}=setup('#companion-page-videos');
+ assert.equal(document.querySelector('[data-menu-page="games"]').hidden,false);
+ assert.equal(document.querySelector('[data-panel="jobs"]').closest('details').hidden,false,'Aufträge sichtbar');
+});

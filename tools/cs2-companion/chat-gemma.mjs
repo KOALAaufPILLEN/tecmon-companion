@@ -204,7 +204,13 @@ export async function createGemma({
   let economyAt = 0;
   const economy = () => settings.economyFast === true && economyAt > 0 && now() - economyAt < ECONOMY_MS;
   const offered = () => platform === "win32" && packageReady(packages.runtime) && packageReady(packages.model);
-  const save = async () => { await mkdir(root, { recursive: true }); await writeAtomic(settingsFile, JSON.stringify(settings)); };
+  /* Schreibvorgänge nacheinander, Stand erst beim Schreiben bilden: ein schnelles An/Aus endet immer mit dem letzten Wert. */
+  let saving = Promise.resolve();
+  const save = () => {
+    const run = saving.then(async () => { await mkdir(root, { recursive: true }); await writeAtomic(settingsFile, JSON.stringify(settings)); });
+    saving = run.catch(() => {});
+    return run;
+  };
 
   /** Lädt nach `target`; mit `resume` wird eine vorhandene Teildatei per HTTP-Range fortgesetzt. */
   async function fetchTo(item, target, progress, { resume = false } = {}) {
@@ -376,9 +382,10 @@ export async function createGemma({
     },
     /** Schalter „Im Sparmodus Schnell nutzen“. */
     async setEconomyFast(on) {
+      const before = settings;
       settings = { ...settings, economyFast: on === true };
       if (!settings.economyFast) delete settings.economyFast;
-      await save();
+      try { await save(); } catch (error) { if (settings.economyFast === (on === true || undefined)) settings = before; throw error; }
       if (economy()) stopServer();
       return api.state();
     },
