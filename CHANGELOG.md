@@ -7,6 +7,14 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
 
+- Recoil nachzeichnen genauer (Nutzerwunsch 13.12.2026): Der Knopf heißt „Einschalten“ und stellt alles für CS2 ein
+  (App cs2, „CS2-genau“, Waffe) und übernimmt Sensitivity sowie neu `m_yaw`/`m_pitch` nur lesend aus der CS2-Datei
+  (Nutzerentscheid 13.12.2026; auf dem Nutzer-PC m_pitch 0,0165, vorher 33 % zu viel Mausweg senkrecht). Kurze Feuerstöße
+  machen im Muster weiter statt bei Schuss 1, nach dem letzten Musterpunkt gilt das Magazin als leer und der Punkt geht zur
+  Mitte, Linksklick bei sichtbarem Mauszeiger (Kaufmenü, Scoreboard) zählt nicht. Waffenwechsel mit „Automatisch“ in rund
+  0,2 s statt bis zu 1,9 s. CS2-genau erholt sich mit fester Rate. Hinweis neu (Version 4), muss einmal neu bestätigt werden.
+  Erklärtext der Karte ins i verschoben. Grenzen: echte Schüsse/Nachladen kennt TecMon nicht; Negev-Muster ist eine
+  Schätzung; in einer echten CS2-Runde noch ungeprüft.
 - Menü übersichtlicher (Nutzerwunsch 13.12.2026): Karten mit langer Erklärung zeigen links neben dem Stern ein **i**; die Erklärung erscheint erst beim Zeigen, Antippen oder per Tab-Fokus als Info-Feld (Esc schließt). 20 Karten haben ein i (etwa Chat aller Spiele, Lokale Übersetzer, Chat-Fenster & Sprechblase, Rundentipps, Demos herunterladen, Clip-Puffer, Fadenkreuz-Overlay); bei Rundentipps und Dota-2-Tipps steht zuerst, was die Funktion macht; kurze Texte, Statuszeilen und Karten ohne Erklärung nicht. Fehlermeldungen in diesen Texten bleiben sichtbar.
 - Absturz behoben (PC-Test, schon länger vorhanden): Kamen kurz nach dem Start Chatzeilen in verschiedenen Sprachen, während
   der Bergamot-Worker noch lud, beendete `delete()` auf dem Platzhalter den ganzen Dienst. Alte Worker werden jetzt erst

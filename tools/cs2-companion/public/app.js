@@ -522,8 +522,8 @@ function showRecoilValues(choice){
   const pts=choice?.spray?.points;
   if(!M||!pts?.length){out.textContent=edpi+'. Wähle eine Waffe, dann steht hier, wie weit du die Maus fürs ganze Magazin ziehen musst.';return;}
   const down=Math.max(0,...pts.map(p=>-p[1]))/M.UNITS_PER_DEGREE,xs=pts.map(p=>p[0]),side=(Math.max(...xs)-Math.min(...xs))/M.UNITS_PER_DEGREE;
-  const cm=v=>M.mouseCm(v,motionDraft.sens,motionDraft.dpi).toLocaleString('de-DE',{maximumFractionDigits:1});
-  out.textContent=`${edpi}. Ganzes ${choice.spray.label}-Magazin: etwa ${cm(down)} cm nach unten ziehen und seitlich ${cm(side)} cm hin und her (Schätzung aus dem Muster). „Sensitivity aus CS2 lesen“ holt den Wert aus deinen CS2-Einstellungen; sonst steht er in CS2 unter Einstellungen › Tastatur/Maus.`;
+  const cm=(v,axis)=>M.mouseCm(v,motionDraft.sens,motionDraft.dpi,axis).toLocaleString('de-DE',{maximumFractionDigits:1});
+  out.textContent=`${edpi}. Ganzes ${choice.spray.label}-Magazin: etwa ${cm(down,motionDraft.pitch)} cm nach unten ziehen und seitlich ${cm(side,motionDraft.yaw)} cm hin und her (Schätzung aus dem Muster).`;
 }
 function showRecoil(m){
   showPatternReset(m);
@@ -545,7 +545,8 @@ function showRecoil(m){
   const points=choice.spray?.points||null,overlayOn=!!crosshairInfo.overlay?.enabled,cs2App=/^cs2/i.test(String(m.app||'')),overlayApp=String(crosshairInfo.overlay?.app||'').trim(),overlayCs2=!overlayApp||!!crosshairInfo.overlay?.autoSniper||/^cs2(\.exe)?$/i.test(overlayApp);
   $('recoil-caption').textContent=choice.id==='auto'?(choice.spray?'Automatisch · gerade '+choice.spray.label:'Automatisch · noch keine Waffe gemeldet'):choice.spray?choice.spray.label+' · '+choice.spray.rpm+' Schuss/min':'Allgemein · ohne festes Muster';
   const on=m.enabled&&overlayOn&&cs2App&&overlayCs2;$('recoil-status').textContent=on?'An':'Aus';$('recoil-status').classList.toggle('on',on);
-  $('recoil-runtime').textContent=!m.enabled?'Noch aus. „Für CS2 einrichten“ trägt CS2 als App ein, schaltet „CS2-genau“ ein und speichert Waffe und Werte. Ist der Hinweis schon bestätigt, schaltet es das Experiment gleich mit ein; das Fadenkreuz-Overlay schaltest du selbst ein.':!overlayOn?'Das Experiment ist an, aber das Fadenkreuz-Overlay ist aus.':!cs2App?`Das bewegte Fadenkreuz ist gerade für „${m.app||'keine App'}“ eingestellt, nicht für CS2.`:!overlayCs2?`Das Fadenkreuz-Overlay zeigt sich nur bei „${overlayApp}“. Unter Anpassen › Fadenkreuz das App-Feld leeren oder „cs2“ eintragen.`:'Bereit: in CS2 Linksklick halten. Nur eine Schätzung zum Üben.';
+  const setup=$('recoil-setup');if(setup)setup.textContent=on?'Speichern':'Einschalten';
+  $('recoil-runtime').textContent=!m.enabled?'Noch aus. „Einschalten“ stellt alles für CS2 ein und übernimmt Sensitivity und Mauswerte aus deinem CS2.':!overlayOn?'Das Experiment ist an, aber das Fadenkreuz-Overlay ist aus.':!cs2App?`Das bewegte Fadenkreuz ist gerade für „${m.app||'keine App'}“ eingestellt, nicht für CS2.`:!overlayCs2?`Das Fadenkreuz-Overlay zeigt sich nur bei „${overlayApp}“. Unter Anpassen › Fadenkreuz das App-Feld leeren oder „cs2“ eintragen.`:'Bereit: in CS2 Linksklick halten. Nur eine Schätzung zum Üben.';
   /* Abfragen alle 2 s aktualisieren nur den Status; die Vorschau startet nur bei anderem Muster neu. */
   const anim=choice.id+'|'+(choice.spray?.weapon||choice.spray?.id||'')+'|'+(choice.spray?.rpm||0)+'|'+(points?points.length:0);
   const still=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -560,7 +561,7 @@ $('recoil-setup')?.addEventListener('click',async()=>{if(!motionDraft)return;con
   try{
     /* Ein einziger Auftrag: Werte speichern; ob schon zugestimmt wurde, entscheidet der Dienst nach seinem aktuellen
        Stand (enableIfAccepted), nicht ein veralteter Tab. Ohne Zustimmung nur speichern und zum Hinweis springen. */
-    const result=await api('/api/crosshair/motion',{motion,enableIfAccepted:true});
+    const result=await api('/api/crosshair/motion',{motion,enableIfAccepted:true,readCs2:true});
     /* Das Fadenkreuz-Overlay ist ein allgemeines Werkzeug (auch außerhalb von CS2): nie stillschweigend mit einschalten. */
     const o=result.overlay||crosshairInfo?.overlay;let message=result.message;
     showMotion(result.motion,true);
@@ -578,7 +579,7 @@ async function readCs2Sens(quiet){
   /* Antwort nur übernehmen, wenn derselbe Entwurf noch gilt und niemand die Sensitivity inzwischen selbst geändert hat. */
   const draft=motionDraft,edits=recoilSensEdits;
   try{const result=await api('/api/crosshair/cs2-sens',{});const fresh=motionDraft===draft&&recoilSensEdits===edits;
-    if(result.sens&&fresh){motionDraft.sens=result.sens;showRecoil(crosshairInfo.motion);}
+    if(result.sens&&fresh){motionDraft.sens=result.sens;if(result.yaw)motionDraft.yaw=result.yaw;if(result.pitch)motionDraft.pitch=result.pitch;showRecoil(crosshairInfo.motion);}
     if(fresh&&(!quiet||result.sens))notice({message:result.message});}
   catch(error){if(!quiet)notice(error);}finally{if(button)button.disabled=false;}
 }

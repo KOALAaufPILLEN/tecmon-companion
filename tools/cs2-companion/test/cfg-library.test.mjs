@@ -4,7 +4,7 @@ import { mkdtemp, readFile, readdir, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { BIND_KEYS, CFG_CATALOG, CFG_GROUPS, cfgCommands, cfgText, createCfgLibrary, cleanKey } from "../cfg-library.mjs";
-import { DEFAULT_OVERLAY, createOverlaySettings, cs2WindowMode, cs2Sensitivity, OVERLAY_NOTICE_VERSION, sensFromConvars, steamPathFromReg, windowModeFromVideo } from "../crosshair.mjs";
+import { DEFAULT_OVERLAY, createOverlaySettings, cs2WindowMode, cs2Sensitivity, mouseFromConvars, OVERLAY_NOTICE_VERSION, sensFromConvars, steamPathFromReg, windowModeFromVideo } from "../crosshair.mjs";
 
 /** Erlaubte CS2-Befehle der Sammlung: nur Einstellungen, Binds und Trainings-Befehle. */
 const ALLOWED = /^(bind "[a-z0-9_]+" "[a-z0-9_ ;.+-]+"|(cl|snd|viewmodel|voice|fps|mp|sv|bot|ammo)_[a-z0-9_]+( [-0-9.]+)?|sv_cheats 1|bot_kick|mp_warmup_end)$/;
@@ -89,6 +89,9 @@ test("CS2-Sensitivity: nur der Wert „sensitivity“ aus cs2_user_convars, jün
   assert.equal(sensFromConvars('\t"zoom_sensitivity_ratio"\t\t"1.0"'), null);
   assert.equal(sensFromConvars('\t"sensitivity"\t\t"99"'), null);
   assert.equal(sensFromConvars('\t"sensitivity"\t\t"-1"'), null);
+  // Nutzerentscheid 13.12.2026: auch m_yaw/m_pitch, nur als Grad × 100000, Vorzeichen egal, nichts anderes.
+  assert.deepEqual(mouseFromConvars('\t"sensitivity"\t\t"1.51"\n\t"m_pitch"\t\t"0.016500"\n\t"m_yaw"\t\t"-0.022"'), { sens: 151, yaw: 2200, pitch: 1650 });
+  assert.deepEqual(mouseFromConvars('\t"m_pitch"\t\t"5"'), { sens: null, yaw: null, pitch: null });
   const steam = await mkdtemp(path.join(tmpdir(), "tecmon-steam-"));
   assert.equal(await cs2Sensitivity([steam]), null);
   const cfg = path.join(steam, "userdata", "123", "730", "local", "cfg");

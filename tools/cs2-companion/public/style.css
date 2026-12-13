@@ -495,11 +495,11 @@ body.holo .cockpit-nav .cockpit-entry:focus-visible{--edge:var(--gold);--fill:#e
 #recoil-preview{width:100%;max-width:260px;height:auto;aspect-ratio:13/16;display:block;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);border:1px solid #a78bfa55}
 #recoil-caption{color:var(--gold);font-size:12px;letter-spacing:.06em;text-align:center}
 .recoil-pick{display:grid;gap:10px;min-width:0}
-.recoil-weapons{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.recoil-weapons{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
 body.holo .recoil-weapon{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:8px;min-height:64px;padding:6px 8px;text-align:left;white-space:normal;color:#f1eef7;font-weight:400;--cut:8px;--edge:#3a2f4d;--fill:rgba(255,255,255,.025)}
 body.holo .recoil-weapon[aria-pressed="true"]{--edge:var(--gold);--fill:linear-gradient(135deg,#e8c57330,#a78bfa1c);box-shadow:inset 3px 0 0 var(--gold)}
 .recoil-weapon canvas{width:44px;height:56px}
-.recoil-weapon-text{display:grid;min-width:0}.recoil-weapon-text strong{font-size:12px}.recoil-weapon-text small{font-size:10px;color:var(--muted)}
+.recoil-weapon-text{display:grid;min-width:0}.recoil-weapon-text strong{font-size:12px;overflow-wrap:anywhere}.recoil-weapon-text small{font-size:10px;color:var(--muted)}
 #recoil-status.on{color:var(--gold)}
 @media(max-width:680px){.recoil-stage{grid-template-columns:minmax(0,1fr)}#recoil-preview{max-width:200px}}
 /* Favoriten (13.12.2026, ersetzt die schmale Ansicht): Stern je Option, Stern oben zeigt nur die markierten Karten. */

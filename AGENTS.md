@@ -60,6 +60,17 @@
   lesend, einmal still beim ersten Öffnen der Karte und per Knopf, nur in den Entwurf (gespeichert mit dem nächsten
   Speichern der Bewegung). Steam-Ordner aus `HKCU\Software\Valve\Steam` `SteamPath` (`steamClientDir()`, nur lokale Laufwerkspfade, nie Netzfreigaben), Standardpfad als Rückfall. Weitere CS2-Werte nur mit eigenem Nutzerentscheid.
   DPI nur für den angezeigten Mausweg in cm. Alles als Schätzung beschriften.
+- Verbesserung „Recoil nachzeichnen“ (Nutzerwunsch 13.12.2026, PC-Messung: ohne „CS2-genau“ 72 px daneben):
+  Nutzerentscheid 13.12.2026: zusätzlich `m_yaw` und `m_pitch` aus derselben Datei (`mouseFromConvars()`,
+  `cs2MouseConvars()`), gespeichert als Grad × 100000 (`yaw`/`pitch`, 100–10000, Standard 2200), Vorzeichen ignoriert;
+  der Zielpunkt rechnet waagrecht mit `yaw`, senkrecht mit `pitch`. Der Knopf „Einschalten“ der Karte speichert mit
+  `readCs2: true`: App cs2, „CS2-genau“, Waffe und die gelesenen Werte (nie Overlay stillschweigend mit einschalten).
+  Feuerstöße setzen im Muster fort (`resumeShot()`), nach so vielen Schüssen wie Musterpunkte gilt das Magazin als leer
+  (`empty`): keine weiteren Schüsse, Punkt geht zur Mitte, bis die Taste losgelassen wird. CS2-genau erholt sich mit fester
+  Rate (`EXACT_RECOVER` 8), nicht mit dem Regler. Zeigt Windows einen Mauszeiger (`GetCursorInfo`, CURSOR_SHOWING, kein
+  Spielzugriff; Kaufmenü/Scoreboard), zählt Linksklick nicht als Schuss. „Automatisch“: der Dienst gibt der Figur alle
+  Muster der festen Tabelle (`motion.sprays`), die Figur fragt nur den Waffennamen alle 200 ms über `POST /api/crosshair/gun`
+  (nur bei Experiment an und App vorn, Name nur `weapon_…`). `MOTION_NOTICE_VERSION` dafür 4.
 - `public/crosshair-motion.js` und `CrosshairMotion` in `TecMon.cs` rechnen gleich (Standards, Formeln, Grenzen);
   Änderungen in beiden Dateien und in `test/crosshair-motion.test.mjs`. Neue Eingaben nur mit eigenem Nutzerentscheid.
 

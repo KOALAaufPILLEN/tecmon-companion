@@ -151,7 +151,7 @@ window.TecMonCockpit=function(document){
      Erklärung zeigen sie nur noch beim Zeigen auf ⓘ (Hover, Fokus oder Tippen). Kurze Erklärungen, Statuszeilen und Karten
      ohne Erklärung bekommen kein ⓘ. Die Erklärung bleibt das vorhandene Element der Karte (nie kopiert, Text kann sich
      ändern); sie ist nur ausgeblendet, solange ihr Text der ursprüngliche ist, damit Fehlermeldungen darin sichtbar bleiben. */
-  const infoIntro={'#clips':'#clips-note','#games':':scope>p','#rundentipps':'#tips-note','#chat':':scope>p','#cs2-recoil':':scope>p',
+  const infoIntro={'#clips':'#clips-note','#games':':scope>p','#rundentipps':'#tips-note','#chat':':scope>p','#cs2-recoil':'all::scope>p, #motion-pattern-note',
     '#cs2-fadenkreuz':':scope>p','#dota-tipps':'#dota-note','#stats-backlog':':scope>p','#auto-highlights':'#auto-note','#dota-videos':':scope>p',
     '#deadlock-videos':':scope>p','#skin-tausch':':scope>p','#cfgs':':scope>p','#screen-chat':':scope>p','#local-translators':':scope>p',
     '#chat-overlay-card':'.overlay-box>p.crosshair-note','#chat-fenster':'all:.overlay-box>p.crosshair-note','[data-panel="demos"]':'#demo-download>p','#tecmon-gestalten':':scope>p','#fadenkreuz':':scope>p'};
