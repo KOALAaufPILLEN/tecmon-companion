@@ -1796,7 +1796,31 @@ static class OverlayZ {
   const uint NoSize=0x1,NoMove=0x2,NoActivate=0x10,NoOwnerZ=0x200;
   public static void Raise(Form f){if(f!=null&&f.IsHandleCreated)SetWindowPos(f.Handle,new IntPtr(-1),0,0,0,0,NoSize|NoMove|NoActivate|NoOwnerZ);}
   /* true, wenn neu eingeordnet wurde. */
-  public static bool Keep(Form f,ref IntPtr front,bool force){var now=GetForegroundWindow();if(!force&&now==front)return false;front=now;Raise(f);return true;}
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr hWnd,uint cmd);
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hWnd);
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hWnd,out Rect r);
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd,out uint pid);
+  struct Rect{public int Left,Top,Right,Bottom;}
+  static readonly uint Own=(uint)System.Diagnostics.Process.GetCurrentProcess().Id;
+  /* Liegt ein sichtbares fremdes Fenster über dem Overlay und überdeckt es? Spiele heben sich teils mehrmals kurz
+     hintereinander ohne Vordergrundwechsel (PC-Test 13.12.2026: 1 von 5 Starts verdeckt). Höchstens 64 Fenster. */
+  static bool Covered(Form f){
+    Rect me;if(!GetWindowRect(f.Handle,out me))return false;
+    uint own=Own;
+    IntPtr w=GetWindow(f.Handle,3);
+    for(int n=0;w!=IntPtr.Zero&&n<64;n++,w=GetWindow(w,3)){
+      if(!IsWindowVisible(w))continue;
+      uint pid;GetWindowThreadProcessId(w,out pid);if(pid==own)continue;
+      Rect r;if(!GetWindowRect(w,out r))continue;
+      if(r.Left<me.Right&&r.Right>me.Left&&r.Top<me.Bottom&&r.Bottom>me.Top)return true;
+    }
+    return false;
+  }
+  public static bool Keep(Form f,ref IntPtr front,bool force){
+    var now=GetForegroundWindow();
+    if(!force&&now==front){if(f==null||!f.IsHandleCreated||!Covered(f))return false;}
+    front=now;Raise(f);return true;
+  }
 }
 class ChatOverlay : Form {
   int appearanceSize=100;
