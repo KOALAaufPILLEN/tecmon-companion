@@ -201,7 +201,8 @@ body.holo .reaction-box{--cut:12px;--fill:#1b1626}
 body.holo .reaction-box.go{--edge:#e8c573;--fill:linear-gradient(135deg,#a78bfa,#6d4fc4)}
 body.holo .reaction-box.fail{--edge:#fb7185;--fill:#3a1520}
 body.holo .aim-field{--cut:12px;--edge:rgba(212,167,44,.35);--fill:radial-gradient(circle at 50% 50%,rgba(139,92,246,.12),transparent 70%)}
-body.holo .aim-target{clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%);border-radius:0}
+/* Der allgemeine Knopf-Look (dunkle Füllung, !important) machte das Ziel fast unsichtbar (PC-Test 14.12.2026). */
+body.holo .aim-target{clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%);border-radius:0;border:none!important;background:radial-gradient(circle,#fff 0 18%,#8b5cf6 19% 45%,#f5d36b 46% 60%,#8b5cf6 61%)!important}
 body.holo .memory-pad{border-radius:0;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
 /* Reiter oben: Leiste mit Schnitten, aktiver Reiter als goldenes Parallelogramm. */
 body.holo .panel-tabs{--cut:10px;--fill:#120e19f2}

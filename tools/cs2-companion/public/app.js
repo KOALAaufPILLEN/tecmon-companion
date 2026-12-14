@@ -467,9 +467,11 @@ function drawCrosshair(canvas=$('crosshair-preview'),c=crosshair,o2=overlayDraft
 }
 /* Zeichnet die Form um den Ursprung, mit denselben Maßen wie der native Renderer (CrosshairOverlay.Draw):
    s = Pixel je 1080p-Einheit, spread = zusätzliche Aufweitung in Einheiten (Testfläche des bewegten Fadenkreuzes). */
+/* Wie C# Math.Round im nativen Overlay: ,5 zur geraden Zahl (JS rundet ,5 immer auf; Lücke -3,5/-1,5/0,5 … wich ab). */
+function rnd(x){const f=Math.floor(x),d=x-f;return d>.5?f+1:d<.5?f:(f%2===0?f:f+1);}
 function paintCrosshair(g,c,o2,s,spread){
-  const t=Math.max(1,Math.round(Math.max(1,Math.round(Math.max(.5,c.thickness)*2))*s)),len=Math.round(Math.round(c.size*2)*s),gap=Math.round((Math.max(0,Math.round(c.gap+4))+(spread||0))*s),half=Math.floor(t/2),o=c.outline&&c.outlineThickness>0?Math.max(1,Math.round(c.outlineThickness*s/2)):0;
-  const rects=[];if(o2.shape!=='circle'&&len>0){rects.push([gap,-half,len,t],[-gap-len,-half,len,t],[-half,gap,t,len]);if(!c.tStyle)rects.push([-half,-gap-len,t,len]);}if(c.dot){const dot=Math.max(1,Math.round((o2.dotSize||2)*s));rects.push([-Math.floor(dot/2),-Math.floor(dot/2),dot,dot]);}
+  const t=Math.max(1,rnd(Math.max(1,rnd(Math.max(.5,c.thickness)*2))*s)),len=rnd(rnd(c.size*2)*s),gap=rnd((Math.max(0,rnd(c.gap+4))+(spread||0))*s),half=Math.floor(t/2),o=c.outline&&c.outlineThickness>0?Math.max(1,rnd(c.outlineThickness*s/2)):0;
+  const rects=[];if(o2.shape!=='circle'&&len>0){rects.push([gap,-half,len,t],[-gap-len,-half,len,t],[-half,gap,t,len]);if(!c.tStyle)rects.push([-half,-gap-len,t,len]);}if(c.dot){const dot=Math.max(1,rnd((o2.dotSize||2)*s));rects.push([-Math.floor(dot/2),-Math.floor(dot/2),dot,dot]);}
   g.rotate((o2.rotation||0)*Math.PI/180);g.globalAlpha=(c.alpha??255)/255;
   if(o2.shape==='circle'){const radius=((o2.radius||8)+(spread||0))*s;g.beginPath();g.arc(0,0,radius,0,2*Math.PI);if(o){g.strokeStyle='#000';g.lineWidth=t+2*o;g.stroke();}g.strokeStyle=hex(c.color);g.lineWidth=t;g.stroke();}
   if(o){g.fillStyle='#000';for(const r of rects)g.fillRect(r[0]-o,r[1]-o,r[2]+2*o,r[3]+2*o);}
