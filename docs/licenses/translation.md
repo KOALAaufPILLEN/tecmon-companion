@@ -32,8 +32,9 @@ the TecMon executables.
 | Part | Source (fixed) | Licence | Check |
 | --- | --- | --- | --- |
 | Gemma 4 E4B, Q4_K_M GGUF (4,977,171,584 bytes) | `huggingface.co/unsloth/gemma-4-E4B-it-GGUF`, revision `bfc15c382204943c3a8fff0c750b94ae2364d7a3` | Apache-2.0 (Google; Unsloth quantisation) | SHA-256 `85a896a0…cd1fab87` |
+| Hy-MT3 1.8B, Q4_K_M GGUF (1,348,432,160 bytes), stage “Ausgewogen” since 0.71.9 | `huggingface.co/tencent/Hy-MT3-1.8B-GGUF`, revision `02969629feae5b30a9c084179517a5de188f8862` | Apache-2.0 (Tencent, [LICENSE.txt](https://github.com/Tencent-Hunyuan/Hy-MT3/blob/main/LICENSE.txt)) | SHA-256 `bae6e591…c399a942` |
 | llama.cpp `b12418`, `llama-b12418-bin-win-vulkan-x64.zip` | `github.com/ggml-org/llama.cpp/releases` | MIT | SHA-256 `528df34c…f36034a4` |
 
-Full values are in `tools/cs2-companion/chat-gemma.mjs` (`GEMMA_PACKAGES`). Both are used unchanged. The Apache-2.0
+Full values are in `tools/cs2-companion/chat-gemma.mjs` (`GEMMA_PACKAGES`). All are used unchanged and each model is downloaded only when its own button is pressed. The Apache-2.0
 licence requires passing on the licence text and notices when redistributing; TecMon does not redistribute the model,
 the user downloads it from the original source, and the shipped third-party notices name source and licence.

@@ -10,7 +10,7 @@
   <a href="tools/cs2-companion/README.md">Setup guide</a>
 </p>
 
-**Current version: 0.71.9.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
+**Current version: 0.71.10.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
 
 I live on your Windows desktop. I help turn CS2 demos into highlight videos, translate your match chat locally and keep you company between rounds. You choose my look, my voice and which tools you want to use.
 
@@ -125,6 +125,8 @@ Measured on the developer's gaming laptop (Intel Core i9-13900HX with 32 threads
 | Gemma „Genau“ on the RTX 4080 (Vulkan) | about 0.2–0.3 s | about 7 % (0.22 s of CPU time per line) | about 3.2 GB | about 3.3 GB |
 | Gemma „Genau“ on the processor (4 threads) | about 1.2–2.4 s | about 175 % (5.4 s of CPU time per line) | about 5.3 GB (2.7 GB of it its own, the rest the mapped model file) | none |
 | Gemma „Genau“ on integrated Intel graphics | about 13 s | about 41 % | about 5.6 GB (shared with the graphics) | uses main memory |
+| Hy-MT3 „Ausgewogen“ on the RTX 4080 (Vulkan) | about 0.09 s (median of 22 lines) | not measured | about 1.6 GB | about 1.6 GB |
+| Hy-MT3 „Ausgewogen“ on the processor | about 0.5 s (median of 22 lines) | not measured | about 1.6 GB | none |
 | Bergamot „Schnell“ (default) | about 0.03 s from English, 0.03–0.05 s from other languages (via English); first line after a language change 0.6–0.7 s | about 1.5 % (0.05 s of CPU time per line) | about 0.25–0.5 GB | none |
 
 | Part that keeps running | CPU (one core) | Notes |
@@ -166,6 +168,7 @@ Loading Gemma from scratch takes about 15 s; after a short break, when Windows s
 | Tool | What to expect |
 | --- | --- |
 | Dota 2 package | Optional tips from official GSI, such as last-hit pace, buyback gold and unspent gold. Your own data, during pauses, after death and at match end. Requires Steam's `-gamestateintegration` launch option. |
+| Balanced chat translation (optional) | The middle stage „Ausgewogen“: on request I download Hy-MT3 1.8B by Tencent (about 1.35 GB, Apache-2.0), a pure translation model that runs through the same llama.cpp as Gemma. It is quicker and lighter than Gemma (about 0.09 s per line and 1.6 GB on the reference graphics card) and needs a dedicated card with 2.5 GB or the processor. Load, pick and delete it under Übersetzer › Lokale Übersetzer; Gemma and Hy-MT3 are independent. If it fails, Bergamot translates. |
 | Precise chat translation (optional) | Bergamot stays my fast default. If you want, I download Gemma 4 E4B (about 5 GB, Apache-2.0) and llama.cpp (MIT) from their original sources, check fixed checksums and then translate chat lines more naturally, slang and typos included, on your own graphics card (5 GB or more; integrated graphics stay on Bergamot unless you pick a card yourself). Choose it in the setup or later under Übersetzer › Einrichten; you can pause, resume or delete the download. Nothing leaves your PC, and if Gemma fails, Bergamot translates. |
 | Crosshair overlay | Optional click-through window with shapes, game templates, pixel editing, a pause hotkey and optional CS2 sniper behaviour. |
 | Moving crosshair experiment | Input-based sway, lag, movement, sprint, crouch, aim and recoil estimates for games such as Bodycam. Holding the left mouse button can walk a real CS2 spray pattern for practice. You pick the weapon under Games › CS2 › „Recoil nachzeichnen“, where every pattern is drawn as a tile; „Automatisch“ follows your active weapon via your own GSI data. „CS2-genau“ drops the estimated movement and shows where the next bullet lands, calculated from CS2's field of view and your screen; a purple diamond shows where your target moved through your own mouse movement (from your CS2 sensitivity, m_yaw and m_pitch, which „Einschalten“ reads from CS2's own settings file without changing it, or you enter the sensitivity). Short bursts continue the pattern like CS2, the pattern ends with the magazine, and left clicks with a visible mouse cursor (buy menu, scoreboard) don't count, and the card estimates the mouse distance per magazine from sensitivity and DPI. Off by default, with its own notice and calibration area. |

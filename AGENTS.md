@@ -1162,6 +1162,14 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 
 ## Genauer Übersetzer mit Gemma (`chat-gemma.mjs`, Nutzerentscheid 12.12.2026, ab 0.71.0)
 
+- Mittlere Stufe „Ausgewogen“ (Nutzerentscheid 13.12.2026 nach PC-Vergleich, Nutzermeldung 14.12.2026 „es fehlt die
+  Auswahl auf das mittlere Modell“, ab 0.71.9): `mode: "balanced"` nutzt Hy-MT3 1.8B (`GEMMA_PACKAGES.balanced`, feste
+  Revision, exakte Größe, SHA-256, Apache-2.0) über dieselbe `llama-server`-Laufzeit, Grafikkarten-Wahl, Sparmodus und
+  Bergamot-Rückfall wie Gemma. Eigener Download/Entfernen-Knopf (`model: "balanced"` bei `/api/gemma/install|remove`),
+  Modelle unabhängig voneinander; ist keins mehr da (auch kein angefangener Download), wird der Ordner gelöscht. Prompt nach Modellkarte ohne
+  System-Nachricht und ohne Quellsprache (`buildBalancedRequest()`), Automatik ab `MIN_VRAM_BALANCED_MIB`.
+  In der Auswahl steht Ausgewogen zwischen Schnell und Genau. `GEMMA_MODES` nur anhängen.
+
 - Bergamot bleibt die schnelle Standard-Stufe („Schnell“) und der Rückfall. „Genau“ (`mode: "exact"` in
   `engine/gemma/gemma.json`) fragt zuerst Gemma 4 E4B über `llama-server.exe` (llama.cpp, Vulkan); jeder Fehler, jede
   Zeitüberschreitung (`TRANSLATE_TIMEOUT_MS`) und fehlende Grafikkarte = Bergamot übersetzt. Gilt für CS2-Chat,

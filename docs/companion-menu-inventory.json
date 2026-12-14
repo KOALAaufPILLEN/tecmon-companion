@@ -179,6 +179,10 @@
               "label": "Schnell (Bergamot)"
             },
             {
+              "value": "balanced",
+              "label": "Ausgewogen (Hy-MT3)"
+            },
+            {
               "value": "exact",
               "label": "Genau (Gemma)"
             }
@@ -211,6 +215,18 @@
           "id": "screen-chat-gemma-remove",
           "kind": "button",
           "label": "Gemma entfernen",
+          "options": []
+        },
+        {
+          "id": "screen-chat-hymt-install",
+          "kind": "button",
+          "label": "Hy-MT3 laden",
+          "options": []
+        },
+        {
+          "id": "screen-chat-hymt-remove",
+          "kind": "button",
+          "label": "Hy-MT3 entfernen",
           "options": []
         },
         {

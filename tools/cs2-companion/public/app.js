@@ -1505,15 +1505,24 @@ function renderGemma(g){
   const sel=$('screen-chat-quality');if(!sel)return;
   if(document.activeElement!==sel)sel.value=g.mode;
   sel.querySelector('option[value="exact"]').disabled=!g.installed;
+  // Mittlere Stufe „Ausgewogen“ (Hy-MT3): wählbar, sobald geladen; sonst sichtbar mit Hinweis zum Laden.
+  const hy=g.balanced,hyOpt=sel.querySelector('option[value="balanced"]');
+  if(hyOpt){hyOpt.hidden=!hy;hyOpt.disabled=!hy?.installed;hyOpt.textContent=hy?.installed?'Ausgewogen (Hy-MT3)':'Ausgewogen (Hy-MT3) · erst laden';}
   const mb=n=>`${Math.round(n/1048576).toLocaleString('de-DE')} MB`;
-  $('screen-chat-gemma-state').textContent=!g.offered?'Genau: noch nicht freigegeben':g.download?`lädt ${g.download.part==='model'?'Modell':'llama.cpp'} ${mb(g.download.bytes)} / ${mb(g.download.total)}`:g.installed?(g.economyActive?'Sparmodus beim Spielen: Bergamot übersetzt':g.noDevice?'keine passende Grafikkarte, Bergamot übersetzt':g.running?`Gemma läuft${g.device?' auf '+g.device:''}`:'Gemma bereit'):g.pending?'Gemma wird gleich geladen':'Gemma nicht geladen';
+  const active=g.mode==='balanced'?!!hy?.installed:g.mode==='exact'&&g.installed;
+  const ready=[g.installed?'Gemma bereit':'',hy?.installed?'Hy-MT3 bereit':''].filter(Boolean).join(' · ');
+  $('screen-chat-gemma-state').textContent=!g.offered&&!hy?.offered?'Zusatzmodelle: noch nicht freigegeben':g.download?`lädt ${g.download.part==='model'?'Gemma':g.download.part==='balanced'?'Hy-MT3':'llama.cpp'} ${mb(g.download.bytes)} / ${mb(g.download.total)}`:active?(g.economyActive?'Sparmodus beim Spielen: Bergamot übersetzt':g.noDevice?'keine passende Grafikkarte, Bergamot übersetzt':g.running?`${g.engine} läuft${g.device?' auf '+g.device:''}`:`${g.engine} bereit`):g.pending?'Gemma wird gleich geladen':ready||'kein Zusatzmodell geladen';
   $('screen-chat-gemma-install').hidden=!g.offered||g.installed;$('screen-chat-gemma-install').disabled=!!g.download;
-  const eco=$('screen-chat-economy');if(eco){$('screen-chat-economy-row').hidden=!g.installed;if(document.activeElement!==eco)eco.checked=!!g.economyFast;}
+  $('screen-chat-hymt-install').hidden=!hy?.offered||hy.installed;$('screen-chat-hymt-install').disabled=!!g.download;
+  $('screen-chat-hymt-remove').hidden=!hy?.installed||!!g.download;
+  const anyModel=g.installed||!!hy?.installed;
+  const eco=$('screen-chat-economy');if(eco){$('screen-chat-economy-row').hidden=!anyModel;if(document.activeElement!==eco)eco.checked=!!g.economyFast;}
   $('screen-chat-gemma-remove').hidden=!g.installed||!!g.download;$('screen-chat-gemma-cancel').hidden=!g.download;
-  const row=$('screen-chat-gpu-row'),gpu=$('screen-chat-gpu');row.hidden=!g.installed;
-  if(g.installed&&!g.devices&&!gemmaDevicesAsked){gemmaDevicesAsked=true;api('/api/gemma/devices').then(r=>renderGemma(r.gemma)).catch(()=>{});}
+  const row=$('screen-chat-gpu-row'),gpu=$('screen-chat-gpu');row.hidden=!anyModel;
+  if(!anyModel)gemmaDevicesAsked=false; // nach Entfernen und erneutem Laden Karten wieder abfragen
+  if(anyModel&&!g.devices&&!gemmaDevicesAsked){gemmaDevicesAsked=true;api('/api/gemma/devices').then(r=>renderGemma(r.gemma)).catch(()=>{});}
   // Prozessor steht immer zur Wahl, auch wenn nur die Grafikkarten-Liste aus dem Zustand kommt.
-  const devs=g.devices?[...g.devices.filter(d=>!d.cpu),{id:'cpu',cpu:true}]:null;
+  const devs=anyModel?[...(g.devices||[]).filter(d=>!d.cpu),{id:'cpu',cpu:true}]:null; // auch ohne gefundene Grafikkarte
   const list=JSON.stringify([devs,g.chosenDevice]);
   if(devs&&list!==gemmaDeviceList&&document.activeElement!==gpu){gemmaDeviceList=list;
     gpu.replaceChildren(el('option','Automatisch (beste eigene Karte)'),...devs.map(d=>{const o=el('option',d.cpu?'Prozessor (CPU) · Grafikkarte bleibt frei, etwas langsamer':`${d.name} · ${(d.mib/1024).toFixed(1).replace('.',',')} GB${d.integrated?' · eingebaut, sehr langsam':''}`);o.value=d.id;return o;}));
@@ -1522,7 +1531,7 @@ function renderGemma(g){
   const slow=g.integrated;
   // Warnung als eigene Zeile über dem Hinweis (PC-Test 13.12.2026: im langen grauen Text übersehen).
   const warn=$('screen-chat-gemma-warn');warn.hidden=!slow;warn.textContent=slow?'⚠ Eingebaute Grafik ist für laufenden Chat zu langsam (gemessen etwa 13 s je Zeile). Zeilen, die länger warten, übersetzt Bergamot, sobald seine Sprachmodelle heruntergeladen sind. Besser eine eigene Grafikkarte oder den Prozessor wählen.':'';
-  note.textContent=(g.error?`Gemma: ${g.error} `:'')+(g.offered?'':'Genau (Gemma) gibt es nur im installierten Windows-Companion. ')+note.dataset.base;
+  note.textContent=(g.error?`${g.engine||'Gemma'}: ${g.error} `:'')+(g.offered?'':'Genau (Gemma) gibt es nur im installierten Windows-Companion. ')+note.dataset.base;
 }
 $('screen-chat-quality')?.addEventListener('change',e=>api('/api/gemma/mode',{mode:e.target.value}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(err=>{notice(err);loadScreenChat().catch(()=>{});}));
 $('screen-chat-economy')?.addEventListener('change',e=>api('/api/gemma/economy',{on:e.target.checked}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));
@@ -1530,6 +1539,8 @@ $('screen-chat-gemma-install')?.addEventListener('click',()=>api('/api/gemma/ins
 $('screen-chat-gpu')?.addEventListener('change',e=>api('/api/gemma/device',{device:e.target.value}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));
 $('screen-chat-gemma-cancel')?.addEventListener('click',()=>api('/api/gemma/cancel',{}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));
 $('screen-chat-gemma-remove')?.addEventListener('click',()=>api('/api/gemma/remove',{}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));
+$('screen-chat-hymt-install')?.addEventListener('click',()=>api('/api/gemma/install',{model:'balanced'}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));
+$('screen-chat-hymt-remove')?.addEventListener('click',()=>api('/api/gemma/remove',{model:'balanced'}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));
 const screenSettings=body=>api('/api/screen-chat/settings',body).then(r=>{if(r.message)$('notice').textContent=r.message;screenSignature='';return loadScreenChat();}).catch(notice);
 $('screen-chat-toggle')?.addEventListener('click',()=>{
   if(screenState?.enabled)return screenSettings({enabled:false});
