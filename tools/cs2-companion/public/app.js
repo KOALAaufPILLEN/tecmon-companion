@@ -1476,7 +1476,7 @@ function renderGemma(g){
   const row=$('screen-chat-gpu-row'),gpu=$('screen-chat-gpu');row.hidden=!anyModel;
   if(anyModel&&!g.devices&&!gemmaDevicesAsked){gemmaDevicesAsked=true;api('/api/gemma/devices').then(r=>renderGemma(r.gemma)).catch(()=>{});}
   // Prozessor steht immer zur Wahl, auch wenn nur die Grafikkarten-Liste aus dem Zustand kommt.
-  const devs=g.devices?[...g.devices.filter(d=>!d.cpu),{id:'cpu',cpu:true}]:null;
+  const devs=anyModel?[...(g.devices||[]).filter(d=>!d.cpu),{id:'cpu',cpu:true}]:null; // auch ohne gefundene Grafikkarte
   const list=JSON.stringify([devs,g.chosenDevice]);
   if(devs&&list!==gemmaDeviceList&&document.activeElement!==gpu){gemmaDeviceList=list;
     gpu.replaceChildren(el('option','Automatisch (beste eigene Karte)'),...devs.map(d=>{const o=el('option',d.cpu?'Prozessor (CPU) · Grafikkarte bleibt frei, etwas langsamer':`${d.name} · ${(d.mib/1024).toFixed(1).replace('.',',')} GB${d.integrated?' · eingebaut, sehr langsam':''}`);o.value=d.id;return o;}));

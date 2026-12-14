@@ -231,6 +231,7 @@ export async function createGemma({
   let download = null; // { part, bytes, total }
   let abort = null;
   let downloadError = "";
+  let installing = "", removing = false; // welches Modell gerade lädt; Entfernen läuft
   let child = null, port = 0, starting = null, launch = 0, lastUse = 0, serverError = "", device = undefined, devices = null, serverKey = "";
   /** Modell der aktuellen Stufe („model“ = Gemma, „balanced“ = Hy-MT3). */
   const activeKey = () => MODE_MODEL[settings.mode] || "model";
@@ -422,7 +423,7 @@ export async function createGemma({
       runtime: { label: packages.runtime.label, version: packages.runtime.version, size: packages.runtime.size || packages.runtime.maxSize, license: packages.runtime.license },
     }),
     /** Soll eine Zeile genau übersetzt werden? Nur bei „Genau“, fertig installiert und nicht ohne passende Karte. */
-    wanted: () => settings.mode !== "fast" && ready(activeKey()) && device !== null && !economy(),
+    wanted: () => settings.mode !== "fast" && ready(activeKey()) && device !== null && !economy() && !removing,
     /** Figur meldet alle paar Sekunden, ob sie gerade beim Spielen sparsam ist. */
     setEconomy(active) {
       economyAt = active === true ? now() : 0;
@@ -475,8 +476,10 @@ export async function createGemma({
       const name = engineName(key);
       if (!offeredModel(key)) throw new Error(`${name} ist in dieser Version nicht verfügbar.`);
       if (download || abort) throw new Error("Es wird schon ein Modell geladen.");
+      if (removing) throw new Error("Ein Modell wird gerade entfernt.");
       downloadError = "";
       abort = new AbortController();
+      installing = key;
       try {
         await mkdir(root, { recursive: true });
         const needed = (installed.runtime ? 0 : limitOf(packages.runtime) * 3)
@@ -498,35 +501,43 @@ export async function createGemma({
         downloadError = abort.signal.aborted ? `Download abgebrochen. „${name} laden“ setzt ihn fort.` : error.message;
         throw error;
       } finally {
-        download = null; abort = null;
+        download = null; abort = null; installing = "";
       }
       return api.state();
     },
     cancel() {
       if (abort) abort.abort();
-      if (settings.pending) { settings = { ...settings, pending: false }; save().catch(() => {}); }
+      // Nur ein abgebrochener Gemma-Download nimmt den Installer-Wunsch „Gemma laden“ zurück.
+      if (settings.pending && installing !== "balanced") { settings = { ...settings, pending: false }; save().catch(() => {}); }
       return api.state();
     },
     /** Ein Modell löschen; ist danach keins mehr da, auch Laufzeit und Einstellungen. */
     async remove(which = "model") {
       const key = which === "balanced" ? "balanced" : "model";
       if (download || abort) throw new Error("Download läuft noch. Erst abbrechen.");
-      stopServer();
-      // Ein anderes Modell zählt auch, wenn nur sein angefangener Download (.part) liegt: der soll fortsetzbar bleiben.
-      let other = keys.find((k) => k !== key && installed[k]);
-      for (const k of keys) if (!other && k !== key && await stat(modelPart(k)).then((st) => st.size > 0, () => false)) other = k;
-      if (!other) {
-        await rm(root, { recursive: true, force: true });
-        settings = { mode: "fast", pending: false, device: "" };
-        device = undefined; devices = null;
-      } else {
-        await rm(modelFile(key), { force: true });
-        await rm(modelPart(key), { force: true });
-        if (activeKey() === key && settings.mode !== "fast") settings = { ...settings, mode: "fast" };
-        await save();
+      if (removing) throw new Error("Ein Modell wird gerade entfernt.");
+      removing = true;
+      try {
+        // Ein anderes Modell zählt auch, wenn nur sein angefangener Download (.part) liegt: der soll fortsetzbar bleiben.
+        let other = keys.find((k) => k !== key && installed[k]);
+        for (const k of keys) if (!other && k !== key && await stat(modelPart(k)).then((st) => st.size > 0, () => false)) other = k;
+        // Server nur beenden, wenn er dieses Modell nutzt (oder alles gelöscht wird), nicht das andere Modell unterbrechen.
+        if (!other || serverKey === key || (starting && activeKey() === key)) stopServer();
+        if (!other) {
+          await rm(root, { recursive: true, force: true });
+          settings = { mode: "fast", pending: false, device: "" };
+          device = undefined; devices = null;
+        } else {
+          await rm(modelFile(key), { force: true });
+          await rm(modelPart(key), { force: true });
+          if (activeKey() === key && settings.mode !== "fast") settings = { ...settings, mode: "fast" };
+          await save();
+        }
+      } finally {
+        downloadError = "";
+        await refresh().catch(() => {});
+        removing = false;
       }
-      downloadError = "";
-      await refresh();
       return api.state();
     },
     /** Eine Chatzeile übersetzen. `from` darf leer sein (Sprache unklar). Wirft bei Fehlern, dann übersetzt Bergamot. */
