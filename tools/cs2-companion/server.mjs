@@ -1646,22 +1646,27 @@ export async function createCompanion({
       }
       if (url.pathname === "/api/gemma/mode") {
         const state = await gemma.setMode(input.mode);
-        return json(res, 200, { gemma: state, message: state.mode === "exact" ? "Genau (Gemma) an. Bergamot springt bei Fehlern ein." : "Schnell (Bergamot) an." });
+        return json(res, 200, { gemma: state, message: state.mode === "exact" ? "Genau (Gemma) an. Bergamot springt bei Fehlern ein." : state.mode === "balanced" ? "Ausgewogen (Hy-MT3) an. Bergamot springt bei Fehlern ein." : "Schnell (Bergamot) an." });
       }
       if (url.pathname === "/api/gemma/economy") {
         const state = await gemma.setEconomyFast(input.on === true);
-        return json(res, 200, { gemma: state, message: state.economyFast ? "Im Sparmodus beim Spielen übersetzt jetzt Schnell (Bergamot)." : "Gemma übersetzt auch im Sparmodus." });
+        return json(res, 200, { gemma: state, message: state.economyFast ? "Im Sparmodus beim Spielen übersetzt jetzt Schnell (Bergamot)." : `${state.engine} übersetzt auch im Sparmodus.` });
       }
       if (url.pathname === "/api/gemma/install") {
-        gemma.install().catch(() => {});
-        return json(res, 200, { gemma: gemma.state(), message: "Gemma wird geladen …" });
+        const which = input.model === "balanced" ? "balanced" : "model";
+        gemma.install(which).catch(() => {});
+        return json(res, 200, { gemma: gemma.state(), message: which === "balanced" ? "Hy-MT3 wird geladen …" : "Gemma wird geladen …" });
       }
       if (url.pathname === "/api/gemma/device") {
         const state = await gemma.setDevice(input.device);
-        return json(res, 200, { gemma: state, message: state.chosenDevice === "cpu" ? "Gemma läuft auf dem Prozessor (langsamer, ohne Grafikspeicher)." : gemma.lastIntegrated ? "Achtung: Eingebaute Grafik ist für laufenden Chat zu langsam. Zeilen, die länger warten, übersetzt Bergamot, sobald seine Sprachmodelle heruntergeladen sind." : state.chosenDevice ? "Gemma nutzt die gewählte Grafikkarte." : "Gemma wählt die Grafikkarte automatisch." });
+        return json(res, 200, { gemma: state, message: state.chosenDevice === "cpu" ? `${state.engine} läuft auf dem Prozessor (langsamer, ohne Grafikspeicher).` : gemma.lastIntegrated ? "Achtung: Eingebaute Grafik ist für laufenden Chat zu langsam. Zeilen, die länger warten, übersetzt Bergamot, sobald seine Sprachmodelle heruntergeladen sind." : state.chosenDevice ? "Die gewählte Grafikkarte wird genutzt." : "Die Grafikkarte wird automatisch gewählt." });
       }
-      if (url.pathname === "/api/gemma/cancel") return json(res, 200, { gemma: gemma.cancel(), message: "Download wird abgebrochen. „Gemma laden“ setzt ihn später fort." });
-      if (url.pathname === "/api/gemma/remove") return json(res, 200, { gemma: await gemma.remove(), message: "Gemma entfernt. Bergamot übersetzt." });
+      if (url.pathname === "/api/gemma/cancel") return json(res, 200, { gemma: gemma.cancel(), message: "Download wird abgebrochen. Erneutes Laden setzt ihn später fort." });
+      if (url.pathname === "/api/gemma/remove") {
+        const which = input.model === "balanced" ? "balanced" : "model";
+        const state = await gemma.remove(which);
+        return json(res, 200, { gemma: state, message: `${which === "balanced" ? "Hy-MT3" : "Gemma"} entfernt.${state.mode === "fast" ? " Bergamot übersetzt." : ""}` });
+      }
       if (url.pathname === "/api/game-scoreboard/settings") {
         const state = await gameScoreboard.setSettings(input);
         return json(res, 200, { scoreboard: state, message: state.enabled ? (state.games.length ? "Scoreboard für alle Spiele an." : "An. Jetzt „Spiel hinzufügen“ drücken und ins Spiel wechseln.") : "Scoreboard für alle Spiele aus." });
