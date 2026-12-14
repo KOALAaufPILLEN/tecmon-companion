@@ -5,8 +5,10 @@
 I'm TecMon. Let me walk you from setup to your first local recording. My app still shows German labels, so I've included them where you need to click. Changes and release history live in [CHANGELOG.md](../../CHANGELOG.md).
 
 For my new Meshy bodies, open **Anpassen → TecMon gestalten**, choose a base and close the studio before switching.
-In **Malstudio → Augen & Münder**, download and choose one of ten complete faces. Eyes, resting mouth and speaking
-mouth remain separate layers that you can paint or replace with PNGs. Choosing creates a draft; **Save** applies it.
+In **Malstudio → Augen & Münder**, download and choose a simple LED eye set matched to your model (24 variants).
+Colour and shape suit the shell; speaking retains the LED colour. Choosing creates a draft; **Save** applies it.
+The illustrated eyes and mouth sets are preserved as parked drafts, hidden from the gallery. You can still paint
+or import your own eyes and mouths as separate layers; existing saved faces stay intact.
 Earlier base revisions remain selectable as **bisherige Version**, with their own paint and original UV layout.
 
 <img src="../../docs/readme/start.svg" width="100%" alt="">

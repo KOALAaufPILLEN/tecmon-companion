@@ -1,0 +1,194 @@
+[
+  {
+    "id": "led-tecmon-original-v1",
+    "model": "tecmon-original",
+    "name": "Original",
+    "shape": "Rund",
+    "color": "B65FEF",
+    "offsetY": 6
+  },
+  {
+    "id": "led-amethyst-v1",
+    "model": "amethyst-v2",
+    "name": "Amethyst",
+    "shape": "Kristall",
+    "color": "9738FF",
+    "offsetY": 0
+  },
+  {
+    "id": "led-bone-dragon-v1",
+    "model": "bone-dragon-v1",
+    "name": "Knochendrache",
+    "shape": "Böse",
+    "color": "57ABDE",
+    "offsetY": 0
+  },
+  {
+    "id": "led-copper-phoenix-v1",
+    "model": "copper-phoenix-v1",
+    "name": "Kupferphönix",
+    "shape": "Flamme",
+    "color": "F58818",
+    "offsetY": 0
+  },
+  {
+    "id": "led-cyber-tiger-v1",
+    "model": "cyber-tiger-v1",
+    "name": "Cyber-Tiger Orange",
+    "shape": "Fuchs",
+    "color": "10CEE8",
+    "offsetY": 0
+  },
+  {
+    "id": "led-deepsea-v1",
+    "model": "deepsea-v2",
+    "name": "Tiefsee",
+    "shape": "Schlitz",
+    "color": "10C8AD",
+    "offsetY": 0
+  },
+  {
+    "id": "led-dragon-v1",
+    "model": "dragon-v2",
+    "name": "Drache",
+    "shape": "Schlitz",
+    "color": "FFB020",
+    "offsetY": 0
+  },
+  {
+    "id": "led-green-crest-v1",
+    "model": "green-crest-v1",
+    "name": "Schuppenkamm",
+    "shape": "Böse",
+    "color": "79CD28",
+    "offsetY": 0
+  },
+  {
+    "id": "led-industry-v1",
+    "model": "industry-v1",
+    "name": "Industrie",
+    "shape": "Cyber",
+    "color": "EC9C22",
+    "offsetY": 0
+  },
+  {
+    "id": "led-kaiju-v1",
+    "model": "kaiju-v2",
+    "name": "Kaiju",
+    "shape": "Böse",
+    "color": "9436ED",
+    "offsetY": 0
+  },
+  {
+    "id": "led-mecha-blue-v1",
+    "model": "mecha-blue-v1",
+    "name": "Mecha Blau-Gold",
+    "shape": "Cyber",
+    "color": "2288EB",
+    "offsetY": 0
+  },
+  {
+    "id": "led-mecha-cyan-v1",
+    "model": "mecha-cyan-v1",
+    "name": "Mecha Rot-Cyan",
+    "shape": "Cyber",
+    "color": "10CEE8",
+    "offsetY": 0
+  },
+  {
+    "id": "led-mecha-silver-v1",
+    "model": "mecha-silver-v1",
+    "name": "Mecha Rot-Silber",
+    "shape": "Cyber",
+    "color": "F02B45",
+    "offsetY": 0
+  },
+  {
+    "id": "led-orbit-v1",
+    "model": "orbit-v2",
+    "name": "Orbit",
+    "shape": "Rund",
+    "color": "287FEE",
+    "offsetY": 0
+  },
+  {
+    "id": "led-phoenix-v1",
+    "model": "phoenix-v1",
+    "name": "Feuerphönix",
+    "shape": "Flamme",
+    "color": "F7AA20",
+    "offsetY": 0
+  },
+  {
+    "id": "led-reef-v1",
+    "model": "reef-v1",
+    "name": "Riff",
+    "shape": "Rund",
+    "color": "13B7A1",
+    "offsetY": 0
+  },
+  {
+    "id": "led-rosegold-v1",
+    "model": "rosegold-v1",
+    "name": "Rosegold",
+    "shape": "Rund",
+    "color": "E36F97",
+    "offsetY": 0
+  },
+  {
+    "id": "led-scarab-v1",
+    "model": "scarab-v1",
+    "name": "Skarabäus",
+    "shape": "Schlitz",
+    "color": "32AD6A",
+    "offsetY": 0
+  },
+  {
+    "id": "led-silver-turquoise-v1",
+    "model": "silver-turquoise-v1",
+    "name": "Silber-Türkis",
+    "shape": "Kristall",
+    "color": "22BEC7",
+    "offsetY": 0
+  },
+  {
+    "id": "led-skull-v1",
+    "model": "skull-v1",
+    "name": "Knochenkrone",
+    "shape": "Schatten",
+    "color": "AD63E6",
+    "offsetY": 0
+  },
+  {
+    "id": "led-steel-v1",
+    "model": "steel-v2",
+    "name": "Stahl",
+    "shape": "Böse",
+    "color": "E63240",
+    "offsetY": 0
+  },
+  {
+    "id": "led-tiger-v1",
+    "model": "tiger-v2",
+    "name": "Tiger",
+    "shape": "Fuchs",
+    "color": "EDAA26",
+    "offsetY": -2
+  },
+  {
+    "id": "led-white-tiger-v1",
+    "model": "white-tiger-v1",
+    "name": "Cyber-Tiger Weiß",
+    "shape": "Fuchs",
+    "color": "409DCF",
+    "offsetY": 0
+  },
+  {
+    "id": "led-wolf-v1",
+    "model": "wolf-v1",
+    "name": "Schwarzer Wolf",
+    "shape": "Schatten",
+    "color": "397BCF",
+    "offsetY": 0
+  }
+]

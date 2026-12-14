@@ -164,6 +164,11 @@ jobs:
           if($LASTEXITCODE -ne 0){throw 'Face package test compilation failed'}
           & $exe $stage (Get-Location).Path (Join-Path $stage 'face-layers/packages')
           if($LASTEXITCODE -ne 0){throw 'Face package gallery/speech test failed'}
+          $exe=Join-Path $stage 'LedEyeSelfTest.exe'
+          & $compiler /nologo /langversion:5 /target:exe /main:LedEyeSelfTest /platform:x64 /optimize+ /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Web.Extensions.dll /r:Microsoft.CSharp.dll ("/resource:"+(Resolve-Path -LiteralPath 'tools/cs2-companion/windows/desktop-bot-model.zip').Path+",TecMonModel") ("/resource:"+(Resolve-Path -LiteralPath 'tools/cs2-companion/public/splash-logo.png').Path+",TecMonLogo") "/out:$exe" $native (Resolve-Path -LiteralPath 'tools/cs2-companion/windows/LedEyeSelfTest.cs').Path
+          if($LASTEXITCODE -ne 0){throw 'LED eye test compilation failed'}
+          & $exe $stage (Get-Location).Path (Join-Path $stage 'face-layers/led-eyes')
+          if($LASTEXITCODE -ne 0){throw 'Model-matched LED eye test failed'}
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && runner.os == 'Windows' }}
         with:

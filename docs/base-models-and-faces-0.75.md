@@ -1,7 +1,17 @@
 # Basismodelle und Gesichter · 0.75.0
 
-Stand 14.12.2026: Fortsetzung von PR #209/#213, noch nicht gemergt oder veröffentlicht.
+Stand 15.12.2026: Fortsetzung von PR #209/#213, noch nicht gemergt oder veröffentlicht.
 Die installierte Anwendung wird bei der Vorbereitung nicht verändert.
+
+## Aktuelle Augenwahl
+
+24 einfache LED-Sätze aus den bisherigen nativen Pixelvorlagen, passend zu Farbe und Charakter jeder aktuellen
+Modellbasis. Keine zusätzlichen Münder. Leere Mund-/Sprechebenen erhalten die LED-Augenfarbe beim Sprechen;
+Blinzeln und Blick bleiben aktiv. Original erhält eine angepasste Augenhöhe, Tiger eine eigene Position.
+Die folgenden ausgearbeiteten Gesichter und die Classic-Mundkorrektur sind **zurückgestellt**: alle elf Paketstände,
+Quellen, PNGs und Prompts bleiben erhalten, erscheinen aber nicht mehr in der normalen Downloadgalerie.
+Bestehende Nutzerentwürfe bleiben erhalten; neue LED-Auswahl wird erst nach Speichern übernommen.
+Spezifikation/Herkunft: `scripts/figure-3d/led-eyes-v1/`. Native Prüfung: `LedEyeSelfTest`.
 
 ## Modelle
 

@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-14",
+  "date": "2026-12-15",
   "version": "0.75.0",
   "sourceCommit": "d9f9dd8f9f9bc7734ba76260380becd93314753b",
   "catalogueModelsIncludingOriginal": 31,
@@ -7,8 +7,8 @@
   "newRevisions": 7,
   "faceSets": 10,
   "node": {
-    "total": 395,
-    "passed": 393,
+    "total": 396,
+    "passed": 394,
     "skipped": 2,
     "failed": 0
   },
@@ -18,13 +18,15 @@
   "native": {
     "BaseModelSelfTest": "PASS, all 31 catalogue models including original",
     "FaceLayerSelfTest": "PASS, all 31 catalogue models including original",
-    "FacePackSelfTest": "PASS, all ten actual packages; gallery/undo/save/export/rest/speech/blink/rear"
+    "FacePackSelfTest": "PASS, all ten actual packages; gallery/undo/save/export/rest/speech/blink/rear",
+    "LedEyeSelfTest": "PASS all 24 sets on matching bases; blink/gaze/rear, stable speech colour, gallery/model preservation, undo/save/export"
   },
   "updateBuild": {
     "bytes": 10496000,
     "limitBytes": 20971520,
     "optionalDemoRewriterIncluded": false,
-    "releaseCiRequiresFullRewriterBuild": true
+    "releaseCiRequiresFullRewriterBuild": true,
+    "predatesLedChanges": true
   },
   "models": [
     {
@@ -312,5 +314,9 @@
     "node": "395 tests, 393 passed, two existing skips",
     "native": "PASS all eleven face revisions; gallery/undo/save/export/rest/speech/blink/rear",
     "preview": "classic-mouth-v2.gif"
-  }
+  },
+  "activeLedSets": 24,
+  "illustratedFacesParked": true,
+  "ledSourceCommit": "2f8a2fe23c1067b17dda00c0202448379ca29174",
+  "ledVisualProof": "led-eyes-models.jpg"
 }

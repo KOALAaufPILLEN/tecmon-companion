@@ -1,5 +1,16 @@
 # Regeln für den TecMon Companion
 
+## LED-Augen statt ausgearbeiteter Gesichter (Nutzerentscheid 15.12.2026)
+
+- 24 passende LED-Sätze für Original und bevorzugte Meshy-Basen aus den vorhandenen nativen
+  `FigurePaintStudio.Template`-Formen; Farbe und ggf. Position je Modell in `scripts/figure-3d/led-eyes-v1/specs.json`.
+  Keine Bildgenerierung, keine neuen Münder. Leere mouth/talk-Ebenen halten die LED-Farbe auch beim Sprechen;
+  Blinzeln/Blickbewegung und bearbeitbare Pixel bleiben erhalten. Modell/Hülle nicht bei Augenwahl ändern.
+- Die elf `face-…`-Paketstände samt Original-PNGs/Prompts bleiben unverändert erhalten, Katalog `parked: true`
+  blendet sie nur aus der normalen Galerie aus. Keine gespeicherten Nutzerentwürfe automatisch umstellen.
+  Neue feste IDs/Commit-URLs/Hashes. Native Prüfung aller 24 Sätze auf dem jeweiligen Modell inklusive
+  Galerie, Blinzeln, Rückseite, Sprechen, Speichern und Export (`LedEyeSelfTest`); Vorschauen nur daraus.
+
 ## Neue Basen und Gesichtspakete (Nutzerwunsch 14.12.2026, ab 0.75.0)
 
 - Neue Laufzeitmodelle isolieren sichtbares Visierglas in einem eigenen Atlasstreifen (`--isolate-visor`).
