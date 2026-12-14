@@ -330,8 +330,9 @@ function headOf(q) {
   const h = q.text.match(/^([^:：]{1,40}?)\s*[:：]$/u);
   return h && (/[@\uFE6B\uFF20]/u.test(h[1]) || !/\s/u.test(h[1])) ? h : null;
 }
-/** Zeile, die als Text unter einem „Name:“ stehen kann (kein Name, Kanal, keine Meldung, kein weiterer Kopf). */
-const isBody = (q) => !!q && !q.named && !q.channel && !q.notice && !headOf(q);
+/** Zeile, die als Text unter einem „Name:“ stehen kann (kein Name, Kanal, keine feste Meldung, kein weiterer Kopf). */
+// Betragszeilen ohne Meldungswort (`soft`) dürfen Text sein; ob der ganze Block eine Meldung ist, prüft der Aufrufer.
+const isBody = (q) => !!q && !q.named && !q.channel && (!q.notice || q.soft) && !headOf(q);
 
 /** OCR-Zeilen (von oben nach unten) zu Chatnachrichten; Umbrüche werden an die Nachricht davor gehängt. */
 export function screenMessages(lines, rules = DEFAULT_RULES, options = {}) {
