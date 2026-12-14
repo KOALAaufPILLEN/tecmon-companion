@@ -5,7 +5,9 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.71.10 · TecMon-Bereich und Fadenkreuz-Karte überarbeitet (14.12.2026)
 
-Stand: offener PR #228 auf `main` (nach 0.71.9), noch nicht gemergt; auf dem PC ungetestet.
+Stand: offener PR #228 auf `main` (nach 0.71.9), noch nicht gemergt. PC-Test 14.12.2026 mit 530d0d4 im Testfenster auf dem
+Nebenmonitor (Hintergrund, Minispiele, Fadenkreuz-Vorschau gegen den nativen Zeichencode, Info-Feld, 980/460 px); die zwei
+dabei gefundenen Fehler sind behoben. Offen: Overlay live über einem Spiel, Nachtest der Korrekturen auf dem PC.
 
 - Minispiele (Nutzermeldung 14.12.2026, „das Zielen geht nicht“): „Ziele treffen“ zählt Treffer beim Drücken. Vorher
   rückte das Ziel durch das allgemeine Knopf-Nachgeben beim Drücken zur Seite, das Loslassen traf daneben und der Klick
@@ -36,6 +38,8 @@ Stand: offener PR #228 auf `main` (nach 0.71.9), noch nicht gemergt; auf dem PC 
 - Nach PC-Test (14.12.2026, Testfenster auf dem Nebenmonitor): Das Ziel im Zielen-Spiel ist wieder hell sichtbar (der
   allgemeine Knopf-Look überdeckte es, auch schon in 0.71.9); die Fadenkreuz-Vorschau rundet ,5-Werte wie das native
   Overlay zur geraden Zahl (Lücke -3,5/-1,5/0,5/2,5/4,5 war eine Stufe zu groß).
+- Antworten und „Nochmal“ gehören der Runde, die sie erzeugt hat; eine alte Preisfrage, Quizantwort oder Zahl ersetzt
+  kein inzwischen gestartetes anderes Spiel.
 - Neue Texte in allen sieben Übersetzungen.
 
 ## 0.71.9 · Mittlere Übersetzer-Stufe „Ausgewogen“ (14.12.2026)
