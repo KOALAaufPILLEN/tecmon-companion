@@ -5,7 +5,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.71.12 · Spielfarben im Chat gehen seltener verloren (14.12.2026)
 
-Stand: PR #231, nach #230 auf `main` gemergt (Commit folgt im Doku-Nachtrag); auf dem PC noch nicht mit echtem Spielbild geprüft.
+Stand: gemergt am 14.12.2026 als PR #231 (`4a7c6e3`), CI (Ubuntu, Windows) grün; auf dem PC noch nicht mit echtem Spielbild geprüft.
 
 - Nutzermeldung „Bergamot nimmt die Farben nicht mit“: Ursache war nicht der Übersetzer, sondern das Lesen. Auf dem
   PC hatten 37 von 40 CS2-Zeilen keine Namensfarbe. Die Farben hängen bei Bergamot, Hy-MT3 und Gemma gleich an der Zeile.
