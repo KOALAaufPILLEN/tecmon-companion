@@ -9,7 +9,7 @@ The local Companion page, native settings window, quick menu and speech bubble s
 | Colours | Black and deep violet foundations, violet `#a78bfa` edges, meaningful gold `#e8c573` accents. Large cards have gold edges at their two main corners. |
 | Selection | A selected tab is a gold parallelogram; enabled options and installed packages have a gold edge. Other options stay violet or neutral. |
 | Inputs | Angular fields, dark fill, thin border; gold focus edge. |
-| Background | A fine starfield with staggered violet glows. Keep the stars still when animation is disabled. |
+| Background | Plain dark background (`--bg`), no starfield since 14 Dec 2026 (user request). Do not add it back. |
 | Shapes | Diamond status points and parallelogram tabs. Use the existing angular vocabulary for new controls. |
 | Categories | Vertical titles, state on the right, diamond arrow: violet when closed, gold when open. Open categories have a gold edge; keep one open at a time. |
 | Motion | Name transitioned properties and use `--tm-dur-*`; never `transition: all`. Press scale is `0.96`, never below `0.95`. Hover effects only for `@media (hover: hover) and (pointer: fine)`; wide cards change colour only. |

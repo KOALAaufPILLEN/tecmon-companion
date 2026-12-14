@@ -10,7 +10,7 @@
   <a href="tools/cs2-companion/README.md">Setup guide</a>
 </p>
 
-**Current version: 0.71.8.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
+**Current version: 0.71.10.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
 
 I live on your Windows desktop. I help turn CS2 demos into highlight videos, translate your match chat locally and keep you company between rounds. You choose my look, my voice and which tools you want to use.
 
@@ -208,7 +208,7 @@ I can float as a live 3D figure or use pre-rendered sprites in **Low process** m
 
 The paint studio keeps changes as a draft until **Save**. You can share a design as a `.tecmon-design` file. While you're painting, my desktop figure pauses and hides so the studio has room to work.
 
-I keep level, mood, energy and friendship locally. Give me an energy snack or try a reaction test, rock-paper-scissors or guess-the-number between matches.
+I keep level, mood, energy and friendship locally. Give me an energy snack or play a quick round between matches: reaction test, rock-paper-scissors, aim targets (with misses and accuracy), pattern memory or guess-the-number. Switching games stops the old one cleanly.
 
 <details>
 <summary><strong>A quick tour of my menu</strong></summary>
@@ -221,7 +221,7 @@ My settings window sizes itself to your screen, and you can drag any edge to mak
 
 Pick Simple or Advanced view, replay the guided tour, or set a menu hotkey. My bubble can sit by me, on the CS2 monitor or in both places, without taking focus from the game. It avoids my figure and open menus.
 
-The visual language is shared with the website: dark starfields, violet edges, gold selections and cut corners. See the [design notes](docs/companion-style.md) if you're building a new screen for me.
+The visual language is shared with the website: a plain dark background, violet edges, gold selections and cut corners. See the [design notes](docs/companion-style.md) if you're building a new screen for me.
 
 </details>
 

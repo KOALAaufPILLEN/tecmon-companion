@@ -3,6 +3,46 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.71.10 · TecMon-Bereich und Fadenkreuz-Karte überarbeitet (14.12.2026)
+
+Stand: offener PR #228 auf `main` (nach 0.71.9), noch nicht gemergt. PC-Test 14.12.2026 mit 530d0d4 im Testfenster auf dem
+Nebenmonitor (Hintergrund, Minispiele, Fadenkreuz-Vorschau gegen den nativen Zeichencode, Info-Feld, 980/460 px); die zwei
+dabei gefundenen Fehler sind behoben. Offen: Overlay live über einem Spiel, Nachtest der Korrekturen auf dem PC.
+
+- Minispiele (Nutzermeldung 14.12.2026, „das Zielen geht nicht“): „Ziele treffen“ zählt Treffer beim Drücken. Vorher
+  rückte das Ziel durch das allgemeine Knopf-Nachgeben beim Drücken zur Seite, das Loslassen traf daneben und der Klick
+  zählte nicht. Klicks daneben zählen jetzt als Fehlschuss (+0,5 s), am Ende stehen Zeit und Treffsicherheit.
+- Reaktionstest: „Zu früh“ und das Ergebnis starten mit dem nächsten Klick eine neue Runde (vorher tat der Klick nichts),
+  gezählt wird beim Drücken. Ein Spielwechsel beendet laufende Timer und das Muster-Merken sauber.
+  Schere, Stein, Papier zeigt den Stand, Zahlenraten den noch möglichen Bereich, das gewählte Spiel ist markiert.
+- Level und Persönlichkeit: Zählerzeile mit Komplimenten und Snacks, Hinweis, wenn TecMon schläft oder zu müde ist,
+  Starttext statt leerer Zeile. Ein Minispiel weckt TecMon (vorher blieb er beim Spielen „schlafend“).
+- Sternenhimmel im Hintergrund entfernt (Nutzerwunsch 14.12.2026), schlichter dunkler Hintergrund.
+- Kartenköpfe: Stern und i stehen in allen Karten untereinander, auch bei längerem Zustand wie „Level 1“.
+- Fadenkreuz-Overlay (Nutzermeldung 14.12.2026, „schlecht aufgebaut, falsche Anzeige beim Testen“):
+  - Reiterwechsel ändert den Entwurf nicht mehr. Vorher stellte „Selbst anpassen“ eine gewählte Vorlage still auf das
+    Kreuz um, die Vorschau zeigte danach ein anderes Fadenkreuz. Erst eine Änderung dort wechselt die Form; ein Hinweis
+    im Reiter sagt das.
+  - Die Testfläche des bewegten Fadenkreuzes zeichnet dieselbe Form wie Vorschau und Overlay (Umriss, Punktgröße,
+    Deckkraft, Drehung, Skalierung), nicht mehr eine vereinfachte Form mit festem Punkt.
+  - Aufbau: Overlay an/aus oben, dann Vorschau und Gestaltung, dann „Bildschirm, Position & Taste“, das Experiment
+    „Bewegtes Fadenkreuz“ am Ende. Die lange Erklärung steht hinter dem i, der CS2-Knopf nur noch im Reiter Spiele,
+    die Speichern-Leiste ist deckend.
+- Nach Review: Strichstärke, Länge und Abstand der Testfläche runden wie der native Renderer (mindestens 1 px), die
+  Punktgröße verlässt ein gewähltes Bild, gehaltene Leertaste zählt im Ziel- und Reaktionstest nur einmal, eine noch
+  ladende Quizfrage ersetzt nach einem Spielwechsel nicht das neue Spiel, das Info-Feld scrollt, wenn es höher als das Fenster ist.
+- Zweites Review: Ziel- und Reaktionstest lassen sich auch per Tastatur, Sprachsteuerung und Hilfsmitteln auslösen
+  (Klick ohne Maus, gehaltene Taste zählt einmal); ein beendeter Reaktionstest ist gesperrt und ersetzt kein anderes
+  Spiel; Tab vom i springt in ein langes Info-Feld (Pfeiltasten scrollen, Tab zurück); ein ungültiger Spielwert weckt TecMon nicht;
+  „Nochmal“ einer beendeten Runde ersetzt kein anderes Spiel mehr; Esc im Info-Feld gibt den Fokus an das i zurück.
+- Nach PC-Test (14.12.2026, Testfenster auf dem Nebenmonitor): Das Ziel im Zielen-Spiel ist wieder hell sichtbar (der
+  allgemeine Knopf-Look überdeckte es, auch schon in 0.71.9); die Fadenkreuz-Vorschau rundet ,5-Werte wie das native
+  Overlay zur geraden Zahl (Lücke -3,5/-1,5/0,5/2,5/4,5 war eine Stufe zu groß).
+- Antworten und „Nochmal“ gehören der Runde, die sie erzeugt hat; eine alte Preisfrage, Quizantwort oder Zahl ersetzt
+  kein inzwischen gestartetes anderes Spiel (auch Schere-Stein-Papier); scheitert das Laden einer Quizfrage, steht dort
+  „Nochmal versuchen“.
+- Neue Texte in allen sieben Übersetzungen.
+
 ## 0.71.9 · Mittlere Übersetzer-Stufe „Ausgewogen“ (14.12.2026)
 
 Stand: gemergt am 14.12.2026 als PR #227 (`91736e1`), CI (Ubuntu, Windows) grün. Auf dem PC noch ungetestet.
