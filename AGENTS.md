@@ -794,6 +794,11 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 
 ## Persönlichkeit und TecMon-Werte (`personality.mjs`)
 
+- Minispiele (`public/app.js`, Nutzermeldung 14.12.2026): Treffer und Reaktion beim Drücken zählen (`pointerdown`), nie
+  erst beim Loslassen; bewegliche Spielelemente nicht über `transform` positionieren, weil das allgemeine Nachgeben
+  (`button:active{transform:scale(.96)}`) es sonst überschreibt. Jedes Spiel meldet seine Timer über `gameRun()` an, damit
+  ein Spielwechsel sie beendet. Laufzeittexte in Stücken bauen, die die Kataloge übersetzen können.
+
 - Modi `nett`, `normal`, `nerdy`, `huan` ändern nur den Ton
   (`flavorTip()` setzt einen Satzanfang vor den Tipp). Inhalt, Kategorien,
   Zeitpunkte und `BRIEFING_LIMIT` der Rundentipps bleiben unverändert.
@@ -1056,6 +1061,10 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Sekunden ohne Serverzustand. `wanted` bleibt an, damit GSI-Wechsel keine Hotkey-Pause zurücksetzen.
   GSI-Konfiguration erhalten, solange eingeschaltete Automatik sie braucht, auch ohne Tipps/Auto-Highlights.
   Globale Gestaltung weiterhin unabhängig von CS2. Kein exklusives Vollbild über Hooks/Injektion erzwingen.
+- Reiterwechsel im Fadenkreuz-Studio (Spiele / Selbst anpassen / Eigenes Design) ändert den Entwurf nie
+  (Nutzermeldung 14.12.2026): erst eine Änderung im Reiter übernimmt dessen Form (`leaveImage()`). Vorschau, Testfläche
+  des bewegten Fadenkreuzes und nativer Renderer zeichnen mit denselben Maßen (`paintCrosshair()` = `CrosshairOverlay.Draw`).
+  Kartenaufbau: Overlay an/aus, Vorschau und Gestaltung, Bildschirm/Taste, Experiment am Ende; lange Erklärung hinter dem i.
 - Fadenkreuz-Formauswahl und T-Häkchen synchron halten: T aktiviert das Kreuz auch
   nach einer Kreis-/Punktvorlage. Regler ohne Wirkung für die gewählte Form/Punkt/
   Umriss deaktivieren; Vorschau und nativer Renderer müssen dieselbe Wahl darstellen.
@@ -1308,7 +1317,7 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 - TecMon-Stil (wie `docs/tecmon-style.md` der Webseite und `docs/companion-style.md` hier):
   abgeschnittene Ecken statt Rundungen (`clip-path`, `border-radius: 0`, `--cut`/`--edge`/`--fill`),
   eckige Eingabefelder, Lila für Rahmen und Kanten, Gold für die aktive Wahl, Fokus und die
-  zwei Hauptecken großer Karten; Sternenhimmel als allgemeiner Hintergrund; Statuspunkte als Raute, Reiter als Parallelogramm.
+  zwei Hauptecken großer Karten; schlichter dunkler Hintergrund ohne Sternenhimmel (Nutzerwunsch 14.12.2026); Statuspunkte als Raute, Reiter als Parallelogramm.
   Neue Stilregeln dort und in `docs/companion-style.md` eintragen; das README verlinkt diese Kurzfassung.
 - Gleiche UI-Regeln wie auf tecmon.online: TecMon-Farben (Schwarz, Lila, Gold),
   Buttons mit Hover nur bei Maus und sichtbarem Nachgeben beim Drücken
@@ -1320,8 +1329,8 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   dasselbe Aussehen über `body.holo` in `public/style.css`: abgeschnittene Ecken
   (`--cut`/`--edge`/`--fill`, kein `border-radius`), lila Rahmen, Gold für aktive Wahl,
   Fokus und die zwei Hauptecken großer Karten, aktive Reiter als goldenes Parallelogramm,
-  Statuspunkte als Raute, Sternenhimmel als Hintergrund (steht bei
-  `prefers-reduced-motion` still). Kein Cyan-Holo-Look mehr; neue Elemente in diese
+  Statuspunkte als Raute, dunkler Hintergrund ohne Sternenhimmel (seit 14.12.2026, Nutzerwunsch: „so wenig, dann
+  brauchen wir ihn auch nicht“; nicht wieder einbauen). Kein Cyan-Holo-Look mehr; neue Elemente in diese
   Regeln einhängen statt eigene Farben festzulegen.
 - Rechtsklick auf Figur und Tray-Symbol öffnet `QuickMenu` (`OpenQuick()`/`BuildQuick()` in
   `TecMon.cs`) mit den sechs Bereichen (siehe „Ein Menü überall“); „Alles öffnen“ öffnet das Fenster.

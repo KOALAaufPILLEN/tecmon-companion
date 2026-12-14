@@ -425,12 +425,17 @@ function loadGameCrosshairs(){
 }
 $('crosshair-game')?.addEventListener('change',()=>{showGameCrosshairs();$('crosshair-game-status').textContent='Spiel gewählt. Eine Vorlage anklicken, um sie zu übernehmen.';});
 const overlayNumeric=['radius','dotSize','scale','rotation','monitor','offsetX','offsetY','imageSize'];
+let studioTab='games';
 function studioMode(mode){
+  studioTab=mode;
   for(const key of studioModes){const active=key===mode;$('crosshair-tab-'+key)?.setAttribute('aria-selected',String(active));if($('crosshair-panel-'+key))$('crosshair-panel-'+key).hidden=!active;}
 }
 function crosshairControls(){
   if(!crosshair||!overlayDraft)return;
-  const circle=overlayDraft.shape==='circle',image=overlayDraft.shape==='image';
+  /* Unter „Selbst anpassen“ bleiben die Regler bedienbar, auch wenn gerade eine Vorlage oder ein eigenes Design aktiv ist:
+     erst eine Änderung dort wechselt auf das gezeichnete Kreuz (leaveImage()). */
+  const circle=overlayDraft.shape==='circle',image=overlayDraft.shape==='image'&&studioTab!=='classic';
+  const note=$('crosshair-classic-note');if(note)note.hidden=!(overlayDraft.shape==='image'&&studioTab==='classic');
   $('overlay-shape').value=image?'image':circle?'circle':crosshair.tStyle?'t':'cross';
   for(const key of ['size','gap'])$('crosshair-'+key).disabled=circle||image;
   for(const key of ['thickness','color','outline','dot','tStyle'])$('crosshair-'+key).disabled=image;
@@ -440,6 +445,8 @@ function crosshairControls(){
   $('overlay-dotSize').disabled=image||!crosshair.dot;
   $('crosshair-outlineThickness').disabled=image||!crosshair.outline;
 }
+/* Eine Änderung unter „Selbst anpassen“ ersetzt eine aktive Vorlage oder ein eigenes Design durch das Kreuz. */
+function leaveImage(){if(overlayDraft?.shape!=='image')return;overlayDraft.gamePreset='';chooseCrosshairShape(crosshair?.tStyle?'t':'cross');crosshairDirty(true);showGameCrosshairs();}
 function chooseCrosshairShape(shape){
   overlayDraft.shape=['circle','image'].includes(shape)?shape:'cross';crosshair.tStyle=shape==='t';
   if(shape!=='circle'&&crosshair.size===0)crosshair.size=3;
@@ -456,12 +463,17 @@ function drawCrosshair(canvas=$('crosshair-preview'),c=crosshair,o2=overlayDraft
     g.save();g.translate(w/2,w/2);g.rotate((o2.rotation||0)*Math.PI/180);g.globalAlpha=c.alpha/255;
     globalThis.TecMonArt?.draw(g,o2.artwork,size);g.restore();return;
   }
-  const t=Math.max(1,Math.round(Math.max(.5,c.thickness)*2))*s,len=Math.round(c.size*2)*s,gap=Math.max(0,Math.round(c.gap+4))*s,half=Math.floor(t/2),o=c.outline&&c.outlineThickness>0?c.outlineThickness*s/2:0;
+  g.save();g.translate(w/2,w/2);paintCrosshair(g,c,o2,s,0);g.restore();
+}
+/* Zeichnet die Form um den Ursprung, mit denselben Maßen wie der native Renderer (CrosshairOverlay.Draw):
+   s = Pixel je 1080p-Einheit, spread = zusätzliche Aufweitung in Einheiten (Testfläche des bewegten Fadenkreuzes). */
+function paintCrosshair(g,c,o2,s,spread){
+  const t=Math.max(1,Math.round(Math.max(.5,c.thickness)*2))*s,len=Math.round(c.size*2)*s,gap=(Math.max(0,Math.round(c.gap+4))+(spread||0))*s,half=Math.floor(t/2),o=c.outline&&c.outlineThickness>0?Math.max(1,c.outlineThickness*s/2):0;
   const rects=[];if(o2.shape!=='circle'&&len>0){rects.push([gap,-half,len,t],[-gap-len,-half,len,t],[-half,gap,t,len]);if(!c.tStyle)rects.push([-half,-gap-len,t,len]);}if(c.dot){const dot=Math.max(1,Math.round((o2.dotSize||2)*s));rects.push([-Math.floor(dot/2),-Math.floor(dot/2),dot,dot]);}
-  g.save();g.translate(w/2,w/2);g.rotate((o2.rotation||0)*Math.PI/180);g.globalAlpha=c.alpha/255;
-  if(o2.shape==='circle'){const radius=(o2.radius||8)*s;g.beginPath();g.arc(0,0,radius,0,2*Math.PI);if(o){g.strokeStyle='#000';g.lineWidth=t+2*o;g.stroke();}g.strokeStyle=hex(c.color);g.lineWidth=t;g.stroke();}
+  g.rotate((o2.rotation||0)*Math.PI/180);g.globalAlpha=(c.alpha??255)/255;
+  if(o2.shape==='circle'){const radius=((o2.radius||8)+(spread||0))*s;g.beginPath();g.arc(0,0,radius,0,2*Math.PI);if(o){g.strokeStyle='#000';g.lineWidth=t+2*o;g.stroke();}g.strokeStyle=hex(c.color);g.lineWidth=t;g.stroke();}
   if(o){g.fillStyle='#000';for(const r of rects)g.fillRect(r[0]-o,r[1]-o,r[2]+2*o,r[3]+2*o);}
-  g.fillStyle=hex(c.color);for(const r of rects)g.fillRect(...r);g.restore();
+  g.fillStyle=hex(c.color);for(const r of rects)g.fillRect(...r);g.globalAlpha=1;
 }
 function showCrosshair(){
   if(!crosshair)return;if(overlayDraft?.shape==='circle')crosshair.tStyle=false;const c=crosshair;
@@ -482,17 +494,16 @@ async function loadCrosshair(){
     loadGameCrosshairs();studioMode('games');showCs2Crosshair();showCrosshair();showOverlayEditor();showOverlay(crosshairInfo.overlay);showMotion(crosshairInfo.motion,true);}catch(error){notice(error);}
 }
 for(const mode of studioModes)$('crosshair-tab-'+mode)?.addEventListener('click',()=>{
-  studioMode(mode);if(!overlayDraft)return;const shape=overlayDraft.shape;
-  if(mode==='classic'&&overlayDraft.shape==='image'){overlayDraft.gamePreset='';chooseCrosshairShape('cross');showGameCrosshairs();}
-  if(mode==='custom'&&overlayDraft.artwork)chooseCrosshairShape('image');
-  if(overlayDraft.shape!==shape)crosshairDirty(true);// Reiter, der die Form wechselt, ist eine Änderung; reines Umschalten nicht.
+  /* Reines Umschalten der Reiter ändert den Entwurf nicht (Nutzermeldung 14.12.2026: die Vorschau zeigte danach ein
+     anderes Fadenkreuz als gewählt). Erst eine Änderung im Reiter übernimmt dessen Form. */
+  studioMode(mode);if(!overlayDraft)return;
   showCrosshair();showOverlayEditor();
 });
 for(const mode of studioModes)$('crosshair-tab-'+mode)?.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const next=e.key==='Home'?studioModes[0]:e.key==='End'?studioModes.at(-1):studioModes[(studioModes.indexOf(mode)+(e.key==='ArrowRight'?1:studioModes.length-1))%studioModes.length];$('crosshair-tab-'+next).click();$('crosshair-tab-'+next).focus();});
-for(const k of crossKeys)$('crosshair-'+k)?.addEventListener('input',e=>{crosshair[k]=Number(e.target.value);showCrosshair();});
-for(const k of ['outline','dot','tStyle'])$('crosshair-'+k)?.addEventListener('change',e=>{crosshair[k]=e.target.checked;if(k==='tStyle'&&e.target.checked&&overlayDraft)chooseCrosshairShape('t');showCrosshair();});
+for(const k of crossKeys)$('crosshair-'+k)?.addEventListener('input',e=>{if(k!=='alpha')leaveImage();crosshair[k]=Number(e.target.value);showCrosshair();});
+for(const k of ['outline','dot','tStyle'])$('crosshair-'+k)?.addEventListener('change',e=>{leaveImage();crosshair[k]=e.target.checked;if(k==='tStyle'&&e.target.checked&&overlayDraft)chooseCrosshairShape('t');showCrosshair();});
 $('crosshair-style')?.addEventListener('change',e=>{crosshair.style=Number(e.target.value);showCrosshair();});
-$('crosshair-color')?.addEventListener('input',e=>{const v=e.target.value;crosshair.color=[1,3,5].map(i=>parseInt(v.slice(i,i+2),16));showCrosshair();});
+$('crosshair-color')?.addEventListener('input',e=>{leaveImage();const v=e.target.value;crosshair.color=[1,3,5].map(i=>parseInt(v.slice(i,i+2),16));showCrosshair();});
 $('crosshair-import')?.addEventListener('click',async()=>{try{const result=await api('/api/crosshair/decode',{code:$('crosshair-code').value});cs2Draft=result.crosshair;showCs2Crosshair();$('crosshair-cfg-status').textContent='Code in den CS2-Entwurf übernommen. Noch nicht gespeichert.';}catch(error){notice(error);}});
 $('crosshair-copy')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(crossCommands(cs2Draft).join('; '));$('crosshair-cfg-status').textContent='CS2-Befehle kopiert. In der CS2-Konsole einfügen.';}catch(error){notice(error);}});
 $('crosshair-save')?.addEventListener('click',async()=>{const button=$('crosshair-save');button.disabled=true;try{const rev=crosshairRev;const result=await api('/api/crosshair/profile',{crosshair,overlay:overlayDraft});crosshair=result.crosshair;overlayDraft={...result.overlay};artStudio?.saved();if(rev===crosshairRev)crosshairDirty(false);if($('crosshair-game-status'))$('crosshair-game-status').textContent='Gespeichert. Die Spielauswahl filtert nur die Vorlagen; dein Fadenkreuz bleibt erhalten.';showCrosshair();showOverlayEditor();showOverlay(result.overlay);notice({message:result.message});}catch(error){notice(error);}finally{button.disabled=false;}});
@@ -673,12 +684,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('motion-consent')
     const sky=g.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#2a2338');sky.addColorStop(.6,'#151020');sky.addColorStop(1,'#0b0a11');g.fillStyle=sky;g.fillRect(0,0,w,h);
     g.strokeStyle='rgba(167,139,250,.25)';g.lineWidth=1;g.beginPath();g.moveTo(w/2,0);g.lineTo(w/2,h);g.moveTo(0,h/2);g.lineTo(w,h/2);g.stroke();
     if(!out||out.hidden){g.fillStyle='rgba(232,230,240,.6)';g.font='12px Segoe UI, sans-serif';g.textAlign='center';g.fillText(out?.hidden?'Zielen: Overlay ausgeblendet':'Hineinklicken zum Testen',w/2,h-12);if(out?.hidden)return;}
-    const x=w/2+(out?out.x:0),y=h/2+(out?out.y:0),sp=out?Math.round(out.spread):0;
-    const t=Math.max(1,Math.round(Math.max(.5,c.thickness)*2)),len=Math.round(c.size*2),gap=Math.max(0,Math.round(c.gap+4))+sp;
-    g.fillStyle=hex(c.color||[167,139,250]);
-    if(overlayDraft?.shape==='image'&&overlayDraft.artwork&&globalThis.TecMonArt){g.save();g.translate(x,y);g.globalAlpha=(c.alpha??255)/255;globalThis.TecMonArt.draw(g,overlayDraft.artwork,Math.min(160,(overlayDraft.imageSize||32)*(overlayDraft.scale||1)));g.restore();return;}
-    if(overlayDraft?.shape==='circle'){g.strokeStyle=g.fillStyle;g.lineWidth=t;g.beginPath();g.arc(x,y,(overlayDraft.radius||8)+sp,0,2*Math.PI);g.stroke();}
-    else{const r=[[gap,-t/2,len,t],[-gap-len,-t/2,len,t],[-t/2,gap,t,len]];if(!c.tStyle)r.push([-t/2,-gap-len,t,len]);if(c.dot||!len)r.push([-1.5,-1.5,3,3]);for(const q of r)g.fillRect(Math.round(x+q[0]),Math.round(y+q[1]),q[2],q[3]);}
+    /* Gleiche Form wie Live-Vorschau und Overlay (Umriss, Punktgröße, Deckkraft, Drehung, Skalierung), in Originalgröße
+       (1080p). Früher zeichnete die Testfläche eine vereinfachte Form ohne Umriss und mit festem Punkt (Nutzermeldung 14.12.2026). */
+    const x=Math.round(w/2+(out?out.x:0)),y=Math.round(h/2+(out?out.y:0)),sp=out?Math.round(out.spread):0,o2=overlayDraft||{},s=Math.max(.5,Math.min(4,o2.scale||1));
+    g.save();g.translate(x,y);
+    if(o2.shape==='image'&&o2.artwork&&globalThis.TecMonArt){g.rotate((o2.rotation||0)*Math.PI/180);g.globalAlpha=(c.alpha??255)/255;globalThis.TecMonArt.draw(g,o2.artwork,Math.min(160,(o2.imageSize||32)*s));}
+    else paintCrosshair(g,{outlineThickness:1,alpha:255,...c},o2,s,sp);
+    g.restore();
   }
   function tick(now){
     if(!active){frame=0;return;}
@@ -771,11 +783,14 @@ function showPet(state){
   $('pet-xp').max=state.next;$('pet-xp').value=state.xp;$('pet-xp-text').textContent=`${state.xp}/${state.next}`;
   for(const k of ['mood','energy','friendship']){$('pet-'+k).value=state[k];$(`pet-${k}-text`).textContent=state[k];}
   if(state.event)$('pet-says').textContent=`„${state.event.text}“`;
+  else if(!$('pet-says').textContent)$('pet-says').textContent='Klick auf einen Knopf, dann antwortet TecMon hier und in seiner Sprechblase.';
+  /* Kurzer Hinweis, warum TecMon gerade nicht mitmacht (schläft oder müde); sonst ausgeblendet. */
+  const hint=$('pet-hint');if(hint){const text=state.asleep?'TecMon schläft und lädt Energie auf. Anstupsen oder ein Snack weckt ihn.':state.energy<10?'TecMon ist zu müde für Tricks. Ein Snack oder etwas Schlaf hilft.':'';hint.textContent=text;hint.hidden=!text;}
   $('pet-sleep').textContent=state.asleep?'Aufwecken':'Schlafen';$('pet-sleep').dataset.pet=state.asleep?'wake':'sleep';
   const modes=$('pet-modes');if(modes.childElementCount!==state.modes.length)modes.replaceChildren(...state.modes.map(m=>{const b=el('button',m.label);b.type='button';b.dataset.mode=m.id;b.setAttribute('role','radio');b.addEventListener('click',()=>{if(m.id==='huan'&&pet&&pet.mode!=='huan'&&!confirm('HUAN-Modus (ab 18) einschalten?\n\nTecMon wird derb: Flüche und harter Trashtalk über dein Aim, deine Waffenwahl, dein Quiz-Wissen und deine Spielweise. Keine Beleidigungen von Menschen.'))return;petCall('/api/pet/mode',{mode:m.id});});return b;}));
   for(const b of modes.children){const on=b.dataset.mode===state.mode;b.className=on?'':'subtle';b.setAttribute('aria-checked',on);}
   const c=state.counts||{},games=['reaction','rps','quiz','guess','memory','price','aim'].reduce((n,g)=>n+(c['game_'+g]||0),0);
-  $('pet-counts').textContent=`Angestupst ${c.poke||0}× · Witze ${c.joke||0} · Tricks ${c.trick||0} · Spiele ${games}`;
+  $('pet-counts').textContent=`Angestupst ${c.poke||0}× · Witze ${c.joke||0}× · Komplimente ${c.compliment||0}× · Tricks ${c.trick||0}× · Snacks ${c.feed||0}× · Minispiele ${games}×`;
   const best=state.best||{};$('game-best').textContent=[best.reaction?`Bester Reaktionstest: ${best.reaction} ms`:'',c.win_rps?`Schere-Stein-Papier gewonnen: ${c.win_rps}×`:'',c.win_quiz?`Quiz richtig: ${c.win_quiz}×`:'',best.aim?`Ziele: ${(best.aim/1000).toFixed(2)} s`:'',best.memory?`Muster: ${best.memory}`:'',best.guess?`Zahl geraten in ${best.guess} Versuchen`:'',c.win_price?`Preise richtig: ${c.win_price}×`:''].filter(Boolean).join(' · ');
 }
 /* Dota 2: eigener Schalter, eigenes Token, gleiche Regeln (nur eigene Werte, nur in Pausen). */
@@ -824,71 +839,101 @@ function showGames(list){
   window.companionMenu?.filterGames();
 }
 let gameArea=$('game-area');const area=()=>gameArea;
+/* Laufende Minispiele aufräumen (Timer, Animationen), bevor ein anderes Spiel startet. Sonst liefen alte Timer
+   weiter und schrieben in ein schon ersetztes Feld. */
+let gameStop=()=>{};
+function gameRun(stop){gameStop();gameStop=stop||(()=>{});}
 function gameDone(game,win,score){return petCall('/api/pet/game',{game,win,score});}
+function againButton(text,run){const b=el('button',text,'subtle');b.type='button';b.addEventListener('click',run);return b;}
 /* Quiz und Preisfrage: TecMons Spruch direkt unter dem Ergebnis zeigen. */
 function petReply(result,game,ok){gameDone(game,ok,ok?1:0).then(p=>{if(p&&p.event&&p.event.text&&result.isConnected)result.append(el('small',`TecMon: „${p.event.text}“`,'pet-reply'));});}
-/* Reaktionstest: warten, bis das Feld lila wird, dann so schnell wie möglich klicken. */
+/* Reaktionstest: warten, bis das Feld lila wird, dann so schnell wie möglich drücken. Zählt beim Drücken
+   (pointerdown), nicht erst beim Loslassen. Zu früh oder fertig: der nächste Druck startet eine neue Runde
+   (früher stand „Nochmal?“ da, ein Klick tat aber nichts). */
 function reactionGame(){
   const box=el('button','Warte auf Lila …','reaction-box');box.type='button';let ready=0,timer=0,over=false;
   timer=setTimeout(()=>{ready=performance.now();box.classList.add('go');box.textContent='JETZT!';},1200+Math.random()*2500);
-  box.addEventListener('click',()=>{if(over)return;over=true;clearTimeout(timer);
-    if(!ready){box.textContent='Zu früh! Nochmal?';box.classList.add('fail');gameDone('reaction',false,0);return;}
-    const ms=Math.round(performance.now()-ready);box.textContent=`${ms} ms`;gameDone('reaction',ms<300,ms);});
-  area().replaceChildren(box,el('p','Klick, sobald das Feld lila wird. Unter 300 ms gilt als Sieg.'));
+  gameRun(()=>clearTimeout(timer));
+  const hit=e=>{if(e&&e.button>0)return;e?.preventDefault();if(over){reactionGame();return;}over=true;clearTimeout(timer);
+    if(!ready){box.textContent='Zu früh! Klick für eine neue Runde.';box.classList.add('fail');gameDone('reaction',false,0);return;}
+    const ms=Math.round(performance.now()-ready);box.textContent=`${ms} ms · Klick für eine neue Runde`;gameDone('reaction',ms<300,ms);};
+  box.addEventListener('pointerdown',hit);box.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')hit(e);});
+  area().replaceChildren(box,el('p','Drück, sobald das Feld lila wird. Unter 300 ms gilt als Sieg.'));box.focus({preventScroll:true});
 }
 /* Schere, Stein, Papier gegen TecMon. */
 function rpsGame(){
-  const names=['Schere','Stein','Papier'],icons=['✌','✊','✋'];const result=el('p','Was nimmst du?');
+  gameRun();
+  const names=['Schere','Stein','Papier'],icons=['✌','✊','✋'];const result=el('p','Was nimmst du?');let wins=0,losses=0;
   const buttons=names.map((n,i)=>{const b=el('button',`${icons[i]} ${n}`);b.type='button';b.addEventListener('click',()=>{const bot=Math.floor(Math.random()*3),diff=(i-bot+3)%3;
-    result.textContent=`TecMon nimmt ${icons[bot]} ${names[bot]}. `+(diff===0?'Unentschieden.':diff===1?'Du gewinnst!':'TecMon gewinnt.');if(diff!==0)gameDone('rps',diff===1,0);});return b;});
+    if(diff===1)wins++;else if(diff===2)losses++;
+    /* Einzelne Textstücke, damit die Sprachauswahl jedes für sich übersetzt. */
+    result.replaceChildren(`TecMon nimmt ${icons[bot]} ${names[bot]}.`,' ',diff===0?'Unentschieden.':diff===1?'Du gewinnst!':'TecMon gewinnt.',' ',`Stand ${wins}:${losses}`);if(diff!==0)gameDone('rps',diff===1,0);});return b;});
   const row=el('div','','pet-buttons');row.append(...buttons);area().replaceChildren(row,result);
 }
 /* Callout-Quiz: auf welcher Map liegt der Ort? */
 async function quizGame(){
+  gameRun();
   try{const q=await api('/api/pet/quiz');const result=el('p','');const row=el('div','','pet-buttons');
-    row.append(...q.options.map((o,i)=>{const b=el('button',o);b.type='button';b.addEventListener('click',()=>{for(const x of row.children)x.disabled=true;const ok=i===q.answer;b.className=ok?'':'subtle';result.textContent=ok?'Richtig!':`Falsch, richtig ist ${q.options[q.answer]}.`;petReply(result,'quiz',ok);const next=el('button','Nächste Frage','subtle');next.type='button';next.addEventListener('click',quizGame);result.append(' ',next);});return b;}));
+    row.append(...q.options.map((o,i)=>{const b=el('button',o);b.type='button';b.addEventListener('click',()=>{for(const x of row.children)x.disabled=true;const ok=i===q.answer;b.className=ok?'':'subtle';result.textContent=ok?'Richtig!':`Falsch, richtig ist ${q.options[q.answer]}.`;petReply(result,'quiz',ok);result.append(' ',againButton('Nächste Frage',quizGame));});return b;}));
     area().replaceChildren(el('p',q.question,'quiz-question'),row,result);}catch(error){notice(error);}
 }
 /* Waffenpreis-Quiz: was kostet die Waffe in CS2? */
 const PRICES=[['AK-47',2700],['M4A4',3100],['M4A1-S',2900],['AWP',4750],['Desert Eagle',700],['Galil AR',1800],['FAMAS',2050],['MP9',1250],['MAC-10',1050],['SSG 08',1700],['P250',300],['Five-SeveN',500],['Tec-9',500],['UMP-45',1200],['AUG',3300],['SG 553',3000],['Zeus x27',200],['Kevlar + Helm',1000]];
 function priceGame(){
+  gameRun();
   const [name,price]=PRICES[Math.floor(Math.random()*PRICES.length)];const set=new Set([price]);
   while(set.size<4)set.add(PRICES[Math.floor(Math.random()*PRICES.length)][1]);
   const options=[...set].sort(()=>Math.random()-.5);const result=el('p','');const row=el('div','','pet-buttons');
-  row.append(...options.map(o=>{const b=el('button',`$${o}`);b.type='button';b.addEventListener('click',()=>{for(const x of row.children)x.disabled=true;const ok=o===price;b.className=ok?'':'subtle';result.textContent=ok?'Richtig!':`Falsch, ${name} kostet $${price}.`;petReply(result,'price',ok);const next=el('button','Nächste Waffe','subtle');next.type='button';next.addEventListener('click',priceGame);result.append(' ',next);});return b;}));
+  row.append(...options.map(o=>{const b=el('button',`$${o}`);b.type='button';b.addEventListener('click',()=>{for(const x of row.children)x.disabled=true;const ok=o===price;b.className=ok?'':'subtle';result.textContent=ok?'Richtig!':`Falsch, ${name} kostet $${price}.`;petReply(result,'price',ok);result.append(' ',againButton('Nächste Waffe',priceGame));});return b;}));
   area().replaceChildren(el('p',`Was kostet ${name}?`,'quiz-question'),row,result);
 }
-/* Ziele treffen: 10 Ziele so schnell wie möglich anklicken. */
+/* Ziele treffen: 10 Ziele so schnell wie möglich treffen. Treffer zählen beim Drücken (pointerdown): Beim Klicken
+   wanderte das Ziel früher durch das allgemeine Knopf-Nachgeben (scale) zur Seite, das Loslassen traf daneben und
+   der Klick zählte nicht (Nutzermeldung 14.12.2026). Klicks daneben zählen als Fehlschuss und kosten 0,5 s. */
 function aimGame(){
-  const field=el('div','','aim-field');const info=el('p','Klick auf das erste Ziel, dann läuft die Zeit.');let hits=0,start=0;
+  gameRun();
+  const field=el('div','','aim-field');const info=el('p','Triff das erste Ziel, dann läuft die Zeit.');let hits=0,misses=0,start=0,done=false;
   const target=el('button','','aim-target');target.type='button';target.setAttribute('aria-label','Ziel');
-  const move=()=>{target.style.left=`${5+Math.random()*85}%`;target.style.top=`${8+Math.random()*75}%`;};
-  target.addEventListener('click',()=>{if(!start)start=performance.now();hits++;
-    if(hits>=10){const ms=Math.round(performance.now()-start);target.hidden=true;info.textContent=`10 Ziele in ${(ms/1000).toFixed(2)} s.`;gameDone('aim',ms<6000,ms);const again=el('button','Nochmal','subtle');again.type='button';again.addEventListener('click',aimGame);info.append(' ',again);return;}
-    info.textContent=`${hits}/10`;move();});
+  const move=()=>{target.style.left=`${6+Math.random()*84}%`;target.style.top=`${10+Math.random()*76}%`;};
+  const show=()=>{info.textContent=`${hits}/10 Treffer`+(misses?` · ${misses} daneben`:'');};
+  const hit=()=>{if(done)return;if(!start)start=performance.now();hits++;
+    if(hits>=10){done=true;const ms=Math.round(performance.now()-start+misses*500),acc=Math.round(100*hits/(hits+misses));target.hidden=true;
+      info.textContent=`10 Ziele in ${(ms/1000).toFixed(2)} s`+(misses?` (mit ${misses} × 0,5 s für Fehlschüsse)`:'')+` · Treffsicherheit ${acc} %.`;
+      gameDone('aim',ms<6000,ms);info.append(' ',againButton('Nochmal',aimGame));return;}
+    show();move();};
+  target.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();e.stopPropagation();hit();});
+  target.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();hit();}});
+  field.addEventListener('pointerdown',e=>{if(done||!start||e.target!==field||e.button>0)return;misses++;show();});
   move();field.append(target);area().replaceChildren(field,info);
 }
 /* Muster merken: TecMon zeigt eine Folge, du klickst sie nach. */
 function memoryGame(){
-  const colors=['violet','gold','cyan','pink'],pads=colors.map(c=>{const b=el('button','',`memory-pad ${c}`);b.type='button';b.setAttribute('aria-label',c);return b;});
+  let alive=true;gameRun(()=>{alive=false;});
+  const colors=['violet','gold','cyan','pink'],names={violet:'Lila',gold:'Gold',cyan:'Türkis',pink:'Pink'},pads=colors.map(c=>{const b=el('button','',`memory-pad ${c}`);b.type='button';b.setAttribute('aria-label',names[c]);return b;});
   const grid=el('div','','memory-grid');grid.append(...pads);const info=el('p','Schau gut hin …');let seq=[],pos=0,busy=true;
-  const flash=(i)=>new Promise(r=>{pads[i].classList.add('lit');setTimeout(()=>{pads[i].classList.toggle('lit',false);setTimeout(r,180);},420);});
-  const round=async()=>{busy=true;seq.push(Math.floor(Math.random()*4));pos=0;info.textContent=`Runde ${seq.length}: schau gut hin …`;await new Promise(r=>setTimeout(r,500));for(const i of seq)await flash(i);busy=false;info.textContent='Jetzt du!';};
-  pads.forEach((b,i)=>b.addEventListener('click',()=>{if(busy)return;flash(i);
-    if(i!==seq[pos]){busy=true;const score=seq.length-1;info.textContent=`Daneben! Du hast ${score} geschafft.`;gameDone('memory',score>=5,score);const again=el('button','Nochmal','subtle');again.type='button';again.addEventListener('click',memoryGame);info.append(' ',again);return;}
-    if(++pos===seq.length){busy=true;setTimeout(round,600);}}));
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const flash=async(i)=>{pads[i].classList.add('lit');await wait(420);pads[i].classList.toggle('lit',false);await wait(180);};
+  const round=async()=>{busy=true;seq.push(Math.floor(Math.random()*4));pos=0;info.textContent=`Runde ${seq.length}: schau gut hin …`;await wait(500);for(const i of seq){if(!alive)return;await flash(i);}if(!alive)return;busy=false;info.textContent='Jetzt du!';};
+  pads.forEach((b,i)=>b.addEventListener('click',()=>{if(busy||!alive)return;flash(i);
+    if(i!==seq[pos]){busy=true;const score=seq.length-1;info.textContent=`Daneben! Du hast ${score} geschafft.`;gameDone('memory',score>=5,score);info.append(' ',againButton('Nochmal',memoryGame));return;}
+    if(++pos===seq.length){busy=true;setTimeout(()=>{if(alive)round();},600);}}));
   area().replaceChildren(grid,info);round();
 }
 /* Zahl raten: TecMon denkt sich eine Zahl von 1 bis 100. */
 function guessGame(){
-  const secret=1+Math.floor(Math.random()*100);let tries=0;const input=el('input');input.type='number';input.min='1';input.max='100';input.placeholder='1–100';input.className='guess-input';
+  gameRun();
+  const secret=1+Math.floor(Math.random()*100);let tries=0,low=1,high=100;const input=el('input');input.type='number';input.min='1';input.max='100';input.placeholder='1–100';input.className='guess-input';
   const go=el('button','Raten');go.type='button';const info=el('p','Ich denke an eine Zahl von 1 bis 100.');const row=el('div','','pet-buttons');row.append(input,go);
   const guess=()=>{const n=Number(input.value);if(!Number.isInteger(n)||n<1||n>100){info.textContent='Bitte eine Zahl von 1 bis 100.';return;}tries++;
-    if(n===secret){info.textContent=`Richtig, ${secret}! ${tries} Versuche.`;go.disabled=input.disabled=true;gameDone('guess',tries<=7,tries);const again=el('button','Nochmal','subtle');again.type='button';again.addEventListener('click',guessGame);info.append(' ',again);return;}
-    info.textContent=`${n} ist zu ${n<secret?'klein':'groß'}. Versuch ${tries}.`;input.select();};
+    if(n===secret){info.textContent=`Richtig, ${secret}! ${tries} Versuche.`;go.disabled=input.disabled=true;gameDone('guess',tries<=7,tries);info.append(' ',againButton('Nochmal',guessGame));return;}
+    if(n<secret)low=Math.max(low,n+1);else high=Math.min(high,n-1);
+    info.textContent=`${n} ist zu ${n<secret?'klein':'groß'}. Versuch ${tries} · Sie liegt zwischen ${low} und ${high}.`;input.select();};
   go.addEventListener('click',guess);input.addEventListener('keydown',e=>{if(e.key==='Enter')guess();});area().replaceChildren(row,info);input.focus();
 }
-document.querySelectorAll('[data-game]').forEach(b=>b.addEventListener('click',()=>(gameArea=b.closest('.card').querySelector('.game-area'),{reaction:reactionGame,rps:rpsGame,quiz:quizGame,price:priceGame,aim:aimGame,memory:memoryGame,guess:guessGame})[b.dataset.game]()));
+document.querySelectorAll('[data-game]').forEach(b=>b.addEventListener('click',()=>{
+  gameArea=b.closest('.card').querySelector('.game-area');
+  for(const x of b.closest('.game-pick').children)x.setAttribute('aria-pressed',String(x===b));
+  ({reaction:reactionGame,rps:rpsGame,quiz:quizGame,price:priceGame,aim:aimGame,memory:memoryGame,guess:guessGame})[b.dataset.game]();}));
 loadPet();setInterval(loadPet,5000);
 if(['#spiele','#tecmon','#games','#clips','#quiz','#rundentipps','#chat','#chat-overlay-card','#chat-fenster','#fadenkreuz','#videos'].includes(location.hash))setTimeout(()=>document.querySelector(location.hash)?.scrollIntoView({behavior:'smooth'}),300);
 

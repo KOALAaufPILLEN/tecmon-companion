@@ -156,7 +156,7 @@ window.TecMonCockpit=function(document){
   const infoIntro={'#clips':'#clips-note','#games':':scope>p','#rundentipps':'#tips-note','#chat':':scope>p','#cs2-recoil':'all::scope>p, #motion-pattern-note',
     '#cs2-fadenkreuz':':scope>p','#dota-tipps':'#dota-note','#stats-backlog':':scope>p','#auto-highlights':'#auto-note','#dota-videos':':scope>p',
     '#deadlock-videos':':scope>p','#skin-tausch':':scope>p','#cfgs':':scope>p','#screen-chat':':scope>p','#local-translators':':scope>p',
-    '#chat-overlay-card':'.overlay-box>p.crosshair-note','#chat-fenster':'all:.overlay-box>p.crosshair-note','[data-panel="demos"]':'#demo-download>p','#tecmon-gestalten':':scope>p','#fadenkreuz':':scope>p'};
+    '#chat-overlay-card':'.overlay-box>p.crosshair-note','#chat-fenster':'all:.overlay-box>p.crosshair-note','[data-panel="demos"]':'#demo-download>p','#tecmon-gestalten':':scope>p','#fadenkreuz':'all::scope>p.crosshair-note'};
   // Erster Satz „was macht das?“, wo die Kartenerklärung nur die Datenquelle beschreibt.
   const infoLead={'#rundentipps':'In der Kaufzeit gibt dir TecMon kurze Tipps, zum Beispiel was du dir leisten kannst.',
     '#dota-tipps':'TecMon gibt dir kurze Tipps in Dota 2: vor dem Horn, in Pausen, nach deinem Tod und am Matchende.'};

@@ -3,6 +3,31 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.71.9 · TecMon-Bereich und Fadenkreuz-Karte überarbeitet (14.12.2026)
+
+Stand: offener PR auf `main` (nach 0.71.8), noch nicht gemergt; auf dem PC ungetestet.
+
+- Minispiele (Nutzermeldung 14.12.2026, „das Zielen geht nicht“): „Ziele treffen“ zählt Treffer beim Drücken. Vorher
+  rückte das Ziel durch das allgemeine Knopf-Nachgeben beim Drücken zur Seite, das Loslassen traf daneben und der Klick
+  zählte nicht. Klicks daneben zählen jetzt als Fehlschuss (+0,5 s), am Ende stehen Zeit und Treffsicherheit.
+- Reaktionstest: „Zu früh“ und das Ergebnis starten mit dem nächsten Klick eine neue Runde (vorher tat der Klick nichts),
+  gezählt wird beim Drücken. Ein Spielwechsel beendet laufende Timer und das Muster-Merken sauber.
+  Schere, Stein, Papier zeigt den Stand, Zahlenraten den noch möglichen Bereich, das gewählte Spiel ist markiert.
+- Level und Persönlichkeit: Zählerzeile mit Komplimenten und Snacks, Hinweis, wenn TecMon schläft oder zu müde ist,
+  Starttext statt leerer Zeile. Ein Minispiel weckt TecMon (vorher blieb er beim Spielen „schlafend“).
+- Sternenhimmel im Hintergrund entfernt (Nutzerwunsch 14.12.2026), schlichter dunkler Hintergrund.
+- Kartenköpfe: Stern und i stehen in allen Karten untereinander, auch bei längerem Zustand wie „Level 1“.
+- Fadenkreuz-Overlay (Nutzermeldung 14.12.2026, „schlecht aufgebaut, falsche Anzeige beim Testen“):
+  - Reiterwechsel ändert den Entwurf nicht mehr. Vorher stellte „Selbst anpassen“ eine gewählte Vorlage still auf das
+    Kreuz um, die Vorschau zeigte danach ein anderes Fadenkreuz. Erst eine Änderung dort wechselt die Form; ein Hinweis
+    im Reiter sagt das.
+  - Die Testfläche des bewegten Fadenkreuzes zeichnet dieselbe Form wie Vorschau und Overlay (Umriss, Punktgröße,
+    Deckkraft, Drehung, Skalierung), nicht mehr eine vereinfachte Form mit festem Punkt.
+  - Aufbau: Overlay an/aus oben, dann Vorschau und Gestaltung, dann „Bildschirm, Position & Taste“, das Experiment
+    „Bewegtes Fadenkreuz“ am Ende. Die lange Erklärung steht hinter dem i, der CS2-Knopf nur noch im Reiter Spiele,
+    die Speichern-Leiste ist deckend.
+- Neue Texte in allen sieben Übersetzungen.
+
 ## 0.71.8 · Sprachauswahl für die Oberfläche (13.12.2026)
 
 Stand: offener PR #220 auf `main` (nach 0.71.7), noch nicht gemergt; auf dem PC ungetestet.
