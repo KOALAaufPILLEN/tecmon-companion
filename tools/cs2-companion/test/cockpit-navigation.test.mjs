@@ -198,8 +198,8 @@ test('Untermenü: Einträge folgen der Verfügbarkeit, Trenner nur mit sichtbare
  for(const s of ['#cfgs','#skin-tausch','[data-panel="setup"]','[data-panel="jobs"]','[data-panel="demos"]'])document.querySelector(s).hidden=true;menu.filterGames();
  assert.equal(entry('cfgs@games:cs2').hidden,true);assert.equal(label.hidden,true);assert.equal(set.hidden,false);
  document.getElementById('cfgs').hidden=false;menu.filterGames();assert.equal(label.hidden,false);
- document.getElementById('cs2-recoil').hidden=true;menu.filterGames();
- assert.equal(entry('cs2-recoil@games:cs2').hidden,true,'ohne CS2-Paket kein Recoil-Eintrag');
+ document.getElementById('cs2-fadenkreuz').hidden=true;menu.filterGames();
+ assert.equal(entry('cs2-fadenkreuz@games:cs2').hidden,true,'ohne CS2-Paket kein CS2-Fadenkreuz-Eintrag');
 });
 test('Pfeiltasten im Untermenü überspringen in „Einfach“ ausgeblendete Expertenzeilen',()=>{
  const {window,document}=setup();
@@ -215,11 +215,12 @@ test('Pfeiltasten im Untermenü überspringen in „Einfach“ ausgeblendete Exp
  document.body.classList.remove('ui-simple');current=last;press();
  assert.ok(current===expert,'Erweitert: Expertenzeile bleibt erreichbar');
 });
-test('Recoil nachzeichnen ist eine eigene CS2-Option und fehlt im allgemeinen Experiment (Nutzerwunsch 08.12.2026)',()=>{
+test('Recoil nachzeichnen ist entfernt: Karte versteckt, kein Menüeintrag (Nutzerwunsch 14.12.2026)',()=>{
  const {document}=setup();
  const card=document.getElementById('cs2-recoil');
- assert.ok(card.classList.contains('cs2-only'));
- assert.equal(card.closest('[data-menu-page]').dataset.menuPage,'games');assert.equal(card.closest('[data-menu-game]').dataset.menuGame,'cs2');
+ assert.equal(card.hidden,true);assert.ok(!card.classList.contains('cs2-only'),'CS2-Paket blendet sie nicht wieder ein');
+ assert.equal(document.querySelector('[data-entry^="cs2-recoil@"]'),null,'kein Eintrag im Untermenü');
+ const link=document.getElementById('motion-recoil-link');assert.equal(link.hidden,true);assert.ok(!link.classList.contains('cs2-only'));
  assert.ok(card.contains(document.getElementById('motion-pattern')));
  assert.ok(!document.getElementById('motion-box').contains(document.getElementById('motion-pattern')));
  const reset=document.getElementById('motion-pattern-reset');
@@ -310,7 +311,7 @@ test('Video-Werkzeuge bleiben ohne CS2-Paket erreichbar',()=>{
 test('Alles zu CS2 ist unter Spiele › CS2 zu Hause, alte Orte bleiben als zweiter Zugang (Nutzerwunsch 13.12.2026)',()=>{
  const {document}=setup();
  const games=document.querySelector('[data-menu-page="games"]');
- for(const id of ['rundentipps','chat','cs2-recoil','cs2-fadenkreuz','stats-backlog','auto-highlights','quiz','skin-tausch','cfgs']){
+ for(const id of ['rundentipps','chat','cs2-fadenkreuz','stats-backlog','auto-highlights','quiz','skin-tausch','cfgs']){
   const card=document.getElementById(id);
   assert.ok(card.closest('[data-menu-page="games"]'),id+' steht unter Spiele');
   assert.equal(card.closest('details').dataset.menuGame,'cs2',id+' gehört zu CS2');

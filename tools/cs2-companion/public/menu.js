@@ -17,7 +17,7 @@ window.TecMonCockpit=function(document){
      „Anpassen“ (Nutzerwunsch 08.12.2026, ersetzt „Overlays“) bündelt alles, was das Aussehen bestimmt. */
   const groups=[
     ['start','Start',[['.connection-summary','Verbindung zur Webseite'],['.activity-summary','Aktueller Auftrag']]],
-    ['games','Spiele',[['#clips','Clip-Puffer'],['#games','Spiel-Pakete'],['#rundentipps','Rundentipps'],['#chat','CS2-Chat-Übersetzer'],['#cs2-recoil','Recoil nachzeichnen'],['#cs2-fadenkreuz','CS2-Fadenkreuz'],['#dota-tipps','Dota-2-Tipps'],['#stats-backlog','Stats nach dem Spielen'],['#auto-highlights','Highlight-Video nach dem Match'],['#videos','Letzte Videos'],['#dota-videos','Clips und Replays'],['#deadlock-videos','Clips und Replays'],['#quiz','CS2-Quiz'],['#skin-tausch','Skins & Agenten für Videos',true],['[data-panel="setup"]','Aufnahme-Setup',true],['[data-panel="jobs"]','Aufträge & Szenen',true],['[data-panel="demos"]','Demos herunterladen',true],['#cfgs','Fertige Configs',true]]],
+    ['games','Spiele',[['#clips','Clip-Puffer'],['#games','Spiel-Pakete'],['#rundentipps','Rundentipps'],['#chat','CS2-Chat-Übersetzer'],['#cs2-fadenkreuz','CS2-Fadenkreuz'],['#dota-tipps','Dota-2-Tipps'],['#stats-backlog','Stats nach dem Spielen'],['#auto-highlights','Highlight-Video nach dem Match'],['#videos','Letzte Videos'],['#dota-videos','Clips und Replays'],['#deadlock-videos','Clips und Replays'],['#quiz','CS2-Quiz'],['#skin-tausch','Skins & Agenten für Videos',true],['[data-panel="setup"]','Aufnahme-Setup',true],['[data-panel="jobs"]','Aufträge & Szenen',true],['[data-panel="demos"]','Demos herunterladen',true],['#cfgs','Fertige Configs',true]]],
     ['translator','Übersetzer',[['#screen-chat','Chat aller Spiele'],['#chat','CS2-Chat-Übersetzer',false,'auch'],['#local-translators','Bergamot und Gemma'],['#chat-overlay-card','Chat-Overlay'],['#chat-fenster','Chat-Fenster & Sprechblase']]],
     ['customize','Anpassen',[['#tecmon-gestalten','TecMon gestalten'],['#tecmon-sprechblase','Sprechblase & Größe'],['#fadenkreuz','Fadenkreuz-Overlay'],['#cs2-fadenkreuz','CS2-Fadenkreuz',false,'auch']]],
     ['tecmon','TecMon',[['#tecmon','Level und Persönlichkeit'],['#spiele','Minispiele'],['#quiz','CS2-Quiz',false,'auch']]],
@@ -33,7 +33,7 @@ window.TecMonCockpit=function(document){
     '#tecmon':'Level, Werte und Ton','#spiele':'Kleine Spiele mit TecMon','#figur':'Bewegung, Ansicht, Autostart'};
   const sets={
     start:[['Überblick',['.connection-summary','.activity-summary']]],
-    games:[['Für alle Spiele',['#clips','#games']],['Dota 2 · ALPHA',['#dota-tipps','#dota-videos'],'dota2'],['Deadlock · ALPHA',['#deadlock-videos'],'deadlock'],['Counter-Strike 2',['#rundentipps','#chat','#cs2-recoil','#cs2-fadenkreuz','#stats-backlog','#auto-highlights','#videos','#quiz','#skin-tausch','[data-panel="setup"]','[data-panel="jobs"]','[data-panel="demos"]','#cfgs'],'cs2']],
+    games:[['Für alle Spiele',['#clips','#games']],['Dota 2 · ALPHA',['#dota-tipps','#dota-videos'],'dota2'],['Deadlock · ALPHA',['#deadlock-videos'],'deadlock'],['Counter-Strike 2',['#rundentipps','#chat','#cs2-fadenkreuz','#stats-backlog','#auto-highlights','#videos','#quiz','#skin-tausch','[data-panel="setup"]','[data-panel="jobs"]','[data-panel="demos"]','#cfgs'],'cs2']],
     translator:[['Direkt im Spiel übersetzen',['#screen-chat','#chat']],['Lokale Übersetzer',['#local-translators']],['Anzeige',['#chat-overlay-card','#chat-fenster']]],
     customize:[['TecMon',['#tecmon-gestalten','#tecmon-sprechblase']],['Fadenkreuz',['#fadenkreuz','#cs2-fadenkreuz']]],
     tecmon:[['Begleiter',['#tecmon','#spiele','#quiz']]],
@@ -449,7 +449,7 @@ window.TecMonCockpit=function(document){
   const advanced=document.getElementById('advanced-panel');if(advanced)advanced.hidden=true;
   const oldScroll=Element.prototype.scrollIntoView;
   Element.prototype.scrollIntoView=function(options){if(shell.contains(this))reveal(this);return oldScroll?.call(this,options);};
-  const hash=()=>{let id;try{id=decodeURIComponent(location.hash.slice(1));}catch{return;}let node=id?document.getElementById(id):null;const old=!node&&/^companion-page-(\w+)$/.exec(id||'');if(old&&legacy[old[1]])node=document.getElementById('companion-page-'+legacy[old[1]]);if(node)reveal(node);if(node&&old&&old[1]==='videos'){game='cs2';filterGames();save();}};/* Alte Videos-Sprünge zeigen die Videos bei CS2 */
+  const hash=()=>{let id;try{id=decodeURIComponent(location.hash.slice(1));}catch{return;}if(id==='cs2-recoil')id='fadenkreuz';/* Recoil nachzeichnen entfernt (14.12.2026): alte Links zum Fadenkreuz-Overlay */let node=id?document.getElementById(id):null;const old=!node&&/^companion-page-(\w+)$/.exec(id||'');if(old&&legacy[old[1]])node=document.getElementById('companion-page-'+legacy[old[1]]);if(node)reveal(node);if(node&&old&&old[1]==='videos'){game='cs2';filterGames();save();}};/* Alte Videos-Sprünge zeigen die Videos bei CS2 */
   window.addEventListener('hashchange',hash);
   window.companionMenu={filterGames,reveal,select,toggleFavorites,openSearch,
     favorites:()=>favorites.slice(),

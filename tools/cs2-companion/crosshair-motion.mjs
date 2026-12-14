@@ -11,6 +11,12 @@ import { SPRAY_PATTERNS } from "./spray-patterns.mjs";
  * auf den Spielprozess, keine Eingaben ans Spiel. Standardmäßig aus, eigener Hinweis mit Version.
  */
 export const MOTION_NOTICE_VERSION = 4;
+/* „Recoil nachzeichnen“ ist auf Nutzerwunsch (14.12.2026, „wir nehmen das recoil nachzeichnen raus“) entfernt:
+   keine Spraymuster, kein CS2-genau, kein Lesen von CS2-Werten und das bewegte Fadenkreuz nicht in CS2.
+   Code und gespeicherte Werte bleiben; wieder an nur mit neuem Nutzerentscheid. */
+export const RECOIL_PAUSED = true;
+/** Bewegtes Fadenkreuz für CS2 gehört zu „Recoil nachzeichnen“. */
+export const cs2MotionApp = (app) => /^cs2/i.test(String(app || "").trim());
 export const MOTION_NOTICE = [
   "Experiment: Das Fadenkreuz bewegt sich wie eine geschätzte Waffe. TecMon kennt die echte Waffe, ihren Rückstoß und ihre Position nicht. Die Bewegung ist nur eine Nachahmung aus deinen Eingaben und kann vom Spiel abweichen.",
   "Solange es an ist und die gewählte App vorn liegt, liest die Figur deine Mausbewegung und ob W, A, S, D, Umschalt, Strg, C sowie die linke und rechte Maustaste gedrückt sind. Andere Tasten und getippter Text werden nicht gelesen. Nichts davon wird gespeichert oder verschickt.",

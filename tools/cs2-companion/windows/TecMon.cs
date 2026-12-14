@@ -214,12 +214,12 @@ static class TecMon {
     } catch {}
   }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.71.10",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.71.11",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.71.10");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.71.11");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -234,7 +234,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.71.10"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.71.11"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -468,7 +468,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.71.10 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.71.11 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }
@@ -1966,6 +1966,23 @@ sealed class FigureModel : IDisposable {
 /* Overlays über Spielen, die selbst „immer im Vordergrund“ sind (PC-Test 13.12.2026: ab dem zweiten Spielstart lag das
    Chat-Overlay hinter dem Spiel). Beim Einblenden und bei jedem Wechsel des Vordergrundfensters wieder ganz nach oben,
    ohne Aktivierung und ohne Fokuswechsel. */
+/* Prozessname je Prozess-ID, höchstens 1 s alt (PC-Messung 14.12.2026: Process.GetProcessById(id).ProcessName
+   kostet bei ~500 Prozessen 9 ms; je Mausmeldung aufgerufen hielt das den UI-Thread fest). Vordergrundfenster und
+   Prozess-ID werden weiter jedes Mal frisch gelesen, nur der Name zur ID kommt aus dem Speicher. Kein Spielzugriff. */
+static class ProcName {
+  static int pid=-1,at;static string name="";
+  static readonly Dictionary<int,KeyValuePair<int,string>> recent=new Dictionary<int,KeyValuePair<int,string>>();
+  public static string Of(int id){
+    if(id<=0)return "";
+    int now=Environment.TickCount;
+    if(id==pid&&unchecked(now-at)<1000)return name;
+    KeyValuePair<int,string> hit;
+    lock(recent){if(recent.TryGetValue(id,out hit)&&unchecked(now-hit.Key)<1000){pid=id;at=hit.Key;name=hit.Value;return name;}}
+    string n="";try{using(var p=System.Diagnostics.Process.GetProcessById(id))n=p.ProcessName;}catch(Exception){n="";}
+    lock(recent){if(recent.Count>64)recent.Clear();recent[id]=new KeyValuePair<int,string>(now,n);}
+    pid=id;at=now;name=n;return n;
+  }
+}
 static class OverlayZ {
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr hWnd,IntPtr after,int x,int y,int cx,int cy,uint flags);
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
@@ -2706,6 +2723,7 @@ class CrosshairOverlay : Form {
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
   internal static readonly int[] MotionKeys={0x57,0x41,0x53,0x44,0x10,0x11,0x43,0x01,0x02};
   readonly System.Windows.Forms.Timer motionTimer=new System.Windows.Forms.Timer{Interval=15};
+  internal const double MotionCatchUp=1.0;
   readonly Stopwatch motionClock=new Stopwatch();
   CrosshairMotion motion=new CrosshairMotion();
   AimMark mark;
@@ -2748,7 +2766,7 @@ class CrosshairOverlay : Form {
   bool MotionWanted(){
     var m=MotionOptions();if(m==null)return false;object app;
     string name=m.TryGetValue("app",out app)&&app!=null?Convert.ToString(app):"";if(name.Length==0)return false;
-    try{int id;GetWindowThreadProcessId(GetForegroundWindow(),out id);if(id==0)return false;using(var process=Process.GetProcessById(id))return process.ProcessName.StartsWith(name,StringComparison.OrdinalIgnoreCase);}
+    try{int id;GetWindowThreadProcessId(GetForegroundWindow(),out id);if(id==0)return false;return ProcName.Of(id).StartsWith(name,StringComparison.OrdinalIgnoreCase);}
     catch(Exception){return false;}
   }
   /* Monotone Uhr: Zeitumstellungen verlängern die Erlaubnis nie. */
@@ -2773,7 +2791,13 @@ class CrosshairOverlay : Form {
     double now=motionClock.Elapsed.TotalSeconds,dt=now-motionLast;motionLast=now;AskGun(now);
     var input=new CrosshairMotion.Input{Dx=rawDx,Dy=rawDy,W=Down(0x57),A=Down(0x41),S=Down(0x53),D=Down(0x44),Shift=Down(0x10),Crouch=Down(0x11)||Down(0x43),Ads=Down(0x02),Fire=Down(0x01),Cursor=CursorShown()};
     rawDx=rawDy=0;
-    motion.Step(input,dt,MotionOptions(),lastBounds.Height>0?lastBounds.Width/(double)lastBounds.Height:16.0/9);
+    /* Mausbewegung vor dem ersten Schuss zählt nicht zum Zielpunkt des neuen Feuerstoßes. */
+    if(input.Fire&&!motion.Firing){input.Dx=0;input.Dy=0;}
+    /* Hing der Takt (Step kürzt dt auf 0,1 s), die verstrichene Zeit in Teilschritten nachholen, höchstens 1 s,
+       damit das Muster zur echten Schusszeit passt. Mausweg nur im ersten Teilschritt. */
+    var opts=MotionOptions();double aspect=lastBounds.Height>0?lastBounds.Width/(double)lastBounds.Height:16.0/9;
+    double rest=Math.Min(Math.Max(dt,0),MotionCatchUp);
+    do{double part=Math.Min(rest,0.05);motion.Step(input,part,opts,aspect);input.Dx=0;input.Dy=0;rest-=part;}while(rest>1e-6);
     spreadPx=(int)Math.Round(motion.Spread);
     Place();
   }
@@ -2816,7 +2840,7 @@ class CrosshairOverlay : Form {
     try{
       var window=GetForegroundWindow();
       string app=Flag(options,"autoSniper")?"cs2":TextOption("app","");
-      if(app.Length>0){int id;GetWindowThreadProcessId(window,out id);using(var process=Process.GetProcessById(id))if(!process.ProcessName.Equals(app,StringComparison.OrdinalIgnoreCase))return false;}
+      if(app.Length>0){int id;GetWindowThreadProcessId(window,out id);if(!ProcName.Of(id).Equals(app,StringComparison.OrdinalIgnoreCase))return false;}
       string target=TextOption("target","foreground");
       /* Über TecMons eigenen Fenstern (Menü, Malstudio) nie mittig einblenden. */
       if(target=="foreground"){int own;GetWindowThreadProcessId(window,out own);if(own==OwnProcess)return false;}
@@ -2833,7 +2857,7 @@ class CrosshairOverlay : Form {
     bounds=Rectangle.Empty;
     try{
       IntPtr window=GetForegroundWindow();int id;GetWindowThreadProcessId(window,out id);if(id==0)return false;
-      using(var process=Process.GetProcessById(id))if(!process.ProcessName.Equals("cs2",StringComparison.OrdinalIgnoreCase))return false;
+      if(!ProcName.Of(id).Equals("cs2",StringComparison.OrdinalIgnoreCase))return false;
       if((GetWindowLong(window,-16)&0x00C00000)!=0)return false;
       Rect r;if(!GetWindowRect(window,out r))return false;
       var rect=Rectangle.FromLTRB(r.Left,r.Top,r.Right,r.Bottom);var screen=Screen.FromRectangle(rect).Bounds;
@@ -3500,7 +3524,7 @@ class DesktopPet : Form {
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr window,out int process);
   /* Liegt gerade CS2 vorn? Dann bleibt die Figur dahinter; auf dem Desktop oder in anderen Programmen bleibt sie sichtbar. */
-  static bool GameInFront(){try{int id;GetWindowThreadProcessId(GetForegroundWindow(),out id);if(id==0)return false;using(var process=Process.GetProcessById(id))return process.ProcessName.Equals("cs2",StringComparison.OrdinalIgnoreCase);}catch(Exception){return false;}}
+  static bool GameInFront(){try{int id;GetWindowThreadProcessId(GetForegroundWindow(),out id);if(id==0)return false;return ProcName.Of(id).Equals("cs2",StringComparison.OrdinalIgnoreCase);}catch(Exception){return false;}}
   bool OnTop(){return foreground&&!(busy&&GameInFront());}
   /* Eigene Sprechblase am gewählten Ort; optional eine zusätzliche Kopie auf einem anderen CS2-Monitor. */
   string bubblePlacement="both",menuKey="none",menuModifier="none";
@@ -4124,7 +4148,7 @@ class DesktopPet : Form {
     if(GameInFront()||ForegroundIs("dota2"))return;
     try{var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/pet/interact",true,"{\"action\":\"idle\"}"));var wrap=new Dictionary<string,object>();wrap["pet"]=result.ContainsKey("pet")?result["pet"]:null;ShowPet(wrap);}catch(Exception){}
   }
-  static bool ForegroundIs(string name){try{int id;GetWindowThreadProcessId(GetForegroundWindow(),out id);if(id==0)return false;using(var process=Process.GetProcessById(id))return process.ProcessName.Equals(name,StringComparison.OrdinalIgnoreCase);}catch(Exception){return false;}}
+  static bool ForegroundIs(string name){try{int id;GetWindowThreadProcessId(GetForegroundWindow(),out id);if(id==0)return false;return ProcName.Of(id).Equals(name,StringComparison.OrdinalIgnoreCase);}catch(Exception){return false;}}
   async Task PetAction(string action){await PetRequest("/api/pet/interact","{\"action\":\""+action+"\"}");}
   async Task PetRequest(string route,string body){
     try{var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request(route,true,body));var wrap=new Dictionary<string,object>();wrap["pet"]=result.ContainsKey("pet")?result["pet"]:null;ShowPet(wrap);if(result.ContainsKey("games"))ShowGames(result);}
