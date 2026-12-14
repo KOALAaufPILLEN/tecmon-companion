@@ -3,9 +3,31 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.71.12 · Spielfarben im Chat gehen seltener verloren (14.12.2026)
+
+Stand: PR #231, nach #230 auf `main` gemergt (Commit folgt im Doku-Nachtrag); auf dem PC noch nicht mit echtem Spielbild geprüft.
+
+- Nutzermeldung „Bergamot nimmt die Farben nicht mit“: Ursache war nicht der Übersetzer, sondern das Lesen. Auf dem
+  PC hatten 37 von 40 CS2-Zeilen keine Namensfarbe. Die Farben hängen bei Bergamot, Hy-MT3 und Gemma gleich an der Zeile.
+- Umbruch direkt nach „Name@Ort:“ wird jetzt mit der nächsten Zeile zu einer Nachricht mit Namen verbunden (vorher
+  landete beides ohne Namen an der Nachricht davor). Textfarbe kommt dann aus der Folgezeile.
+- Nachrichten ohne erkannten Namen bekommen die Textfarbe ihrer Zeile.
+- Farben werden je Nachricht über mehrere Fotos gemerkt (nur Arbeitsspeicher, 60 s): fehlte die Farbe genau im Foto, in
+  dem die Nachricht gemeldet wird, ging sie vorher verloren.
+- Companion-Seite: die Liste „Gerade erkannt“ färbt jetzt auch den Text, nicht nur den Namen.
+- Nach Review: Ein Kopf „Name@Ort:“ ohne gelesenen Text wird verworfen statt als Text gezeigt, ein zweiter Kopf ist
+  nie Text des ersten, eine umgebrochene Spielmeldung unter einem Kopf wird als Ganzes geprüft. Ein einzelnes Wort mit
+  Doppelpunkt („this:“) hinter einer Nachricht bleibt deren Umbruch (Sperren und Kanal gelten weiter). Leicht anders
+  gelesene Fassungen derselben Nachricht behalten ihre gemessene Farbe.
+- Ausdrücke „ausblenden“ und „zensieren“ gelten auch für den Namen (der bei „Name:“ allein in einer Zeile aus der
+  Texterkennung abgeleitet ist); angezeigt wird der zensierte Name, Spieler-Ausblenden, eigene Namen und das Ersetzen
+  abgeschnittener Zeilen prüfen weiter den gelesenen. Eine Betragszeile wie „+$2400 next round …“ darf umgebrochener Text unter einem Namen sein.
+- Grenzen: Warum die Namensfarbe auch bei sauber erkannten Namen oft leer bleibt (dünne Schrift auf unruhigem Grund?),
+  ist noch nicht belegt. Weißer und grauer Text zählt absichtlich nicht als Farbe.
+
 ## 0.71.11 · „Recoil nachzeichnen“ entfernt, Fadenkreuz-Overlay ohne Ruckeln (14.12.2026)
 
-Stand: PR #230, nach #228 auf `main` gemergt (Commit folgt im Doku-Nachtrag); auf dem PC ungetestet.
+Stand: gemergt am 14.12.2026 als PR #230 (`b1e5c78`), CI (Ubuntu, Windows) grün; auf dem PC ungetestet.
 
 - „Recoil nachzeichnen“ ist entfernt (Nutzerwunsch 14.12.2026 nach dem Test in CS2): keine Karte unter Spiele › CS2,
   kein Menü- und Sucheintrag, keine Spraymuster, kein „CS2-genau“, kein lila Zielpunkt, kein Lesen von Sensitivity,

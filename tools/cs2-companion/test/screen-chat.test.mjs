@@ -205,7 +205,7 @@ test("Übersetzer für alle Spiele: Hinweis, Bereich, Helfer und neue Zeilen", a
     const line = '{"front":"valorant-win64-shipping","active":true,"lines":["[Team] Ivan: давай быстрее"]}\n';
     calls[0].child.stdout.emit("data", line);
     calls[0].child.stdout.emit("data", line);
-    assert.deepEqual(chats, [{ channel: "team", name: "Ivan", text: "давай быстрее", game: "Valorant", app: "valorant-win64-shipping", visible: ["[Team] Ivan: давай быстрее"], tag: "Team", ink: "#6eaaeb", keep: false, keepWords: [], maskWords: [], mark: "", lineColor: "", sound: false }]);
+    assert.deepEqual(chats, [{ channel: "team", name: "Ivan", sender: "Ivan", text: "давай быстрее", game: "Valorant", app: "valorant-win64-shipping", visible: ["[Team] Ivan: давай быстрее"], tag: "Team", ink: "#6eaaeb", keep: false, keepWords: [], maskWords: [], mark: "", lineColor: "", sound: false }]);
     assert.equal(screen.state().reading, true);
     assert.deepEqual(screen.apps(), ["valorant-win64-shipping"]);
     const saved = JSON.parse(await readFile(path.join(dir, "screen-chat.json"), "utf8"));
@@ -381,6 +381,15 @@ test("Moderation: ausgeblendete Spieler und Ausdrücke (Nutzerwunsch 13.12.2026)
     calls.at(-1).child.stdout.emit("data", feed);
     calls.at(-1).child.stdout.emit("data", feed);
     assert.deepEqual(chats.map((c) => [c.name, c.text]), [["Mara", "du ****"]]);
+    // Ausdrücke gelten auch für den (aus „Name:“ abgeleiteten) Namen.
+    await screen.setSettings({ words: [{ text: "noob", mode: "mask" }, { text: "kys", mode: "hide" }] });
+    const feed2 = '{"front":"valorant-win64-shipping","active":true,"lines":["noob@Mid:","komm schnell her","kys@B:","weg damit"]}\n';
+    calls.at(-1).child.stdout.emit("data", feed2);
+    calls.at(-1).child.stdout.emit("data", feed2);
+    assert.deepEqual(chats.slice(1).map((c) => [c.name, c.text]), [["****@Mid", "komm schnell her"]]);
+    assert.equal(chats[1].sender, "noob@Mid", "Ausblenden und Ersetzen prüfen den gelesenen Namen, nicht den zensierten");
+    chats.length = 1;
+    await screen.setSettings({ words: [{ text: "noob", mode: "mask" }] });
     assert.equal(screen.moderateCs2("Ivan", "hi"), null, "gilt auch für den CS2-Chat");
     await screen.setSettings({ unblock: "ivan" });
     assert.deepEqual(screen.state().blocked, []);
@@ -389,4 +398,61 @@ test("Moderation: ausgeblendete Spieler und Ausdrücke (Nutzerwunsch 13.12.2026)
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test("Spielfarben gehen nicht verloren (Nutzer-PC 14.12.2026): Umbruch nach dem Namen, ohne Namen, mehrere Fotos", async () => {
+  // Umbruch direkt nach „Name@Ort:“: eine Nachricht mit Namen, Textfarbe aus der Zeile darunter.
+  const lines = ["Bob: hi there", "yellow@Storage Room:", "they are coming now"];
+  const inks = [["#111111", "#121212"], ["#ffff00", ""], ["", "#00ff00"]];
+  const msgs = screenMessages(lines, DEFAULT_RULES, { cs2: true });
+  assert.deepEqual(msgs.map((m) => [m.name, m.text]), [["Bob", "hi there"], ["yellow@Storage Room", "they are coming now"]]);
+  assert.deepEqual(gameInks(msgs[1], lines, inks), ["#ffff00", "#00ff00"]);
+  assert.deepEqual(gameInks(msgs[0], lines, inks), ["#111111", "#121212"]);
+  // Ein getipptes „look at this:“ bleibt Teil der Nachricht davor, kein Name.
+  assert.deepEqual(screenMessages(["Bob: hi there", "look at this:", "big wall"], DEFAULT_RULES, { cs2: true }).map((m) => m.name), ["Bob"]);
+  // Funkruf nach umgebrochenem Namen bleibt eine Spielmeldung.
+  assert.deepEqual(screenMessages(["Bob: hi", "yellow@B Site:", "Flashbang!"], DEFAULT_RULES, { cs2: true }).map((m) => m.name), ["Bob"]);
+  // Ohne Namen: nur die Textfarbe einer Zeile, die mit dem Textanfang beginnt.
+  assert.deepEqual(gameInks({ name: "", text: "hello all you" }, ["x", "hello all you"], [["", ""], ["#aaaaaa", "#abcdef"]]), ["", "#abcdef"]);
+  assert.deepEqual(gameInks({ name: "", text: "nicht da" }, ["hello"], [["", "#abcdef"]]), ["", ""]);
+
+  // Mehrere Fotos: die Nachricht wird im zweiten Foto gemeldet; fehlt dort die Farbe, gilt die aus dem ersten.
+  const dir = await mkdtemp(path.join(os.tmpdir(), "screen-chat-"));
+  const calls = [], chats = [];
+  try {
+    const screen = await createScreenChat({ dir, onChat: (c) => chats.push(c), powershell: "powershell.exe", spawnProcess: fakeSpawn(calls), platform: "win32" });
+    await screen.setSettings({ enabled: true, accept: SCREEN_CHAT_NOTICE_VERSION });
+    await screen.setRegion({ app: "wow", label: "WoW", region: { x: 100, y: 6000, w: 3000, h: 2500 } });
+    const child = calls.at(-1).child;
+    child.stdout.emit("data", JSON.stringify({ front: "wow", active: true, lines: ["Ann: hola equipo"], inks: [["#ff0000", "#00ff00"]] }) + "\n");
+    child.stdout.emit("data", JSON.stringify({ front: "wow", active: true, lines: ["Ann: hola equipo"], inks: [["", ""]] }) + "\n");
+    assert.equal(chats.length, 1);
+    assert.deepEqual([chats[0].ink, chats[0].textInk], ["#ff0000", "#00ff00"]);
+    // Ausgeschaltet: keine Spielfarben, auch nicht aus dem Gedächtnis.
+    await screen.setSettings({ gameColors: false });
+    const again = calls.at(-1).child;
+    again.stdout.emit("data", JSON.stringify({ front: "wow", active: true, lines: ["Ben: buenas"], inks: [["#ff0000", "#00ff00"]] }) + "\n");
+    again.stdout.emit("data", JSON.stringify({ front: "wow", active: true, lines: ["Ben: buenas"], inks: [["#ff0000", "#00ff00"]] }) + "\n");
+    assert.equal(chats.length, 2);
+    assert.equal(chats[1].ink, "");
+    assert.equal(chats[1].textInk, undefined);
+    screen.close();
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("Umbruch nach dem Namen: Review-Fälle (14.12.2026)", () => {
+  // Ein weiterer Kopf ist kein Text des ersten.
+  assert.deepEqual(screenMessages(["Alice@Mid:", "Bob@B Site:", "hello there"], DEFAULT_RULES), [{ channel: "", name: "Bob@B Site", text: "hello there" }]);
+  // Umgebrochene Spielmeldung unter einem Kopf wird ganz verworfen, echter Umbruch bleibt.
+  assert.deepEqual(screenMessages(["Bob: hi", "yellow@B Site:", "Uther just saved you by", "killing Falke"], DEFAULT_RULES, { cs2: true }), [{ channel: "", name: "Bob", text: "hi" }]);
+  assert.deepEqual(screenMessages(["Bob: hi", "yellow@B Site:", "they are coming", "now"], DEFAULT_RULES, { cs2: true }).at(-1), { channel: "", name: "yellow@B Site", text: "they are coming now" });
+  // Betragszeile als umgebrochener Text bleibt Chat, echte Betragsmeldung nicht.
+  assert.deepEqual(screenMessages(["Bob: hi", "yellow@Mid:", "+$2400 next round if we lose"], DEFAULT_RULES, { cs2: true }).at(-1), { channel: "", name: "yellow@Mid", text: "+$2400 next round if we lose" });
+  assert.equal(screenMessages(["Bob: hi", "yellow@Mid:", "+$300 for neutralizing an", "enemy"], DEFAULT_RULES, { cs2: true }).length, 1);
+  // Einzelwort mit Doppelpunkt hinter einer Nachricht bleibt Umbruch dieser Nachricht (Sperren/Kanal gelten weiter).
+  assert.deepEqual(screenMessages(["Bob: look at", "this:", "go now"], DEFAULT_RULES), [{ channel: "", name: "Bob", text: "look at this: go now" }]);
+  // Wörter im Ort verhindern nicht die Textfarbe aus der Folgezeile.
+  assert.deepEqual(gameInks({ name: "rush", text: "rush b now" }, ["rush@Mid:", "rush b now"], [["#ffff00", ""], ["", "#00ff00"]]), ["#ffff00", "#00ff00"]);
 });

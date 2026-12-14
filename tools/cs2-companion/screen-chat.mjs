@@ -324,6 +324,16 @@ export function parseScreenLine(raw, rules = DEFAULT_RULES, { cs2 = false } = {}
   return { channel: rule?.id || "", name: "", text: rest.slice(0, TEXT_MAX), named: false };
 }
 
+/** „Name:“ bzw. „Name@Ort:“ allein in einer Zeile (Umbruch direkt nach dem Namen); sonst null. */
+function headOf(q) {
+  if (!q || q.named || q.channel || q.notice) return null;
+  const h = q.text.match(/^([^:：]{1,40}?)\s*[:：]$/u);
+  return h && (/[@\uFE6B\uFF20]/u.test(h[1]) || !/\s/u.test(h[1])) ? h : null;
+}
+/** Zeile, die als Text unter einem „Name:“ stehen kann (kein Name, Kanal, keine feste Meldung, kein weiterer Kopf). */
+// Betragszeilen ohne Meldungswort (`soft`) dürfen Text sein; ob der ganze Block eine Meldung ist, prüft der Aufrufer.
+const isBody = (q) => !!q && !q.named && !q.channel && (!q.notice || q.soft) && !headOf(q);
+
 /** OCR-Zeilen (von oben nach unten) zu Chatnachrichten; Umbrüche werden an die Nachricht davor gehängt. */
 export function screenMessages(lines, rules = DEFAULT_RULES, options = {}) {
   const out = [];
@@ -345,6 +355,27 @@ export function screenMessages(lines, rules = DEFAULT_RULES, options = {}) {
       if (p.soft && joinable && last && !isGameNotice(block)) last.text = `${last.text} ${block}`.slice(0, TEXT_MAX);
       else joinable = false;
       i = end;
+      continue;
+    }
+    /* Umbruch direkt nach dem Namen (Nutzer-PC 14.12.2026): „yellow@Storage Room:“ / „they are coming now“. Mit
+       „@Ort“ immer; ein einzelnes Wort als Name nur, wenn davor keine Nachricht fortgesetzt werden kann, damit ein
+       getipptes „look at this:“ oder „warning:“ nicht zum Namen wird und Sperren/Kanal der Nachricht davor behält. */
+    const head = headOf(p);
+    const asName = head && (!joinable || /[@\uFE6B\uFF20]/u.test(head[1]));
+    // Kopf ohne Text (Text nicht gelesen, nächste Zeile ist schon eine eigene Nachricht): nicht als Text ausgeben.
+    if (asName && !isBody(parsed[i + 1])) { joinable = false; continue; }
+    if (asName) {
+      let end = i + 1;
+      while (isBody(parsed[end + 1])) end++;
+      // CS2: erst den ganzen Block prüfen, ob sein Schluss eine Spielmeldung ist (wie unten bei Zeilen ohne Namen).
+      let stop = end + 1;
+      if (options.cs2) for (let k = end; k > i && stop > end; k--) if (isGameNotice(parsed.slice(k, end + 1).map((x) => x.text).join(" "))) stop = k;
+      const body = parsed.slice(i + 1, stop).map((x) => x.text).join(" ");
+      i = end;
+      joinable = false;
+      if (!body || (options.cs2 && isRadioCall(body, /[@\uFE6B\uFF20]/u.test(head[1])))) continue;
+      out.push({ channel: "", name: head[1].trim().slice(0, NAME_MAX), text: body.slice(0, TEXT_MAX) });
+      joinable = stop > end;
       continue;
     }
     if (!p.named && !p.channel) {
@@ -636,27 +667,48 @@ export function compactScript(script) {
   return String(script).replace(/\/\*[\s\S]*?\*\//g, "").split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#")).join("\n");
 }
 
+/** Wie lange und wie viele gemessene Spielfarben gemerkt werden (Nachricht über mehrere Fotos). */
+export const INK_MS = 60000;
+const INK_MAX = 200;
 /** Nur „#rrggbb“ aus der Texterkennung, sonst leer. */
 const inkHex = (v) => (/^#[0-9a-f]{6}$/i.test(String(v || "")) ? String(v).toLowerCase() : "");
-/** Spielfarben einer Nachricht: die Zeile, in der Name und Textanfang stehen (Name, Text als Hex oder leer). */
+/**
+ * Spielfarben einer Nachricht: die Zeile, in der Name und Textanfang stehen (Name, Text als Hex oder leer).
+ * Bricht der Chat nach „Name@Ort:“ um (Nutzer-PC 14.12.2026), steht der Textanfang in der Zeile darunter; dann kommt
+ * die Textfarbe von dort. Ohne Namen (umgebrochene oder namenlose Zeile) nur die Textfarbe der Zeile mit dem Textanfang.
+ */
 export function gameInks(m, lines = [], inks = []) {
-  if (!m?.name || !Array.isArray(inks) || !inks.length) return ["", ""];
+  if (!m || !Array.isArray(inks) || !inks.length) return ["", ""];
+  const words = String(m.text || "").split(/\s+/).filter(Boolean).slice(0, 3);
+  const run = (line) => { let n = 0; for (const w of words) if (line.includes(w)) n += 1; else break; return n; };
+  const pick = (k) => (Array.isArray(inks[k]) ? inks[k] : ["", ""]);
+  if (!m.name) {
+    // Nur eine Zeile, die mit dem Textanfang beginnt; sonst lieber keine Farbe.
+    const head = words.slice(0, 2).join(" ");
+    if (!head) return ["", ""];
+    const k = lines.findIndex((l) => String(l).trim().startsWith(head));
+    return k >= 0 ? ["", inkHex(pick(k)[1])] : ["", ""];
+  }
   // Genau die Quellzeile: Name als ganzes Wort direkt vor Doppelpunkt/@Ort/Klammer, dazu die ersten Wörter des Texts.
   // So bekommt „Ann“ nicht die Farben von „Anna“ und zwei Nachrichten desselben Spielers werden getrennt.
-  const words = String(m.text || "").split(/\s+/).filter(Boolean).slice(0, 3);
   const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const nameAt = new RegExp(`(^|[\\s\\])>|])${esc(String(m.name))}\\s*(?:[:@\uFE6B\uFF20\\[(]|$)`, "u");
-  const score = (l) => {
+  let i = -1, best = 0, wrapped = false;
+  lines.forEach((l, k) => {
     const line = String(l);
-    if (!nameAt.test(line)) return 0;
-    let n = 1;
-    for (const w of words) if (line.includes(w)) n += 1; else break;
-    return n;
-  };
-  let i = -1, best = 0;
-  lines.forEach((l, k) => { const s = score(l); if (s > best) { best = s; i = k; } });
+    if (!nameAt.test(line)) return;
+    let s = 1 + run(line), wrap = false;
+    // Zeile endet mit „Name:“ bzw. „Name@Ort:“: Textanfang in der nächsten Zeile.
+    // Unabhängig von Wörtern im Namen/Ort prüfen („rush@Mid:“ / „rush b now“).
+    if (/[:：]\s*$/u.test(line) && k + 1 < lines.length && String(lines[k + 1]).trim().startsWith(words[0] || "\0")) {
+      const w = 1 + run(String(lines[k + 1]));
+      if (w > s) { s = w; wrap = true; }
+    }
+    if (s > best) { best = s; i = k; wrapped = wrap; }
+  });
   if (words.length && best < 2) return ["", ""]; // nur Name ohne Textanfang: lieber keine fremde Farbe
-  return i >= 0 && Array.isArray(inks[i]) ? [inkHex(inks[i][0]), inkHex(inks[i][1])] : ["", ""];
+  if (i < 0) return ["", ""];
+  return [inkHex(pick(i)[0]), inkHex(wrapped ? pick(i + 1)[1] : pick(i)[1])];
 }
 
 export function parseWorkerLine(text) {
@@ -770,12 +822,37 @@ export async function createScreenChat({
     seen = { app: front, time: now(), lines: (data.lines || []).slice(-SEEN_LINES).map((l) => l.slice(0, 200)) };
     const profile = settings.profiles.find((p) => p.app === front);
     const rules = rulesFor(profile);
-    for (const m of trackerFor(front).take(screenMessages(data.lines, rules, { cs2: front === "cs2" }))) {
+    const all = screenMessages(data.lines, rules, { cs2: front === "cs2" });
+    // Farben je Nachricht über mehrere Fotos merken (Nutzer-PC 14.12.2026): eine Nachricht wird erst im zweiten Foto
+    // gemeldet; fehlt die Farbe gerade dort, gilt die aus dem Foto davor.
+    if (settings.gameColors) rememberInks(front, all, data.lines, data.inks);
+    for (const m of trackerFor(front).take(all)) {
       const chat = decorate(m, profile, rules);
       // Farben aus dem Spiel: Name nur ohne Regelfarbe, eigene Zeilen/Erwähnungen (lineColor) gehen vor.
-      const [gameName, gameText] = settings.gameColors ? gameInks(m, data.lines, data.inks) : ["", ""];
+      const [gameName, gameText] = settings.gameColors ? inksOf(front, m) : ["", ""];
       if (chat) onChat({ ...chat, ink: chat.ink || gameName, ...(gameText ? { textInk: gameText } : {}), game: profile?.label || front, app: front, visible: (data.lines || []).slice(-SEEN_LINES) });
     }
+  }
+  /** Zuletzt gemessene Spielfarben je Programm und Nachricht (nur Arbeitsspeicher, nur „#rrggbb“). */
+  const inkMemory = new Map();
+  function rememberInks(app, messages, lines, inks) {
+    const t = now();
+    for (const [key, v] of inkMemory) if (t - v.time > INK_MS) inkMemory.delete(key);
+    for (const m of messages) {
+      const [name, text] = gameInks(m, lines, inks);
+      if (!name && !text) continue;
+      const key = `${app}\n${lineKey(m)}`;
+      const old = inkMemory.get(key);
+      inkMemory.set(key, { name: name || old?.name || "", text: text || old?.text || "", time: t });
+    }
+    while (inkMemory.size > INK_MAX) inkMemory.delete(inkMemory.keys().next().value);
+  }
+  function inksOf(app, m) {
+    const key = lineKey(m);
+    let v = inkMemory.get(`${app}\n${key}`);
+    // Bestätigt der Tracker eine leicht anders gelesene Fassung (similar()), gilt deren gemessene Farbe.
+    if (!v) for (const [k, x] of inkMemory) if (k.startsWith(`${app}\n`) && similar(k.slice(app.length + 1), key)) { v = x; break; }
+    return v ? [v.name, v.text] : ["", ""];
   }
   /** Regeln eines Spiels: eigene, sonst die für alle Spiele. */
   function rulesFor(profile) { return profile?.rules || settings.rules; }
@@ -783,12 +860,19 @@ export async function createScreenChat({
   function decorate(m, profile, rules) {
     // Ausgeblendete Spieler: vor der Übersetzung verwerfen, kein Ton, keine Sprechblase.
     if (isBlockedName(m.name, [...settings.blocked, ...(profile?.blocked || [])])) return null;
-    const mod = moderate(m.text, [...settings.words, ...(profile?.words || [])]);
+    const words = [...settings.words, ...(profile?.words || [])];
+    const mod = moderate(m.text, words);
     if (!mod) return null;
-    m = { ...m, text: mod.text };
+    // Auch der Name: Bei „Name:“ allein in einer Zeile ist er aus der Texterkennung abgeleitet und könnte Chattext sein;
+    // „ausblenden“ und „zensieren“ gelten deshalb auch dort.
+    const label = m.name ? moderate(m.name, words) : null;
+    if (m.name && !label) return null;
+    // Gezeigt wird der zensierte Name; Ausblenden, Ersetzen abgeschnittener Zeilen und eigene Namen prüfen den gelesenen.
+    const sender = m.name || "";
+    m = { ...m, text: mod.text, sender, ...(label ? { name: label.text } : {}) };
     const rule = rules.find((r) => r.id === m.channel && r.on !== false) || null;
     if (rule?.mode === "hide") return null;
-    const mark = nameMark(m, [...settings.names, ...(profile?.names || [])]);
+    const mark = nameMark({ ...m, name: sender }, [...settings.names, ...(profile?.names || [])]);
     return {
       ...m, channel: rule?.id || "", tag: rule?.label || "", ink: rule?.color || "", keep: rule?.mode === "raw" || mod.raw, keepWords: mod.keep, maskWords: mod.maskWords, mark,
       lineColor: mark === "mention" ? settings.mentionColor : mark === "own" ? settings.ownColor : "",
