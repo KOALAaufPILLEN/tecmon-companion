@@ -19,6 +19,8 @@ Stand: PR #231, nach #230 auf `main` gemergt (Commit folgt im Doku-Nachtrag); au
   nie Text des ersten, eine umgebrochene Spielmeldung unter einem Kopf wird als Ganzes geprüft. Ein einzelnes Wort mit
   Doppelpunkt („this:“) hinter einer Nachricht bleibt deren Umbruch (Sperren und Kanal gelten weiter). Leicht anders
   gelesene Fassungen derselben Nachricht behalten ihre gemessene Farbe.
+- Ausdrücke „ausblenden“ und „zensieren“ gelten auch für den Namen (der bei „Name:“ allein in einer Zeile aus der
+  Texterkennung abgeleitet ist). Eine Betragszeile wie „+$2400 next round …“ darf umgebrochener Text unter einem Namen sein.
 - Grenzen: Warum die Namensfarbe auch bei sauber erkannten Namen oft leer bleibt (dünne Schrift auf unruhigem Grund?),
   ist noch nicht belegt. Weißer und grauer Text zählt absichtlich nicht als Farbe.
 

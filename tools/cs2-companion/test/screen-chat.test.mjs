@@ -381,6 +381,14 @@ test("Moderation: ausgeblendete Spieler und Ausdrücke (Nutzerwunsch 13.12.2026)
     calls.at(-1).child.stdout.emit("data", feed);
     calls.at(-1).child.stdout.emit("data", feed);
     assert.deepEqual(chats.map((c) => [c.name, c.text]), [["Mara", "du ****"]]);
+    // Ausdrücke gelten auch für den (aus „Name:“ abgeleiteten) Namen.
+    await screen.setSettings({ words: [{ text: "noob", mode: "mask" }, { text: "kys", mode: "hide" }] });
+    const feed2 = '{"front":"valorant-win64-shipping","active":true,"lines":["noob@Mid:","komm schnell her","kys@B:","weg damit"]}\n';
+    calls.at(-1).child.stdout.emit("data", feed2);
+    calls.at(-1).child.stdout.emit("data", feed2);
+    assert.deepEqual(chats.slice(1).map((c) => [c.name, c.text]), [["****@Mid", "komm schnell her"]]);
+    chats.length = 1;
+    await screen.setSettings({ words: [{ text: "noob", mode: "mask" }] });
     assert.equal(screen.moderateCs2("Ivan", "hi"), null, "gilt auch für den CS2-Chat");
     await screen.setSettings({ unblock: "ivan" });
     assert.deepEqual(screen.state().blocked, []);

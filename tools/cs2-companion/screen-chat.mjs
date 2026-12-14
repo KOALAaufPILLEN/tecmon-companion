@@ -860,9 +860,14 @@ export async function createScreenChat({
   function decorate(m, profile, rules) {
     // Ausgeblendete Spieler: vor der Übersetzung verwerfen, kein Ton, keine Sprechblase.
     if (isBlockedName(m.name, [...settings.blocked, ...(profile?.blocked || [])])) return null;
-    const mod = moderate(m.text, [...settings.words, ...(profile?.words || [])]);
+    const words = [...settings.words, ...(profile?.words || [])];
+    const mod = moderate(m.text, words);
     if (!mod) return null;
-    m = { ...m, text: mod.text };
+    // Auch der Name: Bei „Name:“ allein in einer Zeile ist er aus der Texterkennung abgeleitet und könnte Chattext sein;
+    // „ausblenden“ und „zensieren“ gelten deshalb auch dort.
+    const label = m.name ? moderate(m.name, words) : null;
+    if (m.name && !label) return null;
+    m = { ...m, text: mod.text, ...(label ? { name: label.text } : {}) };
     const rule = rules.find((r) => r.id === m.channel && r.on !== false) || null;
     if (rule?.mode === "hide") return null;
     const mark = nameMark(m, [...settings.names, ...(profile?.names || [])]);
