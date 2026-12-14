@@ -495,11 +495,11 @@ body.holo .cockpit-nav .cockpit-entry:focus-visible{--edge:var(--gold);--fill:#e
 #recoil-preview{width:100%;max-width:260px;height:auto;aspect-ratio:13/16;display:block;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);border:1px solid #a78bfa55}
 #recoil-caption{color:var(--gold);font-size:12px;letter-spacing:.06em;text-align:center}
 .recoil-pick{display:grid;gap:10px;min-width:0}
-.recoil-weapons{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.recoil-weapons{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
 body.holo .recoil-weapon{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:8px;min-height:64px;padding:6px 8px;text-align:left;white-space:normal;color:#f1eef7;font-weight:400;--cut:8px;--edge:#3a2f4d;--fill:rgba(255,255,255,.025)}
 body.holo .recoil-weapon[aria-pressed="true"]{--edge:var(--gold);--fill:linear-gradient(135deg,#e8c57330,#a78bfa1c);box-shadow:inset 3px 0 0 var(--gold)}
 .recoil-weapon canvas{width:44px;height:56px}
-.recoil-weapon-text{display:grid;min-width:0}.recoil-weapon-text strong{font-size:12px}.recoil-weapon-text small{font-size:10px;color:var(--muted)}
+.recoil-weapon-text{display:grid;min-width:0}.recoil-weapon-text strong{font-size:12px;overflow-wrap:anywhere}.recoil-weapon-text small{font-size:10px;color:var(--muted)}
 #recoil-status.on{color:var(--gold)}
 @media(max-width:680px){.recoil-stage{grid-template-columns:minmax(0,1fr)}#recoil-preview{max-width:200px}}
 /* Favoriten (13.12.2026, ersetzt die schmale Ansicht): Stern je Option, Stern oben zeigt nur die markierten Karten. */
@@ -621,3 +621,19 @@ html:not([lang="de"]):not(.i18n-ready) body{visibility:hidden;animation:i18n-sho
 body.has-rail .work-footer{left:var(--rail-right,var(--rail-w))}
 .cockpit-rail .header-actions button{overflow-wrap:anywhere;max-width:100%}
 @media(max-height:560px){.cockpit-rail{gap:2px;padding-top:6px;padding-bottom:6px}.cockpit-rail .cockpit-nav{gap:2px}body.holo .cockpit-rail :is(.cockpit-area-btn,.cockpit-fav-btn,.cockpit-search-btn){min-height:46px;padding:4px 2px;gap:2px}body.holo .cockpit-rail .cockpit-search-btn{min-height:42px}.cockpit-rail-icon{width:18px;height:18px}body.holo .cockpit-rail .header-actions button{min-height:34px;padding:5px 2px}}
+/* Info-Knopf ⓘ links neben dem Stern (Nutzerwunsch 13.12.2026): Erklärung der Karte als Hover-/Fokus-Feld statt Dauertext. */
+.cockpit-intro-info{display:none!important}
+body.holo .cockpit-info{width:28px;height:28px;min-width:28px;min-height:28px;padding:0;margin-left:auto;margin-right:0;display:inline-grid;place-items:center;flex:0 0 28px;border:0!important;background:none!important;box-shadow:none!important;color:var(--muted);font:700 12px/1 Georgia,'Times New Roman',serif;font-style:italic;align-self:center;position:relative;cursor:help}
+body.holo .cockpit-info::before{content:"";position:absolute;inset:6px;border:1px solid currentColor;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px);opacity:.75}
+body.holo .cockpit-info[aria-expanded="true"]{color:var(--gold)}
+@media (hover:hover) and (pointer:fine){body.holo .cockpit-info:not(:disabled):hover{color:var(--gold);background:none!important}}
+body.holo .cockpit-info:focus-visible{outline:none;color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)!important}
+.cockpit-fold>summary .cockpit-info-gap{display:inline-block;width:28px;flex:0 0 28px;margin-left:auto}
+.cockpit-fold>summary .cockpit-info+.cockpit-star,.cockpit-fold>summary .cockpit-info-gap+.cockpit-star,.cockpit-fold>summary .cockpit-info+.cockpit-star-gap,.cockpit-fold>summary .cockpit-info-gap+.cockpit-star-gap{margin-left:0}
+.cockpit-info-pop{position:fixed;z-index:9000;max-width:min(420px,calc(100vw - 16px));padding:10px 14px;background:linear-gradient(160deg,#211a2e,#110d19);color:#e9e4f3;font-size:13px;line-height:1.5;border:1px solid #a78bfa88;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);pointer-events:none;box-shadow:0 8px 24px #0009}
+.cockpit-info-pop p{margin:0 0 6px;color:inherit;font-size:13px}.cockpit-info-pop p:last-child{margin-bottom:0}.cockpit-info-pop a{pointer-events:auto}
+
+/* Gruppen in den Spiel-Paketen (Valve, Weitere Spiele), Nutzerentscheid 13.12.2026. */
+.game-library .game-group-head{list-style:none;margin:10px 0 2px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.game-library .game-group-head:first-child{margin-top:0}
+.scene-cleanup{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}.scene-cleanup h3{margin:0 0 6px;font-size:14px}.scene-job{border:1px solid var(--line);padding:10px 14px;margin:8px 0;display:grid;gap:6px;min-width:0}.scene-job small{color:var(--muted);font-size:11px}.scene-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:4px}.scene-cleanup label{min-width:0}.scene-list li{display:flex;align-items:center;gap:6px;min-width:0}.scene-list li label{flex:1;min-width:0}.scene-list li button{min-height:32px;padding:2px 8px;font-size:12px;white-space:nowrap}.scene-list li label span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}

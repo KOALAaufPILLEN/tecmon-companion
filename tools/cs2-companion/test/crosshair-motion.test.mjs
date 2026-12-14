@@ -127,6 +127,9 @@ test("API: authenticated, game-independent, figure only gets motion when overlay
   assert.equal((await post("/api/crosshair/overlay", { enabled: true, accept: OVERLAY_NOTICE_VERSION })).status, 200);
   state = await (await fetch(base + "/api/state", { headers })).json();
   assert.equal(state.overlay.motion.recoil, 70); assert.equal(state.overlay.motion.app, "bodycam");
+  // Ohne CS2-Paket keine Mustertabelle und keine Waffe; der schnelle Waffenabruf meldet nur einen Namen.
+  assert.equal(state.overlay.motion.sprays, undefined);
+  assert.deepEqual(await (await post("/api/crosshair/gun", {})).json(), { gun: "" });
   await post("/api/crosshair/motion", { enabled: false });
   state = await (await fetch(base + "/api/state", { headers })).json();
   assert.equal(state.overlay.motion, null);
@@ -149,16 +152,36 @@ test("spray pattern: holding fire walks the weapon's real pattern, release retur
   const ak = sprayFor("weapon_ak47"), p = { sway: 0, bloom: 0, smooth: 0, recoil: 50, spray: ak };
   // 600 rpm: 30 shots in 3 s. After the 10th shot the crosshair sits at the 11th impact point.
   const s = M.create(); let out;
-  for (let i = 0; i < 60 * 3; i++) out = M.step(s, { fire: true }, 1 / 60, p);
+  for (let i = 0; i < 168; i++) out = M.step(s, { fire: true }, 1 / 60, p);
   assert.ok(out.y < -150 && out.y >= -M.SPRAY_LIMIT, "AK climbs high");
+  // Magazin leer: nach 30 Schuss (= Musterlänge) zählt die gehaltene Taste nicht weiter, der Punkt geht zur Mitte.
+  for (let i = 0; i < 240; i++) out = M.step(s, { fire: true }, 1 / 60, p);
+  assert.equal(s.shots, ak.points.length, "no shots past the magazine");
+  assert.ok(s.empty && Math.abs(out.y) < 1, "empty magazine returns to centre while held");
+  // Sichtbarer Mauszeiger (Kaufmenü, Scoreboard): Linksklick ist kein Schuss.
+  const menu = M.create(); for (let i = 0; i < 60; i++) out = M.step(menu, { fire: true, cursor: true }, 1 / 60, p);
+  assert.equal(menu.shots, 0);
   const mid = M.create(); for (let i = 0; i < 59; i++) out = M.step(mid, { fire: true }, 1 / 60, p);
   assert.equal(mid.shots, 10);
   assert.ok(Math.abs(out.x - ak.points[10][0]) < 5 && Math.abs(out.y - ak.points[10][1]) < 5, "follows the point of the next bullet");
   const half = M.create(); for (let i = 0; i < 59; i++) out = M.step(half, { fire: true }, 1 / 60, { ...p, recoil: 25 });
   assert.ok(Math.abs(out.y - ak.points[10][1] / 2) < 5, "recoil scales the pattern");
-  let back; for (let i = 0; i < 240; i++) back = M.step(mid, {}, 1 / 60, p);
-  assert.ok(Math.abs(back.y) < 1 && mid.sprayShot === 0, "release resets the pattern");
   const cs = await readFile(path.join(here, "../windows/TecMon.cs"), "utf8");
+  let back; for (let i = 0; i < 240; i++) back = M.step(mid, {}, 1 / 60, p);
+  assert.ok(Math.abs(back.y) < 1, "release returns");
+  M.step(mid, { fire: true }, 1 / 60, p);
+  assert.equal(mid.sprayShot, 1, "after a long pause a new burst starts at the first shot");
+  // Kurze Pause wie in CS2: der Rückstoß ist nur teilweise abgeklungen, der nächste Feuerstoß macht mitten im Muster weiter.
+  const tap = M.create(); for (let i = 0; i < 59; i++) M.step(tap, { fire: true }, 1 / 60, p);
+  for (let i = 0; i < 6; i++) M.step(tap, {}, 1 / 60, p);
+  M.step(tap, { fire: true }, 1 / 60, p);
+  assert.ok(tap.sprayShot > 2 && tap.sprayShot <= 10, `short pause resumes mid-pattern (${tap.sprayShot})`);
+  assert.equal(M.resumeShot(ak.points, 0, 1), 0);
+  assert.equal(M.resumeShot(ak.points, ak.points[6][1], 1), 6);
+  assert.match(cs, /ResumeShot\(points,KickY/);
+  assert.match(cs, /SprayShot>=points\.Count-1\)\)\{if\(!Empty\)Shots\+=1;Empty=true;break;\}/);
+  assert.match(cs, /if\(i\.Cursor\)i\.Fire=false;/);
+  assert.match(cs, /GetCursorInfo/);
   assert.match(cs, /SprayLimit=220/); assert.equal(M.SPRAY_LIMIT, 220);
 });
 
@@ -166,6 +189,7 @@ test("CS2-exact: impact from CS2 angles, aim mark from sensitivity, same constan
   const { sprayFor, cleanMotion } = await import("../crosshair-motion.mjs");
   const ak = sprayFor("weapon_ak47");
   const base = { exact: true, smooth: 100, sens: 100, spray: ak, sway: 100, walk: 100, drag: 100, bloom: 100 };
+  const cs0 = await readFile(path.join(here, "../windows/TecMon.cs"), "utf8");
   // Exact mode ignores the estimated walk/sway/drag motion and the recoil slider.
   const s = M.create(); let out;
   for (let i = 0; i < 59; i++) out = M.step(s, { fire: true, w: true, shift: true, dx: 0 }, 1 / 60, { ...base, recoil: 5 });
@@ -193,12 +217,18 @@ test("CS2-exact: impact from CS2 angles, aim mark from sensitivity, same constan
   assert.ok(Math.abs(M.toPx(1, 16 / 9 * 0.75) / M.toPx(1, 1) - 4 / 3) < 1e-9);
   for (let i = 0; i < 240; i++) out = M.step(t, {}, 1 / 60, base);
   assert.ok(!out.anchor && Math.abs(out.y) < 1);
+  // m_pitch aus CS2 (Nutzerentscheid 13.12.2026): 0,0165 statt 0,022 bewegt senkrecht nur 75 %.
+  const v = M.create(); M.step(v, { fire: true }, 1 / 60, { ...base, spray: { points: [[0, 0], [0, 0]], rpm: 600 } });
+  out = M.step(v, { fire: true, dy: 100 }, 1 / 60, { ...base, spray: { points: [[0, 0], [0, 0]], rpm: 600 }, pitch: 1650 });
+  assert.ok(Math.abs(out.ay - Math.tan(-100 * 0.0165 * Math.PI / 180) * 720) < 2, "pitch 0.0165");
+  assert.match(cs0, /MouseDeg\(P\(p,"pitch",2200\)\)/);
   // Mouse distance for the UI: 1° at sens 1 and 800 dpi = 1/0.022 counts = 0.144 cm.
   assert.ok(Math.abs(M.mouseCm(1, 100, 800) - 2.54 / 0.022 / 800) < 1e-9);
   assert.deepEqual([cleanMotion({ sens: 0 }).sens, cleanMotion({ sens: 99999 }).sens, cleanMotion({ dpi: 50 }).dpi], [1, 2000, 100]);
   assert.equal(cleanMotion({}).exact, false, "bodycam setups keep the estimated motion");
   const cs = await readFile(path.join(here, "../windows/TecMon.cs"), "utf8");
-  assert.match(cs, /UnitsPerDegree=18\.5,ViewTracking=0\.45,MYaw=0\.022,TanHalfVfov=0\.75,AimLimit=240,AimMaxDeg=45/);
+  assert.match(cs, /UnitsPerDegree=18\.5,ViewTracking=0\.45,MYaw=0\.022,TanHalfVfov=0\.75,AimLimit=240,AimMaxDeg=45,ExactRecover=8;/);
+  assert.equal(M.EXACT_RECOVER, 8);
   assert.equal(M.UNITS_PER_DEGREE, 18.5); assert.equal(M.VIEW_TRACKING, 0.45); assert.equal(M.M_YAW, 0.022);
 });
 

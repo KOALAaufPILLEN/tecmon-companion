@@ -818,3 +818,43 @@ test("Zeilen ohne erkannte Sprache warten nicht länger als die Frist auf Gemma"
   assert.deepEqual(chat.messages().map((m) => m.status), ["unknown", "unknown"]);
   chat.close();
 });
+
+test("Neues Sprachmodell während der Worker noch lädt: alter Worker wird erst danach beendet, kein Absturz", async () => {
+  // Nutzer-PC 13.12.2026: en und es kurz nach dem Start, delete() traf den Platzhalter ohne Worker und beendete den Dienst.
+  const root = await mkdtemp(path.join(os.tmpdir(), "tecmon-retire-"));
+  const bytes = Buffer.from("modell"), hash = createHash("sha256").update(bytes).digest("hex");
+  const original = structuredClone(CHAT_MODELS);
+  for (const key of Object.keys(CHAT_MODELS)) for (const part of Object.keys(CHAT_MODELS[key])) if (part !== "config") Object.assign(CHAT_MODELS[key][part], { size: bytes.length, sha256: hash });
+  const rejections = [];
+  const onRejection = (e) => rejections.push(e);
+  process.on("unhandledRejection", onRejection);
+  let chat;
+  const deleted = [];
+  try {
+    const loadEngine = async () => ({
+      TranslatorBacking: class { constructor() { this.models = new Map(); } },
+      BatchTranslator: class {
+        constructor() {
+          this.workers = [{ idle: false }]; // wie Bergamot: Platzhalter, bis der Worker geladen ist
+          setTimeout(() => { this.workers = [{ idle: true, worker: {} }]; }, 600).unref();
+        }
+        async translate({ from, to, text }) { return { target: { text: `[${from}>${to}]${text}` } }; }
+        async delete() { this.workers.forEach((w) => w.worker.terminate?.()); deleted.push(this); }
+      },
+    });
+    chat = await createChatTranslator({ dir: path.join(root, "p"), cacheDir: path.join(root, "c"), request: async () => fakeResponse(bytes), loadEngine });
+    await chat.setSettings({ enabled: true });
+    chat.feed("[ALL] Eng‎: where is the bomb, we need to rotate now");
+    chat.feed("[ALL] Esp‎: dónde está la bomba, tenemos que rotar ahora");
+    await chat.idle();
+    await new Promise((r) => setTimeout(r, 900));
+    assert.equal(chat.messages().find((m) => m.name === "Esp")?.status, "done");
+    assert.deepEqual(rejections, []);
+    assert.ok(deleted.length >= 1, "alter Worker wird nach dem Laden beendet");
+    assert.ok(deleted.every((t) => t.workers.every((w) => w.worker)), "nie während des Ladens beendet");
+  } finally {
+    process.off("unhandledRejection", onRejection);
+    chat?.close();
+    for (const key of Object.keys(original)) CHAT_MODELS[key] = original[key];
+  }
+});

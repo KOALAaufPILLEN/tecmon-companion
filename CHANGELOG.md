@@ -3,9 +3,9 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## 0.71.6 · Sprachauswahl für die Oberfläche (13.12.2026)
+## 0.71.8 · Sprachauswahl für die Oberfläche (13.12.2026)
 
-Stand: offener PR #220 auf `main` (nach 0.71.5), noch nicht gemergt; auf dem PC ungetestet.
+Stand: offener PR #220 auf `main` (nach 0.71.7), noch nicht gemergt; auf dem PC ungetestet.
 
 - Neue Einstellung „Sprache der Oberfläche“ unter Einstellungen › Figur, Ansicht, Autostart: Deutsch (Standard), English,
   Español, Français, Português, Polski, Türkçe, Русский. Gilt für die Companion-Seite im Browser, das Linksklick-Fenster
@@ -19,6 +19,48 @@ Stand: offener PR #220 auf `main` (nach 0.71.5), noch nicht gemergt; auf dem PC 
 - Noch deutsch in allen Sprachen: Tipps, Witze und Sprechblasen der Figur, Malstudio und andere Fenster der Figur
   und Windows-Hinweise. Die Suche (Strg+K) findet Einträge in der gewählten Sprache und auf Deutsch.
 - Sprachwechsel lädt die Seite einmal neu; gespeicherte Einstellungen, Karten-IDs und Capabilities bleiben unverändert.
+
+## 0.71.7 · Chat aller Spiele: Overlay verschiebbar, Farben aus dem Spiel (13.12.2026)
+
+Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
+
+- Nach dem PC-Test: Löschbestätigung gilt nur für die Haken beim ersten Klick, ohne Haken heißt der Knopf „Alle Szenen löschen“,
+  „Ansehen“ je Szene, Größen mit Komma. „Highlights & Clips“ entfernen löscht nur `tools/` im eigenen Programmordner.
+- Einzelszenen nach dem Highlight (Nutzerwunsch 13.12.2026): Neben jedem fertigen Highlight liegen die Einzelszenen
+  (`sequence-…mp4`). Nach jedem Highlight fragt TecMon (Sprechblase der Figur, Auswahl unter Spiele › CS2 › Letzte Videos):
+  einzelne behalten und den Rest löschen, nur 24 Stunden behalten oder alle behalten, auf Wunsch als feste Wahl gemerkt.
+  Das fertige Highlight wird nie gelöscht, ohne Antwort nichts, während Aufnahme oder Branding auch nichts. Ältere Aufträge
+  nur über „Ältere Einzelszenen prüfen“. Nachbesserungen nach dem PC-Test von Recoil nachzeichnen: „Einschalten“ klappt den
+  Hinweis des bewegten Fadenkreuzes gleich auf, Sensitivity wird auch beim direkten Sprung auf die Karte gelesen, die
+  Vorschau zeigt bei „Automatisch“ „Waffe aus CS2“, veraltete Texte korrigiert.
+- Neues Paket „Highlights & Clips“ (Nutzerentscheid 13.12.2026): In den Spiel-Paketen steht jetzt die Gruppe „Valve“ mit
+  CS2, Dota 2, Deadlock und diesem Paket. Es bringt FFmpeg (Clip-Puffer und Branding, auch für Dota 2 und Deadlock) und
+  mit CS2-Paket HLAE für Highlight-Videos aus Demos, lässt sich einzeln installieren und entfernen (nur die Werkzeuge im
+  Programmordner, Videos und Clips bleiben). Wer die Werkzeuge schon hat, sieht es gleich als installiert.
+- Recoil nachzeichnen genauer (Nutzerwunsch 13.12.2026): Der Knopf heißt „Einschalten“ und stellt alles für CS2 ein
+  (App cs2, „CS2-genau“, Waffe) und übernimmt Sensitivity sowie neu `m_yaw`/`m_pitch` nur lesend aus der CS2-Datei
+  (Nutzerentscheid 13.12.2026; auf dem Nutzer-PC m_pitch 0,0165, vorher 33 % zu viel Mausweg senkrecht). Kurze Feuerstöße
+  machen im Muster weiter statt bei Schuss 1, nach dem letzten Musterpunkt gilt das Magazin als leer und der Punkt geht zur
+  Mitte, Linksklick bei sichtbarem Mauszeiger (Kaufmenü, Scoreboard) zählt nicht. Waffenwechsel mit „Automatisch“ in rund
+  0,2 s statt bis zu 1,9 s. CS2-genau erholt sich mit fester Rate. Hinweis neu (Version 4), muss einmal neu bestätigt werden.
+  Erklärtext der Karte ins i verschoben. Grenzen: echte Schüsse/Nachladen kennt TecMon nicht; Negev-Muster ist eine
+  Schätzung; in einer echten CS2-Runde noch ungeprüft.
+- Menü übersichtlicher (Nutzerwunsch 13.12.2026): Karten mit langer Erklärung zeigen links neben dem Stern ein **i**; die Erklärung erscheint erst beim Zeigen, Antippen oder per Tab-Fokus als Info-Feld (Esc schließt). 20 Karten haben ein i (etwa Chat aller Spiele, Lokale Übersetzer, Chat-Fenster & Sprechblase, Rundentipps, Demos herunterladen, Clip-Puffer, Fadenkreuz-Overlay); bei Rundentipps und Dota-2-Tipps steht zuerst, was die Funktion macht; kurze Texte, Statuszeilen und Karten ohne Erklärung nicht. Fehlermeldungen in diesen Texten bleiben sichtbar.
+- Absturz behoben (PC-Test, schon länger vorhanden): Kamen kurz nach dem Start Chatzeilen in verschiedenen Sprachen, während
+  der Bergamot-Worker noch lud, beendete `delete()` auf dem Platzhalter den ganzen Dienst. Alte Worker werden jetzt erst
+  nach dem Laden beendet, Fehler dabei abgefangen.
+- Spielfarben: Liest die Texterkennung „Name@Ort“ als ein Wort, zählt nur der Teil vor dem @ für die Namensfarbe (der
+  Name bekam sonst die grüne Ortsfarbe).
+- Nutzermeldung: Das Overlay des Chat-Übersetzers für alle Spiele stand fest unten mittig und ließ sich nicht verschieben
+  („Overlay verschieben“ gab es nur beim CS2-Chat). Die Karte „Chat-Übersetzer für alle Spiele“ hat jetzt „Overlay
+  verschieben“ und „Nach unten mittig“, solange kein eigenes Chat-Fenster gewählt ist; `/api/chat/overlay-move` nimmt den
+  Auftrag auch ohne CS2-Chat an. Die Stelle bleibt wie beim CS2-Overlay in `chatPos` gespeichert.
+- Nutzerwunsch: „Farben aus dem Spiel“ (Standard an) übernimmt die Farben von Namen und Text aus dem Spielchat, etwa
+  Team- oder Kanalfarben. Der Lese-Helfer misst sie im selben Foto im Arbeitsspeicher und gibt nur Farbwerte weiter;
+  weiße oder graue Schrift behält die eigene Gestaltung, eigene Zeilen, Erwähnungen und Regelfarben gehen vor.
+- Nutzer-PC: Lag die gespeicherte Stelle von Chat-Fenster oder Overlay etwas über dem Bildschirmrand (Unterkante 16 px
+  darunter), sprang es unten in die Mitte, auch beim Ziehen. Jetzt wird es bis 200 px Abstand in den nächsten Bildschirm
+  geschoben (`Snap()`); nur weit außerhalb, etwa bei abgezogenem Monitor, gilt die Standardlage.
 
 ## 0.71.5 · Chat-Fenster verdeckt die neueste Chatzeile nicht mehr, Abdeckung nur so groß wie nötig (13.12.2026)
 

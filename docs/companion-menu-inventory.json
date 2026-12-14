@@ -1900,6 +1900,31 @@
           "kind": "button",
           "label": "Ordner öffnen",
           "options": []
+        },
+        {
+          "id": "scene-remember",
+          "kind": "select",
+          "label": "Nach jedem Highlight",
+          "options": [
+            {
+              "value": "",
+              "label": "jedes Mal fragen"
+            },
+            {
+              "value": "temp",
+              "label": "Szenen nur 24 Stunden behalten"
+            },
+            {
+              "value": "all",
+              "label": "alle Szenen behalten"
+            }
+          ]
+        },
+        {
+          "id": "scene-review",
+          "kind": "button",
+          "label": "Ältere Einzelszenen prüfen",
+          "options": []
         }
       ]
     },

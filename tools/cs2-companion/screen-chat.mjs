@@ -487,6 +487,34 @@ public static class TecMonScreenChat {
   [StructLayout(LayoutKind.Sequential)] public struct MonitorInfo { public int Size; public Rect Monitor; public Rect Work; public uint Flags; }
 }
 '@
+Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
+using System; using System.Collections.Generic; using System.Drawing; using System.Drawing.Imaging; using System.Runtime.InteropServices;
+/* Schriftfarbe eines Wortes im Spielchat (Nutzerwunsch 13.12.2026): nur aus dem Foto im Arbeitsspeicher, nur eine Farbe als Zahl.
+   Häufigste Farbe im Rahmen = Hintergrund, häufigste deutlich andere Farbe = Schrift. Zu wenig Schrift oder grau = "". */
+public static class TecMonInk {
+  public static string Of(Bitmap shot, int x, int y, int w, int h) {
+    x = Math.Max(0, x); y = Math.Max(0, y); w = Math.Min(shot.Width - x, w); h = Math.Min(shot.Height - y, h);
+    if (w < 2 || h < 2) return "";
+    var data = shot.LockBits(new Rectangle(x, y, w, h), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+    var px = new int[w * h];
+    try { for (int r = 0; r < h; r++) Marshal.Copy(IntPtr.Add(data.Scan0, r * data.Stride), px, r * w, w); } finally { shot.UnlockBits(data); }
+    var bins = new Dictionary<int, int>();
+    foreach (int c in px) { int k = Bin(c); int n; bins.TryGetValue(k, out n); bins[k] = n + 1; }
+    int bg = 0, most = -1; foreach (var kv in bins) if (kv.Value > most) { most = kv.Value; bg = kv.Key; }
+    int ink = -1; most = 0;
+    foreach (var kv in bins) if (Far(kv.Key, bg) && kv.Value > most) { most = kv.Value; ink = kv.Key; }
+    if (ink < 0 || most < Math.Max(6, px.Length / 60)) return "";
+    long rs = 0, gs = 0, bs = 0; int count = 0;
+    foreach (int c in px) if (Bin(c) == ink) { rs += (c >> 16) & 255; gs += (c >> 8) & 255; bs += c & 255; count++; }
+    int R = (int)(rs / count), G = (int)(gs / count), B = (int)(bs / count);
+    int max = Math.Max(R, Math.Max(G, B)), min = Math.Min(R, Math.Min(G, B));
+    if (max - min < 40) return ""; // weiß/grau/schwarz: Standardfarbe der Gestaltung behalten
+    return String.Format("#{0:x2}{1:x2}{2:x2}", R, G, B);
+  }
+  static int Bin(int c) { return (((c >> 16) & 255) >> 5) << 6 | (((c >> 8) & 255) >> 5) << 3 | ((c & 255) >> 5); }
+  static bool Far(int a, int b) { int dr = (a >> 6) - (b >> 6), dg = ((a >> 3) & 7) - ((b >> 3) & 7), db = (a & 7) - (b & 7); return dr * dr + dg * dg + db * db >= 9; }
+}
+'@
 [void][TecMonScreenChat]::SetProcessDPIAware()
 $null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType = WindowsRuntime]
 $null = [Windows.Graphics.Imaging.BitmapDecoder, Windows.Graphics, ContentType = WindowsRuntime]
@@ -564,9 +592,33 @@ while ($true) {
       if (-not $engine) { [Console]::Out.WriteLine((ConvertTo-Json -Compress @{ error = 'no-ocr' })); continue }
       $result = Wait-Op ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
       $lines = @(foreach ($line in $result.Lines) { $line.Text })
-      $repeat = (ConvertTo-Json -Compress -Depth 3 @{ front = $app; active = $true; lines = $lines })
+      # Farben je Zeile: Name (Wörter bis zum Doppelpunkt) und Text (Rest), nur wenn eingeschaltet (gameColors).
+      $inks = @()
+      if ($cfg.colors) {
+        $inks = @(foreach ($line in $result.Lines) {
+          $words = @($line.Words); $cut = -1; $at = -1
+          # Uhrzeit wie 12:04 ist kein Namenstrenner
+          for ($i = 0; $i -lt $words.Count; $i++) { $t = $words[$i].Text; if ($t.Contains(':') -and $t -notmatch '^\[?\d{1,2}:\d{2}(:\d{2})?\]?$') { $cut = $i; break } }
+          # Name = letztes Wort vor „@Ort“ bzw. vor dem Doppelpunkt (nicht der farbige Punkt davor, nicht der Ort dahinter).
+          # Anteil der Wortbreite, der zum Namen gehört („hellcork@Long“ liest OCR oft als ein Wort)
+          $part = 1.0
+          for ($i = 0; $i -le $cut; $i++) { $k = $words[$i].Text.IndexOfAny([char[]]'@﹫＠'); if ($k -eq 0) { $at = $i; break }; if ($k -gt 0) { $at = $i + 1; $part = $k / $words[$i].Text.Length; break } }
+          $nameAt = if ($at -gt 0) { $at - 1 } else { $cut }
+          $nameInk = ''; $textInk = ''
+          for ($i = 0; $i -lt $words.Count; $i++) {
+            if ($i -le $cut -and $i -ne $nameAt) { continue }
+            $b = $words[$i].BoundingRect
+            $bw = if ($i -eq $nameAt) { $b.Width * $part } else { $b.Width }
+            $c = [TecMonInk]::Of($shot, [int]($b.X / $scale), [int]($b.Y / $scale), [int][Math]::Max(1, [Math]::Ceiling($bw / $scale)), [int][Math]::Ceiling($b.Height / $scale))
+            if ($i -eq $nameAt) { $nameInk = $c } elseif (-not $textInk) { $textInk = $c; break }
+          }
+          ,@($nameInk, $textInk)
+        })
+      }
+      $repeat = (ConvertTo-Json -Compress -Depth 4 @{ front = $app; active = $true; lines = $lines; inks = $inks })
       [Console]::Out.WriteLine($repeat)
-      $lastHash = $hash # erst nach gelungener Texterkennung: ein Fehler wird beim nächsten Foto erneut versucht
+      # erst nach gelungener Texterkennung: ein Fehler wird beim nächsten Foto erneut versucht
+      $lastHash = $hash
       $bitmap.Dispose()
     } finally { $png.Dispose(); if ($source -ne $shot) { $source.Dispose() } }
   } catch {
@@ -574,6 +626,38 @@ while ($true) {
   } finally { $memory.Dispose(); $shot.Dispose() }
 }
 `;
+
+/**
+ * Skript ohne Kommentare und Einrückung: -EncodedCommand geht über die Befehlszeile (Windows-Grenze 32.767 Zeichen samt
+ * Programmpfad, UTF-16 und Base64 machen daraus rund das 2,7-Fache). Nur ganze Kommentarzeilen und C#-Blockkommentare;
+ * Zeilen bleiben Zeilen, damit Here-Strings ('@ am Zeilenanfang) gültig bleiben.
+ */
+export function compactScript(script) {
+  return String(script).replace(/\/\*[\s\S]*?\*\//g, "").split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#")).join("\n");
+}
+
+/** Nur „#rrggbb“ aus der Texterkennung, sonst leer. */
+const inkHex = (v) => (/^#[0-9a-f]{6}$/i.test(String(v || "")) ? String(v).toLowerCase() : "");
+/** Spielfarben einer Nachricht: die Zeile, in der Name und Textanfang stehen (Name, Text als Hex oder leer). */
+export function gameInks(m, lines = [], inks = []) {
+  if (!m?.name || !Array.isArray(inks) || !inks.length) return ["", ""];
+  // Genau die Quellzeile: Name als ganzes Wort direkt vor Doppelpunkt/@Ort/Klammer, dazu die ersten Wörter des Texts.
+  // So bekommt „Ann“ nicht die Farben von „Anna“ und zwei Nachrichten desselben Spielers werden getrennt.
+  const words = String(m.text || "").split(/\s+/).filter(Boolean).slice(0, 3);
+  const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const nameAt = new RegExp(`(^|[\\s\\])>|])${esc(String(m.name))}\\s*(?:[:@\uFE6B\uFF20\\[(]|$)`, "u");
+  const score = (l) => {
+    const line = String(l);
+    if (!nameAt.test(line)) return 0;
+    let n = 1;
+    for (const w of words) if (line.includes(w)) n += 1; else break;
+    return n;
+  };
+  let i = -1, best = 0;
+  lines.forEach((l, k) => { const s = score(l); if (s > best) { best = s; i = k; } });
+  if (words.length && best < 2) return ["", ""]; // nur Name ohne Textanfang: lieber keine fremde Farbe
+  return i >= 0 && Array.isArray(inks[i]) ? [inkHex(inks[i][0]), inkHex(inks[i][1])] : ["", ""];
+}
 
 export function parseWorkerLine(text) {
   const line = String(text || "").trim();
@@ -587,6 +671,7 @@ export function parseWorkerLine(text) {
       front: typeof data.front === "string" ? cleanApp(data.front) : null,
       active: data.active === true,
       lines: lines.map((l) => String(l)).slice(0, 60),
+      inks: Array.isArray(data.inks) ? data.inks.slice(0, 60).map((pair) => (Array.isArray(pair) ? [inkHex(pair[0]), inkHex(pair[1])] : ["", ""])) : [],
       error: typeof data.error === "string" ? data.error.slice(0, 40) : "",
       detail: typeof data.detail === "string" ? data.detail.replace(/[\x00-\x1f]/g, " ").slice(0, 160) : "",
     };
@@ -625,7 +710,7 @@ export async function createScreenChat({
   platform = process.platform,
 } = {}) {
   const file = path.join(dir, "screen-chat.json");
-  const DEFAULT_LOOKS = { ownColor: "#5fd38d", mentionColor: "#ffb347", mentionSound: false, window: false, cover: false, coverOpacity: 100 };
+  const DEFAULT_LOOKS = { ownColor: "#5fd38d", mentionColor: "#ffb347", mentionSound: false, window: false, cover: false, coverOpacity: 100, gameColors: true };
   let settings = { enabled: false, accepted: 0, interval: 1000, profiles: [], rules: cleanRules(DEFAULT_RULES), names: [], blocked: [], words: [], ...DEFAULT_LOOKS };
   try {
     const saved = JSON.parse(await readFile(file, "utf8"));
@@ -648,6 +733,8 @@ export async function createScreenChat({
       cover: saved?.cover === true,
       // Deckkraft der Abdeckung (Nutzerwunsch 13.12.2026: zu viel vom Spiel verdeckt, nicht einstellbar).
       coverOpacity: cleanCoverOpacity(saved?.coverOpacity),
+      // Farben aus dem Spielchat übernehmen (Nutzerwunsch 13.12.2026), Standard an.
+      gameColors: saved?.gameColors !== false,
     };
   } catch { /* noch nichts gespeichert */ }
   // Neue Hinweisversion: erst nach erneuter Bestätigung wieder lesen.
@@ -685,7 +772,9 @@ export async function createScreenChat({
     const rules = rulesFor(profile);
     for (const m of trackerFor(front).take(screenMessages(data.lines, rules, { cs2: front === "cs2" }))) {
       const chat = decorate(m, profile, rules);
-      if (chat) onChat({ ...chat, game: profile?.label || front, app: front, visible: (data.lines || []).slice(-SEEN_LINES) });
+      // Farben aus dem Spiel: Name nur ohne Regelfarbe, eigene Zeilen/Erwähnungen (lineColor) gehen vor.
+      const [gameName, gameText] = settings.gameColors ? gameInks(m, data.lines, data.inks) : ["", ""];
+      if (chat) onChat({ ...chat, ink: chat.ink || gameName, ...(gameText ? { textInk: gameText } : {}), game: profile?.label || front, app: front, visible: (data.lines || []).slice(-SEEN_LINES) });
     }
   }
   /** Regeln eines Spiels: eigene, sonst die für alle Spiele. */
@@ -716,8 +805,8 @@ export async function createScreenChat({
 
   function start() {
     if (child || !wanted() || now() < restartAt) return;
-    const config = JSON.stringify({ parent: process.pid, interval: settings.interval, profiles: live().map(({ app, region, ocrLang }) => ({ app, region, ocrLang })) });
-    const proc = spawnProcess(powershell, powershellArgs(OCR_WORKER), {
+    const config = JSON.stringify({ parent: process.pid, interval: settings.interval, colors: settings.gameColors, profiles: live().map(({ app, region, ocrLang }) => ({ app, region, ocrLang })) });
+    const proc = spawnProcess(powershell, powershellArgs(compactScript(OCR_WORKER)), {
       windowsHide: true,
       stdio: ["ignore", "pipe", "pipe"],
       env: { ...process.env, TECMON_SCREEN_CHAT: config },
@@ -776,6 +865,7 @@ export async function createScreenChat({
       window: settings.window,
       cover: settings.cover,
       coverOpacity: settings.coverOpacity,
+      gameColors: settings.gameColors,
       coverOpacityRange: COVER_OPACITY_RANGE,
       limits: { rules: MAX_RULES, words: MAX_RULE_WORDS, names: MAX_NAMES, blocked: MAX_BLOCKED, expressions: MAX_WORDS },
     }),
@@ -864,6 +954,7 @@ export async function createScreenChat({
       if (typeof input.window === "boolean") settings.window = input.window;
       if (typeof input.cover === "boolean") settings.cover = input.cover;
       if (input.coverOpacity !== undefined) settings.coverOpacity = cleanCoverOpacity(input.coverOpacity);
+      if (typeof input.gameColors === "boolean") settings.gameColors = input.gameColors;
       if (input.profile && typeof input.profile === "object") {
         const app = cleanApp(input.profile.app);
         const index = settings.profiles.findIndex((p) => p.app === app);

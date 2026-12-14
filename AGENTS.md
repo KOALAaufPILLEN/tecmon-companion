@@ -60,6 +60,17 @@
   lesend, einmal still beim ersten Öffnen der Karte und per Knopf, nur in den Entwurf (gespeichert mit dem nächsten
   Speichern der Bewegung). Steam-Ordner aus `HKCU\Software\Valve\Steam` `SteamPath` (`steamClientDir()`, nur lokale Laufwerkspfade, nie Netzfreigaben), Standardpfad als Rückfall. Weitere CS2-Werte nur mit eigenem Nutzerentscheid.
   DPI nur für den angezeigten Mausweg in cm. Alles als Schätzung beschriften.
+- Verbesserung „Recoil nachzeichnen“ (Nutzerwunsch 13.12.2026, PC-Messung: ohne „CS2-genau“ 72 px daneben):
+  Nutzerentscheid 13.12.2026: zusätzlich `m_yaw` und `m_pitch` aus derselben Datei (`mouseFromConvars()`,
+  `cs2MouseConvars()`), gespeichert als Grad × 100000 (`yaw`/`pitch`, 100–10000, Standard 2200), Vorzeichen ignoriert;
+  der Zielpunkt rechnet waagrecht mit `yaw`, senkrecht mit `pitch`. Der Knopf „Einschalten“ der Karte speichert mit
+  `readCs2: true`: App cs2, „CS2-genau“, Waffe und die gelesenen Werte (nie Overlay stillschweigend mit einschalten).
+  Feuerstöße setzen im Muster fort (`resumeShot()`), nach so vielen Schüssen wie Musterpunkte gilt das Magazin als leer
+  (`empty`): keine weiteren Schüsse, Punkt geht zur Mitte, bis die Taste losgelassen wird. CS2-genau erholt sich mit fester
+  Rate (`EXACT_RECOVER` 8), nicht mit dem Regler. Zeigt Windows einen Mauszeiger (`GetCursorInfo`, CURSOR_SHOWING, kein
+  Spielzugriff; Kaufmenü/Scoreboard), zählt Linksklick nicht als Schuss. „Automatisch“: der Dienst gibt der Figur alle
+  Muster der festen Tabelle (`motion.sprays`), die Figur fragt nur den Waffennamen alle 200 ms über `POST /api/crosshair/gun`
+  (nur bei Experiment an und App vorn, Name nur `weapon_…`). `MOTION_NOTICE_VERSION` dafür 4.
 - `public/crosshair-motion.js` und `CrosshairMotion` in `TecMon.cs` rechnen gleich (Standards, Formeln, Grenzen);
   Änderungen in beiden Dateien und in `test/crosshair-motion.test.mjs`. Neue Eingaben nur mit eigenem Nutzerentscheid.
 
@@ -375,7 +386,7 @@ Unreal-Spiele ohne dieses Suffix (SWZeroCompany.exe) erkennt `UnrealPath()` am E
 Die beiden READMEs sind auf Nutzerwunsch vom 06.12.2026 auf Englisch; Stand und nächste Schritte der UI-Übersetzung
 stehen in `docs/localization.md`. Noch deutsche Teile (Tipps, Sprechblasen, Malstudio) nicht als übersetzt beschreiben.
 
-## Sprachauswahl der Oberfläche (Nutzerwunsch 13.12.2026, ab 0.71.6)
+## Sprachauswahl der Oberfläche (Nutzerwunsch 13.12.2026, ab 0.71.8)
 
 - Sprachen nur aus `UI_LANGUAGES` (`desktop-settings.mjs`, Feld `language` in `desktop.json`, Standard `de`); dieselbe Liste
   in `LANGUAGES` (`public/i18n.js`) und `UiText.Languages` (`TecMon.cs`), nur anhängen. Unbekannte Werte verwirft `cleanDesktopSettings()`.
@@ -422,7 +433,7 @@ stehen in `docs/localization.md`. Noch deutsche Teile (Tipps, Sprechblasen, Mals
 
 ## Einsteiger: Setup-Fragen, Ansicht „Einfach“/„Erweitert“ und Rundgang (Nutzerwunsch 25.11.2026)
 
-- Der Installer (`SetupWindow` in `TecMon.cs`) fragt in einfachen Schritten statt einer Seite voller Pfade: Sprache (seit 0.71.6,
+- Der Installer (`SetupWindow` in `TecMon.cs`) fragt in einfachen Schritten statt einer Seite voller Pfade: Sprache (seit 0.71.8,
   Vorauswahl Windows-Anzeigesprache, sonst Englisch) → Spiele →
   (nur mit CS2) „Videos und Stats (mit Demo-Manager)“ oder „Nur Stats und Tipps“ → Ansicht → Zusammenfassung und
   Lizenzen. Speicherorte erst nach „Speicherorte ändern …“. Eine Frage je Seite, Auswahlkarten (`ChoiceCard`) im
@@ -695,6 +706,7 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   nach Bereich (Reihenfolge der Leiste, Kopf wie im Untermenü) und zeigt den Hinweis aus `hints` unter dem Namen; Karten wandern wie bei `also` hinein und
   zurück, nie kopiert. Liste nur als Karten-Kennungen in `desktop.json` (`favorites`, höchstens `MAX_FAVORITES`), damit
   Fenster und Browser gleich sind; kein siebter Bereich in der Leiste und im Schnellmenü.
+- **Info-Knopf i (Nutzerwunsch 13.12.2026, „damit der Companion nicht so überladen ist“):** Karten mit langer Erklärung zeigen sie nicht mehr als Dauertext, sondern über ein **i** links neben dem Stern (`infoIntro`/`infoButton()` in `menu.js`, Feld `#cockpit-info-pop`): Hover mit Maus, Tippen oder Tab-Fokus öffnet, Esc/Wegzeigen schließt, beim Scrollen wandert es mit. Die Erklärung bleibt das Element der Karte (nur `cockpit-intro-info` blendet es aus, solange der Text der ursprüngliche ist); schreibt `app.js` eine Fehlermeldung hinein, ist sie wieder sichtbar. Ein i nur für erklärende Absätze ab etwa zwei Sätzen, nie für Statuszeilen (`aria-live`), kurze Texte oder Bedienhinweise direkt an Feldern. Neue Karten mit langer Erklärung in `infoIntro` eintragen.
 - **Bereich „Übersetzer“ und Zwischenüberschriften (Nutzerentscheid 13.12.2026, neu sortiert ab 0.71.3):** Der
   Universal-Übersetzer hat den eigenen Bereich `translator` direkt nach Spiele mit drei Kategorien: „Direkt im Spiel
   übersetzen“ (Chat aller Spiele `#screen-chat`, dazu der CS2-Chat `#chat` als zweiter Zugang), „Lokale Übersetzer“
@@ -810,11 +822,21 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 - Wardogs war von 0.45.0 bis 0.71.3 ein Paket (Scoreboard-Foto); seit 0.71.4 entfernt, siehe „Scoreboard-Bausteine“.
 - Geplante Spiele (`status: "planned"`) lassen sich nicht installieren, bis es
   echte Funktionen dafür gibt.
-- Die Highlight-Aufnahme gehört zum Companion, nicht zu einem Paket.
+- Paket „Highlights & Clips“ (Nutzerentscheid 13.12.2026, ersetzt „Die Highlight-Aufnahme gehört zum Companion, nicht zu
+  einem Paket“): eigener Eintrag `highlights` mit `kind: "tools"` in `GAME_CATALOG`, Gruppe „Valve“ (`group`) wie CS2,
+  Dota 2 und Deadlock. Es enthält die Video-Werkzeuge: FFmpeg (Clip-Puffer, Clip-Branding, alle Spiele) und HLAE nur mit
+  CS2-Paket (Demo-Aufnahme). Installiert = FFmpeg liegt im Programmordner (`gamesState()`), nie in `games.json`; bestehende
+  Installationen mit Tools sind deshalb sofort „installiert“. `partial` = CS2 da, HLAE fehlt („HLAE ergänzen“); neu
+  installiertes CS2 lädt HLAE nach, wenn FFmpeg schon da ist. Installieren nur über `ensureVideoTools()` (Manifest, SHA256).
+  Entfernen nur mit Bestätigung, nicht während Aufnahme, Download, Tool-Update oder Clip-Branding; schaltet den Clip-Puffer
+  aus und löscht ausschließlich `tools/ffmpeg` und `tools/hlae` im eigenen Programmordner (Pfade aus der Installationsdatei nur,
+  wenn sie genau dorthin zeigen), nie Videos, Clips oder Pfade außerhalb. Das Setup
+  behandelt das Paket weiter über die Frage `videoTools`, nicht über `games`. Automatische Highlight-Videos gibt es bisher
+  nur für CS2; für Dota 2 und Deadlock bringt das Paket Clip-Puffer und Branding.
 
 ## Clip-Puffer (`clips.mjs`, `clip-branding.mjs`)
 
-- Gehört zum Companion, nicht zu einem Spiel-Paket. Standardmäßig aus
+- Gehört zu keinem Spiel, braucht aber das Paket „Highlights & Clips“ (FFmpeg). Standardmäßig aus
   (`clips.json`). Nur Bildschirmaufnahme per FFmpeg `ddagrab`; kein Hook, keine
   Injektion, kein Overlay im Spiel, kein Mitlesen der Tastatur. Die Figur
   registriert nur Strg+Alt+T (`RegisterHotKey`) und zeigt Rückmeldungen als
@@ -928,6 +950,20 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 - Vor Änderungen am Rewriter mit einer echten Demo prüfen:
   `tecmon-demo-rewriter compare original.dem umgeschrieben.dem` muss ohne
   Abweichung außerhalb der Modellfelder enden.
+
+## Einzelszenen nach dem Highlight (`scene-cleanup.mjs`, Nutzerwunsch 13.12.2026, ab 0.71.7)
+
+- Nach einem fertigen Highlight mit Branding (`tecmon-highlight.mp4` > 0 Byte) und vorhandenen Einzelszenen fragt TecMon:
+  einzelne behalten (Rest löschen), nur temporär (`TEMP_HOURS` = 24 h) oder alle behalten; gemerkte Wahl `remember`
+  (nur `temp`/`all`) in `scene-cleanup.json` im Profil. Zustand je Auftrag in `tecmon-scenes.json` im Auftragsordner.
+  Frage als fester Text in der Sprechblase (`workState()`, `scenes: "ask"`), Auswahl in der Karte Letzte Videos; kein
+  Fenster, das den Fokus nimmt.
+- Nie das fertige Highlight löschen, nie ohne Antwort, nie während Aufnahme oder Clip-Branding (`busy`, später erneut).
+  Gelöscht werden nur Dateien nach `SCENE_FILE` direkt im eigenen Auftragsordner (Auftrags-ID nach `JOB_DIR`, realpath
+  direkt unter dem Jobs-Ordner, keine Verknüpfungen); die Anfrage liefert nur Auftrags-ID und Szenennamen, nie Pfade.
+  Ältere Aufträge ohne Zustand nur über „Ältere Einzelszenen prüfen“ (`review()`), das selbst nichts löscht.
+  Löschen per Auswahl braucht einen zweiten Klick, der nur für genau die Haken beim ersten Klick gilt (jede Änderung setzt
+  zurück); ohne Haken heißt der Knopf „Alle Szenen löschen“. Jede Szene hat „Ansehen“ (`/api/videos/open`, kein neuer Weg).
 
 ## Highlight-Video nach dem Match (`auto-highlights.mjs`)
 
@@ -1082,6 +1118,14 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   normales Overlay. Der Lese-Helfer schwärzt solche Fenster nicht (sie fehlen im Foto). Nur Darstellung, kein Spielzugriff.
   Verdecken hat Vorrang vor dem Chat-Fenster, solange ein markiertes Spiel vorn liegt. Das Chat-Fenster (`Free`) ist immer
   aus Fotos ausgenommen, damit es auf dem markierten Bereich keine Zeilen schwärzt (PC-Test 13.12.2026).
+  Farben aus dem Spiel (Nutzerwunsch 13.12.2026, `gameColors`, Standard an): der Lese-Helfer bestimmt je OCR-Zeile nur die
+  Schriftfarbe von Name (bis zum Doppelpunkt) und Text aus demselben Foto im Arbeitsspeicher (`TecMonInk`), gibt nur `#rrggbb`
+  weiter (`gameInks()`), grau/weiß = keine Farbe. Name = letztes Wort vor „@Ort“ bzw. Doppelpunkt (Uhrzeiten wie 12:04 zählen nicht);
+  `gameInks()` nimmt nur die Zeile mit dem Namen als ganzem Wort plus Textanfang, sonst keine Farbe. Bei „Originalchat
+  verdecken“ kein „Overlay verschieben“ (liegt fest auf dem Bereich); ohne markierten Bereich lehnt der Dienst Verschieben ab.
+  `OCR_WORKER` geht über `compactScript()` als -EncodedCommand; Befehlszeile < 28.000 Zeichen halten (Windows-Grenze 32.767, Test). Vorrang: eigene Zeile/Erwähnung > Regelfarbe > Spielfarbe > Gestaltung.
+  Ohne Chat-Fenster lässt sich das Overlay auch hier über „Overlay verschieben“ ziehen (`/api/chat/overlay-move`, Position `chatPos`,
+  Nutzermeldung 13.12.2026); „Nach unten mittig“ setzt es zurück.
   Abdeckung nie größer als nötig (Nutzermeldung 13.12.2026, „versteckt zu viel“): nur so hoch wie die frischen Zeilen
   (`CoverHeight()`, Anzeigedauer/Zeilen aus `look`), unten am Bereich; ohne Zeilen ausblenden. Deckkraft `coverOpacity`
   nur 40–100 (`cleanCoverOpacity()`), Kopfzeile nur bei Warnung. Der Lesebereich bleibt der ganze markierte Bereich.
@@ -1212,7 +1256,7 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   die Platte geschrieben und nur im Arbeitsspeicher gehalten (`MAX_MESSAGES`). Kein Cloud-Dienst
   ohne eigenen Nutzerentscheid; wenn, dann nur mit eigenem Schlüssel des Nutzers und abschaltbar.
 - Sprache wird geraten (`detectLanguage()`), kurze Rufe wie „gg“ bleiben unübersetzt. Reine Großbuchstaben-Rufe
-  werden vor dem Übersetzen klein geschrieben (`sourceText()`); dort auch Satzanfänge groß (klein beginnende Fragen ergeben sonst doppelte Ausgaben), Abkürzungen nur aus der festen Liste `SLANG` ausschreiben und bei Nicht-Türkisch „ı“ als „i“ lesen (türkische Tastatur). Englische Wörter mit „ı“ („aımbot“) zählen in `detectLanguage()` für Englisch, nicht für Türkisch. Neue Vorbereitungen mit der echten Engine auf dem PC prüfen. Smileys am Anfang/Ende hängt `keepEmotes()` wieder an; gibt das Modell den Text unverändert zurück (`sameText()`, etwa Dialekt), gilt die Zeile als „unknown“ und nicht als übersetzt. Neue Modelle nie in den laufenden Worker nachladen (`models.clear()` hielt alte Instanzen fest, „Failed to allocate memory“): `translate()` beendet dann den Worker (`resetEngine()`) und startet ihn neu, höchstens `MAX_LOADED_MODELS` Modelle bleiben geladen (zuletzt benutzte zuerst), jede Übersetzung hat `TRANSLATE_TIMEOUT_MS`, nach Fehler oder Zeitüberschreitung Worker neu starten. Den Ort im Team-Chat trennt CS2 mit „﹫“ (U+FE6B) ab, nicht mit „@“; `parseChatLine()` akzeptiert beides und „＠“. Neue Zeilenformate nur mit echten console.log-Zeilen im Test belegen. console.log immer mit einem `StringDecoder` lesen (mehrbytige Zeichen an Lesegrenzen); Kyrillisch gewinnt auch gegen eine angehängte lateinische Umschrift. Andere Schriften erkennt `detectLanguage()` über `SCRIPTS`/`scriptLanguage()`, lateinische Sprachen über `WORDS` und `LETTERS`; neue Sprachen brauchen einen Eintrag in `LANGUAGES`, ein Modell in `CHAT_MODELS` und einen Erkennungstest. Typische CS2-Rufe („gg“, „ez“, „nt“) dürfen keiner Sprache zugeordnet werden. Nach einem Neustart holt der Companion nur Chatzeilen
+  werden vor dem Übersetzen klein geschrieben (`sourceText()`); dort auch Satzanfänge groß (klein beginnende Fragen ergeben sonst doppelte Ausgaben), Abkürzungen nur aus der festen Liste `SLANG` ausschreiben und bei Nicht-Türkisch „ı“ als „i“ lesen (türkische Tastatur). Englische Wörter mit „ı“ („aımbot“) zählen in `detectLanguage()` für Englisch, nicht für Türkisch. Neue Vorbereitungen mit der echten Engine auf dem PC prüfen. Smileys am Anfang/Ende hängt `keepEmotes()` wieder an; gibt das Modell den Text unverändert zurück (`sameText()`, etwa Dialekt), gilt die Zeile als „unknown“ und nicht als übersetzt. Neue Modelle nie in den laufenden Worker nachladen (`models.clear()` hielt alte Instanzen fest, „Failed to allocate memory“): `translate()` beendet dann den Worker (`resetEngine()`) und startet ihn neu, höchstens `MAX_LOADED_MODELS` Modelle bleiben geladen (zuletzt benutzte zuerst), jede Übersetzung hat `TRANSLATE_TIMEOUT_MS`, nach Fehler oder Zeitüberschreitung Worker neu starten. Einen alten Worker erst beenden, wenn er fertig geladen ist (`retire()`, höchstens `RETIRE_WAIT_STEPS` × 100 ms), und Fehler dabei nie weiterreichen: `delete()` während des Ladens beendete auf dem Nutzer-PC (13.12.2026) den ganzen Dienst. Den Ort im Team-Chat trennt CS2 mit „﹫“ (U+FE6B) ab, nicht mit „@“; `parseChatLine()` akzeptiert beides und „＠“. Neue Zeilenformate nur mit echten console.log-Zeilen im Test belegen. console.log immer mit einem `StringDecoder` lesen (mehrbytige Zeichen an Lesegrenzen); Kyrillisch gewinnt auch gegen eine angehängte lateinische Umschrift. Andere Schriften erkennt `detectLanguage()` über `SCRIPTS`/`scriptLanguage()`, lateinische Sprachen über `WORDS` und `LETTERS`; neue Sprachen brauchen einen Eintrag in `LANGUAGES`, ein Modell in `CHAT_MODELS` und einen Erkennungstest. Typische CS2-Rufe („gg“, „ez“, „nt“) dürfen keiner Sprache zugeordnet werden. Nach einem Neustart holt der Companion nur Chatzeilen
   der letzten `BACKLOG_MS` aus den letzten `BACKLOG_BYTES` der console.log nach (Zeitstempel `lineTime()`), nichts Älteres. Fehlende
   Sprachen als „noch nicht übersetzbar“ zeigen, nie eine erfundene Übersetzung.
 - **Antworten:** nur über eigene cfgs (`tecmon_chat_all.cfg`/`tecmon_chat_team.cfg` mit genau einer
@@ -1256,7 +1300,8 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Nutzerwunsch 22.11.2026: durchsichtig (nur ein Hauch Hintergrund, Schrift mit Schatten), Standard ganz unten
   mittig am CS2-Bildschirm. Verschieben nur auf ausdrücklichen Wunsch (Figurmenü oder `POST /api/chat/overlay-move`):
   dann fängt das Fenster kurz die Maus, nie den Fokus, Rechtsklick/Doppelklick beendet. Die Position (`chatPos`,
-  auch zweiter Bildschirm) liegt in `desktop.json`; liegt sie auf keinem angeschlossenen Bildschirm, gilt der Standard.
+  auch zweiter Bildschirm) liegt in `desktop.json`; liegt sie auf keinem angeschlossenen Bildschirm, gilt der Standard. Ragt sie nur über einen Rand (bis `EdgeSlack`
+  = 200 px), schiebt `Snap()` sie hinein, beim Laden, Ziehen und Loslassen (Nutzer-PC 13.12.2026: sprang sonst in die Mitte).
 
 ## Oberfläche (Figurmenü, Fenster, Companion-Seite)
 

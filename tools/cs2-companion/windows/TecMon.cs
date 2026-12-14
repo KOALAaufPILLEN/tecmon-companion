@@ -214,12 +214,12 @@ static class TecMon {
     } catch {}
   }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.71.6",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.71.8",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.71.6");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.71.8");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -234,7 +234,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.71.6"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.71.8"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -468,7 +468,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.71.6 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.71.8 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }
@@ -2172,16 +2172,27 @@ class ChatOverlay : Form {
   public void Apply(bool on,System.Collections.IList next,string head,bool warning,bool free){if(free!=Free){Free=free;drawn="";if(!moving)ClickThrough(!free);}wanted=on;lines=next;header=head??"";warn=warning;if(wanted||moving)check.Start();else{check.Stop();if(Visible)Hide();}Update2();}
   /* Verschieben: Fenster fängt kurz die Maus (nie den Fokus), zeigt Beispielzeilen und steht auch ohne CS2 vorn. Rechtsklick oder Doppelklick beendet. */
   public void StartMove(){if(moving)return;moving=true;ClickThrough(false);check.Start();drawn="";Update2();}
-  public void StopMove(bool save){if(!moving)return;moving=false;dragging=false;ClickThrough(!Free);drawn="";if(save&&Moved!=null)Moved(Anchor);if(!wanted){check.Stop();if(Visible)Hide();}else Update2();}
+  public void StopMove(bool save){if(!moving)return;moving=false;dragging=false;Anchor=Snap(Anchor);ClickThrough(!Free);drawn="";if(save&&Moved!=null)Moved(Anchor);if(!wanted){check.Stop();if(Visible)Hide();}else Update2();}
   public void ResetPosition(){SetAnchor(null);}
   public void SetAnchor(Point? p){Anchor=p;drawn="";Update2();}
   void ClickThrough(bool on){if(!IsHandleCreated)return;int style=GetWindowLong(Handle,-20);SetWindowLong(Handle,-20,on?style|0x20:style&~0x20);}
   static string Str(Dictionary<string,object> d,string k){object v;return d!=null&&d.TryGetValue(k,out v)&&v!=null?Convert.ToString(v):"";}
   /* Eine gespeicherte Position gilt nur, solange sie auf einem angeschlossenen Bildschirm liegt. */
   static bool OnScreen(Point p){foreach(var screen in Screen.AllScreens)if(screen.Bounds.Contains(new Point(p.X+4,p.Y-4)))return true;return false;}
+  /* Etwas über den Rand gezogen (bis EdgeSlack Pixel) zählt noch als dieser Bildschirm und wird hineingeschoben; sonst sprang
+     das Fenster in die Mitte zurück (Nutzer-PC 13.12.2026: Unterkante 16 px unter dem Rand). Weit weg = Bildschirm fehlt. */
+  const int EdgeSlack=200;
+  static Point? Snap(Point? anchor){
+    if(!anchor.HasValue||OnScreen(anchor.Value))return anchor;
+    var p=anchor.Value;Rectangle best=Rectangle.Empty;long bestDist=long.MaxValue;
+    foreach(var screen in Screen.AllScreens){var b=screen.Bounds;long dx=p.X<b.Left?b.Left-p.X:p.X>b.Right-8?p.X-(b.Right-8):0,dy=p.Y>b.Bottom?p.Y-b.Bottom:p.Y<b.Top+8?b.Top+8-p.Y:0;long d=dx*dx+dy*dy;if(d<bestDist){bestDist=d;best=b;}}
+    if(bestDist>(long)EdgeSlack*EdgeSlack)return anchor;
+    return new Point(Math.Max(best.Left,Math.Min(best.Right-8,p.X)),Math.Max(best.Top+8,Math.Min(best.Bottom,p.Y)));
+  }
   IntPtr zFront=IntPtr.Zero;
   void Update2(){
     Rectangle bounds;
+    Anchor=Snap(Anchor);
     if(moving){
       /* Beim Verschieben die Größe vom Bildschirm mit der Position nehmen, sonst vom Hauptbildschirm. */
       bounds=Anchor.HasValue&&OnScreen(Anchor.Value)?Screen.FromPoint(Anchor.Value).Bounds:Screen.PrimaryScreen.Bounds;
@@ -2221,7 +2232,7 @@ class ChatOverlay : Form {
   }
   protected override void OnMouseDown(MouseEventArgs e){base.OnMouseDown(e);if(!moving&&!Free)return;if(!moving&&e.Button!=MouseButtons.Left)return;if(e.Button==MouseButtons.Right){StopMove(true);return;}if(e.Button==MouseButtons.Left){dragging=true;grab=new Point(Cursor.Position.X-Left,Cursor.Position.Y-Top);}}
   protected override void OnMouseMove(MouseEventArgs e){base.OnMouseMove(e);if((!moving&&!Free)||!dragging)return;var at=new Point(Cursor.Position.X-grab.X,Cursor.Position.Y-grab.Y);Anchor=new Point(at.X,at.Y+shown.Height);Update2();}
-  protected override void OnMouseUp(MouseEventArgs e){base.OnMouseUp(e);bool was=dragging;dragging=false;if(was&&Free&&!moving&&Moved!=null)Moved(Anchor);}
+  protected override void OnMouseUp(MouseEventArgs e){base.OnMouseUp(e);bool was=dragging;dragging=false;if(was){Anchor=Snap(Anchor);drawn="";Update2();}if(was&&Free&&!moving&&Moved!=null)Moved(Anchor);}
   protected override void OnMouseDoubleClick(MouseEventArgs e){base.OnMouseDoubleClick(e);if(moving)StopMove(true);}
   void Push(Rectangle bounds){
     if(!IsHandleCreated)return;
@@ -2272,7 +2283,7 @@ class ChatOverlay : Form {
         var rowFont=faceFont!=null&&!NeedsDefaultFont(text)?faceFont:textFont;
         var size=mg.MeasureString(text,rowFont,width-2*pad);
         int h=(int)Math.Ceiling(size.Height);
-        rows.Add(new[]{head,text,channel,team,tag,Str(d,"ink"),Str(d,"lineColor")});heights.Add(h);fonts.Add(rowFont);total+=h;
+        rows.Add(new[]{head,text,channel,team,tag,Str(d,"ink"),Str(d,"lineColor"),Str(d,"textInk")});heights.Add(h);fonts.Add(rowFont);total+=h;
       }
       int block=rows.Count>0?total+2*gap:0;
       int headH=title.Length>0?(int)(nameFont.GetHeight()+2*pad*0.6f):0;
@@ -2294,7 +2305,7 @@ class ChatOverlay : Form {
               int h=heights[i];
               Color nameInk=HexInk(rows[i][5],TeamInk(rows[i][3],NameInk(lookName,lookColor)));
               /* Eigene Zeile oder Erwähnung des eigenen Namens: ganze Zeile in dieser Farbe, vor der Farbe der Regel. */
-              Color rowInk=HexInk(rows[i][6],lookColor);if(rows[i][6].Length>0)nameInk=rowInk;
+              Color rowInk=HexInk(rows[i][6],HexInk(rows[i][7],lookColor));if(rows[i][6].Length>0)nameInk=rowInk;
               if(lookShape=="hud")using(var bar=new SolidBrush(nameInk))g.FillRectangle(bar,0,y,Math.Max(2,(int)(2*scale)),h);
               var line=new RectangleF(pad,y,width-2*pad,h+gap);
               var rowFont=fonts[i];
@@ -2385,7 +2396,7 @@ class ChatOverlay : Form {
         y-=h;
         var area=new RectangleF(pad,y,width-2*pad,h+2);
         Color nameInk=HexInk(Str(d,"ink"),TeamInk(Str(d,"team"),NameInk(lookName,lookColor)));
-        Color rowInk=HexInk(Str(d,"lineColor"),lookColor);if(Str(d,"lineColor").Length>0)nameInk=rowInk;
+        Color rowInk=HexInk(Str(d,"lineColor"),HexInk(Str(d,"textInk"),lookColor));if(Str(d,"lineColor").Length>0)nameInk=rowInk;
         Shadowed(g,text,rowFont,rowInk,area,scale,lookShadow);
         InkPart(g,text,head.Length,rowFont,nameInk,area);
         InkPart(g,text,tag.Length,rowFont,Str(d,"ink").Length>0||Str(d,"lineColor").Length>0?nameInk:rowInk,area);
@@ -2538,11 +2549,19 @@ class ChatRegionPicker : Form {
   }
 }
 class CrosshairMotion {
-  public struct Input {public double Dx,Dy;public bool W,A,S,D,Shift,Crouch,Ads,Fire;}
-  public double T,Phase,WalkAmp,LeanX,DragX,DragY,KickX,KickY,Spread,Shots,SprayShot,Cooldown,X,Y,ThX,ThY,AimX,AimY,Ax,Ay;public bool Hidden,Firing,Anchor;
+  static double PtY(System.Collections.IList points,int n){var q=points[n] as System.Collections.IList;if(q==null||q.Count<2)return 0;try{return Convert.ToDouble(q[1],System.Globalization.CultureInfo.InvariantCulture);}catch(Exception){return 0;}}
+  public static double ResumeShot(System.Collections.IList points,double kickY,double k){
+    double up=-kickY/(k>0?k:1);if(!(up>1))return 0;int r=0;
+    while(r<points.Count-1&&-PtY(points,r+1)<=up+1)r+=1;
+    return r;
+  }
+  public struct Input {public double Dx,Dy;public bool W,A,S,D,Shift,Crouch,Ads,Fire,Cursor;}
+  public double T,Phase,WalkAmp,LeanX,DragX,DragY,KickX,KickY,Spread,Shots,SprayShot,Cooldown,X,Y,ThX,ThY,AimX,AimY,Ax,Ay;public bool Hidden,Firing,Anchor,Empty;
   const double Limit=150,DragLimit=80,KickLimit=120,SprayLimit=220;
   /* CS2-genau wie crosshair-motion.js: Muster = Grad × 18,5, Kamera folgt zu 45 %, fov 90 → tan 0,75, Maus 0,022 °/Zählschritt. */
-  const double UnitsPerDegree=18.5,ViewTracking=0.45,MYaw=0.022,TanHalfVfov=0.75,AimLimit=240,AimMaxDeg=45;
+  const double UnitsPerDegree=18.5,ViewTracking=0.45,MYaw=0.022,TanHalfVfov=0.75,AimLimit=240,AimMaxDeg=45,ExactRecover=8;
+  /* m_yaw/m_pitch als Grad × 100000 (Standard 2200), Nutzerentscheid 13.12.2026. */
+  static double MouseDeg(double v){return Clamp(v==0||double.IsNaN(v)?2200:v,100,10000)/100000;}
   public static double ToPx(double deg,double wide){return Math.Tan(Clamp(deg,-80,80)*Math.PI/180)*540/TanHalfVfov*wide;}
   static bool B(Dictionary<string,object> d,string key){object v;return d!=null&&d.TryGetValue(key,out v)&&v is bool&&(bool)v;}
   static double Clamp(double v,double a,double b){return Math.Min(b,Math.Max(a,v));}
@@ -2555,6 +2574,8 @@ class CrosshairMotion {
     double recoil=P(p,"recoil",40),recoverP=P(p,"recover",50),bloom=P(p,"bloom",40),smooth=P(p,"smooth",50),mouse=P(p,"mouse",50),rpm=P(p,"rpm",600);
     object hide;bool hideOnAds=p==null||!p.TryGetValue("hideOnAds",out hide)||!(hide is bool)||(bool)hide;
     double dt=Clamp(double.IsNaN(dtRaw)?0:dtRaw,0,0.1);
+    /* Sichtbarer Mauszeiger (Kaufmenü, Scoreboard): linke Maustaste ist dann kein Schuss. */
+    if(i.Cursor)i.Fire=false;
     bool moving=i.W||i.A||i.S||i.D,sprinting=moving&&i.Shift&&!i.Crouch&&!i.Ads;
     double calm=(i.Crouch?1-crouchP/100*0.6:1)*(i.Ads?1-adsP/100*0.8:1);
     double m=mouse/50*drag/100*0.08;
@@ -2573,23 +2594,29 @@ class CrosshairMotion {
     if(p!=null&&p.TryGetValue("spray",out sprayRaw)){var sd=sprayRaw as Dictionary<string,object>;if(sd!=null){object pts;if(sd.TryGetValue("points",out pts))points=pts as System.Collections.IList;sprayRpm=P(sd,"rpm",0);}}
     bool spray=points!=null&&points.Count>0;
     double interval=60/Clamp(spray&&sprayRpm>0?sprayRpm:rpm,60,1200);int due=0;
-    if(!i.Fire){Cooldown=0;SprayShot=0;}
-    else if(!Firing){due=1;Cooldown=interval;}
+    if(!i.Fire){Cooldown=0;Empty=false;}
+    else if(!Firing){
+      due=1;Cooldown=interval;
+      /* Wie crosshair-motion.js resumeShot(): neuer Feuerstoß setzt dort im Muster an, wo der abgeklungene Ausschlag steht. */
+      SprayShot=spray?ResumeShot(points,KickY,B(p,"exact")?1:recoil/50*(i.Crouch?0.8:1)):0;
+    }
     else{Cooldown-=dt;while(Cooldown<=0){due+=1;Cooldown+=interval;}}
     Firing=i.Fire;
     double response=30-smooth/100*26;
     if(B(p,"exact")){
       /* CS2-genau: nur Rückstoß, keine geschätzte Lauf- oder Mausbewegung; ohne Muster bleibt es in der Mitte. */
       for(int n=0;n<due;n++){
+        if(spray&&(Empty||SprayShot>=points.Count-1)){if(!Empty)Shots+=1;Empty=true;break;}
         Shots+=1;if(!spray)continue;
         SprayShot+=1;double qx=0,qy=0;var q=points[(int)Math.Min(SprayShot,points.Count-1)] as System.Collections.IList;
         if(q!=null&&q.Count>=2){try{qx=Convert.ToDouble(q[0],System.Globalization.CultureInfo.InvariantCulture);qy=Convert.ToDouble(q[1],System.Globalization.CultureInfo.InvariantCulture);}catch(Exception){qx=qy=0;}}
         KickX=Clamp(qx,-600,600);KickY=Clamp(qy,-600,600);
       }
-      if(!(spray&&i.Fire)){double rec=2+recoverP/100*12;KickX*=Math.Exp(-dt*rec);KickY*=Math.Exp(-dt*rec);}
+      bool holding=spray&&i.Fire&&!Empty;
+      if(!holding){KickX*=Math.Exp(-dt*ExactRecover);KickY*=Math.Exp(-dt*ExactRecover);}
       ThX+=(KickX-ThX)*Follow(dt,40);ThY+=(KickY-ThY)*Follow(dt,40);
       double sens=Clamp(P(p,"sens",100),1,2000)/100;
-      if(spray&&i.Fire){AimX=Clamp(AimX+i.Dx*MYaw*sens,-AimMaxDeg,AimMaxDeg);AimY=Clamp(AimY+i.Dy*MYaw*sens,-AimMaxDeg,AimMaxDeg);}
+      if(holding){AimX=Clamp(AimX+i.Dx*MouseDeg(P(p,"yaw",2200))*sens,-AimMaxDeg,AimMaxDeg);AimY=Clamp(AimY+i.Dy*MouseDeg(P(p,"pitch",2200))*sens,-AimMaxDeg,AimMaxDeg);}
       else{AimX=0;AimY=0;}
       double wide=B(p,"stretch")?Clamp(double.IsNaN(aspect)||aspect<=0?16.0/9:aspect,1,4)*TanHalfVfov:1;
       double degX=ThX/UnitsPerDegree,degY=ThY/UnitsPerDegree;
@@ -2597,10 +2624,11 @@ class CrosshairMotion {
       Y=Clamp(ToPx(degY*(1-ViewTracking),1),-SprayLimit,SprayLimit);
       Ax=Clamp(ToPx(-AimX-degX*ViewTracking,wide),-AimLimit,AimLimit);
       Ay=Clamp(ToPx(-AimY-degY*ViewTracking,1),-AimLimit,AimLimit);
-      Spread=0;T=(T+dt)%10000;Hidden=hideOnAds&&i.Ads;Anchor=spray&&i.Fire;return;
+      Spread=0;T=(T+dt)%10000;Hidden=hideOnAds&&i.Ads;Anchor=holding;return;
     }
     Anchor=false;Ax=Ay=0;
     for(int n=0;n<due;n++){
+      if(spray&&(Empty||SprayShot>=points.Count-1)){if(!Empty)Shots+=1;Empty=true;break;}
       Shots+=1;
       if(spray){
         SprayShot+=1;double px=0,py=0;var pt=points[(int)Math.Min(SprayShot,points.Count-1)] as System.Collections.IList;
@@ -2614,7 +2642,7 @@ class CrosshairMotion {
       }
       Spread+=bloom/100*6;
     }
-    if(!(spray&&i.Fire)){double rec=2+recoverP/100*12;KickX*=Math.Exp(-dt*rec);KickY*=Math.Exp(-dt*rec);}
+    if(!(spray&&i.Fire&&!Empty)){double rec=2+recoverP/100*12;KickX*=Math.Exp(-dt*rec);KickY*=Math.Exp(-dt*rec);}
     double spreadBase=bloom/100*((moving?4:0)+(sprinting?6:0))*calm;
     Spread=Clamp(Spread+(spreadBase-Spread)*Follow(dt,6),0,40);
     double tx=DragX+bobX+LeanX+swayX+KickX,ty=DragY+bobY+swayY+KickY;
@@ -2693,7 +2721,29 @@ class CrosshairOverlay : Form {
     check.Tick+=(s,e)=>{try{Update2();}catch(Exception){if(Visible)Hide();}};
     motionTimer.Tick+=(s,e)=>MotionTick();
   }
-  Dictionary<string,object> MotionOptions(){object raw;return options!=null&&options.TryGetValue("motion",out raw)?raw as Dictionary<string,object>:null;}
+  Dictionary<string,object> MotionOptions(){
+    object raw;var m=options!=null&&options.TryGetValue("motion",out raw)?raw as Dictionary<string,object>:null;
+    /* „Automatisch“: der Dienst schickt alle Muster der festen Tabelle mit (sprays); die aktive Waffe holt GunQuery
+     * alle 200 ms, damit ein Waffenwechsel nicht auf die 1,5-s-Abfrage wartet. Nur Namen aus der Tabelle. */
+    object table;var sprays=m!=null&&m.TryGetValue("sprays",out table)?table as Dictionary<string,object>:null;
+    if(sprays==null||gun==null)return m;
+    if(m==motionBase&&gun==motionGun&&motionCopy!=null)return motionCopy;
+    var copy=new Dictionary<string,object>(m);object pick;
+    if(gun.Length>0&&sprays.TryGetValue(gun,out pick))copy["spray"]=pick;else copy.Remove("spray");
+    motionBase=m;motionGun=gun;motionCopy=copy;return copy;
+  }
+  public Func<Task<string>> GunQuery;string gun,motionGun;bool gunPending;double gunAt=-1;Dictionary<string,object> motionBase,motionCopy;
+  async void AskGun(double now){
+    var m=options!=null&&options.ContainsKey("motion")?options["motion"] as Dictionary<string,object>:null;
+    if(GunQuery==null||gunPending||m==null||!m.ContainsKey("sprays")||now-gunAt<0.2)return;
+    gunPending=true;gunAt=now;
+    try{var g=await GunQuery();gun=g!=null&&System.Text.RegularExpressions.Regex.IsMatch(g,"^(weapon_[a-z0-9_]{1,40})?$")?g:gun;}catch(Exception){}
+    finally{gunPending=false;}
+  }
+  [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)] struct CursorInfo {public int Size,Flags;public IntPtr Handle;public int X,Y;}
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool GetCursorInfo(ref CursorInfo info);
+  /* Nur ob Windows gerade einen Mauszeiger zeigt (CURSOR_SHOWING), kein Spielzugriff. */
+  static bool CursorShown(){var c=new CursorInfo{Size=System.Runtime.InteropServices.Marshal.SizeOf(typeof(CursorInfo))};return GetCursorInfo(ref c)&&(c.Flags&1)!=0;}
   /* Nur bei eingeschaltetem Experiment und wenn die gewählte App (Präfix des Prozessnamens) vorn liegt. */
   bool MotionWanted(){
     var m=MotionOptions();if(m==null)return false;object app;
@@ -2706,7 +2756,7 @@ class CrosshairOverlay : Form {
   void SetMotion(bool live){
     if(live==motionLive)return;motionLive=live;
     RawMouse(live);rawDx=rawDy=0;spreadPx=0;
-    if(live){motion=new CrosshairMotion();motionClock.Restart();motionLast=0;motionTimer.Start();}
+    if(live){motion=new CrosshairMotion();motionClock.Restart();motionLast=0;gun=null;gunAt=-1;motionCopy=null;motionTimer.Start();}
     else{motionTimer.Stop();motionClock.Stop();HideMark();}
   }
   void RawMouse(bool on){
@@ -2720,8 +2770,8 @@ class CrosshairOverlay : Form {
     if(!motionLive)return;
     /* Eingaben nur lesen, solange die gewählte App jetzt vorn liegt und der Dienst die Erlaubnis frisch bestätigt hat. */
     if(!MotionAllowed()){SetMotion(false);Update2();return;}
-    double now=motionClock.Elapsed.TotalSeconds,dt=now-motionLast;motionLast=now;
-    var input=new CrosshairMotion.Input{Dx=rawDx,Dy=rawDy,W=Down(0x57),A=Down(0x41),S=Down(0x53),D=Down(0x44),Shift=Down(0x10),Crouch=Down(0x11)||Down(0x43),Ads=Down(0x02),Fire=Down(0x01)};
+    double now=motionClock.Elapsed.TotalSeconds,dt=now-motionLast;motionLast=now;AskGun(now);
+    var input=new CrosshairMotion.Input{Dx=rawDx,Dy=rawDy,W=Down(0x57),A=Down(0x41),S=Down(0x53),D=Down(0x44),Shift=Down(0x10),Crouch=Down(0x11)||Down(0x43),Ads=Down(0x02),Fire=Down(0x01),Cursor=CursorShown()};
     rawDx=rawDy=0;
     motion.Step(input,dt,MotionOptions(),lastBounds.Height>0?lastBounds.Width/(double)lastBounds.Height:16.0/9);
     spreadPx=(int)Math.Round(motion.Spread);
@@ -4125,7 +4175,8 @@ class DesktopPet : Form {
     bool on=c!=null&&c.ContainsKey("enabled")&&Convert.ToBoolean(c["enabled"]);
     long move=c!=null&&c.ContainsKey("move")?Convert.ToInt64(c["move"]):0;
     /* Knopf „Overlay verschieben“ auf der Companion-Seite: der Zähler steigt, die Figur startet das Verschieben. */
-    bool moveNow=lastChatMove>=0&&move>lastChatMove;lastChatMove=move;
+    bool moveNow=on&&lastChatMove>=0&&move>lastChatMove;lastChatMove=move; /* aus = Zähler nur merken, nicht verschieben */
+    if(!on&&chatOverlay!=null&&chatOverlay.Moving)chatOverlay.StopMove(false); /* Chat ausgeschaltet: Verschieben ohne Speichern beenden */
     if(!on&&chatOverlay==null&&!moveNow)return;
     EnsureChatOverlay();
     if(moveNow)chatOverlay.StartMove();
@@ -4186,6 +4237,7 @@ class DesktopPet : Form {
     if(!on&&overlay==null)return;
     if(overlay==null){overlay=new CrosshairOverlay();overlay.CreateControl();var ignored=overlay.Handle;}
     overlay.Runtime=async(paused,hotkey)=>{string next=(paused?"1":"0")+(hotkey?"1":"0");if(next==lastOverlayRuntime&&clock.Elapsed.TotalSeconds-lastOverlayRuntimeAt<4)return;try{await Request("/api/crosshair/runtime",true,"{\"paused\":"+(paused?"true":"false")+",\"hotkey\":"+(hotkey?"true":"false")+"}");lastOverlayRuntime=next;lastOverlayRuntimeAt=clock.Elapsed.TotalSeconds;}catch{}};
+    overlay.GunQuery=async()=>{var r=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/crosshair/gun",true,"{}"));object g;return r!=null&&r.TryGetValue("gun",out g)&&g!=null?Convert.ToString(g):"";};
     overlay.Apply(on,o!=null&&o.ContainsKey("crosshair")?o["crosshair"] as Dictionary<string,object>:null,o);
   }
   /* Chat-Übersetzer für alle Spiele: Strg+Alt+C (nur angemeldet, solange er an ist) oder der Knopf auf der Companion-Seite

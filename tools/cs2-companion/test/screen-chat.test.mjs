@@ -18,12 +18,15 @@ import {
   DEFAULT_RULES,
   MAX_RULES,
   parseWorkerLine,
+  gameInks,
+  compactScript,
   cleanApp,
   cleanRegion,
   cleanOcrLang,
   OCR_WORKER,
   SCREEN_CHAT_NOTICE_VERSION,
 } from "../screen-chat.mjs";
+import { powershellArgs } from "../powershell.mjs";
 import { createChatTranslator } from "../chat-translate.mjs";
 
 test("Chatzeilen anderer Spiele: Kanal, Name, Text und Umbrüche", () => {
@@ -144,6 +147,32 @@ test("Helfer liest nur den Bereich im Speicher und schreibt keine Dateien", () =
   assert.equal(parsed.front, "valorant-win64-shipping");
   assert.deepEqual(parsed.lines, ["Ana: hola"]);
   assert.equal(parseWorkerLine("kein json"), null);
+});
+
+test("Farben aus dem Spielchat: nur Hex je Zeile, Zuordnung über Name und Textanfang", () => {
+  const parsed = parseWorkerLine('{"front":"x","active":true,"lines":["[Team] Ana: hola amigos","Ben: hi"],"inks":[["#FF0000","#00ff00"],["rot","javascript:"]]}');
+  assert.deepEqual(parsed.inks, [["#ff0000", "#00ff00"], ["", ""]]);
+  assert.deepEqual(gameInks({ name: "Ana", text: "hola amigos" }, parsed.lines, parsed.inks), ["#ff0000", "#00ff00"]);
+  assert.deepEqual(gameInks({ name: "Ben", text: "hi" }, parsed.lines, parsed.inks), ["", ""]);
+  assert.deepEqual(gameInks({ name: "Cleo", text: "x" }, parsed.lines, parsed.inks), ["", ""]);
+  assert.deepEqual(gameInks({ name: "Ana", text: "hola" }, parsed.lines, []), ["", ""]);
+  // Genau die Quellzeile: „Ann“ nicht in „Anna“, zwei Nachrichten desselben Spielers getrennt, Uhrzeit davor egal.
+  const lines = ["Anna: hola amigos", "Ann: hola equipo", "[12:04] Ann: gg wp", "Ann@B Site: rush b"];
+  const inks = [["#111111", "#121212"], ["#222222", "#232323"], ["#333333", "#343434"], ["#444444", "#454545"]];
+  assert.deepEqual(gameInks({ name: "Ann", text: "hola equipo" }, lines, inks), ["#222222", "#232323"]);
+  assert.deepEqual(gameInks({ name: "Anna", text: "hola amigos" }, lines, inks), ["#111111", "#121212"]);
+  assert.deepEqual(gameInks({ name: "Ann", text: "gg wp" }, lines, inks), ["#333333", "#343434"]);
+  assert.deepEqual(gameInks({ name: "Ann", text: "rush b" }, lines, inks), ["#444444", "#454545"]);
+  assert.deepEqual(gameInks({ name: "Ann", text: "ganz anders" }, lines, inks), ["", ""]);
+  assert.match(OCR_WORKER, /Uhrzeit wie 12:04 ist kein Namenstrenner/);
+  // Farbwerte nur aus dem Foto im Arbeitsspeicher, nur als Zahl.
+  assert.match(OCR_WORKER, /TecMonInk/);
+  assert.deepEqual(parseWorkerLine('{"front":"x","active":true,"lines":["a"]}').inks, []);
+  // Befehlszeile bleibt unter der Windows-Grenze (32.767 Zeichen samt Programmpfad), Here-Strings bleiben gültig.
+  const args = powershellArgs(compactScript(OCR_WORKER)).join(" ");
+  assert.ok(args.length < 28000, `Befehlszeile zu lang: ${args.length}`);
+  assert.match(compactScript(OCR_WORKER), /\n'@\n/);
+  assert.doesNotMatch(compactScript(OCR_WORKER), /^#/m);
 });
 
 function fakeSpawn(calls) {
