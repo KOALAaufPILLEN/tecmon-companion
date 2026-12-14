@@ -841,8 +841,8 @@ function showGames(list){
 let gameArea=$('game-area');const area=()=>gameArea;
 /* Laufende Minispiele aufräumen (Timer, Animationen), bevor ein anderes Spiel startet. Sonst liefen alte Timer
    weiter und schrieben in ein schon ersetztes Feld. */
-let gameStop=()=>{};
-function gameRun(stop){gameStop();gameStop=stop||(()=>{});}
+let gameStop=()=>{},gameRound=0;
+function gameRun(stop){gameStop();gameRound++;gameStop=stop||(()=>{});}
 /* Tastatur, Sprachsteuerung und Hilfsmittel lösen nur „click“ aus (detail 0); Maus und Touch zählen schon beim
    Drücken (pointerdown) und werden hier übersprungen. Gehaltene Enter-/Leertaste löst keine weiteren Klicks aus. */
 function keyClick(button,run){
@@ -850,7 +850,8 @@ function keyClick(button,run){
   button.addEventListener('click',e=>{if(e.detail===0)run(e);});
 }
 function gameDone(game,win,score){return petCall('/api/pet/game',{game,win,score});}
-function againButton(text,run){const b=el('button',text,'subtle');b.type='button';b.addEventListener('click',run);return b;}
+/* „Nochmal“ gilt nur, solange seine Runde das Spielfeld besitzt; sonst ersetzte es ein anderes laufendes Spiel. */
+function againButton(text,run){const round=gameRound,b=el('button',text,'subtle');b.type='button';b.addEventListener('click',()=>{if(round!==gameRound){b.disabled=true;return;}run();});return b;}
 /* Quiz und Preisfrage: TecMons Spruch direkt unter dem Ergebnis zeigen. */
 function petReply(result,game,ok){gameDone(game,ok,ok?1:0).then(p=>{if(p&&p.event&&p.event.text&&result.isConnected)result.append(el('small',`TecMon: „${p.event.text}“`,'pet-reply'));});}
 /* Reaktionstest: warten, bis das Feld lila wird, dann so schnell wie möglich drücken. Zählt beim Drücken

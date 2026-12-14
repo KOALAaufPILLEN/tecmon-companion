@@ -193,7 +193,7 @@ window.TecMonCockpit=function(document){
   infoPop.addEventListener('focusin',()=>window.clearTimeout(infoHide));
   infoPop.addEventListener('focusout',e=>{if(e.relatedTarget!==infoFor)hideInfo();});
   infoPop.addEventListener('keydown',e=>{if(e.key!=='Tab'||!infoFor)return;e.preventDefault();const b=infoFor;hideInfo(true);b._mouse=true;b.focus();});infoPop.addEventListener('mouseleave',()=>hideInfo());
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!infoPop.hidden){e.preventDefault();e.stopImmediatePropagation();hideInfo(true);}},true);// Fokus bleibt, wo er war; kein erneutes focus(), das sonst wieder öffnete
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!infoPop.hidden){e.preventDefault();e.stopImmediatePropagation();const b=infoPop.contains(document.activeElement)?infoFor:null;hideInfo(true);if(b){b._mouse=true;b.focus();}}},true);// Fokus bleibt, wo er war; kein erneutes focus(), das sonst wieder öffnete
   // Beim Scrollen mitwandern statt schließen (ein Sprung-Scroll lief sonst direkt nach dem Öffnen und schloss das Feld).
   document.addEventListener('scroll',e=>{if(infoPop.hidden||!infoFor||e.target===infoPop)return;const r=infoFor.getBoundingClientRect();if(r.bottom<0||r.top>window.innerHeight||!r.width)hideInfo(true);else showInfo(infoFor);},true);
   function infoButton(card){

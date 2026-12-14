@@ -31,7 +31,8 @@ Stand: offener PR #228 auf `main` (nach 0.71.9), noch nicht gemergt; auf dem PC 
   ladende Quizfrage ersetzt nach einem Spielwechsel nicht das neue Spiel, das Info-Feld scrollt, wenn es höher als das Fenster ist.
 - Zweites Review: Ziel- und Reaktionstest lassen sich auch per Tastatur, Sprachsteuerung und Hilfsmitteln auslösen
   (Klick ohne Maus, gehaltene Taste zählt einmal); ein beendeter Reaktionstest ist gesperrt und ersetzt kein anderes
-  Spiel; Tab vom i springt in ein langes Info-Feld (Pfeiltasten scrollen, Tab zurück); ein ungültiger Spielwert weckt TecMon nicht.
+  Spiel; Tab vom i springt in ein langes Info-Feld (Pfeiltasten scrollen, Tab zurück); ein ungültiger Spielwert weckt TecMon nicht;
+  „Nochmal“ einer beendeten Runde ersetzt kein anderes Spiel mehr; Esc im Info-Feld gibt den Fokus an das i zurück.
 - Neue Texte in allen sieben Übersetzungen.
 
 ## 0.71.9 · Mittlere Übersetzer-Stufe „Ausgewogen“ (14.12.2026)
