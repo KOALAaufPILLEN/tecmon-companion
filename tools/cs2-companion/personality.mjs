@@ -937,9 +937,9 @@ export async function createPet(dir, { now = () => Date.now(), rand = Math.rando
     /** Ergebnis eines Mini-Spiels: win = gewonnen, score = Punkte/Millisekunden. */
     async game(game, { win = false, score = 0 } = {}) {
       if (!GAMES.includes(game)) throw new Error("Unbekanntes Spiel.");
+      const n = Number(score); // vor jeder Änderung, damit ein ungültiger Wert nichts halb übernimmt
       tick(); count(`game_${game}`); if (win) count(`win_${game}`);
       data.asleep = false; // Wer mitspielt, ist wach (früher blieb TecMon beim Spielen „schlafend“).
-      const n = Number(score);
       if (Number.isFinite(n) && n > 0) {
         const lowerBetter = LOWER_BETTER.includes(game);
         const old = data.best[game];

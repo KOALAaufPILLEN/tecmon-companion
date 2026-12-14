@@ -843,6 +843,12 @@ let gameArea=$('game-area');const area=()=>gameArea;
    weiter und schrieben in ein schon ersetztes Feld. */
 let gameStop=()=>{};
 function gameRun(stop){gameStop();gameStop=stop||(()=>{});}
+/* Tastatur, Sprachsteuerung und Hilfsmittel lösen nur „click“ aus (detail 0); Maus und Touch zählen schon beim
+   Drücken (pointerdown) und werden hier übersprungen. Gehaltene Enter-/Leertaste löst keine weiteren Klicks aus. */
+function keyClick(button,run){
+  button.addEventListener('keydown',e=>{if(e.repeat&&(e.key===' '||e.key==='Enter'))e.preventDefault();});
+  button.addEventListener('click',e=>{if(e.detail===0)run(e);});
+}
 function gameDone(game,win,score){return petCall('/api/pet/game',{game,win,score});}
 function againButton(text,run){const b=el('button',text,'subtle');b.type='button';b.addEventListener('click',run);return b;}
 /* Quiz und Preisfrage: TecMons Spruch direkt unter dem Ergebnis zeigen. */
@@ -853,11 +859,11 @@ function petReply(result,game,ok){gameDone(game,ok,ok?1:0).then(p=>{if(p&&p.even
 function reactionGame(){
   const box=el('button','Warte auf Lila …','reaction-box');box.type='button';let ready=0,timer=0,over=false;
   timer=setTimeout(()=>{ready=performance.now();box.classList.add('go');box.textContent='JETZT!';},1200+Math.random()*2500);
-  gameRun(()=>clearTimeout(timer));
-  const hit=e=>{if(e&&e.button>0)return;e?.preventDefault();if(over){reactionGame();return;}over=true;clearTimeout(timer);
+  let stopped=false;gameRun(()=>{stopped=true;clearTimeout(timer);box.disabled=true;});
+  const hit=e=>{if(stopped||(e&&e.button>0))return;e?.preventDefault();if(over){reactionGame();return;}over=true;clearTimeout(timer);
     if(!ready){box.textContent='Zu früh! Klick für eine neue Runde.';box.classList.add('fail');gameDone('reaction',false,0);return;}
     const ms=Math.round(performance.now()-ready);box.textContent=`${ms} ms · Klick für eine neue Runde`;gameDone('reaction',ms<300,ms);};
-  box.addEventListener('pointerdown',hit);box.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)hit(e);}});
+  box.addEventListener('pointerdown',hit);keyClick(box,hit);
   area().replaceChildren(box,el('p','Drück, sobald das Feld lila wird. Unter 300 ms gilt als Sieg.'));box.focus({preventScroll:true});
 }
 /* Schere, Stein, Papier gegen TecMon. */
@@ -891,7 +897,7 @@ function priceGame(){
    wanderte das Ziel früher durch das allgemeine Knopf-Nachgeben (scale) zur Seite, das Loslassen traf daneben und
    der Klick zählte nicht (Nutzermeldung 14.12.2026). Klicks daneben zählen als Fehlschuss und kosten 0,5 s. */
 function aimGame(){
-  gameRun();
+  gameRun(()=>{done=true;target.disabled=true;});
   const field=el('div','','aim-field');const info=el('p','Triff das erste Ziel, dann läuft die Zeit.');let hits=0,misses=0,start=0,done=false;
   const target=el('button','','aim-target');target.type='button';target.setAttribute('aria-label','Ziel');
   const move=()=>{target.style.left=`${6+Math.random()*84}%`;target.style.top=`${10+Math.random()*76}%`;};
@@ -902,7 +908,7 @@ function aimGame(){
       gameDone('aim',ms<6000,ms);info.append(' ',againButton('Nochmal',aimGame));return;}
     show();move();};
   target.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();e.stopPropagation();hit();});
-  target.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)hit();}});
+  keyClick(target,()=>hit());
   field.addEventListener('pointerdown',e=>{if(done||!start||e.target!==field||e.button>0)return;misses++;show();});
   move();field.append(target);area().replaceChildren(field,info);
 }

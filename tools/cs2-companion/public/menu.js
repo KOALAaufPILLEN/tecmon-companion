@@ -184,10 +184,15 @@ window.TecMonCockpit=function(document){
     infoPop.hidden=false;btn.setAttribute('aria-expanded','true');
     const r=btn.getBoundingClientRect(),w=Math.min(420,window.innerWidth-16);infoPop.style.width=w+'px';
     const left=Math.max(8,Math.min(r.right-w,window.innerWidth-w-8));infoPop.style.left=left+'px';
-    const h=infoPop.offsetHeight,below=r.bottom+6;infoPop.scrollTop=0;infoPop.style.top=Math.max(8,Math.min(below+h>window.innerHeight-8&&r.top-h-6>8?r.top-h-6:below,window.innerHeight-h-8))+'px';
+    const h=infoPop.offsetHeight,below=r.bottom+6;infoPop.scrollTop=0;infoPop.tabIndex=infoPop.scrollHeight>infoPop.clientHeight+1?0:-1;infoPop.style.top=Math.max(8,Math.min(below+h>window.innerHeight-8&&r.top-h-6>8?r.top-h-6:below,window.innerHeight-h-8))+'px';
   }
   function hideInfo(now){window.clearTimeout(infoHide);const go=()=>{infoPop.hidden=true;if(infoFor)infoFor.setAttribute('aria-expanded','false');infoFor=null;};if(now)go();else infoHide=window.setTimeout(go,120);}
-  infoPop.addEventListener('mouseenter',()=>window.clearTimeout(infoHide));infoPop.addEventListener('mouseleave',()=>hideInfo());
+  infoPop.addEventListener('mouseenter',()=>window.clearTimeout(infoHide));
+  // Langer Text auf kleinen Bildschirmen: Tab vom i springt ins Feld (dann mit Pfeiltasten scrollbar), Tab im Feld
+  // führt zurück zum i und schließt es; Fokus im Feld hält es offen.
+  infoPop.addEventListener('focusin',()=>window.clearTimeout(infoHide));
+  infoPop.addEventListener('focusout',e=>{if(e.relatedTarget!==infoFor)hideInfo();});
+  infoPop.addEventListener('keydown',e=>{if(e.key!=='Tab'||!infoFor)return;e.preventDefault();const b=infoFor;hideInfo(true);b._mouse=true;b.focus();});infoPop.addEventListener('mouseleave',()=>hideInfo());
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!infoPop.hidden){e.preventDefault();e.stopImmediatePropagation();hideInfo(true);}},true);// Fokus bleibt, wo er war; kein erneutes focus(), das sonst wieder öffnete
   // Beim Scrollen mitwandern statt schließen (ein Sprung-Scroll lief sonst direkt nach dem Öffnen und schloss das Feld).
   document.addEventListener('scroll',e=>{if(infoPop.hidden||!infoFor||e.target===infoPop)return;const r=infoFor.getBoundingClientRect();if(r.bottom<0||r.top>window.innerHeight||!r.width)hideInfo(true);else showInfo(infoFor);},true);
@@ -198,7 +203,8 @@ window.TecMonCockpit=function(document){
     b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(infoFor===b&&!infoPop.hidden&&!canHover())hideInfo(true);else showInfo(b);});// mit Maus zeigt schon Hover, Klick schließt nicht
     b.addEventListener('mouseenter',()=>{if(canHover())showInfo(b);});b.addEventListener('mouseleave',()=>{if(canHover())hideInfo();});
     // Fokus per Maus öffnet nicht, sonst schlösse der folgende Klick das Feld gleich wieder.
-    b.addEventListener('mousedown',()=>{b._mouse=true;});b.addEventListener('focus',()=>{if(!b._mouse)showInfo(b);b._mouse=false;});b.addEventListener('blur',()=>hideInfo());
+    b.addEventListener('mousedown',()=>{b._mouse=true;});b.addEventListener('focus',()=>{if(!b._mouse)showInfo(b);b._mouse=false;});b.addEventListener('blur',e=>{if(e.relatedTarget!==infoPop)hideInfo();});
+    b.addEventListener('keydown',e=>{if(e.key==='Tab'&&!e.shiftKey&&infoFor===b&&!infoPop.hidden&&infoPop.tabIndex===0){e.preventDefault();window.clearTimeout(infoHide);infoPop.focus();}});
     return b;
   }
   function syncStars(){
