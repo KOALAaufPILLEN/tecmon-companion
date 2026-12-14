@@ -147,6 +147,58 @@ window.TecMonCockpit=function(document){
     const b=make('button','','cockpit-star');b.type='button';b.dataset.card=cardKey(card);
     b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleFavorite(card);});favNodes.push([card,b,'star']);return b;
   }
+  /* Info ⓘ neben dem Stern (Nutzerwunsch 13.12.2026, „damit der Companion nicht so überladen ist“): Karten mit langer
+     Erklärung zeigen sie nur noch beim Zeigen auf ⓘ (Hover, Fokus oder Tippen). Kurze Erklärungen, Statuszeilen und Karten
+     ohne Erklärung bekommen kein ⓘ. Die Erklärung bleibt das vorhandene Element der Karte (nie kopiert, Text kann sich
+     ändern); sie ist nur ausgeblendet, solange ihr Text der ursprüngliche ist, damit Fehlermeldungen darin sichtbar bleiben. */
+  const infoIntro={'#clips':'#clips-note','#games':':scope>p','#rundentipps':'#tips-note','#chat':':scope>p','#cs2-recoil':'all::scope>p, #motion-pattern-note',
+    '#cs2-fadenkreuz':':scope>p','#dota-tipps':'#dota-note','#stats-backlog':':scope>p','#auto-highlights':'#auto-note','#dota-videos':':scope>p',
+    '#deadlock-videos':':scope>p','#skin-tausch':':scope>p','#cfgs':':scope>p','#screen-chat':':scope>p','#local-translators':':scope>p',
+    '#chat-overlay-card':'.overlay-box>p.crosshair-note','#chat-fenster':'all:.overlay-box>p.crosshair-note','[data-panel="demos"]':'#demo-download>p','#tecmon-gestalten':':scope>p','#fadenkreuz':':scope>p'};
+  // Erster Satz „was macht das?“, wo die Kartenerklärung nur die Datenquelle beschreibt.
+  const infoLead={'#rundentipps':'In der Kaufzeit gibt dir TecMon kurze Tipps, zum Beispiel was du dir leisten kannst.',
+    '#dota-tipps':'TecMon gibt dir kurze Tipps in Dota 2: vor dem Horn, in Pausen, nach deinem Tod und am Matchende.'};
+  const intros=new Map();// Karte -> Erklärungen („all:“ = mehrere Absätze, z. B. je Anzeigeart)
+  for(const [sel,spec] of Object.entries(infoIntro)){
+    const card=document.querySelector(sel);let list=[];
+    try{list=!card?[]:spec.startsWith('all:')?[...card.querySelectorAll(spec.slice(4))]:[card.querySelector(spec)].filter(Boolean);}catch{list=[];}
+    list=list.filter(intro=>!intro.hasAttribute('aria-live')&&intro.textContent.trim());
+    if(!list.length)continue;
+    intros.set(card,{list,lead:infoLead[sel]||''});
+    for(const intro of list){
+      const original=intro.textContent;
+      const sync=()=>{const moved=intro.textContent===original;intro.classList.toggle('cockpit-intro-info',moved);};
+      sync();try{new MutationObserver(sync).observe(intro,{childList:true,characterData:true,subtree:true});}catch{}
+    }
+  }
+  const infoPop=make('div','','cockpit-info-pop');infoPop.id='cockpit-info-pop';infoPop.setAttribute('role','tooltip');infoPop.hidden=true;document.body.append(infoPop);
+  let infoFor=null,infoHide=0;
+  function showInfo(btn){
+    const info=intros.get(btn._card);if(!info)return;window.clearTimeout(infoHide);infoFor=btn;
+    const parts=[];// In „Einfach“ steht der Einstiegssatz schon als Hinweis in der Karte
+    if(info.lead&&!(document.body.classList.contains('ui-simple')&&btn._card.querySelector(':scope>.explain')))parts.push(make('p',info.lead));
+    for(const intro of info.list){const p=document.createElement('p');p.append(...[...intro.childNodes].map(n=>n.cloneNode(true)));parts.push(p);}
+    infoPop.replaceChildren(...parts);infoPop.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
+    infoPop.hidden=false;btn.setAttribute('aria-expanded','true');
+    const r=btn.getBoundingClientRect(),w=Math.min(420,window.innerWidth-16);infoPop.style.width=w+'px';
+    const left=Math.max(8,Math.min(r.right-w,window.innerWidth-w-8));infoPop.style.left=left+'px';
+    const h=infoPop.offsetHeight,below=r.bottom+6;infoPop.style.top=(below+h>window.innerHeight-8&&r.top-h-6>8?r.top-h-6:below)+'px';
+  }
+  function hideInfo(now){window.clearTimeout(infoHide);const go=()=>{infoPop.hidden=true;if(infoFor)infoFor.setAttribute('aria-expanded','false');infoFor=null;};if(now)go();else infoHide=window.setTimeout(go,120);}
+  infoPop.addEventListener('mouseenter',()=>window.clearTimeout(infoHide));infoPop.addEventListener('mouseleave',()=>hideInfo());
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!infoPop.hidden){e.preventDefault();e.stopImmediatePropagation();hideInfo(true);}},true);// Fokus bleibt, wo er war; kein erneutes focus(), das sonst wieder öffnete
+  // Beim Scrollen mitwandern statt schließen (ein Sprung-Scroll lief sonst direkt nach dem Öffnen und schloss das Feld).
+  document.addEventListener('scroll',()=>{if(infoPop.hidden||!infoFor)return;const r=infoFor.getBoundingClientRect();if(r.bottom<0||r.top>window.innerHeight||!r.width)hideInfo(true);else showInfo(infoFor);},true);
+  function infoButton(card){
+    if(!intros.has(card))return make('span','','cockpit-info-gap');
+    const b=make('button','i','cockpit-info');b.type='button';b._card=card;b.setAttribute('aria-describedby',infoPop.id);b.setAttribute('aria-expanded','false');
+    const name=known.get(cardKey(card))?.label||card.querySelector('h2,h3')?.textContent?.trim()||'Option';b.setAttribute('aria-label','Info: '+name);b.title='';
+    b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(infoFor===b&&!infoPop.hidden&&!canHover())hideInfo(true);else showInfo(b);});// mit Maus zeigt schon Hover, Klick schließt nicht
+    b.addEventListener('mouseenter',()=>{if(canHover())showInfo(b);});b.addEventListener('mouseleave',()=>{if(canHover())hideInfo();});
+    // Fokus per Maus öffnet nicht, sonst schlösse der folgende Klick das Feld gleich wieder.
+    b.addEventListener('mousedown',()=>{b._mouse=true;});b.addEventListener('focus',()=>{if(!b._mouse)showInfo(b);b._mouse=false;});b.addEventListener('blur',()=>hideInfo());
+    return b;
+  }
   function syncStars(){
     for(const [card,node,kind] of favNodes){
       const on=isFav(card);
@@ -179,7 +231,7 @@ window.TecMonCockpit=function(document){
       if(pageHeads[selector]){if(picker&&headCount===1)page.append(picker,gameEmpty());headCount++;page.append(make('p',pageHeads[selector],'cockpit-subhead'));}
       if(expert&&!divider){divider=make('p','Für Fortgeschrittene','cockpit-divider');divider.dataset.expert='';page.append(divider);}
       const wrapper=make('details','','card-fold cockpit-fold'),summary=make('summary'),name=make('span',label,'fold-name'),state=make('span','','fold-state');
-      summary.append(name,favStar(card),state);wrapper.append(summary);wrapper.dataset.fold='card-'+(card.id||key+'-'+page.children.length);
+      summary.append(name,infoButton(card),favStar(card),state);wrapper.append(summary);wrapper.dataset.fold='card-'+(card.id||key+'-'+page.children.length);
       if(expert){wrapper.dataset.expert='';if(!also)card.dataset.expert='';}
       if(pickerPages[key]&&gameCards[cardKey(card)])wrapper.dataset.menuGame=gameCards[cardKey(card)];
       if(card.matches('.tab-panel')){card.hidden=false;card.classList.add('cockpit-legacy-panel');}
@@ -211,7 +263,7 @@ window.TecMonCockpit=function(document){
       if(info.area!==lastArea){lastArea=info.area;const h=make('p',info.areaLabel,'cockpit-fav-group');favPage.append(h);favHeads.push(h);}
       const wrapper=make('details','','card-fold cockpit-fold cockpit-fav-fold'),summary=make('summary'),state=make('span','','fold-state');
       const name=make('span','','fold-name');name.append(document.createTextNode(info.label));if(info.hint)name.append(make('small',info.hint,'fold-hint'));
-      summary.append(name,favStar(card),state);wrapper.append(summary);wrapper.dataset.fold='fav-'+k;wrapper.dataset.also=card.id||k;
+      summary.append(name,infoButton(card),favStar(card),state);wrapper.append(summary);wrapper.dataset.fold='fav-'+k;wrapper.dataset.also=card.id||k;
       if(info.expert)wrapper.dataset.expert='';
       wrapper.addEventListener('toggle',()=>{if(wrapper.open)for(const sibling of favPage.querySelectorAll(':scope>.cockpit-fold'))if(sibling!==wrapper)sibling.open=false;});
       summary.addEventListener('click',()=>{if(!wrapper.open)moveCard(card,wrapper);});

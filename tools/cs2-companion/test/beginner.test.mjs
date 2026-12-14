@@ -55,7 +55,7 @@ test("Video-Aufnahme nachinstallieren: Status in /api/state, Installation im Hin
   let current = await state();
   assert.deepEqual(current.videoTools.installed, { hlae: false, ffmpeg: false });
   assert.equal(current.videoTools.busy, false);
-  assert.match(await internalProblem(installation, process.execPath, { sequences: [{ slot: 1 }] }).catch((e) => e.message), /nachinstallieren|Windows/);
+  assert.match(await internalProblem(installation, process.execPath, { sequences: [{ slot: 1 }] }).catch((e) => e.message), /Highlights & Clips|Windows/);
 
   assert.equal((await post("/api/video-tools/install")).status, 200);
   current = await state();
@@ -113,4 +113,71 @@ test("Oberfläche: Einstellungen-Karte, Rundgang und Setup-Fragen passen zusamme
   // Die Antworten des Setup-Assistenten gehen an install-backend.mjs.
   assert.match(native, /games=chosen\.ToArray\(\),videoTools=cs2\.Checked&&full\.Checked,ui=simple\.Checked\?"simple":"advanced"/);
   assert.match(native, /id=="tutorial"\?"window\.startTutorial/);
+});
+
+/* Nutzerentscheid 13.12.2026: „Highlights & Clips“ als eigenes Paket unter Valve in den Spiel-Paketen. */
+test("Paket „Highlights & Clips“: Zustand aus den Programmdateien, FFmpeg + HLAE nur mit CS2, Entfernen nur tools", async (t) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "tecmon-highlights-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const installation = {
+    dataDir: path.join(dir, "data"), profileDir: path.join(dir, "profile"),
+    hlaeExe: path.join(dir, "tools", "hlae", "hlae.exe"), ffmpegExe: path.join(dir, "tools", "ffmpeg", "bin", "ffmpeg.exe"),
+    outputDir: path.join(dir, "data", "Videos"), cs2Exe: "",
+  };
+  await mkdir(installation.profileDir, { recursive: true });
+  const asked = [];
+  const videoTools = async (_root, _run, _progress, names) => {
+    asked.push(names);
+    for (const name of names) {
+      const exe = name === "hlae" ? installation.hlaeExe : installation.ffmpegExe;
+      await mkdir(path.dirname(exe), { recursive: true }); await writeFile(exe, "");
+    }
+  };
+  const video = path.join(installation.dataDir, "Jobs", "x", "tecmon-highlight.mp4");
+  await mkdir(path.dirname(video), { recursive: true }); await writeFile(video, "keep");
+  const { server, token } = await createCompanion({ installation, verifyGame: async (f) => ({ ok: true, reason: "", path: f }), detectTools: async () => ({}), engineSystem: { videoTools }, programDir: dir });
+  server.listen(0, "127.0.0.1"); await once(server, "listening");
+  t.after(async () => { server.closeAllConnections(); await new Promise((r) => server.close(r)); });
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const post = (route, body = {}) => fetch(base + route, { method: "POST", headers: { "x-tecmon-token": token, "content-type": "application/json" }, body: JSON.stringify(body) });
+  const pkg = async () => (await (await fetch(base + "/api/state", { headers: { "x-tecmon-token": token } })).json()).games.find((g) => g.id === "highlights");
+  let p = await pkg();
+  assert.equal(p.group, "Valve"); assert.equal(p.installed, false);
+  assert.equal((await post("/api/games/install", { id: "highlights" })).status, 200);
+  for (let i = 0; i < 50 && (await pkg()).busy; i++) await new Promise((r) => setTimeout(r, 10));
+  p = await pkg();
+  assert.deepEqual(asked, [["ffmpeg", "hlae"]], "CS2 is installed by default, so HLAE comes too");
+  assert.equal(p.installed, true); assert.equal(p.partial, false);
+  assert.equal((await post("/api/games/remove", { id: "highlights" })).status, 400, "needs confirmation");
+  assert.equal((await post("/api/games/remove", { id: "highlights", confirm: true })).status, 200);
+  p = await pkg();
+  assert.equal(p.installed, false);
+  assert.equal(await readFile(video, "utf8"), "keep", "videos stay");
+  // Ohne CS2-Paket nur FFmpeg.
+  await post("/api/games/remove", { id: "cs2", confirm: true });
+  await post("/api/games/install", { id: "highlights" });
+  for (let i = 0; i < 50 && (await pkg()).busy; i++) await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(asked.at(-1), ["ffmpeg"]);
+  p = await pkg(); assert.equal(p.installed, true);
+});
+
+/* PC-Test 13.12.2026: Entfernen löscht nur tools/ im eigenen Programmordner, nie fremde Ordner aus der Installationsdatei. */
+test("Paket „Highlights & Clips“: Entfernen lässt fremde tools-Ordner stehen", async (t) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "tecmon-foreign-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const foreign = path.join(dir, "fremd");
+  const installation = {
+    dataDir: path.join(dir, "data"), profileDir: path.join(dir, "profile"),
+    hlaeExe: path.join(foreign, "tools", "hlae", "hlae.exe"), ffmpegExe: path.join(foreign, "tools", "ffmpeg", "bin", "ffmpeg.exe"),
+    outputDir: path.join(dir, "data", "Videos"), cs2Exe: "",
+  };
+  await mkdir(installation.profileDir, { recursive: true });
+  for (const exe of [installation.hlaeExe, installation.ffmpegExe]) { await mkdir(path.dirname(exe), { recursive: true }); await writeFile(exe, "x"); }
+  const { server, token } = await createCompanion({ installation, verifyGame: async (f) => ({ ok: true, reason: "", path: f }), detectTools: async () => ({}), engineSystem: { videoTools: async () => {} }, programDir: path.join(dir, "programm") });
+  server.listen(0, "127.0.0.1"); await once(server, "listening");
+  t.after(async () => { server.closeAllConnections(); await new Promise((r) => server.close(r)); });
+  const res = await fetch(`http://127.0.0.1:${server.address().port}/api/games/remove`, { method: "POST", headers: { "x-tecmon-token": token, "content-type": "application/json" }, body: JSON.stringify({ id: "highlights", confirm: true }) });
+  assert.equal(res.status, 200);
+  assert.equal(await readFile(installation.hlaeExe, "utf8"), "x");
+  assert.equal(await readFile(installation.ffmpegExe, "utf8"), "x");
 });

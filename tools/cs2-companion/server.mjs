@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { validateJob, recordingConfig, jobCameras } from "./job.mjs";
 import { matchDownloadRequest, shareCode } from "./share-code.mjs";
 import { recordingFailure, crashSince } from "./recording-engine.mjs";
+import { createSceneCleanup } from "./scene-cleanup.mjs";
 import { recordInternal, internalProblem, cameraSession, jobSlots, SLOTS_MISSING, ENGINE_CAPABILITY } from "./internal-recorder.mjs";
 import { downloadValveDemo, decodeShareCode, downloadLatestDemo, listRecentMatches, isProcessRunning, processQuery } from "./valve-download.mjs";
 import { createStatsBacklog, BACKLOG_CAPABILITY } from "./stats-backlog.mjs";
@@ -46,7 +47,7 @@ import { createScopeGsi } from "./scope-gsi.mjs";
 import { createGsiSettings, installGsiConfig, removeGsiConfig, gsiConfigPath } from "./gsi-config.mjs";
 import { createPet, quizQuestion } from "./personality.mjs";
 import { createCfgLibrary } from "./cfg-library.mjs";
-import { parseCrosshairConfig, crosshairConfigText, cleanOverlayOptions, DEFAULT_OVERLAY, createCrosshairSettings, crosshairCommands, crosshairConfigPath, decodeCrosshairCode, createOverlaySettings, cs2WindowMode, cs2Sensitivity, steamClientDir, OVERLAY_NOTICE, OVERLAY_NOTICE_VERSION, CROSSHAIR_EXEC, PRESETS as CROSSHAIR_PRESETS, STYLES as CROSSHAIR_STYLES } from "./crosshair.mjs";
+import { parseCrosshairConfig, crosshairConfigText, cleanOverlayOptions, DEFAULT_OVERLAY, createCrosshairSettings, crosshairCommands, crosshairConfigPath, decodeCrosshairCode, createOverlaySettings, cs2WindowMode, cs2MouseConvars, steamClientDir, OVERLAY_NOTICE, OVERLAY_NOTICE_VERSION, CROSSHAIR_EXEC, PRESETS as CROSSHAIR_PRESETS, STYLES as CROSSHAIR_STYLES } from "./crosshair.mjs";
 import { createMotionSettings, MOTION_NOTICE, MOTION_NOTICE_VERSION, MOTION_RANGES, DEFAULT_MOTION, SPRAY_LIST, sprayFor } from "./crosshair-motion.mjs";
 import { checkUpdate, downloadUpdate, VERSION } from "./updater.mjs";
 import { verifyCs2 } from "./cs2-verify.mjs";
@@ -181,6 +182,8 @@ export async function createCompanion({
   onUpdateExit,
   now,
   engineSystem = {},
+  /** Programmordner mit tools/; nur Tests setzen ihn anders. */
+  programDir = root,
   /** Feste Skin-Pakete; Download/Dateisystem in isolierten Tests ersetzbar. Keine HTTP-Option. */
   skinPackOptions = {},
   eyePackOptions = {},
@@ -256,6 +259,8 @@ export async function createCompanion({
   }
   const detected = await detectTools();
   const bridge = await createBrowserBridge(installation?.profileDir || dataDir);
+  // Einzelszenen nach dem Highlight: fragen, temporär halten oder behalten (Nutzerwunsch 13.12.2026).
+  const scenes = await createSceneCleanup({ jobsDir: dataDir, settingsDir: installation?.profileDir || dataDir, busy: () => active || clipBranding });
   if (installation) detected.cs2 = installation.cs2Exe || detected.cs2;
   /*
    * Radarbilder für die Rundentipps: einmalig aus einem vorhandenen CS-Demo-Manager-Ordner
@@ -361,6 +366,11 @@ export async function createCompanion({
   const scopeGsi = createScopeGsi();
   /* Spraymuster fürs bewegte Fadenkreuz: feste Waffe oder ("auto") die aktive eigene Waffe aus CS2-GSI. */
   // Wie die Sniper-Automatik: während einer Aufnahme keine GSI-Waffe verwenden.
+  const readCs2Mouse = async () => {
+    const library = detected.cs2 ? detected.cs2.split(/[\\/]steamapps[\\/]/i)[0] : "";
+    return cs2MouseConvars([await steamClientDir(), path.join(process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)", "Steam"), library]);
+  };
+  const SPRAY_TABLE = Object.freeze(Object.fromEntries(SPRAY_LIST.map(({ id, rpm, points }) => [id, { weapon: id, rpm, points }])));
   const motionSpray = (m) => sprayFor(m?.pattern, games.has("cs2") && !active ? scopeGsi.state().gun : "");
   /* „Automatisch“ braucht die eigene GSI-Datei, auch wenn Rundentipps und Auto-Highlights aus sind. */
   const motionNeedsGsi = () => { const o = overlay.get(), m = crosshairMotion.get(); return games.has("cs2") && o.enabled && o.accepted && m.enabled && m.accepted && m.pattern === "auto"; };
@@ -369,7 +379,9 @@ export async function createCompanion({
     const on = o.enabled && o.accepted;
     // Bewegtes Fadenkreuz nur mitgeben, wenn es an und bestätigt ist; sonst liest die Figur keine Eingaben.
     const m = crosshairMotion.get();
-    return { ...o, enabled: on, wanted: on, motion: on && m.enabled && m.accepted ? { ...m, spray: motionSpray(m) } : null, sniperActive: !active && games.has("cs2") && scopeGsi.state().active, scopeFresh: scopeGsi.state().fresh, runtime: overlayRuntimeState(), crosshair: crosshair.get() };
+    // „Automatisch“: alle Muster der festen Tabelle mitgeben; die Figur fragt nur noch den Waffennamen schnell ab.
+    const sprays = m.pattern === "auto" && games.has("cs2") ? SPRAY_TABLE : undefined;
+    return { ...o, enabled: on, wanted: on, motion: on && m.enabled && m.accepted ? { ...m, spray: motionSpray(m), ...(sprays ? { sprays } : {}) } : null, sniperActive: !active && games.has("cs2") && scopeGsi.state().active, scopeFresh: scopeGsi.state().fresh, runtime: overlayRuntimeState(), crosshair: crosshair.get() };
   };
   /** Für die Figur: Chat-Overlay wie das Fadenkreuz nur mit CS2-Paket, bestätigt und nicht im echten Vollbild. */
   // Knopf „Overlay verschieben“: die Figur startet das Verschieben, sobald der Zähler steigt.
@@ -391,7 +403,7 @@ export async function createCompanion({
     const screen = screenChat.state();
     const screenOn = screen.enabled && screen.profiles.length > 0;
     const cs2On = games.has("cs2") && c.enabled && c.overlay;
-    if (!cs2On && !screenOn) return { enabled: false };
+    if (!cs2On && !screenOn) return { enabled: false, move: chatMoveRequest }; // Zähler behalten: sonst startet Verschieben nach Wiedereinschalten erneut
     // Andere Spiele: Overlay nur über dem Programm, dessen Chat TecMon gerade liest (die Figur prüft den Vordergrund).
     if (!cs2On || (screen.reading && screen.front)) {
       const head = screenHeader();
@@ -511,6 +523,7 @@ export async function createCompanion({
     },
   });
   const autoTimer = setInterval(() => {
+    scenes.tick().catch(() => {});
     if (games.has("cs2")) auto.tick().catch(() => {});
     if (games.has("cs2") && installation) statsBacklog.tick().catch(() => {});
   }, engineSystem.auto?.every || 10_000);
@@ -721,7 +734,37 @@ export async function createCompanion({
       videoTools.installed[name] = await stat(exe).then((s) => s.isFile(), () => false);
   };
   await readVideoTools();
-  function installVideoTools() {
+  /* Spiel-Pakete mit dem Werkzeug-Paket „Highlights & Clips“ (Nutzerentscheid 13.12.2026): installiert, sobald FFmpeg da ist;
+     mit CS2-Paket gehört HLAE dazu (`partial`, wenn es fehlt). Zustand nur aus den Programmdateien. */
+  const gamesState = () => games.state().map((g) => g.kind !== "tools" ? g : {
+    ...g,
+    available: !!installation,
+    installed: !!installation && videoTools.installed.ffmpeg,
+    partial: !!installation && videoTools.installed.ffmpeg && games.has("cs2") && !videoTools.installed.hlae,
+    busy: videoTools.busy,
+  });
+  const highlightTools = () => ["ffmpeg", ...(games.has("cs2") ? ["hlae"] : [])];
+  /** Werkzeug-Paket entfernen: nur die eigenen Ordner tools/ffmpeg und tools/hlae, nie Videos oder fremde Pfade. */
+  async function removeVideoTools() {
+    if (!installation) throw new Error("Das Paket gibt es nur im installierten Windows-Companion.");
+    if (active || externalBusy || videoTools.busy || clipBranding) throw new Error("Gerade läuft eine Aufnahme, ein Download oder ein Tool-Update. Danach erneut versuchen.");
+    if (clips.state().enabled) await clips.setSettings({ enabled: false });
+    active = externalBusy = true;
+    try {
+      // Nur die eigenen Ordner im Programmordner löschen, nie einen Pfad aus der Installationsdatei (PC-Test 13.12.2026).
+      const tools = path.resolve(programDir, "tools");
+      let skipped = 0;
+      for (const [name, dir] of [["hlae", path.dirname(installation.hlaeExe)], ["ffmpeg", path.dirname(path.dirname(installation.ffmpegExe))]]) {
+        if (path.resolve(dir) !== path.join(tools, name)) { skipped++; continue; }
+        await rm(path.join(tools, name), { recursive: true, force: true });
+      }
+      return skipped;
+    } finally {
+      await readVideoTools().catch(() => {});
+      active = externalBusy = false;
+    }
+  }
+  function installVideoTools(names) {
     if (!installation) throw new Error("Die Video-Aufnahme gibt es nur im installierten Windows-Companion.");
     const install = engineSystem.videoTools || (process.platform === "win32" ? ensureVideoTools : null);
     if (!install) throw new Error("Die Video-Aufnahme gibt es nur unter Windows.");
@@ -731,9 +774,9 @@ export async function createCompanion({
     Object.assign(videoTools, { busy: true, error: "", message: "Download wird vorbereitet …" });
     (async () => {
       try {
-        await install(root, runTool, (message) => { videoTools.message = String(message).slice(0, 200); });
+        await install(root, runTool, (message) => { videoTools.message = String(message).slice(0, 200); }, ...(names ? [names] : []));
         await readVideoTools();
-        videoTools.message = "Video-Aufnahme ist installiert.";
+        videoTools.message = names && !names.includes("hlae") ? "Highlights & Clips ist installiert." : "Video-Aufnahme ist installiert.";
       } catch (error) {
         videoTools.error = error?.message || "Installation fehlgeschlagen.";
         videoTools.message = "";
@@ -928,6 +971,7 @@ export async function createCompanion({
     } else job.files = await mp4s(output);
     if (!job.files.length) throw new Error("Keine MP4 erzeugt. Protokoll im Companion prüfen.");
     job.status = "done";
+    if (branding) job.scenes = await scenes.finished(job.id).catch(() => null);
   }
   async function readInput(req, limit = 65536) {
     if (req.method !== "POST" || req.headers["content-type"] !== "application/json")
@@ -1285,7 +1329,7 @@ export async function createCompanion({
           skins: skinSwap.state(),
           dota: dotaState(),
           pet: pet.state(),
-          games: games.state(),
+          games: gamesState(),
           clips: { ...clips.state(), branding: clipBranding },
           overlay: overlayState(),
           motionAutoSpray: motionSpray({ pattern: "auto" }),
@@ -1332,6 +1376,8 @@ export async function createCompanion({
         return externalBusy ? json(res, 409, { error: "Externe Komponenten werden aktualisiert." }) : json(res, 200, { devices: await clips.devices() });
       if (req.method === "GET" && url.pathname === "/api/videos")
         return json(res, 200, { videos: await recentVideos(), folder: dataDir });
+      if (req.method === "GET" && url.pathname === "/api/scenes")
+        return json(res, 200, { ...scenes.state(), jobs: await scenes.list() });
       if (req.method === "GET" && url.pathname === "/api/video")
         return await video(
           res,
@@ -1349,6 +1395,21 @@ export async function createCompanion({
       if (url.pathname === "/api/videos/open") {
         openPath(await videoPath(input.key), false);
         return json(res, 200, { ok: true });
+      }
+      if (url.pathname === "/api/scenes/decide") {
+        const result = await scenes.decide(input.job, { mode: input.mode, keep: input.keep, remember: input.remember === true });
+        const mb = (result.freed / 1e6).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+        const message = input.mode === "all" ? "Alle Szenen bleiben." : input.mode === "temp" ? "Die Szenen bleiben 24 Stunden und werden dann gelöscht. Das Highlight bleibt."
+          : result.later ? "Läuft gerade eine Aufnahme: die übrigen Szenen werden danach gelöscht." : result.failed ? `${result.failed} Szene(n) waren gesperrt und werden später gelöscht.` : `${Array.isArray(input.keep) && input.keep.length ? "Übrige Szenen" : "Alle Szenen"} gelöscht (${mb} MB frei). Das Highlight bleibt.`;
+        return json(res, 200, { ok: true, message, jobs: await scenes.list(), ...scenes.state() });
+      }
+      if (url.pathname === "/api/scenes/remember") {
+        await scenes.setRemember(input.remember);
+        return json(res, 200, { ok: true, ...scenes.state() });
+      }
+      if (url.pathname === "/api/scenes/review") {
+        const count = await scenes.review();
+        return json(res, 200, { ok: true, count, message: count ? `${count} ältere Highlights mit Einzelszenen gefunden. Bitte oben wählen.` : "Keine älteren Einzelszenen gefunden.", jobs: await scenes.list() });
       }
       if (url.pathname === "/api/videos/folder") {
         if (input.key) openPath(await videoPath(input.key), true);
@@ -1392,6 +1453,15 @@ export async function createCompanion({
         installVideoTools();
         return json(res, 200, { message: "Video-Aufnahme wird installiert …" });
       }
+      if (url.pathname === "/api/games/install" && input.id === "highlights") {
+        installVideoTools(highlightTools());
+        return json(res, 200, { message: "Highlights & Clips wird installiert …", games: gamesState() });
+      }
+      if (url.pathname === "/api/games/remove" && input.id === "highlights") {
+        if (input.confirm !== true) throw new Error("Entfernen bitte ausdrücklich bestätigen.");
+        if (await removeVideoTools()) return json(res, 200, { message: "Die Video-Werkzeuge liegen in einem eigenen Ordner außerhalb von TecMon und wurden deshalb nicht gelöscht. Der Clip-Puffer ist aus.", games: gamesState() });
+        return json(res, 200, { message: "Highlights & Clips entfernt. Clip-Puffer und Highlight-Videos gehen erst nach erneuter Installation wieder; deine Videos und Clips bleiben.", games: gamesState() });
+      }
       if (url.pathname === "/api/games/install") {
         const id = String(input.id || "");
         const fresh = id === "cs2" && !games.has("cs2");
@@ -1402,8 +1472,10 @@ export async function createCompanion({
           await auto.setEnabled(true);
           await chatTranslator.setSettings({ enabled: true, bubble: true });
           if (detected.cs2) await syncGsiConfig();
+          // Ist „Highlights & Clips“ schon da, gehört zu CS2 noch HLAE für die Demo-Aufnahme.
+          if (installation && videoTools.installed.ffmpeg && !videoTools.installed.hlae) try { installVideoTools(["hlae"]); } catch { /* später über das Paket */ }
         }
-        return json(res, 200, { message: "Paket installiert.", games: games.state() });
+        return json(res, 200, { message: "Paket installiert.", games: gamesState() });
       }
       if (url.pathname === "/api/games/remove") {
         if (input.confirm !== true) throw new Error("Entfernen bitte ausdrücklich bestätigen.");
@@ -1425,7 +1497,7 @@ export async function createCompanion({
           await dotaGsi.setFeatures(Object.fromEntries(DOTA_FEATURES.map((f) => [f.id, true])));
           await syncDotaConfig();
         }
-        return json(res, 200, { message: "Paket entfernt. Seine Daten wurden gelöscht.", games: games.state(), gsi: gsiState() });
+        return json(res, 200, { message: "Paket entfernt. Seine Daten wurden gelöscht.", games: gamesState(), gsi: gsiState() });
       }
       if (url.pathname.startsWith("/api/dota2/") && !games.has("dota2"))
         throw new Error("Das Dota-2-Paket ist nicht installiert. Unter Spiele › Spiel-Pakete installieren.");
@@ -1492,24 +1564,35 @@ export async function createCompanion({
         if (detected.cs2) await syncGsiConfig();
         return json(res, 200, { ...crosshairState(), message: options.autoSniper ? "Overlay gespeichert. Die Sniper-Automatik nutzt die eigene CS2-GSI-Konfiguration; keine Fadenkreuz-CFG geändert." : "Fadenkreuz und Overlay-Einstellungen gespeichert. Keine Fadenkreuz-CFG geändert." });
       }
+      if (url.pathname === "/api/crosshair/gun") {
+        // Nur der Name der eigenen aktiven Waffe aus der geprüften CS2-GSI, für den schnellen Wechsel des Musters.
+        const m = crosshairMotion.get();
+        return json(res, 200, { gun: m.enabled && m.accepted && m.pattern === "auto" && games.has("cs2") && !active ? scopeGsi.state().gun : "" });
+      }
       if (url.pathname === "/api/crosshair/motion") {
         const before = crosshairMotion.get().enabled;
+        // „Einschalten“ für CS2: Sensitivity, m_yaw und m_pitch nur lesend aus CS2s Einstellungsdatei übernehmen.
+        let readMessage = "";
+        if (input.readCs2 === true && games.has("cs2")) {
+          const found = await readCs2Mouse();
+          if (found) input.motion = { ...(input.motion || {}), ...Object.fromEntries(Object.entries(found).filter(([, v]) => v)) };
+          readMessage = found?.sens ? ` Sensitivity ${(found.sens / 100).toFixed(2).replace(".", ",")} aus CS2 übernommen.` : " CS2-Sensitivity nicht gefunden, bitte selbst eintragen.";
+        }
         const state = await crosshairMotion.update({ motion: input.motion, enabled: typeof input.enabled === "boolean" ? input.enabled : undefined, accept: input.accept, enableIfAccepted: input.enableIfAccepted === true });
         if (detected.cs2) await syncGsiConfig();
-        const message = state.enabled === before
+        const message = (state.enabled === before
           ? "Bewegtes Fadenkreuz gespeichert."
           : state.enabled
             ? (overlay.get().enabled ? "Bewegtes Fadenkreuz an. Es bewegt sich nur, wenn die gewählte App vorn liegt." : "Bewegtes Fadenkreuz an. Schalte zusätzlich das Fadenkreuz-Overlay ein.")
-            : "Bewegtes Fadenkreuz aus. Die Figur hört spätestens nach wenigen Sekunden auf, Eingaben zu lesen.";
+            : "Bewegtes Fadenkreuz aus. Die Figur hört spätestens nach wenigen Sekunden auf, Eingaben zu lesen.") + readMessage;
         return json(res, 200, { ...crosshairState(), message });
       }
       if (url.pathname === "/api/crosshair/cs2-sens") {
-        // Nutzerentscheid 09.12.2026: nur den Wert „sensitivity“ aus CS2s eigener Einstellungsdatei lesen, nichts ändern.
+        // Nutzerentscheide 09./13.12.2026: nur sensitivity, m_yaw und m_pitch aus CS2s Einstellungsdatei lesen, nichts ändern.
         if (!games.has("cs2")) throw new Error("Das CS2-Paket ist nicht installiert. Unter Spiele › Spiel-Pakete installieren.");
-        const library = detected.cs2 ? detected.cs2.split(/[\\/]steamapps[\\/]/i)[0] : "";
-        const sens = await cs2Sensitivity([await steamClientDir(), path.join(process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)", "Steam"), library]);
+        const found = await readCs2Mouse(), sens = found?.sens || null;
         return json(res, 200, sens
-          ? { sens, message: `Sensitivity ${(sens / 100).toFixed(2).replace(".", ",")} aus deinen CS2-Einstellungen übernommen. Zum Behalten speichern.` }
+          ? { sens, yaw: found.yaw, pitch: found.pitch, message: `Sensitivity ${(sens / 100).toFixed(2).replace(".", ",")} aus deinen CS2-Einstellungen übernommen. Zum Behalten speichern.` }
           : { sens: null, message: "CS2-Sensitivity nicht gefunden. Starte CS2 einmal oder trage den Wert selbst ein." });
       }
       if (url.pathname === "/api/crosshair/runtime") {
@@ -1606,6 +1689,21 @@ export async function createCompanion({
         const result = await chatTranslator.translateOwn({ text: String(input.text || ""), to: String(input.to || "auto") });
         return json(res, 200, { reply: result, message: "Übersetzt. Mit Kopieren in die Zwischenablage legen und im Spiel einfügen." });
       }
+      // Vor der CS2-Paketprüfung: auch der Chat aller Spiele (ohne CS2-Paket) verschiebt sein Overlay hier.
+      if (url.pathname === "/api/chat/overlay-move") {
+        const c = chatTranslator.state();
+        // Auch für den Chat aller Spiele: dessen Overlay steht sonst fest unten mittig (Nutzermeldung 13.12.2026).
+        const screen = screenChat.state();
+        const cs2Ready = games.has("cs2") && c.enabled && c.overlay;
+        if (!cs2Ready && !screen.enabled) throw new Error("Erst den Chat-Übersetzer und sein Overlay einschalten.");
+        // Ohne markierten Bereich zeigt die Figur kein Overlay: nicht still mitzählen, sonst startet das Verschieben später unerwartet.
+        if (!cs2Ready && !screenChat.apps().length) throw new Error("Erst einen Chatbereich markieren, dann lässt sich das Overlay verschieben.");
+        // Nur zählen, wenn die Figur das Overlay gerade zeigen darf (sonst verschiebt sie nicht und der Knopf täte still nichts).
+        // Nur im reinen CS2-Fall prüfen: mit Chat aller Spiele wählt die Figur ihr Overlay selbst (Browser vorn = kein Spiel vorn).
+        if (!screen.enabled && !chatOverlayState().enabled) throw new Error("Das Overlay ist gerade aus (etwa CS2 im Fenstermodus statt randlos). Erst einschalten, dann verschieben.");
+        chatMoveRequest += 1;
+        return json(res, 200, { message: "Das Overlay steht jetzt auf dem Bildschirm: mit der Maus ziehen, auch auf einen zweiten Bildschirm. Rechtsklick oder Doppelklick speichert." });
+      }
       if (url.pathname.startsWith("/api/chat/") && !games.has("cs2"))
         throw new Error("Das CS2-Paket ist nicht installiert. Unter Spiele › Spiel-Pakete installieren.");
       if (url.pathname === "/api/chat/settings") {
@@ -1617,12 +1715,6 @@ export async function createCompanion({
         if (process.platform !== "win32") throw new Error("Nur unter Windows mit Steam möglich.");
         openUrl(chatTranslator.launchUrl());
         return json(res, 200, { message: `Steam startet CS2 mit ${chatTranslator.state().launchOptions}. Bestätige die Rückfrage von Steam.` });
-      }
-      if (url.pathname === "/api/chat/overlay-move") {
-        const c = chatTranslator.state();
-        if (!c.enabled || !c.overlay) throw new Error("Erst Chat-Übersetzer und Chat-Overlay einschalten.");
-        chatMoveRequest += 1;
-        return json(res, 200, { message: "Das Overlay steht jetzt auf dem Bildschirm: mit der Maus ziehen, auch auf einen zweiten Bildschirm. Rechtsklick oder Doppelklick speichert." });
       }
       if (url.pathname === "/api/chat/reply") {
         const result = await chatTranslator.reply({ text: String(input.text || ""), to: String(input.to || "auto"), team: input.team === true });

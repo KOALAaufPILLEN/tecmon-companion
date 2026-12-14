@@ -11,6 +11,9 @@ const STEPS = {
   done: [5, "Fertig! Dein Video ist bereit, die Webseite übernimmt den Rest."],
   error: [0, "Da ist etwas schiefgegangen. Die Webseite zeigt dir, was los ist."],
 };
+/** Einzelszenen nach dem Highlight (scene-cleanup.mjs): nur feste Texte. */
+const SCENES_ASK = "Einzelszenen behalten? Wähle unter Spiele › CS2 › Letzte Videos: einzelne, nur 24 Stunden oder alle.";
+const SCENES_TEMP = "Die Einzelszenen lösche ich in 24 Stunden, das Highlight bleibt.";
 const CAMERA = "CS2 ist offen: Setz deine Kamerapunkte, ich merke sie mir.";
 
 /** Letzter Auftrag als `{ id, status, step, steps, text }` oder null. */
@@ -27,5 +30,7 @@ export function workState(jobs) {
     const text = last.status === "done" ? "Fertig! Die Demo ist heruntergeladen." : last.status === "error" ? known[1] : STEPS.downloading[1];
     return { id: last.id, status: last.status, step: last.status === "done" ? 1 : 0, steps: 1, text };
   }
-  return { id: last.id, status: last.status, step: known[0], steps: 5, text: known[1] };
+  const text = last.status === "done" && last.scenes === "ask" ? `${known[1]} ${SCENES_ASK}`
+    : last.status === "done" && last.scenes === "temp" ? `${known[1]} ${SCENES_TEMP}` : known[1];
+  return { id: last.id, status: last.status, step: known[0], steps: 5, text };
 }
