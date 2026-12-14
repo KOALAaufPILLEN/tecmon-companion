@@ -303,5 +303,14 @@
       "frontPngSha256": "6e9f1101df3a6fa326fea98275645212b58b8ae46b297d9ba60e53c4b0045eff",
       "backPngSha256": "52019734ce162e2cda61ff8764b4b7595ada45f53bfaaf6301519202ab2cefa5"
     }
-  ]
+  ],
+  "faceRevisions": 11,
+  "classicMouthRevision": {
+    "id": "face-classic-v2",
+    "sourceCommit": "5a9bf3539b9a20b001886d44da8548498ea776a8",
+    "eyesUnchanged": true,
+    "node": "395 tests, 393 passed, two existing skips",
+    "native": "PASS all eleven face revisions; gallery/undo/save/export/rest/speech/blink/rear",
+    "preview": "classic-mouth-v2.gif"
+  }
 }

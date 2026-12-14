@@ -3,7 +3,7 @@ import {readFile,mkdir,writeFile,rename,unlink} from 'node:fs/promises';
 import {createHash,randomUUID} from 'node:crypto';
 import {FACE_W,FACE_H,cleanFaceLayers,composeFaceLayers} from './figure-paint.mjs';
 
-export const FACE_PACK_IDS=Object.freeze(['face-classic-v1','face-dragon-v1','face-skull-v1','face-kaiju-v1','face-tiger-v1','face-cyber-v1','face-bone-dragon-v1','face-amethyst-v1','face-orbit-v1','face-sabertooth-v1']);
+export const FACE_PACK_IDS=Object.freeze(['face-classic-v1','face-dragon-v1','face-skull-v1','face-kaiju-v1','face-tiger-v1','face-cyber-v1','face-bone-dragon-v1','face-amethyst-v1','face-orbit-v1','face-sabertooth-v1','face-classic-v2']);
 export const EYE_PACK_IDS=Object.freeze(['fuchs-v1','alien-v1','roboter-v1','schlafend-v1','regenbogen-v1','totenkopf-v1','herz-v1','stern-v1','kaiju-v1','anime-v1',...FACE_PACK_IDS]);
 export const EYE_PACK_ROOT='https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/main/assets/figure-eyes-v1/';
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');

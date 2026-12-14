@@ -1402,3 +1402,7 @@ eingebaut wurde, steht im Update-Protokoll dort.
   Wartung offen lassen, nicht als Aufnahmebeginn behandeln. Wechsel Wartung →
   Aufnahme auch bei durchgehend aktivem Status erkennen; Status/Tray passend benennen.
   Mit echtem Popup im isolierten nativen Interaction-Selftest prüfen.
+
+- Classic-Mund ab `face-classic-v2`: in Ruhe nur das obere Lächeln; beim Öffnen Mundwinkel verankern,
+  vorhandene Unterlippe spaltenweise anpassen und Mundhöhle schließen. Kein zweiter schwebender Bogen,
+  keine harte waagerechte Schnittkante. Augen und alte Paketbytes erhalten; `scripts/revise-classic-mouth.mjs`.

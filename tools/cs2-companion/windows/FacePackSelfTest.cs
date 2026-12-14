@@ -55,7 +55,7 @@ class FacePackSelfTest {
         }
         count++;
       }
-      Require(count==10,"Incomplete face collection");Console.WriteLine("PASS: all ten shipped face packages; native gallery, body preservation, undo/redo/save/export, speech/rest/blink and model rear isolation.");return 0;
+      Require(count==11,"Incomplete face collection");Console.WriteLine("PASS: all eleven shipped face revisions; native gallery, body preservation, undo/redo/save/export, speech/rest/blink and model rear isolation.");return 0;
     }catch(Exception error){Console.Error.WriteLine(error);return 1;}
   }
 }

@@ -79,3 +79,11 @@ lokal; die Windows-CI baut ihn für die vollständige Paket-/Größenprüfung.
 
 Die Paketquellen sind an Commit `d9f9dd8f9f9bc7734ba76260380becd93314753b` gebunden.
 Prüfung der tatsächlich hochgeladenen Downloads und GitHub-CI werden im PR ausgewiesen.
+
+## Classic-Mundkorrektur
+
+`face-classic-v2` ergänzt die zehn bisherigen Gesichtspakete (elf Paketstände). Ruhe zeigt ein einzelnes
+Lächeln. Beim Sprechen bleiben die Mundwinkel verbunden, die Mitte öffnet sich; dieselbe Unterlippentextur
+wird dafür schmaler und spaltenweise positioniert. Keine Änderung der Augen, kein neuer Bildgenerator-Auftrag.
+Die alte Classic-Revision bleibt unverändert. PNG-Vorschau unter `01_classic_tecmon_v2/` im Lieferordner;
+Reproduktion: `node scripts/revise-classic-mouth.mjs "F:/CS2 HLTV/tecmon_faces_ready_v2"`.

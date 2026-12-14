@@ -1,0 +1,27 @@
+{
+  "id": "face-classic-v2",
+  "sourceEyeSha256": "98d463670515f4aff4937d32be8b2d15770bcff4625209f51aab7401c2bff9b5",
+  "sourceJawSha256": "2deffa7433e3251c38df88c18c53b12fa018351ca8a61e0f86978ca3fd1102fe",
+  "upper": {
+    "sha256": "f3beb4eb809217490f3fcb9756c78bc57f1541bf4d5c298ae5e7da9ed7e15eee",
+    "left": 448,
+    "top": 704,
+    "width": 640,
+    "height": 132
+  },
+  "lowerSourceSha256": "8c3a00ae0f102cf48634952e7519d8184c554c9c52536f61547ce91957c437a6",
+  "animation": {
+    "method": "Fixed upper smile, hidden lower lip at rest; reused lower-lip texture fitted column-wise to anchored corners, opening only at the centre.",
+    "opening": 64,
+    "lowerLipHeight": 52,
+    "interior": [
+      25,
+      5,
+      45,
+      255
+    ]
+  },
+  "sha256": "0073661fd7953e8395ee9c4758c941218bc6eefe0017a6200d79b0dfe8a6e2b5",
+  "size": 32870,
+  "eyePixelsUnchanged": true
+}

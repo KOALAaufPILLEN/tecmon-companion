@@ -12,6 +12,8 @@ Stand: aufbauend auf PR #213, noch nicht gemergt und nicht veröffentlicht.
 - Neue Revisionen der sieben bisherigen Meshy-Basen isolieren das Visier in einem eigenen Atlasbereich.
   Keine gemeinsamen Pixel mit der Rückseite oder Hülle. Original-GLBs unverändert; Geometrie, Normalen und
   Dreiecksrichtung bleiben beim Trennen erhalten. Alte Modell-IDs, Pakete und Bemalungen bleiben auswählbar.
+- Classic-Mundkorrektur als zusätzliche Revision `face-classic-v2`: ein geschlossenes Lächeln, verbundene
+  Mundwinkel beim Sprechen statt zweier schwebender Bögen; Augen unverändert. Alte Paketbytes bleiben erhalten.
 - Zehn komplette Gesichtspakete unter „Augen & Münder“, mit getrennten Augen, Ruhe- und Sprechmündern.
   Herunterladen, Auswählen als Entwurf, Bearbeiten und Speichern; Entfernen eines Downloads erhält das Gesicht.
   Classic-Augen erhalten, Orbit ohne Goldringe; Cyber, Classic, weicher Tiger, Amethyst und Orbit ohne Zähne.

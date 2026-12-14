@@ -128,5 +128,12 @@
     "size": 32870,
     "sha256": "592130a003b77fea6d02564dd17ad8e3709ec483decc6a72437110728d659c31",
     "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-eyes-v1/face-sabertooth-v1.json"
+  },
+  {
+    "id": "face-classic-v2",
+    "name": "Classic · Gesicht · neuer Mund",
+    "size": 32870,
+    "sha256": "0073661fd7953e8395ee9c4758c941218bc6eefe0017a6200d79b0dfe8a6e2b5",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/5a9bf3539b9a20b001886d44da8548498ea776a8/assets/figure-eyes-v1/face-classic-v2.json"
   }
 ]
