@@ -468,7 +468,7 @@ function drawCrosshair(canvas=$('crosshair-preview'),c=crosshair,o2=overlayDraft
 /* Zeichnet die Form um den Ursprung, mit denselben Maßen wie der native Renderer (CrosshairOverlay.Draw):
    s = Pixel je 1080p-Einheit, spread = zusätzliche Aufweitung in Einheiten (Testfläche des bewegten Fadenkreuzes). */
 function paintCrosshair(g,c,o2,s,spread){
-  const t=Math.max(1,Math.round(Math.max(.5,c.thickness)*2))*s,len=Math.round(c.size*2)*s,gap=(Math.max(0,Math.round(c.gap+4))+(spread||0))*s,half=Math.floor(t/2),o=c.outline&&c.outlineThickness>0?Math.max(1,c.outlineThickness*s/2):0;
+  const t=Math.max(1,Math.round(Math.max(1,Math.round(Math.max(.5,c.thickness)*2))*s)),len=Math.round(Math.round(c.size*2)*s),gap=Math.round((Math.max(0,Math.round(c.gap+4))+(spread||0))*s),half=Math.floor(t/2),o=c.outline&&c.outlineThickness>0?Math.max(1,Math.round(c.outlineThickness*s/2)):0;
   const rects=[];if(o2.shape!=='circle'&&len>0){rects.push([gap,-half,len,t],[-gap-len,-half,len,t],[-half,gap,t,len]);if(!c.tStyle)rects.push([-half,-gap-len,t,len]);}if(c.dot){const dot=Math.max(1,Math.round((o2.dotSize||2)*s));rects.push([-Math.floor(dot/2),-Math.floor(dot/2),dot,dot]);}
   g.rotate((o2.rotation||0)*Math.PI/180);g.globalAlpha=(c.alpha??255)/255;
   if(o2.shape==='circle'){const radius=((o2.radius||8)+(spread||0))*s;g.beginPath();g.arc(0,0,radius,0,2*Math.PI);if(o){g.strokeStyle='#000';g.lineWidth=t+2*o;g.stroke();}g.strokeStyle=hex(c.color);g.lineWidth=t;g.stroke();}
@@ -716,7 +716,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('motion-consent')
 })();
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('overlay-consent')&&!$('overlay-consent').hidden&&!(crosshairInfo&&crosshairInfo.overlay.accepted)){$('overlay-consent').hidden=true;$('overlay-accept').checked=false;showOverlay(crosshairInfo.overlay);}});
 
-for(const key of [...overlayNumeric,'shape','target','app','hotkey','hotkeyModifier'])$('overlay-'+key)?.addEventListener('input',e=>{if(!overlayDraft)return;if(overlayNumeric.includes(key)&&e.target.value==='')return;if(key==='shape'){chooseCrosshairShape(e.target.value);showCrosshair();}else overlayDraft[key]=overlayNumeric.includes(key)?Number(e.target.value):e.target.value;if(e.target.nextElementSibling?.tagName==='OUTPUT')e.target.nextElementSibling.textContent=e.target.value;$('overlay-monitor').disabled=overlayDraft.target!=='monitor';drawCrosshair();});
+for(const key of [...overlayNumeric,'shape','target','app','hotkey','hotkeyModifier'])$('overlay-'+key)?.addEventListener('input',e=>{if(!overlayDraft)return;if(overlayNumeric.includes(key)&&e.target.value==='')return;if(key==='shape'){chooseCrosshairShape(e.target.value);showCrosshair();}else{if(key==='dotSize')leaveImage();overlayDraft[key]=overlayNumeric.includes(key)?Number(e.target.value):e.target.value;}if(e.target.nextElementSibling?.tagName==='OUTPUT')e.target.nextElementSibling.textContent=e.target.value;$('overlay-monitor').disabled=overlayDraft.target!=='monitor';drawCrosshair();});
 $('crosshair-reset')?.addEventListener('click',()=>{crosshair={...crosshairInfo.presets[0].crosshair,color:[...crosshairInfo.presets[0].crosshair.color]};overlayDraft={...crosshairInfo.overlayDefaults};artStudio?.load(null);crosshairDirty(true);loadGameCrosshairs();studioMode('games');showCs2Crosshair();showCrosshair();showOverlayEditor();notice({message:'Standard geladen. Zum Übernehmen speichern.'});});
 function showCs2Crosshair(){
   if(!cs2Draft)return;
@@ -857,7 +857,7 @@ function reactionGame(){
   const hit=e=>{if(e&&e.button>0)return;e?.preventDefault();if(over){reactionGame();return;}over=true;clearTimeout(timer);
     if(!ready){box.textContent='Zu früh! Klick für eine neue Runde.';box.classList.add('fail');gameDone('reaction',false,0);return;}
     const ms=Math.round(performance.now()-ready);box.textContent=`${ms} ms · Klick für eine neue Runde`;gameDone('reaction',ms<300,ms);};
-  box.addEventListener('pointerdown',hit);box.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')hit(e);});
+  box.addEventListener('pointerdown',hit);box.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)hit(e);}});
   area().replaceChildren(box,el('p','Drück, sobald das Feld lila wird. Unter 300 ms gilt als Sieg.'));box.focus({preventScroll:true});
 }
 /* Schere, Stein, Papier gegen TecMon. */
@@ -872,10 +872,10 @@ function rpsGame(){
 }
 /* Callout-Quiz: auf welcher Map liegt der Ort? */
 async function quizGame(){
-  gameRun();
-  try{const q=await api('/api/pet/quiz');const result=el('p','');const row=el('div','','pet-buttons');
+  let alive=true;gameRun(()=>{alive=false;});
+  try{const q=await api('/api/pet/quiz');if(!alive)return;const result=el('p','');const row=el('div','','pet-buttons');
     row.append(...q.options.map((o,i)=>{const b=el('button',o);b.type='button';b.addEventListener('click',()=>{for(const x of row.children)x.disabled=true;const ok=i===q.answer;b.className=ok?'':'subtle';result.textContent=ok?'Richtig!':`Falsch, richtig ist ${q.options[q.answer]}.`;petReply(result,'quiz',ok);result.append(' ',againButton('Nächste Frage',quizGame));});return b;}));
-    area().replaceChildren(el('p',q.question,'quiz-question'),row,result);}catch(error){notice(error);}
+    area().replaceChildren(el('p',q.question,'quiz-question'),row,result);}catch(error){if(alive)notice(error);}
 }
 /* Waffenpreis-Quiz: was kostet die Waffe in CS2? */
 const PRICES=[['AK-47',2700],['M4A4',3100],['M4A1-S',2900],['AWP',4750],['Desert Eagle',700],['Galil AR',1800],['FAMAS',2050],['MP9',1250],['MAC-10',1050],['SSG 08',1700],['P250',300],['Five-SeveN',500],['Tec-9',500],['UMP-45',1200],['AUG',3300],['SG 553',3000],['Zeus x27',200],['Kevlar + Helm',1000]];
@@ -902,7 +902,7 @@ function aimGame(){
       gameDone('aim',ms<6000,ms);info.append(' ',againButton('Nochmal',aimGame));return;}
     show();move();};
   target.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();e.stopPropagation();hit();});
-  target.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();hit();}});
+  target.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)hit();}});
   field.addEventListener('pointerdown',e=>{if(done||!start||e.target!==field||e.button>0)return;misses++;show();});
   move();field.append(target);area().replaceChildren(field,info);
 }

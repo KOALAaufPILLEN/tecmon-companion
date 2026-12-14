@@ -629,7 +629,7 @@ body.holo .cockpit-info[aria-expanded="true"]{color:var(--gold)}
 body.holo .cockpit-info:focus-visible{outline:none;color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)!important}
 .cockpit-fold>summary .cockpit-info-gap{display:inline-block;width:28px;flex:0 0 28px;margin-left:auto}
 .cockpit-fold>summary .cockpit-info+.cockpit-star,.cockpit-fold>summary .cockpit-info-gap+.cockpit-star,.cockpit-fold>summary .cockpit-info+.cockpit-star-gap,.cockpit-fold>summary .cockpit-info-gap+.cockpit-star-gap{margin-left:0}
-.cockpit-info-pop{position:fixed;z-index:9000;max-width:min(420px,calc(100vw - 16px));padding:10px 14px;background:linear-gradient(160deg,#211a2e,#110d19);color:#e9e4f3;font-size:13px;line-height:1.5;border:1px solid #a78bfa88;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);pointer-events:none;box-shadow:0 8px 24px #0009}
+.cockpit-info-pop{position:fixed;z-index:9000;max-width:min(420px,calc(100vw - 16px));padding:10px 14px;background:linear-gradient(160deg,#211a2e,#110d19);color:#e9e4f3;font-size:13px;line-height:1.5;border:1px solid #a78bfa88;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);max-height:calc(100vh - 16px);overflow-y:auto;overscroll-behavior:contain;box-shadow:0 8px 24px #0009}
 .cockpit-info-pop p{margin:0 0 6px;color:inherit;font-size:13px}.cockpit-info-pop p:last-child{margin-bottom:0}.cockpit-info-pop a{pointer-events:auto}
 
 /* Gruppen in den Spiel-Paketen (Valve, Weitere Spiele), Nutzerentscheid 13.12.2026. */

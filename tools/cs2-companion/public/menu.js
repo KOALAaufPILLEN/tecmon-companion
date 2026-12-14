@@ -184,13 +184,13 @@ window.TecMonCockpit=function(document){
     infoPop.hidden=false;btn.setAttribute('aria-expanded','true');
     const r=btn.getBoundingClientRect(),w=Math.min(420,window.innerWidth-16);infoPop.style.width=w+'px';
     const left=Math.max(8,Math.min(r.right-w,window.innerWidth-w-8));infoPop.style.left=left+'px';
-    const h=infoPop.offsetHeight,below=r.bottom+6;infoPop.style.top=(below+h>window.innerHeight-8&&r.top-h-6>8?r.top-h-6:below)+'px';
+    const h=infoPop.offsetHeight,below=r.bottom+6;infoPop.scrollTop=0;infoPop.style.top=Math.max(8,Math.min(below+h>window.innerHeight-8&&r.top-h-6>8?r.top-h-6:below,window.innerHeight-h-8))+'px';
   }
   function hideInfo(now){window.clearTimeout(infoHide);const go=()=>{infoPop.hidden=true;if(infoFor)infoFor.setAttribute('aria-expanded','false');infoFor=null;};if(now)go();else infoHide=window.setTimeout(go,120);}
   infoPop.addEventListener('mouseenter',()=>window.clearTimeout(infoHide));infoPop.addEventListener('mouseleave',()=>hideInfo());
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!infoPop.hidden){e.preventDefault();e.stopImmediatePropagation();hideInfo(true);}},true);// Fokus bleibt, wo er war; kein erneutes focus(), das sonst wieder öffnete
   // Beim Scrollen mitwandern statt schließen (ein Sprung-Scroll lief sonst direkt nach dem Öffnen und schloss das Feld).
-  document.addEventListener('scroll',()=>{if(infoPop.hidden||!infoFor)return;const r=infoFor.getBoundingClientRect();if(r.bottom<0||r.top>window.innerHeight||!r.width)hideInfo(true);else showInfo(infoFor);},true);
+  document.addEventListener('scroll',e=>{if(infoPop.hidden||!infoFor||e.target===infoPop)return;const r=infoFor.getBoundingClientRect();if(r.bottom<0||r.top>window.innerHeight||!r.width)hideInfo(true);else showInfo(infoFor);},true);
   function infoButton(card){
     if(!intros.has(card))return make('span','','cockpit-info-gap');
     const b=make('button','i','cockpit-info');b.type='button';b._card=card;b.setAttribute('aria-describedby',infoPop.id);b.setAttribute('aria-expanded','false');
