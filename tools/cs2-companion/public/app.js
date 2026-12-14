@@ -1396,7 +1396,7 @@ async function loadScreenChat(){
     else if(m.status==='pending')row.append(el('small',' · wird übersetzt …','muted'));
     else if(m.status==='unsupported')row.append(el('small',' · noch nicht übersetzbar','muted'));
     if(m.name){const hide=el('button','Ausblenden','subtle');hide.type='button';hide.title=`Nachrichten von ${m.name} in TecMon nicht mehr zeigen (alle Spiele)`;
-      hide.addEventListener('click',()=>api('/api/screen-chat/settings',{block:m.name}).then(()=>{$('notice').textContent=`${m.name} wird ausgeblendet. Freigeben unter Chatregeln › Moderation.`;moderationSignature='';screenMessages='';return loadScreenChat();}).catch(notice));
+      hide.addEventListener('click',()=>api('/api/screen-chat/settings',{block:m.sender||m.name}).then(()=>{$('notice').textContent=`${m.name} wird ausgeblendet. Freigeben unter Chatregeln › Moderation.`;moderationSignature='';screenMessages='';return loadScreenChat();}).catch(notice));
       row.append(' ',hide);}
     list.append(row);
   }
