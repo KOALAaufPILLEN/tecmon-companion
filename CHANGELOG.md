@@ -5,7 +5,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.71.9 · TecMon-Bereich und Fadenkreuz-Karte überarbeitet (14.12.2026)
 
-Stand: offener PR auf `main` (nach 0.71.8), noch nicht gemergt; auf dem PC ungetestet.
+Stand: offener PR #228 auf `main` (nach 0.71.8), noch nicht gemergt; auf dem PC ungetestet.
 
 - Minispiele (Nutzermeldung 14.12.2026, „das Zielen geht nicht“): „Ziele treffen“ zählt Treffer beim Drücken. Vorher
   rückte das Ziel durch das allgemeine Knopf-Nachgeben beim Drücken zur Seite, das Loslassen traf daneben und der Klick
