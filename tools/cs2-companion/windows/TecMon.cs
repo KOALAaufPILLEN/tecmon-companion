@@ -207,12 +207,12 @@ static class TecMon {
     } catch {}
   }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.74.0",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.75.0",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.74.0");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.75.0");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -227,7 +227,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.74.0"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.75.0"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -404,7 +404,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.74.0 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.75.0 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }
@@ -4837,7 +4837,7 @@ sealed class FigurePaintStudio : Form {
     Controls.Add(new Label{Text="TECMON\nMALSTUDIO",ForeColor=TecMon.Gold,AutoSize=true,Location=new Point(62,10),Font=new Font("Segoe UI",9,FontStyle.Bold)});
     Paint+=(s,e)=>{using(var pen=new Pen(TecMon.Violet))e.Graphics.DrawLine(pen,18,52,ClientSize.Width-18,52);using(var pen=new Pen(TecMon.Gold,2)){e.Graphics.DrawLine(pen,18,52,130,52);e.Graphics.DrawLine(pen,ClientSize.Width-38,52,ClientSize.Width-18,32);}};
     /* Reiter: fertige Designs, Hülle oder Augen. */
-    var tabs=new[]{"Designs","Hülle bemalen","Gesicht entwerfen","Modell-Effekte","Augen-Designs"};
+    var tabs=new[]{"Designs","Hülle bemalen","Gesicht entwerfen","Modell-Effekte","Augen && Münder"};
     for(int i=0;i<tabs.Length;i++){int k=i;var b=Chip(this,tabs[i],200+i*158,12,150,36,()=>SetTab(k));tabButtons.Add(b);}
     /* Malweg der Hülle. */
     var modes=new[]{"3D-Modell","2D-Seitenansichten","Bilder auftragen","3D-Striche"};
@@ -5365,12 +5365,12 @@ sealed class FigurePaintStudio : Form {
         var picture=new PictureBox{Location=new Point(8,8),Size=new Size(220,154),BackColor=Surface,SizeMode=PictureBoxSizeMode.Zoom};
         using(var stream=new MemoryStream(Convert.FromBase64String(Convert.ToString(item["preview"]))))using(var image=Image.FromStream(stream))picture.Image=new Bitmap(image);
         card.Controls.Add(picture);card.Controls.Add(new Label{Text=name,Location=new Point(10,166),Size=new Size(218,24),ForeColor=TecMon.Gold,Font=new Font("Segoe UI",10.5f,FontStyle.Bold)});
-        card.Controls.Add(new Label{Text=installed?"Installiert · im Augen-Editor bearbeitbar":"Download · "+Convert.ToInt32(item["size"])/1024+" KB",Location=new Point(10,191),Size=new Size(218,20),ForeColor=Muted});
+        card.Controls.Add(new Label{Text=installed?"Installiert · separat bearbeitbar":"Download · "+Convert.ToInt32(item["size"])/1024+" KB",Location=new Point(10,191),Size=new Size(218,20),ForeColor=Muted});
         ToolButton(card,installed?"Auswählen":"Download",8,214,installed?126:220,()=>EyeAction(id,name,installed?"choose":"install"));
         if(installed)ToolButton(card,"Entfernen",140,214,88,()=>EyeAction(id,name,"remove"));
         gallery.Controls.Add(card);
       }
-      note.Text="Augen-Design herunterladen und auswählen · danach im Raster bearbeiten · erst Speichern ändert deine Figur.";
+      note.Text="Augen oder Gesicht herunterladen und auswählen · Gesichtspakete enthalten Ruhe- und Sprechmund · erst Speichern ändert deine Figur.";
     }catch(Exception error){galleryBuilt=false;if(!IsDisposed)note.Text="Augen-Katalog nicht verfügbar: "+error.Message;}
   }
   async void EyeAction(string id,string name,string action){
@@ -5379,7 +5379,9 @@ sealed class FigurePaintStudio : Form {
       if(action=="choose"){
         var data=TecMon.Json.Deserialize<Dictionary<string,object>>(await PackRequest("/api/figure-eyes/face?id="+Uri.EscapeDataString(id),false,"{}"));if(IsDisposed)return;
         byte[] pixels=Convert.FromBase64String(Convert.ToString(data["face"]));if(pixels.Length!=face.Length)throw new Exception("Ungültige Augen-Datei.");
-        EndGesture();Remember();face=pixels;faceLayers=null;FaceChanged();SetTab(2);note.Text=name+" als Entwurf übernommen · Hülle und Effekte bleiben erhalten.";
+        var layers=data.ContainsKey("faceLayers")?FigureFaceLayers.Parse(data["faceLayers"]):null;
+        if(layers!=null&&!pixels.SequenceEqual(layers.Idle()))throw new InvalidDataException("Gesicht passt nicht zu seinen Ebenen.");
+        EndGesture();Remember();face=pixels;faceLayers=layers;FaceChanged();SetTab(2);note.Text=name+" als Entwurf übernommen · Hülle und Effekte bleiben erhalten.";
       }else{
         await PackRequest("/api/figure-eyes/"+action,true,TecMon.Json.Serialize(new Dictionary<string,object>{{"id",id}}));
         if(IsDisposed)return;note.Text=action=="remove"?"Download entfernt · bereits gemalte Augen bleiben erhalten.":"Augen-Design geladen · jetzt Auswählen.";

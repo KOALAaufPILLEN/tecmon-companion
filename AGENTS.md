@@ -1,5 +1,22 @@
 # Regeln für den TecMon Companion
 
+## Neue Basen und Gesichtspakete (Nutzerwunsch 14.12.2026, ab 0.75.0)
+
+- Neue Laufzeitmodelle isolieren sichtbares Visierglas in einem eigenen Atlasstreifen (`--isolate-visor`).
+  Nur UVs und doppelte Naht-Vertices ändern, niemals Positionen/Normalen/Dreiecksrichtung. Alte Pakete/IDs bleiben
+  bytegleich, neue Revisionen mit `supersedes` anhängen; alte Bemalungen nicht automatisch auf neue UVs migrieren.
+  Frühere Revisionen weiterhin unter „bisherige Version“ anbieten. Masken nativ vorn/hinten samt Augen, Sprechen,
+  Blinzeln, Bildprojektion und Studio prüfen. Dunkel getöntes Glas braucht ggf. `--visor-blue-ratio 0`;
+  nur nach Sichtprüfung nutzen. Kein kostenpflichtiger Meshy-Auftrag für gelieferte Modelle.
+- `face-…-v1` ergänzt die zehn alten Augenpakete, ersetzt deren Bytes nicht. Neues Format `tecmon-face-layers`
+  mit abgeflachtem `pixels` und streng geprüften `faceLayers` (eyes/mouth/talk), höchstens 40 KB.
+  Auswahl übernimmt alle Ebenen in den Entwurf; Hülle, Materialien und Basismodell bleiben erhalten.
+  `FacePackSelfTest` prüft die tatsächlichen zehn Dateien und den nativen Galeriepfad.
+- Ober-/Unterkiefer genau einmal als Bildquelle verwenden; Mundzustände nur durch Verschieben/Verdecken derselben
+  Pixel bauen. Classic, Cyber, weicher Tiger, Amethyst und Orbit ohne Zähne; Orbit ohne goldene Augenringe.
+  Quellen, Prompts und Einzel-PNGs im lokalen Lieferordner erhalten, Paket-/Kiefer-Hashes in
+  `scripts/figure-3d/face-packs-v1/provenance.json`. Nur 48×32-Pixel-Details versprechen.
+
 ## YouTube Shorts mit Eingabe-Anzeige (Nutzerwunsch 08.12.2026, `input-overlay.mjs`)
 
 - `shorts-v1`: Auftrag `short: true` ergibt 1080 × 1920 (Kopfzeile, mittig zugeschnittenes Gameplay, Eingabe-Panel),

@@ -44,7 +44,8 @@ class FaceLayerSelfTest {
       Call(studio,"SaveNow");Application.DoEvents();Require(saved!=null&&saved.ContainsKey("faceLayers"),"Native save omitted layers");
       Call(studio,"SelectFaceSlot",0);studio.DrawModel();using(var shot=new Bitmap(studio.Width,studio.Height)){studio.DrawToBitmap(shot,new Rectangle(Point.Empty,shot.Size));shot.Save(Path.Combine(output,"studio.png"));}studio.Close();
     }
-    var modelIds=new[]{"tecmon-original","tiger-v1","kaiju-v1","dragon-v1","amethyst-v1","orbit-v1","steel-v1","deepsea-v1"};
+    var catalog=TecMon.Json.Deserialize<System.Collections.ArrayList>(File.ReadAllText(Path.Combine(TecMon.Root,"figure-model-catalog.json")));
+    var modelIds=new[]{"tecmon-original"}.Concat(catalog.Cast<Dictionary<string,object>>().Select(item=>Convert.ToString(item["id"])));
     foreach(string id in modelIds){FigureModelSource.Select(id);using(var stream=FigureModelSource.Open())using(var model=FigureModel.Load(stream,2)){
       var themed=look.Clone();themed.BaseModel=id;themed.ApplyTo(model);
       model.SetFace("idle",0,0);byte[] idle;using(var image=model.Render(0,0)){idle=Bytes(image);image.Save(Path.Combine(output,id+"-rest.png"));}
@@ -55,6 +56,6 @@ class FaceLayerSelfTest {
       // Closing eyes must preserve every mouth texel, even for an overlapping uploaded layer.
       var blink=layers.Blink();for(int i=0;i<blink.Length;i+=4)if(layers.Mouth[i+3]==255)Require(blink.Skip(i).Take(4).SequenceEqual(layers.Mouth.Skip(i).Take(4)),"Blink changes rest mouth");
     }}FigureModelSource.Select("tecmon-original");
-    File.WriteAllText(Path.Combine(output,"result.txt"),"PASS: local PNG bounds/transparency/alignment, independent painting/import, undo/redo/save/design roundtrip, rest/talk/blink and rear isolation on all eight models.");Console.WriteLine(File.ReadAllText(Path.Combine(output,"result.txt")));
+    File.WriteAllText(Path.Combine(output,"result.txt"),"PASS: local PNG bounds/transparency/alignment, independent painting/import, undo/redo/save/design roundtrip, rest/talk/blink and rear isolation on all catalogued models.");Console.WriteLine(File.ReadAllText(Path.Combine(output,"result.txt")));
   }
 }

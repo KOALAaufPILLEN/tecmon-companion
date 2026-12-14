@@ -58,5 +58,75 @@
     "name": "Anime",
     "size": 8240,
     "sha256": "5a0b3a40a9dd865e956beea3371bf38283e85a5ff179b8946f4b55c282f188e5"
+  },
+  {
+    "id": "face-classic-v1",
+    "name": "Classic · Gesicht",
+    "size": 32870,
+    "sha256": "5583fd33552cc22819a6d9ea8789f783bbc7b20798dd4b27efe34370e776e22c",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-eyes-v1/face-classic-v1.json"
+  },
+  {
+    "id": "face-dragon-v1",
+    "name": "Drache · Gesicht",
+    "size": 32870,
+    "sha256": "67a4650754ac15b62b0fd5dfab0b89277903987e4c82d098b0bedc9c77b315a9",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-eyes-v1/face-dragon-v1.json"
+  },
+  {
+    "id": "face-skull-v1",
+    "name": "Totenkopf · Gesicht",
+    "size": 32870,
+    "sha256": "f1b3415243777aaa5d9a5329d3510db9de1d0ed1e15dbd28be20486a945f149e",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-eyes-v1/face-skull-v1.json"
+  },
+  {
+    "id": "face-kaiju-v1",
+    "name": "Kaiju · Gesicht",
+    "size": 32870,
+    "sha256": "524c15000d538392e1292413e306d902034f16e03823808d0ffae23666514049",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-eyes-v1/face-kaiju-v1.json"
+  },
+  {
+    "id": "face-tiger-v1",
+    "name": "Tiger · Gesicht",
+    "size": 32870,
+    "sha256": "fadb1caffa9ae6601d91a158b0aaf9ceacd41c1fa1e79b50942df005ae18a15a",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-eyes-v1/face-tiger-v1.json"
+  },
+  {
+    "id": "face-cyber-v1",
+    "name": "Cyber · Gesicht",
+    "size": 32870,
+    "sha256": "8570716bf1378afe2fccaefff1093c19f29d5c381be291ca6c454e69a6097d25",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-eyes-v1/face-cyber-v1.json"
+  },
+  {
+    "id": "face-bone-dragon-v1",
+    "name": "Knochendrache · Gesicht",
+    "size": 32870,
+    "sha256": "e3a51652a44a7558effd76960c620691da2804451181e77122d1bff1830a92fb",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-eyes-v1/face-bone-dragon-v1.json"
+  },
+  {
+    "id": "face-amethyst-v1",
+    "name": "Amethyst · Gesicht",
+    "size": 32870,
+    "sha256": "4c268525e01a759da9006bd194ebe99fd4acf2951a687bed8f8d782d179e76cb",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-eyes-v1/face-amethyst-v1.json"
+  },
+  {
+    "id": "face-orbit-v1",
+    "name": "Orbit · Gesicht",
+    "size": 32870,
+    "sha256": "a08225a1866475b0a7ecd7bd297e5a2f4910a327749310b48d2719658c64ff92",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-eyes-v1/face-orbit-v1.json"
+  },
+  {
+    "id": "face-sabertooth-v1",
+    "name": "Saebelzahn · Gesicht",
+    "size": 32870,
+    "sha256": "592130a003b77fea6d02564dd17ad8e3709ec483decc6a72437110728d659c31",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-eyes-v1/face-sabertooth-v1.json"
   }
 ]

@@ -74,3 +74,19 @@ test('A broken source part is discarded; one deadline covers all parts and only 
   corrupt=false;signals.length=0;await model.install();assert.equal(new Set(signals).size,1);assert.equal(signals.length,item.parts.length);
   assert.ok((await readFile(path.join(dir,'figure-model',item.file))).equals(await readBaseModelPackage(item)));
 });
+
+test('new UV revisions keep old packages and paint profiles addressable without migrating a user design',async t=>{
+  const dir=await mkdtemp(path.join(os.tmpdir(),'tecmon-revisions-'));t.after(()=>rm(dir,{recursive:true,force:true}));
+  const paint=await createFigurePaint(dir),model=await createFigureModel(dir,{active:()=>paint.state().baseModel});
+  const state=model.state();
+  for(const item of FIGURE_BASE_MODELS.filter(item=>item.supersedes)){
+    const old=figureBaseModel(item.supersedes);assert.notEqual(item.sha256,old.sha256);
+    assert.ok(state.items.find(x=>x.id===old.id).archived);
+    assert.ok(state.items.findIndex(x=>x.id===item.id)<state.items.findIndex(x=>x.id===old.id));
+    await paint.select(old.id);await paint.set({version:1,pixels,baseModel:old.id,model:{brightness:137}});
+    await paint.select(item.id);assert.equal(paint.get().model,undefined);
+    await paint.set({version:1,pixels,baseModel:item.id,model:{brightness:111}});
+    await paint.select(old.id);assert.equal(paint.get().model.brightness,137);
+    await paint.select(item.id);assert.equal(paint.get().model.brightness,111);
+  }
+});

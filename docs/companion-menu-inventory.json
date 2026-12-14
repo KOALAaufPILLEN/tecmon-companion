@@ -3514,6 +3514,30 @@
           "options": []
         }
       ]
+    },
+    {
+      "id": "studio-face-library",
+      "title": "Malstudio · Augen & Münder",
+      "controls": [
+        {
+          "id": "studio-face-download",
+          "kind": "button",
+          "label": "Gesicht herunterladen",
+          "options": []
+        },
+        {
+          "id": "studio-face-choose",
+          "kind": "button",
+          "label": "Als Entwurf auswählen",
+          "options": []
+        },
+        {
+          "id": "studio-face-remove",
+          "kind": "button",
+          "label": "Download entfernen (Gesicht behalten)",
+          "options": []
+        }
+      ]
     }
   ]
 }

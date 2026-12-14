@@ -5,7 +5,8 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {once} from 'node:events';
 import {createHash} from 'node:crypto';
-import {createFigureEyePacks,EYE_PACK_ROOT,EYE_PACK_IDS} from '../figure-eye-packs.mjs';
+import {createFigureEyePacks,EYE_PACK_ROOT,EYE_PACK_IDS,FACE_PACK_IDS} from '../figure-eye-packs.mjs';
+import {cleanFaceLayers,composeFaceLayers,createFigurePaint} from '../figure-paint.mjs';
 import {createCompanion} from '../server.mjs';
 
 const publicDir=new URL('../public/figure-eyes/',import.meta.url);
@@ -18,6 +19,7 @@ test('all shipped eye designs have pinned editable pixels and previews',async()=
     const data=await bytes(item.id);assert.equal(data.length,item.size);assert.equal(createHash('sha256').update(data).digest('hex'),item.sha256);
     const pixels=Buffer.from(JSON.parse(data).pixels,'base64');assert.equal(pixels.length,48*32*4);assert.ok(pixels.some((v,i)=>i%4===3&&v>0));
     assert.ok((await readFile(new URL(item.id+'.png',publicDir))).length>0);
+    if(FACE_PACK_IDS.includes(item.id))assert.match(item.url,new RegExp('/[a-f0-9]{40}/assets/figure-eyes-v1/'+item.id+'\\.json$'));
   }
 });
 
@@ -30,7 +32,7 @@ test('eye download API authenticates, selects, saves and removes without erasing
   const api=(route,body,headers={})=>fetch(base+route,{method:body===undefined?'GET':'POST',headers:{'x-tecmon-token':token,'content-type':'application/json',...headers},...(body===undefined?{}:{body:JSON.stringify(body)})});
   assert.equal((await api('/api/figure-eyes',undefined,{'x-tecmon-token':''})).status,401);
   assert.equal((await api('/api/figure-eyes/install',{id:'alien-v1'},{origin:'https://example.com'})).status,403);
-  assert.equal((await (await api('/api/figure-eyes')).json()).items.length,10);assert.equal(calls,0);
+  assert.equal((await (await api('/api/figure-eyes')).json()).items.length,EYE_PACK_IDS.length);assert.equal(calls,0);
   assert.equal((await api('/api/figure-eyes/face?id=alien-v1')).status,400);
   assert.equal((await api('/api/figure-eyes/install',{id:'../elsewhere'})).status,400);assert.equal(calls,0);
   assert.equal((await api('/api/figure-eyes/install',{id:'alien-v1'})).status,200);assert.equal(calls,1);
@@ -50,4 +52,34 @@ test('corrupt/oversized eye downloads and corrupt disk cache cannot become insta
   bad=Buffer.alloc(12001);await assert.rejects(pack.install('kaiju-v1'),/größer/);
   await mkdir(path.join(dir,'figure-eyes'),{recursive:true});await writeFile(path.join(dir,'figure-eyes','kaiju-v1.json'),'bad');
   const restarted=await createFigureEyePacks(dir);assert.throws(()=>restarted.face('kaiju-v1'),/zuerst herunterladen/);
+});
+
+test('all ten layered faces survive download, selection, editing, uninstall and restart with the same speech mouth',async t=>{
+  const dir=await mkdtemp(path.join(tmpdir(),'tecmon-layered-faces-'));t.after(()=>rm(dir,{recursive:true,force:true}));
+  const request=async url=>new Response(await bytes(new URL(url).pathname.split('/').at(-1).slice(0,-5)));
+  const packs=await createFigureEyePacks(dir,{request}),paint=await createFigurePaint(dir);
+  for(const id of FACE_PACK_IDS){
+    await packs.install(id);const selected=packs.face(id),layers=cleanFaceLayers(selected.faceLayers);
+    assert.ok(layers.talk);assert.notEqual(layers.mouth,layers.talk);
+    assert.equal(composeFaceLayers(Buffer.from(layers.eyes,'base64'),Buffer.from(layers.mouth,'base64')).toString('base64'),selected.face);
+    await paint.set({version:1,pixels:Buffer.alloc(256*256*4).toString('base64'),face:selected.face,faceLayers:layers,model:{brightness:123}});
+    selected.faceLayers.eyes='mutated';assert.notEqual(packs.face(id).faceLayers.eyes,'mutated','caller changed cached package');
+    await packs.remove(id);
+    const saved=(await createFigurePaint(dir)).get();assert.deepEqual(saved.faceLayers,layers);assert.equal(saved.model.brightness,123);
+  }
+});
+
+test('layered downloads reject mismatched flattened faces, missing speech, noncanonical layers and unknown fields',async t=>{
+  const dir=await mkdtemp(path.join(tmpdir(),'tecmon-invalid-faces-'));t.after(()=>rm(dir,{recursive:true,force:true}));
+  const id=FACE_PACK_IDS[0],original=JSON.parse(await bytes(id));
+  for(const mutate of [data=>{data.pixels=Buffer.alloc(6144).toString('base64');},data=>{delete data.faceLayers.talk;},data=>{data.faceLayers.eyes+='\n';},data=>{data.faceLayers.url='file:///anything';},data=>{data.path='anything';}]){
+    const data=structuredClone(original);mutate(data);const input=Buffer.from(JSON.stringify(data));
+    const changed=catalog.map(item=>item.id===id?{...item,size:input.length,sha256:createHash('sha256').update(input).digest('hex')}:item);
+    const packs=await createFigureEyePacks(dir,{catalog:changed,request:async()=>new Response(input)});
+    await assert.rejects(packs.install(id));assert.equal((await packs.list()).items.find(item=>item.id===id).installed,false);
+  }
+  for(const url of [undefined,'https://evil.example/face.json',EYE_PACK_ROOT+id+'.json',catalog.find(item=>item.id===id).url+'?override=1']){
+    const changed=catalog.map(item=>item.id===id?{...item,url}:item);
+    await assert.rejects(createFigureEyePacks(dir,{catalog:changed}),/Gesichtsquelle/);
+  }
 });

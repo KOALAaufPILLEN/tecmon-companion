@@ -32,6 +32,8 @@ export function figureBaseModel(id = 'tecmon-original') {
   const item=entries.get(id); if(!item) throw new Error('Unbekanntes Basismodell.'); return item;
 }
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+const replacedModels=new Set(FIGURE_BASE_MODELS.flatMap(item=>item.supersedes?[item.supersedes]:[]));
+for(const item of FIGURE_BASE_MODELS)if(item.supersedes&&(!entries.has(item.supersedes)||item.id===item.supersedes||entries.get(item.supersedes).supersedes))throw new Error('Ungültige Modellrevision.');
 
 export function verifyFigureModelPart(bytes,item){
   if(bytes.length!==item.size||digest(bytes)!==item.sha256)throw new Error("3D-Modellteil: Prüfsumme stimmt nicht überein.");return bytes;
@@ -70,7 +72,7 @@ export async function createFigureModel(root, {request = fetch, url = FIGURE_MOD
   }
   return {
     state: () => ({id:active(), installed:installed.has(active()), downloading:pending.has(active()), error:errors.get(active())||'', size:figureBaseModel(active()).size,
-      items:FIGURE_BASE_MODELS.map(({id,name,size,triangles})=>({id,name,size,triangles,installed:installed.has(id),downloading:pending.has(id)}))}),
+      items:[...FIGURE_BASE_MODELS.filter(item=>!replacedModels.has(item.id)),...FIGURE_BASE_MODELS.filter(item=>replacedModels.has(item.id))].map(({id,name,size,triangles})=>({id,name:replacedModels.has(id)?name+' · bisherige Version':name,size,triangles,archived:replacedModels.has(id),installed:installed.has(id),downloading:pending.has(id)}))}),
     /** Lädt höchstens einmal gleichzeitig; ein vorhandenes, geprüftes Modell wird nicht erneut geladen. */
     install(id=active()) {
       const item=figureBaseModel(id);

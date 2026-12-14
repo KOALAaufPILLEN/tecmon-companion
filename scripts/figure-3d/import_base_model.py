@@ -66,6 +66,25 @@ def raster(coords, tri, values, size, depth=None):
 def png(im):
     out=io.BytesIO();im.save(out,'PNG',optimize=True);return out.getvalue()
 
+def isolate_visor(pos,nrm,uv,tri,face_tri,screen,bounds,diffuse,mr):
+    """Split front-glass vertices into a dedicated atlas strip. Shell UVs stay
+    together in the upper strip; no animated texel can be shared with the rear.
+    Geometry, normals and triangle winding remain unchanged.
+    """
+    x0,x1,y0,y1=bounds
+    selected=np.unique(tri[face_tri])
+    if not len(selected):raise ValueError('No front glass triangles to isolate')
+    count=len(pos);remap=np.arange(count);remap[selected]=np.arange(count,count+len(selected))
+    result_tri=tri.copy();result_tri[face_tri]=remap[tri[face_tri]]
+    result_pos=np.vstack((pos,pos[selected]));result_nrm=np.vstack((nrm,nrm[selected]))
+    source_uv=np.vstack((uv,uv[selected]));result_uv=source_uv.copy();result_uv[:,1]*=.734375
+    result_uv[count:,0]=.005+.99*np.clip((screen[selected,0]-x0)/max(1,x1-x0),0,1)
+    result_uv[count:,1]=.755+.24*np.clip((screen[selected,1]-y0)/max(1,y1-y0),0,1)
+    new_diffuse=np.full_like(diffuse,[16,10,26]);new_mr=np.full_like(mr,[255,128,0])
+    new_diffuse[:752]=np.array(Image.fromarray(diffuse).resize((TEX,752),Image.Resampling.LANCZOS))
+    new_mr[:752]=np.array(Image.fromarray(mr).resize((TEX,752),Image.Resampling.LANCZOS))
+    return result_pos,result_nrm,result_uv,result_tri,source_uv,new_diffuse,new_mr
+
 def build(args):
     source=Path(args.source); out=Path(args.output); out.parent.mkdir(parents=True,exist_ok=True)
     source_data=source.read_bytes(); original=glb(source)
@@ -86,10 +105,15 @@ def build(args):
     front,visible,depth=raster(screen,tri,uv,512,pos[:,2])
     col=diffuse[np.clip((front[:,:,1]*TEX).astype(int),0,TEX-1),np.clip((front[:,:,0]*TEX).astype(int),0,TEX-1)]
     yy,xx=np.mgrid[:512,:512]; central=((xx-256)/145)**2+((yy-255)/145)**2<1
-    candidates=visible&central&(col.astype(int).sum(2)<args.dark)&(col[:,:,2].astype(float)>=col[:,:,1]*.92)
+    candidates=visible&central&(col.astype(int).sum(2)<args.dark)&(col[:,:,2].astype(float)>=col[:,:,1]*args.visor_blue_ratio)
+    debug=col.copy();debug[~visible]=[24,20,34];debug[candidates]=[220,35,100]
+    Image.fromarray(debug).save(out.with_suffix('.candidates.png'))
     labels,count=ndimage.label(candidates); sizes=np.bincount(labels.ravel());sizes[0]=0
     if count==0 or sizes.max()<1500: raise ValueError('Visor not found')
-    visor=ndimage.binary_fill_holes(labels==sizes.argmax())
+    glass_samples=labels==sizes.argmax()
+    nearest_glass=ndimage.distance_transform_edt(~glass_samples,return_distances=False,return_indices=True)
+    glass_depth=depth[nearest_glass[0],nearest_glass[1]]
+    visor=ndimage.binary_fill_holes(glass_samples)
     visor=ndimage.binary_closing(visor,iterations=2)
     ys,xs=np.where(visor); x0,x1=xs.min(),xs.max();y0,y1=ys.min(),ys.max()
     world,covered,_=raster(uv*TEX,tri,pos,TEX)
@@ -119,14 +143,31 @@ def build(args):
     conflict |= np.array(conservative)>0
     protected &= ~ndimage.binary_dilation(conflict,iterations=2)
     mapping[:,:,2]=protected*255
+    source_uv=uv.copy()
+    if args.isolate_visor:
+        # A visible glass triangle may have corners just behind a tooth or the
+        # frame. Requiring all corners to be visible left whole black triangles
+        # across the eyes. Classify its visible centre; depth still excludes rear.
+        # Filled image holes may contain real ivory teeth in front of the glass.
+        # Their depth must match nearby observed dark glass, not merely the
+        # nearest visible surface (which would accept the tooth itself).
+        isolated_tri=face_tri&(np.abs(centres[:,2]-glass_depth[cy,cx])<.035)
+        pos,nrm,uv,tri,source_uv,diffuse,atlas_mr=isolate_visor(pos,nrm,uv,tri,isolated_tri,screen,(x0,x1,y0,y1),diffuse,mr)
+        world,covered,_=raster(uv*TEX,tri,pos,TEX)
+        grid_y,grid_x=np.mgrid[:TEX,:TEX]
+        protected=covered&(grid_y>=.755*TEX)
+        mapping=np.zeros((TEX,TEX,3),np.uint8)
+        mapping[:,:,0]=np.clip((grid_x/TEX-.005)/.99*255,0,255).astype(np.uint8)
+        mapping[:,:,1]=np.clip((grid_y/TEX-.755)/.24*255,0,255).astype(np.uint8)
+        mapping[:,:,2]=protected*255
     diffuse[protected]=[16,10,26]
     parts=np.where(covered,2,0).astype(np.uint8);parts[covered&(world[:,:,2]<-.15)]=13;parts[protected]=0
     em=np.zeros_like(diffuse)
     # Source texture's violet LEDs outside the visor are retained as light.
     light=covered&~protected&(diffuse[:,:,0]>90)&(diffuse[:,:,2]>diffuse[:,:,1]*1.7)&(diffuse[:,:,2]>140)
     em[light]=(diffuse[light]*.55).astype(np.uint8);parts[light]=20
-    metal=mr[np.clip((uv[:,1]*TEX).astype(int),0,TEX-1),np.clip((uv[:,0]*TEX).astype(int),0,TEX-1),2]/255*float(pbr.get('metallicFactor',1))
-    rough=mr[np.clip((uv[:,1]*TEX).astype(int),0,TEX-1),np.clip((uv[:,0]*TEX).astype(int),0,TEX-1),1]/255*float(pbr.get('roughnessFactor',1))
+    metal=mr[np.clip((source_uv[:,1]*TEX).astype(int),0,TEX-1),np.clip((source_uv[:,0]*TEX).astype(int),0,TEX-1),2]/255*float(pbr.get('metallicFactor',1))
+    rough=mr[np.clip((source_uv[:,1]*TEX).astype(int),0,TEX-1),np.clip((source_uv[:,0]*TEX).astype(int),0,TEX-1),1]/255*float(pbr.get('roughnessFactor',1))
     cols=np.column_stack((pos,nrm,uv,metal,rough)).astype('<f4')
     entries={
         'mesh.bin':struct.pack('<4sii',b'TMB1',len(pos),tri.size)+cols.tobytes()+tri.astype('<u4').tobytes(),
@@ -149,6 +190,8 @@ def build(args):
     report={'id':args.id,'name':args.name,'file':out.name,'size':out.stat().st_size,'sha256':hashlib.sha256(out.read_bytes()).hexdigest(),
             'triangles':len(tri),'textureSize':TEX,'source':source.name,'sourceSha256':hashlib.sha256(source_data).hexdigest(),'visorTexels':int(protected.sum())}
     report['simplifier']='gltfpack 1.3.0 '+('-sa' if args.simplification=='aggressive' else '-sp -se 0.02')
+    report['visorDetection']={'dark':args.dark,'blueRatio':args.visor_blue_ratio}
+    if args.isolate_visor:report['uvLayout']='isolated-visor-v3'
     if args.parts_dir:
         directory=Path(args.parts_dir);directory.mkdir(parents=True,exist_ok=True);data=out.read_bytes();report['parts']=[]
         for number,start in enumerate(range(0,len(data),393216),1):
@@ -161,4 +204,8 @@ def build(args):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('source');p.add_argument('output');p.add_argument('--id',required=True);p.add_argument('--name',required=True)
     p.add_argument('--gltfpack',required=True);p.add_argument('--parts-dir',help='Optional immutable repository source-part directory');p.add_argument('--simplification',choices=['aggressive','permissive'],default='permissive');p.add_argument('--triangles',type=int,default=24000);p.add_argument('--dark',type=int,default=180)
-    build(p.parse_args())
+    p.add_argument('--visor-blue-ratio',type=float,default=.92,help='Minimum blue/green ratio for dark glass; use 0 for tinted visors after reviewing candidate masks')
+    p.add_argument('--isolate-visor',action='store_true',help='New model IDs only: give visible glass its own atlas strip to prevent shell UV collisions')
+    args=p.parse_args()
+    if not 0<=args.visor_blue_ratio<=1: p.error('Visor blue ratio must be between 0 and 1')
+    build(args)

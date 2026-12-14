@@ -3,6 +3,23 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.75.0 · Weitere Meshy-Modelle und zehn fertige Gesichtssätze (14.12.2026)
+
+Stand: aufbauend auf PR #213, noch nicht gemergt und nicht veröffentlicht.
+
+- 16 weitere vom Nutzer texturierte Basismodelle: Knochenkrone, Knochendrache, Cyber-Tiger Orange/Weiß,
+  Mecha Blau-Gold/Rot-Cyan/Rot-Silber, Feuer-/Kupferphönix, Industrie, Riff, Rosegold, Schuppenkamm, Wolf, Silber-Türkis und Skarabäus.
+- Neue Revisionen der sieben bisherigen Meshy-Basen isolieren das Visier in einem eigenen Atlasbereich.
+  Keine gemeinsamen Pixel mit der Rückseite oder Hülle. Original-GLBs unverändert; Geometrie, Normalen und
+  Dreiecksrichtung bleiben beim Trennen erhalten. Alte Modell-IDs, Pakete und Bemalungen bleiben auswählbar.
+- Zehn komplette Gesichtspakete unter „Augen & Münder“, mit getrennten Augen, Ruhe- und Sprechmündern.
+  Herunterladen, Auswählen als Entwurf, Bearbeiten und Speichern; Entfernen eines Downloads erhält das Gesicht.
+  Classic-Augen erhalten, Orbit ohne Goldringe; Cyber, Classic, weicher Tiger, Amethyst und Orbit ohne Zähne.
+- Mundzustände verwenden dieselben Ober-/Unterkieferpixel; geschlossene Lippen verdecken untere Zähne,
+  beim Sprechen wird derselbe Unterkiefer abgesenkt. Blinzeln verändert weiterhin nur die Augen.
+- Hashgebundene Pakete, strenge Ebenenprüfung, native Galerie-/Undo-/Speicher-/Export-/Animationsprüfung und
+  geometrische Prüfung der UV-Trennung. Einzelbilder/Prüfstand: `docs/base-models-and-faces-0.75.md`.
+
 ## 0.74.0 · Augen und Münder separat malen oder als PNG laden (13.12.2026)
 
 Stand: Ergänzung zu PR #209, noch nicht gemergt und nicht veröffentlicht.

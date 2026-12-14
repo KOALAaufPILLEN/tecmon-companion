@@ -1,0 +1,223 @@
+{
+  "method": "One upper-jaw PNG reused unchanged. One lower-jaw PNG reused unchanged and translated down for speech. No independent tooth regeneration between states.",
+  "sourceCanvas": [
+    1536,
+    1024
+  ],
+  "runtimeCanvas": [
+    48,
+    32
+  ],
+  "items": [
+    {
+      "id": "face-classic-v1",
+      "sourceEyeSha256": "98d463670515f4aff4937d32be8b2d15770bcff4625209f51aab7401c2bff9b5",
+      "sourceJawSha256": "2deffa7433e3251c38df88c18c53b12fa018351ca8a61e0f86978ca3fd1102fe",
+      "upper": {
+        "sha256": "f3beb4eb809217490f3fcb9756c78bc57f1541bf4d5c298ae5e7da9ed7e15eee",
+        "left": 448,
+        "top": 704,
+        "width": 640,
+        "height": 132
+      },
+      "lower": {
+        "sha256": "8c3a00ae0f102cf48634952e7519d8184c554c9c52536f61547ce91957c437a6",
+        "left": 448,
+        "restTop": 723,
+        "talkTop": 811,
+        "width": 640,
+        "height": 149
+      },
+      "sha256": "5583fd33552cc22819a6d9ea8789f783bbc7b20798dd4b27efe34370e776e22c"
+    },
+    {
+      "id": "face-dragon-v1",
+      "sourceEyeSha256": "616b7ea12c6d80b54a8aacfcb7268110c42a8cb2e9e06443415880866aa31961",
+      "sourceJawSha256": "3a5108a3818623ae14930979fa47f2d484aef2cdd7f23c98bd33429e2e03ad11",
+      "upper": {
+        "sha256": "2d009e6a5a9ceec239ec9f03883f78f3c1454fd0bcfcc19c8751acb684c4f971",
+        "left": 448,
+        "top": 682,
+        "width": 640,
+        "height": 218
+      },
+      "lower": {
+        "sha256": "2c0276f767bf2e8c08a2b4efa4a4538f01d0abb41bf60b2913298f49efceeb2a",
+        "left": 448,
+        "restTop": 696,
+        "talkTop": 784,
+        "width": 640,
+        "height": 198
+      },
+      "sha256": "67a4650754ac15b62b0fd5dfab0b89277903987e4c82d098b0bedc9c77b315a9"
+    },
+    {
+      "id": "face-skull-v1",
+      "sourceEyeSha256": "c94dcc015682901feda9542d5b9b57cb71d881b5c07eb5859030b3a27a7f0727",
+      "sourceJawSha256": "8e8ca3cd0c9cd3dcd01690cdc5d0ca2870ebfbbf9c0ef5d29c67b4b4428dbca5",
+      "upper": {
+        "sha256": "3b5be0aae7d2bb41546318dbed2853d86938047e6d9307b80167657ed646a5b8",
+        "left": 448,
+        "top": 720,
+        "width": 640,
+        "height": 221
+      },
+      "lower": {
+        "sha256": "67c51ffaf40c1059622e3a49ac56f7c5cbfce99c96819566be142ca3e924a2fd",
+        "left": 448,
+        "restTop": 714,
+        "talkTop": 802,
+        "width": 640,
+        "height": 212
+      },
+      "sha256": "f1b3415243777aaa5d9a5329d3510db9de1d0ed1e15dbd28be20486a945f149e"
+    },
+    {
+      "id": "face-kaiju-v1",
+      "sourceEyeSha256": "cf94fdde318ce3a5c230ce50628f35185004145bca7ad708d96309ed6f2afb51",
+      "sourceJawSha256": "a75931b9f0d54b9ba3c92b9266e09d608e7c22b210e86d1370b7c80ef38f1865",
+      "upper": {
+        "sha256": "a91dca4eac05658f33a2f9352c1d788cc46adcc6c8698aef122b6a1559f0c8ca",
+        "left": 448,
+        "top": 692,
+        "width": 640,
+        "height": 200
+      },
+      "lower": {
+        "sha256": "25d178ede8b452d927ac8ea2c38b2b3595cdc365d53c54555163463ea4dc5033",
+        "left": 448,
+        "restTop": 660,
+        "talkTop": 748,
+        "width": 640,
+        "height": 198
+      },
+      "sha256": "524c15000d538392e1292413e306d902034f16e03823808d0ffae23666514049"
+    },
+    {
+      "id": "face-tiger-v1",
+      "sourceEyeSha256": "af55538f3b40173e33396bd476dd8ace0734050dc5cfcb2d07005057e34ba61d",
+      "sourceJawSha256": "23261aab8cf355941f67312087d9d7c2eb7dff1419c2a26c23449277e906bc73",
+      "upper": {
+        "sha256": "06663bd2a08144a5dbaf59146decb5e8556a1971efa0af935c5d8f8ef06c0401",
+        "left": 448,
+        "top": 729,
+        "width": 640,
+        "height": 138
+      },
+      "lower": {
+        "sha256": "39b84f3518ea77e72d723c3ee60403ad2430508610a659bce604ea6b2a72066b",
+        "left": 448,
+        "restTop": 669,
+        "talkTop": 757,
+        "width": 640,
+        "height": 175
+      },
+      "sha256": "fadb1caffa9ae6601d91a158b0aaf9ceacd41c1fa1e79b50942df005ae18a15a"
+    },
+    {
+      "id": "face-cyber-v1",
+      "sourceEyeSha256": "1306b241cce2480fa2d7d2ad1817cc423ac01e80a42d9ebba4985605176a36b7",
+      "sourceJawSha256": "52de59774ab4b9c4224a0b4c8dc61bbaac5a3510a16b54f06ce0b1db03dff7c7",
+      "upper": {
+        "sha256": "48bdae5694846bb72d9f8a7749b4d9829860b40bdbce09a73da49f81c89a5dfb",
+        "left": 448,
+        "top": 700,
+        "width": 640,
+        "height": 143
+      },
+      "lower": {
+        "sha256": "6ed40b2056c88250c7e200bb464ce6012fde8d9b08d72f316959e0c258728d75",
+        "left": 448,
+        "restTop": 690,
+        "talkTop": 778,
+        "width": 640,
+        "height": 228
+      },
+      "sha256": "8570716bf1378afe2fccaefff1093c19f29d5c381be291ca6c454e69a6097d25"
+    },
+    {
+      "id": "face-bone-dragon-v1",
+      "sourceEyeSha256": "8ec27458b5e1b7b1fe46cfbd1f2122c10a26f2da22b3fb3a87292ee772810c6f",
+      "sourceJawSha256": "0984c4670276ddb03f877744ef88ae8c7d5acde88da8f7bf77779592751e9210",
+      "upper": {
+        "sha256": "879a9f68d417f863866e42d477e7fac10f3191b515326de05ca9d3cf7a7a2a1c",
+        "left": 448,
+        "top": 728,
+        "width": 640,
+        "height": 226
+      },
+      "lower": {
+        "sha256": "f9b652d50a7c1481632a796052e23e0c0432cb622d3c6278ac4b2118ca6a3098",
+        "left": 448,
+        "restTop": 705,
+        "talkTop": 793,
+        "width": 640,
+        "height": 162
+      },
+      "sha256": "e3a51652a44a7558effd76960c620691da2804451181e77122d1bff1830a92fb"
+    },
+    {
+      "id": "face-amethyst-v1",
+      "sourceEyeSha256": "b0d4d7ac431c7b283bb7f637990c2226ecdb39ad17ec2a6ade1262a7ee45ee1b",
+      "sourceJawSha256": "31fa435b6507403899aa4acf9fc53ef436a48659d309d5e63d4cf23e0ef4acb0",
+      "upper": {
+        "sha256": "072688b2aeba976a86b4acff675df65b0228b3be886fb06e504f0c67d1e40fd0",
+        "left": 448,
+        "top": 729,
+        "width": 640,
+        "height": 109
+      },
+      "lower": {
+        "sha256": "e7436bcd43487ee9307c064ac9f0916e7f11333f3d44e28ce9ef140529139bab",
+        "left": 448,
+        "restTop": 675,
+        "talkTop": 763,
+        "width": 640,
+        "height": 178
+      },
+      "sha256": "4c268525e01a759da9006bd194ebe99fd4acf2951a687bed8f8d782d179e76cb"
+    },
+    {
+      "id": "face-orbit-v1",
+      "sourceEyeSha256": "be5393715c6411a8cfbefebb678d434ead86ed7fbff86a759064d34f24a93726",
+      "sourceJawSha256": "2c113814eab37ac63b735539932f3633ffa3004a26be425e8899adf775285c2d",
+      "upper": {
+        "sha256": "c367beac5237b8d4aa8a127e82dfa1df16273c4242719fb59296d2082b3e8252",
+        "left": 448,
+        "top": 716,
+        "width": 640,
+        "height": 161
+      },
+      "lower": {
+        "sha256": "8883961ba45a063009729debc40ec91a4ab20ce6b45638523677ea0d7d1caf86",
+        "left": 448,
+        "restTop": 717,
+        "talkTop": 805,
+        "width": 640,
+        "height": 195
+      },
+      "sha256": "a08225a1866475b0a7ecd7bd297e5a2f4910a327749310b48d2719658c64ff92"
+    },
+    {
+      "id": "face-sabertooth-v1",
+      "sourceEyeSha256": "233ac4d8c08f5e6a12571f40c567b8cb704c92230e0d2c0b53a71441d858363b",
+      "sourceJawSha256": "1b558d525936d6800312dfb9b1a4ab1812ec81ffc3a362a6901086cb7267df77",
+      "upper": {
+        "sha256": "b4df12cb213aac5a0433afc2d72c842b7785b7184269b8b6283600cf463e6291",
+        "left": 535,
+        "top": 724,
+        "width": 467,
+        "height": 240
+      },
+      "lower": {
+        "sha256": "9ef2fe0504b482186f4a41f75e7e4cbed5c17999633b3f93adeec8b64564ee89",
+        "left": 448,
+        "restTop": 649,
+        "talkTop": 737,
+        "width": 640,
+        "height": 229
+      },
+      "sha256": "592130a003b77fea6d02564dd17ad8e3709ec483decc6a72437110728d659c31"
+    }
+  ]
+}

@@ -153,14 +153,16 @@ I can float as a live 3D figure or use pre-rendered sprites in **Low process** m
 | --- | --- |
 | Shell | Paint on the 3D model, use six orthogonal side views or project PNG/JPEG pictures onto my shell. |
 | Materials & effects | **20 materials**, **24 part effects**, patterns, glow and model effects. Select several areas together, then undo or redo a change. |
-| Skins & eyes | **42 downloadable skins** and **10 eye designs**, plus painted or PNG eyes, separate resting/speaking mouths and editable designs. |
+| Skins & faces | **42 downloadable original skins**, **10 eye designs** and **10 complete face sets**, plus painted or PNG eyes, separate resting/speaking mouths and editable designs. |
 | Speech bubble | Six shapes, nine presets, your own colours and glow, 40–100% opacity, size and position. Drag it to detach it; click it to dismiss it. |
 | Info field | Optional movable panel with recent messages, live values and analysis progress. It hides during a live round while you're alive. |
 | Personality | Super Nice, Normal, Nerdy or the opt-in **18+ HUAN mode**. This changes my tone, not when I speak or which information I use. |
 
-Choose my **base model** in **Anpassen → TecMon gestalten**: Original, Tiger, Kaiju, Dragon, Amethyst, Orbit, Deep Sea or Steel. I keep a separate saved look for each one, including your pictures, eyes and material settings. Close the paint studio before switching, so your draft stays safe. My installer includes the models; an updater downloads a missing model only when needed. These are reduced desktop models with their own textures and protected LED visors.
+Choose my **base model** in **Anpassen → TecMon gestalten**: Original, Tiger, Kaiju, Dragon, Amethyst, Orbit, Deep Sea, Steel, Cyber Tigers, skull and bone designs, three Mechas, two Phoenixes, Industry, Reef, Rosegold, Green Crest, Wolf or Scarab. I keep a separate saved look for each model, including your pictures, eyes and material settings. Close the paint studio before switching. My installer includes the models; an updater downloads a missing model only when needed. Earlier model revisions remain selectable as **bisherige Version**, with their own saved looks.
 
 My existing skins stay under **TecMon Original · previous base model** in the paint studio. I only accept a shared design on the base model it was made for. New bases use their own Meshy texture, direct painting and image projection; their additional texture skins will come later.
+
+In **Augen & Münder**, download and choose a complete Classic, Dragon, Skull, Kaiju, Tiger, Cyber, Bone Dragon, Amethyst, Orbit or Sabertooth face. Each has independently editable eyes, resting mouth and speaking mouth. Downloading only caches the artwork; choosing makes a draft and **Save** applies it. Removing a download keeps your saved face. Orbit has blue cosmic eyes without gold rings; Cyber, Classic, Tiger, Amethyst and Orbit have toothless mouths. Speaking reuses the same jaw artwork so the teeth stay consistent.
 
 In **Malstudio → Gesicht entwerfen**, give me separate **eyes**, a **resting mouth** and an optional **speaking mouth**. Paint each layer or choose **PNG hochladen**. Aligned images keep their shared face layout; uncheck the full-face option to fit a tightly cropped motif. Transparent PNGs stay local (up to 32 MB and 4096²); each layer becomes 48 × 32 editable pixels, so fine artwork loses detail. I alternate resting and speaking mouths during my existing speaking animation; this is not audio lip sync. Without a speaking mouth I keep the resting one. Blinking keeps the mouth still. Save, undo and shared design files include the separate layers; older one-piece faces still work.
 
