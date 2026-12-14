@@ -5,7 +5,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.71.7 · Chat aller Spiele: Overlay verschiebbar, Farben aus dem Spiel (13.12.2026)
 
-Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt.
+Stand: gemergt am 14.12.2026 als PR #224 (`9c802b8`), CI (Ubuntu, Windows) grün. Recoil in einer echten CS2-Runde noch ungeprüft.
 
 - Nach dem PC-Test: Löschbestätigung gilt nur für die Haken beim ersten Klick, ohne Haken heißt der Knopf „Alle Szenen löschen“,
   „Ansehen“ je Szene, Größen mit Komma. „Highlights & Clips“ entfernen löscht nur `tools/` im eigenen Programmordner.
