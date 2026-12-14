@@ -867,10 +867,12 @@ export async function createScreenChat({
     // „ausblenden“ und „zensieren“ gelten deshalb auch dort.
     const label = m.name ? moderate(m.name, words) : null;
     if (m.name && !label) return null;
-    m = { ...m, text: mod.text, ...(label ? { name: label.text } : {}) };
+    // Gezeigt wird der zensierte Name; Ausblenden, Ersetzen abgeschnittener Zeilen und eigene Namen prüfen den gelesenen.
+    const sender = m.name || "";
+    m = { ...m, text: mod.text, sender, ...(label ? { name: label.text } : {}) };
     const rule = rules.find((r) => r.id === m.channel && r.on !== false) || null;
     if (rule?.mode === "hide") return null;
-    const mark = nameMark(m, [...settings.names, ...(profile?.names || [])]);
+    const mark = nameMark({ ...m, name: sender }, [...settings.names, ...(profile?.names || [])]);
     return {
       ...m, channel: rule?.id || "", tag: rule?.label || "", ink: rule?.color || "", keep: rule?.mode === "raw" || mod.raw, keepWords: mod.keep, maskWords: mod.maskWords, mark,
       lineColor: mark === "mention" ? settings.mentionColor : mark === "own" ? settings.ownColor : "",

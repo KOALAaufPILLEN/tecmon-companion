@@ -924,7 +924,7 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
   }
 
   /** Bereits angezeigte Nachrichten entfernen, etwa nach dem Ausblenden eines Spielers. */
-  function forget(test) { messages = messages.filter((m) => !test(m.name, m.game || "")); }
+  function forget(test) { messages = messages.filter((m) => !test(m.sender || m.name, m.game || "")); }
   /** Chatregel einer Nachricht anderer Spiele für Overlay und Sprechblase (leer beim CS2-Chat). */
   const ruleView = (m) => (m.source === "screen" ? { tag: m.tag || "", ink: m.ink || "", textInk: m.textInk || "", lineColor: m.lineColor || "", mark: m.mark || "", sound: Boolean(m.sound) } : {});
   /** Neue Chatnachricht übersetzen und vorn einreihen (CS2-console.log oder Texterkennung anderer Spiele). */
@@ -946,7 +946,7 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
         if (old.split(" ").length >= 3 || old.length >= CUT_LONG) return full.startsWith(old.slice(0, -2));
         return old.includes(" ") && full.startsWith(old) && full[old.length] === " ";
       };
-      messages = messages.filter((m) => !(m.source === "screen" && m.name === chat.name && (m.game || "") === (chat.game || "")
+      messages = messages.filter((m) => !(m.source === "screen" && (m.sender || m.name) === (chat.sender || chat.name) && (m.game || "") === (chat.game || "")
         && (m.app || "") === (chat.app || "") // gleiches Programm, nicht nur gleicher Anzeigename
         && now() - m.time <= CUT_LINE_MS && cutOff(norm(m.text), text) && !stillShown(norm(m.text))));
     }
@@ -1179,7 +1179,7 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
       // Kanal kommt als Chatregel (Name, Farbe) aus screen-chat.mjs; die CS2-Kennungen gelten hier nicht.
       const hex = (v) => (/^#[0-9a-f]{6}$/i.test(String(v || "")) ? String(v).toLowerCase() : "");
       return pushChat({
-        channel: "screen", team: "", dead: false, location: "", name: cleanText(input.name, NAME_MAX), text, source: "screen", game: cleanText(input.game, 40), app: cleanText(input.app, 64),
+        channel: "screen", team: "", dead: false, location: "", name: cleanText(input.name, NAME_MAX), sender: cleanText(input.sender || input.name, NAME_MAX), text, source: "screen", game: cleanText(input.game, 40), app: cleanText(input.app, 64),
         visible: Array.isArray(input.visible) ? input.visible.slice(-12).map((l) => cleanText(l, 200)).filter(Boolean) : [],
         tag: cleanText(input.tag, 16), ink: hex(input.ink), textInk: hex(input.textInk), lineColor: hex(input.lineColor), mark: ["own", "mention"].includes(input.mark) ? input.mark : "",
         sound: input.sound === true, keep: input.keep === true,

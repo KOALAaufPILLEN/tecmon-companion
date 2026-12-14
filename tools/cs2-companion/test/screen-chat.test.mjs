@@ -205,7 +205,7 @@ test("Übersetzer für alle Spiele: Hinweis, Bereich, Helfer und neue Zeilen", a
     const line = '{"front":"valorant-win64-shipping","active":true,"lines":["[Team] Ivan: давай быстрее"]}\n';
     calls[0].child.stdout.emit("data", line);
     calls[0].child.stdout.emit("data", line);
-    assert.deepEqual(chats, [{ channel: "team", name: "Ivan", text: "давай быстрее", game: "Valorant", app: "valorant-win64-shipping", visible: ["[Team] Ivan: давай быстрее"], tag: "Team", ink: "#6eaaeb", keep: false, keepWords: [], maskWords: [], mark: "", lineColor: "", sound: false }]);
+    assert.deepEqual(chats, [{ channel: "team", name: "Ivan", sender: "Ivan", text: "давай быстрее", game: "Valorant", app: "valorant-win64-shipping", visible: ["[Team] Ivan: давай быстрее"], tag: "Team", ink: "#6eaaeb", keep: false, keepWords: [], maskWords: [], mark: "", lineColor: "", sound: false }]);
     assert.equal(screen.state().reading, true);
     assert.deepEqual(screen.apps(), ["valorant-win64-shipping"]);
     const saved = JSON.parse(await readFile(path.join(dir, "screen-chat.json"), "utf8"));
@@ -387,6 +387,7 @@ test("Moderation: ausgeblendete Spieler und Ausdrücke (Nutzerwunsch 13.12.2026)
     calls.at(-1).child.stdout.emit("data", feed2);
     calls.at(-1).child.stdout.emit("data", feed2);
     assert.deepEqual(chats.slice(1).map((c) => [c.name, c.text]), [["****@Mid", "komm schnell her"]]);
+    assert.equal(chats[1].sender, "noob@Mid", "Ausblenden und Ersetzen prüfen den gelesenen Namen, nicht den zensierten");
     chats.length = 1;
     await screen.setSettings({ words: [{ text: "noob", mode: "mask" }] });
     assert.equal(screen.moderateCs2("Ivan", "hi"), null, "gilt auch für den CS2-Chat");

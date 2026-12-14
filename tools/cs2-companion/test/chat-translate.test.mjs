@@ -800,6 +800,13 @@ test("Abgeschnitten gelesene Zeile wird durch die ganze ersetzt (Nutzer-PC 13.12
   chat.addChat({ name: "E", text: "push long now please", game: "Spiel", app: "spiel-b" });
   await chat.idle();
   assert.equal(chat.messages().filter((m) => m.name === "E").length, 2);
+  // Zensierte Namen (CodeRabbit #231): Ersetzen und Ausblenden prüfen den gelesenen Absender, nicht „****“.
+  chat.addChat({ name: "****", sender: "noob", text: "go now" });
+  chat.addChat({ name: "****", sender: "fool", text: "go now please" });
+  await chat.idle();
+  assert.deepEqual(chat.messages().filter((m) => m.name === "****").map((m) => m.text).sort(), ["go now", "go now please"]);
+  chat.forget((name) => name === "noob");
+  assert.deepEqual(chat.messages().filter((m) => m.name === "****").map((m) => m.text), ["go now please"]);
   chat.close();
 });
 
