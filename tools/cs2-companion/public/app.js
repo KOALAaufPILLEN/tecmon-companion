@@ -852,8 +852,9 @@ function keyClick(button,run){
   button.addEventListener('click',e=>{if(e.detail===0)run(e);});
 }
 function gameDone(game,win,score){return petCall('/api/pet/game',{game,win,score});}
-/* „Nochmal“ gilt nur, solange seine Runde das Spielfeld besitzt; sonst ersetzte es ein anderes laufendes Spiel. */
-function againButton(text,run){const round=gameRound,b=el('button',text,'subtle');b.type='button';b.addEventListener('click',()=>{if(round!==gameRound){b.disabled=true;return;}run();});return b;}
+/* „Nochmal“ und Antworten gelten nur, solange ihre Runde (gameRound beim Spielstart) das Spielfeld besitzt; sonst
+   ersetzten sie ein anderes laufendes Spiel. */
+function againButton(text,run,round){const b=el('button',text,'subtle');b.type='button';b.addEventListener('click',()=>{if(round!==gameRound){b.disabled=true;return;}run();});return b;}
 /* Quiz und Preisfrage: TecMons Spruch direkt unter dem Ergebnis zeigen. */
 function petReply(result,game,ok){gameDone(game,ok,ok?1:0).then(p=>{if(p&&p.event&&p.event.text&&result.isConnected)result.append(el('small',`TecMon: „${p.event.text}“`,'pet-reply'));});}
 /* Reaktionstest: warten, bis das Feld lila wird, dann so schnell wie möglich drücken. Zählt beim Drücken
@@ -881,19 +882,19 @@ function rpsGame(){
 }
 /* Callout-Quiz: auf welcher Map liegt der Ort? */
 async function quizGame(){
-  let alive=true;gameRun(()=>{alive=false;});
+  let alive=true;gameRun(()=>{alive=false;});const round=gameRound;
   try{const q=await api('/api/pet/quiz');if(!alive)return;const result=el('p','');const row=el('div','','pet-buttons');
-    row.append(...q.options.map((o,i)=>{const b=el('button',o);b.type='button';b.addEventListener('click',()=>{for(const x of row.children)x.disabled=true;const ok=i===q.answer;b.className=ok?'':'subtle';result.textContent=ok?'Richtig!':`Falsch, richtig ist ${q.options[q.answer]}.`;petReply(result,'quiz',ok);result.append(' ',againButton('Nächste Frage',quizGame));});return b;}));
+    row.append(...q.options.map((o,i)=>{const b=el('button',o);b.type='button';b.addEventListener('click',()=>{if(round!==gameRound){for(const x of row.children)x.disabled=true;return;}for(const x of row.children)x.disabled=true;const ok=i===q.answer;b.className=ok?'':'subtle';result.textContent=ok?'Richtig!':`Falsch, richtig ist ${q.options[q.answer]}.`;petReply(result,'quiz',ok);result.append(' ',againButton('Nächste Frage',quizGame,round));});return b;}));
     area().replaceChildren(el('p',q.question,'quiz-question'),row,result);}catch(error){if(alive)notice(error);}
 }
 /* Waffenpreis-Quiz: was kostet die Waffe in CS2? */
 const PRICES=[['AK-47',2700],['M4A4',3100],['M4A1-S',2900],['AWP',4750],['Desert Eagle',700],['Galil AR',1800],['FAMAS',2050],['MP9',1250],['MAC-10',1050],['SSG 08',1700],['P250',300],['Five-SeveN',500],['Tec-9',500],['UMP-45',1200],['AUG',3300],['SG 553',3000],['Zeus x27',200],['Kevlar + Helm',1000]];
 function priceGame(){
-  gameRun();
+  gameRun();const round=gameRound;
   const [name,price]=PRICES[Math.floor(Math.random()*PRICES.length)];const set=new Set([price]);
   while(set.size<4)set.add(PRICES[Math.floor(Math.random()*PRICES.length)][1]);
   const options=[...set].sort(()=>Math.random()-.5);const result=el('p','');const row=el('div','','pet-buttons');
-  row.append(...options.map(o=>{const b=el('button',`$${o}`);b.type='button';b.addEventListener('click',()=>{for(const x of row.children)x.disabled=true;const ok=o===price;b.className=ok?'':'subtle';result.textContent=ok?'Richtig!':`Falsch, ${name} kostet $${price}.`;petReply(result,'price',ok);result.append(' ',againButton('Nächste Waffe',priceGame));});return b;}));
+  row.append(...options.map(o=>{const b=el('button',`$${o}`);b.type='button';b.addEventListener('click',()=>{for(const x of row.children)x.disabled=true;if(round!==gameRound)return;const ok=o===price;b.className=ok?'':'subtle';result.textContent=ok?'Richtig!':`Falsch, ${name} kostet $${price}.`;petReply(result,'price',ok);result.append(' ',againButton('Nächste Waffe',priceGame,round));});return b;}));
   area().replaceChildren(el('p',`Was kostet ${name}?`,'quiz-question'),row,result);
 }
 /* Ziele treffen: 10 Ziele so schnell wie möglich treffen. Treffer zählen beim Drücken (pointerdown): Beim Klicken
@@ -901,14 +902,14 @@ function priceGame(){
    der Klick zählte nicht (Nutzermeldung 14.12.2026). Klicks daneben zählen als Fehlschuss und kosten 0,5 s. */
 function aimGame(){
   gameRun(()=>{done=true;target.disabled=true;});
-  const field=el('div','','aim-field');const info=el('p','Triff das erste Ziel, dann läuft die Zeit.');let hits=0,misses=0,start=0,done=false;
+  const field=el('div','','aim-field');const info=el('p','Triff das erste Ziel, dann läuft die Zeit.');let hits=0,misses=0,start=0,done=false;const round=gameRound;
   const target=el('button','','aim-target');target.type='button';target.setAttribute('aria-label','Ziel');
   const move=()=>{target.style.left=`${6+Math.random()*84}%`;target.style.top=`${10+Math.random()*76}%`;};
   const show=()=>{info.textContent=`${hits}/10 Treffer`+(misses?` · ${misses} daneben`:'');};
   const hit=()=>{if(done)return;if(!start)start=performance.now();hits++;
     if(hits>=10){done=true;const ms=Math.round(performance.now()-start+misses*500),acc=Math.round(100*hits/(hits+misses));target.hidden=true;
       info.textContent=`10 Ziele in ${(ms/1000).toFixed(2)} s`+(misses?` (mit ${misses} × 0,5 s für Fehlschüsse)`:'')+` · Treffsicherheit ${acc} %.`;
-      gameDone('aim',ms<6000,ms);info.append(' ',againButton('Nochmal',aimGame));return;}
+      gameDone('aim',ms<6000,ms);info.append(' ',againButton('Nochmal',aimGame,round));return;}
     show();move();};
   target.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();e.stopPropagation();hit();});
   keyClick(target,()=>hit());
@@ -917,24 +918,24 @@ function aimGame(){
 }
 /* Muster merken: TecMon zeigt eine Folge, du klickst sie nach. */
 function memoryGame(){
-  let alive=true;gameRun(()=>{alive=false;});
+  let alive=true;gameRun(()=>{alive=false;});const owner=gameRound;
   const colors=['violet','gold','cyan','pink'],names={violet:'Lila',gold:'Gold',cyan:'Türkis',pink:'Pink'},pads=colors.map(c=>{const b=el('button','',`memory-pad ${c}`);b.type='button';b.setAttribute('aria-label',names[c]);return b;});
   const grid=el('div','','memory-grid');grid.append(...pads);const info=el('p','Schau gut hin …');let seq=[],pos=0,busy=true;
   const wait=ms=>new Promise(r=>setTimeout(r,ms));
   const flash=async(i)=>{pads[i].classList.add('lit');await wait(420);pads[i].classList.toggle('lit',false);await wait(180);};
   const round=async()=>{busy=true;seq.push(Math.floor(Math.random()*4));pos=0;info.textContent=`Runde ${seq.length}: schau gut hin …`;await wait(500);for(const i of seq){if(!alive)return;await flash(i);}if(!alive)return;busy=false;info.textContent='Jetzt du!';};
   pads.forEach((b,i)=>b.addEventListener('click',()=>{if(busy||!alive)return;flash(i);
-    if(i!==seq[pos]){busy=true;const score=seq.length-1;info.textContent=`Daneben! Du hast ${score} geschafft.`;gameDone('memory',score>=5,score);info.append(' ',againButton('Nochmal',memoryGame));return;}
+    if(i!==seq[pos]){busy=true;const score=seq.length-1;info.textContent=`Daneben! Du hast ${score} geschafft.`;gameDone('memory',score>=5,score);info.append(' ',againButton('Nochmal',memoryGame,owner));return;}
     if(++pos===seq.length){busy=true;setTimeout(()=>{if(alive)round();},600);}}));
   area().replaceChildren(grid,info);round();
 }
 /* Zahl raten: TecMon denkt sich eine Zahl von 1 bis 100. */
 function guessGame(){
-  gameRun();
+  gameRun();const round=gameRound;
   const secret=1+Math.floor(Math.random()*100);let tries=0,low=1,high=100;const input=el('input');input.type='number';input.min='1';input.max='100';input.placeholder='1–100';input.className='guess-input';
   const go=el('button','Raten');go.type='button';const info=el('p','Ich denke an eine Zahl von 1 bis 100.');const row=el('div','','pet-buttons');row.append(input,go);
-  const guess=()=>{const n=Number(input.value);if(!Number.isInteger(n)||n<1||n>100){info.textContent='Bitte eine Zahl von 1 bis 100.';return;}tries++;
-    if(n===secret){info.textContent=`Richtig, ${secret}! ${tries} Versuche.`;go.disabled=input.disabled=true;gameDone('guess',tries<=7,tries);info.append(' ',againButton('Nochmal',guessGame));return;}
+  const guess=()=>{if(round!==gameRound){go.disabled=input.disabled=true;return;}const n=Number(input.value);if(!Number.isInteger(n)||n<1||n>100){info.textContent='Bitte eine Zahl von 1 bis 100.';return;}tries++;
+    if(n===secret){info.textContent=`Richtig, ${secret}! ${tries} Versuche.`;go.disabled=input.disabled=true;gameDone('guess',tries<=7,tries);info.append(' ',againButton('Nochmal',guessGame,round));return;}
     if(n<secret)low=Math.max(low,n+1);else high=Math.min(high,n-1);
     info.textContent=`${n} ist zu ${n<secret?'klein':'groß'}. Versuch ${tries} · Sie liegt zwischen ${low} und ${high}.`;input.select();};
   go.addEventListener('click',guess);input.addEventListener('keydown',e=>{if(e.key==='Enter')guess();});area().replaceChildren(row,info);input.focus();
