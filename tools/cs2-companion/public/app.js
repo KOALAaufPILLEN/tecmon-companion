@@ -1474,6 +1474,7 @@ function renderGemma(g){
   const eco=$('screen-chat-economy');if(eco){$('screen-chat-economy-row').hidden=!anyModel;if(document.activeElement!==eco)eco.checked=!!g.economyFast;}
   $('screen-chat-gemma-remove').hidden=!g.installed||!!g.download;$('screen-chat-gemma-cancel').hidden=!g.download;
   const row=$('screen-chat-gpu-row'),gpu=$('screen-chat-gpu');row.hidden=!anyModel;
+  if(!anyModel)gemmaDevicesAsked=false; // nach Entfernen und erneutem Laden Karten wieder abfragen
   if(anyModel&&!g.devices&&!gemmaDevicesAsked){gemmaDevicesAsked=true;api('/api/gemma/devices').then(r=>renderGemma(r.gemma)).catch(()=>{});}
   // Prozessor steht immer zur Wahl, auch wenn nur die Grafikkarten-Liste aus dem Zustand kommt.
   const devs=anyModel?[...(g.devices||[]).filter(d=>!d.cpu),{id:'cpu',cpu:true}]:null; // auch ohne gefundene Grafikkarte
