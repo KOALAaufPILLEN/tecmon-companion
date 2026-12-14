@@ -872,9 +872,9 @@ function reactionGame(){
 }
 /* Schere, Stein, Papier gegen TecMon. */
 function rpsGame(){
-  gameRun();
+  gameRun();const round=gameRound;
   const names=['Schere','Stein','Papier'],icons=['✌','✊','✋'];const result=el('p','Was nimmst du?');let wins=0,losses=0;
-  const buttons=names.map((n,i)=>{const b=el('button',`${icons[i]} ${n}`);b.type='button';b.addEventListener('click',()=>{const bot=Math.floor(Math.random()*3),diff=(i-bot+3)%3;
+  const buttons=names.map((n,i)=>{const b=el('button',`${icons[i]} ${n}`);b.type='button';b.addEventListener('click',()=>{if(round!==gameRound){for(const x of row.children)x.disabled=true;return;}const bot=Math.floor(Math.random()*3),diff=(i-bot+3)%3;
     if(diff===1)wins++;else if(diff===2)losses++;
     /* Einzelne Textstücke, damit die Sprachauswahl jedes für sich übersetzt. */
     result.replaceChildren(`TecMon nimmt ${icons[bot]} ${names[bot]}.`,' ',diff===0?'Unentschieden.':diff===1?'Du gewinnst!':'TecMon gewinnt.',' ',`Stand ${wins}:${losses}`);if(diff!==0)gameDone('rps',diff===1,0);});return b;});
@@ -885,7 +885,7 @@ async function quizGame(){
   let alive=true;gameRun(()=>{alive=false;});const round=gameRound;
   try{const q=await api('/api/pet/quiz');if(!alive)return;const result=el('p','');const row=el('div','','pet-buttons');
     row.append(...q.options.map((o,i)=>{const b=el('button',o);b.type='button';b.addEventListener('click',()=>{if(round!==gameRound){for(const x of row.children)x.disabled=true;return;}for(const x of row.children)x.disabled=true;const ok=i===q.answer;b.className=ok?'':'subtle';result.textContent=ok?'Richtig!':`Falsch, richtig ist ${q.options[q.answer]}.`;petReply(result,'quiz',ok);result.append(' ',againButton('Nächste Frage',quizGame,round));});return b;}));
-    area().replaceChildren(el('p',q.question,'quiz-question'),row,result);}catch(error){if(alive)notice(error);}
+    area().replaceChildren(el('p',q.question,'quiz-question'),row,result);}catch(error){if(alive){notice(error);area().replaceChildren(el('p','Die Frage konnte nicht geladen werden.'),againButton('Nochmal versuchen',quizGame,round));}}
 }
 /* Waffenpreis-Quiz: was kostet die Waffe in CS2? */
 const PRICES=[['AK-47',2700],['M4A4',3100],['M4A1-S',2900],['AWP',4750],['Desert Eagle',700],['Galil AR',1800],['FAMAS',2050],['MP9',1250],['MAC-10',1050],['SSG 08',1700],['P250',300],['Five-SeveN',500],['Tec-9',500],['UMP-45',1200],['AUG',3300],['SG 553',3000],['Zeus x27',200],['Kevlar + Helm',1000]];

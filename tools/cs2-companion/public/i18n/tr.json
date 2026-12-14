@@ -1540,5 +1540,7 @@
  "Nochmal": "Tekrar",
  "Klick auf einen Knopf, dann antwortet TecMon hier und in seiner Sprechblase.": "Bir düğmeye tıkla, TecMon burada ve konuşma balonunda cevap verir.",
  "TecMon schläft und lädt Energie auf. Anstupsen oder ein Snack weckt ihn.": "TecMon uyuyor ve enerji topluyor. Dürtmek veya bir atıştırmalık onu uyandırır.",
- "TecMon ist zu müde für Tricks. Ein Snack oder etwas Schlaf hilft.": "TecMon numara yapmak için çok yorgun. Bir atıştırmalık ya da biraz uyku iyi gelir."
+ "TecMon ist zu müde für Tricks. Ein Snack oder etwas Schlaf hilft.": "TecMon numara yapmak için çok yorgun. Bir atıştırmalık ya da biraz uyku iyi gelir.",
+ "Die Frage konnte nicht geladen werden.": "Soru yüklenemedi.",
+ "Nochmal versuchen": "Tekrar dene"
 }
