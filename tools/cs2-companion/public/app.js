@@ -1336,7 +1336,7 @@ async function loadScreenChat(){
   if(!messages.length)list.append(el('li','Noch keine Chatnachrichten.','recent-empty'));
   for(const m of messages.slice(0,20)){
     const row=el('li');const who=raw(el('b',`${m.game?m.game+' · ':''}${m.tag?'['+m.tag+'] ':''}${m.name||'?'}: `));if(m.lineColor||m.ink)who.style.color=m.lineColor||m.ink;row.append(who);
-    row.append(raw(el('span',m.status==='done'?m.translated:m.text)));
+    {const said=raw(el('span',m.status==='done'?m.translated:m.text));if(m.lineColor||m.textInk)said.style.color=m.lineColor||m.textInk;row.append(said);}
     if(m.status==='done')row.append(raw(el('small',` (${m.lang}: ${m.text})`,'muted')));
     else if(m.status==='pending')row.append(el('small',' · wird übersetzt …','muted'));
     else if(m.status==='unsupported')row.append(el('small',' · noch nicht übersetzbar','muted'));

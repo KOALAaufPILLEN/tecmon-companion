@@ -144,7 +144,7 @@ export async function setupManagedInstallation(root, options, progress = () => {
     );
   const config = previous || {
     format: "tecmon-installation-v1",
-    version: "0.71.9",
+    version: "0.71.12",
     installationId: randomUUID(),
     dataDir: options.dataDir,
     profileDir: path.join(privateDir, "csdm-user"),

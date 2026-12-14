@@ -390,3 +390,45 @@ test("Moderation: ausgeblendete Spieler und Ausdrücke (Nutzerwunsch 13.12.2026)
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("Spielfarben gehen nicht verloren (Nutzer-PC 14.12.2026): Umbruch nach dem Namen, ohne Namen, mehrere Fotos", async () => {
+  // Umbruch direkt nach „Name@Ort:“: eine Nachricht mit Namen, Textfarbe aus der Zeile darunter.
+  const lines = ["Bob: hi there", "yellow@Storage Room:", "they are coming now"];
+  const inks = [["#111111", "#121212"], ["#ffff00", ""], ["", "#00ff00"]];
+  const msgs = screenMessages(lines, DEFAULT_RULES, { cs2: true });
+  assert.deepEqual(msgs.map((m) => [m.name, m.text]), [["Bob", "hi there"], ["yellow@Storage Room", "they are coming now"]]);
+  assert.deepEqual(gameInks(msgs[1], lines, inks), ["#ffff00", "#00ff00"]);
+  assert.deepEqual(gameInks(msgs[0], lines, inks), ["#111111", "#121212"]);
+  // Ein getipptes „look at this:“ bleibt Teil der Nachricht davor, kein Name.
+  assert.deepEqual(screenMessages(["Bob: hi there", "look at this:", "big wall"], DEFAULT_RULES, { cs2: true }).map((m) => m.name), ["Bob"]);
+  // Funkruf nach umgebrochenem Namen bleibt eine Spielmeldung.
+  assert.deepEqual(screenMessages(["Bob: hi", "yellow@B Site:", "Flashbang!"], DEFAULT_RULES, { cs2: true }).map((m) => m.name), ["Bob"]);
+  // Ohne Namen: nur die Textfarbe einer Zeile, die mit dem Textanfang beginnt.
+  assert.deepEqual(gameInks({ name: "", text: "hello all you" }, ["x", "hello all you"], [["", ""], ["#aaaaaa", "#abcdef"]]), ["", "#abcdef"]);
+  assert.deepEqual(gameInks({ name: "", text: "nicht da" }, ["hello"], [["", "#abcdef"]]), ["", ""]);
+
+  // Mehrere Fotos: die Nachricht wird im zweiten Foto gemeldet; fehlt dort die Farbe, gilt die aus dem ersten.
+  const dir = await mkdtemp(path.join(os.tmpdir(), "screen-chat-"));
+  const calls = [], chats = [];
+  try {
+    const screen = await createScreenChat({ dir, onChat: (c) => chats.push(c), powershell: "powershell.exe", spawnProcess: fakeSpawn(calls), platform: "win32" });
+    await screen.setSettings({ enabled: true, accept: SCREEN_CHAT_NOTICE_VERSION });
+    await screen.setRegion({ app: "wow", label: "WoW", region: { x: 100, y: 6000, w: 3000, h: 2500 } });
+    const child = calls.at(-1).child;
+    child.stdout.emit("data", JSON.stringify({ front: "wow", active: true, lines: ["Ann: hola equipo"], inks: [["#ff0000", "#00ff00"]] }) + "\n");
+    child.stdout.emit("data", JSON.stringify({ front: "wow", active: true, lines: ["Ann: hola equipo"], inks: [["", ""]] }) + "\n");
+    assert.equal(chats.length, 1);
+    assert.deepEqual([chats[0].ink, chats[0].textInk], ["#ff0000", "#00ff00"]);
+    // Ausgeschaltet: keine Spielfarben, auch nicht aus dem Gedächtnis.
+    await screen.setSettings({ gameColors: false });
+    const again = calls.at(-1).child;
+    again.stdout.emit("data", JSON.stringify({ front: "wow", active: true, lines: ["Ben: buenas"], inks: [["#ff0000", "#00ff00"]] }) + "\n");
+    again.stdout.emit("data", JSON.stringify({ front: "wow", active: true, lines: ["Ben: buenas"], inks: [["#ff0000", "#00ff00"]] }) + "\n");
+    assert.equal(chats.length, 2);
+    assert.equal(chats[1].ink, "");
+    assert.equal(chats[1].textInk, undefined);
+    screen.close();
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

@@ -3,6 +3,21 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.71.12 · Spielfarben im Chat gehen seltener verloren (14.12.2026)
+
+Stand: offener PR, auf dem PC noch nicht mit echtem Spielbild geprüft.
+
+- Nutzermeldung „Bergamot nimmt die Farben nicht mit“: Ursache war nicht der Übersetzer, sondern das Lesen. Auf dem
+  PC hatten 37 von 40 CS2-Zeilen keine Namensfarbe. Die Farben hängen bei Bergamot, Hy-MT3 und Gemma gleich an der Zeile.
+- Umbruch direkt nach „Name@Ort:“ wird jetzt mit der nächsten Zeile zu einer Nachricht mit Namen verbunden (vorher
+  landete beides ohne Namen an der Nachricht davor). Textfarbe kommt dann aus der Folgezeile.
+- Nachrichten ohne erkannten Namen bekommen die Textfarbe ihrer Zeile.
+- Farben werden je Nachricht über mehrere Fotos gemerkt (nur Arbeitsspeicher, 60 s): fehlte die Farbe genau im Foto, in
+  dem die Nachricht gemeldet wird, ging sie vorher verloren.
+- Companion-Seite: die Liste „Gerade erkannt“ färbt jetzt auch den Text, nicht nur den Namen.
+- Grenzen: Warum die Namensfarbe auch bei sauber erkannten Namen oft leer bleibt (dünne Schrift auf unruhigem Grund?),
+  ist noch nicht belegt. Weißer und grauer Text zählt absichtlich nicht als Farbe.
+
 ## 0.71.9 · Mittlere Übersetzer-Stufe „Ausgewogen“ (14.12.2026)
 
 Stand: gemergt am 14.12.2026 als PR #227 (`91736e1`), CI (Ubuntu, Windows) grün. Auf dem PC noch ungetestet.

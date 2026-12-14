@@ -347,6 +347,18 @@ export function screenMessages(lines, rules = DEFAULT_RULES, options = {}) {
       i = end;
       continue;
     }
+    /* Umbruch direkt nach dem Namen (Nutzer-PC 14.12.2026): „yellow@Storage Room:“ / „they are coming now“. Nur mit
+       „@Ort“ oder einem einzelnen Wort als Name, damit ein getipptes „look at this:“ nicht zum Namen wird. */
+    const next = parsed[i + 1];
+    const head = !p.named && !p.channel && !p.notice ? p.text.match(/^([^:：]{1,40}?)\s*[:：]$/u) : null;
+    if (head && (/[@\uFE6B\uFF20]/u.test(head[1]) || !/\s/u.test(head[1])) && next && !next.named && !next.notice && !next.channel) {
+      i += 1;
+      joinable = false;
+      if (options.cs2 && (isGameNotice(next.text) || isRadioCall(next.text, /[@\uFE6B\uFF20]/u.test(head[1])))) continue;
+      out.push({ channel: "", name: head[1].trim().slice(0, NAME_MAX), text: next.text });
+      joinable = true;
+      continue;
+    }
     if (!p.named && !p.channel) {
       /* CS2: umgebrochene Spielmeldung („Uther just saved you by“ / „killing Falke“) als ganzen Block prüfen. */
       if (options.cs2) {
@@ -636,27 +648,44 @@ export function compactScript(script) {
   return String(script).replace(/\/\*[\s\S]*?\*\//g, "").split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#")).join("\n");
 }
 
+/** Wie lange und wie viele gemessene Spielfarben gemerkt werden (Nachricht über mehrere Fotos). */
+export const INK_MS = 60000;
+const INK_MAX = 200;
 /** Nur „#rrggbb“ aus der Texterkennung, sonst leer. */
 const inkHex = (v) => (/^#[0-9a-f]{6}$/i.test(String(v || "")) ? String(v).toLowerCase() : "");
-/** Spielfarben einer Nachricht: die Zeile, in der Name und Textanfang stehen (Name, Text als Hex oder leer). */
+/**
+ * Spielfarben einer Nachricht: die Zeile, in der Name und Textanfang stehen (Name, Text als Hex oder leer).
+ * Bricht der Chat nach „Name@Ort:“ um (Nutzer-PC 14.12.2026), steht der Textanfang in der Zeile darunter; dann kommt
+ * die Textfarbe von dort. Ohne Namen (umgebrochene oder namenlose Zeile) nur die Textfarbe der Zeile mit dem Textanfang.
+ */
 export function gameInks(m, lines = [], inks = []) {
-  if (!m?.name || !Array.isArray(inks) || !inks.length) return ["", ""];
+  if (!m || !Array.isArray(inks) || !inks.length) return ["", ""];
+  const words = String(m.text || "").split(/\s+/).filter(Boolean).slice(0, 3);
+  const run = (line) => { let n = 0; for (const w of words) if (line.includes(w)) n += 1; else break; return n; };
+  const pick = (k) => (Array.isArray(inks[k]) ? inks[k] : ["", ""]);
+  if (!m.name) {
+    // Nur eine Zeile, die mit dem Textanfang beginnt; sonst lieber keine Farbe.
+    const head = words.slice(0, 2).join(" ");
+    if (!head) return ["", ""];
+    const k = lines.findIndex((l) => String(l).trim().startsWith(head));
+    return k >= 0 ? ["", inkHex(pick(k)[1])] : ["", ""];
+  }
   // Genau die Quellzeile: Name als ganzes Wort direkt vor Doppelpunkt/@Ort/Klammer, dazu die ersten Wörter des Texts.
   // So bekommt „Ann“ nicht die Farben von „Anna“ und zwei Nachrichten desselben Spielers werden getrennt.
-  const words = String(m.text || "").split(/\s+/).filter(Boolean).slice(0, 3);
   const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const nameAt = new RegExp(`(^|[\\s\\])>|])${esc(String(m.name))}\\s*(?:[:@\uFE6B\uFF20\\[(]|$)`, "u");
-  const score = (l) => {
+  let i = -1, best = 0, wrapped = false;
+  lines.forEach((l, k) => {
     const line = String(l);
-    if (!nameAt.test(line)) return 0;
-    let n = 1;
-    for (const w of words) if (line.includes(w)) n += 1; else break;
-    return n;
-  };
-  let i = -1, best = 0;
-  lines.forEach((l, k) => { const s = score(l); if (s > best) { best = s; i = k; } });
+    if (!nameAt.test(line)) return;
+    let s = 1 + run(line), wrap = false;
+    // Zeile endet mit „Name:“ bzw. „Name@Ort:“: Textanfang in der nächsten Zeile.
+    if (s === 1 && /[:：]\s*$/u.test(line) && k + 1 < lines.length && String(lines[k + 1]).trim().startsWith(words[0] || "\0")) { s = 1 + run(String(lines[k + 1])); wrap = true; }
+    if (s > best) { best = s; i = k; wrapped = wrap; }
+  });
   if (words.length && best < 2) return ["", ""]; // nur Name ohne Textanfang: lieber keine fremde Farbe
-  return i >= 0 && Array.isArray(inks[i]) ? [inkHex(inks[i][0]), inkHex(inks[i][1])] : ["", ""];
+  if (i < 0) return ["", ""];
+  return [inkHex(pick(i)[0]), inkHex(wrapped ? pick(i + 1)[1] : pick(i)[1])];
 }
 
 export function parseWorkerLine(text) {
@@ -770,12 +799,34 @@ export async function createScreenChat({
     seen = { app: front, time: now(), lines: (data.lines || []).slice(-SEEN_LINES).map((l) => l.slice(0, 200)) };
     const profile = settings.profiles.find((p) => p.app === front);
     const rules = rulesFor(profile);
-    for (const m of trackerFor(front).take(screenMessages(data.lines, rules, { cs2: front === "cs2" }))) {
+    const all = screenMessages(data.lines, rules, { cs2: front === "cs2" });
+    // Farben je Nachricht über mehrere Fotos merken (Nutzer-PC 14.12.2026): eine Nachricht wird erst im zweiten Foto
+    // gemeldet; fehlt die Farbe gerade dort, gilt die aus dem Foto davor.
+    if (settings.gameColors) rememberInks(front, all, data.lines, data.inks);
+    for (const m of trackerFor(front).take(all)) {
       const chat = decorate(m, profile, rules);
       // Farben aus dem Spiel: Name nur ohne Regelfarbe, eigene Zeilen/Erwähnungen (lineColor) gehen vor.
-      const [gameName, gameText] = settings.gameColors ? gameInks(m, data.lines, data.inks) : ["", ""];
+      const [gameName, gameText] = settings.gameColors ? inksOf(front, m) : ["", ""];
       if (chat) onChat({ ...chat, ink: chat.ink || gameName, ...(gameText ? { textInk: gameText } : {}), game: profile?.label || front, app: front, visible: (data.lines || []).slice(-SEEN_LINES) });
     }
+  }
+  /** Zuletzt gemessene Spielfarben je Programm und Nachricht (nur Arbeitsspeicher, nur „#rrggbb“). */
+  const inkMemory = new Map();
+  function rememberInks(app, messages, lines, inks) {
+    const t = now();
+    for (const [key, v] of inkMemory) if (t - v.time > INK_MS) inkMemory.delete(key);
+    for (const m of messages) {
+      const [name, text] = gameInks(m, lines, inks);
+      if (!name && !text) continue;
+      const key = `${app}\n${lineKey(m)}`;
+      const old = inkMemory.get(key);
+      inkMemory.set(key, { name: name || old?.name || "", text: text || old?.text || "", time: t });
+    }
+    while (inkMemory.size > INK_MAX) inkMemory.delete(inkMemory.keys().next().value);
+  }
+  function inksOf(app, m) {
+    const v = inkMemory.get(`${app}\n${lineKey(m)}`);
+    return v ? [v.name, v.text] : ["", ""];
   }
   /** Regeln eines Spiels: eigene, sonst die für alle Spiele. */
   function rulesFor(profile) { return profile?.rules || settings.rules; }
