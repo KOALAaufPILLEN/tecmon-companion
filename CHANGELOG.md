@@ -3,6 +3,19 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.71.9 · Mittlere Übersetzer-Stufe „Ausgewogen“ (14.12.2026)
+
+Stand: offener PR auf `main` (nach 0.71.8), noch nicht gemergt; auf dem PC ungetestet.
+
+- Übersetzer › Lokale Übersetzer: neue Stufe **Ausgewogen (Hy-MT3)** zwischen Schnell (Bergamot) und Genau (Gemma).
+  Hy-MT3 1.8B von Tencent (Apache-2.0, 1,35 GB) ist ein reines Übersetzungsmodell; auf dem Referenz-PC am 13.12.2026 im
+  Median 0,09 s je Zeile auf der RTX 4080 und 0,5 s auf dem Prozessor, rund 1,6 GB Speicher bzw. Grafikspeicher
+  (Gemma 0,17 s, 3,4 GB). Gut bei Russisch, Polnisch, Spanisch; Slang und Türkisch versteht Gemma besser.
+- Eigene Knöpfe „Hy-MT3 laden“ und „Hy-MT3 entfernen“; Gemma und Hy-MT3 lassen sich unabhängig laden und löschen.
+  Grafikkarten-Wahl, Sparmodus-Schalter und der Rückfall auf Bergamot gelten für beide. Automatisch reicht für Hy-MT3
+  eine eigene Karte ab 2,5 GB.
+- Wechsel der Stufe startet `llama-server` mit dem anderen Modell neu. Oberflächentexte in allen acht Sprachen.
+
 ## 0.71.8 · Sprachauswahl für die Oberfläche (13.12.2026)
 
 Stand: gemergt am 14.12.2026 als PR #220 (`9b90dd3`), CI (Ubuntu, Windows) grün. Auf dem PC noch ungetestet, auch das

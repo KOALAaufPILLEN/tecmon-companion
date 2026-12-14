@@ -69,6 +69,9 @@ Optional precise chat translation (downloaded only on request, never part of the
 - Gemma 4 E4B instruction model, GGUF quantisation Q4_K_M by Unsloth, from
   https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF (revision bfc15c382204943c3a8fff0c750b94ae2364d7a3),
   original model by Google: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
+- Hy-MT3 1.8B translation model, GGUF quantisation Q4_K_M by Tencent, from
+  https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF (revision 02969629feae5b30a9c084179517a5de188f8862):
+  Apache License 2.0, https://github.com/Tencent-Hunyuan/Hy-MT3/blob/main/LICENSE.txt
 - llama.cpp release b12418 (llama-server, Vulkan build for Windows x64) by the ggml authors: MIT licence,
   https://github.com/ggml-org/llama.cpp/blob/master/LICENSE
-Both files are used unchanged; URLs and SHA-256 checksums are fixed in chat-gemma.mjs.
+All files are used unchanged; URLs and SHA-256 checksums are fixed in chat-gemma.mjs.
