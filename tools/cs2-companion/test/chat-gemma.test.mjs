@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import os from "node:os";
 import { EventEmitter } from "node:events";
-import { mkdtemp, mkdir, writeFile, readFile, readdir } from "node:fs/promises";
+import { mkdtemp, mkdir, writeFile, readFile, readdir, rm } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import {
@@ -407,7 +407,14 @@ test("Hy-MT3: eigener Download, Stufe Ausgewogen, Modellwechsel startet den Serv
     await gemma.setMode("balanced");
     state = await gemma.remove("balanced");
     assert.equal(state.mode, "fast");
+    // Angefangener Hy-MT3-Download bleibt beim Entfernen von Gemma erhalten (fortsetzbar).
+    const part = path.join(root, "gemma", packages.balanced.file + ".part");
+    await writeFile(part, "teil");
+    state = await gemma.remove("model");
+    assert.equal(state.installed, false);
+    assert.equal(existsSync(part), true, "Teil-Download von Hy-MT3 bleibt");
     // Letztes Modell weg: ganzer Ordner weg.
+    await rm(part);
     state = await gemma.remove("model");
     assert.equal(existsSync(path.join(root, "gemma")), false);
   } finally { gemma.close(); }

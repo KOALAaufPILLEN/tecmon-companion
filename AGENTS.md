@@ -1157,7 +1157,7 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Auswahl auf das mittlere Modell“, ab 0.71.9): `mode: "balanced"` nutzt Hy-MT3 1.8B (`GEMMA_PACKAGES.balanced`, feste
   Revision, exakte Größe, SHA-256, Apache-2.0) über dieselbe `llama-server`-Laufzeit, Grafikkarten-Wahl, Sparmodus und
   Bergamot-Rückfall wie Gemma. Eigener Download/Entfernen-Knopf (`model: "balanced"` bei `/api/gemma/install|remove`),
-  Modelle unabhängig voneinander; ist keins mehr da, wird der Ordner gelöscht. Prompt nach Modellkarte ohne
+  Modelle unabhängig voneinander; ist keins mehr da (auch kein angefangener Download), wird der Ordner gelöscht. Prompt nach Modellkarte ohne
   System-Nachricht und ohne Quellsprache (`buildBalancedRequest()`), Automatik ab `MIN_VRAM_BALANCED_MIB`.
   In der Auswahl steht Ausgewogen zwischen Schnell und Genau. `GEMMA_MODES` nur anhängen.
 

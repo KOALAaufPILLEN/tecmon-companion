@@ -488,7 +488,11 @@ export async function createGemma({
         if (!installed[key]) await installModel(key);
         await refresh();
         // Fertig: aus dem Installer gewählt = gleich „Genau“ einschalten.
-        if (settings.pending && key === "model") settings = { ...settings, pending: false, mode: "exact" };
+        if (settings.pending && key === "model") {
+          const changed = settings.mode !== "exact";
+          settings = { ...settings, pending: false, mode: "exact" };
+          if (changed) { device = undefined; stopServer(); } // wie setMode(): Karte mit Gemmas Mindestspeicher neu wählen.
+        }
         await save();
       } catch (error) {
         downloadError = abort.signal.aborted ? `Download abgebrochen. „${name} laden“ setzt ihn fort.` : error.message;
@@ -508,7 +512,9 @@ export async function createGemma({
       const key = which === "balanced" ? "balanced" : "model";
       if (download || abort) throw new Error("Download läuft noch. Erst abbrechen.");
       stopServer();
-      const other = keys.find((k) => k !== key && installed[k]);
+      // Ein anderes Modell zählt auch, wenn nur sein angefangener Download (.part) liegt: der soll fortsetzbar bleiben.
+      let other = keys.find((k) => k !== key && installed[k]);
+      for (const k of keys) if (!other && k !== key && await stat(modelPart(k)).then((st) => st.size > 0, () => false)) other = k;
       if (!other) {
         await rm(root, { recursive: true, force: true });
         settings = { mode: "fast", pending: false, device: "" };
