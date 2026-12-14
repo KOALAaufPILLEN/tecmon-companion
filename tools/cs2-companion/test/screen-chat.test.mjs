@@ -432,3 +432,15 @@ test("Spielfarben gehen nicht verloren (Nutzer-PC 14.12.2026): Umbruch nach dem 
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("Umbruch nach dem Namen: Review-Fälle (14.12.2026)", () => {
+  // Ein weiterer Kopf ist kein Text des ersten.
+  assert.deepEqual(screenMessages(["Alice@Mid:", "Bob@B Site:", "hello there"], DEFAULT_RULES), [{ channel: "", name: "Bob@B Site", text: "hello there" }]);
+  // Umgebrochene Spielmeldung unter einem Kopf wird ganz verworfen, echter Umbruch bleibt.
+  assert.deepEqual(screenMessages(["Bob: hi", "yellow@B Site:", "Uther just saved you by", "killing Falke"], DEFAULT_RULES, { cs2: true }), [{ channel: "", name: "Bob", text: "hi" }]);
+  assert.deepEqual(screenMessages(["Bob: hi", "yellow@B Site:", "they are coming", "now"], DEFAULT_RULES, { cs2: true }).at(-1), { channel: "", name: "yellow@B Site", text: "they are coming now" });
+  // Einzelwort mit Doppelpunkt hinter einer Nachricht bleibt Umbruch dieser Nachricht (Sperren/Kanal gelten weiter).
+  assert.deepEqual(screenMessages(["Bob: look at", "this:", "go now"], DEFAULT_RULES), [{ channel: "", name: "Bob", text: "look at this: go now" }]);
+  // Wörter im Ort verhindern nicht die Textfarbe aus der Folgezeile.
+  assert.deepEqual(gameInks({ name: "rush", text: "rush b now" }, ["rush@Mid:", "rush b now"], [["#ffff00", ""], ["", "#00ff00"]]), ["#ffff00", "#00ff00"]);
+});

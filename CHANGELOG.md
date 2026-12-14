@@ -5,7 +5,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.71.12 · Spielfarben im Chat gehen seltener verloren (14.12.2026)
 
-Stand: offener PR, auf dem PC noch nicht mit echtem Spielbild geprüft.
+Stand: PR #231, nach #230 auf `main` gemergt (Commit folgt im Doku-Nachtrag); auf dem PC noch nicht mit echtem Spielbild geprüft.
 
 - Nutzermeldung „Bergamot nimmt die Farben nicht mit“: Ursache war nicht der Übersetzer, sondern das Lesen. Auf dem
   PC hatten 37 von 40 CS2-Zeilen keine Namensfarbe. Die Farben hängen bei Bergamot, Hy-MT3 und Gemma gleich an der Zeile.
@@ -15,8 +15,67 @@ Stand: offener PR, auf dem PC noch nicht mit echtem Spielbild geprüft.
 - Farben werden je Nachricht über mehrere Fotos gemerkt (nur Arbeitsspeicher, 60 s): fehlte die Farbe genau im Foto, in
   dem die Nachricht gemeldet wird, ging sie vorher verloren.
 - Companion-Seite: die Liste „Gerade erkannt“ färbt jetzt auch den Text, nicht nur den Namen.
+- Nach Review: Ein Kopf „Name@Ort:“ ohne gelesenen Text wird verworfen statt als Text gezeigt, ein zweiter Kopf ist
+  nie Text des ersten, eine umgebrochene Spielmeldung unter einem Kopf wird als Ganzes geprüft. Ein einzelnes Wort mit
+  Doppelpunkt („this:“) hinter einer Nachricht bleibt deren Umbruch (Sperren und Kanal gelten weiter). Leicht anders
+  gelesene Fassungen derselben Nachricht behalten ihre gemessene Farbe.
 - Grenzen: Warum die Namensfarbe auch bei sauber erkannten Namen oft leer bleibt (dünne Schrift auf unruhigem Grund?),
   ist noch nicht belegt. Weißer und grauer Text zählt absichtlich nicht als Farbe.
+
+## 0.71.11 · „Recoil nachzeichnen“ entfernt, Fadenkreuz-Overlay ohne Ruckeln (14.12.2026)
+
+Stand: gemergt am 14.12.2026 als PR #230 (`b1e5c78`), CI (Ubuntu, Windows) grün; auf dem PC ungetestet.
+
+- „Recoil nachzeichnen“ ist entfernt (Nutzerwunsch 14.12.2026 nach dem Test in CS2): keine Karte unter Spiele › CS2,
+  kein Menü- und Sucheintrag, keine Spraymuster, kein „CS2-genau“, kein lila Zielpunkt, kein Lesen von Sensitivity,
+  m_yaw und m_pitch. Das bewegte Fadenkreuz bewegt sich in CS2 nicht mehr und liest dort keine Eingaben. Gespeicherte
+  Werte und Code bleiben, alte Links führen zum Fadenkreuz-Overlay. Für CS2 bleibt dessen eigenes `cl_crosshair_recoil`.
+- Fehlerursache (PC-Messung in CS2): Die Figur las bei jeder Mausmeldung den Prozessnamen des Vordergrundfensters neu
+  (9 ms bei rund 500 Prozessen). Das lastete fast einen Kern aus (97 %), das Fadenkreuz hing beim Schießen bis 0,8 s.
+  Der Name kommt jetzt aus einem Zwischenspeicher je Prozess-ID (höchstens 1 s alt); Fenster und Prozess-ID werden weiter
+  jedes Mal frisch geprüft. Gilt für alle Vordergrundprüfungen der Figur.
+- Bewegtes Fadenkreuz (Bodycam usw.): Hing der Takt, holt es die Zeit in Teilschritten nach (höchstens 1 s); Mausbewegung
+  vor dem ersten Schuss zählt nicht mehr.
+
+## 0.71.10 · TecMon-Bereich und Fadenkreuz-Karte überarbeitet (14.12.2026)
+
+Stand: gemergt am 14.12.2026 als PR #228 (`a87223b`), CI (Ubuntu, Windows) grün. PC-Test 14.12.2026 mit 530d0d4 im Testfenster auf dem
+Nebenmonitor (Hintergrund, Minispiele, Fadenkreuz-Vorschau gegen den nativen Zeichencode, Info-Feld, 980/460 px); die zwei
+dabei gefundenen Fehler sind behoben. Offen: Overlay live über einem Spiel, Nachtest der Korrekturen auf dem PC.
+
+- Minispiele (Nutzermeldung 14.12.2026, „das Zielen geht nicht“): „Ziele treffen“ zählt Treffer beim Drücken. Vorher
+  rückte das Ziel durch das allgemeine Knopf-Nachgeben beim Drücken zur Seite, das Loslassen traf daneben und der Klick
+  zählte nicht. Klicks daneben zählen jetzt als Fehlschuss (+0,5 s), am Ende stehen Zeit und Treffsicherheit.
+- Reaktionstest: „Zu früh“ und das Ergebnis starten mit dem nächsten Klick eine neue Runde (vorher tat der Klick nichts),
+  gezählt wird beim Drücken. Ein Spielwechsel beendet laufende Timer und das Muster-Merken sauber.
+  Schere, Stein, Papier zeigt den Stand, Zahlenraten den noch möglichen Bereich, das gewählte Spiel ist markiert.
+- Level und Persönlichkeit: Zählerzeile mit Komplimenten und Snacks, Hinweis, wenn TecMon schläft oder zu müde ist,
+  Starttext statt leerer Zeile. Ein Minispiel weckt TecMon (vorher blieb er beim Spielen „schlafend“).
+- Sternenhimmel im Hintergrund entfernt (Nutzerwunsch 14.12.2026), schlichter dunkler Hintergrund.
+- Kartenköpfe: Stern und i stehen in allen Karten untereinander, auch bei längerem Zustand wie „Level 1“.
+- Fadenkreuz-Overlay (Nutzermeldung 14.12.2026, „schlecht aufgebaut, falsche Anzeige beim Testen“):
+  - Reiterwechsel ändert den Entwurf nicht mehr. Vorher stellte „Selbst anpassen“ eine gewählte Vorlage still auf das
+    Kreuz um, die Vorschau zeigte danach ein anderes Fadenkreuz. Erst eine Änderung dort wechselt die Form; ein Hinweis
+    im Reiter sagt das.
+  - Die Testfläche des bewegten Fadenkreuzes zeichnet dieselbe Form wie Vorschau und Overlay (Umriss, Punktgröße,
+    Deckkraft, Drehung, Skalierung), nicht mehr eine vereinfachte Form mit festem Punkt.
+  - Aufbau: Overlay an/aus oben, dann Vorschau und Gestaltung, dann „Bildschirm, Position & Taste“, das Experiment
+    „Bewegtes Fadenkreuz“ am Ende. Die lange Erklärung steht hinter dem i, der CS2-Knopf nur noch im Reiter Spiele,
+    die Speichern-Leiste ist deckend.
+- Nach Review: Strichstärke, Länge und Abstand der Testfläche runden wie der native Renderer (mindestens 1 px), die
+  Punktgröße verlässt ein gewähltes Bild, gehaltene Leertaste zählt im Ziel- und Reaktionstest nur einmal, eine noch
+  ladende Quizfrage ersetzt nach einem Spielwechsel nicht das neue Spiel, das Info-Feld scrollt, wenn es höher als das Fenster ist.
+- Zweites Review: Ziel- und Reaktionstest lassen sich auch per Tastatur, Sprachsteuerung und Hilfsmitteln auslösen
+  (Klick ohne Maus, gehaltene Taste zählt einmal); ein beendeter Reaktionstest ist gesperrt und ersetzt kein anderes
+  Spiel; Tab vom i springt in ein langes Info-Feld (Pfeiltasten scrollen, Tab zurück); ein ungültiger Spielwert weckt TecMon nicht;
+  „Nochmal“ einer beendeten Runde ersetzt kein anderes Spiel mehr; Esc im Info-Feld gibt den Fokus an das i zurück.
+- Nach PC-Test (14.12.2026, Testfenster auf dem Nebenmonitor): Das Ziel im Zielen-Spiel ist wieder hell sichtbar (der
+  allgemeine Knopf-Look überdeckte es, auch schon in 0.71.9); die Fadenkreuz-Vorschau rundet ,5-Werte wie das native
+  Overlay zur geraden Zahl (Lücke -3,5/-1,5/0,5/2,5/4,5 war eine Stufe zu groß).
+- Antworten und „Nochmal“ gehören der Runde, die sie erzeugt hat; eine alte Preisfrage, Quizantwort oder Zahl ersetzt
+  kein inzwischen gestartetes anderes Spiel (auch Schere-Stein-Papier); scheitert das Laden einer Quizfrage, steht dort
+  „Nochmal versuchen“.
+- Neue Texte in allen sieben Übersetzungen.
 
 ## 0.71.9 · Mittlere Übersetzer-Stufe „Ausgewogen“ (14.12.2026)
 

@@ -71,6 +71,17 @@
   Spielzugriff; Kaufmenü/Scoreboard), zählt Linksklick nicht als Schuss. „Automatisch“: der Dienst gibt der Figur alle
   Muster der festen Tabelle (`motion.sprays`), die Figur fragt nur den Waffennamen alle 200 ms über `POST /api/crosshair/gun`
   (nur bei Experiment an und App vorn, Name nur `weapon_…`). `MOTION_NOTICE_VERSION` dafür 4.
+- **„Recoil nachzeichnen“ entfernt (Nutzerwunsch 14.12.2026, „wir nehmen das recoil nachzeichnen raus“, nach PC-Test in
+  CS2):** `RECOIL_PAUSED` in `crosshair-motion.mjs` ist true. Der Dienst gibt der Figur keine Spraymuster, kein `exact`,
+  keine Waffe (`/api/crosshair/gun` leer), liest keine CS2-Mauswerte (`readCs2`, `/api/crosshair/cs2-sens`) und gibt bei
+  App `cs2…` gar keine Bewegung (`cs2MotionApp()`), die Figur liest dort keine Eingaben. Karte `#cs2-recoil` steht `hidden`
+  ohne `cs2-only` und in keinem Menü, alte Links `#cs2-recoil` führen zum Fadenkreuz-Overlay. Gespeicherte Werte und Code
+  bleiben; wieder an nur mit neuem Nutzerentscheid. Für CS2 bleibt dessen eigene Einstellung `cl_crosshair_recoil`.
+  Die Regeln zu Spraymuster und CS2-genau oben gelten nur, falls es wieder eingeschaltet wird.
+- Prozessnamen für Vordergrundprüfungen der Figur nur über `ProcName.Of()` (Zwischenspeicher je Prozess-ID, höchstens 1 s):
+  `Process.GetProcessById().ProcessName` kostete auf dem Nutzer-PC 9 ms und lief je Mausmeldung (97 % eines Kerns, Fadenkreuz
+  hing bis 0,8 s). Vordergrundfenster und Prozess-ID weiter jedes Mal frisch lesen. `MotionTick()` holt nach einem Hänger die
+  Zeit in Teilschritten bis `MotionCatchUp` (1 s) nach; Mausweg vor dem ersten Schuss zählt nicht.
 - `public/crosshair-motion.js` und `CrosshairMotion` in `TecMon.cs` rechnen gleich (Standards, Formeln, Grenzen);
   Änderungen in beiden Dateien und in `test/crosshair-motion.test.mjs`. Neue Eingaben nur mit eigenem Nutzerentscheid.
 
@@ -794,6 +805,11 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 
 ## Persönlichkeit und TecMon-Werte (`personality.mjs`)
 
+- Minispiele (`public/app.js`, Nutzermeldung 14.12.2026): Treffer und Reaktion beim Drücken zählen (`pointerdown`), nie
+  erst beim Loslassen; bewegliche Spielelemente nicht über `transform` positionieren, weil das allgemeine Nachgeben
+  (`button:active{transform:scale(.96)}`) es sonst überschreibt. Jedes Spiel meldet seine Timer über `gameRun()` an, damit
+  ein Spielwechsel sie beendet. Laufzeittexte in Stücken bauen, die die Kataloge übersetzen können.
+
 - Modi `nett`, `normal`, `nerdy`, `huan` ändern nur den Ton
   (`flavorTip()` setzt einen Satzanfang vor den Tipp). Inhalt, Kategorien,
   Zeitpunkte und `BRIEFING_LIMIT` der Rundentipps bleiben unverändert.
@@ -1056,6 +1072,10 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Sekunden ohne Serverzustand. `wanted` bleibt an, damit GSI-Wechsel keine Hotkey-Pause zurücksetzen.
   GSI-Konfiguration erhalten, solange eingeschaltete Automatik sie braucht, auch ohne Tipps/Auto-Highlights.
   Globale Gestaltung weiterhin unabhängig von CS2. Kein exklusives Vollbild über Hooks/Injektion erzwingen.
+- Reiterwechsel im Fadenkreuz-Studio (Spiele / Selbst anpassen / Eigenes Design) ändert den Entwurf nie
+  (Nutzermeldung 14.12.2026): erst eine Änderung im Reiter übernimmt dessen Form (`leaveImage()`). Vorschau, Testfläche
+  des bewegten Fadenkreuzes und nativer Renderer zeichnen mit denselben Maßen (`paintCrosshair()` = `CrosshairOverlay.Draw`).
+  Kartenaufbau: Overlay an/aus, Vorschau und Gestaltung, Bildschirm/Taste, Experiment am Ende; lange Erklärung hinter dem i.
 - Fadenkreuz-Formauswahl und T-Häkchen synchron halten: T aktiviert das Kreuz auch
   nach einer Kreis-/Punktvorlage. Regler ohne Wirkung für die gewählte Form/Punkt/
   Umriss deaktivieren; Vorschau und nativer Renderer müssen dieselbe Wahl darstellen.
@@ -1121,7 +1141,7 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Farben aus dem Spiel (Nutzerwunsch 13.12.2026, `gameColors`, Standard an): der Lese-Helfer bestimmt je OCR-Zeile nur die
   Schriftfarbe von Name (bis zum Doppelpunkt) und Text aus demselben Foto im Arbeitsspeicher (`TecMonInk`), gibt nur `#rrggbb`
   weiter (`gameInks()`), grau/weiß = keine Farbe. Name = letztes Wort vor „@Ort“ bzw. Doppelpunkt (Uhrzeiten wie 12:04 zählen nicht);
-  `gameInks()` nimmt nur die Zeile mit dem Namen als ganzem Wort plus Textanfang, sonst keine Farbe. Seit 0.71.12 (Nutzer-PC 14.12.2026, 37 von 40 CS2-Zeilen ohne Namensfarbe): Bricht der Chat nach „Name@Ort:“ bzw. einem Ein-Wort-Namen um, verbindet `screenMessages()` die Zeile mit der nächsten zu einer Nachricht (nie bei mehrwortigem Text wie „look at this:“; Funkrufe bleiben Meldung), Textfarbe dann aus der Folgezeile; Nachrichten ohne Namen bekommen nur die Textfarbe der Zeile, die mit ihrem Textanfang beginnt. Farben je Nachricht über die Fotos merken (`rememberInks()`, nur Arbeitsspeicher, `INK_MS`), weil eine Nachricht erst im zweiten Foto gemeldet wird. Die Spielfarben hängen nie am Übersetzer (Bergamot, Hy-MT3, Gemma gleich). Bei „Originalchat
+  `gameInks()` nimmt nur die Zeile mit dem Namen als ganzem Wort plus Textanfang, sonst keine Farbe. Seit 0.71.12 (Nutzer-PC 14.12.2026, 37 von 40 CS2-Zeilen ohne Namensfarbe): Bricht der Chat nach „Name@Ort:“ bzw. einem Ein-Wort-Namen um, verbindet `screenMessages()` die Zeile mit der nächsten zu einer Nachricht (nie bei mehrwortigem Text wie „look at this:“, ein Ein-Wort-Name nur ohne fortsetzbare Nachricht davor, ein zweiter Kopf ist nie Text, Kopf ohne Text verwerfen, Spielmeldungen als ganzer Block prüfen; Funkrufe bleiben Meldung), Textfarbe dann aus der Folgezeile; Nachrichten ohne Namen bekommen nur die Textfarbe der Zeile, die mit ihrem Textanfang beginnt. Farben je Nachricht über die Fotos merken (`rememberInks()`, nur Arbeitsspeicher, `INK_MS`), weil eine Nachricht erst im zweiten Foto gemeldet wird. Die Spielfarben hängen nie am Übersetzer (Bergamot, Hy-MT3, Gemma gleich). Bei „Originalchat
   verdecken“ kein „Overlay verschieben“ (liegt fest auf dem Bereich); ohne markierten Bereich lehnt der Dienst Verschieben ab.
   `OCR_WORKER` geht über `compactScript()` als -EncodedCommand; Befehlszeile < 28.000 Zeichen halten (Windows-Grenze 32.767, Test). Vorrang: eigene Zeile/Erwähnung > Regelfarbe > Spielfarbe > Gestaltung.
   Ohne Chat-Fenster lässt sich das Overlay auch hier über „Overlay verschieben“ ziehen (`/api/chat/overlay-move`, Position `chatPos`,
@@ -1316,7 +1336,7 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 - TecMon-Stil (wie `docs/tecmon-style.md` der Webseite und `docs/companion-style.md` hier):
   abgeschnittene Ecken statt Rundungen (`clip-path`, `border-radius: 0`, `--cut`/`--edge`/`--fill`),
   eckige Eingabefelder, Lila für Rahmen und Kanten, Gold für die aktive Wahl, Fokus und die
-  zwei Hauptecken großer Karten; Sternenhimmel als allgemeiner Hintergrund; Statuspunkte als Raute, Reiter als Parallelogramm.
+  zwei Hauptecken großer Karten; schlichter dunkler Hintergrund ohne Sternenhimmel (Nutzerwunsch 14.12.2026); Statuspunkte als Raute, Reiter als Parallelogramm.
   Neue Stilregeln dort und in `docs/companion-style.md` eintragen; das README verlinkt diese Kurzfassung.
 - Gleiche UI-Regeln wie auf tecmon.online: TecMon-Farben (Schwarz, Lila, Gold),
   Buttons mit Hover nur bei Maus und sichtbarem Nachgeben beim Drücken
@@ -1328,8 +1348,8 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   dasselbe Aussehen über `body.holo` in `public/style.css`: abgeschnittene Ecken
   (`--cut`/`--edge`/`--fill`, kein `border-radius`), lila Rahmen, Gold für aktive Wahl,
   Fokus und die zwei Hauptecken großer Karten, aktive Reiter als goldenes Parallelogramm,
-  Statuspunkte als Raute, Sternenhimmel als Hintergrund (steht bei
-  `prefers-reduced-motion` still). Kein Cyan-Holo-Look mehr; neue Elemente in diese
+  Statuspunkte als Raute, dunkler Hintergrund ohne Sternenhimmel (seit 14.12.2026, Nutzerwunsch: „so wenig, dann
+  brauchen wir ihn auch nicht“; nicht wieder einbauen). Kein Cyan-Holo-Look mehr; neue Elemente in diese
   Regeln einhängen statt eigene Farben festzulegen.
 - Rechtsklick auf Figur und Tray-Symbol öffnet `QuickMenu` (`OpenQuick()`/`BuildQuick()` in
   `TecMon.cs`) mit den sechs Bereichen (siehe „Ein Menü überall“); „Alles öffnen“ öffnet das Fenster.

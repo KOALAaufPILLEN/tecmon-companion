@@ -324,6 +324,15 @@ export function parseScreenLine(raw, rules = DEFAULT_RULES, { cs2 = false } = {}
   return { channel: rule?.id || "", name: "", text: rest.slice(0, TEXT_MAX), named: false };
 }
 
+/** „Name:“ bzw. „Name@Ort:“ allein in einer Zeile (Umbruch direkt nach dem Namen); sonst null. */
+function headOf(q) {
+  if (!q || q.named || q.channel || q.notice) return null;
+  const h = q.text.match(/^([^:：]{1,40}?)\s*[:：]$/u);
+  return h && (/[@\uFE6B\uFF20]/u.test(h[1]) || !/\s/u.test(h[1])) ? h : null;
+}
+/** Zeile, die als Text unter einem „Name:“ stehen kann (kein Name, Kanal, keine Meldung, kein weiterer Kopf). */
+const isBody = (q) => !!q && !q.named && !q.channel && !q.notice && !headOf(q);
+
 /** OCR-Zeilen (von oben nach unten) zu Chatnachrichten; Umbrüche werden an die Nachricht davor gehängt. */
 export function screenMessages(lines, rules = DEFAULT_RULES, options = {}) {
   const out = [];
@@ -347,16 +356,25 @@ export function screenMessages(lines, rules = DEFAULT_RULES, options = {}) {
       i = end;
       continue;
     }
-    /* Umbruch direkt nach dem Namen (Nutzer-PC 14.12.2026): „yellow@Storage Room:“ / „they are coming now“. Nur mit
-       „@Ort“ oder einem einzelnen Wort als Name, damit ein getipptes „look at this:“ nicht zum Namen wird. */
-    const next = parsed[i + 1];
-    const head = !p.named && !p.channel && !p.notice ? p.text.match(/^([^:：]{1,40}?)\s*[:：]$/u) : null;
-    if (head && (/[@\uFE6B\uFF20]/u.test(head[1]) || !/\s/u.test(head[1])) && next && !next.named && !next.notice && !next.channel) {
-      i += 1;
+    /* Umbruch direkt nach dem Namen (Nutzer-PC 14.12.2026): „yellow@Storage Room:“ / „they are coming now“. Mit
+       „@Ort“ immer; ein einzelnes Wort als Name nur, wenn davor keine Nachricht fortgesetzt werden kann, damit ein
+       getipptes „look at this:“ oder „warning:“ nicht zum Namen wird und Sperren/Kanal der Nachricht davor behält. */
+    const head = headOf(p);
+    const asName = head && (!joinable || /[@\uFE6B\uFF20]/u.test(head[1]));
+    // Kopf ohne Text (Text nicht gelesen, nächste Zeile ist schon eine eigene Nachricht): nicht als Text ausgeben.
+    if (asName && !isBody(parsed[i + 1])) { joinable = false; continue; }
+    if (asName) {
+      let end = i + 1;
+      while (isBody(parsed[end + 1])) end++;
+      // CS2: erst den ganzen Block prüfen, ob sein Schluss eine Spielmeldung ist (wie unten bei Zeilen ohne Namen).
+      let stop = end + 1;
+      if (options.cs2) for (let k = end; k > i && stop > end; k--) if (isGameNotice(parsed.slice(k, end + 1).map((x) => x.text).join(" "))) stop = k;
+      const body = parsed.slice(i + 1, stop).map((x) => x.text).join(" ");
+      i = end;
       joinable = false;
-      if (options.cs2 && (isGameNotice(next.text) || isRadioCall(next.text, /[@\uFE6B\uFF20]/u.test(head[1])))) continue;
-      out.push({ channel: "", name: head[1].trim().slice(0, NAME_MAX), text: next.text });
-      joinable = true;
+      if (!body || (options.cs2 && isRadioCall(body, /[@\uFE6B\uFF20]/u.test(head[1])))) continue;
+      out.push({ channel: "", name: head[1].trim().slice(0, NAME_MAX), text: body.slice(0, TEXT_MAX) });
+      joinable = stop > end;
       continue;
     }
     if (!p.named && !p.channel) {
@@ -680,7 +698,11 @@ export function gameInks(m, lines = [], inks = []) {
     if (!nameAt.test(line)) return;
     let s = 1 + run(line), wrap = false;
     // Zeile endet mit „Name:“ bzw. „Name@Ort:“: Textanfang in der nächsten Zeile.
-    if (s === 1 && /[:：]\s*$/u.test(line) && k + 1 < lines.length && String(lines[k + 1]).trim().startsWith(words[0] || "\0")) { s = 1 + run(String(lines[k + 1])); wrap = true; }
+    // Unabhängig von Wörtern im Namen/Ort prüfen („rush@Mid:“ / „rush b now“).
+    if (/[:：]\s*$/u.test(line) && k + 1 < lines.length && String(lines[k + 1]).trim().startsWith(words[0] || "\0")) {
+      const w = 1 + run(String(lines[k + 1]));
+      if (w > s) { s = w; wrap = true; }
+    }
     if (s > best) { best = s; i = k; wrapped = wrap; }
   });
   if (words.length && best < 2) return ["", ""]; // nur Name ohne Textanfang: lieber keine fremde Farbe
@@ -825,7 +847,10 @@ export async function createScreenChat({
     while (inkMemory.size > INK_MAX) inkMemory.delete(inkMemory.keys().next().value);
   }
   function inksOf(app, m) {
-    const v = inkMemory.get(`${app}\n${lineKey(m)}`);
+    const key = lineKey(m);
+    let v = inkMemory.get(`${app}\n${key}`);
+    // Bestätigt der Tracker eine leicht anders gelesene Fassung (similar()), gilt deren gemessene Farbe.
+    if (!v) for (const [k, x] of inkMemory) if (k.startsWith(`${app}\n`) && similar(k.slice(app.length + 1), key)) { v = x; break; }
     return v ? [v.name, v.text] : ["", ""];
   }
   /** Regeln eines Spiels: eigene, sonst die für alle Spiele. */

@@ -241,3 +241,23 @@ test("scope GSI reports only the local player's active weapon name", async () =>
   g.ingest({ ...base, player: { ...base.player, steamid: "999", weapons: { a: { name: "weapon_ak47", state: "active" } } } });
   assert.equal(g.state().gun, "", "spectated players never count");
 });
+
+test("Recoil nachzeichnen entfernt: keine Muster, kein CS2-genau, in CS2 keine Bewegung (Nutzerwunsch 14.12.2026)", async () => {
+  const M = await import("../crosshair-motion.mjs");
+  assert.equal(M.RECOIL_PAUSED, true);
+  for (const app of ["cs2", "CS2.exe", " cs2"]) assert.equal(M.cs2MotionApp(app), true, app);
+  for (const app of ["bodycam", "", null]) assert.equal(M.cs2MotionApp(app), false, String(app));
+  const src = await readFile(new URL("../server.mjs", import.meta.url), "utf8");
+  assert.match(src, /motionOn = on && m\.enabled && m\.accepted && !\(RECOIL_PAUSED && cs2MotionApp\(m\.app\)\)/);
+  assert.match(src, /RECOIL_PAUSED \? \{ exact: false, pattern: "" \}/);
+  assert.match(src, /const motionSpray = \(m\) => RECOIL_PAUSED \? null/);
+});
+
+test("Figur liest Prozessnamen nur aus dem Zwischenspeicher, nie je Mausmeldung frisch (PC-Messung 14.12.2026)", async () => {
+  const cs = await readFile(new URL("../windows/TecMon.cs", import.meta.url), "utf8");
+  const wanted = cs.slice(cs.indexOf("bool MotionWanted()"), cs.indexOf("bool MotionAllowed()"));
+  assert.match(wanted, /ProcName\.Of\(id\)/);
+  assert.doesNotMatch(wanted, /GetProcessById/);
+  assert.match(cs, /static class ProcName/);
+  assert.match(cs, /internal const double MotionCatchUp=1\.0;/);
+});
