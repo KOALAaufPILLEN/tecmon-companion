@@ -39,7 +39,8 @@ dabei gefundenen Fehler sind behoben. Offen: Overlay live über einem Spiel, Nac
   allgemeine Knopf-Look überdeckte es, auch schon in 0.71.9); die Fadenkreuz-Vorschau rundet ,5-Werte wie das native
   Overlay zur geraden Zahl (Lücke -3,5/-1,5/0,5/2,5/4,5 war eine Stufe zu groß).
 - Antworten und „Nochmal“ gehören der Runde, die sie erzeugt hat; eine alte Preisfrage, Quizantwort oder Zahl ersetzt
-  kein inzwischen gestartetes anderes Spiel.
+  kein inzwischen gestartetes anderes Spiel (auch Schere-Stein-Papier); scheitert das Laden einer Quizfrage, steht dort
+  „Nochmal versuchen“.
 - Neue Texte in allen sieben Übersetzungen.
 
 ## 0.71.9 · Mittlere Übersetzer-Stufe „Ausgewogen“ (14.12.2026)

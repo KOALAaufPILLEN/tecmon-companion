@@ -1580,5 +1580,7 @@
  "Nochmal": "Jeszcze raz",
  "Klick auf einen Knopf, dann antwortet TecMon hier und in seiner Sprechblase.": "Kliknij przycisk, a TecMon odpowie tutaj i w swoim dymku.",
  "TecMon schläft und lädt Energie auf. Anstupsen oder ein Snack weckt ihn.": "TecMon śpi i ładuje energię. Szturchnięcie lub przekąska go obudzi.",
- "TecMon ist zu müde für Tricks. Ein Snack oder etwas Schlaf hilft.": "TecMon jest zbyt zmęczony na sztuczki. Pomoże przekąska albo trochę snu."
+ "TecMon ist zu müde für Tricks. Ein Snack oder etwas Schlaf hilft.": "TecMon jest zbyt zmęczony na sztuczki. Pomoże przekąska albo trochę snu.",
+ "Die Frage konnte nicht geladen werden.": "Nie udało się wczytać pytania.",
+ "Nochmal versuchen": "Spróbuj ponownie"
 }
