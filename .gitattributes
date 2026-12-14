@@ -3,3 +3,4 @@ third_party/bergamot/translator-worker.js -text -whitespace
 third_party/bergamot/LICENSE -text
 
 assets/figure-models-v1/*.part -text
+assets/figure-eyes-v1/*.json -text
