@@ -48,7 +48,7 @@ import { createGsiSettings, installGsiConfig, removeGsiConfig, gsiConfigPath } f
 import { createPet, quizQuestion } from "./personality.mjs";
 import { createCfgLibrary } from "./cfg-library.mjs";
 import { parseCrosshairConfig, crosshairConfigText, cleanOverlayOptions, DEFAULT_OVERLAY, createCrosshairSettings, crosshairCommands, crosshairConfigPath, decodeCrosshairCode, createOverlaySettings, cs2WindowMode, cs2MouseConvars, steamClientDir, OVERLAY_NOTICE, OVERLAY_NOTICE_VERSION, CROSSHAIR_EXEC, PRESETS as CROSSHAIR_PRESETS, STYLES as CROSSHAIR_STYLES } from "./crosshair.mjs";
-import { createMotionSettings, MOTION_NOTICE, MOTION_NOTICE_VERSION, MOTION_RANGES, DEFAULT_MOTION, SPRAY_LIST, sprayFor } from "./crosshair-motion.mjs";
+import { createMotionSettings, MOTION_NOTICE, MOTION_NOTICE_VERSION, MOTION_RANGES, DEFAULT_MOTION, SPRAY_LIST, sprayFor, RECOIL_PAUSED, cs2MotionApp } from "./crosshair-motion.mjs";
 import { checkUpdate, downloadUpdate, VERSION } from "./updater.mjs";
 import { verifyCs2 } from "./cs2-verify.mjs";
 import { createDemoFetch, DEMO_FETCH_CAPABILITY } from "./demo-fetch.mjs";
@@ -369,7 +369,7 @@ export async function createCompanion({
   const statsProgress = createStatsProgress();
   const cfgs = await createCfgLibrary(installation?.profileDir || dataDir);
   const cs2Crosshair = await createCrosshairSettings(path.join(installation?.profileDir || dataDir, "cs2-crosshair"), crosshair.get());
-  const crosshairState = () => ({ cs2Crosshair: cs2Crosshair.get(), crosshair: crosshair.get(), commands: crosshairCommands(crosshair.get()), exec: CROSSHAIR_EXEC, available: Boolean(crosshairConfigPath(detected.cs2)), overlayDefaults: DEFAULT_OVERLAY, gamePresets: CROSSHAIR_GAMES, presets: CROSSHAIR_PRESETS, styles: CROSSHAIR_STYLES, overlay: { ...overlay.get(), runtime: overlayRuntimeState(), notice: OVERLAY_NOTICE, noticeVersion: OVERLAY_NOTICE_VERSION }, motion: { ...crosshairMotion.get(), notice: MOTION_NOTICE, noticeVersion: MOTION_NOTICE_VERSION, ranges: MOTION_RANGES, defaults: DEFAULT_MOTION, sprays: SPRAY_LIST.map(({ id, label, rpm, points }) => ({ id, label, rpm, points })), spray: motionSpray(crosshairMotion.get()), autoSpray: motionSpray({ pattern: "auto" }) } });
+  const crosshairState = () => ({ cs2Crosshair: cs2Crosshair.get(), crosshair: crosshair.get(), commands: crosshairCommands(crosshair.get()), exec: CROSSHAIR_EXEC, available: Boolean(crosshairConfigPath(detected.cs2)), overlayDefaults: DEFAULT_OVERLAY, gamePresets: CROSSHAIR_GAMES, presets: CROSSHAIR_PRESETS, styles: CROSSHAIR_STYLES, overlay: { ...overlay.get(), runtime: overlayRuntimeState(), notice: OVERLAY_NOTICE, noticeVersion: OVERLAY_NOTICE_VERSION }, motion: { ...crosshairMotion.get(), recoilPaused: RECOIL_PAUSED, notice: MOTION_NOTICE, noticeVersion: MOTION_NOTICE_VERSION, ranges: MOTION_RANGES, defaults: DEFAULT_MOTION, sprays: SPRAY_LIST.map(({ id, label, rpm, points }) => ({ id, label, rpm, points })), spray: motionSpray(crosshairMotion.get()), autoSpray: motionSpray({ pattern: "auto" }) } });
   /* CS2-Anzeigemodus aus cs2_video.txt, höchstens alle 10 Sekunden gelesen und nur bei eingeschaltetem Overlay. */
   let windowMode = "unknown", windowModeAt = 0;
   let overlayRuntime = { connected: false, paused: false, hotkey: null };
@@ -392,17 +392,19 @@ export async function createCompanion({
     return cs2MouseConvars([await steamClientDir(), path.join(process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)", "Steam"), library]);
   };
   const SPRAY_TABLE = Object.freeze(Object.fromEntries(SPRAY_LIST.map(({ id, rpm, points }) => [id, { weapon: id, rpm, points }])));
-  const motionSpray = (m) => sprayFor(m?.pattern, games.has("cs2") && !active ? scopeGsi.state().gun : "");
+  const motionSpray = (m) => RECOIL_PAUSED ? null : sprayFor(m?.pattern, games.has("cs2") && !active ? scopeGsi.state().gun : "");
   /* „Automatisch“ braucht die eigene GSI-Datei, auch wenn Rundentipps und Auto-Highlights aus sind. */
-  const motionNeedsGsi = () => { const o = overlay.get(), m = crosshairMotion.get(); return games.has("cs2") && o.enabled && o.accepted && m.enabled && m.accepted && m.pattern === "auto"; };
+  const motionNeedsGsi = () => { const o = overlay.get(), m = crosshairMotion.get(); return !RECOIL_PAUSED && games.has("cs2") && o.enabled && o.accepted && m.enabled && m.accepted && m.pattern === "auto"; };
   const overlayState = () => {
     const o = overlay.get();
     const on = o.enabled && o.accepted;
     // Bewegtes Fadenkreuz nur mitgeben, wenn es an und bestätigt ist; sonst liest die Figur keine Eingaben.
     const m = crosshairMotion.get();
     // „Automatisch“: alle Muster der festen Tabelle mitgeben; die Figur fragt nur noch den Waffennamen schnell ab.
-    const sprays = m.pattern === "auto" && games.has("cs2") ? SPRAY_TABLE : undefined;
-    return { ...o, enabled: on, wanted: on, motion: on && m.enabled && m.accepted ? { ...m, spray: motionSpray(m), ...(sprays ? { sprays } : {}) } : null, sniperActive: !active && games.has("cs2") && scopeGsi.state().active, scopeFresh: scopeGsi.state().fresh, runtime: overlayRuntimeState(), crosshair: crosshair.get() };
+    const sprays = !RECOIL_PAUSED && m.pattern === "auto" && games.has("cs2") ? SPRAY_TABLE : undefined;
+    // „Recoil nachzeichnen“ entfernt: kein Muster, kein CS2-genau, in CS2 keine Bewegung (liest dort keine Eingaben).
+    const motionOn = on && m.enabled && m.accepted && !(RECOIL_PAUSED && cs2MotionApp(m.app));
+    return { ...o, enabled: on, wanted: on, motion: motionOn ? { ...m, ...(RECOIL_PAUSED ? { exact: false, pattern: "" } : {}), spray: motionSpray(m), ...(sprays ? { sprays } : {}) } : null, sniperActive: !active && games.has("cs2") && scopeGsi.state().active, scopeFresh: scopeGsi.state().fresh, runtime: overlayRuntimeState(), crosshair: crosshair.get() };
   };
   /** Für die Figur: Chat-Overlay wie das Fadenkreuz nur mit CS2-Paket, bestätigt und nicht im echten Vollbild. */
   // Knopf „Overlay verschieben“: die Figur startet das Verschieben, sobald der Zähler steigt.
@@ -1596,13 +1598,13 @@ export async function createCompanion({
       if (url.pathname === "/api/crosshair/gun") {
         // Nur der Name der eigenen aktiven Waffe aus der geprüften CS2-GSI, für den schnellen Wechsel des Musters.
         const m = crosshairMotion.get();
-        return json(res, 200, { gun: m.enabled && m.accepted && m.pattern === "auto" && games.has("cs2") && !active ? scopeGsi.state().gun : "" });
+        return json(res, 200, { gun: !RECOIL_PAUSED && m.enabled && m.accepted && m.pattern === "auto" && games.has("cs2") && !active ? scopeGsi.state().gun : "" });
       }
       if (url.pathname === "/api/crosshair/motion") {
         const before = crosshairMotion.get().enabled;
         // „Einschalten“ für CS2: Sensitivity, m_yaw und m_pitch nur lesend aus CS2s Einstellungsdatei übernehmen.
         let readMessage = "";
-        if (input.readCs2 === true && games.has("cs2")) {
+        if (!RECOIL_PAUSED && input.readCs2 === true && games.has("cs2")) {
           const found = await readCs2Mouse();
           if (found) input.motion = { ...(input.motion || {}), ...Object.fromEntries(Object.entries(found).filter(([, v]) => v)) };
           readMessage = found?.sens ? ` Sensitivity ${(found.sens / 100).toFixed(2).replace(".", ",")} aus CS2 übernommen.` : " CS2-Sensitivity nicht gefunden, bitte selbst eintragen.";
@@ -1618,6 +1620,7 @@ export async function createCompanion({
       }
       if (url.pathname === "/api/crosshair/cs2-sens") {
         // Nutzerentscheide 09./13.12.2026: nur sensitivity, m_yaw und m_pitch aus CS2s Einstellungsdatei lesen, nichts ändern.
+        if (RECOIL_PAUSED) throw new Error("„Recoil nachzeichnen“ ist entfernt.");
         if (!games.has("cs2")) throw new Error("Das CS2-Paket ist nicht installiert. Unter Spiele › Spiel-Pakete installieren.");
         const found = await readCs2Mouse(), sens = found?.sens || null;
         return json(res, 200, sens

@@ -71,6 +71,17 @@
   Spielzugriff; Kaufmenü/Scoreboard), zählt Linksklick nicht als Schuss. „Automatisch“: der Dienst gibt der Figur alle
   Muster der festen Tabelle (`motion.sprays`), die Figur fragt nur den Waffennamen alle 200 ms über `POST /api/crosshair/gun`
   (nur bei Experiment an und App vorn, Name nur `weapon_…`). `MOTION_NOTICE_VERSION` dafür 4.
+- **„Recoil nachzeichnen“ entfernt (Nutzerwunsch 14.12.2026, „wir nehmen das recoil nachzeichnen raus“, nach PC-Test in
+  CS2):** `RECOIL_PAUSED` in `crosshair-motion.mjs` ist true. Der Dienst gibt der Figur keine Spraymuster, kein `exact`,
+  keine Waffe (`/api/crosshair/gun` leer), liest keine CS2-Mauswerte (`readCs2`, `/api/crosshair/cs2-sens`) und gibt bei
+  App `cs2…` gar keine Bewegung (`cs2MotionApp()`), die Figur liest dort keine Eingaben. Karte `#cs2-recoil` steht `hidden`
+  ohne `cs2-only` und in keinem Menü, alte Links `#cs2-recoil` führen zum Fadenkreuz-Overlay. Gespeicherte Werte und Code
+  bleiben; wieder an nur mit neuem Nutzerentscheid. Für CS2 bleibt dessen eigene Einstellung `cl_crosshair_recoil`.
+  Die Regeln zu Spraymuster und CS2-genau oben gelten nur, falls es wieder eingeschaltet wird.
+- Prozessnamen für Vordergrundprüfungen der Figur nur über `ProcName.Of()` (Zwischenspeicher je Prozess-ID, höchstens 1 s):
+  `Process.GetProcessById().ProcessName` kostete auf dem Nutzer-PC 9 ms und lief je Mausmeldung (97 % eines Kerns, Fadenkreuz
+  hing bis 0,8 s). Vordergrundfenster und Prozess-ID weiter jedes Mal frisch lesen. `MotionTick()` holt nach einem Hänger die
+  Zeit in Teilschritten bis `MotionCatchUp` (1 s) nach; Mausweg vor dem ersten Schuss zählt nicht.
 - `public/crosshair-motion.js` und `CrosshairMotion` in `TecMon.cs` rechnen gleich (Standards, Formeln, Grenzen);
   Änderungen in beiden Dateien und in `test/crosshair-motion.test.mjs`. Neue Eingaben nur mit eigenem Nutzerentscheid.
 

@@ -3,6 +3,21 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.71.11 · „Recoil nachzeichnen“ entfernt, Fadenkreuz-Overlay ohne Ruckeln (14.12.2026)
+
+Stand: offener PR auf Basis von #228 (0.71.10), noch nicht gemergt; auf dem PC ungetestet.
+
+- „Recoil nachzeichnen“ ist entfernt (Nutzerwunsch 14.12.2026 nach dem Test in CS2): keine Karte unter Spiele › CS2,
+  kein Menü- und Sucheintrag, keine Spraymuster, kein „CS2-genau“, kein lila Zielpunkt, kein Lesen von Sensitivity,
+  m_yaw und m_pitch. Das bewegte Fadenkreuz bewegt sich in CS2 nicht mehr und liest dort keine Eingaben. Gespeicherte
+  Werte und Code bleiben, alte Links führen zum Fadenkreuz-Overlay. Für CS2 bleibt dessen eigenes `cl_crosshair_recoil`.
+- Fehlerursache (PC-Messung in CS2): Die Figur las bei jeder Mausmeldung den Prozessnamen des Vordergrundfensters neu
+  (9 ms bei rund 500 Prozessen). Das lastete fast einen Kern aus (97 %), das Fadenkreuz hing beim Schießen bis 0,8 s.
+  Der Name kommt jetzt aus einem Zwischenspeicher je Prozess-ID (höchstens 1 s alt); Fenster und Prozess-ID werden weiter
+  jedes Mal frisch geprüft. Gilt für alle Vordergrundprüfungen der Figur.
+- Bewegtes Fadenkreuz (Bodycam usw.): Hing der Takt, holt es die Zeit in Teilschritten nach (höchstens 1 s); Mausbewegung
+  vor dem ersten Schuss zählt nicht mehr.
+
 ## 0.71.10 · TecMon-Bereich und Fadenkreuz-Karte überarbeitet (14.12.2026)
 
 Stand: offener PR #228 auf `main` (nach 0.71.9), noch nicht gemergt; auf dem PC ungetestet.

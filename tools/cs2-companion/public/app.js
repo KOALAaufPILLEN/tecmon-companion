@@ -551,7 +551,7 @@ function showMotion(m,reload){
   $('motion-hideOnAds').checked=motionDraft.hideOnAds!==false;$('motion-app').value=motionDraft.app||'';
   const overlayOn=!!crosshairInfo.overlay?.enabled;
   $('motion-status').textContent=m.enabled?(overlayOn?'An':'An · Overlay aus'):'Aus';$('motion-status').classList.toggle('on',m.enabled&&overlayOn);
-  $('motion-runtime').textContent=m.enabled&&!overlayOn?'Schalte oben das Fadenkreuz-Overlay ein, sonst bewegt sich nichts.':m.enabled?`Aktiv, sobald ${m.app||'die App'} vorn liegt. Nur Schätzung, kein Spielzugriff.`+(m.spray?` Spraymuster jetzt: ${m.spray.label}.`:m.pattern==='auto'?' Spraymuster: noch keine Waffe aus CS2 gemeldet, bis dahin allgemeiner Rückstoß.':''):'';
+  $('motion-runtime').textContent=m.recoilPaused&&/^cs2/i.test(String(m.app||'').trim())?'„Recoil nachzeichnen“ ist entfernt. In CS2 bewegt sich das Fadenkreuz nicht mehr; trage eine andere App ein.':m.enabled&&!overlayOn?'Schalte oben das Fadenkreuz-Overlay ein, sonst bewegt sich nichts.':m.enabled?`Aktiv, sobald ${m.app||'die App'} vorn liegt. Nur Schätzung, kein Spielzugriff.`+(m.spray?` Spraymuster jetzt: ${m.spray.label}.`:m.pattern==='auto'?' Spraymuster: noch keine Waffe aus CS2 gemeldet, bis dahin allgemeiner Rückstoß.':''):'';
   $('motion-notice').replaceChildren(...m.notice.map(t=>el('li',t)));
   $('motion-toggle').textContent=m.enabled?'Bewegung ausschalten':m.accepted?'Bewegung einschalten':'Bewegung einschalten …';
   if(m.enabled||m.accepted)$('motion-consent').hidden=true;
