@@ -48,6 +48,9 @@ Stand: offener PR #228 auf `main` (nach 0.71.9), noch nicht gemergt; auf dem PC 
   (Klick ohne Maus, gehaltene Taste zählt einmal); ein beendeter Reaktionstest ist gesperrt und ersetzt kein anderes
   Spiel; Tab vom i springt in ein langes Info-Feld (Pfeiltasten scrollen, Tab zurück); ein ungültiger Spielwert weckt TecMon nicht;
   „Nochmal“ einer beendeten Runde ersetzt kein anderes Spiel mehr; Esc im Info-Feld gibt den Fokus an das i zurück.
+- Nach PC-Test (14.12.2026, Testfenster auf dem Nebenmonitor): Das Ziel im Zielen-Spiel ist wieder hell sichtbar (der
+  allgemeine Knopf-Look überdeckte es, auch schon in 0.71.9); die Fadenkreuz-Vorschau rundet ,5-Werte wie das native
+  Overlay zur geraden Zahl (Lücke -3,5/-1,5/0,5/2,5/4,5 war eine Stufe zu groß).
 - Neue Texte in allen sieben Übersetzungen.
 
 ## 0.71.9 · Mittlere Übersetzer-Stufe „Ausgewogen“ (14.12.2026)
