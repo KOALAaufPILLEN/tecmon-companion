@@ -376,15 +376,33 @@
   autorisierte Bridge, feste Phasen/Zähler ohne freie Protokolltexte oder Dateien;
   Heartbeat-Ausfall als pausiert zeigen. Verbindungsfehler dürfen die Analyse nicht stoppen.
 
-Gilt für alle Änderungen in diesem Repository. Oberflächentexte und Tipps bleiben vorerst auf Deutsch.
+Gilt für alle Änderungen in diesem Repository. Oberflächentexte werden auf Deutsch geschrieben (Quellsprache) und über die Sprachauswahl übersetzt (siehe „Sprachauswahl der Oberfläche“); Tipps und Sprechblasen bleiben vorerst auf Deutsch.
 Geschwindigkeiten im README (Nutzerwunsch 13.12.2026, Tabellen „How fast is it, and what does it cost?“: Zeit, CPU je Kern, Speicher, Grafikspeicher) nur aus echten
 Messungen auf dem Referenz-PC des Nutzers, mit Hardware und Monat, als Richtwert ohne Versprechen; Ungemessenes so nennen.
 Sparmodus der Figur (`gameEconomy`) gilt auch für selbst markierte Spiele aus Chat aller Spiele und Scoreboard (`MarkedGame()`).
 Ebenso für Unreal-Spiele mit Prozessnamen auf `-Win64-Shipping`/`-WinGDK-Shipping` (`UnrealGame()`, Nutzer-PC 13.12.2026).
 Unreal-Spiele ohne dieses Suffix (SWZeroCompany.exe) erkennt `UnrealPath()` am Exe-Pfad `\Binaries\Win64\`/`\WinGDK\`, nie unter
 `\Engine\Binaries\`; Pfad nur per `QueryFullProcessImageName` (begrenzte Leserechte), einmal je Prozess-ID, kein Spielzugriff.
-Die beiden READMEs sind auf Nutzerwunsch vom 06.12.2026 auf Englisch; die schrittweise UI-Übersetzung
-steht in `docs/localization.md` und darf nicht als bereits vorhandene Funktion beschrieben werden.
+Die beiden READMEs sind auf Nutzerwunsch vom 06.12.2026 auf Englisch; Stand und nächste Schritte der UI-Übersetzung
+stehen in `docs/localization.md`. Noch deutsche Teile (Tipps, Sprechblasen, Malstudio) nicht als übersetzt beschreiben.
+
+## Sprachauswahl der Oberfläche (Nutzerwunsch 13.12.2026, ab 0.71.8)
+
+- Sprachen nur aus `UI_LANGUAGES` (`desktop-settings.mjs`, Feld `language` in `desktop.json`, Standard `de`); dieselbe Liste
+  in `LANGUAGES` (`public/i18n.js`) und `UiText.Languages` (`TecMon.cs`), nur anhängen. Unbekannte Werte verwirft `cleanDesktopSettings()`.
+- Deutsch bleibt Quellsprache und Schlüssel: Kataloge `public/i18n/<lang>.json` = deutscher Text → Übersetzung, Zahlen als
+  `{0}`, kurze Absätze mit `b`/`kbd`/`code` … als Ganzes. Gleiche Platzhalter und Auszeichnungen, kein aktives HTML.
+  Fehlende Einträge bleiben deutsch. Jeder neue feste Text in `index.html` und jeder Name/Hinweis in `menu.js` braucht
+  einen Eintrag in allen Katalogen (`test/i18n.test.mjs`); Laufzeitmeldungen möglichst auch.
+- Der Server schreibt `<html lang>` und lädt den Katalog als `/i18n/<lang>.js` (CSP bleibt `script-src 'self'`, kein
+  Inline-Skript). Die Figur lädt `/i18n/<lang>.json` und übersetzt `QuickMenu` über `UiText.T()`.
+- Code, der Zustände aus der Seite zurückliest, nimmt `TecMonI18n.text(el)` (deutsche Quelle), nie den angezeigten Text.
+  Inhalte von Spielern oder aus der Texterkennung (Chatzeilen, Namen) mit `translate="no"` markieren, wenn sie roh stehen.
+- Gespeicherte Werte, IDs, Capabilities und Dateiformate ändern sich durch die Sprache nie; nur die Anzeige.
+- Setup (Nutzerwunsch 13.12.2026): erste Seite = Sprachwahl aus `UI_LANGUAGES` mit Namen in der eigenen Sprache; danach jeder
+  Setup-Text über `T()`/`F()` aus den Katalogen im Installer-Paket (`TecMonPayload`, sonst `public/i18n` neben der EXE, sonst
+  Deutsch). Die Wahl geht als `language` an `install-backend.mjs`, `applySetupChoices()` speichert sie nur, wenn sie in
+  `UI_LANGUAGES` steht. Neue Setup-Texte brauchen Einträge in allen Katalogen (`test/i18n.test.mjs`).
 
 ## README und Übersetzungslizenzen (Nutzerentscheid 06.12.2026)
 
@@ -415,11 +433,12 @@ steht in `docs/localization.md` und darf nicht als bereits vorhandene Funktion b
 
 ## Einsteiger: Setup-Fragen, Ansicht „Einfach“/„Erweitert“ und Rundgang (Nutzerwunsch 25.11.2026)
 
-- Der Installer (`SetupWindow` in `TecMon.cs`) fragt in einfachen Schritten statt einer Seite voller Pfade: Spiele →
+- Der Installer (`SetupWindow` in `TecMon.cs`) fragt in einfachen Schritten statt einer Seite voller Pfade: Sprache (seit 0.71.8,
+  Vorauswahl Windows-Anzeigesprache, sonst Englisch) → Spiele →
   (nur mit CS2) „Videos und Stats (mit Demo-Manager)“ oder „Nur Stats und Tipps“ → Ansicht → Zusammenfassung und
   Lizenzen. Speicherorte erst nach „Speicherorte ändern …“. Eine Frage je Seite, Auswahlkarten (`ChoiceCard`) im
   TecMon-Stil. Neue Setup-Fragen nur mit einfacher Sprache und sinnvoller Vorauswahl.
-- Antworten gehen als `games`, `videoTools`, `ui` an `install-backend.mjs`. Fehlende Felder = altes Verhalten
+- Antworten gehen als `games`, `videoTools`, `ui`, `language` an `install-backend.mjs`. Fehlende Felder = altes Verhalten
   (`setupToolNames()`: alles laden). `videoTools: false` lädt weder HLAE noch FFmpeg. Spiel-Pakete setzt
   `applySetupChoices()` nur, wenn `games.json` noch fehlt; das Entfernen mit Aufräumen bleibt im Companion.
 - Video-Aufnahme lässt sich nachinstallieren (`POST /api/video-tools/install`, `videoTools` in `/api/state`), nur über

@@ -10,7 +10,7 @@
   <a href="tools/cs2-companion/README.md">Setup guide</a>
 </p>
 
-**Current version: 0.71.7.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
+**Current version: 0.71.8.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
 
 I live on your Windows desktop. I help turn CS2 demos into highlight videos, translate your match chat locally and keep you company between rounds. You choose my look, my voice and which tools you want to use.
 
@@ -35,7 +35,7 @@ I'm the local companion to [TecMon.online](https://tecmon.online). My app, the w
 3. **Connect once.** On [TecMon.online](https://tecmon.online), choose **Connect Companion**, compare the code and approve that browser in my app.
 4. **Try something.** Open a match in the demo manager, choose your player and scenes, then use **Record in CS2**. Or start with my appearance and chat settings.
 
-My app currently uses German interface labels. This README is in English; the [setup guide](tools/cs2-companion/README.md) includes the German labels you'll see. The rest of the interface is being approached in [small translation stages](docs/localization.md).
+My app speaks German by default, and you can switch my menus to **English, Spanish, French, Portuguese, Polish, Turkish or Russian** under Settings › Figure, view, autostart (German: Einstellungen › Figur, Ansicht, Autostart › „Sprache der Oberfläche“). That covers my Companion page, my settings window and my right-click menu; the installer asks for the language on its first page and continues in it. My tips, speech bubbles and paint studio still talk German for now. Details and what's next: [localisation](docs/localization.md).
 
 **What you'll need:** Windows x64, Steam and CS2 for CS2 recording, and Microsoft WebView2 Evergreen for my settings window. The installer includes my complete 3D model, branding and animations. It asks whether to download HLAE and FFmpeg for videos or use Stats and tips only. It also explains missing Microsoft runtimes. You'll need an internet connection for setup and downloads.
 
@@ -210,7 +210,7 @@ I keep level, mood, energy and friendship locally. Give me an energy snack or tr
 <details>
 <summary><strong>A quick tour of my menu</strong></summary>
 
-Right-click my figure or tray icon, left-click for my settings window, or open the local Companion page. All lead to the same six areas: **Start, Games, Translator, Customize, TecMon and Settings** (in German: Start, Spiele, Übersetzer, Anpassen, TecMon, Einstellungen). In my window they sit in a bar at the top with my logo on the left, like a website's navigation, and the bar stays put while you scroll.
+Right-click my figure or tray icon, left-click for my settings window, or open the local Companion page. All lead to the same six areas: **Start, Games, Translator, Customize, TecMon and Settings** (in German: Start, Spiele, Übersetzer, Anpassen, TecMon, Einstellungen). In my window they sit in a slim icon bar on the left, with **Search** (Ctrl+K) at the top and Favourites and Advanced at the bottom; each area opens its submenu right next to it.
 
 Hover an area in my window and a submenu opens below it, like the game selector on the website, with every option of that area in groups; pick one and I open exactly that card. **Customize** gathers everything you can style: my look, my speech bubble, the crosshair overlay and the in-game CS2 crosshair. **Translator** holds everything for chat translation: setup for any game and for CS2 chat, then the chat overlay and chat window. Things that only exist for one game, such as tracing CS2 spray patterns, live under that game in **Games**, sorted into in game, after the game, videos and extras. Videos belong to their game too: CS2 has highlight videos, recent videos, the recording setup and skins & agents for your videos; Dota 2 and Deadlock are marked **ALPHA** and so far offer clips and replays. The clip buffer works for every game and sits under **For all games**.
 

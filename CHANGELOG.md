@@ -3,6 +3,23 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.71.8 · Sprachauswahl für die Oberfläche (13.12.2026)
+
+Stand: offener PR #220 auf `main` (nach 0.71.7), noch nicht gemergt; auf dem PC ungetestet.
+
+- Neue Einstellung „Sprache der Oberfläche“ unter Einstellungen › Figur, Ansicht, Autostart: Deutsch (Standard), English,
+  Español, Français, Português, Polski, Türkçe, Русский. Gilt für die Companion-Seite im Browser, das Linksklick-Fenster
+  (Leiste, Untermenüs, Suche, Karten, Rückfragen) und das Schnellmenü der Figur (Rechtsklick und Tray).
+- Kataloge unter `public/i18n/` mit dem deutschen Text als Schlüssel; alles Fehlende bleibt deutsch. Englisch, Spanisch
+  und Polnisch decken alle gesammelten Texte ab; Französisch, Portugiesisch, Türkisch und Russisch decken Seite und Menü
+  ab, einige Status- und Fehlermeldungen des Dienstes sind dort noch deutsch.
+- Installer: neue erste Seite „Sprache“ mit allen acht Sprachen (Vorauswahl nach der Windows-Anzeigesprache, sonst
+  Englisch); danach läuft das ganze Setup in dieser Sprache, und der Companion startet gleich darin. Einige Download- und
+  Werkzeugmeldungen des Setup-Hintergrunds können noch deutsch sein.
+- Noch deutsch in allen Sprachen: Tipps, Witze und Sprechblasen der Figur, Malstudio und andere Fenster der Figur
+  und Windows-Hinweise. Die Suche (Strg+K) findet Einträge in der gewählten Sprache und auf Deutsch.
+- Sprachwechsel lädt die Seite einmal neu; gespeicherte Einstellungen, Karten-IDs und Capabilities bleiben unverändert.
+
 ## 0.71.7 · Chat aller Spiele: Overlay verschiebbar, Farben aus dem Spiel (13.12.2026)
 
 Stand: gemergt am 14.12.2026 als PR #224 (`9c802b8`), CI (Ubuntu, Windows) grün. Recoil in einer echten CS2-Runde noch ungeprüft.
@@ -72,7 +89,7 @@ echtes Spiel und echte CS2-Runde noch ungeprüft.
   Zwischenüberschrift „Extras“), damit dort später weitere Spiele gleich aufgebaut werden können.
 - Neue Navigation (Nutzerentscheid 13.12.2026, ersetzt die zuerst gebaute Leiste oben): schmale Symbolleiste links mit
   den sechs Bereichen als Symbol und Name, Untermenü rechts daneben, unten Favoriten und Erweitert. Oben „Suchen“ bzw.
-  Strg+K: Option tippen, Enter öffnet genau diese Karte. Das Logo steht im Fensterkopf. Auf dem PC noch ungetestet.
+  Strg+K: Option tippen, Enter öffnet genau diese Karte. Das Logo steht im Fensterkopf. Auf dem PC mit Testfenstern geprüft.
 - Kein eigener Bereich Videos mehr (sechs statt sieben Bereiche): Videos stehen je Spiel unter Spiele. CS2 bekommt die
   Überschrift „Videos“ mit Highlight-Video, Letzte Videos und (Erweitert) Aufnahme-Setup, Aufträge und Demos; der
   Clip-Puffer steht unter „Für alle Spiele“. Dota 2 und Deadlock tragen „ALPHA“ und zeigen Clips und Replays.
@@ -133,7 +150,8 @@ echtes Spiel und echte CS2-Runde noch ungeprüft.
   standardmäßig aus: Liegt ein markiertes Spiel vorn, steht das Overlay deckend genau über dem markierten Chat und zeigt
   dort nur die übersetzten Zeilen (neueste unten). Das Fenster ist aus Bildschirmfotos ausgenommen
   (WDA_EXCLUDEFROMCAPTURE, ab Windows 10 2004), die Texterkennung liest also weiter den echten Chat darunter; Aufnahmen
-  und Clips zeigen den Originalchat. Klappt das Ausnehmen nicht, bleibt es das normale Overlay. Auf dem PC noch ungetestet.
+  und Clips zeigen den Originalchat. Klappt das Ausnehmen nicht, bleibt es das normale Overlay. Auf dem PC mit Testfenster geprüft;
+  im echten CS2 verdeckte es zu viel, das behebt 0.71.5.
 - Sparmodus erkennt Unreal-Spiele ohne „-Shipping“ (etwa SWZeroCompany.exe) am Exe-Pfad `\Binaries\Win64\`, nicht unter
   `\Engine\Binaries\` (Editor, Absturzmelder). Auf dem PC noch ungetestet.
 

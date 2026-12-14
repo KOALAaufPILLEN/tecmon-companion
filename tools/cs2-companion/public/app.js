@@ -52,6 +52,8 @@ async function api(url, body) {
 }
 function notice(error) { $('notice').textContent = error.message || String(error); }
 function el(tag, text, className) { const node = document.createElement(tag); if (text) node.textContent = text; if (className) node.className = className; return node; }
+// Chattexte, Spielernamen und übersetzte Antworten nie durch die Oberflächen-Übersetzung schicken.
+function raw(node) { node.setAttribute('translate', 'no'); return node; }
 const statuses = { preparing:'VISUALS WERDEN GEPRÜFT', branding:'VIDEO-BRANDING LÄUFT', ready: 'BEREIT', analyzing: 'DEMO WIRD GEPRÜFT', recording: 'AUFNAHME LÄUFT', done: 'FERTIG', error: 'FEHLER', downloading:'DEMO WIRD GELADEN' };
 const tipLabels={economy:'Wirtschaft',buy:'Kauf-Check',death:'Nach dem Tod',habit:'Gewohnheit',mindset:'Kopf',summary:'Zusammenfassung',weapon:'Waffe',map:'Map',warmup:'Aufwärmen',praise:'Stark',history:'Deine Matches',team:'Team',farm:'Farm',buyback:'Buyback',actives:'Items',gold:'Gold'};
 let tipsSignature='';let featuresSignature='';
@@ -79,10 +81,19 @@ function gameTips(gsi){
 $('tips-insights-clear').addEventListener('click',async()=>{const button=$('tips-insights-clear');button.disabled=true;try{await api('/api/gsi/insights/clear',{});await refresh();}catch(error){notice(error);}finally{button.disabled=false;}});
 $('tips-toggle').addEventListener('click',async()=>{const button=$('tips-toggle');button.disabled=true;try{const on=latestState?.gsi?.enabled;const result=await api(on?'/api/gsi/disable':'/api/gsi/enable',on?{}:{confirm:true});notice({message:result.message});await refresh();}catch(error){notice(error);}finally{button.disabled=false;}});
 /* Desktop-Figur: Darstellung und Schalter, gespeichert im Companion (desktop.json). */
-let figureState;
+let figureState,savedLanguage;
 function showFigure(desktop){
   figureState=desktop;
   if(!favoriteSaves&&Array.isArray(desktop.favorites))window.companionMenu?.setFavorites(desktop.favorites);
+  // Beim ersten Stand zeigt die Auswahl die gespeicherte Sprache, auch wenn ihr Katalog fehlte und die Seite deutsch blieb.
+  // Ändert eine andere offene Seite die Sprache, nie selbst neu laden (ungespeicherte Entwürfe gingen verloren): nur
+  // einmal Bescheid geben; die Auswahl bleibt auf der Sprache dieser Seite, die neue Wahl lädt dann neu.
+  if(desktop.language){
+    const pick=$('ui-language');
+    if(savedLanguage===undefined){if(pick&&!pick.disabled){pick.value=desktop.language;pick.dataset.shown=pick.value;}}
+    else if(desktop.language!==savedLanguage&&!pick?.disabled)notice({message:'Die Sprache wurde in einem anderen Fenster geändert. Wähle sie hier erneut, um diese Seite neu zu laden.'});
+    savedLanguage=desktop.language;
+  }
   for(const control of document.querySelectorAll('[data-appearance]')){
     if(control.disabled||document.activeElement===control)continue;
     const value=desktop[control.dataset.appearance];
@@ -109,6 +120,14 @@ if($('figure-menu-key'))for(const key of [...Array.from({length:12},(_,i)=>`F${i
 for(const [id,key] of [['figure-menu-key','menuKey'],['figure-menu-modifier','menuModifier'],['figure-bubble-placement','bubblePlacement']])$(id)?.addEventListener('change',e=>figureSettings({[key]:e.target.value},e.target));
 for(const b of document.querySelectorAll('#figure-quality [data-quality]'))b.addEventListener('click',()=>figureSettings({quality:b.dataset.quality}));
 for(const box of document.querySelectorAll('.figure-flags [data-flag]'))box.addEventListener('change',()=>figureSettings({[box.dataset.flag]:box.checked},box));
+// Sprache der Oberfläche (Nutzerwunsch 13.12.2026): gespeichert in desktop.json, danach lädt die Seite neu.
+// Sprachnamen stehen immer in ihrer eigenen Sprache (translate="no"), damit man zurückfindet.
+if($('ui-language')){
+  const pick=$('ui-language');pick.setAttribute('translate','no');
+  for(const [id,name] of (window.TecMonI18n?.languages||[['de','Deutsch']])){const option=el('option',name);option.value=id;option.lang=id;pick.append(option);}
+  pick.value=document.documentElement.lang||'de';pick.dataset.shown=pick.value;
+  pick.addEventListener('change',async()=>{pick.disabled=true;try{await api('/api/desktop/settings',{language:pick.value});location.reload();}catch(error){notice(error);pick.disabled=false;pick.value=pick.dataset.shown;}});
+}
 
 // Zurücksetzen betrifft nur Größen und Aussehen; Position, freie Blase und Overlay-Feld bleiben.
 const appearanceDefaults={figureSize:100,bubbleSize:100,chatSize:100,bubbleStyle:'classic',bubbleBackground:'1B1626',bubbleAccent:'E8C573',bubbleText:'F3F1F7',bubbleGlow:true,bubbleOpacity:100};
@@ -796,7 +815,9 @@ function showGames(list){
     if(g.kind==='tools'&&(g.busy||g.available===false||g.partial)){button.textContent=g.busy?'Wird installiert …':g.partial?'⬇ HLAE ergänzen':'Nicht verfügbar';button.disabled=!g.partial;if(g.partial)button.addEventListener('click',async()=>{try{const r=await api('/api/games/install',{id:g.id});notice(r.message);showGames(r.games);}catch(error){notice(error);}});}
     else if(g.status==='planned'){button.textContent='Herunterladen';button.disabled=true;button.className='subtle';button.title='Kommt in einem späteren Update.';}
     else if(g.installed){button.textContent='Entfernen';button.className='subtle';button.addEventListener('click',async()=>{
-      if(!confirm(g.kind==='tools'?`${g.label} entfernen?\n\nGelöscht werden: ${g.data.join('; ')}.\nClip-Puffer und Highlight-Videos gehen danach nicht mehr, bis du das Paket wieder installierst. ${g.keeps||''}`:`${g.label} entfernen?\n\nGelöscht werden: ${g.data.join('; ')}.\nTipps für dieses Spiel werden ausgeschaltet. Du kannst das Paket jederzeit wieder installieren.`))return;
+      const i18n=window.TecMonI18n,tools=g.kind==='tools',list=i18n&&i18n.lang!=='de'?g.data.map(d=>i18n.t(d)).join('; '):g.data.join('; ');
+      const question=i18n&&i18n.lang!=='de'?(tools?i18n.format('{0} entfernen? Gelöscht werden: {1}. Clip-Puffer und Highlight-Videos gehen danach nicht mehr, bis du das Paket wieder installierst.',g.label,list)+(g.keeps?` ${i18n.t(g.keeps)}`:''):i18n.format('{0} entfernen? Gelöscht werden: {1}. Tipps für dieses Spiel werden ausgeschaltet. Du kannst das Paket jederzeit wieder installieren.',g.label,list)):(tools?`${g.label} entfernen?\n\nGelöscht werden: ${list}.\nClip-Puffer und Highlight-Videos gehen danach nicht mehr, bis du das Paket wieder installierst. ${g.keeps||''}`:`${g.label} entfernen?\n\nGelöscht werden: ${list}.\nTipps für dieses Spiel werden ausgeschaltet. Du kannst das Paket jederzeit wieder installieren.`);
+      if(!confirm(question))return;
       try{const r=await api('/api/games/remove',{id:g.id,confirm:true});notice(r.message);showGames(r.games);}catch(error){notice(error);}});}
     else{button.textContent='⬇ Installieren';button.addEventListener('click',async()=>{try{const r=await api('/api/games/install',{id:g.id});notice(r.message);showGames(r.games);}catch(error){notice(error);}});}
     row.append(info,button);return row;})]));
@@ -1146,9 +1167,9 @@ async function loadChat(){
   for(const m of messages){
     const row=el('li','',m.channel==='team'?'chat-team':'');
     row.append(el('b',`${chatLabel(m)} `));
-    row.append(el('b',`${m.name}${m.dead?' ✝':''}${m.lang?` (${m.lang.toUpperCase()})`:''}: `,m.team==='ct'?'chat-ct':m.team==='t'?'chat-t':''));
-    const main=m.status==='done'?m.translated:m.text;row.append(el('span',main));
-    if(m.status==='done')row.append(el('small',`Original: ${m.text}`));
+    row.append(raw(el('b',`${m.name}${m.dead?' ✝':''}${m.lang?` (${m.lang.toUpperCase()})`:''}: `,m.team==='ct'?'chat-ct':m.team==='t'?'chat-t':'')));
+    const main=m.status==='done'?m.translated:m.text;row.append(raw(el('span',main)));
+    if(m.status==='done')row.append(raw(el('small',`Original: ${m.text}`)));
     else if(m.status==='pending')row.append(el('small','wird übersetzt …'));
     else if(m.status==='unsupported')row.append(el('small','Diese Sprache kann TecMon noch nicht übersetzen.'));
     else if(m.status==='error')row.append(el('small',m.error||'Übersetzung fehlgeschlagen.'));
@@ -1314,9 +1335,9 @@ async function loadScreenChat(){
   const list=$('screen-chat-list');list.replaceChildren();
   if(!messages.length)list.append(el('li','Noch keine Chatnachrichten.','recent-empty'));
   for(const m of messages.slice(0,20)){
-    const row=el('li');const who=el('b',`${m.game?m.game+' · ':''}${m.tag?'['+m.tag+'] ':''}${m.name||'?'}: `);if(m.lineColor||m.ink)who.style.color=m.lineColor||m.ink;row.append(who);
-    row.append(el('span',m.status==='done'?m.translated:m.text));
-    if(m.status==='done')row.append(el('small',` (${m.lang}: ${m.text})`,'muted'));
+    const row=el('li');const who=raw(el('b',`${m.game?m.game+' · ':''}${m.tag?'['+m.tag+'] ':''}${m.name||'?'}: `));if(m.lineColor||m.ink)who.style.color=m.lineColor||m.ink;row.append(who);
+    row.append(raw(el('span',m.status==='done'?m.translated:m.text)));
+    if(m.status==='done')row.append(raw(el('small',` (${m.lang}: ${m.text})`,'muted')));
     else if(m.status==='pending')row.append(el('small',' · wird übersetzt …','muted'));
     else if(m.status==='unsupported')row.append(el('small',' · noch nicht übersetzbar','muted'));
     if(m.name){const hide=el('button','Ausblenden','subtle');hide.type='button';hide.title=`Nachrichten von ${m.name} in TecMon nicht mehr zeigen (alle Spiele)`;
@@ -1565,7 +1586,7 @@ function renderWorkFooter(state){
    if(row.action){const button=el('button',row.action==='stats'?'Stats öffnen':'Videos öffnen','subtle');button.type='button';button.addEventListener('click',()=>{if(row.action==='stats')api('/api/backlog/open',{}).catch(notice);else (()=>{const n=document.getElementById('videos');if(n)window.companionMenu?.reveal(n);})();});article.append(button);}
    container.append(article);
  }
- const announcement=rows.map(r=>r.title+': '+r.text).join(' · ');if($('work-footer-announcement').textContent!==announcement)$('work-footer-announcement').textContent=announcement;
+ const announcement=rows.map(r=>r.title+': '+r.text).join(' · ');if((window.TecMonI18n?TecMonI18n.text($('work-footer-announcement')):$('work-footer-announcement').textContent)!==announcement)$('work-footer-announcement').textContent=announcement;
  document.body.classList.add('has-work-footer');
  const height=$('work-footer').getBoundingClientRect().height;document.documentElement.style.setProperty('--work-footer-height',height+'px');
 }
