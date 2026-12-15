@@ -1335,6 +1335,7 @@ export async function createCompanion({
         "/game-icons/cs2.svg": ["game-icons/cs2.svg", "image/svg+xml"],
         "/game-icons/dota2.svg": ["game-icons/dota2.svg", "image/svg+xml"],
         "/game-icons/deadlock.svg": ["game-icons/deadlock.svg", "image/svg+xml"],
+        "/game-icons/fortnite.svg": ["game-icons/fortnite.svg", "image/svg+xml"],
           "/desktop-avatar.png": ["desktop-avatar.png", "image/png"],
       };
       const catalogFile = req.method === "GET" && /^\/i18n\/([a-z]{2})\.js$/.exec(url.pathname);

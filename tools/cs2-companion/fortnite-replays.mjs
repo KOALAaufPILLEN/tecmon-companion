@@ -1,6 +1,7 @@
 import { lstat, open, readdir, realpath } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import path from "node:path";
+import { pipeline } from "node:stream/promises";
 
 /**
  * Fortnite-Replays für die Webseite (Capability `fortnite-replays-v1`, Nutzerwunsch 15.12.2026).
@@ -72,7 +73,9 @@ export function createFortniteReplays({ dir = fortniteDemoDir() } = {}) {
         return changed();
       }
       res.writeHead(200, { "Content-Type": "application/octet-stream", "Content-Length": held.size });
-      handle.createReadStream({ end: held.size - 1 }).on("error", () => res.destroy()).pipe(res);
+      const source = handle.createReadStream({ end: held.size - 1 });
+      // Bricht der Browser ab, Datei sofort freigeben (pipeline schließt Quelle und Handle).
+      await pipeline(source, res).catch(() => res.destroy());
     },
   };
 }
