@@ -5,7 +5,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.72.0 · Fortnite-Paket mit Replay-Liste (15.12.2026)
 
-Stand: offener PR (Branch `claude/project-thread-1bo6is`), noch nicht gemergt; CI steht aus, auf dem PC nicht geprüft.
+Stand: gemergt mit [#235](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/235) (`6f975f3`), Windows-/Ubuntu-CI grün; Release v0.72.0 am 15.12.2026 veröffentlicht, auf dem PC nicht geprüft. Danach Replay-Lesen gehärtet (nur geprüfte Datei, keine Verknüpfungen in der Ordnerkette), Spiel-Icon ausgeliefert.
 
 - Nutzerwunsch „Fortnite wie CS2 ausbauen“: neues Spiel-Paket **Fortnite (ALPHA)** unter der Gruppe „Epic Games“,
   im Setup als eigene Karte wählbar, im Menü unter Spiele › Fortnite mit der Karte „Fortnite-Replays“.
