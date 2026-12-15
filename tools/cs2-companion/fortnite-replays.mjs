@@ -65,6 +65,7 @@ export function createFortniteReplays({ dir = fortniteDemoDir() } = {}) {
       const item = (await scan()).find((r) => r.id === id);
       if (!item) return fail(404, "Replay nicht gefunden.");
       const file = path.join(dir, item.name);
+      if (!(await plainChain(dir))) return fail(409, "Replay hat sich geändert. Liste neu laden.");
       const real = await realpath(file).catch(() => null);
       const realDir = await realpath(dir).catch(() => null);
       const info = real ? await lstat(real).catch(() => null) : null;
@@ -76,7 +77,11 @@ export function createFortniteReplays({ dir = fortniteDemoDir() } = {}) {
       const handle = await open(real, "r").catch(() => null);
       if (!handle) return changed();
       const held = await handle.stat().catch(() => null);
-      if (!held?.isFile() || held.dev !== info.dev || held.ino !== info.ino || held.nlink > 1 || held.size !== item.size) {
+      // Nach dem Öffnen: Ordnerkette erneut ohne Verknüpfungen, und die Datei am festen Pfad ist genau die geöffnete.
+      const inside = (await plainChain(dir)) ? await lstat(file).catch(() => null) : null;
+      const stillPlain = inside ? await plainChain(dir) : false;
+      if (!held?.isFile() || held.dev !== info.dev || held.ino !== info.ino || held.nlink > 1 || held.size !== item.size
+        || !stillPlain || !inside?.isFile() || inside.dev !== held.dev || inside.ino !== held.ino) {
         await handle.close().catch(() => {});
         return changed();
       }
