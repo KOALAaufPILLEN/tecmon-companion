@@ -1533,5 +1533,20 @@
  "mit Clip-Puffer (FFmpeg)": "с буфером клипов (FFmpeg)",
  "ohne Clip-Puffer, später nachinstallierbar": "без буфера клипов, можно добавить позже",
  "schnell, dazu Hy-MT3 (rund 1,3 GB, lädt nach dem Start)": "быстрый, плюс Hy-MT3 (около 1,3 ГБ, загружается после запуска)",
- "Möchtest du Clips aus deinen Spielen speichern?": "Хочешь сохранять клипы из своих игр?"
+ "Möchtest du Clips aus deinen Spielen speichern?": "Хочешь сохранять клипы из своих игр?",
+ "Fortnite-Replays": "Повторы Fortnite",
+ "Neu laden": "Обновить",
+ "Fortnite speichert deine Replays selbst. Der Companion liest nur diesen Ordner und gibt Replays auf Wunsch an tecmon.online, wo sie im Browser ausgewertet werden. Fortnite hat keine Game State Integration: TecMon greift nie auf das laufende Spiel zu, Live-Tipps gibt es deshalb nicht.": "Fortnite сам сохраняет твои повторы. Companion читает только эту папку и по запросу передаёт повторы на tecmon.online, где они анализируются в браузере. У Fortnite нет Game State Integration: TecMon никогда не обращается к запущенной игре, поэтому живых подсказок нет.",
+ "Karte & Landeplan": "Карта и план высадки",
+ "Stats auf tecmon.online": "Статистика на tecmon.online",
+ "Replays für die Auswertung": "Повторы для анализа",
+ "Fortnite · ALPHA": "Fortnite · ALPHA",
+ "Findet deine Replays für die Auswertung auf TecMon.online, dazu Karte, Landeplan und Stats.": "Находит твои повторы для анализа на TecMon.online, плюс карта, план высадки и статистика.",
+ "Den Replay-Ordner von Fortnite gibt es nur unter Windows.": "Папка повторов Fortnite есть только в Windows.",
+ "{0} Replays gefunden. Die Webseite kann sie über die Verbindung abrufen.": "Найдено повторов: {0}. Сайт может получить их через подключение.",
+ "Noch keine Replays gefunden. In Fortnite unter Einstellungen › Spiel „Replays aufzeichnen“ einschalten.": "Повторов пока нет. В Fortnite включи «Записывать повторы» в Настройки › Игра.",
+ "Eigene Replays finden und an tecmon.online geben": "Находить свои повторы и передавать их на tecmon.online",
+ "Karte & Landeplan und Stats auf der Webseite": "Карта, план высадки и статистика на сайте",
+ "Liest nur Replays aus FortniteGame\\Saved\\Demos, legt keine Dateien im Spielordner an": "Читает только повторы из FortniteGame\\Saved\\Demos, не создаёт файлов в папке игры",
+ "Epic Games": "Epic Games"
 }

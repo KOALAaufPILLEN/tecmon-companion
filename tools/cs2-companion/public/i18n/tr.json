@@ -1552,5 +1552,20 @@
  "mit Clip-Puffer (FFmpeg)": "klip arabelleğiyle (FFmpeg)",
  "ohne Clip-Puffer, später nachinstallierbar": "klip arabelleği olmadan, sonradan eklenebilir",
  "schnell, dazu Hy-MT3 (rund 1,3 GB, lädt nach dem Start)": "hızlı, ayrıca Hy-MT3 (yaklaşık 1,3 GB, başlangıçtan sonra iner)",
- "Möchtest du Clips aus deinen Spielen speichern?": "Oyunlarından klip kaydetmek ister misin?"
+ "Möchtest du Clips aus deinen Spielen speichern?": "Oyunlarından klip kaydetmek ister misin?",
+ "Fortnite-Replays": "Fortnite tekrarları",
+ "Neu laden": "Yenile",
+ "Fortnite speichert deine Replays selbst. Der Companion liest nur diesen Ordner und gibt Replays auf Wunsch an tecmon.online, wo sie im Browser ausgewertet werden. Fortnite hat keine Game State Integration: TecMon greift nie auf das laufende Spiel zu, Live-Tipps gibt es deshalb nicht.": "Fortnite tekrarlarını kendisi kaydeder. Companion yalnızca bu klasörü okur ve istersen tekrarları tarayıcıda analiz edildikleri tecmon.online'a verir. Fortnite'ın Game State Integration'ı yoktur: TecMon çalışan oyuna asla erişmez, bu yüzden canlı ipucu yoktur.",
+ "Karte & Landeplan": "Harita ve iniş planı",
+ "Stats auf tecmon.online": "tecmon.online'da istatistikler",
+ "Replays für die Auswertung": "Analiz için tekrarlar",
+ "Fortnite · ALPHA": "Fortnite · ALPHA",
+ "Findet deine Replays für die Auswertung auf TecMon.online, dazu Karte, Landeplan und Stats.": "Tekrarlarını TecMon.online'da analiz için bulur; ayrıca harita, iniş planı ve istatistikler.",
+ "Den Replay-Ordner von Fortnite gibt es nur unter Windows.": "Fortnite'ın tekrar klasörü yalnızca Windows'ta vardır.",
+ "{0} Replays gefunden. Die Webseite kann sie über die Verbindung abrufen.": "{0} tekrar bulundu. Web sitesi bunları bağlantı üzerinden alabilir.",
+ "Noch keine Replays gefunden. In Fortnite unter Einstellungen › Spiel „Replays aufzeichnen“ einschalten.": "Henüz tekrar yok. Fortnite'ta Ayarlar › Oyun altında “Tekrarları kaydet”i aç.",
+ "Eigene Replays finden und an tecmon.online geben": "Kendi tekrarlarını bul ve tecmon.online'a ver",
+ "Karte & Landeplan und Stats auf der Webseite": "Web sitesinde harita, iniş planı ve istatistikler",
+ "Liest nur Replays aus FortniteGame\\Saved\\Demos, legt keine Dateien im Spielordner an": "Yalnızca FortniteGame\\Saved\\Demos'taki tekrarları okur, oyun klasöründe dosya oluşturmaz",
+ "Epic Games": "Epic Games"
 }

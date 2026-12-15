@@ -828,11 +828,24 @@ $('dota-toggle').addEventListener('click',async()=>{const button=$('dota-toggle'
 async function petCall(url,body){try{const result=await api(url,body);showPet(result.pet);return result.pet;}catch(error){notice(error);}}
 document.querySelectorAll('[data-pet]').forEach(b=>b.addEventListener('click',()=>petCall('/api/pet/interact',{action:b.dataset.pet})));
 async function loadPet(){try{const state=await api('/api/state');showPet(state.pet);if(state.games)showGames(state.games);}catch(error){}}
+/* Fortnite-Paket: Liste der eigenen Replays (nur Zeit und Größe, keine Pfade). Ausgewertet wird auf tecmon.online. */
+let fortniteLoaded=false;
+async function loadFortniteReplays(){
+  fortniteLoaded=true;const status=$('fortnite-status'),list=$('fortnite-list');if(!status||!list)return;
+  try{
+    const info=await api('/api/fortnite/replays');
+    if(!info.folder){status.textContent='Den Replay-Ordner von Fortnite gibt es nur unter Windows.';list.replaceChildren();return;}
+    status.textContent=info.replays.length?`${info.replays.length} Replays gefunden. Die Webseite kann sie über die Verbindung abrufen.`:'Noch keine Replays gefunden. In Fortnite unter Einstellungen › Spiel „Replays aufzeichnen“ einschalten.';
+    list.replaceChildren(...info.replays.slice(0,8).map(r=>el('li',`${new Date(r.time).toLocaleString()} · ${(r.size/1048576).toFixed(1)} MB`)));
+  }catch(error){status.textContent=error.message||String(error);}
+}
+$('fortnite-refresh')?.addEventListener('click',()=>loadFortniteReplays());
 /* Spiel-Pakete: installieren oder entfernen; geplante Spiele nur als Hinweis. */
 let gamesSignature='';
 function showGames(list){
   const cs2=list.find(g=>g.id==='cs2');document.querySelectorAll('.cs2-only').forEach(n=>{n.hidden=!(cs2&&cs2.installed);});
   const dota=list.find(g=>g.id==='dota2');document.querySelectorAll('.dota2-only').forEach(n=>{n.hidden=!(dota&&dota.installed);});
+  const fortnite=list.find(g=>g.id==='fortnite');document.querySelectorAll('.fortnite-only').forEach(n=>{n.hidden=!(fortnite&&fortnite.installed);});if(fortnite?.installed&&!fortniteLoaded)loadFortniteReplays();
   if(crosshairInfo?.motion)showPatternReset(crosshairInfo.motion);
   const signature=JSON.stringify(list.map(g=>[g.id,g.installed,g.status,g.partial,g.busy,g.available]));if(signature===gamesSignature)return;gamesSignature=signature;
   /* Gruppen wie „Valve“ (CS2, Dota 2, Deadlock und das Werkzeug-Paket „Highlights & Clips“), in Reihenfolge des Katalogs. */

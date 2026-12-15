@@ -17,7 +17,7 @@ window.TecMonCockpit=function(document){
      „Anpassen“ (Nutzerwunsch 08.12.2026, ersetzt „Overlays“) bündelt alles, was das Aussehen bestimmt. */
   const groups=[
     ['start','Start',[['.connection-summary','Verbindung zur Webseite'],['.activity-summary','Aktueller Auftrag']]],
-    ['games','Spiele',[['#clips','Clip-Puffer'],['#games','Spiel-Pakete'],['#rundentipps','Rundentipps'],['#chat','CS2-Chat-Übersetzer'],['#cs2-fadenkreuz','CS2-Fadenkreuz'],['#dota-tipps','Dota-2-Tipps'],['#stats-backlog','Stats nach dem Spielen'],['#auto-highlights','Highlight-Video nach dem Match'],['#videos','Letzte Videos'],['#dota-videos','Clips und Replays'],['#deadlock-videos','Clips und Replays'],['#quiz','CS2-Quiz'],['#skin-tausch','Skins & Agenten für Videos',true],['[data-panel="setup"]','Aufnahme-Setup',true],['[data-panel="jobs"]','Aufträge & Szenen',true],['[data-panel="demos"]','Demos herunterladen',true],['#cfgs','Fertige Configs',true]]],
+    ['games','Spiele',[['#clips','Clip-Puffer'],['#games','Spiel-Pakete'],['#rundentipps','Rundentipps'],['#chat','CS2-Chat-Übersetzer'],['#cs2-fadenkreuz','CS2-Fadenkreuz'],['#dota-tipps','Dota-2-Tipps'],['#stats-backlog','Stats nach dem Spielen'],['#auto-highlights','Highlight-Video nach dem Match'],['#videos','Letzte Videos'],['#dota-videos','Clips und Replays'],['#deadlock-videos','Clips und Replays'],['#fortnite-replays','Fortnite-Replays'],['#quiz','CS2-Quiz'],['#skin-tausch','Skins & Agenten für Videos',true],['[data-panel="setup"]','Aufnahme-Setup',true],['[data-panel="jobs"]','Aufträge & Szenen',true],['[data-panel="demos"]','Demos herunterladen',true],['#cfgs','Fertige Configs',true]]],
     ['translator','Übersetzer',[['#screen-chat','Chat aller Spiele'],['#chat','CS2-Chat-Übersetzer',false,'auch'],['#local-translators','Bergamot und Gemma'],['#chat-overlay-card','Chat-Overlay'],['#chat-fenster','Chat-Fenster & Sprechblase']]],
     ['customize','Anpassen',[['#tecmon-gestalten','TecMon gestalten'],['#tecmon-sprechblase','Sprechblase & Größe'],['#fadenkreuz','Fadenkreuz-Overlay'],['#cs2-fadenkreuz','CS2-Fadenkreuz',false,'auch']]],
     ['tecmon','TecMon',[['#tecmon','Level und Persönlichkeit'],['#spiele','Minispiele'],['#quiz','CS2-Quiz',false,'auch']]],
@@ -27,22 +27,22 @@ window.TecMonCockpit=function(document){
      Ein Eintrag öffnet genau diese Karte im Bereich; bei Spiele wählt er zugleich das Spiel. Kurzer Hinweis je Eintrag. */
   const hints={'.connection-summary':'Webseite und Browser-Add-on','.activity-summary':'Was gerade läuft','[data-panel="updates"]':'Companion, HLAE und FFmpeg',
     '#rundentipps':'Tipps in der Kaufzeit','#cs2-recoil':'Spraymuster zum Üben','#cs2-fadenkreuz':'Fadenkreuz im Spiel','#chat':'Liest die CS2-Konsole mit','#local-translators':'Schnell, Ausgewogen oder Genau','#screen-chat':'Chatbereich markieren und übersetzen','#chat-overlay-card':'Übersetzung über dem Chat',
-    '#stats-backlog':'Offene Matches auswerten','#dota-videos':'Clips mit Dota-2-Branding','#deadlock-videos':'Clips mit Deadlock-Branding','#quiz':'CS2-Wissen testen','#dota-tipps':'Tipps in Pausen','#games':'Installieren und entfernen','#cfgs':'Configs der Profis',
+    '#stats-backlog':'Offene Matches auswerten','#dota-videos':'Clips mit Dota-2-Branding','#deadlock-videos':'Clips mit Deadlock-Branding','#fortnite-replays':'Replays für die Auswertung','#quiz':'CS2-Wissen testen','#dota-tipps':'Tipps in Pausen','#games':'Installieren und entfernen','#cfgs':'Configs der Profis',
     '#auto-highlights':'Nach jedem Match fragen','#clips':'Letzte Sekunden sichern','#videos':'Fertige Videos','#skin-tausch':'Skins im Video tauschen','[data-panel="setup"]':'Aufnahmequalität','[data-panel="jobs"]':'Aufträge der Webseite','[data-panel="demos"]':'Demos von Valve',
     '#tecmon-gestalten':'Farben, Skins und Augen','#tecmon-sprechblase':'Form, Farbe und Größe','#fadenkreuz':'Eigenes Fadenkreuz für alle Spiele','#chat-fenster':'Verschiebbares Chat-Fenster',
     '#tecmon':'Level, Werte und Ton','#spiele':'Kleine Spiele mit TecMon','#figur':'Bewegung, Ansicht, Autostart'};
   const sets={
     start:[['Überblick',['.connection-summary','.activity-summary']]],
-    games:[['Für alle Spiele',['#clips','#games']],['Dota 2 · ALPHA',['#dota-tipps','#dota-videos'],'dota2'],['Deadlock · ALPHA',['#deadlock-videos'],'deadlock'],['Counter-Strike 2',['#rundentipps','#chat','#cs2-fadenkreuz','#stats-backlog','#auto-highlights','#videos','#quiz','#skin-tausch','[data-panel="setup"]','[data-panel="jobs"]','[data-panel="demos"]','#cfgs'],'cs2']],
+    games:[['Für alle Spiele',['#clips','#games']],['Dota 2 · ALPHA',['#dota-tipps','#dota-videos'],'dota2'],['Deadlock · ALPHA',['#deadlock-videos'],'deadlock'],['Fortnite · ALPHA',['#fortnite-replays'],'fortnite'],['Counter-Strike 2',['#rundentipps','#chat','#cs2-fadenkreuz','#stats-backlog','#auto-highlights','#videos','#quiz','#skin-tausch','[data-panel="setup"]','[data-panel="jobs"]','[data-panel="demos"]','#cfgs'],'cs2']],
     translator:[['Direkt im Spiel übersetzen',['#screen-chat','#chat']],['Lokale Übersetzer',['#local-translators']],['Anzeige',['#chat-overlay-card','#chat-fenster']]],
     customize:[['TecMon',['#tecmon-gestalten','#tecmon-sprechblase']],['Fadenkreuz',['#fadenkreuz','#cs2-fadenkreuz']]],
     tecmon:[['Begleiter',['#tecmon','#spiele','#quiz']]],
     settings:[['Programm',['#figur','[data-panel="updates"]']]]
   };
-  const gameNames={cs2:'Counter-Strike 2',dota2:'Dota 2',deadlock:'Deadlock'};
+  const gameNames={cs2:'Counter-Strike 2',dota2:'Dota 2',deadlock:'Deadlock',fortnite:'Fortnite'};
   /* ALPHA (Nutzerwunsch 13.12.2026): Spiele mit wenig Companion-Funktionen tragen das Schild am Spielnamen. */
-  const alphaGames=new Set(['dota2','deadlock']),noPackage=new Set(['deadlock']);
-  const gameCards={'cs2-recoil':'cs2','cs2-fadenkreuz':'cs2','rundentipps':'cs2','stats-backlog':'cs2',chat:'cs2',cfgs:'cs2','auto-highlights':'cs2',quiz:'cs2','skin-tausch':'cs2',videos:'cs2','panel-setup':'cs2','panel-jobs':'cs2','panel-demos':'cs2','dota-tipps':'dota2','dota-videos':'dota2','deadlock-videos':'deadlock',wardogs:'wardogs'};
+  const alphaGames=new Set(['dota2','deadlock','fortnite']),noPackage=new Set(['deadlock']);
+  const gameCards={'cs2-recoil':'cs2','cs2-fadenkreuz':'cs2','rundentipps':'cs2','stats-backlog':'cs2',chat:'cs2',cfgs:'cs2','auto-highlights':'cs2',quiz:'cs2','skin-tausch':'cs2',videos:'cs2','panel-setup':'cs2','panel-jobs':'cs2','panel-demos':'cs2','dota-tipps':'dota2','dota-videos':'dota2','deadlock-videos':'deadlock','fortnite-replays':'fortnite',wardogs:'wardogs'};
   /* Zwischenüberschriften je Bereich (Nutzerentscheid 13.12.2026, nach PC-Test): Spiele erst „Für alle Spiele“, dann die
      Spielauswahl und je Spiel „Im Spiel“, „Nach dem Spiel“, „Einrichten“; Übersetzer „Einrichten“ und „Anzeige“.
      Eine Überschrift verschwindet, wenn darunter für das gewählte Spiel nichts sichtbar bleibt. */

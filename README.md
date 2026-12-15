@@ -10,7 +10,7 @@
   <a href="tools/cs2-companion/README.md">Setup guide</a>
 </p>
 
-**Current version: 0.71.13.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
+**Current version: 0.72.0.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
 
 I live on your Windows desktop. I help turn CS2 demos into highlight videos, translate your match chat locally and keep you company between rounds. You choose my look, my voice and which tools you want to use.
 
@@ -174,6 +174,7 @@ Loading Gemma from scratch takes about 15 s; after a short break, when Windows s
 | Moving crosshair experiment | Input-based sway, lag, movement, sprint, crouch, aim and recoil estimates for games such as Bodycam. Not in CS2: there, CS2's own „Folgt dem Rückstoß“ setting (`cl_crosshair_recoil`) moves the crosshair with the spray. Off by default, with its own notice and calibration area. |
 | Valorant and Deadlock | Planned Companion packages; not implemented. |
 | Single scenes after a highlight | Next to every finished highlight I keep the single scenes. After each highlight I ask what to do with them: keep the ones you pick and delete the rest, keep them for 24 hours only, or keep them all, and I can remember your choice. The finished highlight is never deleted, nothing is deleted without your answer or while a recording runs. Older highlights only on request („Ältere Einzelszenen prüfen“). |
+| Fortnite package (ALPHA) | Finds your own replays in Fortnite's replay folder (`FortniteGame\Saved\Demos`) and, on request, hands them to the connected tecmon.online page, which analyzes them in the browser. Only time and size are shown, never paths. Fortnite has no Game State Integration and uses Easy Anti-Cheat, so I never touch the running game and give no live tips. Map, drop plan and public stats live on the website. |
 | Highlights & Clips package | Listed under „Valve“ next to CS2, Dota 2 and Deadlock. Brings FFmpeg for the clip buffer and clip branding in every game, plus HLAE for highlight videos from CS2 demos when the CS2 package is installed. Install or remove it on its own; removing deletes only those tools, never your videos or clips. Automatic highlight videos exist for CS2 only so far. |
 
 **Game and league rules still apply.** Overlays, bomb timers and input-reading tools may be disallowed by an anti-cheat or tournament. An available feature or a passed test is not a guarantee of permission or protection against bans.
@@ -181,7 +182,7 @@ Loading Gemma from scratch takes about 15 s; after a short break, when Windows s
 <details>
 <summary><strong>Defaults, inputs and overlay behaviour</strong></summary>
 
-CS2 is the default game package. Tips, chat translation, post-match highlights and stats prompts are enabled by default; features needing an acknowledgement remain off until you accept their notice. The crosshair overlay and clip buffer start off. Dota 2 is an optional package; for other games, chat translation needs no package, and the clip buffer needs only the Highlights & Clips package (the scoreboard reader is on hold for now).
+CS2 is the default game package. Tips, chat translation, post-match highlights and stats prompts are enabled by default; features needing an acknowledgement remain off until you accept their notice. The crosshair overlay and clip buffer start off. Dota 2 and Fortnite are optional packages; for other games, chat translation needs no package, and the clip buffer needs only the Highlights & Clips package (the scoreboard reader is on hold for now).
 
 My chat overlay is click-through and works with CS2 in **borderless fullscreen** while the game is foreground. In exclusive fullscreen, use my Companion window instead. Chat overlay and chat window have separate colours, placement, opacity, text size, line count, display time and five shape options.
 
@@ -215,7 +216,7 @@ I keep level, mood, energy and friendship locally. Give me an energy snack or pl
 
 Right-click my figure or tray icon, left-click for my settings window, or open the local Companion page. All lead to the same six areas: **Start, Games, Translator, Customize, TecMon and Settings** (in German: Start, Spiele, Übersetzer, Anpassen, TecMon, Einstellungen). In my window they sit in a slim icon bar on the left, with **Search** (Ctrl+K) at the top and Favourites and Advanced at the bottom; each area opens its submenu right next to it.
 
-Hover an area in my window and a submenu opens below it, like the game selector on the website, with every option of that area in groups; pick one and I open exactly that card. **Customize** gathers everything you can style: my look, my speech bubble, the crosshair overlay and the in-game CS2 crosshair. **Translator** holds everything for chat translation: setup for any game and for CS2 chat, then the chat overlay and chat window. Things that only exist for one game, such as the in-game CS2 crosshair, live under that game in **Games**, sorted into in game, after the game, videos and extras. Videos belong to their game too: CS2 has highlight videos, recent videos, the recording setup and skins & agents for your videos; Dota 2 and Deadlock are marked **ALPHA** and so far offer clips and replays. The clip buffer works for every game and sits under **For all games**.
+Hover an area in my window and a submenu opens below it, like the game selector on the website, with every option of that area in groups; pick one and I open exactly that card. **Customize** gathers everything you can style: my look, my speech bubble, the crosshair overlay and the in-game CS2 crosshair. **Translator** holds everything for chat translation: setup for any game and for CS2 chat, then the chat overlay and chat window. Things that only exist for one game, such as the in-game CS2 crosshair, live under that game in **Games**, sorted into in game, after the game, videos and extras. Videos belong to their game too: CS2 has highlight videos, recent videos, the recording setup and skins & agents for your videos; Dota 2, Deadlock and Fortnite are marked **ALPHA**; Dota 2 and Deadlock offer clips and replays, Fortnite lists your replays for the website. The clip buffer works for every game and sits under **For all games**.
 
 My settings window sizes itself to your screen, and you can drag any edge to make it bigger or smaller. Under **Games** each game is just a tile with its icon and name; click it to see all its options, click again to fold them away. Mark the options you use most with the star (☆) in the header of each option, right next to on/off, or in the submenu; the ★ at the top of my window (**★ Favoriten** in the browser) then shows only your favorites and switches back to the whole menu. I keep the list locally, the same for my window and the browser. Options with a longer explanation show an **i** left of the star instead of a block of text: point at it (or tap it, or reach it with Tab) and the explanation pops up; Esc closes it. If something goes wrong, the error still shows right in the option.
 
@@ -268,6 +269,7 @@ The website checks `/bridge/state` before using a feature. Existing capability i
 | Managed installation | `clips-v1`, `video-branding-v1`, `video-style-v1`, `video-filter-v1`, `video-filter-v2`, `kill-badge-v1`, `deathcam-label-v1`, `shorts-v1`, `input-overlay-v1`, `camera-points-v1`, `recorder-internal-v1` |
 | Managed installation (camera, highlights and skin setup) | `camera-script-v1`, `camera-session-v1`, `camera-angle-v1`, `auto-highlights-v1`, `skin-swap-setup-v1` |
 | Managed installation with CS2 package | `recent-matches-v1`, `stats-progress-v1` |
+| Fortnite package installed | `fortnite-replays-v1` |
 | Bundled `tecmon-demo-rewriter.exe` also available | `agent-swap-v1`, `chicken-v1`, `chicken-breed-v1` |
 | Skin swapping enabled and rewriter present | `skin-swap-v1`, `skin-swap-v2`, `skin-side-v1`, `skin-legacy-v1`, `skin-stickers-v1` |
 

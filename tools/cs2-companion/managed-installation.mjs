@@ -16,7 +16,7 @@ import { requestGemmaInstall } from "./chat-gemma.mjs";
  */
 export function setupToolNames(options = {}) {
   if (options.videoTools === false) return [];
-  // Ohne CS2 (Setup seit 0.71.13: Clip-Puffer für andere Spiele) nur FFmpeg; HLAE nimmt nur CS2-Demos auf.
+  // Ohne CS2 (Setup seit 0.72.1: Clip-Puffer für andere Spiele) nur FFmpeg; HLAE nimmt nur CS2-Demos auf.
   return Array.isArray(options.games) && !options.games.includes("cs2") ? ["ffmpeg"] : ["hlae", "ffmpeg"];
 }
 
@@ -149,7 +149,7 @@ export async function setupManagedInstallation(root, options, progress = () => {
     );
   const config = previous || {
     format: "tecmon-installation-v1",
-    version: "0.71.13",
+    version: "0.72.1",
     installationId: randomUUID(),
     dataDir: options.dataDir,
     profileDir: path.join(privateDir, "csdm-user"),

@@ -52,6 +52,7 @@ import { createMotionSettings, MOTION_NOTICE, MOTION_NOTICE_VERSION, MOTION_RANG
 import { checkUpdate, downloadUpdate, VERSION } from "./updater.mjs";
 import { verifyCs2 } from "./cs2-verify.mjs";
 import { createDemoFetch, DEMO_FETCH_CAPABILITY } from "./demo-fetch.mjs";
+import { createFortniteReplays, FORTNITE_REPLAYS_CAPABILITY } from "./fortnite-replays.mjs";
 import { readInstallation, runTool } from "./managed-installation.mjs";
 import { updateHlae, ensureVideoTools, installedHlaeVersion } from "./download-tools.mjs";
 import { createExternalUpdates, installExternalTool, recoverExternalTools, ffmpegVersion } from "./external-updates.mjs";
@@ -498,6 +499,8 @@ export async function createCompanion({
   }
   /* Highlight-Video nach dem Match: standardmäßig an (seit 23.11.2026), fragt erst nach Matchende und geschlossenem CS2. */
   const demoFetch = createDemoFetch({ fetch: fetchDemo });
+  // Fortnite-Paket: nur eigene Replay-Dateien aus dem festen Ordner, nie das laufende Spiel.
+  const fortniteReplays = createFortniteReplays();
   const auto = await createAutoHighlights({
     dir: installation?.profileDir || dataDir,
     ...(now ? { now } : {}),
@@ -1056,7 +1059,7 @@ export async function createCompanion({
       return json(res, 200, {
         version: VERSION,
         active,
-        capabilities: ["browser-demo-v1","xray-v1","insights-v1","insights-v2",DEMO_FETCH_CAPABILITY,...(installation ? [CLIP_CAPABILITY,"video-branding-v1","video-style-v1","video-filter-v1",FILTER_V2_CAPABILITY,"kill-badge-v1","deathcam-label-v1","shorts-v1","input-overlay-v1","camera-points-v1",ENGINE_CAPABILITY,SCRIPT_CAPABILITY,SESSION_CAPABILITY,ANGLE_CAPABILITY,AUTO_CAPABILITY,...(games.has("cs2") ? [BACKLOG_CAPABILITY,STATS_PROGRESS_CAPABILITY] : []),SKIN_SETUP_CAPABILITY,...(skinSwap.enabled && agentSwap.available ? [SKIN_CAPABILITY,SKIN_KNIFE_CAPABILITY,SKIN_SIDE_CAPABILITY,SKIN_LEGACY_CAPABILITY,SKIN_STICKER_CAPABILITY] : []),...(agentSwap.available ? [AGENT_CAPABILITY,CHICKEN_CAPABILITY,CHICKEN_BREED_CAPABILITY] : [])] : [])],
+        capabilities: ["browser-demo-v1","xray-v1","insights-v1","insights-v2",DEMO_FETCH_CAPABILITY,...(games.has("fortnite") ? [FORTNITE_REPLAYS_CAPABILITY] : []),...(installation ? [CLIP_CAPABILITY,"video-branding-v1","video-style-v1","video-filter-v1",FILTER_V2_CAPABILITY,"kill-badge-v1","deathcam-label-v1","shorts-v1","input-overlay-v1","camera-points-v1",ENGINE_CAPABILITY,SCRIPT_CAPABILITY,SESSION_CAPABILITY,ANGLE_CAPABILITY,AUTO_CAPABILITY,...(games.has("cs2") ? [BACKLOG_CAPABILITY,STATS_PROGRESS_CAPABILITY] : []),SKIN_SETUP_CAPABILITY,...(skinSwap.enabled && agentSwap.available ? [SKIN_CAPABILITY,SKIN_KNIFE_CAPABILITY,SKIN_SIDE_CAPABILITY,SKIN_LEGACY_CAPABILITY,SKIN_STICKER_CAPABILITY] : []),...(agentSwap.available ? [AGENT_CAPABILITY,CHICKEN_CAPABILITY,CHICKEN_BREED_CAPABILITY] : [])] : [])],
       });
     // Skin-Tausch von der Webseite ein- und ausschalten (skin-swap-setup-v1); Einschalten nur mit bestätigtem Hinweis.
     if (url.pathname === "/bridge/skins" && (req.method === "GET" || req.method === "POST")) {
@@ -1100,6 +1103,12 @@ export async function createCompanion({
         const input = await readInput(req, 4096);
         return json(res, 200, await statsBacklog.markDone(input.matchIds));
       }
+    }
+    // Fortnite-Replays (fortnite-replays-v1): Liste ohne Pfade, Bytes unverändert zur Auswertung im Browser.
+    if (req.method === "GET" && url.pathname.startsWith("/bridge/fortnite/")) {
+      if (!games.has("fortnite")) return json(res, 409, { error: "Das Fortnite-Paket ist im Companion nicht installiert." });
+      if (url.pathname === "/bridge/fortnite/replays") return json(res, 200, await fortniteReplays.list());
+      if (url.pathname === "/bridge/fortnite/replay") return await fortniteReplays.send(res, url.searchParams.get("id"));
     }
     if (req.method === "GET" && url.pathname === "/bridge/auto") {
       const item = auto.ready(String(url.searchParams.get("id") || ""));
@@ -1326,6 +1335,7 @@ export async function createCompanion({
         "/game-icons/cs2.svg": ["game-icons/cs2.svg", "image/svg+xml"],
         "/game-icons/dota2.svg": ["game-icons/dota2.svg", "image/svg+xml"],
         "/game-icons/deadlock.svg": ["game-icons/deadlock.svg", "image/svg+xml"],
+        "/game-icons/fortnite.svg": ["game-icons/fortnite.svg", "image/svg+xml"],
           "/desktop-avatar.png": ["desktop-avatar.png", "image/png"],
       };
       const catalogFile = req.method === "GET" && /^\/i18n\/([a-z]{2})\.js$/.exec(url.pathname);
@@ -1342,6 +1352,10 @@ export async function createCompanion({
       }
       if (req.headers["x-tecmon-token"] !== token)
         return json(res, 401, { error: "Companion neu öffnen." });
+      if (req.method === "GET" && url.pathname === "/api/fortnite/replays") {
+        if (!games.has("fortnite")) return json(res, 409, { error: "Das Fortnite-Paket ist nicht installiert." });
+        return json(res, 200, await fortniteReplays.list());
+      }
       if (req.method === "GET" && url.pathname === "/api/state")
         return json(res, 200, {
           detected,

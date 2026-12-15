@@ -1529,5 +1529,20 @@
  "mit Clip-Puffer (FFmpeg)": "avec tampon de clips (FFmpeg)",
  "ohne Clip-Puffer, später nachinstallierbar": "sans tampon de clips, ajoutable plus tard",
  "schnell, dazu Hy-MT3 (rund 1,3 GB, lädt nach dem Start)": "rapide, plus Hy-MT3 (environ 1,3 Go, téléchargé après le démarrage)",
- "Möchtest du Clips aus deinen Spielen speichern?": "Veux-tu enregistrer des clips de tes parties ?"
+ "Möchtest du Clips aus deinen Spielen speichern?": "Veux-tu enregistrer des clips de tes parties ?",
+ "Fortnite-Replays": "Replays Fortnite",
+ "Neu laden": "Recharger",
+ "Fortnite speichert deine Replays selbst. Der Companion liest nur diesen Ordner und gibt Replays auf Wunsch an tecmon.online, wo sie im Browser ausgewertet werden. Fortnite hat keine Game State Integration: TecMon greift nie auf das laufende Spiel zu, Live-Tipps gibt es deshalb nicht.": "Fortnite enregistre lui-même tes replays. Le Companion lit uniquement ce dossier et transmet les replays à tecmon.online sur demande, où ils sont analysés dans le navigateur. Fortnite n’a pas de Game State Integration : TecMon n’accède jamais au jeu en cours, il n’y a donc pas de conseils en direct.",
+ "Karte & Landeplan": "Carte et plan d’atterrissage",
+ "Stats auf tecmon.online": "Stats sur tecmon.online",
+ "Replays für die Auswertung": "Replays à analyser",
+ "Fortnite · ALPHA": "Fortnite · ALPHA",
+ "Findet deine Replays für die Auswertung auf TecMon.online, dazu Karte, Landeplan und Stats.": "Trouve tes replays pour l’analyse sur TecMon.online, avec carte, plan d’atterrissage et stats.",
+ "Den Replay-Ordner von Fortnite gibt es nur unter Windows.": "Le dossier de replays de Fortnite n’existe que sous Windows.",
+ "{0} Replays gefunden. Die Webseite kann sie über die Verbindung abrufen.": "{0} replays trouvés. Le site peut les récupérer via la connexion.",
+ "Noch keine Replays gefunden. In Fortnite unter Einstellungen › Spiel „Replays aufzeichnen“ einschalten.": "Aucun replay trouvé. Dans Fortnite, active « Enregistrer les replays » dans Paramètres › Jeu.",
+ "Eigene Replays finden und an tecmon.online geben": "Trouver tes replays et les transmettre à tecmon.online",
+ "Karte & Landeplan und Stats auf der Webseite": "Carte, plan d’atterrissage et stats sur le site",
+ "Liest nur Replays aus FortniteGame\\Saved\\Demos, legt keine Dateien im Spielordner an": "Lit uniquement les replays de FortniteGame\\Saved\\Demos, ne crée aucun fichier dans le dossier du jeu",
+ "Epic Games": "Epic Games"
 }

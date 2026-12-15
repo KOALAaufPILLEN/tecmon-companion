@@ -209,7 +209,7 @@ export async function createGemma({
     if (GEMMA_MODES.includes(saved.mode)) settings.mode = saved.mode;
     if (typeof saved.device === "string" && /^(cpu|[A-Za-z]{1,16}\d{1,2})$/.test(saved.device)) settings.device = saved.device;
     if (settings.device && typeof saved.deviceName === "string") settings.deviceName = saved.deviceName.replace(/[\x00-\x1f\x7f]/g, "").slice(0, 80);
-    // Installer-Wunsch: true = Gemma („Genau“), "balanced" = Hy-MT3 („Ausgewogen“), seit 0.71.13.
+    // Installer-Wunsch: true = Gemma („Genau“), "balanced" = Hy-MT3 („Ausgewogen“), seit 0.72.1.
     settings.pending = saved.pending === true ? true : saved.pending === "balanced" ? "balanced" : false;
     if (saved.economyFast === true) settings.economyFast = true;
   } catch { /* Standard: schnell */ }

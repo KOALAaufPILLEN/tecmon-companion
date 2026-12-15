@@ -3,7 +3,7 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## 0.71.13 · Setup bietet jedes Paket an, Rundgang wieder vollständig (15.12.2026)
+## 0.72.1 · Setup bietet jedes Paket an, Rundgang wieder vollständig (15.12.2026)
 
 Stand: offener PR #234; Setup-Seiten unter Linux mit Mono gerendert, Rundgang im Browser (Chromium) durchgeklickt, auf dem PC ungetestet.
 
@@ -29,6 +29,20 @@ Stand: offener PR #234; Setup-Seiten unter Linux mit Mono gerendert, Rundgang im
   ein laufender Download schaltet danach nicht mehr um. Wiederholt man ein abgebrochenes Setup mit „Schnell“, wird eine alte
   Vormerkung zurückgenommen (fehlt das Feld, bleibt sie). Der Rundgang wendet die Paket-Sichtbarkeit vor dem Start an; ohne
   CS2 zeigte er sonst die versteckten CS2-Schritte (jetzt 10 statt 12 Schritte, im Browser geprüft).
+
+## 0.72.0 · Fortnite-Paket mit Replay-Liste (15.12.2026)
+
+Stand: gemergt am 15.12.2026 als PR #235 (`6f975f3`); auf dem PC nicht geprüft.
+
+- Nutzerwunsch „Fortnite wie CS2 ausbauen“: neues Spiel-Paket **Fortnite (ALPHA)** unter der Gruppe „Epic Games“,
+  im Setup als eigene Karte wählbar, im Menü unter Spiele › Fortnite mit der Karte „Fortnite-Replays“.
+- Der Companion liest nur den festen Ordner `%LOCALAPPDATA%\FortniteGame\Saved\Demos`, nur `*.replay` direkt darin
+  (keine Verknüpfungen, höchstens 50 Dateien, je höchstens 512 MB) und zeigt Zeit und Größe.
+- Neue Capability `fortnite-replays-v1` (nur mit installiertem Paket): `GET /bridge/fortnite/replays` (Kennung, Zeit,
+  Größe, keine Pfade) und `GET /bridge/fortnite/replay?id=` (Bytes unverändert). Die Auswertung macht später die Webseite.
+- Fortnite hat keine Game State Integration und nutzt Easy Anti-Cheat: kein Zugriff auf das laufende Spiel, keine
+  Live-Tipps, keine Dateien im Spielordner. Karte, Landeplan und öffentliche Stats stehen auf tecmon.online.
+- Grenzen: Die Webseite nutzt die Capability noch nicht (Replay-Parser braucht eine echte aktuelle Replay-Datei).
 
 ## 0.71.12 · Spielfarben im Chat gehen seltener verloren (14.12.2026)
 
