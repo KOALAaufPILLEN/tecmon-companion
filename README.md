@@ -10,7 +10,7 @@
   <a href="tools/cs2-companion/README.md">Setup guide</a>
 </p>
 
-**Current version: 0.72.0.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
+**Current version: 0.75.0.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
 
 I live on your Windows desktop. I help turn CS2 demos into highlight videos, translate your match chat locally and keep you company between rounds. You choose my look, my voice and which tools you want to use.
 
@@ -200,12 +200,22 @@ I can float as a live 3D figure or use pre-rendered sprites in **Low process** m
 
 | Part of me | Things you can change |
 | --- | --- |
-| Shell | Paint on the 3D model, use six orthogonal side views or work on the flat UV layout. |
+| Shell | Paint on the 3D model, use six orthogonal side views or project PNG/JPEG pictures onto my shell. |
 | Materials & effects | **20 materials**, **24 part effects**, patterns, glow and model effects. Select several areas together, then undo or redo a change. |
-| Skins & eyes | **42 downloadable skins** and **10 eye designs**, plus your own eyes and editable designs. |
+| Skins & faces | **42 downloadable original skins**, **10 eye designs** and **23 detailed LED face sets**, plus painted or PNG eyes, separate resting/speaking mouths and editable designs. |
 | Speech bubble | Six shapes, nine presets, your own colours and glow, 40–100% opacity, size and position. Drag it to detach it; click it to dismiss it. |
 | Info field | Optional movable panel with recent messages, live values and analysis progress. It hides during a live round while you're alive. |
 | Personality | Super Nice, Normal, Nerdy or the opt-in **18+ HUAN mode**. This changes my tone, not when I speak or which information I use. |
+
+Choose my **base model** in **Anpassen → TecMon gestalten**: Original, Tiger, Kaiju, Dragon, Amethyst, Orbit, Deep Sea, Steel, Cyber Tigers, skull and bone designs, three Mechas, two Phoenixes, Industry, Reef, Rosegold, Green Crest, Wolf or Scarab. I keep a separate saved look for each model, including your pictures, eyes and material settings. Close the paint studio before switching. My installer includes the models; an updater downloads a missing model only when needed. Earlier model revisions remain selectable as **bisherige Version**, with their own saved looks.
+
+My existing skins stay under **TecMon Original · previous base model** in the paint studio. I only accept a shared design on the base model it was made for. New bases use their own Meshy texture, direct painting and image projection; their additional texture skins will come later.
+
+In **Augen & Münder**, choose from 23 small, detailed LED faces matched to the additional models. Each has editable eyes and resting/speaking mouths, with subtle brows or tiny fangs where they suit the shell. The existing original TecMon keeps its active original face. Downloading caches artwork; choosing creates a draft and **Save** applies it without changing your shell or base. Earlier illustrated and simple LED drafts are preserved but hidden from the gallery; saved custom faces remain intact.
+
+In **Malstudio → Gesicht entwerfen**, give me separate **eyes**, a **resting mouth** and an optional **speaking mouth**. Paint each layer or choose **PNG hochladen**. Aligned images keep their shared face layout; uncheck the full-face option to fit a tightly cropped motif. Transparent PNGs stay local (up to 32 MB and 4096²); each layer becomes 48 × 32 editable pixels, so fine artwork loses detail. I alternate resting and speaking mouths during my existing speaking animation; this is not audio lip sync. Without a speaking mouth I keep the resting one. Blinking keeps the mouth still. Save, undo and shared design files include the separate layers; older one-piece faces still work.
+
+In **Bilder auftragen**, choose front, left, back or right and load a separate picture for each view. Top and bottom are optional. Drag a picture into place, adjust its size, rotation, opacity or mirroring, and check the result in 3D. Transparent PNGs work as stickers. **Alle Bilder übernehmen** bakes the prepared views into one editable paint draft; you can undo it or keep painting. My LED face stays free for your eye designs. The file picker accepts local PNG/JPEG files up to 32 MB and 4096 × 4096 pixels. Pictures are processed on your PC; saved designs contain the baked paint, not the source file or its path. The current paint format has 256 × 256 texels, so very small details are simplified.
 
 The paint studio keeps changes as a draft until **Save**. You can share a design as a `.tecmon-design` file. While you're painting, my desktop figure pauses and hides so the studio has room to work.
 

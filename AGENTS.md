@@ -1,5 +1,37 @@
 # Regeln für den TecMon Companion
 
+## Kleine LED-Gesichter und Original-TecMon (Nutzerentscheid 15.12.2026)
+
+- Das bestehende Original-TecMon behält sein aktuell aktives Originalgesicht. Nicht durch eine neue Classic-
+  Interpretation ersetzen; Originalmodell aus der neuen Serie ausschließen, gespeicherte Profile nicht umstellen.
+- 23 zusätzliche Modelle erhalten kleinere, mit dem eingebauten image_gen erzeugte LED-Augen, dezente Brauen
+  wo passend, kleine Ruhe-/Sprechmünder und selektive Fangzähne. Exakte Prompts/Quellen in
+  `scripts/figure-3d/led-eyes-v2/`; keine Quelle löschen. Frühere ausgearbeitete und einfache LED-Entwürfe mit
+  `parked: true` nur aus der normalen Galerie ausblenden; veröffentlichte Bytes/IDs erhalten.
+- Pixel-Lock: exakt 48×32 RGBA, Alpha nur 0/255, nearest-neighbour; je Auge einschließlich Braue höchstens
+  9×9, Mund höchstens 8×6. Augenhöhe/-abstand und Mundhöhe pro Modell in specs.json festlegen. Dieselben
+  Lippen-/Fangpixel in Ruhe/Sprechen; keine unabhängig generierten Zahnformen zwischen Zuständen.
+- Nativ auf jedem zugeordneten Modell vorn, bei 35°, mit Sprechen/Blinzeln/Blick und hinten prüfen. Tigeraugen
+  nach innen, Wolfaugen nach außen versetzen, Knochenkronen-Mund höher setzen, damit Mesh-Zähne nicht die
+  Mimik verdecken. Geometrie unverändert. `LedEyeSelfTest` prüft alle 23 plus Galerie/Undo/Save/Export.
+
+## Neue Basen und Gesichtspakete (Nutzerwunsch 14.12.2026, ab 0.75.0)
+
+- Neue Laufzeitmodelle isolieren sichtbares Visierglas in einem eigenen Atlasstreifen (`--isolate-visor`).
+  Nur UVs und doppelte Naht-Vertices ändern, niemals Positionen/Normalen/Dreiecksrichtung. Alte Pakete/IDs bleiben
+  bytegleich, neue Revisionen mit `supersedes` anhängen; alte Bemalungen nicht automatisch auf neue UVs migrieren.
+  Frühere Revisionen weiterhin unter „bisherige Version“ anbieten. Masken nativ vorn/hinten samt Augen, Sprechen,
+  Blinzeln, Bildprojektion und Studio prüfen. Dunkel getöntes Glas braucht ggf. `--visor-blue-ratio 0`;
+  nur nach Sichtprüfung nutzen. Kein kostenpflichtiger Meshy-Auftrag für gelieferte Modelle.
+- `face-…-v1` ergänzt die zehn alten Augenpakete, ersetzt deren Bytes nicht. Neues Format `tecmon-face-layers`
+  mit abgeflachtem `pixels` und streng geprüften `faceLayers` (eyes/mouth/talk), höchstens 40 KB.
+  Auswahl übernimmt alle Ebenen in den Entwurf; Hülle, Materialien und Basismodell bleiben erhalten.
+  `FacePackSelfTest` prüft die tatsächlichen zehn Dateien und den nativen Galeriepfad.
+- Ober-/Unterkiefer genau einmal als Bildquelle verwenden; Mundzustände nur durch Verschieben/Verdecken derselben
+  Pixel bauen. Classic, Cyber, weicher Tiger, Amethyst und Orbit ohne Zähne; Orbit ohne goldene Augenringe.
+  Quellen, Prompts und Einzel-PNGs im lokalen Lieferordner erhalten, Paket-/Kiefer-Hashes in
+  `scripts/figure-3d/face-packs-v1/provenance.json`. Nur 48×32-Pixel-Details versprechen.
+
 ## YouTube Shorts mit Eingabe-Anzeige (Nutzerwunsch 08.12.2026, `input-overlay.mjs`)
 
 - `shorts-v1`: Auftrag `short: true` ergibt 1080 × 1920 (Kopfzeile, mittig zugeschnittenes Gameplay, Eingabe-Panel),
@@ -94,6 +126,22 @@
 - Gelieferte Kennungen und Namen mit fremden Marken-, Skin- oder Werknamen (etwa CS2-Skins wie Asiimov, Dragon Lore,
   Fade, Hyper Beast) vor der Veröffentlichung neutral umbenennen; danach sind IDs fest. Bestehende Katalogeinträge
   dürfen durch eine Lieferung nie verändert werden. Galerie-Vorschauen trotzdem nur aus der Windows-CI.
+
+## Getrennte Gesichtsebenen und lokale PNGs (Nutzerwunsch 13.12.2026, ab 0.74.0)
+
+- Malstudio → Gesicht entwerfen: Augen, Ruhemund und optionaler Sprechmund separat malen/laden/leeren.
+  PNG nur im nativen Prozess dekodieren, Signatur/Abmessungen vorab prüfen (32 MB, 4096²), keine Pfade im Profil.
+  Transparenz und gemeinsame 3:2-Gesichtsfläche erhalten; alternativ zugeschnittenes Motiv proportional einpassen.
+- Optionales additives `faceLayers` mit `eyes`, `mouth`, optional `talk`: je genau 48×32 RGBA Base64.
+  Der Dienst prüft alle Ebenen streng; `face` ist die passende abgeflachte Ruheansicht für ältere Clients.
+  Alpha-Komposition in JS und C# identisch (Mund über Augen, gerundetes Straight Alpha). Neue Ebenen erst beim
+  Bearbeiten erzeugen; alte Gesichter/Pakete bytegleich erhalten. Legacy-Aufteilung bei Zeile 21, nur als Startpunkt.
+- Bei Ebenen-Gesichtern nutzt nur `talkA` den Sprechmund; `talkB` die Ruheansicht. Ohne Sprechmund Ruhemund behalten.
+  Andere Ausdrücke behalten das eigene Ruhegesicht; Blinzeln staucht nur Augen, nie den Mund. Alte einteilige
+  Designs behalten ihre bisherige Ausdruckslogik. Keine automatische Mikrofonabfrage oder Audio-Lippensynchronisation.
+- Alle Ebenen gehören zu Entwurf/Undo/Redo/Design-Export und dem ausgewählten Basismodell. Vorlage aus der
+  Augen-Galerie ersetzt wie bisher das vollständige Gesicht; PNG-Import ersetzt nur die gewählte Ebene.
+  Native `FaceLayerSelfTest` prüft PNG/History/Import/Export sowie Ruhe/Sprechen/Blinzeln/Rückseite aller Basismodelle.
 
 ## Augen-Downloads und Darstellung (Nutzerwunsch, ab 0.65.0)
 
@@ -254,6 +302,45 @@
 - `PaintStudioSelfTest.cs` prüft nativ alle sechs Ansichten, UV-Übertragung, Teile, Undo/Redo, Speichern,
   Materialkacheln (seit 0.64 statt Menü) und bestehende Designs/Effekte. Nur eigene Offscreen-
   Fenster aufnehmen. `DesktopInteractionSelfTest.cs` prüft Pause, Show-Sperre und Wiederherstellung der Figur.
+
+## Lokale Bildprojektion statt UV-Bedienung (Nutzerentscheid 12.12.2026, ab 0.72.0)
+
+- „Bilder auftragen“ ersetzt den sichtbaren UV-Modus, intern `Mode.Flat` und UV-Zuordnung für Altformate/Tests erhalten.
+  Ein lokales PNG/JPEG pro Seite, vier Hauptseiten und optional oben/unten. Bilder bleiben im nativen Prozess;
+  keine Server-Uploadroute, keine freien URLs, keine KI-Anfrage. Maximal 32 MB und 4096², danach auf maximal 2048²
+  begrenzt. Pfade/Quelldateien nie in Entwürfe schreiben. Der Nutzer erstellt seine Texturen selbst in Meshy.
+- `FigureImageProjection` projiziert pro Zieltexel über die aktuelle Modellgeometrie und prüft den Tiefenpuffer;
+  stärkste normale Ausrichtung entscheidet Seiten-Überlappungen. Ergänzungen kleiner UV-Inseln nur aus tatsächlich
+  sichtbaren Oberflächen. Transparenz und LED-Schutz erhalten. Basismodell/UV-Version niemals pauschal austauschen.
+- Vorschau 2D/3D muss Malpixel/Teilmaske vollständig zurücksetzen; projizierte Daten nach Eingabeänderungen neu
+  berechnen, sonst wiederverwenden. Übernehmen aller Ansichten = ein Undo-Schritt; Speichern und Export übernehmen
+  offene Ansichten. Speicherung im bestehenden 256²-RGBA-Format; keine höhere Ausgabeschärfe versprechen.
+- `ImageProjectionSelfTest.cs` prüft Sichtbarkeit/Rückseite, Alpha, Ausrichtung, vier Seiten, LED-Schutz, Dateigrenzen,
+  Vorschau ohne Entwurfsänderung und Undo/Redo/Speichern. Keine echten Nutzerbilder oder Bildschirmfotos in Tests.
+
+## Katalogisierte Meshy-Basismodelle (ab 0.73.0)
+
+- `figure-model-catalog.json` bindet neue Modell-IDs an feste Commit-URLs, Bytes, Größe und SHA-256.
+  Repository-Quellen als begrenzte `.part`-Dateien, jeder Teil plus Gesamt-ZIP gehasht; vor Installer/CI mit
+  `scripts/assemble-base-models.mjs` zu vollständigen ZIPs zusammensetzen. Ein Zeitlimit pro gesamtem Modell.
+  Veröffentlichte IDs/Pakete niemals ersetzen; neue UV-/Geometrieversion = neue ID. Große Quell-GLBs unverändert lassen.
+- Installer/Portable enthalten alle Laufzeitmodelle, der kleine Updater nur den Katalog und Code. Nur
+  `FigureModelSource` liest die Dateien nativ. Eingebettetes Original niemals für eine gewählte neue Basis verwenden.
+- Bemalungen je Basismodell getrennt speichern, Originaldatei `figure-paint.json` beibehalten. Design-Dateien
+  binden neue Bemalungen an `baseModel`; Dateien ohne Kennung gehören zum Original. Falsche Basis/alte UV-Skins ablehnen.
+- Modellwechsel erst nach geprüftem Download; offene Studios schützen und veraltete Speicheraufträge ablehnen.
+  Sparmodus lädt nie automatisch, zeigt bei installierter neuer Basis deren eigene zwischengespeicherte Ansichten.
+- Neue Basis hat eigene Visier-/Teilmaske und LED-Projektion. UV-Splitter konservativ samt Filterrand ausschließen;
+  Front/Rückseite mit Blinzeln, eigenen Augen und Seitenblick pixelgenau prüfen (`BaseModelSelfTest`).
+- Laufzeitmodelle lokal mit `import_base_model.py` reduzieren, nativ prüfen; keine neuen bezahlten Meshy-Aufträge
+  für vom Nutzer bereits selbst texturierte Modelle starten. Aktuell 256²-Bemalung und grobe Hüllen-/Rückseiten-/Lichtgruppen.
+
+## Basismodelle und bisherige Skins (Nutzerentscheid 12.12.2026)
+
+- Alle bisherigen Skins erhalten und im Malstudio unter „TecMon Original · bisheriges Basismodell“ zeigen.
+  Der Paketdienst kennzeichnet diese Atlanten mit `baseModel: "tecmon-original"`; IDs, Hashes und gespeicherte
+  Benutzerentwürfe bleiben erhalten. Neue Meshy-Basismodelle bekommen jeweils eigene Textur-Skins;
+  alte UV-Atlanten nicht pauschal auf neue Geometrie übertragen. Nur tatsächlich katalogisierte, nativ geprüfte Modelle anbieten. Untexturierte/ungeprüfte Exporte nicht als verfügbar darstellen.
 
 ## Nachladbare Companion-Skins (Nutzerwunsch 29.11.2026, ab 0.59.0)
 
@@ -1541,3 +1628,7 @@ eingebaut wurde, steht im Update-Protokoll dort.
   Wartung offen lassen, nicht als Aufnahmebeginn behandeln. Wechsel Wartung →
   Aufnahme auch bei durchgehend aktivem Status erkennen; Status/Tray passend benennen.
   Mit echtem Popup im isolierten nativen Interaction-Selftest prüfen.
+
+- Classic-Mund ab `face-classic-v2`: in Ruhe nur das obere Lächeln; beim Öffnen Mundwinkel verankern,
+  vorhandene Unterlippe spaltenweise anpassen und Mundhöhle schließen. Kein zweiter schwebender Bogen,
+  keine harte waagerechte Schnittkante. Augen und alte Paketbytes erhalten; `scripts/revise-classic-mouth.mjs`.

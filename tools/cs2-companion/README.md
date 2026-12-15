@@ -4,6 +4,13 @@
 
 I'm TecMon. Let me walk you from setup to your first local recording. The installer asks for your language first and continues in it; parts of my app are still German, so I've included the German labels where you need to click. You can switch my menus to English (or Spanish, French, Portuguese, Polish, Turkish, Russian) under Einstellungen › Figur, Ansicht, Autostart › „Sprache der Oberfläche“. Changes and release history live in [CHANGELOG.md](../../CHANGELOG.md).
 
+For my new Meshy bodies, open **Anpassen → TecMon gestalten**, choose a base and close the studio before switching.
+In **Malstudio → Augen & Münder**, choose one of 23 small LED faces matched to the additional models.
+Eyes and resting/speaking mouths stay editable; suitable models have subtle brows or tiny fangs. The existing
+original TecMon keeps its active original face. Choosing creates a draft; **Save** applies it. Earlier illustrated
+and simple LED drafts stay preserved, hidden from the gallery. Saved custom faces remain intact.
+Earlier base revisions remain selectable as **bisherige Version**, with their own paint and original UV layout.
+
 <img src="../../docs/readme/start.svg" width="100%" alt="">
 
 ## Settle me in
@@ -121,3 +128,10 @@ Approved websites can request validated demos and recording scenes, and retrieve
 Use `scripts/build-companion-installer.ps1`; see [BUILDING.md](../../BUILDING.md). The build checks `windows/dependency-manifest.json`, extracts verified upstream packages and compiles the launcher and setup with the Windows .NET Framework compiler. My Rust demo rewriter is built with `cargo build --locked`.
 
 Run `npm test` from the repository root. Setup tests use their own test data folder. Automated tests don't replace a real CS2 recording check. Don't commit runtime binaries or personal data. Package and attribution records are in `windows/THIRD-PARTY-NOTICES.txt` and `windows/dependency-manifest.json`.
+
+## Choose my shape and paint it
+
+
+In **Malstudio → Gesicht entwerfen**, paint or load a local PNG separately for eyes, resting mouth and speaking mouth. Shared full-face canvases keep their alignment; tightly cropped artwork can be fitted instead. PNG limits: 32 MB and 4096², reduced to 48 × 32 RGBA per editable layer. Only pixels are saved. Speaking uses the existing animation cadence, not audio lip sync; no speaking layer means the resting mouth stays. Blinking preserves the mouth. Undo/redo, profile saves and design files retain all three layers. Existing one-piece eye packs keep their previous behavior.
+
+Each shape remembers its own saved paint, eyes and materials. My older UV skins stay with **TecMon Original**. Open **Malstudio → Hülle bemalen → Bilder auftragen** to place a PNG/JPEG on the front, left, back and right, with top/bottom available too. You can still paint directly on my 3D shell. Your pictures stay local; I save the projected paint, not their source files. Painting is currently 256², so small details have limited resolution.

@@ -10,6 +10,11 @@ Copy-Item -LiteralPath (Join-Path $repo 'tools/cs2-companion/Start-TecMon.cmd'),
 Copy-Item -LiteralPath (Join-Path $repo 'tools/cs2-companion/public') -Destination $stage -Recurse
 Copy-Item -LiteralPath (Join-Path $repo 'tools/cs2-companion/windows') -Destination $stage -Recurse
 Copy-Item -LiteralPath (Join-Path $repo 'tools/cs2-companion/figure-model.json') -Destination $stage
+Copy-Item -LiteralPath (Join-Path $repo 'tools/cs2-companion/figure-model-catalog.json') -Destination $stage -Force
+New-Item -ItemType Directory -Path (Join-Path $stage 'figure-model') -Force | Out-Null
+Copy-Item -LiteralPath (Join-Path $repo 'tools/cs2-companion/windows/desktop-bot-model.zip') -Destination (Join-Path $stage 'figure-model/desktop-bot-model.zip') -Force
+& node (Join-Path $repo 'scripts/assemble-base-models.mjs') (Join-Path $stage 'figure-model')
+if($LASTEXITCODE -ne 0){throw 'Base model assembly failed'}
 if ($NodeExe -or $NodeLicense) {
   if (-not ($NodeExe -and $NodeLicense)) { throw 'NodeExe und NodeLicense zusammen angeben.' }
   New-Item -ItemType Directory -Path (Join-Path $stage 'runtime') | Out-Null

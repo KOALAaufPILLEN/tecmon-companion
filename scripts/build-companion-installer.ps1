@@ -42,6 +42,10 @@ foreach($name in @('desktop-bot.png','desktop-bot-3d.png','splash-logo.png')) {R
 New-Item -ItemType Directory -Path (Join-Path $stage 'figure-model') -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $source 'windows/desktop-bot-model.zip') -Destination (Join-Path $stage 'figure-model/desktop-bot-model.zip') -Force
 Copy-Item -LiteralPath (Join-Path $source 'figure-model.json') -Destination $stage -Force
+Copy-Item -LiteralPath (Join-Path $repo 'tools/cs2-companion/figure-model-catalog.json') -Destination $stage -Force
+New-Item -ItemType Directory -Path (Join-Path $stage 'figure-model') -Force | Out-Null
+& node (Join-Path $repo 'scripts/assemble-base-models.mjs') (Join-Path $stage 'figure-model')
+if($LASTEXITCODE -ne 0){throw 'Base model assembly failed'}
 # Vollständiger Installer: Branding und Animationen lokal, ohne ersten Netzwerkabruf.
 New-Item -ItemType Directory -Path (Join-Path $stage 'branding') -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $source 'branding/TecMon-Branding-v3.json'),(Join-Path $source 'branding/TecMon-Motion-v4.json') -Destination (Join-Path $stage 'branding') -Force

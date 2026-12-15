@@ -31,8 +31,9 @@ jobs:
           python scripts/figure-3d/restore_skin_sources.py
       - name: Verify skin projection and face isolation rules
         run: |
-          python -m pip install --quiet numpy pillow opencv-python-headless
+          python -m pip install --quiet numpy pillow scipy opencv-python-headless
           python scripts/figure-3d/test_paint_sheet.py
+          python scripts/figure-3d/test_import_base_model.py
       - name: Test TecMon demo rewriter
         if: runner.os == 'Linux'
         run: |
@@ -114,6 +115,65 @@ jobs:
           $test.WaitForExit()
           if($test.ExitCode -ne 0){throw 'Eye gallery/bubble/size test failed'}
           Get-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'appearance-test/result.txt')
+      - name: Verify local image projection and draft history
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $compiler=Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+          $native=(Resolve-Path -LiteralPath 'tools/cs2-companion/windows/TecMon.cs').Path
+          $exe=Join-Path $env:RUNNER_TEMP 'ImageProjectionSelfTest.exe'
+          & $compiler /nologo /langversion:5 /target:exe /main:ImageProjectionSelfTest /platform:x64 /optimize+ /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Web.Extensions.dll /r:Microsoft.CSharp.dll ("/resource:"+(Resolve-Path -LiteralPath 'tools/cs2-companion/windows/desktop-bot-model.zip').Path+",TecMonModel") ("/resource:"+(Resolve-Path -LiteralPath 'tools/cs2-companion/public/splash-logo.png').Path+",TecMonLogo") "/out:$exe" $native (Resolve-Path -LiteralPath 'tools/cs2-companion/windows/ImageProjectionSelfTest.cs').Path
+          if($LASTEXITCODE -ne 0){throw 'Image projection test compilation failed'}
+          & $exe (Join-Path $env:RUNNER_TEMP 'image-projection-test')
+          if($LASTEXITCODE -ne 0){throw 'Image projection test failed'}
+      - name: Verify base models, isolated paint and protected LED faces
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $stage=Join-Path $env:RUNNER_TEMP 'base-model-test'
+          New-Item -ItemType Directory -Path (Join-Path $stage 'figure-model') -Force | Out-Null
+          Copy-Item -LiteralPath 'tools/cs2-companion/figure-model-catalog.json' -Destination $stage
+          node scripts/assemble-base-models.mjs (Join-Path $stage 'figure-model')
+          if($LASTEXITCODE -ne 0){throw 'Base model assembly failed'}
+          $compiler=Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+          $native=(Resolve-Path -LiteralPath 'tools/cs2-companion/windows/TecMon.cs').Path
+          $exe=Join-Path $stage 'BaseModelSelfTest.exe'
+          & $compiler /nologo /langversion:5 /target:exe /main:BaseModelSelfTest /platform:x64 /optimize+ /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Web.Extensions.dll /r:Microsoft.CSharp.dll ("/resource:"+(Resolve-Path -LiteralPath 'tools/cs2-companion/windows/desktop-bot-model.zip').Path+",TecMonModel") ("/resource:"+(Resolve-Path -LiteralPath 'tools/cs2-companion/public/splash-logo.png').Path+",TecMonLogo") "/out:$exe" $native (Resolve-Path -LiteralPath 'tools/cs2-companion/windows/BaseModelSelfTest.cs').Path
+          if($LASTEXITCODE -ne 0){throw 'Base model test compilation failed'}
+          & $exe $stage (Join-Path $stage 'renders')
+          if($LASTEXITCODE -ne 0){throw 'Base model test failed'}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        with:
+          name: base-model-renders
+          path: ${{ runner.temp }}/base-model-test/renders
+      - name: Verify independent face PNG layers and talking mouths
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $stage=Join-Path $env:RUNNER_TEMP 'base-model-test'
+          $compiler=Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+          $native=(Resolve-Path -LiteralPath 'tools/cs2-companion/windows/TecMon.cs').Path
+          $exe=Join-Path $stage 'FaceLayerSelfTest.exe'
+          & $compiler /nologo /langversion:5 /target:exe /main:FaceLayerSelfTest /platform:x64 /optimize+ /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Web.Extensions.dll /r:Microsoft.CSharp.dll ("/resource:"+(Resolve-Path -LiteralPath 'tools/cs2-companion/windows/desktop-bot-model.zip').Path+",TecMonModel") ("/resource:"+(Resolve-Path -LiteralPath 'tools/cs2-companion/public/splash-logo.png').Path+",TecMonLogo") "/out:$exe" $native (Resolve-Path -LiteralPath 'tools/cs2-companion/windows/FaceLayerSelfTest.cs').Path
+          if($LASTEXITCODE -ne 0){throw 'Face layer test compilation failed'}
+          & $exe (Join-Path $stage 'face-layers')
+          if($LASTEXITCODE -ne 0){throw 'Face PNG/painting/talking mouth test failed'}
+          $exe=Join-Path $stage 'FacePackSelfTest.exe'
+          & $compiler /nologo /langversion:5 /target:exe /main:FacePackSelfTest /platform:x64 /optimize+ /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Web.Extensions.dll /r:Microsoft.CSharp.dll ("/resource:"+(Resolve-Path -LiteralPath 'tools/cs2-companion/windows/desktop-bot-model.zip').Path+",TecMonModel") ("/resource:"+(Resolve-Path -LiteralPath 'tools/cs2-companion/public/splash-logo.png').Path+",TecMonLogo") "/out:$exe" $native (Resolve-Path -LiteralPath 'tools/cs2-companion/windows/FacePackSelfTest.cs').Path
+          if($LASTEXITCODE -ne 0){throw 'Face package test compilation failed'}
+          & $exe $stage (Get-Location).Path (Join-Path $stage 'face-layers/packages')
+          if($LASTEXITCODE -ne 0){throw 'Face package gallery/speech test failed'}
+          $exe=Join-Path $stage 'LedEyeSelfTest.exe'
+          & $compiler /nologo /langversion:5 /target:exe /main:LedEyeSelfTest /platform:x64 /optimize+ /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Web.Extensions.dll /r:Microsoft.CSharp.dll ("/resource:"+(Resolve-Path -LiteralPath 'tools/cs2-companion/windows/desktop-bot-model.zip').Path+",TecMonModel") ("/resource:"+(Resolve-Path -LiteralPath 'tools/cs2-companion/public/splash-logo.png').Path+",TecMonLogo") "/out:$exe" $native (Resolve-Path -LiteralPath 'tools/cs2-companion/windows/LedEyeSelfTest.cs').Path
+          if($LASTEXITCODE -ne 0){throw 'LED eye test compilation failed'}
+          & $exe $stage (Get-Location).Path (Join-Path $stage 'face-layers/led-eyes')
+          if($LASTEXITCODE -ne 0){throw 'Model-matched LED eye test failed'}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        with:
+          name: face-layer-renders
+          path: ${{ runner.temp }}/base-model-test/face-layers
       # Galerie-Vorschauen nur aus echten Windows-Renderbildern: Ergebnis als Artefakt für finalize_skin_packs.py.
       # Läuft auch, wenn ein früherer Schritt (etwa veraltete previews.json) scheitert.
       - name: Render skin gallery natively

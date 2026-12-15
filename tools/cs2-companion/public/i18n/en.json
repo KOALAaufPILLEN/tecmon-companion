@@ -1607,5 +1607,10 @@
  "Eigene Replays finden und an tecmon.online geben": "Find your own replays and hand them to tecmon.online",
  "Karte & Landeplan und Stats auf der Webseite": "Map & drop plan and stats on the website",
  "Liest nur Replays aus FortniteGame\\Saved\\Demos, legt keine Dateien im Spielordner an": "Only reads replays from FortniteGame\\Saved\\Demos, creates no files in the game folder",
- "Epic Games": "Epic Games"
+ "Epic Games": "Epic Games",
+ "Basismodell": "Base model",
+ "Dein TecMon": "Your TecMon",
+ "Vorschau des gewählten Basismodells": "Preview of the selected base model",
+ "Modell verwenden": "Use model",
+ "Modellkatalog wird geladen …": "Loading model catalogue …"
 }

@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-14",
+  "tool": "built-in image_gen",
+  "existingArt": "The ten approved eye sources and six unchanged jaw sources from tecmon_faces_ready_v1 were reused. Their SHA-256 values are in provenance.json. No eye pair was regenerated.",
+  "commonPrompt": "Use case precise-object-edit. Edit this transparent game face asset sheet. [CHANGE] Keep the two separate mouth components side by side, upper lip on LEFT and lower lip on RIGHT. Keep their framing, scale and positions. Clean stray speckles and ragged alpha pixels outside both lips, crisp smooth edges. Actual transparent PNG background, no background fill, no robot head, no text.",
+  "corrections": [
+    {
+      "id": "cyber",
+      "source": "cyber-jaws.png",
+      "prompt": "Use case precise-object-edit. Edit this transparent game face asset sheet. Change ONLY the upper mouth component on the LEFT: remove both ivory canine teeth completely and replace their bases with a smooth uninterrupted gunmetal contour. No teeth, no spikes, no jagged inner edge, no tongue. Keep its curved upper mechanical lip, segmented steel ends and small cyan light accents. Preserve the lower mouth component on the RIGHT exactly in shape, scale, placement and cyan details. Keep the two separate mouth components side by side, upper lip on left lower lip on right, same framing and ample transparent empty background, no text. This is a friendly robot mouth, not an animal. Actual PNG transparency.",
+      "generatedFile": "exec-2211bc76-e219-4b68-b0ec-acd27950afda.png"
+    },
+    {
+      "id": "tiger",
+      "source": "tiger-jaws.png",
+      "change": "Remove the single ivory fang/tooth below the LEFT upper lip. Restore a smooth warm cream feline muzzle contour, symmetrical, with no teeth or pointed projections. Preserve the soft rounded feline shape. RIGHT lower lip unchanged.",
+      "generatedFile": "exec-79ed0fa5-1dcd-45d1-92cf-b849750b3e8b.png"
+    },
+    {
+      "id": "orbit",
+      "source": "orbit-jaws.png",
+      "change": "Remove all four ivory teeth below the LEFT upper lip. Restore one smooth uninterrupted rounded glossy cobalt-blue upper smiling lip with cyan inner edge. No teeth, spikes or rings. RIGHT lower lip unchanged.",
+      "generatedFile": "exec-66b8a0b6-0f03-44a7-be02-40040a04ef1c.png"
+    },
+    {
+      "id": "amethyst",
+      "source": "amethyst-jaws.png",
+      "change": "Remove the three downward triangular toothlike crystal projections below the LEFT upper lip, and smooth the two pointed end projections into gentle short rounded/faceted corners. Retain the purple faceted gemstone material as a continuous slender upper lip. No teeth or fang silhouettes. RIGHT lower lip unchanged.",
+      "generatedFile": "exec-e2c9a632-8abe-43b1-9077-9263338306a3.png"
+    }
+  ],
+  "assembly": "scripts/build-companion-faces.mjs positions one upper jaw and one lower jaw on a shared 1536x1024 canvas. The resting upper lip occludes lower teeth; speech translates the same lower jaw down by 88 pixels. scripts/package-companion-faces.mjs stores three canonical 48x32 layers and a matching flattened resting face. No new teeth are generated between states."
+}

@@ -7,7 +7,7 @@ import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {once} from 'node:events';
 import {createCompanion} from '../server.mjs';
-import {createFigureSkinPacks, SKIN_PACK_ROOT} from '../figure-skin-packs.mjs';
+import {createFigureSkinPacks, SKIN_PACK_ROOT, SKIN_BASE_MODEL} from '../figure-skin-packs.mjs';
 import {createFigurePaint, PACK_ATLAS_IDS} from '../figure-paint.mjs';
 
 test('Gallery previews belong to the current renderer, model and pinned skin bytes', async () => {
@@ -47,7 +47,10 @@ test('Skin download verifies the pinned bytes and persists; browsing never downl
   const f=await fixture(async (url, options) => {
     calls++; assert.equal(url, SKIN_PACK_ROOT+'kaiju-v2.jpg'); assert.equal(options.redirect,'error'); return new Response(f.bytes);
   });
-  assert.equal((await f.packs.list()).items.length,PACK_ATLAS_IDS.length);assert.equal(calls,0);assert.equal(f.paint.state().revision,0);
+  const list=await f.packs.list();
+  assert.deepEqual(list.baseModel,SKIN_BASE_MODEL);
+  assert.ok(list.items.every(item=>item.baseModel==='tecmon-original'));
+  assert.equal(list.items.length,PACK_ATLAS_IDS.length);assert.equal(calls,0);assert.equal(f.paint.state().revision,0);
   await Promise.all([f.packs.install('kaiju-v2'),f.packs.install('kaiju-v2')]);assert.equal(calls,1);
   assert.equal((await createFigureSkinPacks(f.dir,f.options)).has('kaiju-v2'),true);
   assert.equal(f.packs.atlas('kaiju-v2').image,f.bytes.toString('base64'));

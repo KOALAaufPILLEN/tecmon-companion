@@ -73,36 +73,6 @@
       ]
     },
     {
-      "id": "wardogs",
-      "title": "Scoreboard-Foto ist aus",
-      "controls": [
-        {
-          "id": "wardogs-toggle",
-          "kind": "button",
-          "label": "Einschalten",
-          "options": []
-        },
-        {
-          "id": "wardogs-name",
-          "kind": "input",
-          "label": "Ingame-Name",
-          "options": []
-        },
-        {
-          "id": "wardogs-save",
-          "kind": "button",
-          "label": "Name speichern",
-          "options": []
-        },
-        {
-          "id": "wardogs-capture",
-          "kind": "button",
-          "label": "Jetzt testen",
-          "options": []
-        }
-      ]
-    },
-    {
       "id": "screen-chat",
       "title": "Chat-Übersetzer für alle Spiele ist aus",
       "controls": [
@@ -125,6 +95,24 @@
           "options": []
         },
         {
+          "id": "screen-chat-game-colors",
+          "kind": "checkbox",
+          "label": "Farben aus dem Spiel",
+          "options": []
+        },
+        {
+          "id": "screen-chat-move",
+          "kind": "button",
+          "label": "Overlay verschieben",
+          "options": []
+        },
+        {
+          "id": "screen-chat-reset",
+          "kind": "button",
+          "label": "Nach unten mittig",
+          "options": []
+        },
+        {
           "id": "screen-chat-language",
           "kind": "select",
           "label": "Meine Sprache",
@@ -141,6 +129,47 @@
           "kind": "checkbox",
           "label": "Als eigenes Fenster (auch anderer Bildschirm)",
           "options": []
+        },
+        {
+          "id": "screen-chat-cover",
+          "kind": "checkbox",
+          "label": "Originalchat verdecken",
+          "options": []
+        },
+        {
+          "id": "screen-chat-cover-opacity",
+          "kind": "select",
+          "label": "Deckkraft",
+          "options": [
+            {
+              "value": "100",
+              "label": "100 % (ganz deckend)"
+            },
+            {
+              "value": "90",
+              "label": "90 %"
+            },
+            {
+              "value": "80",
+              "label": "80 %"
+            },
+            {
+              "value": "70",
+              "label": "70 %"
+            },
+            {
+              "value": "60",
+              "label": "60 %"
+            },
+            {
+              "value": "50",
+              "label": "50 %"
+            },
+            {
+              "value": "40",
+              "label": "40 %"
+            }
+          ]
         },
         {
           "id": "screen-chat-interval",
@@ -198,6 +227,11 @@
               "label": "Automatisch (beste eigene Karte)"
             }
           ]
+        },
+        {
+          "id": "screen-chat-economy",
+          "kind": "checkbox",
+          "label": "Im Sparmodus beim Spielen „Schnell“ nutzen"
         },
         {
           "id": "screen-chat-gemma-install",
@@ -962,6 +996,18 @@
       ]
     },
     {
+      "id": "fortnite-replays",
+      "title": "Fortnite-Replays",
+      "controls": [
+        {
+          "id": "fortnite-refresh",
+          "kind": "button",
+          "label": "Neu laden",
+          "options": []
+        }
+      ]
+    },
+    {
       "id": "quiz",
       "title": "Kennst du CS2?",
       "controls": [
@@ -1631,6 +1677,12 @@
           "options": []
         },
         {
+          "id": "motion-pattern-general",
+          "kind": "button",
+          "label": "Allgemeine Schätzung verwenden",
+          "options": []
+        },
+        {
           "id": "motion-app",
           "kind": "input",
           "label": "Nur bei dieser App (Exe-Name)",
@@ -1847,6 +1899,45 @@
           "kind": "checkbox",
           "label": "Mit Windows starten",
           "options": []
+        },
+        {
+          "id": "ui-language",
+          "kind": "select",
+          "label": "Sprache der Oberfläche",
+          "options": [
+            {
+              "value": "de",
+              "label": "Deutsch"
+            },
+            {
+              "value": "en",
+              "label": "English"
+            },
+            {
+              "value": "es",
+              "label": "Español"
+            },
+            {
+              "value": "fr",
+              "label": "Français"
+            },
+            {
+              "value": "pt",
+              "label": "Português"
+            },
+            {
+              "value": "pl",
+              "label": "Polski"
+            },
+            {
+              "value": "tr",
+              "label": "Türkçe"
+            },
+            {
+              "value": "ru",
+              "label": "Русский"
+            }
+          ]
         },
         {
           "id": "figure-menu-key",
@@ -3019,18 +3110,6 @@
           "kind": "button",
           "label": "Dota 2 entfernen – mit Rückfrage",
           "options": []
-        },
-        {
-          "id": "Wardogs installieren",
-          "kind": "button",
-          "label": "Wardogs installieren",
-          "options": []
-        },
-        {
-          "id": "Wardogs entfernen – mit Rückfrage",
-          "kind": "button",
-          "label": "Wardogs entfernen – mit Rückfrage",
-          "options": []
         }
       ]
     },
@@ -3499,6 +3578,18 @@
       "title": "TecMon gestalten",
       "controls": [
         {
+          "id": "figure-base-model",
+          "kind": "select",
+          "label": "Basismodell",
+          "options": []
+        },
+        {
+          "id": "figure-base-select",
+          "kind": "button",
+          "label": "Modell verwenden",
+          "options": []
+        },
+        {
           "id": "figure-paint-open",
           "kind": "button",
           "label": "TecMon bemalen",
@@ -3508,6 +3599,206 @@
           "id": "figure-follow-mouse",
           "kind": "input",
           "label": "Mit dem Blick der Maus folgen",
+          "options": []
+        }
+      ]
+    },
+    {
+      "id": "cs2-recoil",
+      "title": "Recoil nachzeichnen",
+      "controls": [
+        {
+          "id": "recoil-setup",
+          "kind": "button",
+          "label": "Für CS2 einrichten und speichern",
+          "options": []
+        },
+        {
+          "id": "recoil-motion",
+          "kind": "button",
+          "label": "Overlay und Bewegung …",
+          "options": []
+        }
+      ]
+    },
+    {
+      "id": "studio-image-projection",
+      "title": "Malstudio · Bilder auftragen",
+      "controls": [
+        {
+          "id": "studio-image-mode",
+          "kind": "button",
+          "label": "Bilder auftragen",
+          "options": []
+        },
+        {
+          "id": "studio-image-side",
+          "kind": "select",
+          "label": "Seite",
+          "options": [
+            {
+              "value": "0",
+              "label": "Vorn"
+            },
+            {
+              "value": "1",
+              "label": "Links"
+            },
+            {
+              "value": "2",
+              "label": "Hinten"
+            },
+            {
+              "value": "3",
+              "label": "Rechts"
+            },
+            {
+              "value": "4",
+              "label": "Oben"
+            },
+            {
+              "value": "5",
+              "label": "Unten"
+            }
+          ]
+        },
+        {
+          "id": "studio-image-file",
+          "kind": "button",
+          "label": "PNG / JPEG laden …",
+          "options": []
+        },
+        {
+          "id": "studio-image-remove",
+          "kind": "button",
+          "label": "Ladebild entfernen",
+          "options": []
+        },
+        {
+          "id": "studio-image-scale",
+          "kind": "number",
+          "label": "Größe",
+          "options": []
+        },
+        {
+          "id": "studio-image-angle",
+          "kind": "number",
+          "label": "Drehen",
+          "options": []
+        },
+        {
+          "id": "studio-image-x",
+          "kind": "number",
+          "label": "Links / rechts",
+          "options": []
+        },
+        {
+          "id": "studio-image-y",
+          "kind": "number",
+          "label": "Hoch / runter",
+          "options": []
+        },
+        {
+          "id": "studio-image-opacity",
+          "kind": "number",
+          "label": "Deckkraft",
+          "options": []
+        },
+        {
+          "id": "studio-image-mirror",
+          "kind": "checkbox",
+          "label": "Bild spiegeln",
+          "options": []
+        },
+        {
+          "id": "studio-image-apply",
+          "kind": "button",
+          "label": "Alle Bilder übernehmen",
+          "options": []
+        }
+      ]
+    },
+    {
+      "id": "studio-face-layers",
+      "title": "Malstudio · Gesicht entwerfen",
+      "controls": [
+        {
+          "id": "studio-face-layer",
+          "kind": "select",
+          "label": "Gesichtsebene",
+          "options": [
+            {
+              "value": "eyes",
+              "label": "Augen malen / laden"
+            },
+            {
+              "value": "mouth",
+              "label": "Mund in Ruhe"
+            },
+            {
+              "value": "talk",
+              "label": "Mund beim Sprechen"
+            }
+          ]
+        },
+        {
+          "id": "studio-face-png",
+          "kind": "button",
+          "label": "PNG hochladen …",
+          "options": []
+        },
+        {
+          "id": "studio-face-clear",
+          "kind": "button",
+          "label": "Diese Ebene leeren",
+          "options": []
+        },
+        {
+          "id": "studio-face-aligned",
+          "kind": "checkbox",
+          "label": "PNG enthält die ganze Gesichtsfläche (Position beibehalten, ideal 3:2)",
+          "options": []
+        },
+        {
+          "id": "studio-face-brush",
+          "kind": "button",
+          "label": "Pinsel",
+          "options": []
+        },
+        {
+          "id": "studio-face-eraser",
+          "kind": "button",
+          "label": "Radierer",
+          "options": []
+        },
+        {
+          "id": "studio-face-brush-size",
+          "kind": "number",
+          "label": "Pinselgröße",
+          "options": []
+        }
+      ]
+    },
+    {
+      "id": "studio-face-library",
+      "title": "Malstudio · Augen & Münder",
+      "controls": [
+        {
+          "id": "studio-face-download",
+          "kind": "button",
+          "label": "Gesicht herunterladen",
+          "options": []
+        },
+        {
+          "id": "studio-face-choose",
+          "kind": "button",
+          "label": "Als Entwurf auswählen",
+          "options": []
+        },
+        {
+          "id": "studio-face-remove",
+          "kind": "button",
+          "label": "Download entfernen (Gesicht behalten)",
           "options": []
         }
       ]
