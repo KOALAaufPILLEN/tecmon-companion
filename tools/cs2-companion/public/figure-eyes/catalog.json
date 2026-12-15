@@ -152,167 +152,352 @@
     "name": "Original · LED",
     "size": 32870,
     "sha256": "f7742713e8e28f4399086e8e2a15decfc41dabd33381b4d33e58654f10adcff3",
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-tecmon-original-v1.json"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-tecmon-original-v1.json",
+    "parked": true
   },
   {
     "id": "led-amethyst-v1",
     "name": "Amethyst · LED",
     "size": 32870,
     "sha256": "31b934b54eb42b2d11d6ca387c56bb599f086ba2aa9d3b381d3af67710b85845",
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-amethyst-v1.json"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-amethyst-v1.json",
+    "parked": true
   },
   {
     "id": "led-bone-dragon-v1",
     "name": "Knochendrache · LED",
     "size": 32870,
     "sha256": "5641c44ff7194e298149ab04d4231d26ef60f5bacfe8dda6d67d9b050e5ca453",
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-bone-dragon-v1.json"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-bone-dragon-v1.json",
+    "parked": true
   },
   {
     "id": "led-copper-phoenix-v1",
     "name": "Kupferphönix · LED",
     "size": 32870,
     "sha256": "827ad751daa05cdfdb6f52a77cda4138fb05e8f904f5c523c43b02ff12cc259d",
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-copper-phoenix-v1.json"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-copper-phoenix-v1.json",
+    "parked": true
   },
   {
     "id": "led-cyber-tiger-v1",
     "name": "Cyber-Tiger Orange · LED",
     "size": 32870,
     "sha256": "0cf9aa2f6334a0cee07a34d84be0667309da7bff6c1dd837c58c931065062d46",
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-cyber-tiger-v1.json"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-cyber-tiger-v1.json",
+    "parked": true
   },
   {
     "id": "led-deepsea-v1",
     "name": "Tiefsee · LED",
     "size": 32870,
     "sha256": "0ac9660d6a7062304a827fe2e9f37d615125c8edb0fbb34e7ba53bb52d625956",
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-deepsea-v1.json"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-deepsea-v1.json",
+    "parked": true
   },
   {
     "id": "led-dragon-v1",
     "name": "Drache · LED",
     "size": 32870,
     "sha256": "eccc7e01da576225dc80942f4a592bc1b9314e06f667587b8cecbcfd7fc8911f",
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-dragon-v1.json"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-dragon-v1.json",
+    "parked": true
   },
   {
     "id": "led-green-crest-v1",
     "name": "Schuppenkamm · LED",
     "size": 32870,
     "sha256": "7521a04400461c564286d168059c7eede4a1350785b584f408dfa10f17e56375",
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-green-crest-v1.json"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-green-crest-v1.json",
+    "parked": true
   },
   {
     "id": "led-industry-v1",
     "name": "Industrie · LED",
     "size": 32870,
     "sha256": "d383cef5d7236508cc6cdd24398b82efb694dbc816d5c3b76d292e7691d6770a",
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-industry-v1.json"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-industry-v1.json",
+    "parked": true
   },
   {
     "id": "led-kaiju-v1",
     "name": "Kaiju · LED",
     "size": 32870,
     "sha256": "5b2ae487e63d4d716212a7a4c1be9688a74fd1fd5f75c36e29294b63172823ae",
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-kaiju-v1.json"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-kaiju-v1.json",
+    "parked": true
   },
   {
     "id": "led-mecha-blue-v1",
     "name": "Mecha Blau-Gold · LED",
     "size": 32870,
     "sha256": "ec0b1045c3187704ab1cb29d037dc22e3032b72a20a4a154f8334f579ad01f66",
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-mecha-blue-v1.json"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-mecha-blue-v1.json",
+    "parked": true
   },
   {
     "id": "led-mecha-cyan-v1",
     "name": "Mecha Rot-Cyan · LED",
     "size": 32870,
     "sha256": "9b678d007c90c5258095a917650b71985c0ea744ffcc4dacd9a1235272dd8d8c",
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-mecha-cyan-v1.json"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-mecha-cyan-v1.json",
+    "parked": true
   },
   {
     "id": "led-mecha-silver-v1",
     "name": "Mecha Rot-Silber · LED",
     "size": 32870,
     "sha256": "bfe3df719a510ef27ed2154c70eefe67feb71e28407cc014e62f0ad505b691f9",
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-mecha-silver-v1.json"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-mecha-silver-v1.json",
+    "parked": true
   },
   {
     "id": "led-orbit-v1",
     "name": "Orbit · LED",
     "size": 32870,
     "sha256": "66b760f1b06ebfd0ffbdff1ffaedefd79005a9fd00c077243d01d095ea8743f0",
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-orbit-v1.json"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-orbit-v1.json",
+    "parked": true
   },
   {
     "id": "led-phoenix-v1",
     "name": "Feuerphönix · LED",
     "size": 32870,
     "sha256": "8d0adedef49e5f306da1e0780aa0292c0e13b96552a0fd234ce00ab90650bc6a",
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-phoenix-v1.json"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-phoenix-v1.json",
+    "parked": true
   },
   {
     "id": "led-reef-v1",
     "name": "Riff · LED",
     "size": 32870,
     "sha256": "b891ae23250596a76d1c666e5b91e169466b96cd4f8c6ceb1af183cd4c004640",
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-reef-v1.json"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-reef-v1.json",
+    "parked": true
   },
   {
     "id": "led-rosegold-v1",
     "name": "Rosegold · LED",
     "size": 32870,
     "sha256": "06e23a3b48b7f2978c47acde69f2f37e958b266af27df2b7069fe05ad155efba",
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-rosegold-v1.json"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-rosegold-v1.json",
+    "parked": true
   },
   {
     "id": "led-scarab-v1",
     "name": "Skarabäus · LED",
     "size": 32870,
     "sha256": "fc267e705d4cb5234f900a2b89b296cb7f99a0142a77eec89a6d0c8e528f1104",
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-scarab-v1.json"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-scarab-v1.json",
+    "parked": true
   },
   {
     "id": "led-silver-turquoise-v1",
     "name": "Silber-Türkis · LED",
     "size": 32870,
     "sha256": "7ebcdfe574a19dd7737260b29d187ab5601f0f9e440b1dede97eae620075f71e",
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-silver-turquoise-v1.json"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-silver-turquoise-v1.json",
+    "parked": true
   },
   {
     "id": "led-skull-v1",
     "name": "Knochenkrone · LED",
     "size": 32870,
     "sha256": "a974ac0a06df1fd2334f1d273ea60a4d3d25517f530d85d649fa3d35c754315f",
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-skull-v1.json"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-skull-v1.json",
+    "parked": true
   },
   {
     "id": "led-steel-v1",
     "name": "Stahl · LED",
     "size": 32870,
     "sha256": "145ef938447b8f9e0eccd9809285d8ae8f7032f14dd4ba4753ad0faa503a9161",
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-steel-v1.json"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-steel-v1.json",
+    "parked": true
   },
   {
     "id": "led-tiger-v1",
     "name": "Tiger · LED",
     "size": 32870,
     "sha256": "f586e1d3f46650e01322c980ea159629106be84ed8ab8cea952c27481900add6",
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-tiger-v1.json"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-tiger-v1.json",
+    "parked": true
   },
   {
     "id": "led-white-tiger-v1",
     "name": "Cyber-Tiger Weiß · LED",
     "size": 32870,
     "sha256": "7b02b8f1eff9033e77a33bb8338c4e66cb1e349f9fe522b5214ba6048ec83697",
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-white-tiger-v1.json"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-white-tiger-v1.json",
+    "parked": true
   },
   {
     "id": "led-wolf-v1",
     "name": "Schwarzer Wolf · LED",
     "size": 32870,
     "sha256": "ce97adf22d24967e02016e4b256878b82af9a45d88e58dc1d8e0cfe7044d7d22",
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-wolf-v1.json"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2f8a2fe23c1067b17dda00c0202448379ca29174/assets/figure-eyes-v1/led-wolf-v1.json",
+    "parked": true
+  },
+  {
+    "id": "led-amethyst-v2",
+    "name": "Amethyst · LED",
+    "size": 32870,
+    "sha256": "861eda7b41e24f83a1b7b616474ab56fbd1e911318d1c774594a3e30ab372c1e",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/b81459292c22f80abaada1ad7605a915d4db2843/assets/figure-eyes-v1/led-amethyst-v2.json"
+  },
+  {
+    "id": "led-bone-dragon-v2",
+    "name": "Knochendrache · LED",
+    "size": 32870,
+    "sha256": "c2cb7f1d7f9b51cfafe053c9fab353da298fcc7d54999e52ea1c0af43434f4ff",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/b81459292c22f80abaada1ad7605a915d4db2843/assets/figure-eyes-v1/led-bone-dragon-v2.json"
+  },
+  {
+    "id": "led-copper-phoenix-v2",
+    "name": "Kupferphönix · LED",
+    "size": 32870,
+    "sha256": "0ffe85cb9214719fd7f0e4b36d4ea799ec0c0530d043cf3d4e9de02b0432eae0",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/b81459292c22f80abaada1ad7605a915d4db2843/assets/figure-eyes-v1/led-copper-phoenix-v2.json"
+  },
+  {
+    "id": "led-cyber-tiger-v2",
+    "name": "Cyber-Tiger Orange · LED",
+    "size": 32870,
+    "sha256": "562f625e87fd3312273f87ee98ea45ea8d9d803d9b60caea2812a3268c4a71f2",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/b81459292c22f80abaada1ad7605a915d4db2843/assets/figure-eyes-v1/led-cyber-tiger-v2.json"
+  },
+  {
+    "id": "led-deepsea-v2",
+    "name": "Tiefsee · LED",
+    "size": 32870,
+    "sha256": "801b6996be33329ec30cb069a516fc0877b275dc3cdc50a618351047c3d526a7",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/b81459292c22f80abaada1ad7605a915d4db2843/assets/figure-eyes-v1/led-deepsea-v2.json"
+  },
+  {
+    "id": "led-dragon-v2",
+    "name": "Drache · LED",
+    "size": 32870,
+    "sha256": "c2adc174d3184c681a950c55f44002b5609809bbb8531b7f668984729c5410fe",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/b81459292c22f80abaada1ad7605a915d4db2843/assets/figure-eyes-v1/led-dragon-v2.json"
+  },
+  {
+    "id": "led-green-crest-v2",
+    "name": "Schuppenkamm · LED",
+    "size": 32870,
+    "sha256": "0c2bb38154782d4f110f3400c1540dd168ca77ed093cd09bbc8dabac8e629161",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/b81459292c22f80abaada1ad7605a915d4db2843/assets/figure-eyes-v1/led-green-crest-v2.json"
+  },
+  {
+    "id": "led-industry-v2",
+    "name": "Industrie · LED",
+    "size": 32870,
+    "sha256": "8d8072a9d88f2ba3083fd0a1a557211d50dc24cb9199524f8745e9d098a9b611",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/b81459292c22f80abaada1ad7605a915d4db2843/assets/figure-eyes-v1/led-industry-v2.json"
+  },
+  {
+    "id": "led-kaiju-v2",
+    "name": "Kaiju · LED",
+    "size": 32870,
+    "sha256": "4326169bab9b593ed70f1387c28ed3c2f7d538ad65b488877908a8be53ae1dc3",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/b81459292c22f80abaada1ad7605a915d4db2843/assets/figure-eyes-v1/led-kaiju-v2.json"
+  },
+  {
+    "id": "led-mecha-blue-v2",
+    "name": "Mecha Blau-Gold · LED",
+    "size": 32870,
+    "sha256": "0773822decdc06b1a7d42e6b4af907bdb56e07891a7b6dc66b2509d9574a56aa",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/b81459292c22f80abaada1ad7605a915d4db2843/assets/figure-eyes-v1/led-mecha-blue-v2.json"
+  },
+  {
+    "id": "led-mecha-cyan-v2",
+    "name": "Mecha Rot-Cyan · LED",
+    "size": 32870,
+    "sha256": "2181c40bb1b936f01578497bf38c5cad28a26712482bd45c2a20d79cded950d3",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/b81459292c22f80abaada1ad7605a915d4db2843/assets/figure-eyes-v1/led-mecha-cyan-v2.json"
+  },
+  {
+    "id": "led-mecha-silver-v2",
+    "name": "Mecha Rot-Silber · LED",
+    "size": 32870,
+    "sha256": "d64ff8406651d29413ca23ad372bfe2cfd33fa8058f060d6449e107491b42798",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/b81459292c22f80abaada1ad7605a915d4db2843/assets/figure-eyes-v1/led-mecha-silver-v2.json"
+  },
+  {
+    "id": "led-orbit-v2",
+    "name": "Orbit · LED",
+    "size": 32870,
+    "sha256": "33870231c82c4b51143e34750c3341f6d670cac5416b1f8633f52bad1ea01328",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/b81459292c22f80abaada1ad7605a915d4db2843/assets/figure-eyes-v1/led-orbit-v2.json"
+  },
+  {
+    "id": "led-phoenix-v2",
+    "name": "Feuerphönix · LED",
+    "size": 32870,
+    "sha256": "bee335aae7dc358ab9775fe6997c99ee25ff5a22bbe28a99b2b1e6b19f031ff6",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/b81459292c22f80abaada1ad7605a915d4db2843/assets/figure-eyes-v1/led-phoenix-v2.json"
+  },
+  {
+    "id": "led-reef-v2",
+    "name": "Riff · LED",
+    "size": 32870,
+    "sha256": "02c67f772c55338855e56f5d7237f4de87fcf37ae2bf2e5a79641a76353c501a",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/b81459292c22f80abaada1ad7605a915d4db2843/assets/figure-eyes-v1/led-reef-v2.json"
+  },
+  {
+    "id": "led-rosegold-v2",
+    "name": "Rosegold · LED",
+    "size": 32870,
+    "sha256": "bffac37c009abd7050b1c32d43dc511f8f5dc5b10adbd8c830613311098aa23d",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/b81459292c22f80abaada1ad7605a915d4db2843/assets/figure-eyes-v1/led-rosegold-v2.json"
+  },
+  {
+    "id": "led-scarab-v2",
+    "name": "Skarabäus · LED",
+    "size": 32870,
+    "sha256": "fadfbdb41e7ee873a517554ed592ab756bc08cbed1bfe11f19126b17bb08ebeb",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/b81459292c22f80abaada1ad7605a915d4db2843/assets/figure-eyes-v1/led-scarab-v2.json"
+  },
+  {
+    "id": "led-silver-turquoise-v2",
+    "name": "Silber-Türkis · LED",
+    "size": 32870,
+    "sha256": "94ee3df1b8a9695e17eddbefeeaff3b5a388df52883f5c6a741ae9c0c95c86c7",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/b81459292c22f80abaada1ad7605a915d4db2843/assets/figure-eyes-v1/led-silver-turquoise-v2.json"
+  },
+  {
+    "id": "led-skull-v2",
+    "name": "Knochenkrone · LED",
+    "size": 32870,
+    "sha256": "a77ac9e7b72e26525d91dc0971fc59fb3871c552afa816287d48e8766e4e5e93",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/b81459292c22f80abaada1ad7605a915d4db2843/assets/figure-eyes-v1/led-skull-v2.json"
+  },
+  {
+    "id": "led-steel-v2",
+    "name": "Stahl · LED",
+    "size": 32870,
+    "sha256": "f06e577cede5b415363ed06ef2590a3e119f83f12977b46064b6ca52bc7c98f8",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/b81459292c22f80abaada1ad7605a915d4db2843/assets/figure-eyes-v1/led-steel-v2.json"
+  },
+  {
+    "id": "led-tiger-v2",
+    "name": "Tiger · LED",
+    "size": 32870,
+    "sha256": "ef1fc79dfd903644ed884494f98c912478c3c0f8edd465c508cacc590fc4ffef",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/b81459292c22f80abaada1ad7605a915d4db2843/assets/figure-eyes-v1/led-tiger-v2.json"
+  },
+  {
+    "id": "led-white-tiger-v2",
+    "name": "Cyber-Tiger Weiß · LED",
+    "size": 32870,
+    "sha256": "2a1bb536be34543d91d9ac80300ad2c1efaa51535b2dd795ee37990dcb9c9ce4",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/b81459292c22f80abaada1ad7605a915d4db2843/assets/figure-eyes-v1/led-white-tiger-v2.json"
+  },
+  {
+    "id": "led-wolf-v2",
+    "name": "Schwarzer Wolf · LED",
+    "size": 32870,
+    "sha256": "29b49a8419064ca47919fd5f207d23ffda36562be951d52d30b947b881366dce",
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/b81459292c22f80abaada1ad7605a915d4db2843/assets/figure-eyes-v1/led-wolf-v2.json"
   }
 ]

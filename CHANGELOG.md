@@ -7,17 +7,19 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 Stand: aufbauend auf PR #213, noch nicht gemergt und nicht veröffentlicht.
 
-- Nutzerentscheid 15.12.: wieder einfache LED-Augen wie zuvor. 24 Sätze mit passenden Farben/Formen für die
-  aktuellen Modelle, direkt nativ geprüft. Augenfarbe bleibt beim Sprechen erhalten; keine zusätzlichen Münder.
-  Die ausgearbeiteten Gesichter einschließlich Classic-Mundkorrektur werden vorerst zurückgestellt:
-  alle elf Paketstände/Quellen erhalten, aus der Galerie ausgeblendet. Gespeicherte Gesichter bleiben erhalten.
+- Nutzerentscheid 15.12.: kleinere und feinere LED-Augen für die 23 zusätzlichen Modellbasen, mit image_gen
+  erzeugt und strikt auf 48×32 Pixel gebunden. Passende Farben, dezente Brauen und kleine Ruhe-/Sprechmünder;
+  ausgewählte Drachen-/Knochen-/Kaiju-/Tiger-/Wolf-Varianten mit winzigen Fangzähnen aus denselben Quellpixeln.
+  Auf den echten Modellen vorn/bei 35° geprüft; Abstände für Tiger/Wolf und Mundhöhe der Knochenkrone angepasst.
+- Original-TecMon behält sein aktuell aktives Originalgesicht. Ausgearbeitete Gesichter und die ersten einfachen
+  LED-Entwürfe bleiben erhalten und werden vorerst aus der Galerie ausgeblendet. Gespeicherte Gesichter bleiben.
 
 - 16 weitere vom Nutzer texturierte Basismodelle: Knochenkrone, Knochendrache, Cyber-Tiger Orange/Weiß,
   Mecha Blau-Gold/Rot-Cyan/Rot-Silber, Feuer-/Kupferphönix, Industrie, Riff, Rosegold, Schuppenkamm, Wolf, Silber-Türkis und Skarabäus.
 - Neue Revisionen der sieben bisherigen Meshy-Basen isolieren das Visier in einem eigenen Atlasbereich.
   Keine gemeinsamen Pixel mit der Rückseite oder Hülle. Original-GLBs unverändert; Geometrie, Normalen und
   Dreiecksrichtung bleiben beim Trennen erhalten. Alte Modell-IDs, Pakete und Bemalungen bleiben auswählbar.
-- Classic-Mundkorrektur als zusätzliche Revision `face-classic-v2`: ein geschlossenes Lächeln, verbundene
+- Zurückgestellter Entwurf: Classic-Mundkorrektur als zusätzliche Revision `face-classic-v2`: ein geschlossenes Lächeln, verbundene
   Mundwinkel beim Sprechen statt zweier schwebender Bögen; Augen unverändert. Alte Paketbytes bleiben erhalten.
 - Zurückgestellter Entwurfsstand: zehn komplette Gesichtspakete mit getrennten Augen, Ruhe- und Sprechmündern.
   Herunterladen, Auswählen als Entwurf, Bearbeiten und Speichern; Entfernen eines Downloads erhält das Gesicht.

@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {once} from 'node:events';
 import {createHash} from 'node:crypto';
-import {createFigureEyePacks,EYE_PACK_ROOT,EYE_PACK_IDS,FACE_PACK_IDS,LED_PACK_IDS,LAYERED_PACK_IDS} from '../figure-eye-packs.mjs';
+import {createFigureEyePacks,EYE_PACK_ROOT,EYE_PACK_IDS,FACE_PACK_IDS,LED_PACK_IDS,LAYERED_PACK_IDS,ACTIVE_LED_PACK_IDS,COARSE_LED_PACK_IDS,DETAILED_LED_PACK_IDS} from '../figure-eye-packs.mjs';
 import {cleanFaceLayers,composeFaceLayers,createFigurePaint} from '../figure-paint.mjs';
 import {createCompanion} from '../server.mjs';
 
@@ -16,13 +16,14 @@ const bytes=id=>readFile(new URL(`../../../assets/figure-eyes-v1/${id}.json`,imp
 test('model-matched LED eyes are visible while illustrated face drafts remain preserved and parked',async t=>{
   const dir=await mkdtemp(path.join(tmpdir(),'tecmon-led-catalog-'));t.after(()=>rm(dir,{recursive:true,force:true}));
   const packs=await createFigureEyePacks(dir),visible=(await packs.list()).items.map(item=>item.id);
-  assert.equal(LED_PACK_IDS.length,24);
-  for(const id of LED_PACK_IDS)assert.ok(visible.includes(id));
-  for(const id of FACE_PACK_IDS){assert.ok(!visible.includes(id));assert.equal(catalog.find(item=>item.id===id).parked,true);assert.ok((await bytes(id)).length);}
-  const specs=JSON.parse(await readFile(new URL('../../../scripts/figure-3d/led-eyes-v1/specs.json',import.meta.url)));
+  assert.equal(ACTIVE_LED_PACK_IDS.length,23);
+  for(const id of ACTIVE_LED_PACK_IDS)assert.ok(visible.includes(id));
+  for(const id of [...FACE_PACK_IDS,...COARSE_LED_PACK_IDS]){assert.ok(!visible.includes(id));assert.equal(catalog.find(item=>item.id===id).parked,true);assert.ok((await bytes(id)).length);}
+  const specs=JSON.parse(await readFile(new URL('../../../scripts/figure-3d/led-eyes-v2/specs.json',import.meta.url)));
   const models=JSON.parse(await readFile(new URL('../figure-model-catalog.json',import.meta.url)));
   const superseded=new Set(models.map(item=>item.supersedes).filter(Boolean));
-  assert.deepEqual(new Set(specs.map(item=>item.model)),new Set(['tecmon-original',...models.filter(item=>!superseded.has(item.id)).map(item=>item.id)]));
+  assert.deepEqual(new Set(specs.map(item=>item.model)),new Set(models.filter(item=>!superseded.has(item.id)).map(item=>item.id)));
+  assert.ok(specs.every(item=>item.model!=='tecmon-original'));
 });
 
 test('all shipped eye designs have pinned editable pixels and previews',async()=>{
@@ -33,6 +34,31 @@ test('all shipped eye designs have pinned editable pixels and previews',async()=
     assert.ok((await readFile(new URL(item.id+'.png',publicDir))).length>0);
     if(LAYERED_PACK_IDS.includes(item.id))assert.match(item.url,new RegExp('/[a-f0-9]{40}/assets/figure-eyes-v1/'+item.id+'\\.json$'));
   }
+});
+
+test('detailed LED faces retain the pixel lock, compact bounds and identical fang roots in both mouth states',async()=>{
+  const specs=JSON.parse(await readFile(new URL('../../../scripts/figure-3d/led-eyes-v2/specs.json',import.meta.url)));
+  assert.deepEqual(specs.map(item=>item.id),DETAILED_LED_PACK_IDS);
+  for(const s of specs){
+    const data=JSON.parse(await bytes(s.id)),eyes=Buffer.from(data.faceLayers.eyes,'base64'),mouth=Buffer.from(data.faceLayers.mouth,'base64'),talk=Buffer.from(data.faceLayers.talk,'base64');
+    for(const layer of [eyes,mouth,talk]){assert.equal(layer.length,6144);for(let p=3;p<layer.length;p+=4)assert.ok(layer[p]===0||layer[p]===255,'Subpixel alpha: '+s.id);}
+    for(const side of [0,1]){
+      const points=[];for(let y=0;y<32;y++)for(let x=side*24;x<(side+1)*24;x++)if(eyes[(y*48+x)*4+3])points.push([x,y]);
+      assert.ok(points.length>0);assert.ok(Math.max(...points.map(p=>p[0]))-Math.min(...points.map(p=>p[0]))<9);assert.ok(Math.max(...points.map(p=>p[1]))-Math.min(...points.map(p=>p[1]))<9);
+    }
+    for(const layer of [mouth,talk])for(let y=0;y<32;y++)for(let x=0;x<48;x++)if(layer[(y*48+x)*4+3])assert.ok(x>=20&&x<28&&y>=s.mouthY&&y<s.mouthY+6,'Mouth escaped lock: '+s.id);
+    assert.notEqual(data.faceLayers.mouth,data.faceLayers.talk);
+    if(s.fangs)for(const x of [22,25]){const p=((s.mouthY+2)*48+x)*4;assert.equal(mouth[p+3],255);assert.deepEqual(mouth.subarray(p,p+4),talk.subarray(p,p+4));}
+  }
+});
+
+test('downloading the additional model faces leaves an active original TecMon face untouched',async t=>{
+  const dir=await mkdtemp(path.join(tmpdir(),'tecmon-preserve-original-'));t.after(()=>rm(dir,{recursive:true,force:true}));
+  const paint=await createFigurePaint(dir),original=JSON.parse(await bytes('fuchs-v1'));
+  await paint.set({version:1,baseModel:'tecmon-original',pixels:Buffer.alloc(256*256*4).toString('base64'),face:original.pixels});
+  const before=paint.get(),packs=await createFigureEyePacks(dir,{request:async url=>new Response(await bytes(new URL(url).pathname.split('/').at(-1).slice(0,-5)))});
+  for(const id of ACTIVE_LED_PACK_IDS)await packs.install(id);
+  await packs.list();assert.deepEqual((await createFigurePaint(dir)).get(),before);
 });
 
 test('eye download API authenticates, selects, saves and removes without erasing edited face',async t=>{
@@ -73,7 +99,7 @@ test('all layered faces and LED sets survive download, selection, editing, unins
   for(const id of LAYERED_PACK_IDS){
     await packs.install(id);const selected=packs.face(id),layers=cleanFaceLayers(selected.faceLayers);
     assert.ok(layers.talk);
-    if(LED_PACK_IDS.includes(id)){
+    if(COARSE_LED_PACK_IDS.includes(id)){
       assert.equal(layers.mouth,layers.talk);
       assert.ok(Buffer.from(layers.mouth,'base64').every(value=>value===0));
     }else assert.notEqual(layers.mouth,layers.talk);

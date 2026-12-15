@@ -5,13 +5,13 @@ Die installierte Anwendung wird bei der Vorbereitung nicht verändert.
 
 ## Aktuelle Augenwahl
 
-24 einfache LED-Sätze aus den bisherigen nativen Pixelvorlagen, passend zu Farbe und Charakter jeder aktuellen
-Modellbasis. Keine zusätzlichen Münder. Leere Mund-/Sprechebenen erhalten die LED-Augenfarbe beim Sprechen;
-Blinzeln und Blick bleiben aktiv. Original erhält eine angepasste Augenhöhe, Tiger eine eigene Position.
-Die folgenden ausgearbeiteten Gesichter und die Classic-Mundkorrektur sind **zurückgestellt**: alle elf Paketstände,
-Quellen, PNGs und Prompts bleiben erhalten, erscheinen aber nicht mehr in der normalen Downloadgalerie.
-Bestehende Nutzerentwürfe bleiben erhalten; neue LED-Auswahl wird erst nach Speichern übernommen.
-Spezifikation/Herkunft: `scripts/figure-3d/led-eyes-v1/`. Native Prüfung: `LedEyeSelfTest`.
+23 kleine LED-Gesichter für die zusätzlichen Modelle: image_gen-Quellen, feinere Augen, passende Farben, dezente
+Brauen und kleine Ruhe-/Sprechmünder, selektiv mit winzigen Fangzähnen. Original-TecMon ist ausgenommen und
+behält sein aktuell aktives Originalgesicht. Vorige ausgearbeitete und einfache LED-Entwürfe bleiben bytegleich
+erhalten, `parked: true` blendet sie aus der normalen Galerie aus. Keine automatische Änderung gespeicherter Profile.
+
+Pixel-Lock und native Einzelbefunde: [Detailprüfung](detailed-led-review.md). Quellbilder, genaue Prompts und
+Metadaten: `scripts/figure-3d/led-eyes-v2/`.
 
 ## Modelle
 

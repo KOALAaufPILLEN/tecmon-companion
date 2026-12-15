@@ -7,8 +7,8 @@
   "newRevisions": 7,
   "faceSets": 10,
   "node": {
-    "total": 396,
-    "passed": 394,
+    "total": 398,
+    "passed": 396,
     "skipped": 2,
     "failed": 0
   },
@@ -19,7 +19,7 @@
     "BaseModelSelfTest": "PASS, all 31 catalogue models including original",
     "FaceLayerSelfTest": "PASS, all 31 catalogue models including original",
     "FacePackSelfTest": "PASS, all ten actual packages; gallery/undo/save/export/rest/speech/blink/rear",
-    "LedEyeSelfTest": "PASS all 24 sets on matching bases; blink/gaze/rear, stable speech colour, gallery/model preservation, undo/save/export"
+    "LedEyeSelfTest": "PASS all 23 additional bases: front/35deg/rest/speech/blink/gaze/rear, gallery/model preservation, undo/save/export"
   },
   "updateBuild": {
     "bytes": 10496000,
@@ -315,8 +315,11 @@
     "native": "PASS all eleven face revisions; gallery/undo/save/export/rest/speech/blink/rear",
     "preview": "classic-mouth-v2.gif"
   },
-  "activeLedSets": 24,
+  "activeLedSets": 23,
   "illustratedFacesParked": true,
-  "ledSourceCommit": "2f8a2fe23c1067b17dda00c0202448379ca29174",
-  "ledVisualProof": "led-eyes-models.jpg"
+  "ledSourceCommit": "b81459292c22f80abaada1ad7605a915d4db2843",
+  "ledVisualProof": "detailed-led-models.jpg",
+  "activeDetailedLedFaces": 23,
+  "originalTecMon": "Active original face preserved; excluded from new collection",
+  "coarseLedDraftsParked": true
 }

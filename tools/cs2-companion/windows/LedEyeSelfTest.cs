@@ -15,7 +15,7 @@ class LedEyeSelfTest {
  [STAThread] static int Main(string[] args){try{
   Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
   bool generate=args[0]=="--generate";string repo=Path.GetFullPath(args[1]),output=Path.GetFullPath(args[2]);Directory.CreateDirectory(output);
-  var specs=TecMon.Json.Deserialize<ArrayList>(File.ReadAllText(Path.Combine(repo,"scripts/figure-3d/led-eyes-v1/specs.json")));
+  var specs=TecMon.Json.Deserialize<ArrayList>(File.ReadAllText(Path.Combine(repo,generate?"scripts/figure-3d/led-eyes-v1/specs.json":"scripts/figure-3d/led-eyes-v2/specs.json")));
   if(!generate)TecMon.Root=Path.GetFullPath(args[0]);int count=0;
   foreach(Dictionary<string,object> spec in specs){
    string id=Convert.ToString(spec["id"]),modelId=Convert.ToString(spec["model"]);
@@ -28,11 +28,12 @@ class LedEyeSelfTest {
     File.WriteAllText(Path.Combine(output,id+".json"),TecMon.Json.Serialize(data)+"\n",new UTF8Encoding(false));SavePixels(eyes,Path.Combine(output,id+"-48x32.png"));continue;
    }
    var pack=TecMon.Json.Deserialize<Dictionary<string,object>>(File.ReadAllText(Path.Combine(repo,"assets/figure-eyes-v1",id+".json")));var face=FigureFaceLayers.Parse(pack["faceLayers"]);
-   Require(face.Mouth.All(b=>b==0)&&face.Talk.All(b=>b==0),"Unexpected mouth "+id);Require(face.Eyes.Skip(28*48*4).All(b=>b==0),"Eye exceeds eye band "+id);
+   Require(modelId!="tecmon-original","Original TecMon must keep its active original face");
+   Require(face.Mouth.Any(b=>b!=0)&&!face.Mouth.SequenceEqual(face.Talk),"Missing animated mouth "+id);Require(face.Eyes.Skip(28*48*4).All(b=>b==0),"Eye exceeds eye band "+id);
    FigureModelSource.Select(modelId);using(var stream=FigureModelSource.Open())using(var model=FigureModel.Load(stream,2)){
     var look=new FigureLook{BaseModel=modelId,Face=face.Eyes,FaceLayers=face};look.ApplyTo(model);model.SetFace("idle");byte[] rest,rear;
-    using(var b=model.Render(0,0)){rest=Png(b);b.Save(Path.Combine(output,id+"-rest.png"));}using(var b=model.Render(180,0))rear=Png(b);
-    model.SetFace("talkA");using(var b=model.Render(0,0))Require(rest.SequenceEqual(Png(b)),"Talking changes LED colour/eyes "+id);
+    using(var b=model.Render(0,0)){rest=Png(b);b.Save(Path.Combine(output,id+"-rest.png"));}using(var b=model.Render(35,0))b.Save(Path.Combine(output,id+"-angle.png"));using(var b=model.Render(180,0))rear=Png(b);
+    model.SetFace("talkA");using(var b=model.Render(0,0)){Require(!rest.SequenceEqual(Png(b)),"Speaking mouth is not visible "+id);b.Save(Path.Combine(output,id+"-talk.png"));}using(var b=model.Render(180,0))Require(rear.SequenceEqual(Png(b)),"Mouth leaks onto rear "+id);
     model.SetFace("blink");using(var b=model.Render(0,0)){Require(!rest.SequenceEqual(Png(b)),"Blink missing "+id);b.Save(Path.Combine(output,id+"-blink.png"));}using(var b=model.Render(180,0))Require(rear.SequenceEqual(Png(b)),"Blink leaks onto rear "+id);
     model.SetFace("lookL",model.GazeRangeX,0);using(var b=model.Render(180,0))Require(rear.SequenceEqual(Png(b)),"Gaze leaks onto rear "+id);
    }
@@ -45,6 +46,6 @@ class LedEyeSelfTest {
     typeof(FigurePaintStudio).GetMethod("Undo",flags).Invoke(studio,null);typeof(FigurePaintStudio).GetMethod("Redo",flags).Invoke(studio,null);typeof(FigurePaintStudio).GetMethod("SaveNow",flags).Invoke(studio,null);Application.DoEvents();Require(saved!=null&&saved.ContainsKey("faceLayers"),"Save lost LED layers "+id);
     string design=Path.Combine(output,id+".tecmon-design");selected.WriteDesign(design);Require(FigureLook.ReadDesign(design).FaceLayers.Eyes.SequenceEqual(face.Eyes),"LED export lost pixels "+id);studio.Close();
    }count++;
-  }Require(generate||count==24,"Incomplete model LED collection");Console.WriteLine(generate?"Generated 24 native LED eye packages.":"PASS: 24 matching native LED sets; blink/gaze/rear, stable speech colour, gallery/model preservation, undo/save/export.");return 0;
+  }Require(generate||count==23,"Incomplete model LED collection");Console.WriteLine(generate?"Generated 24 native LED eye packages.":"PASS: 23 matching LED sets; original TecMon excluded; blink/gaze/rear, gallery/model preservation, undo/save/export.");return 0;
  }catch(Exception e){Console.Error.WriteLine(e);return 1;}}
 }

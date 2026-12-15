@@ -1,15 +1,19 @@
 # Regeln für den TecMon Companion
 
-## LED-Augen statt ausgearbeiteter Gesichter (Nutzerentscheid 15.12.2026)
+## Kleine LED-Gesichter und Original-TecMon (Nutzerentscheid 15.12.2026)
 
-- 24 passende LED-Sätze für Original und bevorzugte Meshy-Basen aus den vorhandenen nativen
-  `FigurePaintStudio.Template`-Formen; Farbe und ggf. Position je Modell in `scripts/figure-3d/led-eyes-v1/specs.json`.
-  Keine Bildgenerierung, keine neuen Münder. Leere mouth/talk-Ebenen halten die LED-Farbe auch beim Sprechen;
-  Blinzeln/Blickbewegung und bearbeitbare Pixel bleiben erhalten. Modell/Hülle nicht bei Augenwahl ändern.
-- Die elf `face-…`-Paketstände samt Original-PNGs/Prompts bleiben unverändert erhalten, Katalog `parked: true`
-  blendet sie nur aus der normalen Galerie aus. Keine gespeicherten Nutzerentwürfe automatisch umstellen.
-  Neue feste IDs/Commit-URLs/Hashes. Native Prüfung aller 24 Sätze auf dem jeweiligen Modell inklusive
-  Galerie, Blinzeln, Rückseite, Sprechen, Speichern und Export (`LedEyeSelfTest`); Vorschauen nur daraus.
+- Das bestehende Original-TecMon behält sein aktuell aktives Originalgesicht. Nicht durch eine neue Classic-
+  Interpretation ersetzen; Originalmodell aus der neuen Serie ausschließen, gespeicherte Profile nicht umstellen.
+- 23 zusätzliche Modelle erhalten kleinere, mit dem eingebauten image_gen erzeugte LED-Augen, dezente Brauen
+  wo passend, kleine Ruhe-/Sprechmünder und selektive Fangzähne. Exakte Prompts/Quellen in
+  `scripts/figure-3d/led-eyes-v2/`; keine Quelle löschen. Frühere ausgearbeitete und einfache LED-Entwürfe mit
+  `parked: true` nur aus der normalen Galerie ausblenden; veröffentlichte Bytes/IDs erhalten.
+- Pixel-Lock: exakt 48×32 RGBA, Alpha nur 0/255, nearest-neighbour; je Auge einschließlich Braue höchstens
+  9×9, Mund höchstens 8×6. Augenhöhe/-abstand und Mundhöhe pro Modell in specs.json festlegen. Dieselben
+  Lippen-/Fangpixel in Ruhe/Sprechen; keine unabhängig generierten Zahnformen zwischen Zuständen.
+- Nativ auf jedem zugeordneten Modell vorn, bei 35°, mit Sprechen/Blinzeln/Blick und hinten prüfen. Tigeraugen
+  nach innen, Wolfaugen nach außen versetzen, Knochenkronen-Mund höher setzen, damit Mesh-Zähne nicht die
+  Mimik verdecken. Geometrie unverändert. `LedEyeSelfTest` prüft alle 23 plus Galerie/Undo/Save/Export.
 
 ## Neue Basen und Gesichtspakete (Nutzerwunsch 14.12.2026, ab 0.75.0)
 
