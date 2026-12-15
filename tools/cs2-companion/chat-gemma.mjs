@@ -467,7 +467,8 @@ export async function createGemma({
       if (mode === "exact" && !ready("model")) throw new Error("Zuerst Gemma herunterladen.");
       if (mode === "balanced" && !ready("balanced")) throw new Error("Zuerst Hy-MT3 herunterladen.");
       const changed = mode !== settings.mode;
-      settings = { ...settings, mode };
+      // Eigene Wahl schlägt die Vormerkung aus dem Setup: ein laufender Download schaltet danach nicht mehr um.
+      settings = { ...settings, mode, pending: false };
       if (mode !== "fast") device = undefined; // Karte beim nächsten Start neu prüfen (Mindestspeicher je Modell).
       await save();
       if (mode === "fast" || changed) stopServer();
@@ -575,9 +576,16 @@ export async function createGemma({
   return api;
 }
 
-/** Setup-Auswahl „genauer Übersetzer“: nur vormerken, der Companion lädt danach im Hintergrund. */
+/** Setup-Auswahl „genauer Übersetzer“: nur vormerken, der Companion lädt danach im Hintergrund.
+ *  `which === false` (Setup: nur „Schnell“) nimmt eine ältere Vormerkung zurück, legt aber nichts neu an. */
 export async function requestGemmaInstall(dir, which = "model") {
   const root = path.join(dir, "gemma");
+  if (which === false) {
+    let saved;
+    try { saved = JSON.parse(await readFile(path.join(root, "gemma.json"), "utf8")); } catch { return; }
+    if (saved && saved.pending) await writeAtomic(path.join(root, "gemma.json"), JSON.stringify({ ...saved, pending: false }));
+    return;
+  }
   await mkdir(root, { recursive: true });
   let saved = {};
   try { saved = JSON.parse(await readFile(path.join(root, "gemma.json"), "utf8")); } catch { /* neu */ }

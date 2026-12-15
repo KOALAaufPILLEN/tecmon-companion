@@ -42,8 +42,10 @@ export async function applySetupChoices(profileDir, options = {}) {
   if (UI_LANGUAGES.includes(options.language)) await (await createDesktopSettings(profileDir)).set({ language: options.language });
   // Genauer (Gemma, rund 5 GB) oder ausgewogener Übersetzer (Hy-MT3): nur vormerken. Der Companion lädt nach dem
   // Start im Hintergrund, damit ein Abbruch die Installation nie scheitern lässt; nachholen und löschen in den Einstellungen.
-  if (options.gemma === true || options.gemma === "balanced")
-    await requestGemmaInstall(path.join(path.dirname(profileDir), "engine"), options.gemma === true ? "model" : "balanced");
+  // Ausdrücklich „Schnell“ (false) nimmt eine Vormerkung aus einem abgebrochenen früheren Setup zurück; fehlt das Feld, bleibt alles.
+  if (options.gemma === true || options.gemma === "balanced" || options.gemma === false)
+    await requestGemmaInstall(path.join(path.dirname(profileDir), "engine"),
+      options.gemma === true ? "model" : options.gemma === "balanced" ? "balanced" : false);
 }
 
 export async function readInstallation(root) {

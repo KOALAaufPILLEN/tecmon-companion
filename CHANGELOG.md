@@ -20,6 +20,11 @@ Stand: offener PR; Setup-Seiten unter Linux mit Mono gerendert, Rundgang im Brow
   TecMon gestalten); der Chat-Schritt zeigt den Chat-Übersetzer für alle Spiele. `TUTORIAL_VERSION`/`TOUR_VERSION` = 2:
   bestehende Installationen zeigen den Rundgang einmal neu, wenn das Fenster das nächste Mal aufgeht.
 - `--setup-preview` rendert zusätzlich Paketfrage und Zusammenfassung ohne CS2.
+- Nach Review (CodeRabbit): Die Paketkarte ohne CS2 sagt, dass man den Clip-Puffer danach selbst unter Spiele › Für alle
+  Spiele einschaltet (FFmpeg schaltet ihn nie still ein). Eine eigene Wahl der Übersetzer-Stufe hebt die Setup-Vormerkung auf,
+  ein laufender Download schaltet danach nicht mehr um. Wiederholt man ein abgebrochenes Setup mit „Schnell“, wird eine alte
+  Vormerkung zurückgenommen (fehlt das Feld, bleibt sie). Der Rundgang wendet die Paket-Sichtbarkeit vor dem Start an; ohne
+  CS2 zeigte er sonst die versteckten CS2-Schritte (jetzt 10 statt 12 Schritte, im Browser geprüft).
 
 ## 0.71.12 · Spielfarben im Chat gehen seltener verloren (14.12.2026)
 

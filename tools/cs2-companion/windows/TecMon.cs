@@ -699,7 +699,7 @@ class SetupWindow : Form {
       SetCard(slim,T("Nur Stats und Tipps (reine Auswertung)"),T("Schlanker und schneller installiert: Rundentipps, Stats-Upload und Chat-Übersetzer, aber keine Video-Aufnahme. Die kannst du später in den Einstellungen mit einem Klick nachinstallieren."),"");
       return;
     }
-    SetCard(full,T("Clips aufnehmen (FFmpeg nachladen)"),T("FFmpeg jetzt herunterladen? Dann speichert der Clip-Puffer auf Strg+Alt+T die letzten Sekunden deines Spiels als Clip mit TecMon-Branding. Der Installer lädt FFmpeg direkt vom Hersteller und prüft die Prüfsumme."),"");
+    SetCard(full,T("Clips aufnehmen (FFmpeg nachladen)"),T("FFmpeg jetzt herunterladen? Den Clip-Puffer schaltest du danach selbst unter Spiele › Für alle Spiele ein; dann speichert er auf Strg+Alt+T die letzten Sekunden deines Spiels als Clip mit TecMon-Branding. Der Installer lädt FFmpeg direkt vom Hersteller und prüft die Prüfsumme."),"");
     SetCard(slim,T("Ohne Clip-Puffer"),T("Schlanker: Tipps und Chat-Übersetzer gehen auch ohne. Den Clip-Puffer kannst du später unter Spiele › Spiel-Pakete mit „Highlights & Clips“ nachinstallieren."),"");
   }
   void FolderLink(){if(changeFolders!=null)changeFolders.Text=folders.Visible?T("Speicherorte ausblenden"):T("Speicherorte ändern …");}

@@ -1584,7 +1584,7 @@
  "Die Frage konnte nicht geladen werden.": "No se pudo cargar la pregunta.",
  "Nochmal versuchen": "Intentar de nuevo",
  "Clips aufnehmen (FFmpeg nachladen)": "Grabar clips (descargar FFmpeg)",
- "FFmpeg jetzt herunterladen? Dann speichert der Clip-Puffer auf Strg+Alt+T die letzten Sekunden deines Spiels als Clip mit TecMon-Branding. Der Installer lädt FFmpeg direkt vom Hersteller und prüft die Prüfsumme.": "¿Descargar FFmpeg ahora? Así el búfer de clips guarda con Ctrl+Alt+T los últimos segundos de tu partida como clip con la marca TecMon. El instalador descarga FFmpeg directamente del fabricante y comprueba la suma de verificación.",
+ "FFmpeg jetzt herunterladen? Den Clip-Puffer schaltest du danach selbst unter Spiele › Für alle Spiele ein; dann speichert er auf Strg+Alt+T die letzten Sekunden deines Spiels als Clip mit TecMon-Branding. Der Installer lädt FFmpeg direkt vom Hersteller und prüft die Prüfsumme.": "¿Descargar FFmpeg ahora? Después activas tú mismo el búfer de clips en Juegos › Para todos los juegos; entonces Ctrl+Alt+T guarda los últimos segundos de tu partida como clip con la marca TecMon. El instalador descarga FFmpeg directamente del fabricante y comprueba la suma de verificación.",
  "Ohne Clip-Puffer": "Sin búfer de clips",
  "Schlanker: Tipps und Chat-Übersetzer gehen auch ohne. Den Clip-Puffer kannst du später unter Spiele › Spiel-Pakete mit „Highlights & Clips“ nachinstallieren.": "Más ligero: los consejos y el traductor de chat funcionan sin él. Puedes añadir el búfer de clips más tarde en Juegos › Paquetes de juego con «Highlights & Clips».",
  "Zusätzlich ausgewogener Übersetzer (Hy-MT3, rund 1,3 GB)": "Además un traductor equilibrado (Hy-MT3, unos 1,3 GB)",

@@ -1544,7 +1544,7 @@
  "Die Frage konnte nicht geladen werden.": "Soru yüklenemedi.",
  "Nochmal versuchen": "Tekrar dene",
  "Clips aufnehmen (FFmpeg nachladen)": "Klip kaydet (FFmpeg indir)",
- "FFmpeg jetzt herunterladen? Dann speichert der Clip-Puffer auf Strg+Alt+T die letzten Sekunden deines Spiels als Clip mit TecMon-Branding. Der Installer lädt FFmpeg direkt vom Hersteller und prüft die Prüfsumme.": "FFmpeg şimdi indirilsin mi? Böylece klip arabelleği Ctrl+Alt+T ile oyununun son saniyelerini TecMon markalı bir klip olarak kaydeder. Kurulum FFmpeg'i doğrudan üreticisinden indirir ve sağlama toplamını kontrol eder.",
+ "FFmpeg jetzt herunterladen? Den Clip-Puffer schaltest du danach selbst unter Spiele › Für alle Spiele ein; dann speichert er auf Strg+Alt+T die letzten Sekunden deines Spiels als Clip mit TecMon-Branding. Der Installer lädt FFmpeg direkt vom Hersteller und prüft die Prüfsumme.": "FFmpeg şimdi indirilsin mi? Klip tamponunu sonra kendin Oyunlar › Tüm oyunlar için altında açarsın; ardından Ctrl+Alt+T oyununun son saniyelerini TecMon markalı bir klip olarak kaydeder. Yükleyici FFmpeg'i doğrudan üreticiden indirir ve sağlama toplamını kontrol eder.",
  "Ohne Clip-Puffer": "Klip arabelleği olmadan",
  "Schlanker: Tipps und Chat-Übersetzer gehen auch ohne. Den Clip-Puffer kannst du später unter Spiele › Spiel-Pakete mit „Highlights & Clips“ nachinstallieren.": "Daha hafif: ipuçları ve sohbet çevirmeni onsuz da çalışır. Klip arabelleğini daha sonra Oyunlar › Oyun paketleri altında „Highlights & Clips“ ile ekleyebilirsin.",
  "Zusätzlich ausgewogener Übersetzer (Hy-MT3, rund 1,3 GB)": "Ek olarak dengeli çevirmen (Hy-MT3, yaklaşık 1,3 GB)",
