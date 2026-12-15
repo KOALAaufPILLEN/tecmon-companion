@@ -452,7 +452,7 @@ stehen in `docs/localization.md`. Noch deutsche Teile (Tipps, Sprechblasen, Mals
   werden (Prüfung 15.12.2026); neue Pakete dort einhängen. Speicherorte erst nach „Speicherorte ändern …“. Eine Frage je Seite, Auswahlkarten (`ChoiceCard`) im
   TecMon-Stil. Neue Setup-Fragen nur mit einfacher Sprache und sinnvoller Vorauswahl.
 - Antworten gehen als `games`, `videoTools`, `ui`, `language` an `install-backend.mjs`. Fehlende Felder = altes Verhalten
-  (`setupToolNames()`: alles laden). `videoTools: false` lädt weder HLAE noch FFmpeg, ohne `cs2` in `games` lädt `videoTools: true` nur FFmpeg. Spiel-Pakete setzt
+  (`setupToolNames()`: alles laden). `videoTools: false` lädt weder HLAE noch FFmpeg, ohne `cs2` in `games` lädt `videoTools: true` nur FFmpeg. Mit Feld `videoTools` schaltet das Setup einen in `clips.json` eingeschalteten Clip-Puffer aus (`pauseClipBuffer()`, ab 0.72.2): FFmpeg laden ist keine Freigabe zum Aufnehmen. Spiel-Pakete setzt
   `applySetupChoices()` nur, wenn `games.json` noch fehlt; das Entfernen mit Aufräumen bleibt im Companion.
 - Video-Aufnahme lässt sich nachinstallieren (`POST /api/video-tools/install`, `videoTools` in `/api/state`), nur über
   `ensureVideoTools()` aus dem Manifest mit SHA256. Fehlende Tools nie stillschweigend: `internalProblem()` verweist
