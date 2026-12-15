@@ -1120,7 +1120,7 @@ const TOUR=[
   {sel:'.activity-summary',title:'Was gerade passiert',text:'Hier siehst du, ob TecMon gerade eine Demo lädt oder ein Video aufnimmt.'},
   {sel:'#auto-highlights',title:'Highlights nach dem Match',text:'Nach jedem Match fragt TecMon, ob ein Video mit deinen besten Szenen entstehen soll. Ein Klick auf „Ja“ reicht.'},
   {sel:'#rundentipps',title:'Tipps in der Kaufzeit',text:'Kurze Tipps, während du einkaufst. TecMon liest nur deine eigenen Werte aus der offiziellen CS2-Schnittstelle, VAC-sicher.'},
-  {sel:'#screen-chat',title:'Chat-Übersetzer',text:'Übersetzt den Chat deiner Spiele in deine Sprache, offline auf deinem PC. In CS2 liest TecMon die Konsole mit, in anderen Spielen markierst du einmal den Chatbereich.'},
+  {sel:'#screen-chat',title:'Chat-Übersetzer',text:'Übersetzt den Chat deiner Spiele in deine Sprache, offline auf deinem PC. Hier markierst du einmal den Chatbereich eines Spiels. Für CS2 gibt es zusätzlich unter Spiele › CS2 den Chat-Übersetzer, der die Konsole mitliest.'},
   {sel:'#videos',title:'Deine Videos',text:'Fertige Videos findest du hier. „Ordner öffnen“ zeigt sie auf deinem PC.'},
   {sel:'#tecmon-gestalten',title:'Dein TecMon',text:'Unter Anpassen gestaltest du mich: Farben im Malstudio, eigene LED-Augen, Sprechblase und Größe.'},
   {sel:'#figur',title:'Einstellungen',text:'Hier wählst du „Einfach“ oder „Erweitert“. In „Erweitert“ stellst du jede Option einzeln ein. Den Rundgang startest du hier jederzeit neu.'},
