@@ -5,7 +5,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.72.1 · Setup bietet jedes Paket an, Rundgang wieder vollständig (15.12.2026)
 
-Stand: offener PR #234; Setup-Seiten unter Linux mit Mono gerendert, Rundgang im Browser (Chromium) durchgeklickt, auf dem PC ungetestet.
+Stand: gemergt am 15.12.2026 als PR #234 (`6b3ca9c`), CI (Ubuntu, Windows) grün; Setup-Seiten unter Linux mit Mono gerendert, Rundgang im Browser (Chromium) durchgeklickt, auf dem PC ungetestet.
 
 - Prüfung auf Nutzerwunsch („Installer: alle Pakete optional? Rundgang funktioniert?“).
 - Setup: Ohne CS2 fehlte die Frage zum Paket „Highlights & Clips“; der Clip-Puffer anderer Spiele bekam nie FFmpeg.
