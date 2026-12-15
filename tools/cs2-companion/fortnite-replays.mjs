@@ -1,5 +1,4 @@
-import { createReadStream } from "node:fs";
-import { lstat, readdir, realpath } from "node:fs/promises";
+import { lstat, open, readdir, realpath } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import path from "node:path";
 
@@ -56,13 +55,24 @@ export function createFortniteReplays({ dir = fortniteDemoDir() } = {}) {
       const item = (await scan()).find((r) => r.id === id);
       if (!item) return fail(404, "Replay nicht gefunden.");
       const file = path.join(dir, item.name);
+      const dirInfo = await lstat(dir).catch(() => null);
       const real = await realpath(file).catch(() => null);
       const realDir = await realpath(dir).catch(() => null);
       const info = real ? await lstat(real).catch(() => null) : null;
-      if (!real || !realDir || path.dirname(real) !== realDir || !info?.isFile() || info.size !== item.size)
-        return fail(409, "Replay hat sich geändert. Liste neu laden.");
-      res.writeHead(200, { "Content-Type": "application/octet-stream", "Content-Length": info.size });
-      createReadStream(real).on("error", () => res.destroy()).pipe(res);
+      const changed = () => fail(409, "Replay hat sich geändert. Liste neu laden.");
+      // Umgeleiteter Ordner (Verknüpfung/Junction) oder Datei außerhalb: nichts schicken.
+      if (!dirInfo?.isDirectory() || dirInfo.isSymbolicLink() || !real || !realDir || path.dirname(real) !== realDir
+        || !info?.isFile() || info.nlink > 1 || info.size !== item.size) return changed();
+      // Gelesen wird genau die geprüfte Datei: Handle öffnen und Kennung, Art und Größe daran erneut prüfen.
+      const handle = await open(real, "r").catch(() => null);
+      if (!handle) return changed();
+      const held = await handle.stat().catch(() => null);
+      if (!held?.isFile() || held.dev !== info.dev || held.ino !== info.ino || held.nlink > 1 || held.size !== item.size) {
+        await handle.close().catch(() => {});
+        return changed();
+      }
+      res.writeHead(200, { "Content-Type": "application/octet-stream", "Content-Length": held.size });
+      handle.createReadStream({ end: held.size - 1 }).on("error", () => res.destroy()).pipe(res);
     },
   };
 }

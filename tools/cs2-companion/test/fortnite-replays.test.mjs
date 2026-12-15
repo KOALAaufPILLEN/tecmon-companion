@@ -70,3 +70,17 @@ test("Fortnite-Paket im Katalog: verfügbar, ALPHA, ohne GSI", () => {
   assert.equal(game.stage, "alpha");
   assert.ok(game.data.every((d) => !/gamestate|\.cfg/i.test(d)));
 });
+
+test("send: umgeleiteter Replay-Ordner (Verknüpfung) gibt nichts heraus", async (t) => {
+  const root = await mkdtemp(path.join(tmpdir(), "fn-link-"));
+  const target = path.join(root, "anderswo");
+  await mkdir(target);
+  await writeFile(path.join(target, "Match.replay"), "fremde Bytes");
+  const linked = path.join(root, "Demos");
+  try { await symlink(target, linked, "junction"); } catch { return t.skip("Verknüpfungen nicht erlaubt"); }
+  const replays = createFortniteReplays({ dir: linked });
+  const res = fakeResponse();
+  await replays.send(res, replayId("Match.replay"));
+  res.end();
+  assert.equal(res.status, 409);
+});
