@@ -3,9 +3,19 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.72.2 · Setup: Paketfrage passt wieder zur Spielauswahl, Clip-Puffer startet nie von selbst (15.12.2026)
+
+Stand: offener PR #237; Tests unter Linux, auf dem PC ungetestet.
+
+- Fehler aus dem Zusammenführen von 0.72.0 und 0.72.1: Beim Abwählen von CS2 zeigte die Paketfrage weiter HLAE und
+  CS2-Stats statt „Clips aufnehmen (FFmpeg)“. Sie wechselt jetzt wieder mit der Spielauswahl.
+- Nach Review (CodeRabbit): Das Setup schaltet einen in einem behaltenen Profil eingeschalteten Clip-Puffer aus (Neuinstallation,
+  Setup-Wiederholung). „Ohne Clip-Puffer“ nimmt nicht mehr auf, und mit FFmpeg schaltet man ihn wie im Setup-Text beschrieben
+  selbst ein. Ohne Setup-Frage (ältere Installer) bleibt alles, wie es war.
+
 ## 0.72.1 · Setup bietet jedes Paket an, Rundgang wieder vollständig (15.12.2026)
 
-Stand: offener PR #234; Setup-Seiten unter Linux mit Mono gerendert, Rundgang im Browser (Chromium) durchgeklickt, auf dem PC ungetestet.
+Stand: gemergt am 15.12.2026 als PR #234 (`6b3ca9c`), CI (Ubuntu, Windows) grün; Setup-Seiten unter Linux mit Mono gerendert, Rundgang im Browser (Chromium) durchgeklickt, auf dem PC ungetestet.
 
 - Prüfung auf Nutzerwunsch („Installer: alle Pakete optional? Rundgang funktioniert?“).
 - Setup: Ohne CS2 fehlte die Frage zum Paket „Highlights & Clips“; der Clip-Puffer anderer Spiele bekam nie FFmpeg.

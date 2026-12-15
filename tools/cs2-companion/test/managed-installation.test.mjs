@@ -79,3 +79,18 @@ test("Setup-Sprache landet in desktop.json, unbekannte Sprachen nicht", async ()
   await applySetupChoices(other, { language: "../de" });
   await assert.rejects(readFile(path.join(other, "desktop.json")), /ENOENT/);
 });
+
+test("Setup startet den Clip-Puffer nie von selbst, auch mit behaltenem Profil", async () => {
+  const profile = await mkdtemp(path.join(tmpdir(), "tecmon-setup-clips-"));
+  const file = path.join(profile, "clips.json");
+  await writeFile(file, JSON.stringify({ enabled: true, seconds: 45, audioDevice: "Mikro" }));
+  await applySetupChoices(profile, {});
+  assert.equal(JSON.parse(await readFile(file, "utf8")).enabled, true, "ohne Setup-Frage bleibt alles");
+  await applySetupChoices(profile, { videoTools: false });
+  assert.deepEqual(JSON.parse(await readFile(file, "utf8")), { enabled: false, seconds: 45, audioDevice: "Mikro" });
+  await writeFile(file, JSON.stringify({ enabled: true, seconds: 45 }));
+  await applySetupChoices(profile, { videoTools: true });
+  assert.equal(JSON.parse(await readFile(file, "utf8")).enabled, false, "FFmpeg laden ist keine Freigabe zum Aufnehmen");
+  const empty = await mkdtemp(path.join(tmpdir(), "tecmon-setup-clips-"));
+  await applySetupChoices(empty, { videoTools: false });
+});

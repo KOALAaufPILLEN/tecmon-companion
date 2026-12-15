@@ -1,6 +1,6 @@
 import path from "node:path";
 import net from "node:net";
-import { readFile, writeFile, mkdir, access, unlink, readdir } from "node:fs/promises";
+import { readFile, writeFile, mkdir, access, unlink, readdir, rename } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { ensureVideoTools } from "./download-tools.mjs";
@@ -37,6 +37,9 @@ export async function applySetupChoices(profileDir, options = {}) {
       }
     }
   }
+  // Seit 0.72.2: Das Setup startet den Clip-Puffer nie von selbst, auch nicht mit einem behaltenen Profil (Neuinstallation,
+  // Setup-Wiederholung). „Ohne Clip-Puffer“ muss ihn abschalten; mit FFmpeg schaltet man ihn danach selbst ein (Setup-Text).
+  if (typeof options.videoTools === "boolean") await pauseClipBuffer(profileDir);
   if (UI_MODES.includes(options.ui)) await (await createDesktopSettings(profileDir)).set({ ui: options.ui, tutorial: 0 });
   // Sprache aus der ersten Setup-Seite; unbekannte Werte ändern nichts.
   if (UI_LANGUAGES.includes(options.language)) await (await createDesktopSettings(profileDir)).set({ language: options.language });
@@ -46,6 +49,28 @@ export async function applySetupChoices(profileDir, options = {}) {
   if (options.gemma === true || options.gemma === "balanced" || options.gemma === false)
     await requestGemmaInstall(path.join(path.dirname(profileDir), "engine"),
       options.gemma === true ? "model" : options.gemma === "balanced" ? "balanced" : false);
+}
+
+async function pauseClipBuffer(profileDir) {
+  const file = path.join(profileDir, "clips.json");
+  let saved;
+  try {
+    saved = JSON.parse(await readFile(file, "utf8"));
+  } catch (error) {
+    // Keine oder kaputte Datei: der Clip-Puffer startet ohnehin aus. Andere Lesefehler brechen das Setup ab.
+    if (error?.code === "ENOENT" || error instanceof SyntaxError) return;
+    throw error;
+  }
+  if (!saved || typeof saved !== "object" || saved.enabled !== true) return;
+  // Atomar wie clips.mjs: ein Abbruch darf die übrigen Clip-Einstellungen nicht zerstören.
+  const temp = `${file}.${randomUUID()}.tmp`;
+  try {
+    await writeFile(temp, JSON.stringify({ ...saved, enabled: false }, null, 2));
+    await rename(temp, file);
+  } catch (error) {
+    await unlink(temp).catch(() => {});
+    throw error;
+  }
 }
 
 export async function readInstallation(root) {
@@ -149,7 +174,7 @@ export async function setupManagedInstallation(root, options, progress = () => {
     );
   const config = previous || {
     format: "tecmon-installation-v1",
-    version: "0.72.1",
+    version: "0.72.2",
     installationId: randomUUID(),
     dataDir: options.dataDir,
     profileDir: path.join(privateDir, "csdm-user"),
