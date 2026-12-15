@@ -12,6 +12,15 @@ let signature = '';
 let bridgeSignature = '';
 let downloadSignature = '';
 let restarting = false;
+/* Versteckt (Linksklick-Fenster zu, Browser-Tab im Hintergrund): keine regelmäßigen Abfragen (Optimierung 15.12.2026,
+   PC-Messung: verstecktes Menü hielt rund 38 % eines Kerns). Wird es wieder sichtbar, läuft jede Abfrage einmal sofort.
+   Die Figur meldet Zeigen/Verstecken über window.tecmonPanelVisible, der Browser über visibilitychange. */
+let panelHidden=false;const pollers=new Set();
+const asleep=()=>panelHidden||document.hidden;
+function poll(fn,ms){pollers.add(fn);return setInterval(()=>{if(!asleep()&&!restarting)fn();},ms);}
+function wakeUp(){if(!asleep()&&!restarting)for(const fn of pollers)fn();}
+document.addEventListener('visibilitychange',wakeUp);
+window.tecmonPanelVisible=visible=>{const was=asleep();panelHidden=!visible;if(was)wakeUp();};
 let latestState;
 function advanced(show) {
   if(show&&window.companionMenu){window.companionMenu.openAdvanced('updates');return;}
@@ -202,6 +211,8 @@ async function refresh() {
     }
     if(state.bridge?.devices?.length) container.append(connections);
   }
+  /* Paket-Sichtbarkeit (cs2-only usw.) vor showFigure(): sonst wählt ein automatisch startender Rundgang Karten fehlender Pakete aus. */
+  if(state.games)showGames(state.games);
   if(state.desktop)showFigure(state.desktop);
   if($('figure-menu-key-status')){const r=state.desktopRuntime,d=state.desktop;$('figure-menu-key-status').textContent=d?.menuKey==='none'?'Keine Menütaste eingerichtet. Maus und Tray funktionieren weiterhin.':!r?.connected||r.key!==d?.menuKey||r.modifier!==d?.menuModifier?'Warte auf Rückmeldung der Desktop-Figur …':r.registered?'Menütaste ist aktiv. Erneut drücken schließt das Popup.':'Diese Taste ist belegt oder von Windows reserviert. Bitte eine andere wählen.';}
   showVideoTools(state.videoTools);
@@ -335,7 +346,7 @@ async function installUpdate(){
       try {const response=await fetch('/api/health',{cache:'no-store',signal:AbortSignal.timeout(2000)});const health=await response.json();if(health.version===result.latest){window.location.reload();return;}} catch { /* Expected while the local service restarts. */ }
     }
     throw new Error('Neustart noch nicht abgeschlossen. Companion erneut öffnen oder die Update-EXE aus GitHub Releases verwenden. Ein Update-Ergebnis steht im Programmordner unter update-result.json.');
-  } catch(error){notice(error);restarting=false;clearInterval(timer);timer=setInterval(()=>refresh().catch(notice),2000);}
+  } catch(error){notice(error);restarting=false;clearInterval(timer);timer=poll(tickState,2000);}
   finally{for(const button of [$('update-check'),$('update-banner-install')])button.disabled=false;}
 }
 $('update-check').addEventListener('click',async()=>{const button=$('update-check');button.disabled=true;try{if(latestUpdate)await installUpdate();else await checkUpdate(false);}finally{button.disabled=false;}});
@@ -396,9 +407,10 @@ const openFolder=event=>{event?.preventDefault();api('/api/videos/folder',{}).ca
 $('folder-open').addEventListener('click',openFolder);$('folder-open-side').addEventListener('click',openFolder);
 fetch('/api/health',{cache:'no-store'}).then(r=>r.json()).then(h=>{$('version-label').textContent=h.version;}).catch(()=>{});
 
-let timer = setInterval(() => refresh().catch(notice), 2000);
+const tickState=()=>refresh().catch(notice);
+let timer = poll(tickState, 2000);
 refresh().then(()=>{if(latestState?.managed)checkUpdate(true);}).catch(notice);
-loadVideos().catch(()=>{});loadScenes().catch(()=>{});setInterval(()=>{if(!restarting){loadVideos().catch(()=>{});loadScenes().catch(()=>{});}},10000);
+loadVideos().catch(()=>{});loadScenes().catch(()=>{});poll(()=>{loadVideos().catch(()=>{});loadScenes().catch(()=>{});},10000);
 /* Allgemeiner Fadenkreuz-Editor mit optionalem CS2-cfg-Export; statische Vorschau. */
 let crosshair=null,crosshairInfo=null,overlayDraft=null;
 let artStudio=null,cs2Draft=null;
@@ -957,7 +969,7 @@ document.querySelectorAll('[data-game]').forEach(b=>b.addEventListener('click',(
   gameArea=b.closest('.card').querySelector('.game-area');
   for(const x of b.closest('.game-pick').children)x.setAttribute('aria-pressed',String(x===b));
   ({reaction:reactionGame,rps:rpsGame,quiz:quizGame,price:priceGame,aim:aimGame,memory:memoryGame,guess:guessGame})[b.dataset.game]();}));
-loadPet();setInterval(loadPet,5000);
+loadPet();poll(loadPet,5000);
 if(['#spiele','#tecmon','#games','#clips','#quiz','#rundentipps','#chat','#chat-overlay-card','#chat-fenster','#fadenkreuz','#videos'].includes(location.hash))setTimeout(()=>document.querySelector(location.hash)?.scrollIntoView({behavior:'smooth'}),300);
 
 /* Clip-Puffer: Einstellungen, Liste, Branding. Hochladen zu YouTube läuft auf der Webseite. */
@@ -998,7 +1010,7 @@ $('clips-audio').addEventListener('change',e=>clipSettings({audioDevice:e.target
 $('clips-devices').addEventListener('click',()=>api('/api/clips/devices').then(({devices})=>{const audio=$('clips-audio'),current=audio.value;audio.replaceChildren(new Option('ohne Ton',''));for(const d of devices)audio.append(new Option(d,d));audio.value=current;if(!devices.length)$('notice').textContent='Keine Tonquelle gefunden. In Windows „Stereomix“ aktivieren.';}).catch(notice));
 $('clips-save').addEventListener('click',()=>api('/api/clips/save',{}).then(r=>{$('notice').textContent=r.message;clipSignature='';loadClips();}).catch(notice));
 $('clips-folder').addEventListener('click',()=>api('/api/clips/folder',{}).catch(notice));
-loadClips().catch(()=>{});setInterval(()=>{if(!restarting)loadClips().catch(()=>{});},4000);
+loadClips().catch(()=>{});poll(()=>loadClips().catch(()=>{}),4000);
 
 /* Highlight-Video nach dem Match (seit 0.48.5 standardmäßig an). */
 let autoState=null;
@@ -1121,26 +1133,33 @@ $('video-tools-install').addEventListener('click',async()=>{$('video-tools-insta
 
 /* Rundgang für Einsteiger: beim ersten Start nach dem Setup (desktop.json `tutorial` < TOUR_VERSION), sonst über
    „Rundgang starten“ in den Einstellungen oder das Figurmenü (#tutorial). Zeigt nur, ändert nichts. */
-const TOUR_VERSION=1; // muss zu TUTORIAL_VERSION in desktop-settings.mjs passen
+const TOUR_VERSION=2; // muss zu TUTORIAL_VERSION in desktop-settings.mjs passen
 let tourOffered=false,tour=null;
 const TOUR=[
   {title:'Hi, ich bin TecMon!',text:'Ich zeige dir in einer Minute, wo du was findest. Du kannst jederzeit beenden und den Rundgang später unter „Einstellungen“ wieder starten.'},
   {title:'Ich wohne auf deinem Desktop',text:'Die kleine Figur am Bildschirmrand bin ich. Klick mich an, dann geht dieses Fenster auf oder zu.',mouse:true},
+  {sel:'.cockpit-rail',title:'Alles in sechs Bereichen',text:'Links stehen Start, Spiele, Übersetzer, Anpassen, TecMon und Einstellungen. Zeig mit der Maus auf einen Bereich, dann siehst du seine Optionen. Die Lupe (Strg+K) findet jede Einstellung.'},
   {sel:'.connection-summary',title:'Mit TecMon.online verbinden',text:'Auf tecmon.online einmal „Companion verbinden“ klicken und den Code hier bestätigen. Danach startest du Downloads und Videos bequem auf der Webseite.'},
   {sel:'.activity-summary',title:'Was gerade passiert',text:'Hier siehst du, ob TecMon gerade eine Demo lädt oder ein Video aufnimmt.'},
   {sel:'#auto-highlights',title:'Highlights nach dem Match',text:'Nach jedem Match fragt TecMon, ob ein Video mit deinen besten Szenen entstehen soll. Ein Klick auf „Ja“ reicht.'},
   {sel:'#rundentipps',title:'Tipps in der Kaufzeit',text:'Kurze Tipps, während du einkaufst. TecMon liest nur deine eigenen Werte aus der offiziellen CS2-Schnittstelle, VAC-sicher.'},
-  {sel:'#chat',title:'Chat-Übersetzer',text:'Übersetzt den Chat im Spiel in deine Sprache, offline auf deinem PC. Die kurze Einrichtung steht in dieser Karte.'},
+  {sel:'#screen-chat',title:'Chat-Übersetzer',text:'Übersetzt den Chat deiner Spiele in deine Sprache, offline auf deinem PC. Hier markierst du einmal den Chatbereich eines Spiels. Für CS2 gibt es zusätzlich unter Spiele › CS2 den Chat-Übersetzer, der die Konsole mitliest.'},
   {sel:'#videos',title:'Deine Videos',text:'Fertige Videos findest du hier. „Ordner öffnen“ zeigt sie auf deinem PC.'},
+  {sel:'#tecmon-gestalten',title:'Dein TecMon',text:'Unter Anpassen gestaltest du mich: Farben im Malstudio, eigene LED-Augen, Sprechblase und Größe.'},
   {sel:'#figur',title:'Einstellungen',text:'Hier wählst du „Einfach“ oder „Erweitert“. In „Erweitert“ stellst du jede Option einzeln ein. Den Rundgang startest du hier jederzeit neu.'},
   {title:'Fertig!',text:'Öffne jetzt TecMon.online, wähle dein Match und deine Szenen. Den Rest erledige ich auf diesem PC.',finish:true},
 ];
+/* Nur verfügbare Karten zählen (etwa ohne CS2-Paket ausgeblendet). Dass die Karte in einem anderen Bereich, einer
+   zugeklappten Gruppe oder unter einem noch nicht gewählten Spiel liegt, zählt nicht: show() holt sie per
+   scrollIntoView nach vorn (menu.js reveal()). Früher fielen so 5 von 10 Schritten still weg (Prüfung 15.12.2026). */
 function tourVisible(step){
   if(!step.sel)return true;
   const target=document.querySelector(step.sel);
-  if(!target||target.closest('[hidden]'))return false;
+  if(!target)return false;
+  const card=target.closest('.card')||target;
+  if(card.hidden||target.hidden)return false;
   if(document.body.classList.contains('ui-simple')&&target.closest('[data-expert]'))return false;
-  return getComputedStyle(target).display!=='none';
+  return true;
 }
 function startTutorial(){
   if(tour)return;
@@ -1159,10 +1178,14 @@ function startTutorial(){
     hole.hidden=!target;root.classList.toggle('tour-center',!target);
     const vw=innerWidth,vh=innerHeight;card.style.top=card.style.left='';
     if(!target){card.style.left=`${Math.max(12,(vw-card.offsetWidth)/2)}px`;card.style.top=`${Math.max(12,(vh-card.offsetHeight)/2)}px`;return;}
-    const r=target.getBoundingClientRect(),pad=6;
+    /* Im Menü liegt die Karte in einer Klappkarte: deren Kopfzeile mit dem Namen gehört zum Rahmen dazu. */
+    const fold=target.parentElement&&target.parentElement.closest('.cockpit-fold');
+    const r=(fold&&fold.contains(target)?fold:target).getBoundingClientRect(),pad=6;
     const top=Math.max(4,r.top-pad),bottom=Math.min(vh-4,r.bottom+pad);
     Object.assign(hole.style,{left:`${Math.max(4,r.left-pad)}px`,top:`${top}px`,width:`${Math.min(vw-8,r.width+2*pad)}px`,height:`${Math.max(24,bottom-top)}px`});
     const h=card.offsetHeight,w=card.offsetWidth;
+    /* Hohe, schmale Ziele (Leiste links): Karte daneben statt darüber. */
+    if(vh-bottom<h+16&&top<h+16&&vw-r.right>=w+24){card.style.top=`${Math.max(12,Math.min(vh-h-12,r.top+r.height/2-h/2))}px`;card.style.left=`${r.right+pad+12}px`;return;}
     const y=vh-bottom>=h+16?bottom+10:top>=h+16?top-h-10:vh-h-12;
     card.style.top=`${Math.max(12,y)}px`;card.style.left=`${Math.min(Math.max(12,r.left),Math.max(12,vw-w-12))}px`;
   };
@@ -1341,7 +1364,7 @@ $('chat-reply')?.addEventListener('submit',async e=>{
   }catch(error){notice(error);}finally{button.disabled=false;}
 });
 $('chat-reply-text')?.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('chat-reply').requestSubmit();}});
-setInterval(()=>{if(!restarting)loadChat().catch(()=>{});},1500);setTimeout(()=>loadChat().catch(()=>{}),900);
+poll(()=>loadChat().catch(()=>{}),1500);setTimeout(()=>loadChat().catch(()=>{}),900);
 
 /* Chat-Übersetzer für alle Spiele (screen-chat.mjs, Nutzerentscheid 12.12.2026): markierter Chatbereich, Windows-Texterkennung,
    lokale Übersetzung. Antworten nur über die Zwischenablage, TecMon drückt keine Tasten im Spiel. */
@@ -1583,7 +1606,7 @@ $('screen-chat-reply')?.addEventListener('submit',async e=>{
     out.textContent=r.reply.text;out.hidden=false;$('notice').textContent=copied?'Kopiert: im Spielchat mit Strg+V einfügen.':'Übersetzt. Bitte den Text markieren und kopieren.';
   }catch(error){notice(error);}finally{button.disabled=false;}
 });
-setInterval(()=>{if(!restarting)loadScreenChat().catch(()=>{});},2500);setTimeout(()=>loadScreenChat().catch(()=>{}),900);
+poll(()=>loadScreenChat().catch(()=>{}),2500);setTimeout(()=>loadScreenChat().catch(()=>{}),900);
 
 /* Scoreboard für alle Spiele (game-scoreboard.mjs): eigene Taste je Spiel, nur eigene Werte. */
 let gameScoreState=null,gameScoreSignature='';
@@ -1634,7 +1657,9 @@ $('game-scoreboard-save')?.addEventListener('click',()=>gameScoreSettings({playe
 $('game-scoreboard-pick')?.addEventListener('click',()=>api('/api/game-scoreboard/pick',{}).then(r=>{$('notice').textContent=r.message;}).catch(notice));
 $('game-scoreboard-hold')?.addEventListener('change',e=>gameScoreSettings({hold:Number(e.target.value)}));
 $('game-scoreboard-cooldown')?.addEventListener('change',e=>gameScoreSettings({cooldown:Number(e.target.value)}));
-setInterval(()=>{if(!restarting)loadGameScoreboard().catch(()=>{});},4000);setTimeout(()=>loadGameScoreboard().catch(()=>{}),1100);
+/* Ausgeklammert (GAME_SCOREBOARD_PAUSED): solange die Karte versteckt ist, nicht abfragen. */
+const scoreboardLive=()=>!$('game-scoreboard')?.hidden;
+poll(()=>{if(scoreboardLive())loadGameScoreboard().catch(()=>{});},4000);setTimeout(()=>{if(scoreboardLive())loadGameScoreboard().catch(()=>{});},1100);
 function renderExternalUpdates(state) {
   $('external-updates').hidden=!state;
   if(!state)return;

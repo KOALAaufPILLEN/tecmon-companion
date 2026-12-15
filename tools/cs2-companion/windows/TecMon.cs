@@ -214,12 +214,12 @@ static class TecMon {
     } catch {}
   }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.72.0",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.72.1",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.72.0");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.72.1");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -234,7 +234,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.72.0"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.72.1"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -468,7 +468,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.72.0 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.72.1 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }
@@ -559,9 +559,10 @@ class ChoiceCard : Control {
 
 /*
  * Setup-Assistent (Nutzerwunsch 25.11.2026): wenige einfache Fragen statt einer Seite voller Pfade.
- * 1. Spiele, 2. mit Video-Aufnahme (HLAE und FFmpeg) oder nur Stats und Tipps (nur mit CS2), 3. Ansicht Einfach/Erweitert,
- * 4. Chat-Übersetzer schnell (Bergamot) oder zusätzlich genau (Gemma, freiwilliger Download nach dem Start, Nutzerentscheid
- * 12.12.2026), 5. Speicherort und Lizenzen (Ordner erst nach „Ordner ändern“), 6. Einrichtung. Die Antworten gehen als
+ * 1. Spiele, 2. mit Video-Aufnahme (HLAE und FFmpeg) oder nur Stats und Tipps; ohne CS2 Clip-Puffer (nur FFmpeg) ja/nein,
+ * 3. Ansicht Einfach/Erweitert, 4. Chat-Übersetzer schnell (Bergamot) oder zusätzlich ausgewogen (Hy-MT3) bzw. genau
+ * (Gemma), freiwilliger Download nach dem Start (Nutzerentscheid 12.12.2026), 5. Speicherort und Lizenzen (Ordner erst
+ * nach „Ordner ändern“), 6. Einrichtung. Jedes Paket ist damit abwählbar (Prüfung 15.12.2026). Die Antworten gehen als
  * `games`, `videoTools`, `ui` und `gemma` an install-backend.mjs (managed-installation.mjs).
  */
 class SetupWindow : Form {
@@ -569,7 +570,7 @@ class SetupWindow : Form {
   CheckBox accept = new CheckBox(); Button install = new Button(), back = new Button(); ProgressBar progress = new ProgressBar(); bool busy=false, complete=false;
   readonly List<Panel> pages=new List<Panel>();int page;
   readonly Label step=new Label(),heading=new Label(),lead=new Label(),summary=new Label(),cs2Hint=new Label();
-  readonly ChoiceCard cs2=new ChoiceCard(),dota=new ChoiceCard(),fortnite=new ChoiceCard(),others=new ChoiceCard(),full=new ChoiceCard(),slim=new ChoiceCard(),simple=new ChoiceCard(),expert=new ChoiceCard(),quick=new ChoiceCard(),exact=new ChoiceCard();
+  readonly ChoiceCard cs2=new ChoiceCard(),dota=new ChoiceCard(),fortnite=new ChoiceCard(),others=new ChoiceCard(),full=new ChoiceCard(),slim=new ChoiceCard(),simple=new ChoiceCard(),expert=new ChoiceCard(),quick=new ChoiceCard(),balanced=new ChoiceCard(),exact=new ChoiceCard();
   readonly Panel folders=new Panel();LinkLabel changeFolders,licenses;
   readonly List<Label> rowLabels=new List<Label>();readonly List<Button> browseButtons=new List<Button>();
   static readonly Color Muted=Color.FromArgb(178,170,198);
@@ -622,8 +623,10 @@ class SetupWindow : Form {
     Card(view,expert,true,120,100);
     /* Seite 5: Chat-Übersetzer. Gemma wird nicht vom Installer geladen, sondern danach im Hintergrund (EXE bleibt klein). */
     var translate=Page();
-    Card(translate,quick,true,0,96);quick.Checked=true;
-    Card(translate,exact,true,106,150);
+    /* Seit 0.72.1 auch „Ausgewogen“ (Hy-MT3, rund 1,3 GB), damit jedes Übersetzer-Paket im Setup wählbar ist. */
+    Card(translate,quick,true,0,80);quick.Checked=true;
+    Card(translate,balanced,true,88,112);
+    Card(translate,exact,true,208,152);
     /* Seite 6: Zusammenfassung, Speicherort, Lizenzen */
     var finish=Page();
     summary.SetBounds(0,0,740,76);summary.ForeColor=Color.White;finish.Controls.Add(summary);
@@ -678,11 +681,11 @@ class SetupWindow : Form {
     SetCard(dota,T("Dota 2 · ALPHA"),T("Kurze Tipps in Pausen und nach deinem Tod."),"");
     SetCard(fortnite,T("Fortnite · ALPHA"),T("Findet deine Replays für die Auswertung auf TecMon.online, dazu Karte, Landeplan und Stats."),"");
     SetCard(others,T("Andere Spiele"),T("Chat-Übersetzer und Clip-Puffer für jedes Spiel, ohne eigenes Paket."),"");
-    SetCard(full,T("Videos und Stats (Videowerkzeuge nachladen)"),T("HLAE und FFmpeg jetzt herunterladen? Mit dieser Auswahl lädt der Installer beide Videowerkzeuge direkt vom Hersteller und prüft ihre Prüfsummen. Damit kannst du Demos aufnehmen und auswerten."),T("EMPFOHLEN"));
-    SetCard(slim,T("Nur Stats und Tipps (reine Auswertung)"),T("Schlanker und schneller installiert: Rundentipps, Stats-Upload und Chat-Übersetzer, aber keine Video-Aufnahme. Die kannst du später in den Einstellungen mit einem Klick nachinstallieren."),"");
+    PurposeCards();
     SetCard(simple,T("Einfach"),T("Nur das Wichtigste, mit kurzen Erklärungen. Beim ersten Start zeigt dir TecMon in einem kurzen Rundgang, wo du was findest."),T("EMPFOHLEN"));
     SetCard(expert,T("Erweitert"),T("Alle Optionen einzeln: jede Tipp-Art, Overlays, Configs, Clip-Puffer und mehr. Für alle, die genau wissen, was sie wollen."),"");
     SetCard(quick,T("Schneller Übersetzer"),T("Bergamot übersetzt Chatnachrichten sofort und offline auf deinem PC. Braucht nichts extra."),T("EMPFOHLEN"));
+    SetCard(balanced,T("Zusätzlich ausgewogener Übersetzer (Hy-MT3, rund 1,3 GB)"),T("Lädt nach der Installation im Hintergrund das Übersetzungsmodell Hy-MT3 1.8B (Apache 2.0) und llama.cpp und prüft die Prüfsummen. Genauer als der schnelle, braucht weniger Grafikspeicher als Gemma (ab rund 2,5 GB). Später in den Einstellungen ladbar oder löschbar."),"");
     SetCard(exact,T("Zusätzlich genauer Übersetzer (Gemma, rund 5 GB)"),T("Lädt nach der Installation im Hintergrund das KI-Modell Gemma 4 E4B (Google, Apache 2.0) und llama.cpp direkt von den Herstellern und prüft die Prüfsummen. Versteht Slang und Tippfehler besser. Braucht eine eigene Grafikkarte mit mindestens 5 GB Speicher; ohne bleibt TecMon beim schnellen Übersetzer. Ein Abbruch stört die Installation nicht, du kannst Gemma später in den Einstellungen laden oder löschen."),"");
     var rows=new[]{T("Programmordner"),T("Daten und Videos"),T("Demo-Ordner (optional)"),T("CS2 · cs2.exe")};
     for(int i=0;i<rowLabels.Count&&i<rows.Length;i++)rowLabels[i].Text=rows[i];
@@ -690,6 +693,16 @@ class SetupWindow : Form {
     accept.Text=T("Ich habe die Lizenzhinweise der enthaltenen Programme gelesen und akzeptiere sie");
     licenses.Text=T("Lizenzen und Paketversionen ansehen");back.Text=T("Zurück");
     FolderLink();UpdateTexts();
+  }
+  /* Paketfrage passend zur Spielauswahl: mit CS2 HLAE und FFmpeg (Demo-Aufnahme), sonst nur FFmpeg (Clip-Puffer). */
+  void PurposeCards(){
+    if(Cs2()){
+      SetCard(full,T("Videos und Stats (Videowerkzeuge nachladen)"),T("HLAE und FFmpeg jetzt herunterladen? Mit dieser Auswahl lädt der Installer beide Videowerkzeuge direkt vom Hersteller und prüft ihre Prüfsummen. Damit kannst du Demos aufnehmen und auswerten."),T("EMPFOHLEN"));
+      SetCard(slim,T("Nur Stats und Tipps (reine Auswertung)"),T("Schlanker und schneller installiert: Rundentipps, Stats-Upload und Chat-Übersetzer, aber keine Video-Aufnahme. Die kannst du später in den Einstellungen mit einem Klick nachinstallieren."),"");
+      return;
+    }
+    SetCard(full,T("Clips aufnehmen (FFmpeg nachladen)"),T("FFmpeg jetzt herunterladen? Den Clip-Puffer schaltest du danach selbst unter Spiele › Für alle Spiele ein; dann speichert er auf Strg+Alt+T die letzten Sekunden deines Spiels als Clip mit TecMon-Branding. Der Installer lädt FFmpeg direkt vom Hersteller und prüft die Prüfsumme."),"");
+    SetCard(slim,T("Ohne Clip-Puffer"),T("Schlanker: Tipps und Chat-Übersetzer gehen auch ohne. Den Clip-Puffer kannst du später unter Spiele › Spiel-Pakete mit „Highlights & Clips“ nachinstallieren."),"");
   }
   void FolderLink(){if(changeFolders!=null)changeFolders.Text=folders.Visible?T("Speicherorte ausblenden"):T("Speicherorte ändern …");}
   Panel Page(){var panel=new Panel{Left=34,Top=160,Width=746,Height=370,Visible=false,BackColor=TecMon.Background};pages.Add(panel);Controls.Add(panel);return panel;}
@@ -710,22 +723,22 @@ class SetupWindow : Form {
   }
   void UpdateTexts(){
     var chosen=new List<string>();if(cs2.Checked)chosen.Add("CS2");if(dota.Checked)chosen.Add("Dota 2");if(fortnite.Checked)chosen.Add("Fortnite");if(others.Checked)chosen.Add(T("andere Spiele"));
-    string video=!Cs2()?T("ohne Video-Aufnahme"):full.Checked?T("mit Video-Aufnahme (HLAE und FFmpeg)"):T("nur Stats und Tipps, Video-Aufnahme später nachinstallierbar");
+    string video=!Cs2()?(full.Checked?T("mit Clip-Puffer (FFmpeg)"):T("ohne Clip-Puffer, später nachinstallierbar")):full.Checked?T("mit Video-Aufnahme (HLAE und FFmpeg)"):T("nur Stats und Tipps, Video-Aufnahme später nachinstallierbar");
     summary.Text=T("Spiele:")+" "+(chosen.Count>0?String.Join(", ",chosen.ToArray()):T("keine"))+" · "+T("Steam muss installiert sein.")
       +"\n"+T("Paket:")+" "+video+(Cs2()&&full.Checked?" · "+T("rund 250 MB"):"")
       +"\n"+T("Ansicht:")+" "+(simple.Checked?T("Einfach, mit kurzem Rundgang beim ersten Start"):T("Erweitert"))
-      +"\n"+T("Chat-Übersetzer:")+" "+(exact.Checked?T("schnell, dazu Gemma (rund 5 GB, lädt nach dem Start)")+GemmaSpace():T("schnell (Bergamot)"));
+      +"\n"+T("Chat-Übersetzer:")+" "+(exact.Checked?T("schnell, dazu Gemma (rund 5 GB, lädt nach dem Start)")+GemmaSpace():balanced.Checked?T("schnell, dazu Hy-MT3 (rund 1,3 GB, lädt nach dem Start)"):T("schnell (Bergamot)"));
     cs2Hint.Text=Cs2()&&String.IsNullOrWhiteSpace(game.Text)?T("CS2 wurde nicht automatisch gefunden. Unter „Speicherorte ändern“ kannst du die cs2.exe selbst wählen oder das später im Companion erledigen."):"";
     PlaceConsent();
   }
   void ShowPage(int index){
     page=index;for(int i=0;i<pages.Count;i++)pages[i].Visible=i==index;UpdateTexts();
-    int total=Cs2()?6:5,number=index==PageLanguage?1:index==PageGames?2:index==PagePurpose?3:index==PageView?(Cs2()?4:3):index==PageTranslate?(Cs2()?5:4):total;
+    int total=6,number=index==PageInstall?total:Math.Min(index+1,total);
     step.Text=index==PageInstall?T("EINRICHTUNG"):F("SCHRITT {0} VON {1}",number,total);
     switch(index){
       case PageLanguage:heading.Text=T("In welcher Sprache möchtest du TecMon nutzen?");lead.Text=T("Gilt für die Einrichtung und den Companion. Du kannst das später unter Einstellungen ändern.");break;
       case PageGames:heading.Text=T("Welche Spiele spielst du?");lead.Text=T("Wähle alles, wofür TecMon dir helfen soll. Du kannst später jederzeit Spiele hinzufügen oder entfernen.");break;
-      case PagePurpose:heading.Text=T("Was soll TecMon für dich machen?");lead.Text=T("Möchtest du Highlight-Videos aus deinen CS2-Matches oder reichen dir Stats und Tipps?");break;
+      case PagePurpose:heading.Text=T("Was soll TecMon für dich machen?");lead.Text=Cs2()?T("Möchtest du Highlight-Videos aus deinen CS2-Matches oder reichen dir Stats und Tipps?"):T("Möchtest du Clips aus deinen Spielen speichern?");break;
       case PageView:heading.Text=T("Wie viel möchtest du sehen?");lead.Text=T("Du kannst das jederzeit unter Einstellungen umstellen.");break;
       case PageTranslate:heading.Text=T("Wie genau soll der Chat-Übersetzer sein?");lead.Text=T("Der schnelle Übersetzer ist immer dabei. Den genauen kannst du jederzeit in den Einstellungen nachladen oder löschen.");break;
       case PageFinish:heading.Text=T("Fast fertig");lead.Text=T("So richtet TecMon sich ein. Speicherorte musst du nur ändern, wenn du etwas Bestimmtes möchtest.");break;
@@ -736,12 +749,11 @@ class SetupWindow : Form {
     install.Enabled=!(index==PageInstall&&busy);
     Control focus=install;
     if(index==PageLanguage){foreach(var c in languageCards)if(c.Checked)focus=c;}
-    else if(index==PageGames)focus=cs2;else if(index==PagePurpose)focus=full.Checked?full:slim;else if(index==PageView)focus=simple.Checked?simple:expert;else if(index==PageTranslate)focus=quick.Checked?quick:exact;
+    else if(index==PageGames)focus=cs2;else if(index==PagePurpose)focus=full.Checked?full:slim;else if(index==PageView)focus=simple.Checked?simple:expert;else if(index==PageTranslate)focus=quick.Checked?quick:balanced.Checked?balanced:exact;
     if(focus.CanFocus)focus.Focus();
   }
   void Go(int direction){
     if(busy)return;int next=page==PageInstall&&direction<0?PageFinish:page+direction;
-    if(next==PagePurpose&&!Cs2())next+=direction;
     if(next<PageLanguage)next=PageLanguage;ShowPage(next);
   }
   async Task Next(){
@@ -769,8 +781,15 @@ class SetupWindow : Form {
     for(int i=0;i<pages.Count;i++){
       if(i==PageFinish)folders.Visible=true;
       ShowPage(i);PlaceConsent();
-      using(var shot=new Bitmap(ClientSize.Width,ClientSize.Height)){using(var g=Graphics.FromImage(shot))g.Clear(BackColor);Paint(this,shot,Point.Empty);shot.Save(Path.Combine(folder,"setup-"+i+".png"),System.Drawing.Imaging.ImageFormat.Png);}
+      Shot(folder,"setup-"+i);
     }
+    /* Ohne CS2: Paketfrage zum Clip-Puffer und Zusammenfassung (seit 0.72.1). */
+    cs2.Checked=false;dota.Checked=true;
+    ShowPage(PagePurpose);PlaceConsent();Shot(folder,"setup-"+PagePurpose+"-ohne-cs2");
+    ShowPage(PageFinish);PlaceConsent();Shot(folder,"setup-"+PageFinish+"-ohne-cs2");
+  }
+  void Shot(string folder,string name){
+    using(var shot=new Bitmap(ClientSize.Width,ClientSize.Height)){using(var g=Graphics.FromImage(shot))g.Clear(BackColor);Paint(this,shot,Point.Empty);shot.Save(Path.Combine(folder,name+".png"),System.Drawing.Imaging.ImageFormat.Png);}
   }
   static void Paint(Control parent,Bitmap shot,Point offset){
     for(int k=parent.Controls.Count-1;k>=0;k--){var c=parent.Controls[k];if(!c.Visible||c.Width<1||c.Height<1)continue;var at=new Point(offset.X+c.Left,offset.Y+c.Top);
@@ -790,7 +809,7 @@ class SetupWindow : Form {
       var demoDir=demo.Text.Trim(); if(demoDir.Length>0&&Path.IsPathRooted(demoDir)&&TecMon.Inside(demoDir,target)) throw new Exception(T("Der Demo-Ordner muss außerhalb des Programmordners liegen."));
     } catch(Exception e) { MessageBox.Show(this,e.Message,"TecMon Setup"); if(page!=PageFinish)ShowPage(PageFinish); folders.Visible=true; FolderLink(); PlaceConsent(); return; }
     var chosen=new List<string>();if(cs2.Checked)chosen.Add("cs2");if(dota.Checked)chosen.Add("dota2");if(fortnite.Checked)chosen.Add("fortnite");
-    var options=TecMon.Json.Serialize(new { dataDir=dataDir,demoDir=demo.Text,cs2Exe=cs2.Checked?game.Text:"",acceptLicenses=true,games=chosen.ToArray(),videoTools=cs2.Checked&&full.Checked,ui=simple.Checked?"simple":"advanced",gemma=exact.Checked,language=language });
+    var options=TecMon.Json.Serialize(new { dataDir=dataDir,demoDir=demo.Text,cs2Exe=cs2.Checked?game.Text:"",acceptLicenses=true,games=chosen.ToArray(),videoTools=full.Checked,ui=simple.Checked?"simple":"advanced",gemma=exact.Checked?(object)true:balanced.Checked?(object)"balanced":(object)false,language=language });
     busy=true; log.Text=T("Einrichtung startet …"); ShowPage(PageInstall); progress.Style=ProgressBarStyle.Marquee;
     bool success=false;
     try {
@@ -873,7 +892,7 @@ class DesktopPanel : Form {
     title.MouseDown+=(sender,args)=>{if(args.Button!=MouseButtons.Left)return;moving=true;headerDrag=Cursor.Position;windowDrag=Location;title.Capture=true;};title.MouseMove+=(sender,args)=>{if(!moving)return;var point=DesktopPet.Fit(new Point(windowDrag.X+Cursor.Position.X-headerDrag.X,windowDrag.Y+Cursor.Position.Y-headerDrag.Y),Screen.FromPoint(Cursor.Position).WorkingArea,Size);int dx=point.X-Left,dy=point.Y-Top;Location=point;};title.MouseUp+=(sender,args)=>{moving=false;title.Capture=false;};
     KeyDown+=(sender,args)=>{if(args.KeyCode==Keys.Escape)Hide();};Resize+=(sender,args)=>Shape();Shape();
     /* Lichtstreifen nur zeichnen, solange das Fenster offen ist; die eingebettete Seite bleibt davon unberührt. */
-    runner.Tick+=(sender,args)=>{runnerPhase=(runnerPhase+0.006f)%1f;Invalidate(false);};VisibleChanged+=(sender,args)=>{if(Visible)runner.Start();else runner.Stop();};Disposed+=(sender,args)=>runner.Dispose();
+    runner.Tick+=(sender,args)=>{runnerPhase=(runnerPhase+0.006f)%1f;Invalidate(false);};VisibleChanged+=(sender,args)=>{if(Visible)runner.Start();else runner.Stop();TellPage();};Disposed+=(sender,args)=>runner.Dispose();
     fallback.Dock=DockStyle.Fill;fallback.Padding=new Padding(24);fallback.ForeColor=TecMon.Gold;fallback.Font=new Font("Segoe UI",11);fallback.Text="Dein Companion-Fenster wird geöffnet …";surface.Controls.Add(fallback);
     FormClosing+=(s,e)=>{if(e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();}};
     Shown+=async(s,e)=>{if(initialized)return;initialized=true;try{
@@ -918,6 +937,11 @@ class DesktopPanel : Form {
     if((cl||cr)&&(ct||cb)&&(left||right||top||bottom||point.X+point.Y<corner+grip||ClientSize.Width-point.X+point.Y<corner+grip||point.X+ClientSize.Height-point.Y<corner+grip||ClientSize.Width-point.X+ClientSize.Height-point.Y<corner+grip)){left=cl;right=cr;top=ct;bottom=cb;}
     int hit=top&&left?13:top&&right?14:bottom&&left?16:bottom&&right?17:left?10:right?11:top?12:bottom?15:0;
     if(hit!=0)message.Result=(IntPtr)hit;
+  }
+  /* Optimierung 15.12.2026: Die Seite fragt versteckt nichts ab (app.js poll()); hier sagt das Fenster, ob es zu sehen ist. */
+  void TellPage(){
+    if(web==null)return;
+    try{dynamic view=web;if(view.CoreWebView2!=null)view.CoreWebView2.ExecuteScriptAsync("window.tecmonPanelVisible&&window.tecmonPanelVisible("+(Visible?"true":"false")+");");}catch(Exception){}
   }
   /* Zu einem Bereich der Seite springen (feste IDs), optional ein Spiel starten. */
   /* Seit 13.12.2026 kein schmales Menü mehr (Nutzerwunsch): das Fenster öffnet groß, der Stern zeigt nur die Favoriten. */

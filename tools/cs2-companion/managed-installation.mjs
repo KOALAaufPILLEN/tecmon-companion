@@ -15,7 +15,9 @@ import { requestGemmaInstall } from "./chat-gemma.mjs";
  * lädt weder HLAE noch FFmpeg (FFmpeg früher nur fürs Wardogs-Paket, seit 0.71.4 entfernt).
  */
 export function setupToolNames(options = {}) {
-  return options.videoTools !== false ? ["hlae", "ffmpeg"] : [];
+  if (options.videoTools === false) return [];
+  // Ohne CS2 (Setup seit 0.72.1: Clip-Puffer für andere Spiele) nur FFmpeg; HLAE nimmt nur CS2-Demos auf.
+  return Array.isArray(options.games) && !options.games.includes("cs2") ? ["ffmpeg"] : ["hlae", "ffmpeg"];
 }
 
 /**
@@ -38,9 +40,12 @@ export async function applySetupChoices(profileDir, options = {}) {
   if (UI_MODES.includes(options.ui)) await (await createDesktopSettings(profileDir)).set({ ui: options.ui, tutorial: 0 });
   // Sprache aus der ersten Setup-Seite; unbekannte Werte ändern nichts.
   if (UI_LANGUAGES.includes(options.language)) await (await createDesktopSettings(profileDir)).set({ language: options.language });
-  // Genauer Übersetzer (Gemma, rund 5 GB): nur vormerken. Der Companion lädt nach dem Start im Hintergrund,
-  // damit ein Abbruch die Installation nie scheitern lässt; nachholen und löschen in den Einstellungen.
-  if (options.gemma === true) await requestGemmaInstall(path.join(path.dirname(profileDir), "engine"));
+  // Genauer (Gemma, rund 5 GB) oder ausgewogener Übersetzer (Hy-MT3): nur vormerken. Der Companion lädt nach dem
+  // Start im Hintergrund, damit ein Abbruch die Installation nie scheitern lässt; nachholen und löschen in den Einstellungen.
+  // Ausdrücklich „Schnell“ (false) nimmt eine Vormerkung aus einem abgebrochenen früheren Setup zurück; fehlt das Feld, bleibt alles.
+  if (options.gemma === true || options.gemma === "balanced" || options.gemma === false)
+    await requestGemmaInstall(path.join(path.dirname(profileDir), "engine"),
+      options.gemma === true ? "model" : options.gemma === "balanced" ? "balanced" : false);
 }
 
 export async function readInstallation(root) {
@@ -144,7 +149,7 @@ export async function setupManagedInstallation(root, options, progress = () => {
     );
   const config = previous || {
     format: "tecmon-installation-v1",
-    version: "0.72.0",
+    version: "0.72.1",
     installationId: randomUUID(),
     dataDir: options.dataDir,
     profileDir: path.join(privateDir, "csdm-user"),
