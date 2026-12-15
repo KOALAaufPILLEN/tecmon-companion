@@ -25,9 +25,18 @@ export function fortniteDemoDir(env = process.env) {
 
 export const replayId = (name) => createHash("sha256").update(name).digest("hex").slice(0, 16);
 
+/** Kein Teil von FortniteGame\Saved\Demos darf eine Verknüpfung oder Junction sein (sonst läge der Ordner woanders). */
+async function plainChain(dir) {
+  for (let i = 0, d = dir; i < 3; i++, d = path.dirname(d)) {
+    const info = await lstat(d).catch(() => null);
+    if (!info?.isDirectory() || info.isSymbolicLink()) return false;
+  }
+  return true;
+}
+
 export function createFortniteReplays({ dir = fortniteDemoDir() } = {}) {
   async function scan() {
-    if (!dir) return [];
+    if (!dir || !(await plainChain(dir))) return [];
     const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
     const found = [];
     for (const entry of entries) {
@@ -56,13 +65,12 @@ export function createFortniteReplays({ dir = fortniteDemoDir() } = {}) {
       const item = (await scan()).find((r) => r.id === id);
       if (!item) return fail(404, "Replay nicht gefunden.");
       const file = path.join(dir, item.name);
-      const dirInfo = await lstat(dir).catch(() => null);
       const real = await realpath(file).catch(() => null);
       const realDir = await realpath(dir).catch(() => null);
       const info = real ? await lstat(real).catch(() => null) : null;
       const changed = () => fail(409, "Replay hat sich geändert. Liste neu laden.");
       // Umgeleiteter Ordner (Verknüpfung/Junction) oder Datei außerhalb: nichts schicken.
-      if (!dirInfo?.isDirectory() || dirInfo.isSymbolicLink() || !real || !realDir || path.dirname(real) !== realDir
+      if (!(await plainChain(dir)) || !real || !realDir || path.dirname(real) !== realDir
         || !info?.isFile() || info.nlink > 1 || info.size !== item.size) return changed();
       // Gelesen wird genau die geprüfte Datei: Handle öffnen und Kennung, Art und Größe daran erneut prüfen.
       const handle = await open(real, "r").catch(() => null);

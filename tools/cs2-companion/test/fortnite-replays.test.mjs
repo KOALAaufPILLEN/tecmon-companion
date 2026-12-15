@@ -71,16 +71,23 @@ test("Fortnite-Paket im Katalog: verfügbar, ALPHA, ohne GSI", () => {
   assert.ok(game.data.every((d) => !/gamestate|\.cfg/i.test(d)));
 });
 
-test("send: umgeleiteter Replay-Ordner (Verknüpfung) gibt nichts heraus", async (t) => {
+test("umgeleiteter Replay-Ordner (Verknüpfung am Ordner oder darüber) gibt nichts heraus", async (t) => {
   const root = await mkdtemp(path.join(tmpdir(), "fn-link-"));
-  const target = path.join(root, "anderswo");
-  await mkdir(target);
+  const target = path.join(root, "anderswo", "Saved", "Demos");
+  await mkdir(target, { recursive: true });
   await writeFile(path.join(target, "Match.replay"), "fremde Bytes");
-  const linked = path.join(root, "Demos");
-  try { await symlink(target, linked, "junction"); } catch { return t.skip("Verknüpfungen nicht erlaubt"); }
-  const replays = createFortniteReplays({ dir: linked });
-  const res = fakeResponse();
-  await replays.send(res, replayId("Match.replay"));
-  res.end();
-  assert.equal(res.status, 409);
+  const direct = path.join(root, "a", "FortniteGame", "Saved");
+  await mkdir(direct, { recursive: true });
+  try {
+    await symlink(target, path.join(direct, "Demos"), "junction");
+    await symlink(path.join(root, "anderswo"), path.join(root, "b"), "junction");
+  } catch { return t.skip("Verknüpfungen nicht erlaubt"); }
+  for (const dir of [path.join(direct, "Demos"), path.join(root, "b", "Saved", "Demos")]) {
+    const replays = createFortniteReplays({ dir });
+    assert.deepEqual((await replays.list()).replays, []);
+    const res = fakeResponse();
+    await replays.send(res, replayId("Match.replay"));
+    res.end();
+    assert.equal(res.status, 404);
+  }
 });
