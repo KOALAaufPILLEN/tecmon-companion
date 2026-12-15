@@ -672,7 +672,7 @@ class SetupWindow : Form {
     var catalog=LoadCatalog(code);language=catalog==null&&code!="de"?"de":code;
     UiText.Use(code,catalog);ApplyTexts();if(pages.Count>PageInstall)ShowPage(page);
   }
-  void SetCard(ChoiceCard card,string title,string detail,string badge){card.Title=title;card.Detail=detail;card.Badge=badge;card.AccessibleName=title;card.AccessibleDescription=detail;card.Invalidate();}
+  void SetCard(ChoiceCard card,string title,string detail,string badge){card.Title=title;card.Detail=detail;card.Badge=badge;card.AccessibleName=title;card.AccessibleDescription=(card.Checked?T("Ausgewählt.")+" ":"")+detail;card.Invalidate();}
   /* Alle festen Texte des Setups; nach einem Sprachwechsel erneut. Jeder Text braucht einen Eintrag in den Katalogen
      (test/i18n.test.mjs prüft die T(„…“)-Aufrufe dieser Klasse). */
   void ApplyTexts(){

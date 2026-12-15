@@ -1,6 +1,6 @@
 import path from "node:path";
 import net from "node:net";
-import { readFile, writeFile, mkdir, access, unlink, readdir } from "node:fs/promises";
+import { readFile, writeFile, mkdir, access, unlink, readdir, rename } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { ensureVideoTools } from "./download-tools.mjs";
@@ -56,11 +56,21 @@ async function pauseClipBuffer(profileDir) {
   let saved;
   try {
     saved = JSON.parse(await readFile(file, "utf8"));
-  } catch {
-    return; // keine oder kaputte Datei: der Clip-Puffer startet ohnehin aus
+  } catch (error) {
+    // Keine oder kaputte Datei: der Clip-Puffer startet ohnehin aus. Andere Lesefehler brechen das Setup ab.
+    if (error?.code === "ENOENT" || error instanceof SyntaxError) return;
+    throw error;
   }
-  if (saved && typeof saved === "object" && saved.enabled === true)
-    await writeFile(file, JSON.stringify({ ...saved, enabled: false }, null, 2));
+  if (!saved || typeof saved !== "object" || saved.enabled !== true) return;
+  // Atomar wie clips.mjs: ein Abbruch darf die übrigen Clip-Einstellungen nicht zerstören.
+  const temp = `${file}.${randomUUID()}.tmp`;
+  try {
+    await writeFile(temp, JSON.stringify({ ...saved, enabled: false }, null, 2));
+    await rename(temp, file);
+  } catch (error) {
+    await unlink(temp).catch(() => {});
+    throw error;
+  }
 }
 
 export async function readInstallation(root) {
