@@ -3600,6 +3600,12 @@
           "kind": "input",
           "label": "Mit dem Blick der Maus folgen",
           "options": []
+        },
+        {
+          "id": "figure-base-face",
+          "kind": "checkbox",
+          "label": "Passende Augen mitladen · eigene Gesichter behalten",
+          "options": []
         }
       ]
     },

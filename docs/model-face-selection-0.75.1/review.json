@@ -1,0 +1,27 @@
+{
+  "version": "0.75.1",
+  "date": "2026-12-15",
+  "status": "not merged or published",
+  "node": {
+    "total": 453,
+    "passed": 450,
+    "skipped": 3,
+    "failed": 0
+  },
+  "native": [
+    "all 31 model revisions in Designs",
+    "matching face checkbox defaults on and can be disabled",
+    "native original eyes preserve shell, undo, redo and saving",
+    "full appearance and eye gallery tests passed",
+    "isolated native updater preserves configuration/private data/runtime"
+  ],
+  "api": [
+    "recommended face exists for every additional/historical model",
+    "Kaiju and detailed layered face load together",
+    "opt-out leaves model face native",
+    "existing custom target face and model effects preserved",
+    "face download failure leaves active model/profile unchanged",
+    "invalid option rejected",
+    "original retains native face"
+  ]
+}

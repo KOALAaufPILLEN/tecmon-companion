@@ -10,7 +10,7 @@
   <a href="tools/cs2-companion/README.md">Setup guide</a>
 </p>
 
-**Current version: 0.75.0.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
+**Current version: 0.75.1.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
 
 I live on your Windows desktop. I help turn CS2 demos into highlight videos, translate your match chat locally and keep you company between rounds. You choose my look, my voice and which tools you want to use.
 
@@ -210,6 +210,8 @@ I can float as a live 3D figure or use pre-rendered sprites in **Low process** m
 Choose my **base model** in **Anpassen → TecMon gestalten**: Original, Tiger, Kaiju, Dragon, Amethyst, Orbit, Deep Sea, Steel, Cyber Tigers, skull and bone designs, three Mechas, two Phoenixes, Industry, Reef, Rosegold, Green Crest, Wolf or Scarab. I keep a separate saved look for each model, including your pictures, eyes and material settings. Close the paint studio before switching. My installer includes the models; an updater downloads a missing model only when needed. Earlier model revisions remain selectable as **bisherige Version**, with their own saved looks.
 
 My existing skins stay under **TecMon Original · previous base model** in the paint studio. I only accept a shared design on the base model it was made for. New bases use their own Meshy texture, direct painting and image projection; their additional texture skins will come later.
+
+In the paint studio, **Designs** shows every base model, including earlier revisions. **Original-Skins** opens the original model's skin gallery. **Passende Augen mitladen** offers the matching LED face when choosing a model, with the option to turn it off; saved custom faces stay intact. The Companion page offers the same option. **TecMon Original** is the first tile in **Augen & Münder**: choosing it restores my original animated face on the original model while keeping your shell paint. Save applies this face choice.
 
 In **Augen & Münder**, choose from 23 small, detailed LED faces matched to the additional models. Each has editable eyes and resting/speaking mouths, with subtle brows or tiny fangs where they suit the shell. The existing original TecMon keeps its active original face. Downloading caches artwork; choosing creates a draft and **Save** applies it without changing your shell or base. Earlier illustrated and simple LED drafts are preserved but hidden from the gallery; saved custom faces remain intact.
 

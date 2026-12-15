@@ -72,7 +72,7 @@ export async function createFigureModel(root, {request = fetch, url = FIGURE_MOD
   }
   return {
     state: () => ({id:active(), installed:installed.has(active()), downloading:pending.has(active()), error:errors.get(active())||'', size:figureBaseModel(active()).size,
-      items:[...FIGURE_BASE_MODELS.filter(item=>!replacedModels.has(item.id)),...FIGURE_BASE_MODELS.filter(item=>replacedModels.has(item.id))].map(({id,name,size,triangles})=>({id,name:replacedModels.has(id)?name+' · bisherige Version':name,size,triangles,archived:replacedModels.has(id),installed:installed.has(id),downloading:pending.has(id)}))}),
+      items:[...FIGURE_BASE_MODELS.filter(item=>!replacedModels.has(item.id)),...FIGURE_BASE_MODELS.filter(item=>replacedModels.has(item.id))].map(({id,name,size,triangles,facePack})=>({id,facePack:facePack??null,name:replacedModels.has(id)?name+' · bisherige Version':name,size,triangles,archived:replacedModels.has(id),installed:installed.has(id),downloading:pending.has(id)}))}),
     /** Lädt höchstens einmal gleichzeitig; ein vorhandenes, geprüftes Modell wird nicht erneut geladen. */
     install(id=active()) {
       const item=figureBaseModel(id);

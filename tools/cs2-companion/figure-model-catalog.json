@@ -67,7 +67,8 @@
         "sha256": "5a8bed77c4f0d2ff6f1dbd2e668322e7d86dd6c2965c4dadcab15a3531ffbdae",
         "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/tiger-v1.09.part"
       }
-    ]
+    ],
+    "facePack": "led-tiger-v2"
   },
   {
     "id": "kaiju-v1",
@@ -131,7 +132,8 @@
         "sha256": "d6ca06ef87131b36e646fbd0ad142ad3b0724ec3055526ff2fb65a92a4bdd554",
         "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/kaiju-v1.08.part"
       }
-    ]
+    ],
+    "facePack": "led-kaiju-v2"
   },
   {
     "id": "dragon-v1",
@@ -201,7 +203,8 @@
         "sha256": "b48b0dd217bfd3e508788cd3829d30558bc16ad455bf86dee05a24e88e08fff6",
         "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/dragon-v1.09.part"
       }
-    ]
+    ],
+    "facePack": "led-dragon-v2"
   },
   {
     "id": "amethyst-v1",
@@ -277,7 +280,8 @@
         "sha256": "5c8442f8be143658126a031bc76ccf9711af70030d237cee588469af2970f842",
         "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/amethyst-v1.10.part"
       }
-    ]
+    ],
+    "facePack": "led-amethyst-v2"
   },
   {
     "id": "orbit-v1",
@@ -341,7 +345,8 @@
         "sha256": "bd8b406ce7d604a70d0af6c5ee413f62f3f35fd9b8208801802b317d68d3df5c",
         "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/orbit-v1.08.part"
       }
-    ]
+    ],
+    "facePack": "led-orbit-v2"
   },
   {
     "id": "steel-v1",
@@ -417,7 +422,8 @@
         "sha256": "d40714e55a019e7e65cb89261bc742d5e0e3fc395665605be0d20ade206ffe74",
         "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/steel-v1.10.part"
       }
-    ]
+    ],
+    "facePack": "led-steel-v2"
   },
   {
     "id": "deepsea-v1",
@@ -493,7 +499,8 @@
         "sha256": "eb094f30afaf9c59f79b2421365190c710706fb622571d82829c154628dd8dff",
         "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/2caac5704f90e07ffe09dca290ba1b39b9bca38a/assets/figure-models-v1/deepsea-v1.10.part"
       }
-    ]
+    ],
+    "facePack": "led-deepsea-v2"
   },
   {
     "id": "amethyst-v2",
@@ -563,7 +570,8 @@
         "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/amethyst-v2.08.part"
       }
     ],
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/amethyst-v2.01.part"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/amethyst-v2.01.part",
+    "facePack": "led-amethyst-v2"
   },
   {
     "id": "bone-dragon-v1",
@@ -626,7 +634,8 @@
         "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/bone-dragon-v1.07.part"
       }
     ],
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/bone-dragon-v1.01.part"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/bone-dragon-v1.01.part",
+    "facePack": "led-bone-dragon-v2"
   },
   {
     "id": "copper-phoenix-v1",
@@ -695,7 +704,8 @@
         "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/copper-phoenix-v1.08.part"
       }
     ],
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/copper-phoenix-v1.01.part"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/copper-phoenix-v1.01.part",
+    "facePack": "led-copper-phoenix-v2"
   },
   {
     "id": "cyber-tiger-v1",
@@ -758,7 +768,8 @@
         "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/cyber-tiger-v1.07.part"
       }
     ],
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/cyber-tiger-v1.01.part"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/cyber-tiger-v1.01.part",
+    "facePack": "led-cyber-tiger-v2"
   },
   {
     "id": "deepsea-v2",
@@ -828,7 +839,8 @@
         "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/deepsea-v2.08.part"
       }
     ],
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/deepsea-v2.01.part"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/deepsea-v2.01.part",
+    "facePack": "led-deepsea-v2"
   },
   {
     "id": "dragon-v2",
@@ -892,7 +904,8 @@
         "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/dragon-v2.07.part"
       }
     ],
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/dragon-v2.01.part"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/dragon-v2.01.part",
+    "facePack": "led-dragon-v2"
   },
   {
     "id": "green-crest-v1",
@@ -955,7 +968,8 @@
         "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/green-crest-v1.07.part"
       }
     ],
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/green-crest-v1.01.part"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/green-crest-v1.01.part",
+    "facePack": "led-green-crest-v2"
   },
   {
     "id": "industry-v1",
@@ -1024,7 +1038,8 @@
         "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/industry-v1.08.part"
       }
     ],
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/industry-v1.01.part"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/industry-v1.01.part",
+    "facePack": "led-industry-v2"
   },
   {
     "id": "kaiju-v2",
@@ -1088,7 +1103,8 @@
         "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/kaiju-v2.07.part"
       }
     ],
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/kaiju-v2.01.part"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/kaiju-v2.01.part",
+    "facePack": "led-kaiju-v2"
   },
   {
     "id": "mecha-blue-v1",
@@ -1151,7 +1167,8 @@
         "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/mecha-blue-v1.07.part"
       }
     ],
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/mecha-blue-v1.01.part"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/mecha-blue-v1.01.part",
+    "facePack": "led-mecha-blue-v2"
   },
   {
     "id": "mecha-cyan-v1",
@@ -1214,7 +1231,8 @@
         "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/mecha-cyan-v1.07.part"
       }
     ],
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/mecha-cyan-v1.01.part"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/mecha-cyan-v1.01.part",
+    "facePack": "led-mecha-cyan-v2"
   },
   {
     "id": "mecha-silver-v1",
@@ -1277,7 +1295,8 @@
         "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/mecha-silver-v1.07.part"
       }
     ],
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/mecha-silver-v1.01.part"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/mecha-silver-v1.01.part",
+    "facePack": "led-mecha-silver-v2"
   },
   {
     "id": "orbit-v2",
@@ -1341,7 +1360,8 @@
         "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/orbit-v2.07.part"
       }
     ],
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/orbit-v2.01.part"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/orbit-v2.01.part",
+    "facePack": "led-orbit-v2"
   },
   {
     "id": "phoenix-v1",
@@ -1404,7 +1424,8 @@
         "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/phoenix-v1.07.part"
       }
     ],
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/phoenix-v1.01.part"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/phoenix-v1.01.part",
+    "facePack": "led-phoenix-v2"
   },
   {
     "id": "reef-v1",
@@ -1467,7 +1488,8 @@
         "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/reef-v1.07.part"
       }
     ],
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/reef-v1.01.part"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/reef-v1.01.part",
+    "facePack": "led-reef-v2"
   },
   {
     "id": "rosegold-v1",
@@ -1530,7 +1552,8 @@
         "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/rosegold-v1.07.part"
       }
     ],
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/rosegold-v1.01.part"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/rosegold-v1.01.part",
+    "facePack": "led-rosegold-v2"
   },
   {
     "id": "scarab-v1",
@@ -1599,7 +1622,8 @@
         "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/scarab-v1.08.part"
       }
     ],
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/scarab-v1.01.part"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/scarab-v1.01.part",
+    "facePack": "led-scarab-v2"
   },
   {
     "id": "silver-turquoise-v1",
@@ -1662,7 +1686,8 @@
         "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/silver-turquoise-v1.07.part"
       }
     ],
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/silver-turquoise-v1.01.part"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/silver-turquoise-v1.01.part",
+    "facePack": "led-silver-turquoise-v2"
   },
   {
     "id": "skull-v1",
@@ -1731,7 +1756,8 @@
         "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/skull-v1.08.part"
       }
     ],
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/skull-v1.01.part"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/skull-v1.01.part",
+    "facePack": "led-skull-v2"
   },
   {
     "id": "steel-v2",
@@ -1801,7 +1827,8 @@
         "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/steel-v2.08.part"
       }
     ],
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/steel-v2.01.part"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/steel-v2.01.part",
+    "facePack": "led-steel-v2"
   },
   {
     "id": "tiger-v2",
@@ -1865,7 +1892,8 @@
         "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/tiger-v2.07.part"
       }
     ],
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/tiger-v2.01.part"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/tiger-v2.01.part",
+    "facePack": "led-tiger-v2"
   },
   {
     "id": "white-tiger-v1",
@@ -1928,7 +1956,8 @@
         "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/white-tiger-v1.07.part"
       }
     ],
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/white-tiger-v1.01.part"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/white-tiger-v1.01.part",
+    "facePack": "led-white-tiger-v2"
   },
   {
     "id": "wolf-v1",
@@ -1991,6 +2020,7 @@
         "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/wolf-v1.07.part"
       }
     ],
-    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/wolf-v1.01.part"
+    "url": "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/d9f9dd8f9f9bc7734ba76260380becd93314753b/assets/figure-models-v1/wolf-v1.01.part",
+    "facePack": "led-wolf-v2"
   }
 ]

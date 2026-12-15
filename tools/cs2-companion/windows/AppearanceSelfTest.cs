@@ -12,7 +12,7 @@ class AppearanceSelfTest {
     Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);int result=1;
     using(var loop=new ApplicationContext()){
       EventHandler run=null;run=(s,e)=>{Application.Idle-=run;try{
-        Directory.CreateDirectory(args[0]);FigurePaintStudio.EyeUiSelfTest(Path.Combine(args[0],"eyes"),args[1]);
+        Directory.CreateDirectory(args[0]);FigurePaintStudio.ModelGallerySelfTest(Path.Combine(args[0],"model-selection"),args[1]);FigurePaintStudio.EyeUiSelfTest(Path.Combine(args[0],"eyes"),args[1]);
         var flags=BindingFlags.Instance|BindingFlags.NonPublic;
         using(var pet=new DesktopPet(true)){
           Require(pet.HasModel,"Test needs sprite resource");Require(pet.LoadFigureNow(),"Test needs model");

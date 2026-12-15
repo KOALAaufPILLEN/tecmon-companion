@@ -1,5 +1,16 @@
 # Regeln für den TecMon Companion
 
+## Vollständige Modell-/Augenauswahl (Nutzerwunsch 15.12.2026, ab 0.75.1)
+
+- „Designs“ zeigt alle Basismodelle einschließlich früherer Revisionen als Kacheln. Original-UV-Skins bleiben über
+  einen eigenen Zugang erreichbar; alle Augen/Münder ebenso. Modellwechsel schließt das Studio mit der bestehenden
+  Prüfung ungespeicherter Entwürfe und öffnet es nach dem geprüften Wechsel neu.
+- Original-TecMon-Augen als enthaltene Kachel an erster Stelle der Augen-Galerie anbieten. Auf dem Originalmodell
+  nur eigene Gesichtsebenen entfernen, damit die ursprünglichen Animationen erhalten bleiben; Hülle nicht zurücksetzen.
+- Modellwahl bietet „Passende Augen mitladen“ an (abwählbar), auch in der Companion-Seite. Paket vor dem Wechsel
+  prüfen; Fehler lässt aktives Modell/Profil bestehen. Vorhandene eigene Gesichtsebenen im Zielprofil nie überschreiben.
+  Zugehörige Paket-ID steht im Modellkatalog (`facePack`); keine Quellpakete oder früheren Bytes umschreiben.
+
 ## Kleine LED-Gesichter und Original-TecMon (Nutzerentscheid 15.12.2026)
 
 - Das bestehende Original-TecMon behält sein aktuell aktives Originalgesicht. Nicht durch eine neue Classic-

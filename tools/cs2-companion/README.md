@@ -4,6 +4,8 @@
 
 I'm TecMon. Let me walk you from setup to your first local recording. The installer asks for your language first and continues in it; parts of my app are still German, so I've included the German labels where you need to click. You can switch my menus to English (or Spanish, French, Portuguese, Polish, Turkish, Russian) under Einstellungen › Figur, Ansicht, Autostart › „Sprache der Oberfläche“. Changes and release history live in [CHANGELOG.md](../../CHANGELOG.md).
 
+In the paint studio, **Designs** shows every base model, including earlier revisions. **Original-Skins** opens the original model's skin gallery. **Passende Augen mitladen** offers the matching LED face when choosing a model, with the option to turn it off; saved custom faces stay intact. The Companion page offers the same option. **TecMon Original** is the first tile in **Augen & Münder**: choosing it restores my original animated face on the original model while keeping your shell paint. Save applies this face choice.
+
 For my new Meshy bodies, open **Anpassen → TecMon gestalten**, choose a base and close the studio before switching.
 In **Malstudio → Augen & Münder**, choose one of 23 small LED faces matched to the additional models.
 Eyes and resting/speaking mouths stay editable; suitable models have subtle brows or tiny fangs. The existing
