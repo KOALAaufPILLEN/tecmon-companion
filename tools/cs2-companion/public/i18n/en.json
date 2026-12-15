@@ -1582,5 +1582,20 @@
  "TecMon schläft und lädt Energie auf. Anstupsen oder ein Snack weckt ihn.": "TecMon is asleep and recharging. Poking or a snack wakes it up.",
  "TecMon ist zu müde für Tricks. Ein Snack oder etwas Schlaf hilft.": "TecMon is too tired for tricks. A snack or some sleep helps.",
  "Die Frage konnte nicht geladen werden.": "The question could not be loaded.",
- "Nochmal versuchen": "Try again"
+ "Nochmal versuchen": "Try again",
+ "Fortnite-Replays": "Fortnite replays",
+ "Neu laden": "Reload",
+ "Fortnite speichert deine Replays selbst. Der Companion liest nur diesen Ordner und gibt Replays auf Wunsch an tecmon.online, wo sie im Browser ausgewertet werden. Fortnite hat keine Game State Integration: TecMon greift nie auf das laufende Spiel zu, Live-Tipps gibt es deshalb nicht.": "Fortnite saves your replays itself. The Companion only reads this folder and, on request, hands replays to tecmon.online, where they are analyzed in the browser. Fortnite has no Game State Integration: TecMon never accesses the running game, so there are no live tips.",
+ "Karte & Landeplan": "Map & drop plan",
+ "Stats auf tecmon.online": "Stats on tecmon.online",
+ "Replays für die Auswertung": "Replays for analysis",
+ "Fortnite · ALPHA": "Fortnite · ALPHA",
+ "Findet deine Replays für die Auswertung auf TecMon.online, dazu Karte, Landeplan und Stats.": "Finds your replays for analysis on TecMon.online, plus map, drop plan and stats.",
+ "Den Replay-Ordner von Fortnite gibt es nur unter Windows.": "Fortnite's replay folder only exists on Windows.",
+ "{0} Replays gefunden. Die Webseite kann sie über die Verbindung abrufen.": "{0} replays found. The website can fetch them through the connection.",
+ "Noch keine Replays gefunden. In Fortnite unter Einstellungen › Spiel „Replays aufzeichnen“ einschalten.": "No replays found yet. In Fortnite, turn on “Record Replays” under Settings › Game.",
+ "Eigene Replays finden und an tecmon.online geben": "Find your own replays and hand them to tecmon.online",
+ "Karte & Landeplan und Stats auf der Webseite": "Map & drop plan and stats on the website",
+ "Liest nur Replays aus FortniteGame\\Saved\\Demos, legt keine Dateien im Spielordner an": "Only reads replays from FortniteGame\\Saved\\Demos, creates no files in the game folder",
+ "Epic Games": "Epic Games"
 }

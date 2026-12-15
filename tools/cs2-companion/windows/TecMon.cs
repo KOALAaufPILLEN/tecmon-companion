@@ -214,12 +214,12 @@ static class TecMon {
     } catch {}
   }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.71.12",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.72.0",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.71.12");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.72.0");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -234,7 +234,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.71.12"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.72.0"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -468,7 +468,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.71.12 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.72.0 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }
@@ -569,7 +569,7 @@ class SetupWindow : Form {
   CheckBox accept = new CheckBox(); Button install = new Button(), back = new Button(); ProgressBar progress = new ProgressBar(); bool busy=false, complete=false;
   readonly List<Panel> pages=new List<Panel>();int page;
   readonly Label step=new Label(),heading=new Label(),lead=new Label(),summary=new Label(),cs2Hint=new Label();
-  readonly ChoiceCard cs2=new ChoiceCard(),dota=new ChoiceCard(),others=new ChoiceCard(),full=new ChoiceCard(),slim=new ChoiceCard(),simple=new ChoiceCard(),expert=new ChoiceCard(),quick=new ChoiceCard(),exact=new ChoiceCard();
+  readonly ChoiceCard cs2=new ChoiceCard(),dota=new ChoiceCard(),fortnite=new ChoiceCard(),others=new ChoiceCard(),full=new ChoiceCard(),slim=new ChoiceCard(),simple=new ChoiceCard(),expert=new ChoiceCard(),quick=new ChoiceCard(),exact=new ChoiceCard();
   readonly Panel folders=new Panel();LinkLabel changeFolders,licenses;
   readonly List<Label> rowLabels=new List<Label>();readonly List<Button> browseButtons=new List<Button>();
   static readonly Color Muted=Color.FromArgb(178,170,198);
@@ -607,8 +607,10 @@ class SetupWindow : Form {
     var games=Page();
     Card(games,cs2,false,0,96);cs2.Checked=true;
     Card(games,dota,false,106,80);
+    /* Fortnite-Paket seit 0.72.0 (Nutzerwunsch 15.12.2026): nur eigene Replays, kein Zugriff aufs Spiel. */
+    Card(games,fortnite,false,196,80);
     /* Wardogs-Paket entfällt seit 0.71.4; „Andere Spiele“ braucht kein Paket (Chat-Übersetzer und Clip-Puffer gelten für alle Spiele). */
-    Card(games,others,false,196,80);
+    Card(games,others,false,286,80);
     cs2.CheckedChanged+=(s,e)=>UpdateTexts();
     /* Seite 3: Video-Aufnahme ja oder nein */
     var purpose=Page();
@@ -674,6 +676,7 @@ class SetupWindow : Form {
     Text=T("TecMon Companion · Installation");
     SetCard(cs2,"Counter-Strike 2",T("Highlight-Videos aus deinen Matches, Tipps in der Kaufzeit, Chat-Übersetzer und deine Stats auf TecMon.online."),"");
     SetCard(dota,T("Dota 2 · ALPHA"),T("Kurze Tipps in Pausen und nach deinem Tod."),"");
+    SetCard(fortnite,T("Fortnite · ALPHA"),T("Findet deine Replays für die Auswertung auf TecMon.online, dazu Karte, Landeplan und Stats."),"");
     SetCard(others,T("Andere Spiele"),T("Chat-Übersetzer und Clip-Puffer für jedes Spiel, ohne eigenes Paket."),"");
     SetCard(full,T("Videos und Stats (Videowerkzeuge nachladen)"),T("HLAE und FFmpeg jetzt herunterladen? Mit dieser Auswahl lädt der Installer beide Videowerkzeuge direkt vom Hersteller und prüft ihre Prüfsummen. Damit kannst du Demos aufnehmen und auswerten."),T("EMPFOHLEN"));
     SetCard(slim,T("Nur Stats und Tipps (reine Auswertung)"),T("Schlanker und schneller installiert: Rundentipps, Stats-Upload und Chat-Übersetzer, aber keine Video-Aufnahme. Die kannst du später in den Einstellungen mit einem Klick nachinstallieren."),"");
@@ -706,7 +709,7 @@ class SetupWindow : Form {
     catch{return "";}
   }
   void UpdateTexts(){
-    var chosen=new List<string>();if(cs2.Checked)chosen.Add("CS2");if(dota.Checked)chosen.Add("Dota 2");if(others.Checked)chosen.Add(T("andere Spiele"));
+    var chosen=new List<string>();if(cs2.Checked)chosen.Add("CS2");if(dota.Checked)chosen.Add("Dota 2");if(fortnite.Checked)chosen.Add("Fortnite");if(others.Checked)chosen.Add(T("andere Spiele"));
     string video=!Cs2()?T("ohne Video-Aufnahme"):full.Checked?T("mit Video-Aufnahme (HLAE und FFmpeg)"):T("nur Stats und Tipps, Video-Aufnahme später nachinstallierbar");
     summary.Text=T("Spiele:")+" "+(chosen.Count>0?String.Join(", ",chosen.ToArray()):T("keine"))+" · "+T("Steam muss installiert sein.")
       +"\n"+T("Paket:")+" "+video+(Cs2()&&full.Checked?" · "+T("rund 250 MB"):"")
@@ -742,7 +745,7 @@ class SetupWindow : Form {
     if(next<PageLanguage)next=PageLanguage;ShowPage(next);
   }
   async Task Next(){
-    if(page==PageGames&&!cs2.Checked&&!dota.Checked&&!others.Checked){MessageBox.Show(this,T("Bitte wähle mindestens ein Spiel."),"TecMon Setup",MessageBoxButtons.OK,MessageBoxIcon.Information);return;}
+    if(page==PageGames&&!cs2.Checked&&!dota.Checked&&!fortnite.Checked&&!others.Checked){MessageBox.Show(this,T("Bitte wähle mindestens ein Spiel."),"TecMon Setup",MessageBoxButtons.OK,MessageBoxIcon.Information);return;}
     if(page<PageFinish){Go(1);return;}
     await Install();
   }
@@ -786,7 +789,7 @@ class SetupWindow : Form {
       if(dataDir.Equals(target,StringComparison.OrdinalIgnoreCase) || dataDir.StartsWith(target+"\\",StringComparison.OrdinalIgnoreCase)) throw new Exception(T("Der Datenordner muss außerhalb des Programmordners liegen."));
       var demoDir=demo.Text.Trim(); if(demoDir.Length>0&&Path.IsPathRooted(demoDir)&&TecMon.Inside(demoDir,target)) throw new Exception(T("Der Demo-Ordner muss außerhalb des Programmordners liegen."));
     } catch(Exception e) { MessageBox.Show(this,e.Message,"TecMon Setup"); if(page!=PageFinish)ShowPage(PageFinish); folders.Visible=true; FolderLink(); PlaceConsent(); return; }
-    var chosen=new List<string>();if(cs2.Checked)chosen.Add("cs2");if(dota.Checked)chosen.Add("dota2");
+    var chosen=new List<string>();if(cs2.Checked)chosen.Add("cs2");if(dota.Checked)chosen.Add("dota2");if(fortnite.Checked)chosen.Add("fortnite");
     var options=TecMon.Json.Serialize(new { dataDir=dataDir,demoDir=demo.Text,cs2Exe=cs2.Checked?game.Text:"",acceptLicenses=true,games=chosen.ToArray(),videoTools=cs2.Checked&&full.Checked,ui=simple.Checked?"simple":"advanced",gemma=exact.Checked,language=language });
     busy=true; log.Text=T("Einrichtung startet …"); ShowPage(PageInstall); progress.Style=ProgressBarStyle.Marquee;
     bool success=false;

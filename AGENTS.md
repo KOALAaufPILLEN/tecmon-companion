@@ -836,6 +836,12 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   müssen beim Entfernen mit aufgeräumt werden.
 - Dota 2 ist seit 0.22.0 verfügbar (`/gsi/dota2`, `/api/dota2/*`).
 - Wardogs war von 0.45.0 bis 0.71.3 ein Paket (Scoreboard-Foto); seit 0.71.4 entfernt, siehe „Scoreboard-Bausteine“.
+- Fortnite-Paket (Nutzerwunsch 15.12.2026, „Fortnite wie CS2 ausbauen“, ab 0.72.0, ALPHA, Gruppe „Epic Games“): Fortnite hat
+  keine GSI und Easy Anti-Cheat, deshalb nie das laufende Spiel lesen, keine Eingaben, kein Bildschirmlesen, keine Live-Tipps.
+  `fortnite-replays.mjs` liest nur `%LOCALAPPDATA%\FortniteGame\Saved\Demos`, nur `*.replay` direkt darin (keine
+  Verknüpfungen/Hardlinks, `MAX_REPLAYS`, `MAX_REPLAY_BYTES`), gibt nur Kennung, Zeit und Größe heraus, nie Pfade oder Namen.
+  Bridge `fortnite-replays-v1` nur mit installiertem Paket; Bytes unverändert, ausgewertet wird im Browser, nie hochladen.
+  Das Paket legt keine Dateien an; Entfernen löscht deshalb nichts. Karte, Landeplan und Stats gehören auf die Webseite.
 - Geplante Spiele (`status: "planned"`) lassen sich nicht installieren, bis es
   echte Funktionen dafür gibt.
 - Paket „Highlights & Clips“ (Nutzerentscheid 13.12.2026, ersetzt „Die Highlight-Aufnahme gehört zum Companion, nicht zu

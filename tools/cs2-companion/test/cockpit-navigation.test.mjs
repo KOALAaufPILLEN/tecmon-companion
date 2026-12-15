@@ -170,7 +170,7 @@ test('Untermenü Spiele wählt mit dem Eintrag das Spiel und holt zweite Zugäng
  const {window,document,menu}=setup();
  document.getElementById('dota-tipps').hidden=false;menu.filterGames();
  const fly=document.getElementById('cockpit-flyout-games');
- assert.deepEqual([...fly.querySelectorAll('.cockpit-set>h3')].map(h=>h.textContent),['Für alle Spiele','Dota 2 · ALPHA','Deadlock · ALPHA','Counter-Strike 2']);
+ assert.deepEqual([...fly.querySelectorAll('.cockpit-set>h3')].map(h=>h.textContent),['Für alle Spiele','Dota 2 · ALPHA','Deadlock · ALPHA','Fortnite · ALPHA','Counter-Strike 2']);
  fly.querySelector('[data-entry="dota-tipps@games:dota2"]').dispatchEvent(new window.Event('click'));
  assert.equal(document.querySelector('[data-pick-game="dota2"]').getAttribute('aria-pressed'),'true');
  assert.equal(document.getElementById('dota-tipps').closest('details').open,true);
@@ -332,7 +332,7 @@ test('Videos stehen je Spiel unter Spiele, Dota 2 und Deadlock tragen ALPHA (Nut
  assert.equal(document.getElementById('clips').closest('[data-menu-game]'),null,'Clip-Puffer gilt für alle Spiele');
  assert.equal(document.getElementById('dota-videos').closest('details').dataset.menuGame,'dota2');
  assert.equal(document.getElementById('deadlock-videos').closest('details').dataset.menuGame,'deadlock');
- for(const id of ['dota2','deadlock'])assert.ok(document.querySelector('[data-pick-game="'+id+'"] .cockpit-alpha'),id+' ALPHA');
+ for(const id of ['dota2','deadlock','fortnite'])assert.ok(document.querySelector('[data-pick-game="'+id+'"] .cockpit-alpha'),id+' ALPHA');
  assert.equal(document.querySelector('[data-pick-game="cs2"] .cockpit-alpha'),null);
  menu.select('games');document.querySelector('[data-pick-game="deadlock"]').dispatchEvent(new window.Event('click'));
  assert.equal(document.getElementById('deadlock-videos').closest('details').hidden,false,'Deadlock zeigt Videos ohne Paket');
@@ -342,7 +342,7 @@ test('Spiele zeigen erst nur Kacheln mit Icon und Name; Klick zeigt die Optionen
  const {window,document,menu}=setup();menu.select('games');
  const page=document.querySelector('[data-menu-page="games"]');
  const tiles=[...page.querySelectorAll('.cockpit-game-tile')];
- assert.deepEqual(tiles.map(t=>t.dataset.pickGame),['cs2','dota2','deadlock']);
+ assert.deepEqual(tiles.map(t=>t.dataset.pickGame),['cs2','dota2','deadlock','fortnite']);
  for(const t of tiles){assert.equal(t.querySelector('img').getAttribute('src'),'/game-icons/'+t.dataset.pickGame+'.svg');assert.ok(t.querySelector('.cockpit-game-name').textContent);}
  const gameFolds=()=>[...page.querySelectorAll(':scope>.cockpit-fold[data-menu-game]')].filter(f=>!f.hidden);
  assert.equal(gameFolds().length,0,'ohne Klick keine Spieloptionen');
