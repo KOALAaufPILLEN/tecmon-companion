@@ -40,11 +40,28 @@ export const GEMMA_PACKAGES = Object.freeze({
     sha256: "85a896a047553e842f25297ee5b031d64ff30147d9c4af17b1e4b394cd1fab87",
     license: "Apache-2.0",
   }),
+  // Stufe „Ausgewogen“ (Nutzerentscheid 13.12.2026 nach Vergleich auf dem Nutzer-PC): reines Übersetzungsmodell,
+  // braucht keine Quellsprache, gemessen RTX 4080 rund 0,09 s, Prozessor 0,5 s je Zeile, 1,6 GB Grafikspeicher.
+  balanced: Object.freeze({
+    label: "Hy-MT3 1.8B (Q4_K_M)",
+    file: "Hy-MT3-1.8B-Q4_K_M.gguf",
+    url: "https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF/resolve/02969629feae5b30a9c084179517a5de188f8862/Hy-MT3-1.8B-Q4_K_M.gguf",
+    size: 1348432160,
+    sha256: "bae6e591103654ff43ef0de7d1492f6e6df1f955505f6bb2cc52e86fc399a942",
+    license: "Apache-2.0",
+  }),
 });
-export const GEMMA_MODES = ["fast", "exact"];
+/** Stufen; „balanced“ (Ausgewogen) nur angehängt, damit ältere Werte gültig bleiben. */
+export const GEMMA_MODES = ["fast", "exact", "balanced"];
+/** Welches Modell eine Stufe nutzt; „fast“ = Bergamot, kein Modell. */
+export const MODE_MODEL = Object.freeze({ exact: "model", balanced: "balanced" });
+export const MODEL_KEYS = Object.freeze(["model", "balanced"]);
+/** So lange gilt die letzte Sparmodus-Meldung der Figur (sie meldet etwa alle 5 s). */
+export const ECONOMY_MS = 30000;
 const ALLOWED_SOURCES = [
   "https://github.com/ggml-org/llama.cpp/releases/download/",
   "https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF/resolve/",
+  "https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF/resolve/",
 ];
 export const IDLE_MS = 3 * 60 * 1000;
 export const TRANSLATE_TIMEOUT_MS = 8000;
@@ -52,6 +69,8 @@ export const TRANSLATE_TIMEOUT_MS = 8000;
 export const SLOW_TIMEOUT_MS = 30000;
 /** Mindestgröße des Grafikspeichers einer Karte, die Gemma nutzen darf (gemessen +3,1 GB). */
 export const MIN_VRAM_MIB = 5000;
+/** Hy-MT3 braucht weniger (gemessen 1,6 GB). */
+export const MIN_VRAM_BALANCED_MIB = 2500;
 const START_TIMEOUT_MS = 90000;
 const OUT_MAX = 400;
 /** Puffer an freiem Platz zusätzlich zum Download. */
@@ -86,6 +105,22 @@ export function buildRequest(text, from, to) {
     max_tokens: 160,
     stream: false,
     chat_template_kwargs: { enable_thinking: false },
+  };
+}
+
+/**
+ * Prompt für Hy-MT3 nach der Modellkarte („Default Translation“, ohne System-Nachricht, keine Quellsprache nötig).
+ * Der Chattext steht am Ende als Daten; das Modell übersetzt nur und folgt keinen Anweisungen (reines Übersetzungsmodell).
+ */
+export function buildBalancedRequest(text, to) {
+  return {
+    messages: [{
+      role: "user",
+      content: `Translate the following text into ${languageName(to)}. Note that you should **only output the translated result without any additional explanation**:\n\n${String(text).replace(/[\r\n]+/g, " ").slice(0, 300)}`,
+    }],
+    temperature: 0,
+    max_tokens: 160,
+    stream: false,
   };
 }
 
@@ -124,7 +159,7 @@ export function listDevices(output) {
  * Karte wählen. Ohne Wahl („Automatisch“): nur eigene Karten mit genug Speicher, die größte gewinnt.
  * Mit Wahl des Nutzers (Nutzerwunsch 12.12.2026, mehrere Grafikkarten): genau diese Karte, auch eingebaute Grafik.
  */
-export function pickDevice(output, wanted = "", wantedName = "") {
+export function pickDevice(output, wanted = "", wantedName = "", minMib = MIN_VRAM_MIB) {
   const devices = Array.isArray(output) ? output : listDevices(output);
   if (wanted === "cpu") return { ...CPU_DEVICE };
   if (wanted) {
@@ -133,7 +168,7 @@ export function pickDevice(output, wanted = "", wantedName = "") {
     if (byName && byName.length) return byName.find((d) => d.id === wanted) || byName[0];
     return wantedName ? null : devices.find((d) => d.id === wanted) || null;
   }
-  const usable = devices.filter((d) => !d.integrated && d.mib >= MIN_VRAM_MIB).sort((a, b) => b.mib - a.mib);
+  const usable = devices.filter((d) => !d.integrated && d.mib >= minMib).sort((a, b) => b.mib - a.mib);
   if (!usable[0]) return null;
   const { integrated, ...pick } = usable[0];
   return pick;
@@ -174,18 +209,21 @@ export async function createGemma({
     if (GEMMA_MODES.includes(saved.mode)) settings.mode = saved.mode;
     if (typeof saved.device === "string" && /^(cpu|[A-Za-z]{1,16}\d{1,2})$/.test(saved.device)) settings.device = saved.device;
     if (settings.device && typeof saved.deviceName === "string") settings.deviceName = saved.deviceName.replace(/[\x00-\x1f\x7f]/g, "").slice(0, 80);
-    settings.pending = saved.pending === true;
+    // Installer-Wunsch: true = Gemma („Genau“), "balanced" = Hy-MT3 („Ausgewogen“), seit 0.72.1.
+    settings.pending = saved.pending === true ? true : saved.pending === "balanced" ? "balanced" : false;
+    if (saved.economyFast === true) settings.economyFast = true;
   } catch { /* Standard: schnell */ }
   const runtimeDir = () => path.join(root, `runtime-${packages.runtime.sha256.slice(0, 12)}`);
-  const modelFile = () => path.join(root, packages.model.file);
-  const modelPart = () => `${modelFile()}.part`;
-  let installed = { runtime: false, model: false };
+  const keys = MODEL_KEYS.filter((k) => packages[k]);
+  const modelFile = (key = "model") => path.join(root, packages[key].file);
+  const modelPart = (key = "model") => `${modelFile(key)}.part`;
+  let installed = { runtime: false, model: false, balanced: false };
   const refresh = async () => {
     const exists = (f) => access(f).then(() => true, () => false);
-    installed = {
-      runtime: packageReady(packages.runtime) && (await exists(path.join(runtimeDir(), packages.runtime.exe))),
-      model: packageReady(packages.model) && (await stat(modelFile()).then((s) => s.size === packages.model.size, () => false)),
-    };
+    const next = { runtime: packageReady(packages.runtime) && (await exists(path.join(runtimeDir(), packages.runtime.exe))) };
+    for (const key of MODEL_KEYS)
+      next[key] = Boolean(packages[key]) && packageReady(packages[key]) && (await stat(modelFile(key)).then((s) => s.size === packages[key].size, () => false));
+    installed = next;
   };
   await refresh();
   // Reste vom letzten Mal: Entpack-Ordner weg; die Modell-Teildatei bleibt zum Fortsetzen.
@@ -194,10 +232,28 @@ export async function createGemma({
   let download = null; // { part, bytes, total }
   let abort = null;
   let downloadError = "";
-  let child = null, port = 0, starting = null, launch = 0, lastUse = 0, serverError = "", device = undefined, devices = null;
-  const ready = () => installed.runtime && installed.model;
-  const offered = () => platform === "win32" && packageReady(packages.runtime) && packageReady(packages.model);
-  const save = async () => { await mkdir(root, { recursive: true }); await writeAtomic(settingsFile, JSON.stringify(settings)); };
+  let installing = "", removing = false; // welches Modell gerade lädt; Entfernen läuft
+  let child = null, port = 0, starting = null, launch = 0, lastUse = 0, serverError = "", device = undefined, devices = null, serverKey = "";
+  /** Modell der aktuellen Stufe („model“ = Gemma, „balanced“ = Hy-MT3). */
+  const activeKey = () => MODE_MODEL[settings.mode] || "model";
+  const ready = (key = "model") => installed.runtime && Boolean(installed[key]);
+  const offeredModel = (key) => platform === "win32" && packageReady(packages.runtime) && Boolean(packages[key]) && packageReady(packages[key]);
+  const minMib = () => (activeKey() === "balanced" ? MIN_VRAM_BALANCED_MIB : MIN_VRAM_MIB);
+  const engineName = (key = activeKey()) => (key === "balanced" ? "Hy-MT3" : "Gemma");
+  /* Sparmodus (Nutzerentscheid 13.12.2026, eigener Schalter, Standard aus): Meldet die Figur „sparsam beim Spielen“,
+     übersetzt Bergamot statt Gemma und llama-server wird beendet (spart rund 3,5 GB). Die Meldung gilt ECONOMY_MS lang. */
+  let economyAt = 0;
+  const economy = () => settings.economyFast === true && economyAt > 0 && now() - economyAt < ECONOMY_MS;
+  const offered = () => offeredModel("model");
+  /** Vom Installer vorgemerktes Modell: "model" (Gemma), "balanced" (Hy-MT3) oder "". */
+  const pendingKey = () => settings.pending === true ? "model" : settings.pending === "balanced" ? "balanced" : "";
+  /* Schreibvorgänge nacheinander, Stand erst beim Schreiben bilden: ein schnelles An/Aus endet immer mit dem letzten Wert. */
+  let saving = Promise.resolve();
+  const save = () => {
+    const run = saving.then(async () => { await mkdir(root, { recursive: true }); await writeAtomic(settingsFile, JSON.stringify(settings)); });
+    saving = run.catch(() => {});
+    return run;
+  };
 
   /** Lädt nach `target`; mit `resume` wird eine vorhandene Teildatei per HTTP-Range fortgesetzt. */
   async function fetchTo(item, target, progress, { resume = false } = {}) {
@@ -206,7 +262,11 @@ export async function createGemma({
     if (have && item.size && have === item.size) {
       // Teildatei schon vollständig (Abbruch nach dem letzten Stück): nur prüfen, keine leere Range-Anfrage.
       progress(have);
-      if ((await sha256File(target)) === item.sha256) return;
+      // Abbrechen gilt auch hier: die geprüfte Teildatei bleibt für den nächsten Versuch liegen.
+      if (abort.signal.aborted) throw new Error("Download abgebrochen.");
+      const whole = (await sha256File(target)) === item.sha256;
+      if (abort.signal.aborted) throw new Error("Download abgebrochen.");
+      if (whole) return;
       await rm(target, { force: true });
       have = 0;
     }
@@ -261,16 +321,17 @@ export async function createGemma({
     }
   }
 
-  async function installModel() {
-    const item = packages.model;
-    download = { part: "model", bytes: 0, total: item.size };
-    await fetchTo(item, modelPart(), (b) => { download.bytes = b; }, { resume: true });
-    await rename(modelPart(), modelFile());
+  async function installModel(key = "model") {
+    const item = packages[key];
+    download = { part: key, bytes: 0, total: item.size };
+    await fetchTo(item, modelPart(key), (b) => { download.bytes = b; }, { resume: true });
+    if (abort.signal.aborted) throw new Error("Download abgebrochen.");
+    await rename(modelPart(key), modelFile(key));
   }
 
   function stopServer() {
     const old = child;
-    child = null; port = 0; starting = null; launch += 1; // laufende Starts verfallen
+    child = null; port = 0; starting = null; serverKey = ""; launch += 1; // laufende Starts verfallen
     if (old) try { old.kill(); } catch { /* schon weg */ }
   }
 
@@ -293,40 +354,43 @@ export async function createGemma({
   async function chooseDevice() {
     if (device !== undefined) return device;
     const found = await readDevices();
-    device = pickDevice(found, settings.device, settings.deviceName || "");
+    device = pickDevice(found, settings.device, settings.deviceName || "", minMib());
     if (!found.length && !(device && device.cpu)) { const none = device; device = undefined; return none; }
     return device;
   }
 
   async function startServer() {
+    const key = activeKey();
+    if ((child || starting) && serverKey !== key) stopServer(); // Stufe gewechselt: anderes Modell laden.
     if (child && port) return port;
     if (starting) return starting;
     const mine = ++launch;
+    serverKey = key;
     starting = (async () => {
       const exe = path.join(runtimeDir(), packages.runtime.exe);
       const gpu = await chooseDevice();
-      if (!gpu) throw new Error(settings.device ? "Die gewählte Grafikkarte ist nicht da. Bergamot übersetzt." : "Keine passende Grafikkarte gefunden (eigene Karte mit mindestens 5 GB). Bergamot übersetzt.");
+      if (!gpu) throw new Error(settings.device ? "Die gewählte Grafikkarte ist nicht da. Bergamot übersetzt." : `Keine passende Grafikkarte gefunden (eigene Karte mit mindestens ${key === "balanced" ? "2,5" : "5"} GB). Bergamot übersetzt.`);
       const p = await freePort();
-      if (mine !== launch) throw new Error("Gemma-Start abgebrochen.");
+      if (mine !== launch) throw new Error(`${engineName(key)}-Start abgebrochen.`);
       const place = gpu.cpu ? ["--device", "none", "-ngl", "0", "-t", String(CPU_THREADS)] : ["--device", gpu.id, "-ngl", "99"];
-      const args = ["-m", modelFile(), "--host", "127.0.0.1", "--port", String(p), ...place, "-c", "2048", "-np", "1", "--offline", "--no-webui"];
+      const args = ["-m", modelFile(key), "--host", "127.0.0.1", "--port", String(p), ...place, "-c", "2048", "-np", "1", "--offline", "--no-webui"];
       const proc = spawnProcess(exe, args, { cwd: runtimeDir(), windowsHide: true, stdio: ["ignore", "ignore", "pipe"] });
       child = proc;
       let errors = "";
       proc.stderr?.on("data", (d) => { errors = (errors + d).slice(-2000); });
-      proc.on("close", () => { if (child === proc) { child = null; port = 0; starting = null; serverError = errors.trim().split("\n").pop()?.slice(0, 200) || "Gemma wurde beendet."; } });
+      proc.on("close", () => { if (child === proc) { child = null; port = 0; starting = null; serverError = errors.trim().split("\n").pop()?.slice(0, 200) || `${engineName(key)} wurde beendet.`; } });
       proc.on("error", (e) => { if (child === proc) { child = null; port = 0; starting = null; serverError = e.message; } });
       const deadline = now() + START_TIMEOUT_MS;
       while (now() < deadline) {
-        if (child !== proc || mine !== launch) throw new Error(serverError || "Gemma startet nicht.");
+        if (child !== proc || mine !== launch) throw new Error(serverError || `${engineName(key)} startet nicht.`);
         try {
           const r = await request(`http://127.0.0.1:${p}/health`, { signal: AbortSignal.timeout(2000) });
-          if (r.ok) { port = p; serverError = ""; return p; }
+          if (r.ok && child === proc && mine === launch) { port = p; serverError = ""; return p; }
         } catch { /* lädt noch */ }
         await new Promise((r) => setTimeout(r, 500));
       }
       stopServer();
-      throw new Error("Gemma hat zu lange zum Laden gebraucht.");
+      throw new Error(`${engineName(key)} hat zu lange zum Laden gebraucht.`);
     })();
     const run = starting;
     try { return await run; } finally { if (starting === run) starting = null; }
@@ -338,6 +402,8 @@ export async function createGemma({
   const api = {
     state: () => ({
       mode: settings.mode,
+      economyFast: settings.economyFast === true,
+      economyActive: economy(),
       offered: offered(),
       installed: ready(),
       pending: settings.pending,
@@ -345,17 +411,43 @@ export async function createGemma({
       device: device ? device.name : device === null ? "" : null,
       noDevice: device === null,
       chosenDevice: settings.device,
+      // Tatsächlich benutzte Karte (nach Namensabgleich), nicht die gespeicherte Nummer.
+      integrated: Boolean(device ? device.integrated : devices && settings.device ? pickDevice(devices, settings.device, settings.deviceName || "")?.integrated : false),
       devices: devices ? devices.map((d) => ({ ...d })) : null,
       download: download ? { ...download } : null,
       error: downloadError || serverError,
       model: { label: packages.model.label, size: packages.model.size, license: packages.model.license },
+      // Stufe „Ausgewogen“ (Hy-MT3): eigener Download, gleiche Laufzeit und Grafikkarten-Wahl.
+      balanced: packages.balanced ? {
+        offered: offeredModel("balanced"), installed: ready("balanced"),
+        label: packages.balanced.label, size: packages.balanced.size, license: packages.balanced.license,
+      } : null,
+      engine: engineName(),
       runtime: { label: packages.runtime.label, version: packages.runtime.version, size: packages.runtime.size || packages.runtime.maxSize, license: packages.runtime.license },
     }),
     /** Soll eine Zeile genau übersetzt werden? Nur bei „Genau“, fertig installiert und nicht ohne passende Karte. */
-    wanted: () => settings.mode === "exact" && ready() && device !== null,
+    wanted: () => settings.mode !== "fast" && ready(activeKey()) && device !== null && !economy() && !removing,
+    /** Figur meldet alle paar Sekunden, ob sie gerade beim Spielen sparsam ist. */
+    setEconomy(active) {
+      economyAt = active === true ? now() : 0;
+      if (economy()) stopServer();
+    },
+    /** Schalter „Im Sparmodus Schnell nutzen“. */
+    async setEconomyFast(on) {
+      const before = settings;
+      settings = { ...settings, economyFast: on === true };
+      if (!settings.economyFast) delete settings.economyFast;
+      try { await save(); } catch (error) {
+        /* Nur das eigene Feld zurücknehmen: eine inzwischen geänderte Stufe (setMode) bleibt erhalten. */
+        if (settings.economyFast === (on === true || undefined)) { settings = { ...settings }; if (before.economyFast) settings.economyFast = before.economyFast; else delete settings.economyFast; }
+        throw error;
+      }
+      if (economy()) stopServer();
+      return api.state();
+    },
     /** Grafikkarten lesen (nur bei installiertem Gemma, auf Knopfdruck bzw. beim Öffnen der Karte). */
     async devices() {
-      if (!ready()) return [];
+      if (!installed.runtime || !keys.some((k) => installed[k])) return [];
       return [...(await readDevices()).map((d) => ({ ...d })), { ...CPU_DEVICE }];
     },
     /** Karte für Gemma festlegen; "" = Automatisch. Nur Kennungen aus der gelesenen Liste. */
@@ -364,6 +456,7 @@ export async function createGemma({
       const found = wanted ? (await api.devices()).find((d) => d.id === wanted) : null;
       if (wanted && !found) throw new Error("Diese Grafikkarte gibt es nicht.");
       settings = { ...settings, device: wanted, deviceName: found && !found.cpu ? found.name : "" };
+      api.lastIntegrated = Boolean(found && found.integrated);
       device = undefined;
       stopServer(); // Neustart auf der neuen Karte beim nächsten Satz.
       await save();
@@ -371,88 +464,130 @@ export async function createGemma({
     },
     async setMode(mode) {
       if (!GEMMA_MODES.includes(mode)) throw new Error("Unbekannte Stufe.");
-      if (mode === "exact" && !ready()) throw new Error("Zuerst Gemma herunterladen.");
-      settings = { ...settings, mode };
-      if (mode === "exact") device = undefined; // Karte beim nächsten Start neu prüfen.
+      if (mode === "exact" && !ready("model")) throw new Error("Zuerst Gemma herunterladen.");
+      if (mode === "balanced" && !ready("balanced")) throw new Error("Zuerst Hy-MT3 herunterladen.");
+      const changed = mode !== settings.mode;
+      // Eigene Wahl schlägt die Vormerkung aus dem Setup: ein laufender Download schaltet danach nicht mehr um.
+      settings = { ...settings, mode, pending: false };
+      if (mode !== "fast") device = undefined; // Karte beim nächsten Start neu prüfen (Mindestspeicher je Modell).
       await save();
-      if (mode === "fast") stopServer();
+      if (mode === "fast" || changed) stopServer();
       return api.state();
     },
     /** Download beider Teile, nur auf Wunsch (Knopf oder Auswahl im Installer). Höchstens einer gleichzeitig. */
-    async install() {
-      if (!offered()) throw new Error("Gemma ist in dieser Version nicht verfügbar.");
-      if (download || abort) throw new Error("Gemma wird schon geladen.");
+    async install(which = "model") {
+      const key = which === "balanced" ? "balanced" : "model";
+      const name = engineName(key);
+      if (!offeredModel(key)) throw new Error(`${name} ist in dieser Version nicht verfügbar.`);
+      if (download || abort) throw new Error("Es wird schon ein Modell geladen.");
+      if (removing) throw new Error("Ein Modell wird gerade entfernt.");
       downloadError = "";
       abort = new AbortController();
+      installing = key;
       try {
         await mkdir(root, { recursive: true });
         const needed = (installed.runtime ? 0 : limitOf(packages.runtime) * 3)
-          + (installed.model ? 0 : packages.model.size - await stat(modelPart()).then((s) => s.size, () => 0));
+          + (installed[key] ? 0 : packages[key].size - await stat(modelPart(key)).then((s) => s.size, () => 0));
         const free = await freeSpace(root).catch(() => Infinity);
         if (needed && free < needed + SPACE_RESERVE)
           throw new Error(`Zu wenig freier Speicher: ${Math.ceil((needed + SPACE_RESERVE) / 1073741824)} GB nötig.`);
         if (!installed.runtime) await installRuntime();
-        if (!installed.model) await installModel();
+        if (!installed[key]) await installModel(key);
         await refresh();
-        // Fertig: aus dem Installer gewählt = gleich „Genau“ einschalten.
-        if (settings.pending) settings = { ...settings, pending: false, mode: "exact" };
+        // Fertig: aus dem Installer gewählt = gleich „Genau“ bzw. „Ausgewogen“ einschalten.
+        if (pendingKey() === key) {
+          const target = key === "balanced" ? "balanced" : "exact";
+          const changed = settings.mode !== target;
+          settings = { ...settings, pending: false, mode: target };
+          if (changed) { device = undefined; stopServer(); } // wie setMode(): Karte mit Gemmas Mindestspeicher neu wählen.
+        }
         await save();
       } catch (error) {
-        downloadError = abort.signal.aborted ? "Download abgebrochen. „Gemma laden“ setzt ihn fort." : error.message;
+        downloadError = abort.signal.aborted ? `Download abgebrochen. „${name} laden“ setzt ihn fort.` : error.message;
         throw error;
       } finally {
-        download = null; abort = null;
+        download = null; abort = null; installing = "";
       }
       return api.state();
     },
     cancel() {
       if (abort) abort.abort();
-      if (settings.pending) { settings = { ...settings, pending: false }; save().catch(() => {}); }
+      // Nur ein abgebrochener Download des vorgemerkten Modells nimmt den Installer-Wunsch zurück.
+      if (pendingKey() && pendingKey() === (installing || pendingKey())) { settings = { ...settings, pending: false }; save().catch(() => {}); }
       return api.state();
     },
-    async remove() {
-      stopServer();
+    /** Ein Modell löschen; ist danach keins mehr da, auch Laufzeit und Einstellungen. */
+    async remove(which = "model") {
+      const key = which === "balanced" ? "balanced" : "model";
       if (download || abort) throw new Error("Download läuft noch. Erst abbrechen.");
-      await rm(root, { recursive: true, force: true });
-      settings = { mode: "fast", pending: false, device: "" };
-      device = undefined; devices = null;
-      downloadError = "";
-      await refresh();
+      if (removing) throw new Error("Ein Modell wird gerade entfernt.");
+      removing = true;
+      try {
+        // Ein anderes Modell zählt auch, wenn nur sein angefangener Download (.part) liegt: der soll fortsetzbar bleiben.
+        let other = keys.find((k) => k !== key && installed[k]);
+        for (const k of keys) if (!other && k !== key && await stat(modelPart(k)).then((st) => st.size > 0, () => false)) other = k;
+        // Server nur beenden, wenn er dieses Modell nutzt (oder alles gelöscht wird), nicht das andere Modell unterbrechen.
+        if (!other || serverKey === key || (starting && activeKey() === key)) stopServer();
+        if (!other) {
+          await rm(root, { recursive: true, force: true });
+          settings = { mode: "fast", pending: false, device: "" };
+          device = undefined; devices = null;
+        } else {
+          await rm(modelFile(key), { force: true });
+          await rm(modelPart(key), { force: true });
+          if (activeKey() === key && settings.mode !== "fast") settings = { ...settings, mode: "fast" };
+          await save();
+        }
+      } finally {
+        downloadError = "";
+        await refresh().catch(() => {});
+        removing = false;
+      }
       return api.state();
     },
     /** Eine Chatzeile übersetzen. `from` darf leer sein (Sprache unklar). Wirft bei Fehlern, dann übersetzt Bergamot. */
     async translate(text, from, to) {
       if (!api.wanted()) throw new Error("Gemma ist nicht aktiv.");
       lastUse = now();
+      const key = activeKey();
+      const name = engineName(key);
       const p = await startServer();
       const response = await request(`http://127.0.0.1:${p}/v1/chat/completions`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(buildRequest(text, from, to)),
+        body: JSON.stringify(key === "balanced" ? buildBalancedRequest(text, to) : buildRequest(text, from, to)),
         signal: AbortSignal.timeout(device && device.integrated ? SLOW_TIMEOUT_MS : TRANSLATE_TIMEOUT_MS),
       });
-      if (!response.ok) throw new Error(`Gemma antwortet nicht (${response.status}).`);
+      if (!response.ok) throw new Error(`${name} antwortet nicht (${response.status}).`);
       const data = await response.json();
       const out = cleanAnswer(data?.choices?.[0]?.message?.content);
-      if (!out) throw new Error("Gemma gab keine Übersetzung.");
+      if (!out) throw new Error(`${name} gab keine Übersetzung.`);
       lastUse = now();
       return out;
     },
     close() { clearInterval(idle); if (abort) abort.abort(); stopServer(); },
   };
   // Im Installer gewählt: im Hintergrund laden. Ein Fehler stört nichts und lässt sich in den Einstellungen nachholen.
-  if (autoInstall && settings.pending && offered()) {
-    if (ready()) { settings = { ...settings, pending: false, mode: "exact" }; save().catch(() => {}); }
-    else api.install().catch(() => {});
+  const wish = pendingKey();
+  if (autoInstall && wish && offeredModel(wish)) {
+    if (ready(wish)) { settings = { ...settings, pending: false, mode: wish === "balanced" ? "balanced" : "exact" }; save().catch(() => {}); }
+    else api.install(wish).catch(() => {});
   }
   return api;
 }
 
-/** Setup-Auswahl „genauer Übersetzer“: nur vormerken, der Companion lädt danach im Hintergrund. */
-export async function requestGemmaInstall(dir) {
+/** Setup-Auswahl „genauer Übersetzer“: nur vormerken, der Companion lädt danach im Hintergrund.
+ *  `which === false` (Setup: nur „Schnell“) nimmt eine ältere Vormerkung zurück, legt aber nichts neu an. */
+export async function requestGemmaInstall(dir, which = "model") {
   const root = path.join(dir, "gemma");
+  if (which === false) {
+    let saved;
+    try { saved = JSON.parse(await readFile(path.join(root, "gemma.json"), "utf8")); } catch { return; }
+    if (saved && saved.pending) await writeAtomic(path.join(root, "gemma.json"), JSON.stringify({ ...saved, pending: false }));
+    return;
+  }
   await mkdir(root, { recursive: true });
   let saved = {};
   try { saved = JSON.parse(await readFile(path.join(root, "gemma.json"), "utf8")); } catch { /* neu */ }
-  await writeAtomic(path.join(root, "gemma.json"), JSON.stringify({ ...saved, mode: GEMMA_MODES.includes(saved.mode) ? saved.mode : "fast", pending: true }));
+  await writeAtomic(path.join(root, "gemma.json"), JSON.stringify({ ...saved, mode: GEMMA_MODES.includes(saved.mode) ? saved.mode : "fast", pending: which === "balanced" ? "balanced" : true }));
 }

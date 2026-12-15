@@ -138,3 +138,11 @@ test("Companion: abgelehnte cs2.exe wird nicht benutzt, Grund steht in /api/stat
   const gsi = await fetch(base + "/api/gsi/enable", { method: "POST", headers, body: JSON.stringify({ confirm: true }) });
   assert.ok(gsi.status >= 400, "keine cfg-Dateien neben einer abgelehnten cs2.exe");
 });
+
+test("Signaturprüfung erbt keinen PSModulePath von PowerShell 7 (PC-Test 13.12.2026)", async () => {
+  const { signatureEnv } = await import("../cs2-verify.mjs");
+  const env = signatureEnv("C:\\cs2.exe", { PSModulePath: "C:\\pwsh\\Modules", psmodulepath: "x", Path: "C:\\Windows" });
+  assert.equal(Object.keys(env).some((k) => k.toLowerCase() === "psmodulepath"), false);
+  assert.equal(env.Path, "C:\\Windows");
+  assert.equal(env.TECMON_CHECK_FILE, "C:\\cs2.exe");
+});

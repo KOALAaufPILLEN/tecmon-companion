@@ -5,7 +5,10 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.75.0 · Weitere Meshy-Modelle und passende LED-Augen (14.–15.12.2026)
 
-Stand: aufbauend auf PR #213, noch nicht gemergt und nicht veröffentlicht.
+Stand: PR #233 integriert die Modell-/Gesichts-Abhängigkeiten auf dem aktuellen main (einschließlich Setup 0.72.2, Chat-Farben, Sprachwahl und Fortnite); noch nicht gemergt und nicht veröffentlicht.
+
+- Update-Paket enthält durch die Galerie 238 Dateien: feste native Grenze auf 512 erweitert, 60-MB-Grenze und sämtliche Pfad-/Rollback-Prüfungen bleiben. Der isolierte Update-Test nutzt den vorhandenen CLI-Fehlerpfad, damit Fehler keinen unsichtbaren Dialog offen halten.
+- Neue Basismodell-Regler in allen sieben zusätzlichen UI-Sprachen; aktuelle Chat-, Setup-, Recoil- und Fortnite-Änderungen erhalten.
 
 - Nutzerentscheid 15.12.: kleinere und feinere LED-Augen für die 23 zusätzlichen Modellbasen, mit image_gen
   erzeugt und strikt auf 48×32 Pixel gebunden. Passende Farben, dezente Brauen und kleine Ruhe-/Sprechmünder;
@@ -78,28 +81,395 @@ Stand: Ergänzung zu PR #207, noch nicht gemergt und nicht veröffentlicht.
 - 219 native Galerie-/UV-/Gesichts-Renderbilder vor/nach der Renderer-Ergänzung pixelgleich; bestehende Paketbytes
   und Galeriebilder bleiben erhalten, nur der Renderer-Fingerabdruck wird mit diesem Nachweis aktualisiert.
 
-## 0.71.1 · Chat-Overlay verschieben, vergrößern und abdecken (12.12.2026)
+## 0.72.2 · Setup: Paketfrage passt wieder zur Spielauswahl, Clip-Puffer startet nie von selbst (15.12.2026)
 
-Stand: Ergänzung zum offenen PR #206, noch nicht gemergt und nicht veröffentlicht.
+Stand: offener PR #237; Tests unter Linux, auf dem PC ungetestet.
 
-- OCR merkt erkannte Schreibvarianten über kurze Aussetzer hinweg, damit eine stehengebliebene Nachricht nicht
-  immer wieder übersetzt wird. Sender/Kanal bleiben getrennt. Zwei Lesungen bestätigen weiterhin jede neue Zeile.
-- Unter „Chat-Übersetzer für alle Spiele“ Breite, Höhe und Schrift einstellen, das Overlay ziehen und unten rechts
-  vergrößern. Position und Größe bleiben gespeichert, auch ohne CS2-Paket.
-- Optional deckende Fläche über dem Originalchat, mit gleichbleibender Größe und nur fertigen Übersetzungen.
-  Chatfenster aus Bildschirmkopien ausschließen; gelingt das nicht, bei überlappendem Lesebereich pausieren und
-  die Abdeckung deaktivieren. So liest TecMon seine eigene Ausgabe nicht immer wieder ein.
-- Änderungen am Aussehen löschen bei deaktiviertem CS2-Übersetzer keine OCR-Nachrichten mehr. Der OCR-Sprachhinweis
-  bleibt auch beim erneuten Laden ohne JavaScript-Fehler sichtbar.
-- Bisherige Skins bleiben im Malstudio unter „TecMon Original · bisheriges Basismodell“ erhalten.
-  Der Katalog ordnet sie diesem Modell zu; neue Meshy-Basen erhalten später getrennte Textur-Skins.
-- Technische Prüfung der gelieferten GLBs und Xbox-Game-Bar-Konzept dokumentiert. Kein Game-Bar-Widget in diesem Build.
+- Fehler aus dem Zusammenführen von 0.72.0 und 0.72.1: Beim Abwählen von CS2 zeigte die Paketfrage weiter HLAE und
+  CS2-Stats statt „Clips aufnehmen (FFmpeg)“. Sie wechselt jetzt wieder mit der Spielauswahl.
+- Nach Review (CodeRabbit): Das Setup schaltet einen in einem behaltenen Profil eingeschalteten Clip-Puffer aus (Neuinstallation,
+  Setup-Wiederholung). „Ohne Clip-Puffer“ nimmt nicht mehr auf, und mit FFmpeg schaltet man ihn wie im Setup-Text beschrieben
+  selbst ein. Ohne Setup-Frage (ältere Installer) bleibt alles, wie es war.
+
+## 0.72.1 · Setup bietet jedes Paket an, Rundgang wieder vollständig (15.12.2026)
+
+Stand: gemergt am 15.12.2026 als PR #234 (`6b3ca9c`), CI (Ubuntu, Windows) grün; Setup-Seiten unter Linux mit Mono gerendert, Rundgang im Browser (Chromium) durchgeklickt, auf dem PC ungetestet.
+
+- Prüfung auf Nutzerwunsch („Installer: alle Pakete optional? Rundgang funktioniert?“).
+- Setup: Ohne CS2 fehlte die Frage zum Paket „Highlights & Clips“; der Clip-Puffer anderer Spiele bekam nie FFmpeg.
+  Die Paketfrage steht jetzt immer da: mit CS2 wie bisher HLAE und FFmpeg oder nur Stats und Tipps, ohne CS2
+  „Clips aufnehmen (FFmpeg nachladen)“ oder „Ohne Clip-Puffer“ (nur FFmpeg, nie HLAE). Schritte jetzt immer 1 bis 6.
+- Setup: Der mittlere Übersetzer „Ausgewogen“ (Hy-MT3, rund 1,3 GB) ist neben „Genau“ (Gemma) wählbar. Wie Gemma wird
+  er nur vorgemerkt (`pending: "balanced"` in `gemma.json`), nach dem Start im Hintergrund geladen und danach eingeschaltet.
+- Rundgang: Seit dem Menü mit Bereichen fielen 5 von 10 Schritten still weg, weil Karten in anderen Bereichen oder unter
+  einem noch nicht gewählten Spiel als versteckt galten. Jetzt zählen nur wirklich nicht verfügbare Karten (etwa ohne
+  CS2-Paket); der Rundgang öffnet Bereich, Spiel und Klappkarte selbst und rahmt die Klappkarte samt Kopfzeile ein.
+- Rundgang: neue Schritte „Alles in sechs Bereichen“ (Leiste links, Suche mit Strg+K) und „Dein TecMon“ (Anpassen ›
+  TecMon gestalten); der Chat-Schritt zeigt den Chat-Übersetzer für alle Spiele. `TUTORIAL_VERSION`/`TOUR_VERSION` = 2:
+  bestehende Installationen zeigen den Rundgang einmal neu, wenn das Fenster das nächste Mal aufgeht.
+- `--setup-preview` rendert zusätzlich Paketfrage und Zusammenfassung ohne CS2.
+- Optimierung: Das versteckte Linksklick-Fenster und ein Browser-Tab im Hintergrund fragen den Dienst nicht mehr alle
+  1,5 bis 10 Sekunden ab (sieben Abfragen, PC-Messung 13.12.: rund 38 % eines Kerns im versteckten Menü). Die Figur meldet
+  Zeigen und Verstecken (`tecmonPanelVisible`); beim Zeigen läuft jede Abfrage einmal sofort. Das ausgeklammerte
+  Scoreboard fragt gar nicht mehr ab. Im Browser geprüft (versteckt 0 Anfragen in 6 s), auf dem PC noch nicht gemessen.
+- Nach Review (CodeRabbit): Die Paketkarte ohne CS2 sagt, dass man den Clip-Puffer danach selbst unter Spiele › Für alle
+  Spiele einschaltet (FFmpeg schaltet ihn nie still ein). Eine eigene Wahl der Übersetzer-Stufe hebt die Setup-Vormerkung auf,
+  ein laufender Download schaltet danach nicht mehr um. Wiederholt man ein abgebrochenes Setup mit „Schnell“, wird eine alte
+  Vormerkung zurückgenommen (fehlt das Feld, bleibt sie). Der Rundgang wendet die Paket-Sichtbarkeit vor dem Start an; ohne
+  CS2 zeigte er sonst die versteckten CS2-Schritte (jetzt 10 statt 12 Schritte, im Browser geprüft).
+
+## 0.72.0 · Fortnite-Paket mit Replay-Liste (15.12.2026)
+
+Stand: gemergt mit [#235](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/235) (`6f975f3`), Windows-/Ubuntu-CI grün; Release v0.72.0 am 15.12.2026 veröffentlicht, auf dem PC nicht geprüft. Danach Replay-Lesen gehärtet (nur geprüfte Datei, keine Verknüpfungen in der Ordnerkette), Spiel-Icon ausgeliefert.
+
+- Nutzerwunsch „Fortnite wie CS2 ausbauen“: neues Spiel-Paket **Fortnite (ALPHA)** unter der Gruppe „Epic Games“,
+  im Setup als eigene Karte wählbar, im Menü unter Spiele › Fortnite mit der Karte „Fortnite-Replays“.
+- Der Companion liest nur den festen Ordner `%LOCALAPPDATA%\FortniteGame\Saved\Demos`, nur `*.replay` direkt darin
+  (keine Verknüpfungen, höchstens 50 Dateien, je höchstens 512 MB) und zeigt Zeit und Größe.
+- Neue Capability `fortnite-replays-v1` (nur mit installiertem Paket): `GET /bridge/fortnite/replays` (Kennung, Zeit,
+  Größe, keine Pfade) und `GET /bridge/fortnite/replay?id=` (Bytes unverändert). Die Auswertung macht später die Webseite.
+- Fortnite hat keine Game State Integration und nutzt Easy Anti-Cheat: kein Zugriff auf das laufende Spiel, keine
+  Live-Tipps, keine Dateien im Spielordner. Karte, Landeplan und öffentliche Stats stehen auf tecmon.online.
+- Grenzen: Die Webseite nutzt die Capability noch nicht (Replay-Parser braucht eine echte aktuelle Replay-Datei).
+
+## 0.71.12 · Spielfarben im Chat gehen seltener verloren (14.12.2026)
+
+Stand: gemergt am 14.12.2026 als PR #231 (`4a7c6e3`), CI (Ubuntu, Windows) grün; auf dem PC noch nicht mit echtem Spielbild geprüft.
+
+- Nutzermeldung „Bergamot nimmt die Farben nicht mit“: Ursache war nicht der Übersetzer, sondern das Lesen. Auf dem
+  PC hatten 37 von 40 CS2-Zeilen keine Namensfarbe. Die Farben hängen bei Bergamot, Hy-MT3 und Gemma gleich an der Zeile.
+- Umbruch direkt nach „Name@Ort:“ wird jetzt mit der nächsten Zeile zu einer Nachricht mit Namen verbunden (vorher
+  landete beides ohne Namen an der Nachricht davor). Textfarbe kommt dann aus der Folgezeile.
+- Nachrichten ohne erkannten Namen bekommen die Textfarbe ihrer Zeile.
+- Farben werden je Nachricht über mehrere Fotos gemerkt (nur Arbeitsspeicher, 60 s): fehlte die Farbe genau im Foto, in
+  dem die Nachricht gemeldet wird, ging sie vorher verloren.
+- Companion-Seite: die Liste „Gerade erkannt“ färbt jetzt auch den Text, nicht nur den Namen.
+- Nach Review: Ein Kopf „Name@Ort:“ ohne gelesenen Text wird verworfen statt als Text gezeigt, ein zweiter Kopf ist
+  nie Text des ersten, eine umgebrochene Spielmeldung unter einem Kopf wird als Ganzes geprüft. Ein einzelnes Wort mit
+  Doppelpunkt („this:“) hinter einer Nachricht bleibt deren Umbruch (Sperren und Kanal gelten weiter). Leicht anders
+  gelesene Fassungen derselben Nachricht behalten ihre gemessene Farbe.
+- Ausdrücke „ausblenden“ und „zensieren“ gelten auch für den Namen (der bei „Name:“ allein in einer Zeile aus der
+  Texterkennung abgeleitet ist); angezeigt wird der zensierte Name, Spieler-Ausblenden, eigene Namen und das Ersetzen
+  abgeschnittener Zeilen prüfen weiter den gelesenen. Eine Betragszeile wie „+$2400 next round …“ darf umgebrochener Text unter einem Namen sein.
+- Grenzen: Warum die Namensfarbe auch bei sauber erkannten Namen oft leer bleibt (dünne Schrift auf unruhigem Grund?),
+  ist noch nicht belegt. Weißer und grauer Text zählt absichtlich nicht als Farbe.
+
+## 0.71.11 · „Recoil nachzeichnen“ entfernt, Fadenkreuz-Overlay ohne Ruckeln (14.12.2026)
+
+Stand: gemergt am 14.12.2026 als PR #230 (`b1e5c78`), CI (Ubuntu, Windows) grün; auf dem PC ungetestet.
+
+- „Recoil nachzeichnen“ ist entfernt (Nutzerwunsch 14.12.2026 nach dem Test in CS2): keine Karte unter Spiele › CS2,
+  kein Menü- und Sucheintrag, keine Spraymuster, kein „CS2-genau“, kein lila Zielpunkt, kein Lesen von Sensitivity,
+  m_yaw und m_pitch. Das bewegte Fadenkreuz bewegt sich in CS2 nicht mehr und liest dort keine Eingaben. Gespeicherte
+  Werte und Code bleiben, alte Links führen zum Fadenkreuz-Overlay. Für CS2 bleibt dessen eigenes `cl_crosshair_recoil`.
+- Fehlerursache (PC-Messung in CS2): Die Figur las bei jeder Mausmeldung den Prozessnamen des Vordergrundfensters neu
+  (9 ms bei rund 500 Prozessen). Das lastete fast einen Kern aus (97 %), das Fadenkreuz hing beim Schießen bis 0,8 s.
+  Der Name kommt jetzt aus einem Zwischenspeicher je Prozess-ID (höchstens 1 s alt); Fenster und Prozess-ID werden weiter
+  jedes Mal frisch geprüft. Gilt für alle Vordergrundprüfungen der Figur.
+- Bewegtes Fadenkreuz (Bodycam usw.): Hing der Takt, holt es die Zeit in Teilschritten nach (höchstens 1 s); Mausbewegung
+  vor dem ersten Schuss zählt nicht mehr.
+
+## 0.71.10 · TecMon-Bereich und Fadenkreuz-Karte überarbeitet (14.12.2026)
+
+Stand: gemergt am 14.12.2026 als PR #228 (`a87223b`), CI (Ubuntu, Windows) grün. PC-Test 14.12.2026 mit 530d0d4 im Testfenster auf dem
+Nebenmonitor (Hintergrund, Minispiele, Fadenkreuz-Vorschau gegen den nativen Zeichencode, Info-Feld, 980/460 px); die zwei
+dabei gefundenen Fehler sind behoben. Offen: Overlay live über einem Spiel, Nachtest der Korrekturen auf dem PC.
+
+- Minispiele (Nutzermeldung 14.12.2026, „das Zielen geht nicht“): „Ziele treffen“ zählt Treffer beim Drücken. Vorher
+  rückte das Ziel durch das allgemeine Knopf-Nachgeben beim Drücken zur Seite, das Loslassen traf daneben und der Klick
+  zählte nicht. Klicks daneben zählen jetzt als Fehlschuss (+0,5 s), am Ende stehen Zeit und Treffsicherheit.
+- Reaktionstest: „Zu früh“ und das Ergebnis starten mit dem nächsten Klick eine neue Runde (vorher tat der Klick nichts),
+  gezählt wird beim Drücken. Ein Spielwechsel beendet laufende Timer und das Muster-Merken sauber.
+  Schere, Stein, Papier zeigt den Stand, Zahlenraten den noch möglichen Bereich, das gewählte Spiel ist markiert.
+- Level und Persönlichkeit: Zählerzeile mit Komplimenten und Snacks, Hinweis, wenn TecMon schläft oder zu müde ist,
+  Starttext statt leerer Zeile. Ein Minispiel weckt TecMon (vorher blieb er beim Spielen „schlafend“).
+- Sternenhimmel im Hintergrund entfernt (Nutzerwunsch 14.12.2026), schlichter dunkler Hintergrund.
+- Kartenköpfe: Stern und i stehen in allen Karten untereinander, auch bei längerem Zustand wie „Level 1“.
+- Fadenkreuz-Overlay (Nutzermeldung 14.12.2026, „schlecht aufgebaut, falsche Anzeige beim Testen“):
+  - Reiterwechsel ändert den Entwurf nicht mehr. Vorher stellte „Selbst anpassen“ eine gewählte Vorlage still auf das
+    Kreuz um, die Vorschau zeigte danach ein anderes Fadenkreuz. Erst eine Änderung dort wechselt die Form; ein Hinweis
+    im Reiter sagt das.
+  - Die Testfläche des bewegten Fadenkreuzes zeichnet dieselbe Form wie Vorschau und Overlay (Umriss, Punktgröße,
+    Deckkraft, Drehung, Skalierung), nicht mehr eine vereinfachte Form mit festem Punkt.
+  - Aufbau: Overlay an/aus oben, dann Vorschau und Gestaltung, dann „Bildschirm, Position & Taste“, das Experiment
+    „Bewegtes Fadenkreuz“ am Ende. Die lange Erklärung steht hinter dem i, der CS2-Knopf nur noch im Reiter Spiele,
+    die Speichern-Leiste ist deckend.
+- Nach Review: Strichstärke, Länge und Abstand der Testfläche runden wie der native Renderer (mindestens 1 px), die
+  Punktgröße verlässt ein gewähltes Bild, gehaltene Leertaste zählt im Ziel- und Reaktionstest nur einmal, eine noch
+  ladende Quizfrage ersetzt nach einem Spielwechsel nicht das neue Spiel, das Info-Feld scrollt, wenn es höher als das Fenster ist.
+- Zweites Review: Ziel- und Reaktionstest lassen sich auch per Tastatur, Sprachsteuerung und Hilfsmitteln auslösen
+  (Klick ohne Maus, gehaltene Taste zählt einmal); ein beendeter Reaktionstest ist gesperrt und ersetzt kein anderes
+  Spiel; Tab vom i springt in ein langes Info-Feld (Pfeiltasten scrollen, Tab zurück); ein ungültiger Spielwert weckt TecMon nicht;
+  „Nochmal“ einer beendeten Runde ersetzt kein anderes Spiel mehr; Esc im Info-Feld gibt den Fokus an das i zurück.
+- Nach PC-Test (14.12.2026, Testfenster auf dem Nebenmonitor): Das Ziel im Zielen-Spiel ist wieder hell sichtbar (der
+  allgemeine Knopf-Look überdeckte es, auch schon in 0.71.9); die Fadenkreuz-Vorschau rundet ,5-Werte wie das native
+  Overlay zur geraden Zahl (Lücke -3,5/-1,5/0,5/2,5/4,5 war eine Stufe zu groß).
+- Antworten und „Nochmal“ gehören der Runde, die sie erzeugt hat; eine alte Preisfrage, Quizantwort oder Zahl ersetzt
+  kein inzwischen gestartetes anderes Spiel (auch Schere-Stein-Papier); scheitert das Laden einer Quizfrage, steht dort
+  „Nochmal versuchen“.
+- Neue Texte in allen sieben Übersetzungen.
+
+## 0.71.9 · Mittlere Übersetzer-Stufe „Ausgewogen“ (14.12.2026)
+
+Stand: gemergt am 14.12.2026 als PR #227 (`91736e1`), CI (Ubuntu, Windows) grün. Auf dem PC noch ungetestet.
+
+- Übersetzer › Lokale Übersetzer: neue Stufe **Ausgewogen (Hy-MT3)** zwischen Schnell (Bergamot) und Genau (Gemma).
+  Hy-MT3 1.8B von Tencent (Apache-2.0, 1,35 GB) ist ein reines Übersetzungsmodell; auf dem Referenz-PC am 13.12.2026 im
+  Median 0,09 s je Zeile auf der RTX 4080 und 0,5 s auf dem Prozessor, rund 1,6 GB Speicher bzw. Grafikspeicher
+  (Gemma 0,17 s, 3,4 GB). Gut bei Russisch, Polnisch, Spanisch; Slang und Türkisch versteht Gemma besser.
+- Eigene Knöpfe „Hy-MT3 laden“ und „Hy-MT3 entfernen“; Gemma und Hy-MT3 lassen sich unabhängig laden und löschen.
+  Grafikkarten-Wahl, Sparmodus-Schalter und der Rückfall auf Bergamot gelten für beide. Automatisch reicht für Hy-MT3
+  eine eigene Karte ab 2,5 GB.
+- Wechsel der Stufe startet `llama-server` mit dem anderen Modell neu. Oberflächentexte in allen acht Sprachen.
+- Nach Review (CodeRabbit): Entfernen eines Modells behält einen angefangenen Download des anderen Modells, beendet
+  `llama-server` nur, wenn er das entfernte Modell nutzt, und sperrt währenddessen neue Downloads. Abbruch eines
+  Hy-MT3-Downloads nimmt den Installer-Wunsch „Gemma laden“ nicht zurück. „Prozessor“ ist auch ohne gefundene
+  Grafikkarte wählbar; nach erneutem Laden fragt die Seite die Karten wieder ab.
+
+## 0.71.8 · Sprachauswahl für die Oberfläche (13.12.2026)
+
+Stand: gemergt am 14.12.2026 als PR #220 (`9b90dd3`), CI (Ubuntu, Windows) grün. Auf dem PC noch ungetestet, auch das
+Setup mit Sprachwahl.
+
+- Neue Einstellung „Sprache der Oberfläche“ unter Einstellungen › Figur, Ansicht, Autostart: Deutsch (Standard), English,
+  Español, Français, Português, Polski, Türkçe, Русский. Gilt für die Companion-Seite im Browser, das Linksklick-Fenster
+  (Leiste, Untermenüs, Suche, Karten, Rückfragen) und das Schnellmenü der Figur (Rechtsklick und Tray).
+- Kataloge unter `public/i18n/` mit dem deutschen Text als Schlüssel; alles Fehlende bleibt deutsch. Englisch, Spanisch
+  und Polnisch decken alle gesammelten Texte ab; Französisch, Portugiesisch, Türkisch und Russisch decken Seite und Menü
+  ab, einige Status- und Fehlermeldungen des Dienstes sind dort noch deutsch.
+- Installer: neue erste Seite „Sprache“ mit allen acht Sprachen (Vorauswahl nach der Windows-Anzeigesprache, sonst
+  Englisch); danach läuft das ganze Setup in dieser Sprache, und der Companion startet gleich darin. Einige Download- und
+  Werkzeugmeldungen des Setup-Hintergrunds können noch deutsch sein.
+- Noch deutsch in allen Sprachen: Tipps, Witze und Sprechblasen der Figur, Malstudio und andere Fenster der Figur
+  und Windows-Hinweise. Die Suche (Strg+K) findet Einträge in der gewählten Sprache und auf Deutsch.
+- Sprachwechsel lädt die Seite einmal neu; gespeicherte Einstellungen, Karten-IDs und Capabilities bleiben unverändert.
+
+## 0.71.7 · Chat aller Spiele: Overlay verschiebbar, Farben aus dem Spiel (13.12.2026)
+
+Stand: gemergt am 14.12.2026 als PR #224 (`9c802b8`), CI (Ubuntu, Windows) grün. Recoil in einer echten CS2-Runde noch ungeprüft.
+
+- Nach dem PC-Test: Löschbestätigung gilt nur für die Haken beim ersten Klick, ohne Haken heißt der Knopf „Alle Szenen löschen“,
+  „Ansehen“ je Szene, Größen mit Komma. „Highlights & Clips“ entfernen löscht nur `tools/` im eigenen Programmordner.
+- Einzelszenen nach dem Highlight (Nutzerwunsch 13.12.2026): Neben jedem fertigen Highlight liegen die Einzelszenen
+  (`sequence-…mp4`). Nach jedem Highlight fragt TecMon (Sprechblase der Figur, Auswahl unter Spiele › CS2 › Letzte Videos):
+  einzelne behalten und den Rest löschen, nur 24 Stunden behalten oder alle behalten, auf Wunsch als feste Wahl gemerkt.
+  Das fertige Highlight wird nie gelöscht, ohne Antwort nichts, während Aufnahme oder Branding auch nichts. Ältere Aufträge
+  nur über „Ältere Einzelszenen prüfen“. Nachbesserungen nach dem PC-Test von Recoil nachzeichnen: „Einschalten“ klappt den
+  Hinweis des bewegten Fadenkreuzes gleich auf, Sensitivity wird auch beim direkten Sprung auf die Karte gelesen, die
+  Vorschau zeigt bei „Automatisch“ „Waffe aus CS2“, veraltete Texte korrigiert.
+- Neues Paket „Highlights & Clips“ (Nutzerentscheid 13.12.2026): In den Spiel-Paketen steht jetzt die Gruppe „Valve“ mit
+  CS2, Dota 2, Deadlock und diesem Paket. Es bringt FFmpeg (Clip-Puffer und Branding, auch für Dota 2 und Deadlock) und
+  mit CS2-Paket HLAE für Highlight-Videos aus Demos, lässt sich einzeln installieren und entfernen (nur die Werkzeuge im
+  Programmordner, Videos und Clips bleiben). Wer die Werkzeuge schon hat, sieht es gleich als installiert.
+- Recoil nachzeichnen genauer (Nutzerwunsch 13.12.2026): Der Knopf heißt „Einschalten“ und stellt alles für CS2 ein
+  (App cs2, „CS2-genau“, Waffe) und übernimmt Sensitivity sowie neu `m_yaw`/`m_pitch` nur lesend aus der CS2-Datei
+  (Nutzerentscheid 13.12.2026; auf dem Nutzer-PC m_pitch 0,0165, vorher 33 % zu viel Mausweg senkrecht). Kurze Feuerstöße
+  machen im Muster weiter statt bei Schuss 1, nach dem letzten Musterpunkt gilt das Magazin als leer und der Punkt geht zur
+  Mitte, Linksklick bei sichtbarem Mauszeiger (Kaufmenü, Scoreboard) zählt nicht. Waffenwechsel mit „Automatisch“ in rund
+  0,2 s statt bis zu 1,9 s. CS2-genau erholt sich mit fester Rate. Hinweis neu (Version 4), muss einmal neu bestätigt werden.
+  Erklärtext der Karte ins i verschoben. Grenzen: echte Schüsse/Nachladen kennt TecMon nicht; Negev-Muster ist eine
+  Schätzung; in einer echten CS2-Runde noch ungeprüft.
+- Menü übersichtlicher (Nutzerwunsch 13.12.2026): Karten mit langer Erklärung zeigen links neben dem Stern ein **i**; die Erklärung erscheint erst beim Zeigen, Antippen oder per Tab-Fokus als Info-Feld (Esc schließt). 20 Karten haben ein i (etwa Chat aller Spiele, Lokale Übersetzer, Chat-Fenster & Sprechblase, Rundentipps, Demos herunterladen, Clip-Puffer, Fadenkreuz-Overlay); bei Rundentipps und Dota-2-Tipps steht zuerst, was die Funktion macht; kurze Texte, Statuszeilen und Karten ohne Erklärung nicht. Fehlermeldungen in diesen Texten bleiben sichtbar.
+- Absturz behoben (PC-Test, schon länger vorhanden): Kamen kurz nach dem Start Chatzeilen in verschiedenen Sprachen, während
+  der Bergamot-Worker noch lud, beendete `delete()` auf dem Platzhalter den ganzen Dienst. Alte Worker werden jetzt erst
+  nach dem Laden beendet, Fehler dabei abgefangen.
+- Spielfarben: Liest die Texterkennung „Name@Ort“ als ein Wort, zählt nur der Teil vor dem @ für die Namensfarbe (der
+  Name bekam sonst die grüne Ortsfarbe).
+- Nutzermeldung: Das Overlay des Chat-Übersetzers für alle Spiele stand fest unten mittig und ließ sich nicht verschieben
+  („Overlay verschieben“ gab es nur beim CS2-Chat). Die Karte „Chat-Übersetzer für alle Spiele“ hat jetzt „Overlay
+  verschieben“ und „Nach unten mittig“, solange kein eigenes Chat-Fenster gewählt ist; `/api/chat/overlay-move` nimmt den
+  Auftrag auch ohne CS2-Chat an. Die Stelle bleibt wie beim CS2-Overlay in `chatPos` gespeichert.
+- Nutzerwunsch: „Farben aus dem Spiel“ (Standard an) übernimmt die Farben von Namen und Text aus dem Spielchat, etwa
+  Team- oder Kanalfarben. Der Lese-Helfer misst sie im selben Foto im Arbeitsspeicher und gibt nur Farbwerte weiter;
+  weiße oder graue Schrift behält die eigene Gestaltung, eigene Zeilen, Erwähnungen und Regelfarben gehen vor.
+- Nutzer-PC: Lag die gespeicherte Stelle von Chat-Fenster oder Overlay etwas über dem Bildschirmrand (Unterkante 16 px
+  darunter), sprang es unten in die Mitte, auch beim Ziehen. Jetzt wird es bis 200 px Abstand in den nächsten Bildschirm
+  geschoben (`Snap()`); nur weit außerhalb, etwa bei abgezogenem Monitor, gilt die Standardlage.
+
+## 0.71.5 · Chat-Fenster verdeckt die neueste Chatzeile nicht mehr, Abdeckung nur so groß wie nötig (13.12.2026)
+
+Stand: PR [#222](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/222) am 13.12.2026 gemergt (`e153add`), Release über die Pipeline. Auf dem Nutzer-PC mit Testfenstern geprüft; echte CS2-Runde ungeprüft.
+
+- PC-Test in CS2: Das Chat-Fenster lag auf der untersten, neuesten Zeile des markierten Chats. Die Texterkennung schwärzt
+  eigene Fenster, las diese Zeile dann als Unsinn („Alil“) und übersetzte nichts. Das Chat-Fenster ist jetzt aus
+  Bildschirmfotos ausgenommen (wie „Originalchat verdecken“), die Texterkennung sieht den Chat darunter.
+- „Originalchat verdecken“ hat Vorrang vor dem Chat-Fenster, solange ein markiertes Spiel vorn liegt; sonst steht das
+  Chat-Fenster an seiner Stelle. Vorher wirkte Verdecken bei eingeschaltetem Chat-Fenster gar nicht.
+- Nutzermeldung 13.12.2026 („versteckt zu viel von CS2, nicht einstellbar“): Die Abdeckung ist nur noch so hoch wie die
+  frischen Übersetzungen, unten am markierten Bereich; ohne frische Zeilen verdeckt sie nichts. Wie lange und wie viele
+  Zeilen stehen, gilt aus „Aussehen“ (Anzeigedauer, Zeilen). Neu: Deckkraft 40–100 % (`coverOpacity`, Standard 100).
+  Die Kopfzeile steht in der Abdeckung nur noch bei einer Warnung. Grenze: Die Höhe richtet sich nach den übersetzten
+  Zeilen, nicht nach der Lage der Originalzeilen; ist das Original höher gesetzt, kann es oben herausschauen.
+- Die Abdeckung zeigt nur Zeilen des Spiels, das gerade vorn liegt (vorher konnte nach einem Spielwechsel der Chat des
+  anderen Spiels darüber stehen). Warnungen bleiben auch ohne Zeilen sichtbar. Schlägt das Ausnehmen des Chat-Fensters
+  aus Fotos einmal fehl, sperrt das nicht mehr das Verdecken.
+
+## 0.71.4 · Symbolleiste links mit Suche, Videos je Spiel, alles zu CS2 unter Spiele › CS2 (13.12.2026)
+
+Stand: PR #219 am 13.12.2026 gemergt (`038aba8`), Release über die Pipeline. Auf dem PC mit Testfenstern geprüft;
+echtes Spiel und echte CS2-Runde noch ungeprüft.
+
+- Highlight-Video nach dem Match, CS2-Quiz und Skins & Agenten für Videos stehen jetzt unter Spiele › CS2 (neue
+  Zwischenüberschrift „Extras“), damit dort später weitere Spiele gleich aufgebaut werden können.
+- Neue Navigation (Nutzerentscheid 13.12.2026, ersetzt die zuerst gebaute Leiste oben): schmale Symbolleiste links mit
+  den sechs Bereichen als Symbol und Name, Untermenü rechts daneben, unten Favoriten und Erweitert. Oben „Suchen“ bzw.
+  Strg+K: Option tippen, Enter öffnet genau diese Karte. Das Logo steht im Fensterkopf. Auf dem PC mit Testfenstern geprüft.
+- Kein eigener Bereich Videos mehr (sechs statt sieben Bereiche): Videos stehen je Spiel unter Spiele. CS2 bekommt die
+  Überschrift „Videos“ mit Highlight-Video, Letzte Videos und (Erweitert) Aufnahme-Setup, Aufträge und Demos; der
+  Clip-Puffer steht unter „Für alle Spiele“. Dota 2 und Deadlock tragen „ALPHA“ und zeigen Clips und Replays.
+  Alte Sprünge auf Videos führen zu Spiele, das CS2-Quiz bleibt unter TecMon als zweiter Zugang.
+- Sparmodus spart mehr Arbeitsspeicher (Messung auf dem Nutzer-PC beim Spielen: Gemma 3,5 GB, Dienst 575 MB,
+  verstecktes Menüfenster 262 MB): Neuer Schalter unter Übersetzer › Lokale Übersetzer, standardmäßig aus, lässt beim
+  Spielen im Sparmodus „Schnell“ (Bergamot) statt Gemma übersetzen und beendet Gemma. Im Sparmodus wird das versteckte
+  Menüfenster nach einer Minute ganz beendet. Ersparnis auf dem PC noch nicht nachgemessen.
+- Linksklick-Fenster passt sich dem Bildschirm an (etwa 62 % × 86 % des Arbeitsbereichs, mindestens 980×760, höchstens
+  1600×1300) und lässt sich an allen Rändern ziehen, an den abgeschrägten Ecken mit eigener größerer Greiffläche; die
+  gezogene Größe gilt bis zum Beenden. Ein Sprung aus dem Untermenü
+  landet nicht mehr hinter der Fortschrittsleiste unten (Karte steht oben). Das Logo steht dort nur
+  noch im Fensterkopf, nicht doppelt in der Leiste.
+- Spiele zeigt je Spiel nur eine Kachel mit Icon und Namen (Icons wie auf tecmon.online); erst ein Klick öffnet die
+  Optionen des Spiels, ein zweiter klappt sie zu. „Für alle Spiele“ bleibt darüber sichtbar.
+- Untermenüs scrollen bei wenig Platz nach unten statt seitwärts (PC-Test: im Spiele-Untermenü lagen bei 980 px Breite
+  Aufnahme-Setup, Aufträge, Demos und Fertige Configs außerhalb).
+- Overlay-Feld und freies Chat-Fenster zeigen nicht mehr „ziehen zum Verschieben“; Ziehen geht weiter.
+- Wardogs-Paket entfernt (Nutzerentscheid 13.12.2026: ohne Schnittstelle bringt eine eigene Wardogs-Statistik auf
+  Dauer nichts): kein Scoreboard-Foto auf Strg+Alt+S mehr, keine Karte unter Spiele, kein `/api/wardogs/*`, keine
+  Bridge-Capability `scoreboard-v1` (die Webseite nutzte sie nicht). Eigene Spiel-Statistik gibt es damit vorerst keine (siehe nächster Punkt). Alte Auswahl mit Wardogs lädt still, alte Dateien im Ordner `wardogs/` bleiben liegen. Das Setup bietet
+  statt Wardogs „Andere Spiele“ ohne Paket an; „Nur Stats und Tipps“ lädt kein FFmpeg mehr. Wardogs bleibt als Spiel im
+  Clip-Puffer, bei den Fadenkreuz-Vorlagen und in der Sparmodus-Erkennung.
+- „Scoreboard für alle Spiele“ vorerst ausgeklammert (Nutzerentscheid 13.12.2026): Karte und Menüeintrag sind
+  ausgeblendet, der Dienst meldet es fest als aus (`GAME_SCOREBOARD_PAUSED`), die Figur fragt keine Scoreboard-Taste mehr
+  ab und macht keine Fotos. Code, Tests, gespeicherte Spiele und Werte bleiben für später erhalten.
+- Setup: Kann die installierte EXE am Ende nicht starten, zeigt das Setup einen Hinweis und bleibt offen.
+- Setup und Deinstallation (gefunden bei einer kompletten Neuinstallation auf dem Nutzer-PC): Der Deinstaller entfernt den
+  Programmordner wieder (der Löschhelfer startete in diesem Ordner und sperrte ihn); „TecMon starten“ am Ende des Setups
+  startet die installierte EXE als eigenen Prozess, sodass die Figur erscheint; die Signaturprüfung der cs2.exe erbt
+  keinen PowerShell-7-Modulpfad mehr und lehnt die echte cs2.exe nicht mehr ab; die Setup-Zusammenfassung nennt HLAE und
+  FFmpeg statt des alten Demo-Managers.
+- Deinstallation schützt Nutzerordner: Liegt der Daten-, Demo-, Video- oder Profilordner im Programmordner oder lässt
+  sich `installation.json` bzw. `installation.pending.json` nicht lesen, entfernt der Deinstaller nichts und sagt das.
+  Das Setup lehnt einen Demo-Ordner im Programmordner ab (wie schon den Datenordner). Der Löschhelfer löscht nur mit
+  seiner eigenen Kennung; solange diese jünger als zwei Minuten ist, entpackt das Setup nicht in denselben Ordner, eine
+  ältere entfernt es vorher, und lässt sie sich nicht entfernen, bricht es ab (Hinweise von CodeRabbit zu #219).
+  Die Prüfung folgt auch Junctions und symbolischen Links; die Kennung wird vor dem Entfernen des App-Eintrags
+  geschrieben, damit ein Fehler die Deinstallation wiederholbar lässt.
+- Sparmodus-Schalter: Speichern läuft nacheinander, ein fehlgeschlagenes Speichern nimmt die Änderung zurück. Alte
+  Sprünge auf die Videos-Seite öffnen Spiele › CS2 mit den Aufnahme-Karten.
+
+- Fadenkreuz-Overlay (Nutzermeldung 13.12.2026: „keine Speichertaste“, „erst nach aus/an sichtbar“, „F9 geht nicht“): Der
+  Knopf „Fadenkreuz speichern“ steht jetzt am Ende der Karte und bleibt beim Scrollen sichtbar, daneben ein Hinweis bei
+  nicht gespeicherten Änderungen. Der Hinweis erscheint auch nach Vorlagen, „Standard laden“ und
+  „Eigenes Design“, nicht aber für „Bewegtes Fadenkreuz“ (eigener Knopf) und die Spielauswahl (filtert nur). Bisher übernahm nur Aus-/Einschalten (speichert vorher) die Änderungen. Status und Hilfe
+  nennen die echte Tastenkombination (Standard Strg+Alt+F9, F9 allein tut nichts). Auf dem PC noch ungetestet.
+
+- Sparmodus erkennt auch Unreal-Spiele am Prozessnamen `*-Win64-Shipping`/`*-WinGDK-Shipping` (gefunden mit „Edge of
+  Memories“ auf dem Nutzer-PC 13.12.2026), nicht nur die festen Namen. Auf dem PC noch ungetestet.
+- Fadenkreuz-Overlay („aktives Fenster“) blendet sich über TecMons eigenem Menü nicht mehr ein. Vorher holte es sich dort
+  alle 250 ms den Fokus, sodass Tippen und Strg+K im Menü nicht zuverlässig ankamen. Overlays erscheinen jetzt ohne Aktivieren
+  (SW_SHOWNA), auch Chat-Overlay und Zielpunkt; holt Windows ein Overlay über einem eigenen TecMon-Fenster trotzdem
+  nach vorn, bekommt dieses Fenster den Fokus sofort zurück. Nachtest auf dem PC: Schon das Anlegen des Fensters
+  (Form.TopMost) holte den Vordergrund. Chat-Overlay, Fadenkreuz und Zielpunkt setzen kein TopMost mehr (oben hält sie
+  WS_EX_TOPMOST), und der Vordergrund wird vor dem Anlegen gemerkt.
+- Neu „Originalchat verdecken“ (Nutzerwunsch 13.12.2026, Vorbild Game Chat Translator), Übersetzer › Chat aller Spiele,
+  standardmäßig aus: Liegt ein markiertes Spiel vorn, steht das Overlay deckend genau über dem markierten Chat und zeigt
+  dort nur die übersetzten Zeilen (neueste unten). Das Fenster ist aus Bildschirmfotos ausgenommen
+  (WDA_EXCLUDEFROMCAPTURE, ab Windows 10 2004), die Texterkennung liest also weiter den echten Chat darunter; Aufnahmen
+  und Clips zeigen den Originalchat. Klappt das Ausnehmen nicht, bleibt es das normale Overlay. Auf dem PC mit Testfenster geprüft;
+  im echten CS2 verdeckte es zu viel, das behebt 0.71.5.
+- Sparmodus erkennt Unreal-Spiele ohne „-Shipping“ (etwa SWZeroCompany.exe) am Exe-Pfad `\Binaries\Win64\`, nicht unter
+  `\Engine\Binaries\` (Editor, Absturzmelder). Auf dem PC noch ungetestet.
+
+## 0.71.3 · Menü neu sortiert, eigener Bereich für den Übersetzer (13.12.2026)
+
+Stand: PR [#217](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/217) am 13.12.2026 gemergt (`aadd15c`), PC-Test
+bestanden.
+
+- Übersetzer: drei Kategorien „Direkt im Spiel übersetzen“ (Chat aller Spiele, CS2-Chat als zweiter Zugang), „Lokale
+  Übersetzer“ (neue Karte Bergamot und Gemma, vorher ein Aufklapper in Chat aller Spiele) und „Anzeige“.
+- Spiele: CS2-Chat-Übersetzer bleibt unter CS2; Scoreboard und Spiel-Pakete stehen einmal unter „Für alle Spiele“;
+  der Eintrag „Weitere Spiele“ fällt weg, alle Pakete sind dort immer sichtbar.
+- CS2-Quiz unter TecMon, Updates & Werkzeuge unter Einstellungen, Video-Werkzeuge in der Karte Clip-Puffer.
+- Untermenü ohne leere Lücke (Spalten statt Raster), Wechsel per Hover zwischen Bereichen erst nach 220 ms, damit
+  schräge Mauswege nicht das falsche Untermenü öffnen.
+- Veraltete Hinweise „Overlays → …“ auf „Übersetzer → …“ korrigiert, Kopfzeilen „GAMES“ heißen „SPIELE“.
+- Keine Funktion entfernt: 234 Bedienelemente vorher und nachher, alle Karten erreichbar.
+- Nach PC-Test: Untermenü Spiele ohne leere Fläche (Dota 2 und Wardogs links, CS2 rechts) und mit gleich hohen
+  Überschriften; Spiel-Reiter ohne installiertes Paket zeigen einen Weg zu den Spiel-Paketen; Meldungen nennen die neuen
+  Orte (Spiele › Spiel-Pakete, Videos › Clip-Puffer); Rechtsklick-Menü beschreibt Start, Anpassen und TecMon neu.
+- Nach Code-Prüfung: Video-Werkzeuge auch ohne CS2-Paket erreichbar, Esc bricht ein verzögertes Öffnen ab, bis 680 px
+  stehen Untermenü-Gruppen in einer Spalte.
+
+## 0.71.2 · Menü zeigt alles richtig an (13.12.2026)
+
+Stand: PR [#215](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/215) am 13.12.2026 gemergt (`da0a9dc`), Release
+über die Pipeline; vorher auf dem Nutzer-PC geprüft (echte CS2-Runde noch offen). Nutzerwunsch 13.12.2026 („Menüführung
+optimieren, bestimmte Dinge werden nicht korrekt angezeigt“) nach einer Menüprüfung auf dem Nutzer-PC.
+
+- Absturz behoben: Wurde ein Spiel mit markiertem Chat beendet, konnte das Chat-Overlay mit „Ungültiger Parameter“
+  abstürzen (Windows meldet für ein schließendes Fenster 0×0). Overlay zeichnet dann nichts, Fehler im Takt blenden nur aus.
+- Chat markieren und Scoreboard-Spiel eintragen lehnen Windows-Oberflächen (Suche, Startmenü) und unsichtbare Fenster ab
+  („Erst ins Spiel klicken“).
+- Zwischenüberschriften („Für alle Spiele“, „Für Fortgeschrittene“) verschwinden nicht mehr, wenn ihre Karte gerade
+  über die Favoriten oder den zweiten Zugang geöffnet ist.
+- Untermenüs rutschen nicht mehr unter die Fußleiste oder den Fensterrand: sie werden nach oben geschoben, wo Platz
+  ist, und scrollen sonst in sich. Etwas breiter; lange Namen und Hinweise brechen um statt abgeschnitten zu werden.
+- Fadenkreuz-Overlay, Chat-Overlay und Recoil nachzeichnen zeigen rechts wieder „an“/„aus“ (Menüzeile, Untermenü, Favoriten).
+- Schmales Fenster: Untermenüs öffnen nicht mehr beim Überfahren (man landete im falschen Bereich); ein zweiter Tipp
+  auf den gewählten Bereich öffnet sein Untermenü, auch auf Touch-Geräten.
+- „Verbindung zur Webseite“ und „Aktueller Auftrag“ haben einen Favoriten-Stern; „Weitere Spiele“ heißt überall gleich.
+- Chat markieren bei laufendem Spiel (Nutzermeldung 13.12.2026, CS2 randlos): Der Rahmen holt sich jetzt den
+  Vordergrund über die Eingabe des Spiels, gibt den gefangenen Mauszeiger frei und fasst eine Sekunde lang nach, falls
+  das Spiel den Fokus zurückholt. Vorher behielt das Spiel nach dem Knopf (5 s Wartezeit) Maus und Tastatur, es ließ
+  sich nichts aufziehen. Im exklusiven Vollbild erklärt ein Hinweis, auf randloses Fenster zu stellen; ist
+  Strg+Alt+C von einem anderen Programm belegt, kommt einmal ein Hinweis auf den Knopf.
+- Chat aller Spiele liest in CS2 keine Spielmeldungen mehr als Chat (Nutzermeldung 13.12.2026, nur im Profil „cs2“):
+  Geldzeilen („+$2400 team income …“), „… just saved you by killing …“, „… attacked a teammate“, Kaufmenü-Zeilen sowie
+  Granaten- und Bombenrufe mit „!“ („Flashbang!“, „Planting!“, „I dropped the bomb“), auch leicht verlesen oder
+  abgeschnitten. Sie werden vor der Übersetzung verworfen und nie mehr an die Chatnachricht davor gehängt. Getippter
+  Chat bleibt, auch „smoke“, „cover me“ oder „team income is low“; echte Umbrüche bleiben zusammen. Andere Spiele
+  filtern nichts davon. Zeilen ohne Namen vor der ersten Nachricht fallen in Chats mit Namen weg (Rest einer schon
+  gelesenen Nachricht). Über mehrere Zeilen umgebrochene Meldungen („… just saved you by“ / „killing …“) werden als Ganzes
+  erkannt; bricht direkt davor eine Chatnachricht um, bleibt deren Fortsetzung erhalten. Overlay und Chat-Fenster werden beim Lesen geschwärzt; solange der Bereichswähler offen ist, liest TecMon
+  gar nicht (sonst kamen dessen Knöpfe „Verschieben“/„Speichern“ als Chat).
+- Schnellmenü: „Anstupsen“ und der Hinweis beim Übersetzer werden nicht mehr abgeschnitten.
+
+## 0.71.1 · Weniger Speicher und kein Stau bei langsamer Grafik (13.12.2026)
+
+Stand: gemergt am 13.12.2026 mit PR #212 (Commit 44b0bc2), Release über die Pipeline; vorher auf dem Nutzer-PC mit
+46dcc8b geprüft. Nutzerentscheid 13.12.2026 nach der
+Gesamtmessung auf dem Nutzer-PC.
+
+- Bergamot-Worker wird nach 5 Minuten ohne Übersetzung beendet (`ENGINE_IDLE_MS`); neben Gemma blieben vorher
+  rund 0,35 GB im Hintergrunddienst belegt. Der nächste Satz startet ihn neu (einmal rund 0,5 s länger).
+- Wartet eine Zeile länger als 6 s auf Gemma (`STALE_MS`), übersetzt Bergamot sie, sofern seine Modelle geladen
+  sind oder im Cache liegen (sonst bleibt Gemma, damit kein Download die Schlange aufhält). Eine Gemma-Zeile, die über
+  ihre Frist läuft, hält die Schlange nicht mehr auf: bis sie fertig ist, übersetzt Bergamot alle Zeilen. Dieser
+  Rückfall lädt nie etwas herunter; scheitert Bergamot oder hängt es, gilt die Gemma-Antwort. Zeilen ohne erkannte Sprache
+  bekommen dieselbe Frist und bleiben danach im Original. Auf eingebauter Grafik kamen Übersetzungen vorher 10–38 s zu spät.
+- Chat aller Spiele: Liest die Texterkennung eine Zeile erst abgeschnitten und nach dem Scrollen ganz, ersetzt die
+  ganze Zeile die abgeschnittene (gleicher Name und gleiches Programm, höchstens 20 s; kurze Anfänge nur an einer Wortgrenze ab zwei Wörtern, ab drei Wörtern oder 12 Zeichen auch mitten im Wort mit bis zu zwei verlesenen Endzeichen; nicht, solange die alte Zeile im aktuellen Foto noch für sich steht), statt beide zu übersetzen.
+- Wahl der eingebauten Grafik für Gemma zeigt eine deutliche Warnung (eigene Zeile in Warnfarbe über dem Hinweis und Meldung), passend zur tatsächlich
+  benutzten Karte, auch wenn sich die Vulkan-Nummern nach einem Neustart ändern.
 
 ## 0.71.0 · Chat-Übersetzer für alle Spiele (12.12.2026)
 
-Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt und nicht veröffentlicht. Nutzerwunsch
+Stand: gemergt am 13.12.2026 mit PR #206 (Commit 0c92a4c), Release über die Pipeline; Nachtrag Doku und Test-Aufräumen mit PR #210 (Commit 6825f19) gemergt, Gesamtmessung auf `claude/project-thread-3lpw0s`. Nutzerwunsch
 12.12.2026 nach dem Vorbild der Steam-App „Game Chat Translator“ (nur die Funktionsidee, kein Code und keine Grafiken
 übernommen). Nutzerentscheid 12.12.2026: Der markierte Chatbereich darf laufend gelesen werden.
+
+- README (Nutzerwunsch 13.12.2026): Tabelle „How fast is it? (reference PC)“ mit den auf dem Nutzer-PC gemessenen
+  Zeiten je Chatzeile (Gemma auf RTX 4080, Prozessor, eingebauter Grafik; Lese-Takt), dazu CPU je Kern, Arbeits- und
+  Grafikspeicher der Teile (Messung 13.12.). Nachgetragen: Bergamot (Englisch 27 ms, andere Sprachen 34–47 ms, erster
+  Satz nach Sprachwechsel 0,6–0,7 s, ~550 MB), Texterkennung 26 ms je Foto, ganze Kette Chatzeile → Übersetzung Median
+  3,3 s bei 1,5 s Lese-Pause, Gemma-Neuladen nach Pause ~4–5 s, genaue Hardware (i9-13900HX, 64 GB). Anleitung nennt
+  die neuen Menüpfade (Übersetzer › Einrichten, Spiele › Für alle Spiele). Nachtrag nach dem Merge: CPU je Zeile und
+  Arbeitsspeicher für Bergamot und Gemma (RTX/Prozessor), Grundlast der laufenden Teile, gerechnete Summen beim Spielen
+  und Faustformel für andere Chatmengen; Grafikkarten-Last, Strom und Speicherplatz (FPS-Einfluss noch ungemessen). Danach als Ganzes
+  gemessen (alle Companion-Prozesse): Bergamot 12 %/0,75 GB, Gemma RTX 21 %/3,9 GB, Prozessor 190 %/6 GB, Intel-Grafik
+  65 %/6,3 GB und staut bei einer Nachricht alle 3 s; Faustformel gilt nur, solange der Übersetzer hinterherkommt. Tests löschen ihre Temp-Ordner jetzt selbst (`test/cleanup-tmp.mjs`), auf dem
+  Nutzer-PC hatten sich 5.753 Ordner mit 2,9 GB angesammelt.
+- Sparmodus der Figur springt jetzt auch bei selbst markierten Spielen (Chat aller Spiele, Scoreboard) an, nicht nur bei
+  neun festen Spielen (PC-Messung 13.12.: Figur 14–15 % eines Kerns statt 4–5 %; auf dem PC bestätigt: 5,2–5,5 %).
 
 - Neue Karte „Chat-Übersetzer für alle Spiele“ unter Spiele › Alle Spiele (`screen-chat.mjs`): einschalten nach Hinweis,
   im Spiel Strg+Alt+C drücken (oder „Chatbereich markieren“) und den Chat aufziehen. Je Spiel ein Bereich (Programmname,
@@ -110,6 +480,23 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt und nic
   trotz OCR-Schwankungen nicht doppelt übersetzt. Übersetzung mit dem vorhandenen Bergamot; Anzeige im Chat-Overlay über
   dem jeweiligen Spiel und in der Sprechblase, ohne „[ALLE]“-Kennung, wenn das Spiel keinen Kanal zeigt.
 - Antworten: übersetzen und in die Zwischenablage, TecMon drückt keine Tasten im Spiel.
+- Zweite Code-Prüfung: Die Chatliste im Menü aktualisiert sich wieder (Fehler beim Neuzeichnen), die Sprechblase lässt sich beim Chat-Übersetzer für alle Spiele auch ohne CS2-Paket schalten, das Overlay nutzt dort seine eigene Anzeigedauer, ein genau passender Name gewinnt im Scoreboard gegen ähnliche Namen, Abbrechen stoppt auch die Prüfung eines fertigen Gemma-Teildownloads, und eine Aufnahme beendet den Texterkennungs-Helfer nach spätestens 0,5 s.
+- Gestaltung des Übersetzers (Nutzerwunsch 13.12.2026): Schriftgröße, Farben, Form und Vorlagen stehen jetzt direkt in der Karte „Chat-Übersetzer für alle Spiele“ und sind dort auch sichtbar, wenn der CS2-Chat aus ist (vorher versteckt). Neu sind Hintergrund-Muster (Nur Farbe, Carbon, Raster, Scanlines, Punkte, Sternenhimmel, Verlauf, per Code gezeichnet), eine Schriftart aus den auf dem PC installierten Schriften (Zeilen mit Kyrillisch, Japanisch, Arabisch usw. immer in der Standardschrift) und fünf weitere Vorlagen. Die Kopfzeile heißt „TecMon - Spielname - DE“ mit der gewählten Sprache am Ende. Stern-Knöpfe ohne Kartennamen haben jetzt eine Beschriftung.
+- Favoriten statt schmaler Ansicht (Nutzerwunsch 13.12.2026): Das Menü-Fenster öffnet immer groß. Jede Option lässt sich mit einem Stern als Favorit markieren (Stern in der Kopfzeile links neben „an“/„aus“, auch bei zugeklappter Option, oder im Untermenü); der Stern oben im Fenster (im Browser „★ Favoriten“) zeigt nur diese Optionen und wechselt zurück zum ganzen Menü. Die Liste liegt lokal in `desktop.json` und gilt für Fenster und Browser. Die Favoritenseite ist nach Bereichen gruppiert und zeigt unter jedem Namen einen kurzen Hinweis; die Sterne im Untermenü sind nur noch Symbole ohne Kasten.
+- Test auf einem Windows-PC (13.12.2026, Testfenster, noch kein echtes Spiel): Liegt das Chat-Overlay im markierten Bereich, liest TecMon seine eigenen Übersetzungen nicht mehr als neue Nachrichten. „[Team]“ wird auch erkannt, wenn die Texterkennung die Klammer als l, I, 1 oder | liest. Gibt Gemma einen Text unverändert zurück, übersetzt Bergamot. Die Meldung bei Gemma auf dem Prozessor stimmt jetzt, und Ausschalten des CS2-Chats löscht nicht mehr den Chat anderer Spiele.
+- Chatregeln (Nutzerwunsch 13.12.2026, nach dem Vorbild der Namensfunktionen des Game Chat Translators, benannte Kanäle
+  gehen darüber hinaus): Unter „Chatregeln“ benennt man Kanäle mit festen Kennwörtern, Farbe und Modus (anzeigen, nicht
+  übersetzen, ausblenden), für alle Spiele oder je Spiel. Fertige Regeln: Alle, Team, Gruppe, Gilde, Raid, Umgebung,
+  Handel, Flüstern. Erkannt werden jetzt auch „Gruppe: Name: …“, „[1. General] [Name]: …“, „[2] [Trade] Name: …“,
+  Uhrzeit vorn, „Name [Alle]: …“ und Flüstern („Kim whispers:“, „An Kim:“, „Von Kim:“); vorher wurden Gilde und Party
+  als Team gezeigt und Raid/Flüstern gar nicht erkannt (25 Schreibweisen als Test). Eigene Namen (auch je Spiel) färben
+  eigene Zeilen und Erwähnungen, optional mit Windows-Ton. Testfeld zum Ausprobieren, „Gerade erkannt“-Zeilen lassen
+  sich anklicken, unbekannte Kennungen direkt als Regel anlegen. Auf echtem Windows noch nicht getestet.
+- Zweiter PC-Test (13.12.2026): Mit großer Schrift kamen eigene Übersetzungen wieder als Echo zurück. Der Lesehelfer
+  schwärzt jetzt vor der Texterkennung die Flächen der eigenen Fenster „TecMon Chat“ im Bild (nur im Arbeitsspeicher).
+  Hintergrund-Muster sind dezenter (Carbon vor allem), die Grundfarbe bleibt sichtbar. Untermenü ruhiger: Knöpfe in der
+  Seitenschrift, gleich hohe Einträge mit einzeiligem Hinweis, Zustand in fester Spalte, „Für Fortgeschrittene“ nur unter
+  normalen Einträgen.
 - Nach der Code-Prüfung: Eine neue Nachricht, die sich nur in einem Buchstaben von einer älteren unterscheidet, geht nicht
   mehr verloren; bekannte Zeilen gelten je Spiel weiter, auch nach einem Wechsel ins Menü. Während Aufnahmen läuft der
   Lesehelfer nicht. Der Bereichswähler hat eine Verschiebe-Leiste, weil Klicks in die klare Mitte ans Spiel gehen.
@@ -149,6 +536,10 @@ Stand: offener PR auf `claude/project-thread-3lpw0s`, noch nicht gemergt und nic
 - Windows-Test des OCR-Helfers mit einem Testfenster (12.12.2026): Umlaute kamen kaputt an (Ausgabe jetzt UTF-8, ebenso
   im Wardogs-Scoreboard), und bei ruhigem Bild blieben neue Zeilen liegen (das letzte Ergebnis wird jetzt einmal
   wiederholt, damit die zweite Lesung zustande kommt). Overlay, Strg+Alt+C und echte Spiele sind noch ungetestet.
+- Chat-Fenster für alle Spiele (Nutzerwunsch 13.12.2026): In der Karte „Chat aller Spiele“ zeigt „Als eigenes Fenster“ die Übersetzungen in einem frei verschiebbaren Fenster statt im Overlay über dem Spiel, auch auf einem anderen Bildschirm. Die Stelle bleibt gespeichert, sichtbar nur, solange eines der markierten Spiele läuft. Bisher gab es das nur für CS2.
+- Moderation (Nutzerwunsch 13.12.2026): Spieler ausblenden (Knopf je Nachricht oder Liste, für alle Spiele oder ein Spiel; ab 6 Zeichen auch bei einem verlesenen Zeichen) und eigene Ausdrücke mit „Nicht übersetzen“, „Zensieren“ (***) oder „Nachricht ausblenden“. Gilt für den Chat aller Spiele und den CS2-Chat, wird vor der Übersetzung angewendet und gilt nur in TecMon. Eigene Namen lassen sich nicht ausblenden. Auf dem PC noch ungetestet; ob Bergamot und Gemma die Platzhalter für „Nicht übersetzen“ behalten, muss sich zeigen (sonst bleibt die Nachricht im Original). PC-Test 13.12.: „Nicht übersetzen“, Ausblenden und Spieler ausblenden funktionieren; „Zensieren“ ließ Gemma das Wort hinter *** raten (aus „a ****“ wurde ein Schimpfwort) – behoben: Sternchen gehen nur als Platzhalter durch das Modell, zensierte Ausdrücke werden auch in der Übersetzung ersetzt. Die Grenze je Chatregel zeigt wieder 12 Kennwörter statt 100.
+- Fixes nach PC-Test 13.12.2026: Das Chat-Overlay folgt dem Bildschirm des Spiels (gespeicherte Stelle gilt relativ zum Bildschirm; das freie Chat-Fenster bleibt, wo es ist). Kanal und Name stehen bei Russisch nicht mehr doppelt versetzt: Zeile und farbiger Kopf werden mit demselben Format gezeichnet. Chat- und Fadenkreuz-Overlay prüfen, ob ein fremdes Fenster sie überdeckt (in den ersten 5 s nach dem Einblenden viermal, danach einmal je Sekunde, nur über die Fensterliste), und holen sich dann wieder nach vorn (Spiele heben sich teils mehrmals ohne Fokuswechsel).
+- Menü neu gruppiert und zweiter PC-Test (Nutzerentscheid 13.12.2026): Neuer Bereich „Übersetzer“ direkt nach Spiele mit „Einrichten“ (Chat aller Spiele, CS2-Chat) und „Anzeige“ (Chat-Overlay, Chat-Fenster & Sprechblase); Spiele zeigt „Für alle Spiele“, dann die Spielauswahl und je Spiel „Im Spiel“, „Nach dem Spiel“, „Einrichten“, leere Überschriften verschwinden. In der Karte „Chat-Übersetzer für alle Spiele“ stehen Übersetzungsstufe und Aussehen jetzt in eigenen Aufklappern, Spieleliste und „Gerade erkannt“ direkt unter dem Einrichten. Behoben: Chat- und Fadenkreuz-Overlay rutschten ab dem zweiten Spielstart hinter ein Spiel, das selbst „immer oben“ liegt; bei japanischen und anderen Zeilen mit Ersatzschrift standen Kennung und Name doppelt und versetzt.
 
 ## 0.70.2 · Chat-Übersetzer wie der CS2-Chat (09.12.2026)
 

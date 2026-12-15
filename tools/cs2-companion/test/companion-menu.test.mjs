@@ -28,10 +28,13 @@ test("Menüentwurf behält statische Optionen und alle dynamischen Tipp-/CFG-Kat
 test("Chat-Einstellungen stehen bei ihrem Bereich (Nutzerwunsch 04.12.2026)", () => {
   const menu = read("tools/cs2-companion/public/menu.js");
   const area = (key) => menu.match(new RegExp(`\\['${key}','[^']+',\\[(.*?)\\]\\]`))[1];
-  assert.match(area("games"), /'#chat','Chat-Übersetzer'/);
-  // Seit 08.12.2026 bündelt „Anpassen“ alle Gestaltungsoptionen: Chat-Overlay, Chat-Fenster und Sprechblase stehen dort.
-  assert.match(area("customize"), /\['#chat-overlay-card','Chat-Overlay'\]/);
-  assert.match(area("customize"), /'#chat-fenster'/);
+  // Seit 13.12.2026 hat der Übersetzer einen eigenen Bereich: Chat aller Spiele, lokale Übersetzer, Overlay und Chat-Fenster;
+  // der CS2-Chat-Übersetzer (console.log) steht unter Spiele › CS2 (Nutzerwunsch 13.12.2026, nach der Menüprüfung).
+  assert.match(area("translator"), /'#screen-chat','Chat aller Spiele'/);
+  assert.match(area("translator"), /'#local-translators','Bergamot und Gemma'/);
+  assert.match(area("games"), /'#chat','CS2-Chat-Übersetzer'/);
+  assert.match(area("translator"), /\['#chat-overlay-card','Chat-Overlay'\]/);
+  assert.match(area("translator"), /'#chat-fenster'/);
   assert.match(area("customize"), /'#tecmon-sprechblase'/);
   assert.match(read("tools/cs2-companion/public/app.js"), /\(\$\('tecmon-sprechblase'\)\|\|\$\('figur'\)\)\?\.append\(appearanceBlock\)/);
   const html = read("tools/cs2-companion/public/index.html");

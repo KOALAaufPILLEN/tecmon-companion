@@ -6,16 +6,22 @@ Nutzerwunsch: bessere Menüführung wie die Spieleauswahl der Webseite. Aufbau u
 links, Klappkarten rechts); Hovern über einen Bereich öffnet ein Untermenü mit Gruppen, ein Eintrag öffnet genau diese
 Karte. Bereiche und Gruppen im Untermenü:
 
-- **Start** · Status: Verbindung zur Webseite, Aktueller Auftrag, Updates & Werkzeuge.
-- **Spiele** · je Spiel eine Gruppe. CS2: Rundentipps, Recoil nachzeichnen, CS2-Fadenkreuz, Chat-Übersetzer,
-  Chat-Overlay (zweiter Zugang), Stats nach dem Spielen, Quiz, Paket verwalten; Erweitert: Fertige Configs.
-  Dota 2: Dota-2-Tipps, Paket. Wardogs: Scoreboard-Foto, Paket. Weitere Spiele: Spiel-Pakete.
-- **Videos**: Highlight-Video nach dem Match, Clip-Puffer, Letzte Videos; Erweitert: Skins & Agenten, Aufnahme-Setup,
-  Aufträge & Szenen, Demos herunterladen.
-- **Anpassen** (neu, ersetzt Overlays) · TecMon: TecMon gestalten, Sprechblase & Größe · Fadenkreuz: Fadenkreuz-Overlay,
-  CS2-Fadenkreuz · Chat: Chat-Overlay, Chat-Fenster & Sprechblase · Videos (Erweitert): Skins & Agenten.
-- **TecMon**: Level und Persönlichkeit, Minispiele, TecMon gestalten (zweiter Zugang).
-- **Einstellungen**: Figur, Ansicht und Autostart; Updates & Werkzeuge (zweiter Zugang).
+Stand 0.71.4 (Nutzerwünsche 13.12.2026): sechs Bereiche in einer schmalen Symbolleiste links (Symbol und Name), oben die
+Suche (Strg+K), Untermenüs öffnen rechts daneben; kein eigener Bereich Videos mehr, Videos stehen je Spiel unter Spiele.
+
+- **Start** · Status: Verbindung zur Webseite, Aktueller Auftrag.
+- **Spiele** · Für alle Spiele: Clip-Puffer (mit Video-Werkzeugen), Spiel-Pakete. CS2:
+  Rundentipps, CS2-Chat-Übersetzer, Recoil nachzeichnen, CS2-Fadenkreuz, Stats nach dem Spielen, Videos
+  (Highlight-Video nach dem Match, Letzte Videos), CS2-Quiz; Erweitert: Skins & Agenten für Videos, Aufnahme-Setup,
+  Aufträge & Szenen, Demos herunterladen, Fertige Configs. Dota 2 · ALPHA: Dota-2-Tipps, Clips und Replays.
+  Deadlock · ALPHA: Clips und Replays. Fortnite · ALPHA (seit 0.72.0): Fortnite-Replays. (Das Wardogs-Paket ist seit
+  0.71.4 entfernt.)
+- **Übersetzer** · Direkt im Spiel übersetzen: Chat aller Spiele, CS2-Chat-Übersetzer (zweiter Zugang) · Lokale
+  Übersetzer: Bergamot und Gemma · Anzeige: Chat-Overlay, Chat-Fenster & Sprechblase.
+- **Anpassen** · TecMon: TecMon gestalten, Sprechblase & Größe · Fadenkreuz: Fadenkreuz-Overlay, CS2-Fadenkreuz
+  (zweiter Zugang).
+- **TecMon**: Level und Persönlichkeit, Minispiele, CS2-Quiz (zweiter Zugang).
+- **Einstellungen**: Figur, Ansicht und Autostart; Updates & Werkzeuge.
 
 Begründung: Wer etwas gestalten will, sucht nach dem Aussehen, nicht nach dem Ort, an dem es erscheint. Bisher lagen
 Gestaltungsregler in Overlays, TecMon und Spiele verstreut; „Anpassen“ sammelt sie. Was nur in einem Spiel wirkt
@@ -47,9 +53,13 @@ Paketverwaltung; weitere/geplante Pakete bleiben erreichbar. Bestehende DOM-Knot
 werden verschoben, damit IDs, Eingabewerte, Bestätigungen und Listener erhalten
 bleiben. Direkte Sprünge und Hashlinks öffnen Seite, Spiel und Unterkarte.
 
-↔ im nativen Fensterkopf wechselt von 520×640 zu höchstens 980×760 und zurück;
-beide Größen bleiben innerhalb des aktuellen Monitor-Arbeitsbereichs. Unter
-680 px Breite wird die Seitennavigation zur umgebrochenen oberen Navigation.
+Das native Fenster öffnet seit 13.12.2026 immer groß und passt sich dem Bildschirm
+an (etwa 62 % × 86 % des Arbeitsbereichs, mindestens 980×760, höchstens 1600×1300);
+an den Rändern lässt es sich größer oder kleiner ziehen. Unter Spiele steht je Spiel
+nur eine Kachel mit Icon und Name; erst ein Klick zeigt dessen Optionen; die schmale Ansicht ist entfallen. ★ im Fensterkopf
+(im Browser „Favoriten“ unten in der Symbolleiste) wechselt zwischen dem ganzen
+Menü und den eigenen Favoriten, die man je Option mit dem Stern markiert. Unter
+680 px Breite wird die Symbolleiste schmaler (72 px), Untermenüs zeigen ihre Gruppen dann in einer Spalte.
 Kein Fokuswechsel während eines Spiels ohne Nutzeraktion. Die Sprechblase bleibt
 eine getrennte, nicht aktivierende Fläche mit bestehender Kollisionsvermeidung.
 
@@ -138,15 +148,15 @@ Nur oben links und unten rechts sind 6 px abgeschnitten. Keine goldgefüllten Re
 Offene Unterpunkte haben einen lila/goldenen Kopf; inaktive Menüpunkte bleiben ruhig.
 
 „Spiele & Tipps“ beginnt mit der Spielauswahl: Counter-Strike 2 (Rundentipps,
-alle Tipparten, Quiz), Dota 2 (Tipps und Tipparten), Wardogs (Scoreboard-Foto).
+alle Tipparten, Quiz), Dota 2 (Tipps und Tipparten).
 Installation/Entfernen steht jeweils beim ausgewählten Spiel. Die Auswahl bleibt
 im Entwurf erhalten. Spielübergreifende Funktionen bleiben in ihren Hauptbereichen.
 
 Aufruf und Platzierung: Linksklick auf die Figur bzw. das Tray-Symbol öffnet die
 Einstellungen, Rechtsklick auf die Figur den Schnellzugriff; Esc schließt das
 Einstellungsfenster. Das native Fenster öffnet bereits neben der Figur und wird
-auf den Monitor begrenzt. Für den neuen Aufbau ist die kompakte Ansicht dort
-vorgesehen, das große Cockpit als ausdrücklich geöffnete Erweiterung. Während
+auf den Monitor begrenzt und zeigt immer das große Cockpit; eigene Favoriten
+erreicht man über ★ im Fensterkopf. Während
 das Menü offen ist, pausiert der Flug. Sprechblasen berücksichtigen das Fenster
 als Hindernis; bei kleinem Monitor ist vollständige Trennung nicht garantiert.
 

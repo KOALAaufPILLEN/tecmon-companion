@@ -10,7 +10,7 @@
   <a href="tools/cs2-companion/README.md">Setup guide</a>
 </p>
 
-**Current version: 0.71.0.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
+**Current version: 0.75.0.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
 
 I live on your Windows desktop. I help turn CS2 demos into highlight videos, translate your match chat locally and keep you company between rounds. You choose my look, my voice and which tools you want to use.
 
@@ -35,7 +35,7 @@ I'm the local companion to [TecMon.online](https://tecmon.online). My app, the w
 3. **Connect once.** On [TecMon.online](https://tecmon.online), choose **Connect Companion**, compare the code and approve that browser in my app.
 4. **Try something.** Open a match in the demo manager, choose your player and scenes, then use **Record in CS2**. Or start with my appearance and chat settings.
 
-My app currently uses German interface labels. This README is in English; the [setup guide](tools/cs2-companion/README.md) includes the German labels you'll see. The rest of the interface is being approached in [small translation stages](docs/localization.md).
+My app speaks German by default, and you can switch my menus to **English, Spanish, French, Portuguese, Polish, Turkish or Russian** under Settings › Figure, view, autostart (German: Einstellungen › Figur, Ansicht, Autostart › „Sprache der Oberfläche“). That covers my Companion page, my settings window and my right-click menu; the installer asks for the language on its first page and continues in it. My tips, speech bubbles and paint studio still talk German for now. Details and what's next: [localisation](docs/localization.md).
 
 **What you'll need:** Windows x64, Steam and CS2 for CS2 recording, and Microsoft WebView2 Evergreen for my settings window. The installer includes my complete 3D model, branding and animations. It asks whether to download HLAE and FFmpeg for videos or use Stats and tips only. It also explains missing Microsoft runtimes. You'll need an internet connection for setup and downloads.
 
@@ -112,32 +112,81 @@ I read CS2's `console.log`, enabled through the **`-condebug` launch option**, a
 
 I can show translated messages in my bubble, a movable chat window or an overlay. Like CS2, each line starts with `[ALLE]` or `[TEAM]`, and overlay and window list messages directly below each other with the name in its team colour (CT blue, T yellow). CS2's log names no team for all-chat, so I colour only you (from your own GSI) and teammates who used team chat; other names keep your chosen name colour. Write your own reply in TecMon, then copy it or use a configured CFG hotkey. I don't simulate typing into the game.
 
-**Every other game:** turn on „Chat-Übersetzer für alle Spiele“ (Spiele › Alle Spiele), switch to your game and press **Ctrl+Alt+C**, then drag a box around its chat. I remember one box per game, recognised by its program name. While that game is in front, I photograph only that box every 0.5 to 3 seconds, read it with the **Windows text recognition** (Windows.Media.Ocr) and translate new lines with the same offline Bergamot models. The images stay in memory and are never saved. Translations appear in the chat overlay above the game and in my bubble. Use **Verschieben & Größe ändern** to place my overlay, then drag its bottom-right corner to resize it. Right-click or double-click to finish. Enable **Originalchat mit deckender Fläche abdecken** to cover the game chat with a fixed translation area. I keep it visible between messages and show finished translations there. On Windows 10 version 2004 or later and Windows 11 I ask Windows to exclude my chat window from captures. If exclusion fails and my overlay overlaps the reading area, I pause reading and tell you to move it beside the original chat. For replies I translate your text and put it on the clipboard; you paste it into the game chat yourself, because I never press keys in a game. Limits: text recognition can misread names or letters, it needs borderless or windowed mode, and Windows reads only scripts whose OCR language is installed (Settings › Time & language › Language). Some anti-cheat systems or tournaments forbid overlays or screen reading, so you confirm a notice first.
+**Every other game:** turn on „Chat aller Spiele“ (Übersetzer › Einrichten), switch to your game and press **Ctrl+Alt+C**, then drag a box around its chat. I remember one box per game, recognised by its program name. While that game is in front, I photograph only that box every 0.5 to 3 seconds, read it with the **Windows text recognition** (Windows.Media.Ocr) and translate new lines with the same offline Bergamot models. The images stay in memory and are never saved. Translations appear in the chat overlay above the game and in my bubble. With **Cover original chat** switched on, the overlay sits on the bottom of the box you marked, only as tall as the fresh translations, and hides the game's own chat there; with nothing new to show it disappears, and you can set its opacity from 40 to 100 %; my text recognition still reads the real chat underneath, because Windows leaves that overlay out of screenshots (Windows 10 2004 or newer, recordings and clips still show the original chat). For replies I translate your text and put it on the clipboard; you paste it into the game chat yourself, because I never press keys in a game. Limits: text recognition can misread names or letters, it needs borderless or windowed mode, and Windows reads only scripts whose OCR language is installed (Settings › Time & language › Language). Some anti-cheat systems or tournaments forbid overlays or screen reading, so you confirm a notice first. The same card holds the look of my overlay: font size, colours, shape, a background colour or pattern (carbon, grid, scanlines, dots, starry sky, gradient), any font installed on your PC (lines in Cyrillic, Japanese, Arabic and similar scripts always use the standard font) and ready-made presets. The header reads „TecMon - game - DE“, ending with the language you chose. Under „Chatregeln“ you name the chat channels a game uses: each rule has a name, plain keywords (for example „gruppe, party“), an optional colour and a mode (show, show without translating, hide). Ready-made rules cover all, team, group, guild, raid, local, trade and whisper; every game can get its own set. Matches show „[rule name]“ in front, in the rule's colour. You can enter your own names: your own lines and lines that mention you get a colour of their own, with an optional system sound on a mention. Under „Moderation“ you can hide players (a „Ausblenden“ button next to each message, or a list for all games or one game) and add your own expressions: keep them untranslated (for example gg or callouts), censor them with *** or hide the whole message. Hidden players and messages are dropped before translating. This only changes what I show; the game chat itself stays the same. A test field shows how I read a typed chat line, and a recognised line can be clicked to test it. If you prefer, „Als eigenes Fenster“ shows the translations in a window you can drag anywhere, including another monitor, instead of the overlay on top of the game; it appears while one of your marked games is running. With „Farben aus dem Spiel“ (on by default) I take over the colours the game uses for names and text, such as team or channel colours; white or grey text keeps your own look, and your own lines, mentions and rule colours come first. When the game wraps a line right after „Name@Place:“, I join it with the next line so the message keeps its name and colours; the colours stay the same whichever translator (Fast, Balanced, Exact) you use. Without the window, „Overlay verschieben“ lets you drag the overlay to another spot or monitor, and „Nach unten mittig“ puts it back. Windows leaves this window out of screenshots, recordings and streams, so my text recognition never reads it as chat.
 
 Short Romanian greetings such as “salutare” and “te pup” are recognised too. Language detection is still a guess, and slang can trip up a model. Unknown messages stay in their original form. Chat text is neither saved nor sent to a translation service.
+
+#### How fast is it, and what does it cost? (reference PC)
+
+Measured on the developer's gaming laptop (Intel Core i9-13900HX with 32 threads and integrated graphics, 64 GB RAM, NVIDIA GeForce RTX 4080 Laptop GPU with 12 GB, Windows 11) in December 2026. Treat these as a guide, not a promise: your hardware, drivers, the game running at the same time and the length of a line all change the result. CPU load is given as a share of **one** processor core, averaged over 20–30 seconds; memory is the working set; on this CPU, 100 % of one core is about 3 % of the whole processor.
+
+| What | Time per chat line | CPU (one core) | Memory | Graphics memory |
+| --- | --- | --- | --- | --- |
+| Gemma „Genau“ on the RTX 4080 (Vulkan) | about 0.2–0.3 s | about 7 % (0.22 s of CPU time per line) | about 3.2 GB | about 3.3 GB |
+| Gemma „Genau“ on the processor (4 threads) | about 1.2–2.4 s | about 175 % (5.4 s of CPU time per line) | about 5.3 GB (2.7 GB of it its own, the rest the mapped model file) | none |
+| Gemma „Genau“ on integrated Intel graphics | about 13 s | about 41 % | about 5.6 GB (shared with the graphics) | uses main memory |
+| Hy-MT3 „Ausgewogen“ on the RTX 4080 (Vulkan) | about 0.09 s (median of 22 lines) | not measured | about 1.6 GB | about 1.6 GB |
+| Hy-MT3 „Ausgewogen“ on the processor | about 0.5 s (median of 22 lines) | not measured | about 1.6 GB | none |
+| Bergamot „Schnell“ (default) | about 0.03 s from English, 0.03–0.05 s from other languages (via English); first line after a language change 0.6–0.7 s | about 1.5 % (0.05 s of CPU time per line) | about 0.25–0.5 GB | none |
+
+| Part that keeps running | CPU (one core) | Notes |
+| --- | --- | --- |
+| Chat reading for other games (Windows text recognition) | about 7–8 %, about 140 MB | One photo of the marked chat box every 0.5–3 s (adjustable); nothing runs while a recording is active. |
+| Me, the desktop figure, with full 3D drawing | about 14–15 % | Measured while a marked game was running. |
+| Me in power-saving mode | about 4–5.5 %, about 200 MB | Switches on by itself while a supported or marked game runs („Beim Spielen automatisch sparsam“). |
+| Background service (Node) | under 1 %, about 80 MB | |
+| Check that keeps my overlays in front of the game | about 0.004 ms per check | Every tick for the first 5 s after a game starts, then at most once a second. |
+
+**Adding it up while you play** (power-saving figure, text recognition every 1.5 s, one short message every 3 s; all Companion processes measured together over 30 s):
+
+| Setup | CPU (one core) | Share of the whole i9-13900HX | Memory | Graphics memory |
+| --- | --- | --- | --- | --- |
+| Chat reading without translation (added from the parts) | about 14 % | about 0.4 % | about 0.4 GB | none |
+| With Bergamot | about 12 % | about 0.4 % | about 0.75 GB | none |
+| With Gemma on the RTX 4080 | about 21 % | about 0.7 % | about 3.9 GB | about 3.3 GB |
+| With Gemma on the processor | about 190 % | about 6 % | about 6 GB | none |
+| With Gemma on integrated Intel graphics (not recommended) | about 65 % | about 2 % | about 6.3 GB | uses main memory |
+
+**Graphics card, power and disk:**
+
+- Gemma on the RTX 4080 keeps the card busy about 4 % on average (short peaks up to 38 %) with one message every 3 s, and 0 % while it waits. Its graphics memory (about 3.3 GB) stays in use until Gemma unloads after a break.
+- The whole NVIDIA card drew roughly 10–13 W more while Gemma translated (rough guide only: other programs used the card at the same time).
+- I, the desktop figure, use no graphics card and no graphics memory; I draw on the processor.
+- Saving memory while you play: with **„Beim Spielen automatisch sparsam“** on, I close my hidden settings window after a minute (it held about 260 MB). Under Translator › Local translators you can also let „Schnell“ (Bergamot) take over from Gemma while you play, which unloads Gemma (it used about 3.5 GB while running) but translates less smoothly; how much memory that saves in total is not measured yet. That switch is off until you turn it on.
+- Disk space: the Companion folder about 2.2 GB, Gemma with llama.cpp about 4.8 GB, Bergamot about 5 MB plus its language models (382 MB on the reference PC with the languages used so far). The update file is about 7 MB.
+- Network: translation runs offline; only setup, Gemma and new languages download anything (not measured).
+- **Not measured yet:** how many frames per second the Companion costs in a real game.
+
+For a busier or quieter chat: CPU in % of one core ≈ 14 + messages per minute × CPU time per line in ms ÷ 600. Example, Gemma on the RTX 4080 with 20 messages a minute: 14 + 20 × 216 ÷ 600 ≈ 21 %. Divide by the number of threads of your processor for its share of the whole CPU. This only holds while the translator keeps up: lines are translated one after another, so if messages arrive faster than one translation takes, they wait in line instead of raising the load further. Gemma on integrated Intel graphics already fell behind at one message every 3 s (translations arrived 10–38 s late), so I don't recommend it for live chat. If a line waits longer than about 6 s for Gemma, Bergamot translates it instead, and Bergamot unloads itself after 5 minutes without a line to free its memory.
+
+One photo of a 6-line chat box takes the text recognition about 0.03 s. From the moment a line appears in the game until its translation is shown, it took about 3.3 s in the middle (2.4–3.8 s, 23 lines, Gemma on the RTX 4080, reading pause 1.5 s); most of that is waiting for the next photo, so a shorter pause makes it faster and costs more CPU.
+
+Loading Gemma from scratch takes about 15 s; after a short break, when Windows still has the model in memory, the first line takes about 4–5 s. Once, right after a cold start, a single Gemma test on the graphics card used about one full core; this did not happen inside the Companion. Twice the figure briefly used far more (up to about one full core) while the test game was not in focus; the cause isn't known yet. On a weaker PC, keep Bergamot and choose a longer reading pause.
 
 ### Other games and overlays
 
 | Tool | What to expect |
 | --- | --- |
 | Dota 2 package | Optional tips from official GSI, such as last-hit pace, buyback gold and unspent gold. Your own data, during pauses, after death and at match end. Requires Steam's `-gamestateintegration` launch option. |
-| Wardogs package | **Ctrl+Alt+S** reads your own scoreboard row with local Windows OCR. Images are deleted afterwards and the resulting values are marked as OCR-derived. |
-| Precise chat translation (optional) | Bergamot stays my fast default. If you want, I download Gemma 4 E4B (about 5 GB, Apache-2.0) and llama.cpp (MIT) from their original sources, check fixed checksums and then translate chat lines more naturally, slang and typos included, on your own graphics card (5 GB or more; integrated graphics stay on Bergamot unless you pick a card yourself). Choose it in the setup or later under Spiele › Alle Spiele › Übersetzung; you can pause, resume or delete the download. Nothing leaves your PC, and if Gemma fails, Bergamot translates. |
-| Scoreboard for every game | Add a game and pick its scoreboard key (Tab by default, hold or toggle). While that game is in front I check only that one key; when you open the scoreboard I take up to three screenshots, read only your own row with Windows OCR and delete the images at once. Off by default, with a notice first. |
+| Balanced chat translation (optional) | The middle stage „Ausgewogen“: on request I download Hy-MT3 1.8B by Tencent (about 1.35 GB, Apache-2.0), a pure translation model that runs through the same llama.cpp as Gemma. It is quicker and lighter than Gemma (about 0.09 s per line and 1.6 GB on the reference graphics card) and needs a dedicated card with 2.5 GB or the processor. Load, pick and delete it under Übersetzer › Lokale Übersetzer; Gemma and Hy-MT3 are independent. If it fails, Bergamot translates. |
+| Precise chat translation (optional) | Bergamot stays my fast default. If you want, I download Gemma 4 E4B (about 5 GB, Apache-2.0) and llama.cpp (MIT) from their original sources, check fixed checksums and then translate chat lines more naturally, slang and typos included, on your own graphics card (5 GB or more; integrated graphics stay on Bergamot unless you pick a card yourself). Choose it in the setup or later under Übersetzer › Einrichten; you can pause, resume or delete the download. Nothing leaves your PC, and if Gemma fails, Bergamot translates. |
 | Crosshair overlay | Optional click-through window with shapes, game templates, pixel editing, a pause hotkey and optional CS2 sniper behaviour. |
-| Moving crosshair experiment | Input-based sway, lag, movement, sprint, crouch, aim and recoil estimates for games such as Bodycam. Holding the left mouse button can walk a real CS2 spray pattern for practice. You pick the weapon under Games › CS2 › „Recoil nachzeichnen“, where every pattern is drawn as a tile; „Automatisch“ follows your active weapon via your own GSI data. „CS2-genau“ drops the estimated movement and shows where the next bullet lands, calculated from CS2's field of view and your screen; a purple diamond shows where your target moved through your own mouse movement (from your CS2 sensitivity, which I can read on request from CS2's own settings file without changing it, or you enter it), and the card estimates the mouse distance per magazine from sensitivity and DPI. Off by default, with its own notice and calibration area. |
+| Moving crosshair experiment | Input-based sway, lag, movement, sprint, crouch, aim and recoil estimates for games such as Bodycam. Not in CS2: there, CS2's own „Folgt dem Rückstoß“ setting (`cl_crosshair_recoil`) moves the crosshair with the spray. Off by default, with its own notice and calibration area. |
 | Valorant and Deadlock | Planned Companion packages; not implemented. |
+| Single scenes after a highlight | Next to every finished highlight I keep the single scenes. After each highlight I ask what to do with them: keep the ones you pick and delete the rest, keep them for 24 hours only, or keep them all, and I can remember your choice. The finished highlight is never deleted, nothing is deleted without your answer or while a recording runs. Older highlights only on request („Ältere Einzelszenen prüfen“). |
+| Fortnite package (ALPHA) | Finds your own replays in Fortnite's replay folder (`FortniteGame\Saved\Demos`) and, on request, hands them to the connected tecmon.online page, which analyzes them in the browser. Only time and size are shown, never paths. Fortnite has no Game State Integration and uses Easy Anti-Cheat, so I never touch the running game and give no live tips. Map, drop plan and public stats live on the website. |
+| Highlights & Clips package | Listed under „Valve“ next to CS2, Dota 2 and Deadlock. Brings FFmpeg for the clip buffer and clip branding in every game, plus HLAE for highlight videos from CS2 demos when the CS2 package is installed. Install or remove it on its own; removing deletes only those tools, never your videos or clips. Automatic highlight videos exist for CS2 only so far. |
 
 **Game and league rules still apply.** Overlays, bomb timers and input-reading tools may be disallowed by an anti-cheat or tournament. An available feature or a passed test is not a guarantee of permission or protection against bans.
 
 <details>
 <summary><strong>Defaults, inputs and overlay behaviour</strong></summary>
 
-CS2 is the default game package. Tips, chat translation, post-match highlights and stats prompts are enabled by default; features needing an acknowledgement remain off until you accept their notice. The crosshair overlay and clip buffer start off. Dota 2 and Wardogs are optional packages.
+CS2 is the default game package. Tips, chat translation, post-match highlights and stats prompts are enabled by default; features needing an acknowledgement remain off until you accept their notice. The crosshair overlay and clip buffer start off. Dota 2 and Fortnite are optional packages; for other games, chat translation needs no package, and the clip buffer needs only the Highlights & Clips package (the scoreboard reader is on hold for now).
 
-My chat overlay is click-through and works with CS2 in **borderless fullscreen** while the game is foreground. In exclusive fullscreen, use my Companion window instead. Chat overlay and chat window have separate colours, placement, opacity, text size, line count, display time and five shape options. Xbox Game Bar support is being evaluated; this build does not include a fullscreen widget.
+My chat overlay is click-through and works with CS2 in **borderless fullscreen** while the game is foreground. In exclusive fullscreen, use my Companion window instead. Chat overlay and chat window have separate colours, placement, opacity, text size, line count, display time and five shape options.
 
-The **moving crosshair** is an explicit exception to my normally static overlay: while the experiment and overlay are enabled and the chosen app is foreground, it reads relative mouse movement through Raw Input and only W/A/S/D, Shift, Ctrl, C and the mouse buttons. It's an estimate, with no game-memory access, game input, saved input history or input transmission. With a spray pattern selected, the left button walks that weapon's stored pattern; in CS2 the weapon comes from the active-weapon name in your official GSI data. I never derive shots or ammo from GSI and never send input to the game. FACEIT, tournaments or other anti-cheats may still forbid such overlays.
+The **moving crosshair** is an explicit exception to my normally static overlay: while the experiment and overlay are enabled and the chosen app is foreground, it reads relative mouse movement through Raw Input and only W/A/S/D, Shift, Ctrl, C and the mouse buttons. It's an estimate, with no game-memory access, game input, saved input history or input transmission. I never send input to the game. FACEIT, tournaments or other anti-cheats may still forbid such overlays.
 
 </details>
 
@@ -153,7 +202,7 @@ I can float as a live 3D figure or use pre-rendered sprites in **Low process** m
 | --- | --- |
 | Shell | Paint on the 3D model, use six orthogonal side views or project PNG/JPEG pictures onto my shell. |
 | Materials & effects | **20 materials**, **24 part effects**, patterns, glow and model effects. Select several areas together, then undo or redo a change. |
-| Skins & faces | **42 downloadable original skins**, **10 eye designs** and **10 complete face sets**, plus painted or PNG eyes, separate resting/speaking mouths and editable designs. |
+| Skins & faces | **42 downloadable original skins**, **10 eye designs** and **23 detailed LED face sets**, plus painted or PNG eyes, separate resting/speaking mouths and editable designs. |
 | Speech bubble | Six shapes, nine presets, your own colours and glow, 40–100% opacity, size and position. Drag it to detach it; click it to dismiss it. |
 | Info field | Optional movable panel with recent messages, live values and analysis progress. It hides during a live round while you're alive. |
 | Personality | Super Nice, Normal, Nerdy or the opt-in **18+ HUAN mode**. This changes my tone, not when I speak or which information I use. |
@@ -170,18 +219,20 @@ In **Bilder auftragen**, choose front, left, back or right and load a separate p
 
 The paint studio keeps changes as a draft until **Save**. You can share a design as a `.tecmon-design` file. While you're painting, my desktop figure pauses and hides so the studio has room to work.
 
-I keep level, mood, energy and friendship locally. Give me an energy snack or try a reaction test, rock-paper-scissors or guess-the-number between matches.
+I keep level, mood, energy and friendship locally. Give me an energy snack or play a quick round between matches: reaction test, rock-paper-scissors, aim targets (with misses and accuracy), pattern memory or guess-the-number. Switching games stops the old one cleanly.
 
 <details>
 <summary><strong>A quick tour of my menu</strong></summary>
 
-Right-click my figure or tray icon, left-click for my settings window, or open the local Companion page. All lead to the same six areas: **Start, Games, Videos, Customize, TecMon and Settings** (in German: Start, Spiele, Videos, Anpassen, TecMon, Einstellungen).
+Right-click my figure or tray icon, left-click for my settings window, or open the local Companion page. All lead to the same six areas: **Start, Games, Translator, Customize, TecMon and Settings** (in German: Start, Spiele, Übersetzer, Anpassen, TecMon, Einstellungen). In my window they sit in a slim icon bar on the left, with **Search** (Ctrl+K) at the top and Favourites and Advanced at the bottom; each area opens its submenu right next to it.
 
-Hover an area in my window and a submenu opens next to it, like the game selector on the website, with every option of that area in groups; pick one and I open exactly that card. **Customize** gathers everything you can style: my look, my speech bubble, the crosshair overlay, the in-game CS2 crosshair, the chat overlay and chat window, and skins in your videos. Things that only exist for one game, such as tracing CS2 spray patterns, live under that game in **Games**.
+Hover an area in my window and a submenu opens below it, like the game selector on the website, with every option of that area in groups; pick one and I open exactly that card. **Customize** gathers everything you can style: my look, my speech bubble, the crosshair overlay and the in-game CS2 crosshair. **Translator** holds everything for chat translation: setup for any game and for CS2 chat, then the chat overlay and chat window. Things that only exist for one game, such as the in-game CS2 crosshair, live under that game in **Games**, sorted into in game, after the game, videos and extras. Videos belong to their game too: CS2 has highlight videos, recent videos, the recording setup and skins & agents for your videos; Dota 2, Deadlock and Fortnite are marked **ALPHA**; Dota 2 and Deadlock offer clips and replays, Fortnite lists your replays for the website. The clip buffer works for every game and sits under **For all games**.
+
+My settings window sizes itself to your screen, and you can drag any edge to make it bigger or smaller. Under **Games** each game is just a tile with its icon and name; click it to see all its options, click again to fold them away. Mark the options you use most with the star (☆) in the header of each option, right next to on/off, or in the submenu; the ★ at the top of my window (**★ Favoriten** in the browser) then shows only your favorites and switches back to the whole menu. I keep the list locally, the same for my window and the browser. Options with a longer explanation show an **i** left of the star instead of a block of text: point at it (or tap it, or reach it with Tab) and the explanation pops up; Esc closes it. If something goes wrong, the error still shows right in the option.
 
 Pick Simple or Advanced view, replay the guided tour, or set a menu hotkey. My bubble can sit by me, on the CS2 monitor or in both places, without taking focus from the game. It avoids my figure and open menus.
 
-The visual language is shared with the website: dark starfields, violet edges, gold selections and cut corners. See the [design notes](docs/companion-style.md) if you're building a new screen for me.
+The visual language is shared with the website: a plain dark background, violet edges, gold selections and cut corners. See the [design notes](docs/companion-style.md) if you're building a new screen for me.
 
 </details>
 
@@ -228,7 +279,7 @@ The website checks `/bridge/state` before using a feature. Existing capability i
 | Managed installation | `clips-v1`, `video-branding-v1`, `video-style-v1`, `video-filter-v1`, `video-filter-v2`, `kill-badge-v1`, `deathcam-label-v1`, `shorts-v1`, `input-overlay-v1`, `camera-points-v1`, `recorder-internal-v1` |
 | Managed installation (camera, highlights and skin setup) | `camera-script-v1`, `camera-session-v1`, `camera-angle-v1`, `auto-highlights-v1`, `skin-swap-setup-v1` |
 | Managed installation with CS2 package | `recent-matches-v1`, `stats-progress-v1` |
-| Managed installation with Wardogs package | `scoreboard-v1` |
+| Fortnite package installed | `fortnite-replays-v1` |
 | Bundled `tecmon-demo-rewriter.exe` also available | `agent-swap-v1`, `chicken-v1`, `chicken-breed-v1` |
 | Skin swapping enabled and rewriter present | `skin-swap-v1`, `skin-swap-v2`, `skin-side-v1`, `skin-legacy-v1`, `skin-stickers-v1` |
 

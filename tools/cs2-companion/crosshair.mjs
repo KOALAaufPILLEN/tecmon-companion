@@ -322,7 +322,24 @@ export function sensFromConvars(text) {
   return Number.isFinite(value) && value >= 1 && value <= 2000 ? value : null;
 }
 
-export async function cs2Sensitivity(steamRoots = [path.join(process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)", "Steam")]) {
+/* Nutzerentscheid 13.12.2026: zusätzlich m_yaw und m_pitch (Grad je Zählschritt) aus derselben Datei, nur lesend.
+   Ergebnis als Grad × 100000 (0,022 = 2200), Vorzeichen (umgekehrte Maus) zählt nicht, nur 100–10000. */
+export function mouseFromConvars(text) {
+  const read = (name) => {
+    const m = String(text || "").match(new RegExp(`^\\s*"${name}"\\s+"(-?[0-9]+(?:\\.[0-9]+)?)"`, "m"));
+    if (!m) return null;
+    const value = Math.round(Math.abs(Number(m[1])) * 100000);
+    return Number.isFinite(value) && value >= 100 && value <= 10000 ? value : null;
+  };
+  return { sens: sensFromConvars(text), yaw: read("m_yaw"), pitch: read("m_pitch") };
+}
+
+export async function cs2Sensitivity(steamRoots) {
+  return (await cs2MouseConvars(steamRoots))?.sens ?? null;
+}
+
+/** Sensitivity, m_yaw und m_pitch aus der jüngsten cs2_user_convars*.vcfg; fehlende Werte sind null. */
+export async function cs2MouseConvars(steamRoots = [path.join(process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)", "Steam")]) {
   let best = null;
   for (const root of [...new Set(steamRoots.filter(Boolean))]) {
     if (/^[\\/]{2}/.test(root)) continue; // Netzfreigaben nie anfassen
@@ -349,7 +366,8 @@ export async function cs2Sensitivity(steamRoots = [path.join(process.env["Progra
     handle = await open(best.file, "r");
     const buffer = Buffer.alloc(SENS_FILE_MAX);
     const { bytesRead } = await handle.read(buffer, 0, SENS_FILE_MAX, 0);
-    return sensFromConvars(buffer.subarray(0, bytesRead).toString("utf8"));
+    const found = mouseFromConvars(buffer.subarray(0, bytesRead).toString("utf8"));
+    return found.sens || found.yaw || found.pitch ? found : null;
   } catch { return null; } finally { await handle?.close().catch(() => {}); }
 }
 

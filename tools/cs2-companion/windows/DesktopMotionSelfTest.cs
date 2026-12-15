@@ -12,6 +12,10 @@ class DesktopMotionSelfTest {
   static double Target(DesktopPet pet,double now){return (double)typeof(DesktopPet).GetMethod("Target",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(pet,new object[]{now});}
   static bool Same(Bitmap a,Bitmap b){if(a.Size!=b.Size)return false;for(int y=0;y<a.Height;y++)for(int x=0;x<a.Width;x++)if(a.GetPixel(x,y)!=b.GetPixel(x,y))return false;return true;}
   public static int Main(string[] args){
+    Require(DesktopPet.UnrealExePath(@"E:\SteamLibrary\steamapps\common\Star Wars Zero Company\SWZeroCompany\Binaries\Win64\SWZeroCompany.exe"),"Unreal-Pfad ohne Shipping nicht erkannt");
+    Require(!DesktopPet.UnrealExePath(@"E:\SteamLibrary\steamapps\common\Star Wars Zero Company\Engine\Binaries\Win64\CrashReportClient.exe"),"Engine-Werkzeug als Spiel erkannt");
+    Require(!DesktopPet.UnrealExePath(@"E:\SteamLibrary\steamapps\common\Star Wars Zero Company\SWZeroCompany.exe"),"Starter als Spiel erkannt");
+    Require(!DesktopPet.UnrealExePath(null),"leerer Pfad als Spiel erkannt");
     var size=new Size(214,160);
     foreach(var area in new[]{new Rectangle(0,0,1920,1040),new Rectangle(-1920,-400,1920,1040),new Rectangle(0,0,800,560)}){
       var route=DesktopMotion.Route(area,size);
@@ -43,10 +47,10 @@ class DesktopMotionSelfTest {
       Require(work.Contains(place)&&!place.IntersectsWith(corner),"Sprechblase liegt auf der Figur: "+corner);
     }
     using(var panel=new DesktopPanel()){
-      panel.ToggleCockpit();var area=Screen.FromRectangle(panel.Bounds).WorkingArea;
-      Require(area.Contains(panel.Bounds),"Großes Cockpit verlässt den Monitor");
-      Require(panel.ClientSize.Width==Math.Min(980,area.Width),"Cockpit-Größe fehlt");
-      panel.ToggleCockpit();Require(panel.ClientSize.Width==Math.Min(520,area.Width),"Kompaktes Menü kehrt nicht zurück");
+      /* Fenster passt sich dem Bildschirm an (13.12.2026): gleiche Rechnung wie beim Öffnen, mindestens 980×760. */
+      var area=Screen.FromPoint(Cursor.Position).WorkingArea;var opened=panel.ClientSize;
+      Require(opened==DesktopPanel.DynamicSize(area)&&opened.Width>=Math.Min(980,area.Width)&&opened.Height>=Math.Min(760,area.Height),"Menü öffnet nicht groß");
+      panel.ToggleFavorites();panel.ToggleFavorites();Require(panel.ClientSize==opened,"Favoriten-Stern ändert die Fenstergröße");
     }
     using(var pet=new DesktopPet(true)){
       Require(pet.HasModel&&pet.LoadFigureNow(),"Metall-Ressourcen fehlen");

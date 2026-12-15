@@ -6,11 +6,11 @@ import { mkdtemp, mkdir, writeFile, appendFile, readFile, readdir } from "node:f
 import { existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import {
-  parseChatLine, detectLanguage, normalizeChatText, modelsFor, keepEmotes, sameText, MAX_LOADED_MODELS, cleanSay, chatCfg, keysCfg, consoleLogPath, createTail, lineTime, sourceText,
-  ensureEngine, ensureModel, patchEngineFile, ENGINE_PATCH, cleanLook, nativeLook, CHAT_LOOK_DEFAULT, CHAT_SHAPES, CHAT_COLORS, createChatTranslator, LANGUAGES, CHAT_OVERLAY_NOTICE_VERSION, SAY_MAX,
+  parseChatLine, holdWords, maskWords, detectLanguage, normalizeChatText, modelsFor, keepEmotes, sameText, MAX_LOADED_MODELS, cleanSay, chatCfg, keysCfg, consoleLogPath, createTail, lineTime, sourceText,
+  ensureEngine, ensureModel, patchEngineFile, ENGINE_PATCH, cleanLook, nativeLook, CHAT_LOOK_DEFAULT, CHAT_SHAPES, CHAT_COLORS, CHAT_TEXTURES, createChatTranslator, LANGUAGES, CHAT_OVERLAY_NOTICE_VERSION, SAY_MAX,
 } from "../chat-translate.mjs";
 import { CHAT_MODELS } from "../chat-models.mjs";
-import { CHAT_LAUNCH_URL, cleanLaunchOptions, launchUrl } from "../chat-translate.mjs";
+import { STALE_MS, CHAT_LAUNCH_URL, cleanLaunchOptions, launchUrl } from "../chat-translate.mjs";
 
 test("Romanian short greetings are recognized without stealing Italian sentences or handles", () => {
   for (const text of ["salutare", "SALUTARE!", "te pup", "Te pup! :D", "va pup", "vă pup", "Nu te pup.", "salutare, te pup", "salutare frate"]) {
@@ -317,7 +317,7 @@ test("Chat-Übersetzer: aus, an, Nachrichten, Antwort-cfg, Reset", async () => {
   state = await chat.setSettings({ overlay: true, accept: CHAT_OVERLAY_NOTICE_VERSION });
   assert.equal(state.overlay, true);
   // Kopfzeile steht auch ohne Nachrichten und sagt, warum noch nichts kommt.
-  assert.deepEqual(chat.overlayHeader(), { text: "TECMON CHAT · kein Chat-Log: CS2 über TecMon mit -condebug starten", warn: true });
+  assert.deepEqual(chat.overlayHeader(), { text: "TecMon - Counter-Strike 2 - kein Chat-Log: CS2 über TecMon mit -condebug starten", warn: true });
 
   chat.feed("[ALL] Hans\u200e: ich bin B");
   chat.feed("[ALL] Ivan\u200e: давай быстрее на б");
@@ -548,6 +548,20 @@ test("Aussehen des Chat-Fensters wird begrenzt", () => {
   assert.equal(cleanLook({ width: "abc" }).width, 30);
 });
 
+test("Übersetzer: Hintergrund-Muster, Schriftart und Kopfzeile (Nutzerwunsch 13.12.2026)", () => {
+  for (const texture of CHAT_TEXTURES) assert.equal(cleanLook({ texture }).texture, texture);
+  assert.equal(cleanLook({ texture: "url(x)" }).texture, "none");
+  assert.equal(cleanLook({ texture: "../bild.png" }, { ...CHAT_LOOK_DEFAULT, texture: "grid" }).texture, "grid");
+  // Nur ein schlichter Schriftname: keine Pfade, Anführungszeichen, Steuerzeichen oder überlange Werte.
+  assert.equal(cleanLook({ face: "Comic Sans MS" }).face, "Comic Sans MS");
+  assert.equal(cleanLook({ face: "  Segoe Print " }).face, "Segoe Print");
+  for (const bad of ["C:\\Windows\\Fonts\\a.ttf", "a\"b", "x\ny", "f".repeat(60), "url(x)"])
+    assert.equal(cleanLook({ face: bad }).face, "", String(bad));
+  assert.equal(cleanLook({ face: "" }, { ...CHAT_LOOK_DEFAULT, face: "Consolas" }).face, "");
+  assert.equal(nativeLook(cleanLook({ texture: "stars", face: "Consolas" })).face, "Consolas");
+  assert.equal(nativeLook(cleanLook({ texture: "stars" })).texture, "stars");
+});
+
 test("Overlay und Chat-Fenster sind getrennt frei gestaltbar (Nutzerwunsch 04.12.2026)", async () => {
   // Nur sechsstellige Hexwerte, bekannte Formen und echte Wahrheitswerte; alles andere bleibt beim alten Wert.
   const look = cleanLook({ text: "ff00aa", fill: "#123456", accent: "url(x)", name: "abcdeg", shape: "star", frame: "nein", shadow: false });
@@ -563,7 +577,7 @@ test("Overlay und Chat-Fenster sind getrennt frei gestaltbar (Nutzerwunsch 04.12
   assert.equal(cleanLook({ color: "gold" }, look).text, "");
   assert.equal(nativeLook(cleanLook({ color: "gold" }, look)).color, CHAT_COLORS.gold);
   assert.equal(nativeLook(look).color, "FF00AA");
-  assert.deepEqual(Object.keys(nativeLook(look)).sort(), ["accent", "background", "color", "cover", "fill", "font", "frame", "height", "name", "shadow", "shape", "width"]);
+  assert.deepEqual(Object.keys(nativeLook(look)).sort(), ["accent", "background", "color", "face", "fill", "font", "frame", "name", "shadow", "shape", "texture", "width"]);
 
   const dir = await mkdtemp(path.join(os.tmpdir(), "tecmon-chatlook-"));
   // Ältere Datei ohne windowLook: das Chat-Fenster übernimmt einmal die Gestaltung des Overlays.
@@ -584,6 +598,13 @@ test("Overlay und Chat-Fenster sind getrennt frei gestaltbar (Nutzerwunsch 04.12
   const saved = JSON.parse(await readFile(path.join(dir, "chat-translate.json"), "utf8"));
   assert.equal(saved.windowLook.shape, "hud");
   assert.equal(saved.look.shape, "round");
+  // Übersetzer für alle Spiele (13.12.2026): setLook ändert nur die Overlay-Gestaltung, unbekanntes bleibt beim alten Wert.
+  await chat.setLook({ texture: "carbon", face: "Consolas", font: 22 });
+  await chat.setLook({ texture: "bild.png", face: "a;b" });
+  assert.equal(chat.state().look.texture, "carbon");
+  assert.equal(chat.state().look.face, "Consolas");
+  assert.equal(chat.state().look.font, 22);
+  assert.equal(chat.state().windowLook.texture, "none");
 });
 
 test("Smileys bleiben, unveränderte Ausgaben gelten nicht als Übersetzung (Chat 23.11.2026)", () => {
@@ -649,4 +670,198 @@ test("Einfache Spielsätze auf Spanisch, Portugiesisch und Englisch werden erkan
   assert.equal(detectLanguage("estou sem bala"), "pt");
   assert.equal(detectLanguage("he's one shot, finish him behind the crates", { assumeEnglish: false }), "en");
   assert.equal(detectLanguage("gg"), "");
+});
+
+test("Ausdrücke bleiben unübersetzt: Platzhalter hin und zurück, sonst Original (Nutzerwunsch 13.12.2026)", () => {
+  const held = holdWords("gg wp, rush B now", ["gg", "rush B"]);
+  assert.equal(held.text, "ZQ1 wp, ZQ2 now");
+  assert.equal(held.restore("ZQ1 gut gespielt, ZQ 2 jetzt"), "gg gut gespielt, rush B jetzt");
+  assert.equal(held.restore("gut gespielt"), null, "Platzhalter verloren: Original zeigen");
+  assert.equal(holdWords("hallo", []).restore("hello"), "hello");
+  assert.equal(holdWords("pass", ["ass"]).text, "pass", "nur ganze Wörter");
+  // Sternchen gehen nie ans Modell, sonst rät es ein Schimpfwort (Nutzer-PC 13.12.2026).
+  const stars = holdWords("you are such a **** gg", ["gg"]);
+  assert.equal(stars.text, "you are such a ZQ1 ZQ2");
+  assert.equal(stars.restore("du bist so ein ZQ1 ZQ2"), "du bist so ein **** gg");
+  assert.equal(maskWords("Du Noob, noobish", ["noob"]), "Du ****, noobish");
+});
+
+test("Zensierte Stellen erreichen den Übersetzer nie als Sternchen (Nutzer-PC 13.12.2026)", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "tecmon-mask-"));
+  const seen = [];
+  const precise = { wanted: () => true, translate: async (text) => { seen.push(text); return text.replace("our healer is a", "unser Heiler ist ein").replace("today", "heute").replace("noob", "Noob"); } };
+  const chat = await createChatTranslator({ dir, loadEngine: async () => { throw new Error("nicht gebraucht"); }, precise });
+  await chat.setLanguage("de");
+  chat.addChat({ name: "A", text: "our healer is a **** today", maskWords: ["noob"] });
+  chat.addChat({ name: "B", text: "our healer is a noob today", maskWords: ["noob"] });
+  await chat.idle();
+  assert.ok(seen.length >= 1 && seen.every((t) => !t.includes("*")), JSON.stringify(seen));
+  for (const m of chat.messages()) if (m.status === "done") assert.ok(!/noob/i.test(m.translated) && m.translated.includes("****"), m.translated);
+  assert.ok(chat.messages().some((m) => m.status === "done"), JSON.stringify(chat.messages()));
+});
+
+test("Zeilen, die zu lange auf Gemma warten, übersetzt Bergamot (Nutzer-PC 13.12.2026, eingebaute Grafik)", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "tecmon-stale-"));
+  const bytes = Buffer.from("modell"), hash = createHash("sha256").update(bytes).digest("hex");
+  const original = structuredClone(CHAT_MODELS);
+  for (const part of Object.keys(CHAT_MODELS.ende)) if (part !== "config") Object.assign(CHAT_MODELS.ende[part], { size: bytes.length, sha256: hash });
+  let clock = 1_000_000, chat;
+  const seen = [];
+  // Langsame Karte: jede Zeile dauert 10 s.
+  const precise = { wanted: () => true, translate: async (text) => {
+    seen.push(text);
+    if (/slow/i.test(text)) { await new Promise((r) => setTimeout(r, 300)); return "Langsam"; }
+    clock += 10_000; return /same/i.test(text) ? text : "Hallo zusammen, wie geht es euch";
+  } };
+  const loadEngine = async () => ({
+    TranslatorBacking: class { constructor() { this.models = new Map(); } },
+    BatchTranslator: class { async translate({ text }) { if (/broken/i.test(text)) throw new Error("kaputt"); if (/unchanged/i.test(text)) return { target: { text } }; return { target: { text: `B:${text}` } }; } delete() {} },
+  });
+  let downloads = 0;
+  try {
+    chat = await createChatTranslator({ dir: path.join(root, "p"), cacheDir: path.join(root, "c"), now: () => clock, precise, request: async () => { downloads += 1; return fakeResponse(bytes); }, loadEngine });
+    await chat.setLanguage("de");
+    // Ohne geladenes Bergamot-Modell bleibt auch eine wartende Zeile bei Gemma (kein Download mitten in der Schlange).
+    chat.addChat({ name: "A", text: "hello everyone how are you doing today" });
+    chat.addChat({ name: "B", text: "hello again everyone how are you" });
+    await chat.idle();
+    assert.equal(seen.length, 2, JSON.stringify(seen));
+    // Gemma gibt den Text unverändert zurück: Bergamot übersetzt, Modell ist danach geladen.
+    chat.addChat({ name: "C", text: "same words from the team here" });
+    chat.addChat({ name: "D", text: "see you all later my friends" });
+    await chat.idle();
+    const late = chat.messages().find((m) => m.name === "D");
+    assert.equal(late.engine, "bergamot", JSON.stringify(chat.messages()));
+    assert.equal(late.translated, "B:See you all later my friends");
+    assert.equal(seen.length, 3, JSON.stringify(seen));
+    // Eine Gemma-Zeile, die über ihre Frist läuft, hält die Schlange nicht auf: sie und die folgenden nimmt Bergamot.
+    chat.addChat({ name: "E", text: "slow line from the enemy team" });
+    chat.addChat({ name: "F", text: "next line comes right after it" });
+    clock += STALE_MS - 20;
+    await chat.idle();
+    assert.deepEqual(["E", "F"].map((n) => chat.messages().find((m) => m.name === n).engine), ["bergamot", "bergamot"]);
+    assert.equal(seen.length, 4, JSON.stringify(seen));
+    // Scheitert Bergamot nach der Übergabe, gilt die Gemma-Antwort doch noch (keine Zeile geht verloren), ohne Download.
+    const before = downloads;
+    chat.addChat({ name: "G", text: "slow broken line from the enemy" });
+    clock += STALE_MS - 20;
+    await chat.idle();
+    const g = chat.messages().find((m) => m.name === "G");
+    assert.deepEqual([g.engine, g.translated], ["gemma", "Langsam"], JSON.stringify(g));
+    assert.equal(downloads, before);
+    // Gibt Bergamot nach der Übergabe nur den Ausgangstext zurück, gilt die spätere Gemma-Antwort.
+    chat.addChat({ name: "H", text: "slow unchanged line from them" });
+    clock += STALE_MS - 20;
+    await chat.idle();
+    const h = chat.messages().find((m) => m.name === "H");
+    assert.deepEqual([h.engine, h.translated], ["gemma", "Langsam"], JSON.stringify(h));
+  } finally {
+    chat?.close();
+    for (const key of Object.keys(original)) CHAT_MODELS[key] = original[key];
+  }
+});
+
+test("Abgeschnitten gelesene Zeile wird durch die ganze ersetzt (Nutzer-PC 13.12.2026, Overlay über dem Chat)", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "tecmon-cut-"));
+  const chat = await createChatTranslator({ dir, loadEngine: async () => { throw new Error("nicht gebraucht"); } });
+  await chat.setLanguage("en");
+  chat.addChat({ name: "A", text: "I have no ammo" });
+  chat.addChat({ name: "B", text: "I have no" });
+  chat.addChat({ name: "A", text: "I have no ammo left" });
+  await chat.idle();
+  const texts = chat.messages().map((m) => `${m.name}:${m.text}`);
+  assert.deepEqual(texts, ["A:I have no ammo left", "B:I have no"]);
+  // Eigene kurze Rufe bleiben: kein Wortanfang oder nur ein Wort.
+  chat.addChat({ name: "C", text: "go" });
+  chat.addChat({ name: "C", text: "good game" });
+  chat.addChat({ name: "D", text: "go" });
+  chat.addChat({ name: "D", text: "go mid" });
+  await chat.idle();
+  assert.equal(chat.messages().filter((m) => m.name === "C" || m.name === "D").length, 4);
+  // Overlay schneidet meist mitten im Wort, am Rand mit Lesefehler (Nutzer-PC 13.12.2026).
+  const pairs = [["watch out behin", "watch out behind you"], ["let us defend th", "let us defend this point first"],
+    ["do not go there a", "do not go there alone"], ["I will open the g", "I will open the gate for you"],
+    ["heal me before tF", "heal me before the next fight"]];
+  for (const [i, [cut, full]] of pairs.entries()) { chat.addChat({ name: `P${i}`, text: cut }); chat.addChat({ name: `P${i}`, text: full }); }
+  await chat.idle();
+  for (const [i, [, full]] of pairs.entries()) assert.deepEqual(chat.messages().filter((m) => m.name === `P${i}`).map((m) => m.text), [full]);
+  // Beide Zeilen gleichzeitig im Foto: zwei echte Nachrichten (PC-Test „wait here“).
+  chat.addChat({ name: "Mara", text: "wait here", visible: ["[Team] Mara: wait here"] });
+  chat.addChat({ name: "Mara", text: "wait here for our healer", visible: ["[Team] Mara: wait here", "[Team] Mara: wait here for our healer"] });
+  // Abgeschnittene Zeile ist im neuen Foto nicht mehr da: ersetzen.
+  chat.addChat({ name: "Ola", text: "rotate to b now", visible: ["Ola: rotate to b now"] });
+  chat.addChat({ name: "Ola", text: "rotate to b now please", visible: ["Ola: rotate to b now please"] });
+  await chat.idle();
+  assert.deepEqual(chat.messages().filter((m) => m.name === "Mara").map((m) => m.text).sort(), ["wait here", "wait here for our healer"]);
+  assert.deepEqual(chat.messages().filter((m) => m.name === "Ola").map((m) => m.text), ["rotate to b now please"]);
+  assert.equal(chat.messages().some((m) => "visible" in m), false);
+  // Zwei Programme mit gleichem Anzeigenamen löschen sich nichts gegenseitig.
+  chat.addChat({ name: "E", text: "push long now", game: "Spiel", app: "spiel-a" });
+  chat.addChat({ name: "E", text: "push long now please", game: "Spiel", app: "spiel-b" });
+  await chat.idle();
+  assert.equal(chat.messages().filter((m) => m.name === "E").length, 2);
+  // Zensierte Namen (CodeRabbit #231): Ersetzen und Ausblenden prüfen den gelesenen Absender, nicht „****“.
+  chat.addChat({ name: "****", sender: "noob", text: "go now" });
+  chat.addChat({ name: "****", sender: "fool", text: "go now please" });
+  await chat.idle();
+  assert.deepEqual(chat.messages().filter((m) => m.name === "****").map((m) => m.text).sort(), ["go now", "go now please"]);
+  chat.forget((name) => name === "noob");
+  assert.deepEqual(chat.messages().filter((m) => m.name === "****").map((m) => m.text), ["go now please"]);
+  chat.close();
+});
+
+test("Zeilen ohne erkannte Sprache warten nicht länger als die Frist auf Gemma", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "tecmon-nolang-"));
+  let clock = 1_000_000;
+  const seen = [];
+  const precise = { wanted: () => true, translate: async (text) => { seen.push(text); await new Promise((r) => setTimeout(r, 300)); return "Übersetzt"; } };
+  const chat = await createChatTranslator({ dir, now: () => clock, precise, loadEngine: async () => { throw new Error("nicht gebraucht"); } });
+  await chat.setLanguage("de");
+  chat.addChat({ name: "A", text: "can someone drop me a potion" });
+  chat.addChat({ name: "B", text: "can someone drop me a potion" });
+  clock += STALE_MS - 20;
+  await chat.idle();
+  assert.equal(seen.length, 1, JSON.stringify(seen));
+  assert.deepEqual(chat.messages().map((m) => m.status), ["unknown", "unknown"]);
+  chat.close();
+});
+
+test("Neues Sprachmodell während der Worker noch lädt: alter Worker wird erst danach beendet, kein Absturz", async () => {
+  // Nutzer-PC 13.12.2026: en und es kurz nach dem Start, delete() traf den Platzhalter ohne Worker und beendete den Dienst.
+  const root = await mkdtemp(path.join(os.tmpdir(), "tecmon-retire-"));
+  const bytes = Buffer.from("modell"), hash = createHash("sha256").update(bytes).digest("hex");
+  const original = structuredClone(CHAT_MODELS);
+  for (const key of Object.keys(CHAT_MODELS)) for (const part of Object.keys(CHAT_MODELS[key])) if (part !== "config") Object.assign(CHAT_MODELS[key][part], { size: bytes.length, sha256: hash });
+  const rejections = [];
+  const onRejection = (e) => rejections.push(e);
+  process.on("unhandledRejection", onRejection);
+  let chat;
+  const deleted = [];
+  try {
+    const loadEngine = async () => ({
+      TranslatorBacking: class { constructor() { this.models = new Map(); } },
+      BatchTranslator: class {
+        constructor() {
+          this.workers = [{ idle: false }]; // wie Bergamot: Platzhalter, bis der Worker geladen ist
+          setTimeout(() => { this.workers = [{ idle: true, worker: {} }]; }, 600).unref();
+        }
+        async translate({ from, to, text }) { return { target: { text: `[${from}>${to}]${text}` } }; }
+        async delete() { this.workers.forEach((w) => w.worker.terminate?.()); deleted.push(this); }
+      },
+    });
+    chat = await createChatTranslator({ dir: path.join(root, "p"), cacheDir: path.join(root, "c"), request: async () => fakeResponse(bytes), loadEngine });
+    await chat.setSettings({ enabled: true });
+    chat.feed("[ALL] Eng‎: where is the bomb, we need to rotate now");
+    chat.feed("[ALL] Esp‎: dónde está la bomba, tenemos que rotar ahora");
+    await chat.idle();
+    await new Promise((r) => setTimeout(r, 900));
+    assert.equal(chat.messages().find((m) => m.name === "Esp")?.status, "done");
+    assert.deepEqual(rejections, []);
+    assert.ok(deleted.length >= 1, "alter Worker wird nach dem Laden beendet");
+    assert.ok(deleted.every((t) => t.workers.every((w) => w.worker)), "nie während des Ladens beendet");
+  } finally {
+    process.off("unhandledRejection", onRejection);
+    chat?.close();
+    for (const key of Object.keys(original)) CHAT_MODELS[key] = original[key];
+  }
 });

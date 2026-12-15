@@ -10,12 +10,18 @@ import { SPRAY_PATTERNS } from "./spray-patterns.mjs";
  * Strg, C, linke/rechte Maustaste). Nichts wird gespeichert, protokolliert oder gesendet; kein Zugriff
  * auf den Spielprozess, keine Eingaben ans Spiel. Standardmäßig aus, eigener Hinweis mit Version.
  */
-export const MOTION_NOTICE_VERSION = 3;
+export const MOTION_NOTICE_VERSION = 4;
+/* „Recoil nachzeichnen“ ist auf Nutzerwunsch (14.12.2026, „wir nehmen das recoil nachzeichnen raus“) entfernt:
+   keine Spraymuster, kein CS2-genau, kein Lesen von CS2-Werten und das bewegte Fadenkreuz nicht in CS2.
+   Code und gespeicherte Werte bleiben; wieder an nur mit neuem Nutzerentscheid. */
+export const RECOIL_PAUSED = true;
+/** Bewegtes Fadenkreuz für CS2 gehört zu „Recoil nachzeichnen“. */
+export const cs2MotionApp = (app) => /^cs2/i.test(String(app || "").trim());
 export const MOTION_NOTICE = [
   "Experiment: Das Fadenkreuz bewegt sich wie eine geschätzte Waffe. TecMon kennt die echte Waffe, ihren Rückstoß und ihre Position nicht. Die Bewegung ist nur eine Nachahmung aus deinen Eingaben und kann vom Spiel abweichen.",
   "Solange es an ist und die gewählte App vorn liegt, liest die Figur deine Mausbewegung und ob W, A, S, D, Umschalt, Strg, C sowie die linke und rechte Maustaste gedrückt sind. Andere Tasten und getippter Text werden nicht gelesen. Nichts davon wird gespeichert oder verschickt.",
-  "Spraymuster (Nutzerwunsch 07.12.2026): Gehaltene linke Maustaste fährt das hinterlegte Spraymuster der Waffe ab, zum Üben. In CS2 nimmt TecMon dafür die aktive Waffe aus deiner offiziellen Game State Integration (nur deine eigene Waffe). Schüsse, Nachladen und leeres Magazin kennt TecMon nicht; die Bewegung kann vom echten Rückstoß abweichen. FACEIT, Turniere und andere Anti-Cheats können solche Overlays verbieten.",
-  "CS2-genau (Nutzerwunsch 09.12.2026): Das Fadenkreuz zeigt beim Sprayen, wo der nächste Schuss einschlägt, umgerechnet aus Bildschirm und CS2-Sichtfeld; ein zweiter Punkt zeigt, wohin dein Ziel durch deine Mausbewegung gewandert ist (aus deiner eingetragenen Sensitivity). Die Sensitivity holt TecMon beim ersten Öffnen von „Recoil nachzeichnen“ und auf Knopfdruck nur lesend aus deiner CS2-Einstellungsdatei (cs2_user_convars), sonst trägst du sie selbst ein; DPI und Bildformat trägst du immer selbst ein. Andere Werte liest TecMon dort nicht, und es ändert nichts an der Datei. Das Muster bleibt eine Schätzung, echte Schüsse haben zusätzliche Streuung.",
+  "Spraymuster (Nutzerwunsch 07.12.2026): Gehaltene linke Maustaste fährt das hinterlegte Spraymuster der Waffe ab, zum Üben. In CS2 nimmt TecMon dafür die aktive Waffe aus deiner offiziellen Game State Integration (nur deine eigene Waffe). Echte Schüsse und Nachladen kennt TecMon nicht: es zählt nur deine gehaltene Taste, nach so vielen Schüssen wie im Muster gilt das Magazin als leer. Zeigt Windows einen Mauszeiger (etwa im Kaufmenü), zählt Linksklick nicht als Schuss. Die Bewegung kann vom echten Rückstoß abweichen. FACEIT, Turniere und andere Anti-Cheats können solche Overlays verbieten.",
+  "CS2-genau (Nutzerwunsch 09.12.2026): Das Fadenkreuz zeigt beim Sprayen, wo der nächste Schuss einschlägt, umgerechnet aus Bildschirm und CS2-Sichtfeld; ein zweiter Punkt zeigt, wohin dein Ziel durch deine Mausbewegung gewandert ist (aus deiner eingetragenen Sensitivity). Sensitivity, m_yaw und m_pitch holt TecMon beim Einschalten, beim ersten Öffnen von „Recoil nachzeichnen“ und auf Knopfdruck nur lesend aus deiner CS2-Einstellungsdatei (cs2_user_convars), sonst gilt die eingetragene Sensitivity und der CS2-Standard 0,022; DPI und Bildformat trägst du immer selbst ein. Andere Werte liest TecMon dort nicht, und es ändert nichts an der Datei. Das Muster bleibt eine Schätzung, echte Schüsse haben zusätzliche Streuung.",
   "Kein Zugriff auf das Spiel: kein Hook, keine Injektion, kein Speicherzugriff, keine simulierten Eingaben. Trotzdem können Spiel- oder Anti-Cheat-Regeln (etwa bei Bodycam) zusätzliche Fadenkreuze oder Programme, die Eingaben mitlesen, verbieten. Prüfe die Regeln selbst.",
   "Du nutzt das Experiment auf eigenes Risiko. TecMon haftet nicht für Sperren, Banns oder andere Folgen.",
 ];
@@ -26,6 +32,8 @@ export const MOTION_RANGES = Object.freeze({
   sway: [0, 100, 30], drag: [0, 100, 50], walk: [0, 100, 50], sprint: [0, 100, 60], crouch: [0, 100, 50],
   ads: [0, 100, 70], recoil: [0, 100, 40], recover: [0, 100, 50], bloom: [0, 100, 40], smooth: [0, 100, 50],
   mouse: [0, 100, 50], rpm: [60, 1200, 600], sens: [1, 2000, 100], dpi: [100, 32000, 800],
+  /* m_yaw/m_pitch aus CS2 als Grad × 100000 (Nutzerentscheid 13.12.2026), Standard 2200 = 0,022. */
+  yaw: [100, 10000, 2200], pitch: [100, 10000, 2200],
 });
 /* Schuss pro Minute der Vollautomaten (CS2-Waffendaten), passend zu SPRAY_PATTERNS. */
 export const SPRAY_RPM = Object.freeze({

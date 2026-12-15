@@ -98,6 +98,17 @@ class AppearanceSelfTest {
             }
           }
           Require(shapes.Count==ChatOverlay.Shapes.Length,"Chat shapes are not visually distinct: "+shapes.Count);
+          /* Hintergrund-Muster (13.12.2026): jedes Muster zeichnet sichtbar anders als „none“; Kyrillisch nutzt die Standardschrift. */
+          var textures=new HashSet<string>();
+          foreach(string texture in ChatOverlay.Textures){
+            chat.SetLook(new Dictionary<string,object>{{"width",30},{"font",16},{"background",40},{"color","F3F1F7"},{"fill","0F0C16"},{"accent","A78BFA"},{"name","E8C573"},{"shape","plain"},{"frame",false},{"shadow",false},{"texture",texture},{"face","Gibt Es Nicht"}});
+            using(var image=chat.Paint(screen,out scale)){
+              var sum=new StringBuilder();for(int yy=2;yy<Math.Min(image.Height,30);yy+=3)for(int xx=image.Width-60;xx<image.Width-4;xx+=3){var px=image.GetPixel(xx,yy);sum.Append(px.R/8).Append(px.G/8).Append(px.B/8).Append(px.A/8);}
+              textures.Add(sum.ToString());image.Save(Path.Combine(args[0],"chat-texture-"+texture+".png"));
+            }
+          }
+          Require(textures.Count==ChatOverlay.Textures.Length,"Chat textures are not visually distinct: "+textures.Count);
+          Require(ChatOverlay.NeedsDefaultFont("Привет")&&ChatOverlay.NeedsDefaultFont("こんにちは")&&!ChatOverlay.NeedsDefaultFont("Grüße, ça va? – ok"),"Font fallback rule");
           chat.SetLook(new Dictionary<string,object>{{"width",30},{"font",16},{"background",100},{"color","FFFFFF"},{"fill","800000"},{"accent","00FF00"},{"name","FFD60A"},{"shape","plain"},{"frame",false},{"shadow",false}});
           using(var image=chat.Paint(screen,out scale)){
             var inside=image.GetPixel(3,10);Require(inside.R>100&&inside.G<40&&inside.B<40,"Chat fill colour ignored: "+inside);

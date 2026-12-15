@@ -39,11 +39,15 @@ test("setup requires consent and a data folder, but no database password", async
   );
 });
 
-test("Setup-Fragen: „Nur Stats und Tipps“ lädt kein HLAE, FFmpeg nur für Wardogs", () => {
+test("Setup-Fragen: „Nur Stats und Tipps“ lädt kein HLAE, ohne Wardogs-Paket auch kein FFmpeg", () => {
   assert.deepEqual(setupToolNames({}), ["hlae", "ffmpeg"]); // ältere Setups ohne Frage: wie bisher
   assert.deepEqual(setupToolNames({ videoTools: true, games: ["cs2"] }), ["hlae", "ffmpeg"]);
   assert.deepEqual(setupToolNames({ videoTools: false, games: ["cs2"] }), []);
-  assert.deepEqual(setupToolNames({ videoTools: false, games: ["cs2", "wardogs"] }), ["ffmpeg"]);
+  assert.deepEqual(setupToolNames({ videoTools: false, games: ["cs2", "wardogs"] }), []);
+  // Ohne CS2 fragt das Setup nach dem Clip-Puffer: nur FFmpeg, nie HLAE (nimmt nur CS2-Demos auf).
+  assert.deepEqual(setupToolNames({ videoTools: true, games: ["dota2"] }), ["ffmpeg"]);
+  assert.deepEqual(setupToolNames({ videoTools: true, games: [] }), ["ffmpeg"]);
+  assert.deepEqual(setupToolNames({ videoTools: false, games: ["dota2"] }), []);
 });
 
 test("Setup-Fragen: Spiel-Pakete nur bei der ersten Einrichtung, Ansicht startet das Tutorial", async () => {
@@ -63,4 +67,30 @@ test("Setup-Fragen: Spiel-Pakete nur bei der ersten Einrichtung, Ansicht startet
   await applySetupChoices(empty, {});
   await assert.rejects(readFile(path.join(empty, "games.json")), /ENOENT/);
   await assert.rejects(readFile(path.join(empty, "desktop.json")), /ENOENT/);
+});
+
+test("Setup-Sprache landet in desktop.json, unbekannte Sprachen nicht", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "tecmon-setup-"));
+  await applySetupChoices(dir, { language: "en" });
+  assert.equal(JSON.parse(await readFile(path.join(dir, "desktop.json"), "utf8")).language, "en");
+  await applySetupChoices(dir, { language: "xx" });
+  assert.equal(JSON.parse(await readFile(path.join(dir, "desktop.json"), "utf8")).language, "en");
+  const other = await mkdtemp(path.join(tmpdir(), "tecmon-setup-"));
+  await applySetupChoices(other, { language: "../de" });
+  await assert.rejects(readFile(path.join(other, "desktop.json")), /ENOENT/);
+});
+
+test("Setup startet den Clip-Puffer nie von selbst, auch mit behaltenem Profil", async () => {
+  const profile = await mkdtemp(path.join(tmpdir(), "tecmon-setup-clips-"));
+  const file = path.join(profile, "clips.json");
+  await writeFile(file, JSON.stringify({ enabled: true, seconds: 45, audioDevice: "Mikro" }));
+  await applySetupChoices(profile, {});
+  assert.equal(JSON.parse(await readFile(file, "utf8")).enabled, true, "ohne Setup-Frage bleibt alles");
+  await applySetupChoices(profile, { videoTools: false });
+  assert.deepEqual(JSON.parse(await readFile(file, "utf8")), { enabled: false, seconds: 45, audioDevice: "Mikro" });
+  await writeFile(file, JSON.stringify({ enabled: true, seconds: 45 }));
+  await applySetupChoices(profile, { videoTools: true });
+  assert.equal(JSON.parse(await readFile(file, "utf8")).enabled, false, "FFmpeg laden ist keine Freigabe zum Aufnehmen");
+  const empty = await mkdtemp(path.join(tmpdir(), "tecmon-setup-clips-"));
+  await applySetupChoices(empty, { videoTools: false });
 });

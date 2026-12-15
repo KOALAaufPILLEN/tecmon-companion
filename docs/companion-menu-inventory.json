@@ -73,36 +73,6 @@
       ]
     },
     {
-      "id": "wardogs",
-      "title": "Scoreboard-Foto ist aus",
-      "controls": [
-        {
-          "id": "wardogs-toggle",
-          "kind": "button",
-          "label": "Einschalten",
-          "options": []
-        },
-        {
-          "id": "wardogs-name",
-          "kind": "input",
-          "label": "Ingame-Name",
-          "options": []
-        },
-        {
-          "id": "wardogs-save",
-          "kind": "button",
-          "label": "Name speichern",
-          "options": []
-        },
-        {
-          "id": "wardogs-capture",
-          "kind": "button",
-          "label": "Jetzt testen",
-          "options": []
-        }
-      ]
-    },
-    {
       "id": "screen-chat",
       "title": "Chat-Übersetzer für alle Spiele ist aus",
       "controls": [
@@ -125,10 +95,81 @@
           "options": []
         },
         {
+          "id": "screen-chat-game-colors",
+          "kind": "checkbox",
+          "label": "Farben aus dem Spiel",
+          "options": []
+        },
+        {
+          "id": "screen-chat-move",
+          "kind": "button",
+          "label": "Overlay verschieben",
+          "options": []
+        },
+        {
+          "id": "screen-chat-reset",
+          "kind": "button",
+          "label": "Nach unten mittig",
+          "options": []
+        },
+        {
           "id": "screen-chat-language",
           "kind": "select",
           "label": "Meine Sprache",
           "options": []
+        },
+        {
+          "id": "screen-chat-bubble",
+          "kind": "checkbox",
+          "label": "In TecMons Sprechblase",
+          "options": []
+        },
+        {
+          "id": "screen-chat-window",
+          "kind": "checkbox",
+          "label": "Als eigenes Fenster (auch anderer Bildschirm)",
+          "options": []
+        },
+        {
+          "id": "screen-chat-cover",
+          "kind": "checkbox",
+          "label": "Originalchat verdecken",
+          "options": []
+        },
+        {
+          "id": "screen-chat-cover-opacity",
+          "kind": "select",
+          "label": "Deckkraft",
+          "options": [
+            {
+              "value": "100",
+              "label": "100 % (ganz deckend)"
+            },
+            {
+              "value": "90",
+              "label": "90 %"
+            },
+            {
+              "value": "80",
+              "label": "80 %"
+            },
+            {
+              "value": "70",
+              "label": "70 %"
+            },
+            {
+              "value": "60",
+              "label": "60 %"
+            },
+            {
+              "value": "50",
+              "label": "50 %"
+            },
+            {
+              "value": "40",
+              "label": "40 %"
+            }
+          ]
         },
         {
           "id": "screen-chat-interval",
@@ -167,6 +208,10 @@
               "label": "Schnell (Bergamot)"
             },
             {
+              "value": "balanced",
+              "label": "Ausgewogen (Hy-MT3)"
+            },
+            {
               "value": "exact",
               "label": "Genau (Gemma)"
             }
@@ -182,6 +227,11 @@
               "label": "Automatisch (beste eigene Karte)"
             }
           ]
+        },
+        {
+          "id": "screen-chat-economy",
+          "kind": "checkbox",
+          "label": "Im Sparmodus beim Spielen „Schnell“ nutzen"
         },
         {
           "id": "screen-chat-gemma-install",
@@ -202,9 +252,123 @@
           "options": []
         },
         {
+          "id": "screen-chat-hymt-install",
+          "kind": "button",
+          "label": "Hy-MT3 laden",
+          "options": []
+        },
+        {
+          "id": "screen-chat-hymt-remove",
+          "kind": "button",
+          "label": "Hy-MT3 entfernen",
+          "options": []
+        },
+        {
           "id": "screen-chat-reply-text",
           "kind": "textarea",
           "label": "Deine Antwort",
+          "options": []
+        },
+        {
+          "id": "screen-chat-rules-for",
+          "kind": "select",
+          "label": "Chatregeln gelten für",
+          "options": []
+        },
+        {
+          "id": "screen-chat-rules-own",
+          "kind": "button",
+          "label": "Eigene Regeln für dieses Spiel",
+          "options": []
+        },
+        {
+          "id": "screen-chat-rules-reset",
+          "kind": "button",
+          "label": "Regeln: Standard wiederherstellen",
+          "options": []
+        },
+        {
+          "id": "screen-chat-rules-add",
+          "kind": "button",
+          "label": "Chatregel hinzufügen",
+          "options": []
+        },
+        {
+          "id": "screen-chat-rules-save",
+          "kind": "button",
+          "label": "Regeln speichern",
+          "options": []
+        },
+        {
+          "id": "screen-chat-names",
+          "kind": "text",
+          "label": "Meine Namen",
+          "options": []
+        },
+        {
+          "id": "screen-chat-names-suggest",
+          "kind": "button",
+          "label": "Namen vom Scoreboard übernehmen",
+          "options": []
+        },
+        {
+          "id": "screen-chat-own-color",
+          "kind": "color",
+          "label": "Farbe eigene Zeilen",
+          "options": []
+        },
+        {
+          "id": "screen-chat-mention-color",
+          "kind": "color",
+          "label": "Farbe Erwähnung",
+          "options": []
+        },
+        {
+          "id": "screen-chat-mention-sound",
+          "kind": "checkbox",
+          "label": "Ton bei Erwähnung",
+          "options": []
+        },
+        {
+          "id": "screen-chat-names-save",
+          "kind": "button",
+          "label": "Namen speichern",
+          "options": []
+        },
+        {
+          "id": "screen-chat-blocked",
+          "kind": "text",
+          "label": "Ausgeblendete Spieler",
+          "options": []
+        },
+        {
+          "id": "screen-chat-blocked-save",
+          "kind": "button",
+          "label": "Spieler speichern",
+          "options": []
+        },
+        {
+          "id": "screen-chat-words-add",
+          "kind": "button",
+          "label": "Ausdruck hinzufügen",
+          "options": []
+        },
+        {
+          "id": "screen-chat-words-save",
+          "kind": "button",
+          "label": "Ausdrücke speichern",
+          "options": []
+        },
+        {
+          "id": "screen-chat-test-line",
+          "kind": "text",
+          "label": "Chatzeile testen",
+          "options": []
+        },
+        {
+          "id": "screen-chat-test-run",
+          "kind": "button",
+          "label": "Chatzeile prüfen",
           "options": []
         },
         {
@@ -217,36 +381,6 @@
           "id": "screen-chat-reply-send",
           "kind": "button",
           "label": "Übersetzen & kopieren",
-          "options": []
-        },
-        {
-          "id": "screen-overlay-move",
-          "kind": "button",
-          "label": "Verschieben & Größe ändern",
-          "options": []
-        },
-        {
-          "id": "screen-overlay-width",
-          "kind": "number",
-          "label": "Breite (% des Bildschirms)",
-          "options": []
-        },
-        {
-          "id": "screen-overlay-height",
-          "kind": "number",
-          "label": "Höhe (%, 0 = automatisch)",
-          "options": []
-        },
-        {
-          "id": "screen-overlay-font",
-          "kind": "number",
-          "label": "Schriftgröße (px)",
-          "options": []
-        },
-        {
-          "id": "screen-overlay-cover",
-          "kind": "checkbox",
-          "label": "Originalchat mit deckender Fläche abdecken",
           "options": []
         }
       ]
@@ -685,6 +819,26 @@
             {
               "value": "retro",
               "label": "Retro-Pixel"
+            },
+            {
+              "value": "carbon",
+              "label": "Carbon"
+            },
+            {
+              "value": "sterne",
+              "label": "Sternenhimmel"
+            },
+            {
+              "value": "scan",
+              "label": "Scanlines"
+            },
+            {
+              "value": "glow",
+              "label": "Lila Verlauf"
+            },
+            {
+              "value": "raster",
+              "label": "Blaues Raster"
             }
           ]
         },
@@ -740,6 +894,52 @@
           "options": []
         },
         {
+          "id": "chat-look-texture",
+          "kind": "select",
+          "label": "Hintergrund-Muster",
+          "options": [
+            {
+              "value": "none",
+              "label": "Nur Farbe"
+            },
+            {
+              "value": "carbon",
+              "label": "Carbon"
+            },
+            {
+              "value": "grid",
+              "label": "Raster"
+            },
+            {
+              "value": "scan",
+              "label": "Scanlines"
+            },
+            {
+              "value": "dots",
+              "label": "Punkte"
+            },
+            {
+              "value": "stars",
+              "label": "Sternenhimmel"
+            },
+            {
+              "value": "glow",
+              "label": "Verlauf"
+            }
+          ]
+        },
+        {
+          "id": "chat-look-face",
+          "kind": "select",
+          "label": "Schriftart (installierte Schriften, Standard für Kyrillisch/Japanisch usw.)",
+          "options": [
+            {
+              "value": "",
+              "label": "Standard (Segoe UI)"
+            }
+          ]
+        },
+        {
           "id": "chat-look-frame",
           "kind": "checkbox",
           "label": "Rahmen zeigen",
@@ -791,6 +991,18 @@
           "id": "dota-toggle",
           "kind": "button",
           "label": "Einschalten",
+          "options": []
+        }
+      ]
+    },
+    {
+      "id": "fortnite-replays",
+      "title": "Fortnite-Replays",
+      "controls": [
+        {
+          "id": "fortnite-refresh",
+          "kind": "button",
+          "label": "Neu laden",
           "options": []
         }
       ]
@@ -1465,6 +1677,12 @@
           "options": []
         },
         {
+          "id": "motion-pattern-general",
+          "kind": "button",
+          "label": "Allgemeine Schätzung verwenden",
+          "options": []
+        },
+        {
           "id": "motion-app",
           "kind": "input",
           "label": "Nur bei dieser App (Exe-Name)",
@@ -1596,12 +1814,6 @@
           "kind": "input",
           "label": "Beim Zielen ausblenden",
           "options": []
-        },
-        {
-          "id": "motion-pattern-general",
-          "kind": "button",
-          "label": "Allgemeine Schätzung verwenden",
-          "options": []
         }
       ]
     },
@@ -1689,6 +1901,45 @@
           "options": []
         },
         {
+          "id": "ui-language",
+          "kind": "select",
+          "label": "Sprache der Oberfläche",
+          "options": [
+            {
+              "value": "de",
+              "label": "Deutsch"
+            },
+            {
+              "value": "en",
+              "label": "English"
+            },
+            {
+              "value": "es",
+              "label": "Español"
+            },
+            {
+              "value": "fr",
+              "label": "Français"
+            },
+            {
+              "value": "pt",
+              "label": "Português"
+            },
+            {
+              "value": "pl",
+              "label": "Polski"
+            },
+            {
+              "value": "tr",
+              "label": "Türkçe"
+            },
+            {
+              "value": "ru",
+              "label": "Русский"
+            }
+          ]
+        },
+        {
           "id": "figure-menu-key",
           "kind": "select",
           "label": "MenütasteKeine Taste",
@@ -1755,6 +2006,31 @@
           "id": "folder-open",
           "kind": "button",
           "label": "Ordner öffnen",
+          "options": []
+        },
+        {
+          "id": "scene-remember",
+          "kind": "select",
+          "label": "Nach jedem Highlight",
+          "options": [
+            {
+              "value": "",
+              "label": "jedes Mal fragen"
+            },
+            {
+              "value": "temp",
+              "label": "Szenen nur 24 Stunden behalten"
+            },
+            {
+              "value": "all",
+              "label": "alle Szenen behalten"
+            }
+          ]
+        },
+        {
+          "id": "scene-review",
+          "kind": "button",
+          "label": "Ältere Einzelszenen prüfen",
           "options": []
         }
       ]
@@ -2834,18 +3110,6 @@
           "kind": "button",
           "label": "Dota 2 entfernen – mit Rückfrage",
           "options": []
-        },
-        {
-          "id": "Wardogs installieren",
-          "kind": "button",
-          "label": "Wardogs installieren",
-          "options": []
-        },
-        {
-          "id": "Wardogs entfernen – mit Rückfrage",
-          "kind": "button",
-          "label": "Wardogs entfernen – mit Rückfrage",
-          "options": []
         }
       ]
     },
@@ -3346,13 +3610,13 @@
         {
           "id": "recoil-setup",
           "kind": "button",
-          "label": "Recoil einrichten",
+          "label": "Für CS2 einrichten und speichern",
           "options": []
         },
         {
           "id": "recoil-motion",
           "kind": "button",
-          "label": "Recoil einschalten",
+          "label": "Overlay und Bewegung …",
           "options": []
         }
       ]

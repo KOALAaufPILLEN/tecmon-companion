@@ -2,15 +2,27 @@
 
 ## Available now
 
-The main README and setup guide are English, with TecMon explaining the product in first person. The guide includes the German labels still used by the app. The user interface remains German; this work does not introduce a language switch. CS2 chat translation is a separate local-model feature.
+Since 0.71.8 the Companion page (browser and left-click window) and the figure's quick menu (right-click and tray) can be shown in **German, English, Spanish, French, Portuguese, Polish, Turkish or Russian**. German stays the default and the source language. The choice lives in `desktop.json` (`language`, list `UI_LANGUAGES` in `desktop-settings.mjs`, German label „Sprache der Oberfläche“ under Einstellungen › Figur, Ansicht, Autostart). The installer asks for the language on its first page (preselected from the Windows display language, otherwise English), continues in that language and stores the choice for the Companion.
 
-## Next: one reviewed slice per change
+How it works:
 
-1. **Entry points:** agree a small English/German glossary, extract the six menu headings and basic navigation strings, then introduce one persisted interface-language setting with German as the compatibility default. Review browser and native labels together before expanding it.
-2. **Setup and updates:** translate installer steps, first-run tour, pairing and update progress/errors. Preserve placeholders, links, numbers and confirmation meaning. Keep the existing setup choices and defaults.
-3. **Games and videos:** translate CS2 tips, recording, clips and other game packages one area at a time. Keep user names, original chat and game terms separate from UI text.
-4. **Appearance:** translate the paint studio, skins, eyes, bubble and overlay controls. Display names can change; saved material IDs, package IDs and file formats cannot.
-5. **Maintenance documentation:** translate developer, build and security documents in separate passes. Historical changelog entries and raw diagnostics needn't be rewritten with each UI change.
+- One catalogue per language in `tools/cs2-companion/public/i18n/<lang>.json`. The key is the German text itself (numbers as `{0}`, `{1}` …), the value is the translation. Missing entries fall back to German.
+- `public/i18n.js` translates the finished page: text nodes, `title`/`placeholder`/`aria-label`/`alt`, and short paragraphs with simple inline tags (`b`, `kbd`, `code` …) as a whole. A MutationObserver also translates text that `app.js` sets later. Areas with `translate="no"` stay as they are (raw OCR lines). Code that reads a state back from the page uses `TecMonI18n.text(el)` to get the German source.
+- The server writes `<html lang>` and loads the catalogue as `/i18n/<lang>.js` (the CSP stays `script-src 'self'`). The native figure fetches `/i18n/<lang>.json` and translates its quick menu with the same keys (`UiText` in `TecMon.cs`).
+- The installer (`SetupWindow`) reads the same catalogues from its embedded payload and translates every text through `T()`/`F()`; the answer goes to `install-backend.mjs` as `language` and ends up in `desktop.json`.
+- `test/i18n.test.mjs` checks that every static text of `index.html`, every menu name/hint in `menu.js` and every setup text has an entry in every catalogue, and that placeholders and inline tags match.
+
+Still German:
+
+- Some runtime status and error messages from the service in French, Portuguese, Turkish and Russian (English, Spanish and Polish cover all collected texts).
+- TecMon's tips, jokes and speech bubbles (`personality.mjs`, `game-tips.mjs`), the figure's own dialogs (paint studio, picker, prompts) and Windows notifications. Download and tool messages that come straight from the setup backend may still appear in German.
+
+## Next
+
+1. Fill the remaining runtime messages for French, Portuguese, Turkish and Russian.
+2. Speech bubbles and tips: one catalogue per mode in `personality.mjs`/`game-tips.mjs`, same language setting.
+3. Native windows (paint studio, chat region picker) via `UiText`, like the installer already does.
+4. More languages only by appending to `UI_LANGUAGES`, `LANGUAGES` in `i18n.js` and `UiText.Languages`, with a full catalogue.
 
 ## Before calling a slice translated
 
@@ -19,6 +31,7 @@ The main README and setup guide are English, with TecMon explaining the product 
 - Check browser and native Windows surfaces, fallback behaviour and longer text at normal and small window sizes.
 - Add meaningful checks for placeholder loss, missing entries and the selected-language flow when that flow exists. Documentation-only translation doesn't implement or test a language switch.
 - Keep a clear list of which surfaces are still German. Don't describe planned work as available.
+- New UI text in German needs an entry in every catalogue (the test lists missing keys).
 
 ## Voice and terminology
 
@@ -26,7 +39,7 @@ TecMon speaks warmly and directly: “I can record that for you”, “Let's con
 
 | Concept | English | Current German label |
 | --- | --- | --- |
-| Main areas | Start / Games / Videos / Overlays / TecMon / Settings | Start / Spiele / Videos / Overlays / TecMon / Einstellungen |
+| Main areas | Start / Games / Translator / Customize / TecMon / Settings | Start / Spiele / Übersetzer / Anpassen / TecMon / Einstellungen |
 | Display mode | Simple / Advanced | Einfach / Erweitert |
 | Pairing | Connect Companion | Companion verbinden |
 | Recording | Record in CS2 | In CS2 aufnehmen |

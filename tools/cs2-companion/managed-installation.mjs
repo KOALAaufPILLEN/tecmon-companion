@@ -1,22 +1,23 @@
 import path from "node:path";
 import net from "node:net";
-import { readFile, writeFile, mkdir, access, unlink, readdir } from "node:fs/promises";
+import { readFile, writeFile, mkdir, access, unlink, readdir, rename } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { ensureVideoTools } from "./download-tools.mjs";
 import { verifyCs2 } from "./cs2-verify.mjs";
 import { createGamePackages, GAME_CATALOG } from "./games.mjs";
-import { createDesktopSettings, UI_MODES } from "./desktop-settings.mjs";
+import { createDesktopSettings, UI_LANGUAGES, UI_MODES } from "./desktop-settings.mjs";
 import { requestGemmaInstall } from "./chat-gemma.mjs";
 
 /**
  * Antworten aus den Setup-Fragen (Nutzerwunsch 25.11.2026). Ohne Angabe gilt das alte Verhalten:
  * Videotools laden, Spiel-Pakete und Ansicht unverändert. „Nur Stats und Tipps“ (`videoTools: false`)
- * lädt kein HLAE; FFmpeg nur, wenn Wardogs gewählt ist (Scoreboard-Foto braucht es).
+ * lädt weder HLAE noch FFmpeg (FFmpeg früher nur fürs Wardogs-Paket, seit 0.71.4 entfernt).
  */
 export function setupToolNames(options = {}) {
-  if (options.videoTools !== false) return ["hlae", "ffmpeg"];
-  return Array.isArray(options.games) && options.games.includes("wardogs") ? ["ffmpeg"] : [];
+  if (options.videoTools === false) return [];
+  // Ohne CS2 (Setup seit 0.72.1: Clip-Puffer für andere Spiele) nur FFmpeg; HLAE nimmt nur CS2-Demos auf.
+  return Array.isArray(options.games) && !options.games.includes("cs2") ? ["ffmpeg"] : ["hlae", "ffmpeg"];
 }
 
 /**
@@ -30,16 +31,46 @@ export async function applySetupChoices(profileDir, options = {}) {
     if (fresh) {
       const games = await createGamePackages(profileDir);
       for (const game of GAME_CATALOG) {
-        if (game.status !== "available") continue;
+        if (game.status !== "available" || game.kind === "tools") continue; // Werkzeug-Paket: videoTools im Setup
         if (options.games.includes(game.id)) await games.install(game.id);
         else await games.remove(game.id);
       }
     }
   }
+  // Seit 0.72.2: Das Setup startet den Clip-Puffer nie von selbst, auch nicht mit einem behaltenen Profil (Neuinstallation,
+  // Setup-Wiederholung). „Ohne Clip-Puffer“ muss ihn abschalten; mit FFmpeg schaltet man ihn danach selbst ein (Setup-Text).
+  if (typeof options.videoTools === "boolean") await pauseClipBuffer(profileDir);
   if (UI_MODES.includes(options.ui)) await (await createDesktopSettings(profileDir)).set({ ui: options.ui, tutorial: 0 });
-  // Genauer Übersetzer (Gemma, rund 5 GB): nur vormerken. Der Companion lädt nach dem Start im Hintergrund,
-  // damit ein Abbruch die Installation nie scheitern lässt; nachholen und löschen in den Einstellungen.
-  if (options.gemma === true) await requestGemmaInstall(path.join(path.dirname(profileDir), "engine"));
+  // Sprache aus der ersten Setup-Seite; unbekannte Werte ändern nichts.
+  if (UI_LANGUAGES.includes(options.language)) await (await createDesktopSettings(profileDir)).set({ language: options.language });
+  // Genauer (Gemma, rund 5 GB) oder ausgewogener Übersetzer (Hy-MT3): nur vormerken. Der Companion lädt nach dem
+  // Start im Hintergrund, damit ein Abbruch die Installation nie scheitern lässt; nachholen und löschen in den Einstellungen.
+  // Ausdrücklich „Schnell“ (false) nimmt eine Vormerkung aus einem abgebrochenen früheren Setup zurück; fehlt das Feld, bleibt alles.
+  if (options.gemma === true || options.gemma === "balanced" || options.gemma === false)
+    await requestGemmaInstall(path.join(path.dirname(profileDir), "engine"),
+      options.gemma === true ? "model" : options.gemma === "balanced" ? "balanced" : false);
+}
+
+async function pauseClipBuffer(profileDir) {
+  const file = path.join(profileDir, "clips.json");
+  let saved;
+  try {
+    saved = JSON.parse(await readFile(file, "utf8"));
+  } catch (error) {
+    // Keine oder kaputte Datei: der Clip-Puffer startet ohnehin aus. Andere Lesefehler brechen das Setup ab.
+    if (error?.code === "ENOENT" || error instanceof SyntaxError) return;
+    throw error;
+  }
+  if (!saved || typeof saved !== "object" || saved.enabled !== true) return;
+  // Atomar wie clips.mjs: ein Abbruch darf die übrigen Clip-Einstellungen nicht zerstören.
+  const temp = `${file}.${randomUUID()}.tmp`;
+  try {
+    await writeFile(temp, JSON.stringify({ ...saved, enabled: false }, null, 2));
+    await rename(temp, file);
+  } catch (error) {
+    await unlink(temp).catch(() => {});
+    throw error;
+  }
 }
 
 export async function readInstallation(root) {
