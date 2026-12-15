@@ -1523,5 +1523,15 @@
  "TecMon schläft und lädt Energie auf. Anstupsen oder ein Snack weckt ihn.": "TecMon спит и заряжается. Тычок или перекус разбудит его.",
  "TecMon ist zu müde für Tricks. Ein Snack oder etwas Schlaf hilft.": "TecMon слишком устал для трюков. Поможет перекус или немного сна.",
  "Die Frage konnte nicht geladen werden.": "Не удалось загрузить вопрос.",
- "Nochmal versuchen": "Попробовать снова"
+ "Nochmal versuchen": "Попробовать снова",
+ "Clips aufnehmen (FFmpeg nachladen)": "Записывать клипы (загрузить FFmpeg)",
+ "FFmpeg jetzt herunterladen? Dann speichert der Clip-Puffer auf Strg+Alt+T die letzten Sekunden deines Spiels als Clip mit TecMon-Branding. Der Installer lädt FFmpeg direkt vom Hersteller und prüft die Prüfsumme.": "Загрузить FFmpeg сейчас? Тогда буфер клипов по Ctrl+Alt+T сохраняет последние секунды игры как клип с брендингом TecMon. Установщик загружает FFmpeg напрямую у производителя и проверяет контрольную сумму.",
+ "Ohne Clip-Puffer": "Без буфера клипов",
+ "Schlanker: Tipps und Chat-Übersetzer gehen auch ohne. Den Clip-Puffer kannst du später unter Spiele › Spiel-Pakete mit „Highlights & Clips“ nachinstallieren.": "Легче: советы и переводчик чата работают и без него. Буфер клипов можно добавить позже в разделе Игры › Игровые пакеты через «Highlights & Clips».",
+ "Zusätzlich ausgewogener Übersetzer (Hy-MT3, rund 1,3 GB)": "Дополнительно сбалансированный переводчик (Hy-MT3, около 1,3 ГБ)",
+ "Lädt nach der Installation im Hintergrund das Übersetzungsmodell Hy-MT3 1.8B (Apache 2.0) und llama.cpp und prüft die Prüfsummen. Genauer als der schnelle, braucht weniger Grafikspeicher als Gemma (ab rund 2,5 GB). Später in den Einstellungen ladbar oder löschbar.": "После установки в фоне загружает модель перевода Hy-MT3 1.8B (Apache 2.0) и llama.cpp и проверяет контрольные суммы. Точнее быстрого, требует меньше видеопамяти, чем Gemma (от примерно 2,5 ГБ). Позже можно загрузить или удалить в настройках.",
+ "mit Clip-Puffer (FFmpeg)": "с буфером клипов (FFmpeg)",
+ "ohne Clip-Puffer, später nachinstallierbar": "без буфера клипов, можно добавить позже",
+ "schnell, dazu Hy-MT3 (rund 1,3 GB, lädt nach dem Start)": "быстрый, плюс Hy-MT3 (около 1,3 ГБ, загружается после запуска)",
+ "Möchtest du Clips aus deinen Spielen speichern?": "Хочешь сохранять клипы из своих игр?"
 }

@@ -275,6 +275,25 @@ test("Installer-Auswahl merkt Gemma nur vor; der Companion lädt danach im Hinte
   await requestGemmaInstall(path.join(root, "x"));
 });
 
+test("Installer-Auswahl „Ausgewogen“ merkt Hy-MT3 vor und schaltet nach dem Laden auf ausgewogen", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "tecmon-gemma-balanced-setup-"));
+  const profile = path.join(root, "Data", "profile");
+  await mkdir(profile, { recursive: true });
+  await applySetupChoices(profile, { gemma: "balanced" });
+  const saved = JSON.parse(await readFile(path.join(root, "Data", "engine", "gemma", "gemma.json"), "utf8"));
+  assert.deepEqual(saved, { mode: "fast", pending: "balanced" });
+  const model = Buffer.from("setup-balanced");
+  const packages = { ...fakePackages(Buffer.from("gemma")), balanced: { ...GEMMA_PACKAGES.balanced, size: model.length, sha256: sha(model) } };
+  await withRuntime(path.join(root, "Data", "engine"), packages);
+  const urls = [];
+  const gemma = await createGemma({ dir: path.join(root, "Data", "engine"), packages, platform: "win32", freeSpace: async () => 1e12, fetchImpl: async (url) => { urls.push(String(url)); return { ok: true, status: 200, headers: new Map(), body: body(model) }; } });
+  for (let i = 0; i < 50 && gemma.state().pending; i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(urls.length, 1, "nur Hy-MT3, nicht Gemma");
+  assert.equal(gemma.state().mode, "balanced");
+  assert.equal(gemma.state().pending, false);
+  gemma.close();
+});
+
 test("Gemma: Grafikkarte wählbar, auch die eingebaute; nur Karten aus der Liste", async () => {
   const list = "  Vulkan0: Intel(R) UHD Graphics (16245 MiB, 1 MiB free)\n  Vulkan1: NVIDIA GeForce RTX 4080 Laptop GPU (12282 MiB, 1 MiB free)\n";
   assert.equal(pickDevice(list, "Vulkan0").name, "Intel(R) UHD Graphics");

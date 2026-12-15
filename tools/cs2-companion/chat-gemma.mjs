@@ -209,7 +209,8 @@ export async function createGemma({
     if (GEMMA_MODES.includes(saved.mode)) settings.mode = saved.mode;
     if (typeof saved.device === "string" && /^(cpu|[A-Za-z]{1,16}\d{1,2})$/.test(saved.device)) settings.device = saved.device;
     if (settings.device && typeof saved.deviceName === "string") settings.deviceName = saved.deviceName.replace(/[\x00-\x1f\x7f]/g, "").slice(0, 80);
-    settings.pending = saved.pending === true;
+    // Installer-Wunsch: true = Gemma („Genau“), "balanced" = Hy-MT3 („Ausgewogen“), seit 0.71.13.
+    settings.pending = saved.pending === true ? true : saved.pending === "balanced" ? "balanced" : false;
     if (saved.economyFast === true) settings.economyFast = true;
   } catch { /* Standard: schnell */ }
   const runtimeDir = () => path.join(root, `runtime-${packages.runtime.sha256.slice(0, 12)}`);
@@ -244,6 +245,8 @@ export async function createGemma({
   let economyAt = 0;
   const economy = () => settings.economyFast === true && economyAt > 0 && now() - economyAt < ECONOMY_MS;
   const offered = () => offeredModel("model");
+  /** Vom Installer vorgemerktes Modell: "model" (Gemma), "balanced" (Hy-MT3) oder "". */
+  const pendingKey = () => settings.pending === true ? "model" : settings.pending === "balanced" ? "balanced" : "";
   /* Schreibvorgänge nacheinander, Stand erst beim Schreiben bilden: ein schnelles An/Aus endet immer mit dem letzten Wert. */
   let saving = Promise.resolve();
   const save = () => {
@@ -490,10 +493,11 @@ export async function createGemma({
         if (!installed.runtime) await installRuntime();
         if (!installed[key]) await installModel(key);
         await refresh();
-        // Fertig: aus dem Installer gewählt = gleich „Genau“ einschalten.
-        if (settings.pending && key === "model") {
-          const changed = settings.mode !== "exact";
-          settings = { ...settings, pending: false, mode: "exact" };
+        // Fertig: aus dem Installer gewählt = gleich „Genau“ bzw. „Ausgewogen“ einschalten.
+        if (pendingKey() === key) {
+          const target = key === "balanced" ? "balanced" : "exact";
+          const changed = settings.mode !== target;
+          settings = { ...settings, pending: false, mode: target };
           if (changed) { device = undefined; stopServer(); } // wie setMode(): Karte mit Gemmas Mindestspeicher neu wählen.
         }
         await save();
@@ -507,8 +511,8 @@ export async function createGemma({
     },
     cancel() {
       if (abort) abort.abort();
-      // Nur ein abgebrochener Gemma-Download nimmt den Installer-Wunsch „Gemma laden“ zurück.
-      if (settings.pending && installing !== "balanced") { settings = { ...settings, pending: false }; save().catch(() => {}); }
+      // Nur ein abgebrochener Download des vorgemerkten Modells nimmt den Installer-Wunsch zurück.
+      if (pendingKey() && pendingKey() === (installing || pendingKey())) { settings = { ...settings, pending: false }; save().catch(() => {}); }
       return api.state();
     },
     /** Ein Modell löschen; ist danach keins mehr da, auch Laufzeit und Einstellungen. */
@@ -563,18 +567,19 @@ export async function createGemma({
     close() { clearInterval(idle); if (abort) abort.abort(); stopServer(); },
   };
   // Im Installer gewählt: im Hintergrund laden. Ein Fehler stört nichts und lässt sich in den Einstellungen nachholen.
-  if (autoInstall && settings.pending && offered()) {
-    if (ready()) { settings = { ...settings, pending: false, mode: "exact" }; save().catch(() => {}); }
-    else api.install().catch(() => {});
+  const wish = pendingKey();
+  if (autoInstall && wish && offeredModel(wish)) {
+    if (ready(wish)) { settings = { ...settings, pending: false, mode: wish === "balanced" ? "balanced" : "exact" }; save().catch(() => {}); }
+    else api.install(wish).catch(() => {});
   }
   return api;
 }
 
 /** Setup-Auswahl „genauer Übersetzer“: nur vormerken, der Companion lädt danach im Hintergrund. */
-export async function requestGemmaInstall(dir) {
+export async function requestGemmaInstall(dir, which = "model") {
   const root = path.join(dir, "gemma");
   await mkdir(root, { recursive: true });
   let saved = {};
   try { saved = JSON.parse(await readFile(path.join(root, "gemma.json"), "utf8")); } catch { /* neu */ }
-  await writeAtomic(path.join(root, "gemma.json"), JSON.stringify({ ...saved, mode: GEMMA_MODES.includes(saved.mode) ? saved.mode : "fast", pending: true }));
+  await writeAtomic(path.join(root, "gemma.json"), JSON.stringify({ ...saved, mode: GEMMA_MODES.includes(saved.mode) ? saved.mode : "fast", pending: which === "balanced" ? "balanced" : true }));
 }

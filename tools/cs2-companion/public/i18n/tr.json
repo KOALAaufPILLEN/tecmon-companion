@@ -1542,5 +1542,15 @@
  "TecMon schläft und lädt Energie auf. Anstupsen oder ein Snack weckt ihn.": "TecMon uyuyor ve enerji topluyor. Dürtmek veya bir atıştırmalık onu uyandırır.",
  "TecMon ist zu müde für Tricks. Ein Snack oder etwas Schlaf hilft.": "TecMon numara yapmak için çok yorgun. Bir atıştırmalık ya da biraz uyku iyi gelir.",
  "Die Frage konnte nicht geladen werden.": "Soru yüklenemedi.",
- "Nochmal versuchen": "Tekrar dene"
+ "Nochmal versuchen": "Tekrar dene",
+ "Clips aufnehmen (FFmpeg nachladen)": "Klip kaydet (FFmpeg indir)",
+ "FFmpeg jetzt herunterladen? Dann speichert der Clip-Puffer auf Strg+Alt+T die letzten Sekunden deines Spiels als Clip mit TecMon-Branding. Der Installer lädt FFmpeg direkt vom Hersteller und prüft die Prüfsumme.": "FFmpeg şimdi indirilsin mi? Böylece klip arabelleği Ctrl+Alt+T ile oyununun son saniyelerini TecMon markalı bir klip olarak kaydeder. Kurulum FFmpeg'i doğrudan üreticisinden indirir ve sağlama toplamını kontrol eder.",
+ "Ohne Clip-Puffer": "Klip arabelleği olmadan",
+ "Schlanker: Tipps und Chat-Übersetzer gehen auch ohne. Den Clip-Puffer kannst du später unter Spiele › Spiel-Pakete mit „Highlights & Clips“ nachinstallieren.": "Daha hafif: ipuçları ve sohbet çevirmeni onsuz da çalışır. Klip arabelleğini daha sonra Oyunlar › Oyun paketleri altında „Highlights & Clips“ ile ekleyebilirsin.",
+ "Zusätzlich ausgewogener Übersetzer (Hy-MT3, rund 1,3 GB)": "Ek olarak dengeli çevirmen (Hy-MT3, yaklaşık 1,3 GB)",
+ "Lädt nach der Installation im Hintergrund das Übersetzungsmodell Hy-MT3 1.8B (Apache 2.0) und llama.cpp und prüft die Prüfsummen. Genauer als der schnelle, braucht weniger Grafikspeicher als Gemma (ab rund 2,5 GB). Später in den Einstellungen ladbar oder löschbar.": "Kurulumdan sonra arka planda Hy-MT3 1.8B (Apache 2.0) çeviri modelini ve llama.cpp'yi indirir ve sağlama toplamlarını kontrol eder. Hızlı olandan daha isabetli, Gemma'dan daha az grafik belleği ister (yaklaşık 2,5 GB'tan itibaren). Daha sonra ayarlardan indirilebilir veya silinebilir.",
+ "mit Clip-Puffer (FFmpeg)": "klip arabelleğiyle (FFmpeg)",
+ "ohne Clip-Puffer, später nachinstallierbar": "klip arabelleği olmadan, sonradan eklenebilir",
+ "schnell, dazu Hy-MT3 (rund 1,3 GB, lädt nach dem Start)": "hızlı, ayrıca Hy-MT3 (yaklaşık 1,3 GB, başlangıçtan sonra iner)",
+ "Möchtest du Clips aus deinen Spielen speichern?": "Oyunlarından klip kaydetmek ister misin?"
 }

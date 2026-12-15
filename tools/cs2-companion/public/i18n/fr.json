@@ -1519,5 +1519,15 @@
  "TecMon schläft und lädt Energie auf. Anstupsen oder ein Snack weckt ihn.": "TecMon dort et recharge son énergie. Le taquiner ou un snack le réveille.",
  "TecMon ist zu müde für Tricks. Ein Snack oder etwas Schlaf hilft.": "TecMon est trop fatigué pour des tours. Un snack ou un peu de sommeil aide.",
  "Die Frage konnte nicht geladen werden.": "Impossible de charger la question.",
- "Nochmal versuchen": "Réessayer"
+ "Nochmal versuchen": "Réessayer",
+ "Clips aufnehmen (FFmpeg nachladen)": "Enregistrer des clips (télécharger FFmpeg)",
+ "FFmpeg jetzt herunterladen? Dann speichert der Clip-Puffer auf Strg+Alt+T die letzten Sekunden deines Spiels als Clip mit TecMon-Branding. Der Installer lädt FFmpeg direkt vom Hersteller und prüft die Prüfsumme.": "Télécharger FFmpeg maintenant ? Le tampon de clips enregistre alors avec Ctrl+Alt+T les dernières secondes de ta partie en clip avec le branding TecMon. L’installateur télécharge FFmpeg directement chez l’éditeur et vérifie la somme de contrôle.",
+ "Ohne Clip-Puffer": "Sans tampon de clips",
+ "Schlanker: Tipps und Chat-Übersetzer gehen auch ohne. Den Clip-Puffer kannst du später unter Spiele › Spiel-Pakete mit „Highlights & Clips“ nachinstallieren.": "Plus léger : les conseils et le traducteur de chat fonctionnent sans. Tu peux ajouter le tampon de clips plus tard sous Jeux › Paquets de jeu avec « Highlights & Clips ».",
+ "Zusätzlich ausgewogener Übersetzer (Hy-MT3, rund 1,3 GB)": "En plus un traducteur équilibré (Hy-MT3, environ 1,3 Go)",
+ "Lädt nach der Installation im Hintergrund das Übersetzungsmodell Hy-MT3 1.8B (Apache 2.0) und llama.cpp und prüft die Prüfsummen. Genauer als der schnelle, braucht weniger Grafikspeicher als Gemma (ab rund 2,5 GB). Später in den Einstellungen ladbar oder löschbar.": "Après l’installation, télécharge en arrière-plan le modèle de traduction Hy-MT3 1.8B (Apache 2.0) et llama.cpp et vérifie les sommes de contrôle. Plus précis que le rapide, demande moins de mémoire graphique que Gemma (à partir d’environ 2,5 Go). Téléchargeable ou supprimable plus tard dans les paramètres.",
+ "mit Clip-Puffer (FFmpeg)": "avec tampon de clips (FFmpeg)",
+ "ohne Clip-Puffer, später nachinstallierbar": "sans tampon de clips, ajoutable plus tard",
+ "schnell, dazu Hy-MT3 (rund 1,3 GB, lädt nach dem Start)": "rapide, plus Hy-MT3 (environ 1,3 Go, téléchargé après le démarrage)",
+ "Möchtest du Clips aus deinen Spielen speichern?": "Veux-tu enregistrer des clips de tes parties ?"
 }

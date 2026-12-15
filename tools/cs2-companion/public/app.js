@@ -1108,26 +1108,33 @@ $('video-tools-install').addEventListener('click',async()=>{$('video-tools-insta
 
 /* Rundgang für Einsteiger: beim ersten Start nach dem Setup (desktop.json `tutorial` < TOUR_VERSION), sonst über
    „Rundgang starten“ in den Einstellungen oder das Figurmenü (#tutorial). Zeigt nur, ändert nichts. */
-const TOUR_VERSION=1; // muss zu TUTORIAL_VERSION in desktop-settings.mjs passen
+const TOUR_VERSION=2; // muss zu TUTORIAL_VERSION in desktop-settings.mjs passen
 let tourOffered=false,tour=null;
 const TOUR=[
   {title:'Hi, ich bin TecMon!',text:'Ich zeige dir in einer Minute, wo du was findest. Du kannst jederzeit beenden und den Rundgang später unter „Einstellungen“ wieder starten.'},
   {title:'Ich wohne auf deinem Desktop',text:'Die kleine Figur am Bildschirmrand bin ich. Klick mich an, dann geht dieses Fenster auf oder zu.',mouse:true},
+  {sel:'.cockpit-rail',title:'Alles in sechs Bereichen',text:'Links stehen Start, Spiele, Übersetzer, Anpassen, TecMon und Einstellungen. Zeig mit der Maus auf einen Bereich, dann siehst du seine Optionen. Die Lupe (Strg+K) findet jede Einstellung.'},
   {sel:'.connection-summary',title:'Mit TecMon.online verbinden',text:'Auf tecmon.online einmal „Companion verbinden“ klicken und den Code hier bestätigen. Danach startest du Downloads und Videos bequem auf der Webseite.'},
   {sel:'.activity-summary',title:'Was gerade passiert',text:'Hier siehst du, ob TecMon gerade eine Demo lädt oder ein Video aufnimmt.'},
   {sel:'#auto-highlights',title:'Highlights nach dem Match',text:'Nach jedem Match fragt TecMon, ob ein Video mit deinen besten Szenen entstehen soll. Ein Klick auf „Ja“ reicht.'},
   {sel:'#rundentipps',title:'Tipps in der Kaufzeit',text:'Kurze Tipps, während du einkaufst. TecMon liest nur deine eigenen Werte aus der offiziellen CS2-Schnittstelle, VAC-sicher.'},
-  {sel:'#chat',title:'Chat-Übersetzer',text:'Übersetzt den Chat im Spiel in deine Sprache, offline auf deinem PC. Die kurze Einrichtung steht in dieser Karte.'},
+  {sel:'#screen-chat',title:'Chat-Übersetzer',text:'Übersetzt den Chat deiner Spiele in deine Sprache, offline auf deinem PC. In CS2 liest TecMon die Konsole mit, in anderen Spielen markierst du einmal den Chatbereich.'},
   {sel:'#videos',title:'Deine Videos',text:'Fertige Videos findest du hier. „Ordner öffnen“ zeigt sie auf deinem PC.'},
+  {sel:'#tecmon-gestalten',title:'Dein TecMon',text:'Unter Anpassen gestaltest du mich: Farben im Malstudio, eigene LED-Augen, Sprechblase und Größe.'},
   {sel:'#figur',title:'Einstellungen',text:'Hier wählst du „Einfach“ oder „Erweitert“. In „Erweitert“ stellst du jede Option einzeln ein. Den Rundgang startest du hier jederzeit neu.'},
   {title:'Fertig!',text:'Öffne jetzt TecMon.online, wähle dein Match und deine Szenen. Den Rest erledige ich auf diesem PC.',finish:true},
 ];
+/* Nur verfügbare Karten zählen (etwa ohne CS2-Paket ausgeblendet). Dass die Karte in einem anderen Bereich, einer
+   zugeklappten Gruppe oder unter einem noch nicht gewählten Spiel liegt, zählt nicht: show() holt sie per
+   scrollIntoView nach vorn (menu.js reveal()). Früher fielen so 5 von 10 Schritten still weg (Prüfung 15.12.2026). */
 function tourVisible(step){
   if(!step.sel)return true;
   const target=document.querySelector(step.sel);
-  if(!target||target.closest('[hidden]'))return false;
+  if(!target)return false;
+  const card=target.closest('.card')||target;
+  if(card.hidden||target.hidden)return false;
   if(document.body.classList.contains('ui-simple')&&target.closest('[data-expert]'))return false;
-  return getComputedStyle(target).display!=='none';
+  return true;
 }
 function startTutorial(){
   if(tour)return;
@@ -1146,10 +1153,14 @@ function startTutorial(){
     hole.hidden=!target;root.classList.toggle('tour-center',!target);
     const vw=innerWidth,vh=innerHeight;card.style.top=card.style.left='';
     if(!target){card.style.left=`${Math.max(12,(vw-card.offsetWidth)/2)}px`;card.style.top=`${Math.max(12,(vh-card.offsetHeight)/2)}px`;return;}
-    const r=target.getBoundingClientRect(),pad=6;
+    /* Im Menü liegt die Karte in einer Klappkarte: deren Kopfzeile mit dem Namen gehört zum Rahmen dazu. */
+    const fold=target.parentElement&&target.parentElement.closest('.cockpit-fold');
+    const r=(fold&&fold.contains(target)?fold:target).getBoundingClientRect(),pad=6;
     const top=Math.max(4,r.top-pad),bottom=Math.min(vh-4,r.bottom+pad);
     Object.assign(hole.style,{left:`${Math.max(4,r.left-pad)}px`,top:`${top}px`,width:`${Math.min(vw-8,r.width+2*pad)}px`,height:`${Math.max(24,bottom-top)}px`});
     const h=card.offsetHeight,w=card.offsetWidth;
+    /* Hohe, schmale Ziele (Leiste links): Karte daneben statt darüber. */
+    if(vh-bottom<h+16&&top<h+16&&vw-r.right>=w+24){card.style.top=`${Math.max(12,Math.min(vh-h-12,r.top+r.height/2-h/2))}px`;card.style.left=`${r.right+pad+12}px`;return;}
     const y=vh-bottom>=h+16?bottom+10:top>=h+16?top-h-10:vh-h-12;
     card.style.top=`${Math.max(12,y)}px`;card.style.left=`${Math.min(Math.max(12,r.left),Math.max(12,vw-w-12))}px`;
   };

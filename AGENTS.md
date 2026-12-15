@@ -446,11 +446,13 @@ stehen in `docs/localization.md`. Noch deutsche Teile (Tipps, Sprechblasen, Mals
 
 - Der Installer (`SetupWindow` in `TecMon.cs`) fragt in einfachen Schritten statt einer Seite voller Pfade: Sprache (seit 0.71.8,
   Vorauswahl Windows-Anzeigesprache, sonst Englisch) → Spiele →
-  (nur mit CS2) „Videos und Stats (mit Demo-Manager)“ oder „Nur Stats und Tipps“ → Ansicht → Zusammenfassung und
-  Lizenzen. Speicherorte erst nach „Speicherorte ändern …“. Eine Frage je Seite, Auswahlkarten (`ChoiceCard`) im
+  mit CS2 „Videos und Stats (mit Demo-Manager)“ oder „Nur Stats und Tipps“, ohne CS2 „Clips aufnehmen (FFmpeg)“ oder
+  „Ohne Clip-Puffer“ → Ansicht → Chat-Übersetzer (schnell, zusätzlich Hy-MT3 oder Gemma) → Zusammenfassung und
+  Lizenzen. Jedes optionale Paket (Spiel-Pakete, Videowerkzeuge, Zusatzübersetzer) muss im Setup abwählbar angeboten
+  werden (Prüfung 15.12.2026); neue Pakete dort einhängen. Speicherorte erst nach „Speicherorte ändern …“. Eine Frage je Seite, Auswahlkarten (`ChoiceCard`) im
   TecMon-Stil. Neue Setup-Fragen nur mit einfacher Sprache und sinnvoller Vorauswahl.
 - Antworten gehen als `games`, `videoTools`, `ui`, `language` an `install-backend.mjs`. Fehlende Felder = altes Verhalten
-  (`setupToolNames()`: alles laden). `videoTools: false` lädt weder HLAE noch FFmpeg. Spiel-Pakete setzt
+  (`setupToolNames()`: alles laden). `videoTools: false` lädt weder HLAE noch FFmpeg, ohne `cs2` in `games` lädt `videoTools: true` nur FFmpeg. Spiel-Pakete setzt
   `applySetupChoices()` nur, wenn `games.json` noch fehlt; das Entfernen mit Aufräumen bleibt im Companion.
 - Video-Aufnahme lässt sich nachinstallieren (`POST /api/video-tools/install`, `videoTools` in `/api/state`), nur über
   `ensureVideoTools()` aus dem Manifest mit SHA256. Fehlende Tools nie stillschweigend: `internalProblem()` verweist
@@ -460,7 +462,9 @@ stehen in `docs/localization.md`. Noch deutsche Teile (Tipps, Sprechblasen, Mals
   (`public/app.js`) eintragen, Einsteiger-Erklärungen in `SIMPLE_HINTS`; Fehlermeldungen in „Einfach“ nie ausblenden.
   Im Schnellmenü (`BuildQuick()`) zeigt „Einfach“ weniger Kacheln und Schalter, „Alle Optionen …“ bleibt immer.
 - Rundgang (`TOUR` in `public/app.js`): startet nach dem Setup (`tutorial` < `TUTORIAL_VERSION`; die Figur öffnet dafür
-  das Fenster), sonst über „Rundgang starten“ oder `Jump("tutorial")`. Er zeigt nur und schaltet nichts. Dunkles,
+  das Fenster), sonst über „Rundgang starten“ oder `Jump("tutorial")`. Er zeigt nur und schaltet nichts. Schritte nur auf
+  Karten, die es gibt; `tourVisible()` prüft nur, ob die Karte selbst verfügbar ist, nie versteckte Vorfahren (andere
+  Bereiche, nicht gewähltes Spiel): `show()` deckt sie per `scrollIntoView` auf (menu.js `reveal()`). Dunkles,
   durchsichtiges Overlay, goldener Rahmen um die Karte, Sprechblase mit der vorhandenen TecMon-Figur; Esc beendet.
   Ändern sich die Schritte inhaltlich, `TUTORIAL_VERSION` und `TOUR_VERSION` gemeinsam erhöhen.
 - Vorschau der Setup-Seiten ohne Installation: `"TecMon Companion.exe" --setup-preview <Ordner>` (unter Linux mit

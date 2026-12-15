@@ -1582,5 +1582,15 @@
  "TecMon schläft und lädt Energie auf. Anstupsen oder ein Snack weckt ihn.": "TecMon is asleep and recharging. Poking or a snack wakes it up.",
  "TecMon ist zu müde für Tricks. Ein Snack oder etwas Schlaf hilft.": "TecMon is too tired for tricks. A snack or some sleep helps.",
  "Die Frage konnte nicht geladen werden.": "The question could not be loaded.",
- "Nochmal versuchen": "Try again"
+ "Nochmal versuchen": "Try again",
+ "Clips aufnehmen (FFmpeg nachladen)": "Record clips (download FFmpeg)",
+ "FFmpeg jetzt herunterladen? Dann speichert der Clip-Puffer auf Strg+Alt+T die letzten Sekunden deines Spiels als Clip mit TecMon-Branding. Der Installer lädt FFmpeg direkt vom Hersteller und prüft die Prüfsumme.": "Download FFmpeg now? Then the clip buffer saves the last seconds of your game as a clip with TecMon branding on Ctrl+Alt+T. The installer downloads FFmpeg directly from the maker and checks its checksum.",
+ "Ohne Clip-Puffer": "Without clip buffer",
+ "Schlanker: Tipps und Chat-Übersetzer gehen auch ohne. Den Clip-Puffer kannst du später unter Spiele › Spiel-Pakete mit „Highlights & Clips“ nachinstallieren.": "Leaner: tips and the chat translator work without it. You can add the clip buffer later under Games › Game packages with “Highlights & Clips”.",
+ "Zusätzlich ausgewogener Übersetzer (Hy-MT3, rund 1,3 GB)": "Also a balanced translator (Hy-MT3, about 1.3 GB)",
+ "Lädt nach der Installation im Hintergrund das Übersetzungsmodell Hy-MT3 1.8B (Apache 2.0) und llama.cpp und prüft die Prüfsummen. Genauer als der schnelle, braucht weniger Grafikspeicher als Gemma (ab rund 2,5 GB). Später in den Einstellungen ladbar oder löschbar.": "After installation, downloads the translation model Hy-MT3 1.8B (Apache 2.0) and llama.cpp in the background and checks the checksums. More accurate than the fast one, needs less graphics memory than Gemma (from about 2.5 GB). Can be downloaded or deleted later in the settings.",
+ "mit Clip-Puffer (FFmpeg)": "with clip buffer (FFmpeg)",
+ "ohne Clip-Puffer, später nachinstallierbar": "without clip buffer, can be added later",
+ "schnell, dazu Hy-MT3 (rund 1,3 GB, lädt nach dem Start)": "fast, plus Hy-MT3 (about 1.3 GB, downloads after start)",
+ "Möchtest du Clips aus deinen Spielen speichern?": "Do you want to save clips from your games?"
 }

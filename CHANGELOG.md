@@ -3,6 +3,24 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.71.13 · Setup bietet jedes Paket an, Rundgang wieder vollständig (15.12.2026)
+
+Stand: offener PR; Setup-Seiten unter Linux mit Mono gerendert, Rundgang im Browser (Chromium) durchgeklickt, auf dem PC ungetestet.
+
+- Prüfung auf Nutzerwunsch („Installer: alle Pakete optional? Rundgang funktioniert?“).
+- Setup: Ohne CS2 fehlte die Frage zum Paket „Highlights & Clips“; der Clip-Puffer anderer Spiele bekam nie FFmpeg.
+  Die Paketfrage steht jetzt immer da: mit CS2 wie bisher HLAE und FFmpeg oder nur Stats und Tipps, ohne CS2
+  „Clips aufnehmen (FFmpeg nachladen)“ oder „Ohne Clip-Puffer“ (nur FFmpeg, nie HLAE). Schritte jetzt immer 1 bis 6.
+- Setup: Der mittlere Übersetzer „Ausgewogen“ (Hy-MT3, rund 1,3 GB) ist neben „Genau“ (Gemma) wählbar. Wie Gemma wird
+  er nur vorgemerkt (`pending: "balanced"` in `gemma.json`), nach dem Start im Hintergrund geladen und danach eingeschaltet.
+- Rundgang: Seit dem Menü mit Bereichen fielen 5 von 10 Schritten still weg, weil Karten in anderen Bereichen oder unter
+  einem noch nicht gewählten Spiel als versteckt galten. Jetzt zählen nur wirklich nicht verfügbare Karten (etwa ohne
+  CS2-Paket); der Rundgang öffnet Bereich, Spiel und Klappkarte selbst und rahmt die Klappkarte samt Kopfzeile ein.
+- Rundgang: neue Schritte „Alles in sechs Bereichen“ (Leiste links, Suche mit Strg+K) und „Dein TecMon“ (Anpassen ›
+  TecMon gestalten); der Chat-Schritt zeigt den Chat-Übersetzer für alle Spiele. `TUTORIAL_VERSION`/`TOUR_VERSION` = 2:
+  bestehende Installationen zeigen den Rundgang einmal neu, wenn das Fenster das nächste Mal aufgeht.
+- `--setup-preview` rendert zusätzlich Paketfrage und Zusammenfassung ohne CS2.
+
 ## 0.71.12 · Spielfarben im Chat gehen seltener verloren (14.12.2026)
 
 Stand: gemergt am 14.12.2026 als PR #231 (`4a7c6e3`), CI (Ubuntu, Windows) grün; auf dem PC noch nicht mit echtem Spielbild geprüft.
