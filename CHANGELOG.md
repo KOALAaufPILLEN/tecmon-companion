@@ -5,7 +5,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.75.0 · Weitere Meshy-Modelle und passende LED-Augen (14.–15.12.2026)
 
-Stand: PR #233 integriert die Modell-/Gesichts-Abhängigkeiten auf dem aktuellen main (einschließlich Setup 0.72.2, Chat-Farben, Sprachwahl und Fortnite); noch nicht gemergt und nicht veröffentlicht.
+Stand: am 15.12.2026 mit PR #233 (`29de92d`) gemergt; Ubuntu-/Windows-CI vollständig grün (449 aktive Node-Tests, 3 bestehende Auslassungen, native Modell-/Gesichts-/Updater-/Dateisperren-Prüfungen). Release v0.75.0 am 15.12.2026 veröffentlicht; vollständiger Setup-/Updater-Build und isolierte Installation geprüft. Enthält main bis Setup 0.72.2, Chat-Farben, Sprachwahl und Fortnite.
 
 - Update-Paket enthält durch die Galerie 238 Dateien: feste native Grenze auf 512 erweitert, 60-MB-Grenze und sämtliche Pfad-/Rollback-Prüfungen bleiben. Der isolierte Update-Test nutzt den vorhandenen CLI-Fehlerpfad, damit Fehler keinen unsichtbaren Dialog offen halten.
 - Neue Basismodell-Regler in allen sieben zusätzlichen UI-Sprachen; aktuelle Chat-, Setup-, Recoil- und Fortnite-Änderungen erhalten.
@@ -34,7 +34,7 @@ Stand: PR #233 integriert die Modell-/Gesichts-Abhängigkeiten auf dem aktuellen
 
 ## 0.74.0 · Augen und Münder separat malen oder als PNG laden (13.12.2026)
 
-Stand: Ergänzung zu PR #209, noch nicht gemergt und nicht veröffentlicht.
+Stand: ursprünglicher PR #213; am 15.12.2026 zusammen mit #233 (`29de92d`) in 0.75.0 gemergt, keine separate Veröffentlichung.
 
 - Malstudio → Gesicht entwerfen: Augen, Mund in Ruhe und Mund beim Sprechen getrennt auswählen, malen,
   radieren, als lokales PNG laden oder leeren. Ganze Gesichtsfläche ausrichten oder zugeschnittene Motive einpassen.
@@ -49,7 +49,7 @@ Stand: Ergänzung zu PR #209, noch nicht gemergt und nicht veröffentlicht.
 
 ## 0.73.0 · Meshy-Basismodelle im Companion (13.12.2026)
 
-Stand: Ergänzung zu PR #208, noch nicht gemergt und nicht veröffentlicht.
+Stand: ursprünglicher PR #209; am 15.12.2026 zusammen mit #233 (`29de92d`) in 0.75.0 gemergt, keine separate Veröffentlichung.
 
 - Basismodell unter Anpassen → TecMon gestalten wählen: Original, Tiger, freigegebener Meshy-Kaiju,
   Drache, Amethyst, Orbit, Stahl und Tiefsee. Verkleinerte Laufzeitpakete mit eigenen Texturen und Visiermasken.
@@ -66,7 +66,7 @@ Stand: Ergänzung zu PR #208, noch nicht gemergt und nicht veröffentlicht.
 
 ## 0.72.0 · Lokale Bilder auf das Modell projizieren (12.12.2026)
 
-Stand: Ergänzung zu PR #207, noch nicht gemergt und nicht veröffentlicht.
+Stand: ursprünglicher Projektionsstand; am 15.12.2026 zusammen mit #233 (`29de92d`) in 0.75.0 gemergt, keine separate Veröffentlichung.
 
 - „Bilder auftragen“ ersetzt die UV-Abwicklung in der Bedienung. 3D-Malen, Seitenansichten, 3D-Striche und
   bisherige Designs bleiben erhalten; UVs dienen weiterhin intern der Zuordnung.
