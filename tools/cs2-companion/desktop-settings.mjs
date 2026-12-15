@@ -15,7 +15,7 @@ export const DESKTOP_QUALITIES = ["high", "low"];
  */
 export const UI_MODES = ["simple", "advanced"];
 /** Stand des Einsteiger-Tutorials. Kleiner als TUTORIAL_VERSION = beim nächsten Öffnen zeigen. */
-export const TUTORIAL_VERSION = 1;
+export const TUTORIAL_VERSION = 2;
 export const MAX_FAVORITES = 40;
 /* Sprache der Oberfläche (Nutzerwunsch 13.12.2026): feste Liste, nur anhängen, gleich LANGUAGES in public/i18n.js.
    Deutsch ist Quellsprache und Standard; Kataloge liegen in public/i18n/<sprache>.json. */

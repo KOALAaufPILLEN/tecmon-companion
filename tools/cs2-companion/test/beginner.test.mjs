@@ -98,6 +98,7 @@ test("Oberfläche: Einstellungen-Karte, Rundgang und Setup-Fragen passen zusamme
   const html = await readFile(path.join(here, "..", "public", "index.html"), "utf8");
   const app = await readFile(path.join(here, "..", "public", "app.js"), "utf8");
   const native = await readFile(path.join(here, "..", "windows", "TecMon.cs"), "utf8");
+  const menu = await readFile(path.join(here, "..", "public", "menu.js"), "utf8");
   const { TUTORIAL_VERSION } = await import("../desktop-settings.mjs");
   // Das Figurmenü springt zu #figur („Einstellungen öffnen“): die Karte muss es geben.
   for (const id of ["figur", "ui-mode", "tutorial-start", "video-tools", "video-tools-install", "figure-quality"])
@@ -108,10 +109,17 @@ test("Oberfläche: Einstellungen-Karte, Rundgang und Setup-Fragen passen zusamme
   assert.ok(steps.length >= 5);
   for (const selector of steps) {
     const needle = selector.startsWith("#") ? `id="${selector.slice(1)}"` : `class="card ${selector.slice(1)}"`;
-    assert.ok(html.includes(needle), selector);
+    // Die Bereichsleiste baut menu.js selbst.
+    assert.ok(html.includes(needle) || (selector === ".cockpit-rail" && menu.includes("'cockpit-rail'")), selector);
   }
+  // Karten in anderen Bereichen oder unter einem noch nicht gewählten Spiel sind nur versteckt, bis der Rundgang sie
+  // aufdeckt: die Auswahl der Schritte darf nicht an versteckten Vorfahren scheitern (fiel am 15.12.2026 auf 5 von 10).
+  const filter = app.slice(app.indexOf("function tourVisible("), app.indexOf("function startTutorial("));
+  assert.doesNotMatch(filter, /closest\('\[hidden\]'\)/);
   // Die Antworten des Setup-Assistenten gehen an install-backend.mjs.
-  assert.match(native, /games=chosen\.ToArray\(\),videoTools=cs2\.Checked&&full\.Checked,ui=simple\.Checked\?"simple":"advanced"/);
+  assert.match(native, /games=chosen\.ToArray\(\),videoTools=full\.Checked,ui=simple\.Checked\?"simple":"advanced"/);
+  // Jedes Übersetzer-Paket ist im Setup wählbar: Gemma (true) oder Hy-MT3 ("balanced").
+  assert.match(native, /gemma=exact\.Checked\?\(object\)true:balanced\.Checked\?\(object\)"balanced":\(object\)false/);
   assert.match(native, /id=="tutorial"\?"window\.startTutorial/);
 });
 
