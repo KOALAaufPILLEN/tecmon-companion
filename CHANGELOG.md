@@ -32,7 +32,7 @@ Stand: offener PR #234; Setup-Seiten unter Linux mit Mono gerendert, Rundgang im
 
 ## 0.72.0 · Fortnite-Paket mit Replay-Liste (15.12.2026)
 
-Stand: gemergt am 15.12.2026 als PR #235 (`6f975f3`); auf dem PC nicht geprüft.
+Stand: gemergt mit [#235](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/235) (`6f975f3`), Windows-/Ubuntu-CI grün; Release v0.72.0 am 15.12.2026 veröffentlicht, auf dem PC nicht geprüft. Danach Replay-Lesen gehärtet (nur geprüfte Datei, keine Verknüpfungen in der Ordnerkette), Spiel-Icon ausgeliefert.
 
 - Nutzerwunsch „Fortnite wie CS2 ausbauen“: neues Spiel-Paket **Fortnite (ALPHA)** unter der Gruppe „Epic Games“,
   im Setup als eigene Karte wählbar, im Menü unter Spiele › Fortnite mit der Karte „Fortnite-Replays“.
