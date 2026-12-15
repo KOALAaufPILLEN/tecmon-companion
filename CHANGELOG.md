@@ -5,7 +5,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.75.1 · Originalaugen und vollständige Modellwahl (15.12.2026)
 
-Stand: in Vorbereitung, noch nicht gemergt und nicht veröffentlicht.
+Stand: am 15.12.2026 mit PR #240 (`ae66f1b`) gemergt. Ubuntu-/Windows-CI vollständig grün: 450 aktive Node-Tests, 3 bestehende Auslassungen; native Galerie-, Modell-, Gesichts-, Updater- und Dateisperren-Prüfungen erfolgreich. Release v0.75.1 am 15.12.2026 veröffentlicht; vollständiger Setup-/Updater-Build und isolierte Installation geprüft. Öffentlicher Updater gegen Manifest/SHA-256 geprüft (15.119.360 Bytes).
 
 - Fehlende Original-TecMon-Augen als bereits enthaltene Kachel ganz vorn in „Augen & Münder“ ergänzt.
   Auswahl erhält die Hülle und stellt auf dem Originalmodell dessen echte native Animationen wieder her;

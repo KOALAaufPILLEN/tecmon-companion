@@ -1,7 +1,7 @@
 {
   "version": "0.75.1",
   "date": "2026-12-15",
-  "status": "not merged or published",
+  "status": "merged and published as v0.75.1",
   "node": {
     "total": 453,
     "passed": 450,
@@ -23,5 +23,13 @@
     "face download failure leaves active model/profile unchanged",
     "invalid option rejected",
     "original retains native face"
-  ]
+  ],
+  "mergedCommit": "ae66f1be8854108627cd727741bf19146e04054a",
+  "ubuntuCI": "success",
+  "windowsCI": "success",
+  "release": {
+    "published": true,
+    "updaterBytes": 15119360,
+    "manifestAndSha256Verified": true
+  }
 }
