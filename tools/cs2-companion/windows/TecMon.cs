@@ -214,12 +214,12 @@ static class TecMon {
     } catch {}
   }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.75.0",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.75.1",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.75.0");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.75.1");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -234,7 +234,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.75.0"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.75.1"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -468,7 +468,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.75.0 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.75.1 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }
@@ -1100,9 +1100,15 @@ static class FigureModelSource {
   }
   /* Neu prüfen, nachdem der Dienst das Modell geladen hat. */
   public static void Reset(){lock(gate){checkedKey="";bytes=null;}}
+  public static Stream OpenOriginal(){
+    var embedded=Assembly.GetExecutingAssembly().GetManifestResourceStream("TecMonModel");if(embedded!=null)return embedded;
+    var data=File.ReadAllBytes(ModelPath(TecMon.Root));
+    var expected=Expected(File.ReadAllText(Path.Combine(TecMon.Root,"figure-model.json")));
+    if(!Matches(data,expected))throw new InvalidDataException("Originalmodell-Prüfsumme stimmt nicht überein.");
+    return new MemoryStream(data,false);
+  }
   public static Stream Open(){
-    var embedded=Assembly.GetExecutingAssembly().GetManifestResourceStream("TecMonModel");
-    if(embedded!=null){if(Active=="tecmon-original")return embedded;embedded.Dispose();}
+    if(Active=="tecmon-original")return OpenOriginal();
     var data=Bytes();return data==null?null:new MemoryStream(data,false);
   }
   /* Update: das Modell der bisherigen EXE als Datei übernehmen, bevor sie ersetzt wird, damit nichts geladen werden muss.
@@ -4180,11 +4186,22 @@ class DesktopPet : Form {
       if(IsDisposed)return;
       paintStudio=new FigurePaintStudio(paintLook,async look=>{await Request("/api/figure-paint",true,TecMon.Json.Serialize(look));});
       paintStudio.PackRequest=async(route,post,body)=>await Request(route,post,body);
+      paintStudio.ModelSelection=SelectStudioModel;
       paintStudio.FormClosed+=(s,e)=>{SuspendForStudio(false);menuHotkeyReported=-100;ReportMenuHotkey();};
       if(preview){paintStudio.StartPosition=FormStartPosition.Manual;paintStudio.ShowInTaskbar=false;paintStudio.Location=new Point(-30000,-30000);}
       SuspendForStudio(true);paintStudio.Show();
     }catch(Exception error){SuspendForStudio(false);menuHotkeyReported=-100;ReportMenuHotkey();if(tray!=null)tray.ShowBalloonTip(4000,"TecMon gestalten",error.Message,ToolTipIcon.Warning);}
     finally{studioOpening=false;}
+  }
+  async Task SelectStudioModel(string id,bool withFace){
+    try{
+      paintStudio=null;
+      if(!preview)await Request("/api/desktop/runtime",true,RuntimeJson(false));
+      await Request("/api/figure-model/select",true,TecMon.Json.Serialize(new {id=id,withFace=withFace}));
+      var data=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/figure-paint",false));
+      FigureModelSource.Select(id);paintLook=FigureLook.Parse(data,true);paintRevision=-1;
+      if(figure!=null){figure.Dispose();figure=null;}figureFailed=false;ClearPaintFrames();frameKey="";
+    }finally{if(!IsDisposed)OpenPaintStudio();}
   }
   void OpenQuick(Point at){
     if(quick!=null&&!quick.IsDisposed)quick.Close();
@@ -4993,6 +5010,8 @@ static class FigureDesigns {
 
 sealed class FigurePaintStudio : Form {
   public Func<string,bool,string,Task<string>> PackRequest;
+  public Func<string,bool,Task> ModelSelection;
+  bool skinGallery;
   bool packsBusy;
   public const int RenderScale=3,FlatSize=512;
   /* Augen-Vorlagen: einfache Formen, gespiegelt für beide Augen. Mund nur bei freundlichen Formen. */
@@ -5055,6 +5074,41 @@ sealed class FigurePaintStudio : Form {
     }
     File.WriteAllText(Path.Combine(dir,"names.json"),TecMon.Json.Serialize(specs),new UTF8Encoding(false));
   }
+  public static void ModelGallerySelfTest(string dir,string root){
+    Directory.CreateDirectory(dir);string previousRoot=TecMon.Root;TecMon.Root=Path.Combine(root,"tools","cs2-companion");
+    try{
+      var entries=TecMon.Json.Deserialize<System.Collections.ArrayList>(File.ReadAllText(Path.Combine(TecMon.Root,"figure-model-catalog.json")));
+      var items=new List<Dictionary<string,object>>{new Dictionary<string,object>{{"id","tecmon-original"},{"name","TecMon Original"},{"facePack",null}}};
+      var replaced=new HashSet<string>(entries.Cast<Dictionary<string,object>>().Where(item=>item.ContainsKey("supersedes")).Select(item=>Convert.ToString(item["supersedes"])));
+      foreach(var item in entries.Cast<Dictionary<string,object>>().OrderBy(item=>replaced.Contains(Convert.ToString(item["id"]))?1:0)){
+        var copy=new Dictionary<string,object>(item);if(replaced.Contains(Convert.ToString(item["id"])))copy["name"]=Convert.ToString(item["name"])+" · bisherige Version";items.Add(copy);
+      }
+      string selected="";bool selectedFace=true;
+      using(var studio=new FigurePaintStudio(new FigureLook(),value=>Task.FromResult(0))){
+        studio.StartPosition=FormStartPosition.Manual;studio.Location=new Point(-16000,-16000);studio.ShowInTaskbar=false;
+        studio.ModelSelection=(id,withFace)=>{selected=id;selectedFace=withFace;return Task.FromResult(0);};
+        studio.PackRequest=(route,post,body)=>Task.FromResult(TecMon.Json.Serialize(new Dictionary<string,object>{{"items",items}}));
+        studio.Show();studio.SetTab(0);Application.DoEvents();
+        var buttons=studio.gallery.Controls.Cast<Control>().SelectMany(card=>card.Controls.OfType<Button>()).Where(b=>b.AccessibleName!=null&&b.AccessibleName.StartsWith("Basismodell ")).ToArray();
+        if(buttons.Length!=items.Count)throw new Exception("Designs must contain all model revisions.");
+        var kaiju=buttons.First(b=>b.AccessibleName=="Basismodell kaiju-v2");var option=kaiju.Parent.Controls.OfType<CheckBox>().Single();
+        if(!option.Checked)throw new Exception("Matching face must be offered by default.");
+        Shot(studio,Path.Combine(dir,"all-models.png"));option.Checked=false;kaiju.PerformClick();Application.DoEvents();
+        if(selected!="kaiju-v2"||selectedFace)throw new Exception("Model card ignored the optional face choice.");
+      }
+      Dictionary<string,object> saved=null;
+      var look=new FigureLook{Face=Template("Alien",Color.Lime),Effects=new FigureEffects{Saturation=115},Styles=new List<FigureModel.PartStyle>{new FigureModel.PartStyle{Part=2,Finish=2,Tinted=true,Color=Color.ForestGreen}}};
+      using(var studio=new FigurePaintStudio(look,value=>{saved=value;return Task.FromResult(0);} )){
+        studio.StartPosition=FormStartPosition.Manual;studio.Location=new Point(-16000,-16000);studio.ShowInTaskbar=false;
+        studio.PackRequest=(route,post,body)=>Task.FromResult("{\"items\":[]}");studio.Show();studio.SetTab(4);Application.DoEvents();
+        Shot(studio,Path.Combine(dir,"original-eyes.png"));var shellBefore=TecMon.Json.Serialize(studio.Snapshot().ToJson()["parts"]);
+        var button=studio.gallery.Controls.Cast<Control>().SelectMany(card=>card.Controls.OfType<Button>()).Single(b=>b.AccessibleName=="TecMon Originalaugen auswählen");button.PerformClick();Application.DoEvents();
+        var original=studio.Snapshot();if(original.Face.Any(b=>b!=0)||original.FaceLayers!=null||original.Effects.Saturation!=115||TecMon.Json.Serialize(original.ToJson()["parts"])!=shellBefore)throw new Exception("Original eye choice: pixels="+original.Face.Count(b=>b!=0)+",layers="+(original.FaceLayers!=null)+",saturation="+original.Effects.Saturation+",styles="+original.Styles.Count);
+        studio.Undo();if(!studio.Snapshot().Face.SequenceEqual(look.Face))throw new Exception("Original eye undo lost custom face.");
+        studio.Redo();studio.SaveNow();Application.DoEvents();if(saved==null||(saved.ContainsKey("face")&&saved["face"]!=null)||saved.ContainsKey("faceLayers"))throw new Exception("Original eyes must save the native animated face.");studio.Close();
+      }
+    }finally{TecMon.Root=previousRoot;}
+  }
   public static void EyeUiSelfTest(string dir,string root){
     Directory.CreateDirectory(dir);
     var catalog=TecMon.Json.Deserialize<System.Collections.ArrayList>(File.ReadAllText(Path.Combine(root,"tools/cs2-companion/public/figure-eyes/catalog.json")));
@@ -5075,7 +5129,7 @@ sealed class FigurePaintStudio : Form {
         return Task.FromResult(TecMon.Json.Serialize(response));
       };
       studio.Show();studio.SetTab(4);Application.DoEvents();var before=studio.Snapshot();
-      Action<string> click=text=>{var button=studio.gallery.Controls.Cast<Control>().SelectMany(c=>c.Controls.OfType<Button>()).First(b=>b.Text==text);button.PerformClick();Application.DoEvents();};
+      Action<string> click=text=>{var button=studio.gallery.Controls.Cast<Control>().SelectMany(c=>c.Controls.OfType<Button>()).First(b=>b.Text==text&&b.AccessibleName!="TecMon Originalaugen auswählen");button.PerformClick();Application.DoEvents();};
       click("Download");if(downloads!=1||!installed||studio.dirty)throw new Exception("Augen-Download verändert den Entwurf.");
       click("Auswählen");var selected=studio.Snapshot();if(!selected.Face.SequenceEqual(Convert.FromBase64String(pixels)))throw new Exception("Augen-Auswahl fehlt.");
       var bodyOnly=selected.Clone();bodyOnly.Face=null;if(TecMon.Json.Serialize(bodyOnly.ToJson())!=TecMon.Json.Serialize(before.ToJson()))throw new Exception("Augen-Auswahl verändert die Hülle.");
@@ -5823,7 +5877,7 @@ sealed class FigurePaintStudio : Form {
     Header("VORLAGEN (IN DER AKTUELLEN FARBE)",eyeRows);
     int n=Templates.Length+1;row=Row(((n+2)/3)*38,eyeRows);
     for(int i=0;i<Templates.Length;i++){string name=Templates[i];var b=ToolButton(row,name,(i%3)*(RowW/3+1),(i/3)*38,RowW/3-2,()=>ApplyTemplate(name));b.Height=34;CutCorners(b,6);}
-    var original=ToolButton(row,"Original",(Templates.Length%3)*(RowW/3+1),(Templates.Length/3)*38,RowW/3-2,()=>{Remember();faceLayers=null;Array.Clear(face,0,face.Length);FaceChanged();note.Text="Original-Gesicht · Speichern übernimmt es.";});original.Height=34;CutCorners(original,6);
+    var original=ToolButton(row,"Original",(Templates.Length%3)*(RowW/3+1),(Templates.Length/3)*38,RowW/3-2,ApplyOriginalEyes);original.Height=34;CutCorners(original,6);
   }
   void SelectFaceSlot(int slot){EndGesture();faceSlot=slot;for(int k=0;k<faceSlotButtons.Count;k++)Mark(faceSlotButtons[k],k==slot);mirror.Text=slot==0?"Spiegeln (beide Augen)":"Symmetrisch malen";RefreshFaceModel();eyes.Invalidate();needRender=true;note.Text=slot==2?"Sprechmund-Vorschau · erscheint nur beim Sprechen. Ohne eigene Variante gilt der Ruhemund.":slot==1?"Ruhemund · hier einen geschlossenen Mund malen oder laden.":"Augen-Ebene · PNG laden oder ins Raster malen.";}
   void EnsureFaceLayers(){if(faceLayers!=null)return;faceLayers=FigureFaceLayers.Split(face.Any((value)=>value!=0)?face:model.DefaultFacePixels());}
@@ -5894,6 +5948,7 @@ sealed class FigurePaintStudio : Form {
     foreach(var c in eyeRows)c.Visible=eye;foreach(var c in designRows)c.Visible=tab==0;toolHelp.Visible=hull&&mode!=Mode.Images;
     side.ResumeLayout();
     foreach(var c in modeOnly)c.Visible=hull;view.Visible=hull||fx;view.Cursor=fx?Cursors.Default:mode==Mode.Images?Cursors.SizeAll:Cursors.Cross;foreach(var c in rotateOnly)c.Visible=(hull&&!Is2D)||fx;
+    if(ModelSelection!=null)galleryBaseModel.Text=skinGallery?"ORIGINAL-SKINS · TECMON ORIGINAL":"MODELL UND DESIGN WÄHLEN\nAktiv: "+FigureModelSource.Name;
     galleryBaseModel.Visible=tab==0;int galleryTop=tab==0?124:60;gallery.SetBounds(gallery.Left,galleryTop,gallery.Width,ClientSize.Height-galleryTop-96);
     foreach(var b in sideButtons)b.Visible=hull&&(mode==Mode.Sides||mode==Mode.Images);eyes.Visible=eye;eyePreview.Visible=eye;gallery.Visible=designs;if(designs)BuildGallery();
     if(eye){brush.Maximum=48;RefreshFaceModel();}UpdateHelp();Hint();needRender=true;eyes.Invalidate();
@@ -5958,7 +6013,7 @@ sealed class FigurePaintStudio : Form {
   void ApplyHex(){string t=hex.Text.Trim().TrimStart('#');int v;if(t.Length==6&&int.TryParse(t,System.Globalization.NumberStyles.HexNumber,null,out v))SetColor(Color.FromArgb(v>>16&255,v>>8&255,v&255),true);else hex.Text="#"+color.R.ToString("X2")+color.G.ToString("X2")+color.B.ToString("X2");}
   void UseColor(){if(eraser)return;recent.RemoveAll(c=>c.ToArgb()==color.ToArgb());recent.Insert(0,color);if(recent.Count>8)recent.RemoveAt(8);for(int i=0;i<recentButtons.Count;i++){var b=recentButtons[i];b.Visible=i<recent.Count;if(i<recent.Count){b.BackColor=recent[i];b.FlatAppearance.MouseOverBackColor=recent[i];b.FlatAppearance.MouseDownBackColor=recent[i];}}}
   void ShowSliders(){brushLabel.Text=brush.Value+" px";opacityLabel.Text=opacity.Value*10+" %";scaleLabel.Text=patternScale.Value+" / 8";glowLabel.Text=glow.Value+" / 10";strengthLabel.Text=strength.Value+" / 10";speedLabel.Text=speed.Value+" / 10";}
-  void Hint(){note.Text=tab==4?"Augen-Design herunterladen und auswählen · danach bearbeiten · erst Speichern ändert deine Figur.":dirty?"Entwurf geändert · Speichern übernimmt ihn für deine Figur.":tab==3?"Effekte für die ganze Figur · Original erhält Materialien je Teil · rechts ziehen zum Drehen.":tab==1&&mode==Mode.Images?"Bild pro Seite laden und ziehen · Vorschau ist lokal · Bilder übernehmen oder Speichern trägt sie auf.":tab==2?"Augen, Ruhemund oder Sprechmund wählen · malen oder PNG hochladen · rechts die Vorschau.":tab==0?"TecMon Original · bisheriges Basismodell. Klick auf einen Skin übernimmt ihn als Entwurf · danach weiter bemalen oder speichern.":"Bereiche oben wählen (auch mehrere), dann malen oder unter „Effekte“ umfärben · erst Speichern übernimmt alles.";}
+  void Hint(){note.Text=tab==4?"Augen-Design herunterladen und auswählen · danach bearbeiten · erst Speichern ändert deine Figur.":dirty?"Entwurf geändert · Speichern übernimmt ihn für deine Figur.":tab==3?"Effekte für die ganze Figur · Original erhält Materialien je Teil · rechts ziehen zum Drehen.":tab==1&&mode==Mode.Images?"Bild pro Seite laden und ziehen · Vorschau ist lokal · Bilder übernehmen oder Speichern trägt sie auf.":tab==2?"Augen, Ruhemund oder Sprechmund wählen · malen oder PNG hochladen · rechts die Vorschau.":tab==0&&ModelSelection!=null&&!skinGallery?"Alle Basismodelle · passende Augen optional mitladen · eigene Gesichter bleiben erhalten.":tab==0?"TecMon Original · bisheriges Basismodell. Klick auf einen Skin übernimmt ihn als Entwurf · danach weiter bemalen oder speichern.":"Bereiche oben wählen (auch mehrere), dann malen oder unter „Effekte“ umfärben · erst Speichern übernimmt alles.";}
   void UpdateHistory(){undoButton.Enabled=undo.Count>0;redoButton.Enabled=redo.Count>0;Text=dirty?"TecMon · Malstudio *":"TecMon · Malstudio";}
   FigureLook Snapshot(){var l=FigureLook.From(model,face);l.FaceLayers=faceLayers==null?null:faceLayers.Clone();l.Name=designName.Text;return l;}
   void Restore(FigureLook look){look.ApplyTo(model);face=look.Face==null?new byte[face.Length]:(byte[])look.Face.Clone();faceLayers=look.FaceLayers==null?null:look.FaceLayers.Clone();FaceChanged(false);SyncStyle();SyncModelEffects();}
@@ -5989,6 +6044,11 @@ sealed class FigurePaintStudio : Form {
   }
   async void BuildGallery(){
     if(tab==4){BuildEyeGallery();return;}
+    if(ModelSelection!=null&&PackRequest!=null&&!skinGallery){
+      if(galleryBuilt||packsBusy)return;galleryBuilt=true;ClearGallery();
+      try{await BuildModelGallery();}catch(Exception error){galleryBuilt=false;note.Text=error.Message;}
+      return;
+    }
     if(model.BaseModel!="tecmon-original"){
       if(galleryBuilt)return;galleryBuilt=true;ClearGallery();
       gallery.Controls.Add(new Label{Text="Dieses Modell bringt seine eigene Meshy-Textur mit.\nUnter Hülle bemalen kannst du Bilder auftragen oder direkt malen.\nAugen und Mund bleiben separat bearbeitbar.\n\nDie bisherigen UV-Skins findest du beim Basismodell TecMon Original.",Size=new Size(500,180),ForeColor=Muted,Font=new Font("Segoe UI",11),Margin=new Padding(20)});return;
@@ -5997,7 +6057,7 @@ sealed class FigurePaintStudio : Form {
     if(galleryBuilt||packsBusy)return;galleryBuilt=true;Cursor=Cursors.WaitCursor;
     try{
       var data=TecMon.Json.Deserialize<Dictionary<string,object>>(await PackRequest("/api/figure-packs",false,"{}"));if(IsDisposed||tab!=0)return;
-      ClearGallery();
+      ClearGallery();if(ModelSelection!=null)AddModelGalleryLinks();
       foreach(var raw in (System.Collections.IList)data["items"]){
         var item=(Dictionary<string,object>)raw;string id=Convert.ToString(item["id"]),name=Convert.ToString(item["name"]),legacy=Convert.ToString(item["legacy"]);bool installed=Convert.ToBoolean(item["installed"]);int finish=Convert.ToInt32(item["finish"]);
         if(Array.IndexOf(FigureModel.AtlasIds,id)<15)throw new InvalidDataException("Unbekanntes Skin-Paket.");
@@ -6010,9 +6070,62 @@ sealed class FigurePaintStudio : Form {
         if(installed){var remove=ToolButton(card,"Entfernen",140,214,88,()=>PackAction(id,name,legacy,finish,"remove"));remove.Height=40;}
         gallery.Controls.Add(card);
       }
-      note.Text=gallery.Controls.Count+" Skins für TecMon Original (bisheriges Basismodell) als einzelne Pakete · Vorschau ansehen, herunterladen und auswählen. Entfernen gibt den Speicher wieder frei. Erst Speichern ändert deine Figur.";
+      note.Text=((System.Collections.IList)data["items"]).Count+" Skins für TecMon Original (bisheriges Basismodell) als einzelne Pakete · Vorschau ansehen, herunterladen und auswählen. Entfernen gibt den Speicher wieder frei. Erst Speichern ändert deine Figur.";
     }catch(Exception error){galleryBuilt=false;note.Text="Skin-Katalog nicht verfügbar: "+error.Message;}
     finally{Cursor=Cursors.Default;}
+  }
+  async Task BuildModelGallery(){
+    var data=TecMon.Json.Deserialize<Dictionary<string,object>>(await PackRequest("/api/figure-model",false,"{}"));
+    if(IsDisposed||tab!=0){galleryBuilt=false;return;}
+    AddModelGalleryLinks();
+    foreach(Dictionary<string,object> item in (System.Collections.IList)data["items"]){
+      string id=Convert.ToString(item["id"]),name=Convert.ToString(item["name"]);
+      if(!System.Text.RegularExpressions.Regex.IsMatch(id,"^[a-z0-9-]{1,40}$"))throw new InvalidDataException("Unbekanntes Basismodell.");
+      var card=new Panel{Size=new Size(236,294),Margin=new Padding(8),BackColor=Raised};CutCorners(card,12);
+      var picture=new PictureBox{Location=new Point(8,8),Size=new Size(220,154),BackColor=Surface,SizeMode=PictureBoxSizeMode.Zoom};
+      using(var image=Image.FromFile(Path.Combine(TecMon.Root,"public","figure-models",id+".png")))picture.Image=new Bitmap(image);
+      card.Controls.Add(picture);card.Controls.Add(new Label{Text=name,Location=new Point(10,166),Size=new Size(218,40),ForeColor=TecMon.Gold,Font=new Font("Segoe UI",10,FontStyle.Bold)});
+      object faceId;bool matching=item.TryGetValue("facePack",out faceId)&&faceId!=null;
+      var faceOption=new CheckBox{Text="Passende Augen mitladen",Checked=matching,Enabled=matching,Location=new Point(10,207),Size=new Size(218,32),ForeColor=Muted,Font=new Font("Segoe UI",9)};card.Controls.Add(faceOption);
+      Action preview=()=>{string folder=faceOption.Checked&&matching?"figure-eyes":"figure-models",file=faceOption.Checked&&matching?Convert.ToString(faceId):id;Image image;using(var source=Image.FromFile(Path.Combine(TecMon.Root,"public",folder,file+".png")))image=new Bitmap(source);var previous=picture.Image;picture.Image=image;if(previous!=null)previous.Dispose();};
+      faceOption.CheckedChanged+=(sender,eventArgs)=>preview();preview();
+      var choose=ToolButton(card,id==model.BaseModel?"Aktives Modell öffnen":"Modell verwenden",8,246,220,async()=>{
+        if(packsBusy)return;
+        if(id==model.BaseModel&&!faceOption.Checked){SetTab(1);return;}
+        var select=ModelSelection;bool withFace=faceOption.Checked&&faceOption.Enabled;Close();if(!IsDisposed)return;
+        try{await select(id,withFace);}catch(Exception error){MessageBox.Show(error.Message,"TecMon gestalten");}
+      });choose.AccessibleName="Basismodell "+id;
+      gallery.Controls.Add(card);
+    }
+    note.Text="Alle Basismodelle · passende Augen optional mitladen; eigene Gesichter bleiben erhalten. Frühere Revisionen behalten ihre Bemalung.";
+  }
+  void AddModelGalleryLinks(){
+    var links=new Panel{Size=new Size(Math.Max(720,gallery.ClientSize.Width-40),48),Margin=new Padding(8),BackColor=Raised};
+    ToolButton(links,"Alle Augen && Münder",8,4,220,()=>SetTab(4));
+    if(skinGallery)ToolButton(links,"Alle Basismodelle",240,4,220,()=>{skinGallery=false;galleryBuilt=false;SetTab(0);});
+    else if(model.BaseModel=="tecmon-original")ToolButton(links,"Original-Skins",240,4,220,()=>{skinGallery=true;galleryBuilt=false;SetTab(0);});
+    gallery.Controls.Add(links);
+  }
+
+  static FigureModel OriginalEyeModel(){
+    var stream=FigureModelSource.OpenOriginal();
+    using(stream)return FigureModel.Load(stream,RenderScale);
+  }
+  void ApplyOriginalEyes(){
+    EndGesture();Remember();faceLayers=null;
+    if(model.BaseModel=="tecmon-original")Array.Clear(face,0,face.Length);
+    else using(var original=OriginalEyeModel())face=original.DefaultFacePixels();
+    FaceChanged();SetTab(2);note.Text="TecMon-Originalaugen als Entwurf · Hülle bleibt erhalten · Speichern übernimmt sie.";
+  }
+  void AddOriginalEyeCard(){
+    var card=new Panel{Size=new Size(236,258),Margin=new Padding(8),BackColor=Raised};CutCorners(card,12);
+    using(var original=OriginalEyeModel()){
+      original.SetFace("idle",0,0);
+      var picture=new PictureBox{Location=new Point(8,8),Size=new Size(220,154),BackColor=Surface,SizeMode=PictureBoxSizeMode.Zoom,Image=original.Render(0,0)};card.Controls.Add(picture);
+    }
+    card.Controls.Add(new Label{Text="TecMon Original",Location=new Point(10,166),Size=new Size(218,24),ForeColor=TecMon.Gold,Font=new Font("Segoe UI",10.5f,FontStyle.Bold)});
+    card.Controls.Add(new Label{Text="Originalaugen · bereits enthalten",Location=new Point(10,191),Size=new Size(218,20),ForeColor=Muted});
+    var choose=ToolButton(card,"Auswählen",8,214,220,ApplyOriginalEyes);choose.AccessibleName="TecMon Originalaugen auswählen";gallery.Controls.Add(card);
   }
   void ClearGallery(){
     foreach(Control card in gallery.Controls){var picture=card.Controls.OfType<PictureBox>().FirstOrDefault();if(picture!=null&&picture.Image!=null)picture.Image.Dispose();}
@@ -6024,7 +6137,7 @@ sealed class FigurePaintStudio : Form {
     galleryBuilt=true;
     try{
       var data=TecMon.Json.Deserialize<Dictionary<string,object>>(await PackRequest("/api/figure-eyes",false,"{}"));if(IsDisposed||tab!=4)return;
-      ClearGallery();
+      ClearGallery();AddOriginalEyeCard();
       foreach(Dictionary<string,object> item in (System.Collections.IList)data["items"]){
         string id=Convert.ToString(item["id"]),name=Convert.ToString(item["name"]);bool installed=Convert.ToBoolean(item["installed"]);
         var card=new Panel{Size=new Size(236,258),Margin=new Padding(8),BackColor=Raised};CutCorners(card,12);

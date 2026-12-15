@@ -90,3 +90,35 @@ test('new UV revisions keep old packages and paint profiles addressable without 
     await paint.select(item.id);assert.equal(paint.get().model.brightness,111);
   }
 });
+
+
+test('model and matching face selection is optional, preserves custom profiles, and fails before switching',async t=>{
+  const dir=await mkdtemp(path.join(os.tmpdir(),'tecmon-model-face-'));t.after(()=>rm(dir,{recursive:true,force:true}));
+  let failEyes=false,eyeDownloads=0;
+  const {server,token}=await createCompanion({dataDir:dir,detectTools:async()=>({}),figureModelOptions:{root:path.join(dir,'app'),request:async url=>{
+    const item=FIGURE_BASE_MODELS.find(item=>(item.parts??[item]).some(part=>part.url===url));
+    const part=(item.parts??[item]).find(part=>part.url===url);return new Response(item.parts?await readFile(new URL('../../../assets/figure-models-v1/'+part.file,import.meta.url)):await readBaseModelPackage(item));
+  }},eyePackOptions:{request:async url=>{
+    eyeDownloads++;if(failEyes)throw new Error('Eyes offline');
+    return new Response(await readFile(new URL('../../../assets/figure-eyes-v1/'+new URL(url).pathname.split('/').at(-1),import.meta.url)));
+  }}});
+  server.listen(0,'127.0.0.1');await once(server,'listening');t.after(async()=>{server.closeAllConnections();await new Promise(r=>server.close(r));});
+  const call=async(route,body)=>{const r=await fetch(`http://127.0.0.1:${server.address().port}`+route,{method:body===undefined?'GET':'POST',headers:{'x-tecmon-token':token,'content-type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});return {status:r.status,data:await r.json()};};
+  const catalog=JSON.parse(await readFile(new URL('../public/figure-eyes/catalog.json',import.meta.url)));
+  const models=(await call('/api/figure-model')).data.items;
+  for(const item of models)if(item.id!=='tecmon-original')assert.ok(catalog.some(face=>face.id===item.facePack&&!face.parked),'Missing recommended face '+item.id);
+  assert.equal((await call('/api/figure-model/select',{id:'kaiju-v2',withFace:true})).status,200);
+  let look=(await call('/api/figure-paint')).data;
+  const kaiju=JSON.parse(await readFile(new URL('../../../assets/figure-eyes-v1/led-kaiju-v2.json',import.meta.url)));
+  assert.deepEqual(look.faceLayers,kaiju.faceLayers);assert.equal(eyeDownloads,1);
+  const ownFace=JSON.parse(await readFile(new URL('../../../assets/figure-eyes-v1/alien-v1.json',import.meta.url))).pixels;
+  await call('/api/figure-paint',{version:1,baseModel:'kaiju-v2',pixels,face:ownFace,model:{brightness:137}});
+  const own=(await call('/api/figure-paint')).data;
+  await call('/api/figure-model/select',{id:'wolf-v1',withFace:false});assert.equal((await call('/api/figure-paint')).data.face,undefined);assert.equal(eyeDownloads,1);
+  await call('/api/figure-model/select',{id:'kaiju-v2',withFace:true});assert.deepEqual((await call('/api/figure-paint')).data,own);
+  failEyes=true;assert.equal((await call('/api/figure-model/select',{id:'dragon-v2',withFace:true})).status,400);
+  assert.equal((await call('/api/figure-model')).data.id,'kaiju-v2');assert.deepEqual((await call('/api/figure-paint')).data,own);
+  assert.equal((await call('/api/figure-model/select',{id:'wolf-v1',withFace:'yes'})).status,400);
+  assert.equal((await call('/api/figure-model/select',{id:'tecmon-original',withFace:true})).status,200);
+  assert.equal((await call('/api/figure-paint')).data.face,undefined,'Original must retain its built-in native face');
+});

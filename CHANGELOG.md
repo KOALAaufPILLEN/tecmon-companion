@@ -3,6 +3,22 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.75.1 · Originalaugen und vollständige Modellwahl (15.12.2026)
+
+Stand: in Vorbereitung, noch nicht gemergt und nicht veröffentlicht.
+
+- Fehlende Original-TecMon-Augen als bereits enthaltene Kachel ganz vorn in „Augen & Münder“ ergänzt.
+  Auswahl erhält die Hülle und stellt auf dem Originalmodell dessen echte native Animationen wieder her;
+  kein neues Classic-Bild. Undo/Redo und Speichern geprüft.
+- „Designs“ zeigt alle 31 Modellstände inklusive früherer Revisionen als Kacheln. Original-Skins und alle
+  Augen/Münder bleiben von dort direkt erreichbar; Vorschau mit den zugeordneten LED-Gesichtern.
+- „Passende Augen mitladen“ bei Modellwahl im Studio und in der Companion-Seite (vorausgewählt, abwählbar).
+  Beispielsweise Kaiju lädt sein detailliertes Augen-/Ruhe-/Sprechmundpaket mit. Eigene Gesichter im Zielprofil
+  bleiben erhalten; ein Paketfehler wechselt weder Modell noch Profil. Kein automatischer Eingriff in alte Profile.
+- Modellwechsel berücksichtigt ungespeicherte Entwürfe und öffnet das Studio für das gewählte Modell wieder.
+- Native Oberfläche inklusive Auswahl, Originalaugen, Undo/Redo und Speichern geprüft; API-Test für Zuordnung,
+  optionale Downloads, Profilerhalt und fehlgeschlagene Downloads. Neue Option in allen UI-Sprachen.
+
 ## 0.75.0 · Weitere Meshy-Modelle und passende LED-Augen (14.–15.12.2026)
 
 Stand: am 15.12.2026 mit PR #233 (`29de92d`) gemergt; Ubuntu-/Windows-CI vollständig grün (449 aktive Node-Tests, 3 bestehende Auslassungen, native Modell-/Gesichts-/Updater-/Dateisperren-Prüfungen). Release v0.75.0 am 15.12.2026 veröffentlicht; vollständiger Setup-/Updater-Build und isolierte Installation geprüft. Enthält main bis Setup 0.72.2, Chat-Farben, Sprachwahl und Fortnite.

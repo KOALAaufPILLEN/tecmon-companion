@@ -1401,12 +1401,16 @@ export async function createCompanion({
       if (req.method === "GET" && url.pathname === "/api/figure-model") return json(res, 200, figureModel.state());
       if (req.method === "POST" && url.pathname === "/api/figure-model/install") { const input=await readInput(req, 100); return json(res, 200, await figureModel.install(input.id)); }
       if (req.method === "POST" && url.pathname === "/api/figure-model/select") {
-        const {id}=await readInput(req,100);
+        const {id,withFace}=await readInput(req,100);
+        if(withFace!==undefined&&typeof withFace!=="boolean")throw new Error("Ungültige Augen-Auswahl.");
         if(typeof id!=="string")throw new Error("Unbekanntes Basismodell.");
         if(desktopRuntime.studio && Date.now()-desktopRuntimeAt<15_000)throw new Error('Bitte das Malstudio zuerst speichern und schließen.');
         await figureModel.install(id);
+        const faceId=figureModel.state().items.find(item=>item.id===id)?.facePack;
+        let face;
+        if(withFace && faceId){await figureEyePacks.install(faceId);face=figureEyePacks.face(faceId);}
         if(desktopRuntime.studio && Date.now()-desktopRuntimeAt<15_000)throw new Error('Bitte das Malstudio zuerst speichern und schließen.');
-        await figurePaint.select(id);return json(res,200,figureModel.state());
+        await figurePaint.select(id,{face});return json(res,200,figureModel.state());
       }
       if (req.method === "POST" && url.pathname === "/api/figure-packs/remove") return json(res, 200, await figureSkinPacks.remove((await readInput(req, 100)).id));
       if (req.method === "POST" && url.pathname === "/api/figure-paint") return json(res, 200, await figureSkinPacks.save(await readInput(req, 700000)));

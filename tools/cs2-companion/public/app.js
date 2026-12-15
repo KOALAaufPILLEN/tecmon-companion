@@ -1712,15 +1712,17 @@ function renderBaseModels(state){
   }
   const preview=$('figure-base-preview'), previewSource='/figure-models/'+encodeURIComponent(select.value)+'.png';
   if(preview.getAttribute('src')!==previewSource)preview.src=previewSource;
+  $('figure-base-face').disabled=baseModelBusy||!models.items.find(item=>item.id===select.value)?.facePack;
   select.disabled=baseModelBusy||!!state.desktopRuntime?.studio;
-  $('figure-base-select').disabled=baseModelBusy||!!state.desktopRuntime?.studio||(select.value===models.id&&models.installed);
+  $('figure-base-select').disabled=baseModelBusy||!!state.desktopRuntime?.studio||(select.value===models.id&&models.installed&&(!$('figure-base-face').checked||state.figurePaint?.face||!models.items.find(item=>item.id===select.value)?.facePack));
   if(!baseModelBusy)$('figure-base-note').textContent=state.desktopRuntime?.studio?'Malstudio zuerst speichern und schließen, dann Basismodell wechseln.':`Aktiv: ${models.items.find(x=>x.id===models.id)?.name||models.id}. Jedes Modell behält seine eigene Bemalung. Alte UV-Skins gehören zu TecMon Original.`;
 }
+$('figure-base-face').addEventListener('change',()=>renderBaseModels(latestState));
 $('figure-base-model').addEventListener('change',()=>renderBaseModels(latestState));
 $('figure-base-select').addEventListener('click',async()=>{
   if(baseModelBusy)return;baseModelBusy=true;renderBaseModels(latestState);
   $('figure-base-note').textContent='Modell wird geprüft und bei Bedarf heruntergeladen …';
-  try{await api('/api/figure-model/select',{id:$('figure-base-model').value});await refresh();}
+  try{await api('/api/figure-model/select',{id:$('figure-base-model').value,withFace:$('figure-base-face').checked&&!$('figure-base-face').disabled});await refresh();}
   catch(error){notice(error);}
   finally{baseModelBusy=false;renderBaseModels(latestState);}
 });

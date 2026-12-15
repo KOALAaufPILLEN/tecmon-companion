@@ -152,13 +152,18 @@ export async function createFigurePaint(dir) {
   };
   return {
     get:()=>structuredClone(current), state:()=>({baseModel,revision,open,active,face:Boolean(current.face||current.faceLayers),strokes:current.strokes?.length||0,parts:current.parts?.length||0}), open:()=>++open,
-    select(id){
+    select(id,{face}={}){
       figureBaseModel(id);
       const task=writing.catch(()=>{}).then(async()=>{
-        if(id===baseModel)return {id};
-        let next=empty(id);
-        try{const saved=cleanFigurePaint(JSON.parse(await readFile(paintFile(id),'utf8')));if((saved.baseModel??'tecmon-original')===id)next=saved;}catch{}
-        await mkdir(dir,{recursive:true});const temp=`${selection}.${randomUUID()}.tmp`;
+        let next=id===baseModel?structuredClone(current):empty(id);
+        try{const saved=id===baseModel?current:cleanFigurePaint(JSON.parse(await readFile(paintFile(id),'utf8')));if((saved.baseModel??'tecmon-original')===id)next=saved;}catch{}
+        await mkdir(dir,{recursive:true});
+        if(face && !next.face && !next.faceLayers){
+          next=cleanFigurePaint({...next,face:face.face,...(face.faceLayers?{faceLayers:face.faceLayers}:{})});
+          const profile=paintFile(id),pending=`${profile}.${randomUUID()}.tmp`;
+          await writeFile(pending,JSON.stringify(next),{mode:0o600});await rename(pending,profile);
+        }
+        const temp=`${selection}.${randomUUID()}.tmp`;
         await writeFile(temp,JSON.stringify({id}),{mode:0o600});await rename(temp,selection);
         baseModel=id;file=paintFile(id);current=next;active=isActive(next);revision++;return {id};
       });writing=task;return task;
