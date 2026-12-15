@@ -1,6 +1,6 @@
 # Basismodelle und Gesichter · 0.75.0
 
-Stand 15.12.2026: Fortsetzung von PR #209/#213, noch nicht gemergt oder veröffentlicht.
+Stand 15.12.2026: PR #233 mit den Abhängigkeiten #209/#213 als `29de92d` gemergt; Ubuntu-/Windows-CI grün. Release v0.75.0 am 15.12.2026 veröffentlicht; Setup und Updater geprüft.
 Die installierte Anwendung wird bei der Vorbereitung nicht verändert.
 
 ## Aktuelle Augenwahl

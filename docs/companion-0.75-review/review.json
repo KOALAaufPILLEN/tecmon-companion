@@ -7,9 +7,9 @@
   "newRevisions": 7,
   "faceSets": 10,
   "node": {
-    "total": 398,
-    "passed": 396,
-    "skipped": 2,
+    "total": 452,
+    "passed": 449,
+    "skipped": 3,
     "failed": 0
   },
   "python": {
@@ -321,5 +321,13 @@
   "ledVisualProof": "detailed-led-models.jpg",
   "activeDetailedLedFaces": 23,
   "originalTecMon": "Active original face preserved; excluded from new collection",
-  "coarseLedDraftsParked": true
+  "coarseLedDraftsParked": true,
+  "mergedCommit": "29de92ded82936518587b33811718613fe8a0acd",
+  "integration": {
+    "mainThrough": "f8e9020",
+    "windowsCI": "success",
+    "ubuntuCI": "success",
+    "updaterPreservation": "passed",
+    "detailedLedSets": 23
+  }
 }
