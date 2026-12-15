@@ -6070,7 +6070,7 @@ sealed class FigurePaintStudio : Form {
         if(installed){var remove=ToolButton(card,"Entfernen",140,214,88,()=>PackAction(id,name,legacy,finish,"remove"));remove.Height=40;}
         gallery.Controls.Add(card);
       }
-      note.Text=gallery.Controls.Count+" Skins für TecMon Original (bisheriges Basismodell) als einzelne Pakete · Vorschau ansehen, herunterladen und auswählen. Entfernen gibt den Speicher wieder frei. Erst Speichern ändert deine Figur.";
+      note.Text=((System.Collections.IList)data["items"]).Count+" Skins für TecMon Original (bisheriges Basismodell) als einzelne Pakete · Vorschau ansehen, herunterladen und auswählen. Entfernen gibt den Speicher wieder frei. Erst Speichern ändert deine Figur.";
     }catch(Exception error){galleryBuilt=false;note.Text="Skin-Katalog nicht verfügbar: "+error.Message;}
     finally{Cursor=Cursors.Default;}
   }
@@ -6102,8 +6102,8 @@ sealed class FigurePaintStudio : Form {
   void AddModelGalleryLinks(){
     var links=new Panel{Size=new Size(Math.Max(720,gallery.ClientSize.Width-40),48),Margin=new Padding(8),BackColor=Raised};
     ToolButton(links,"Alle Augen && Münder",8,4,220,()=>SetTab(4));
-    if(skinGallery)ToolButton(links,"Alle Basismodelle",240,4,220,()=>{skinGallery=false;galleryBuilt=false;BuildGallery();});
-    else if(model.BaseModel=="tecmon-original")ToolButton(links,"Original-Skins",240,4,220,()=>{skinGallery=true;galleryBuilt=false;BuildGallery();});
+    if(skinGallery)ToolButton(links,"Alle Basismodelle",240,4,220,()=>{skinGallery=false;galleryBuilt=false;SetTab(0);});
+    else if(model.BaseModel=="tecmon-original")ToolButton(links,"Original-Skins",240,4,220,()=>{skinGallery=true;galleryBuilt=false;SetTab(0);});
     gallery.Controls.Add(links);
   }
 
