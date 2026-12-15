@@ -1582,5 +1582,20 @@
  "TecMon schläft und lädt Energie auf. Anstupsen oder ein Snack weckt ihn.": "TecMon duerme y recarga energía. Un toque o un snack lo despierta.",
  "TecMon ist zu müde für Tricks. Ein Snack oder etwas Schlaf hilft.": "TecMon está demasiado cansado para trucos. Un snack o dormir un poco ayuda.",
  "Die Frage konnte nicht geladen werden.": "No se pudo cargar la pregunta.",
- "Nochmal versuchen": "Intentar de nuevo"
+ "Nochmal versuchen": "Intentar de nuevo",
+ "Fortnite-Replays": "Repeticiones de Fortnite",
+ "Neu laden": "Recargar",
+ "Fortnite speichert deine Replays selbst. Der Companion liest nur diesen Ordner und gibt Replays auf Wunsch an tecmon.online, wo sie im Browser ausgewertet werden. Fortnite hat keine Game State Integration: TecMon greift nie auf das laufende Spiel zu, Live-Tipps gibt es deshalb nicht.": "Fortnite guarda tus repeticiones por sí mismo. El Companion solo lee esa carpeta y, si lo pides, pasa las repeticiones a tecmon.online, donde se analizan en el navegador. Fortnite no tiene Game State Integration: TecMon nunca accede al juego en marcha, por eso no hay consejos en directo.",
+ "Karte & Landeplan": "Mapa y plan de aterrizaje",
+ "Stats auf tecmon.online": "Estadísticas en tecmon.online",
+ "Replays für die Auswertung": "Repeticiones para analizar",
+ "Fortnite · ALPHA": "Fortnite · ALPHA",
+ "Findet deine Replays für die Auswertung auf TecMon.online, dazu Karte, Landeplan und Stats.": "Encuentra tus repeticiones para analizarlas en TecMon.online, además de mapa, plan de aterrizaje y estadísticas.",
+ "Den Replay-Ordner von Fortnite gibt es nur unter Windows.": "La carpeta de repeticiones de Fortnite solo existe en Windows.",
+ "{0} Replays gefunden. Die Webseite kann sie über die Verbindung abrufen.": "{0} repeticiones encontradas. La web puede obtenerlas a través de la conexión.",
+ "Noch keine Replays gefunden. In Fortnite unter Einstellungen › Spiel „Replays aufzeichnen“ einschalten.": "Aún no hay repeticiones. En Fortnite, activa «Grabar repeticiones» en Ajustes › Juego.",
+ "Eigene Replays finden und an tecmon.online geben": "Encontrar tus repeticiones y pasarlas a tecmon.online",
+ "Karte & Landeplan und Stats auf der Webseite": "Mapa, plan de aterrizaje y estadísticas en la web",
+ "Liest nur Replays aus FortniteGame\\Saved\\Demos, legt keine Dateien im Spielordner an": "Solo lee repeticiones de FortniteGame\\Saved\\Demos, no crea archivos en la carpeta del juego",
+ "Epic Games": "Epic Games"
 }

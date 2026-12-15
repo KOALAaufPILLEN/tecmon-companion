@@ -47,6 +47,18 @@ export const GAME_CATALOG = [
     web: "Replay-Auswertung auf der Webseite unter Games → Deadlock → Replay",
   },
   {
+    id: "fortnite",
+    label: "Fortnite",
+    short: "Fortnite",
+    group: "Epic Games",
+    status: "available",
+    // ALPHA (Nutzerwunsch 15.12.2026, „Fortnite wie CS2 ausbauen“). Fortnite hat keine Game State Integration und
+    // Easy Anti-Cheat: nur eigene Replay-Dateien lesen, nie das laufende Spiel.
+    stage: "alpha",
+    features: ["Eigene Replays finden und an tecmon.online geben", "Karte & Landeplan und Stats auf der Webseite"],
+    data: ["Liest nur Replays aus FortniteGame\\Saved\\Demos, legt keine Dateien im Spielordner an"],
+  },
+  {
     id: "highlights",
     label: "Highlights & Clips",
     short: "Highlights",
