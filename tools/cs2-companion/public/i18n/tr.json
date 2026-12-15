@@ -1567,5 +1567,10 @@
  "Eigene Replays finden und an tecmon.online geben": "Kendi tekrarlarını bul ve tecmon.online'a ver",
  "Karte & Landeplan und Stats auf der Webseite": "Web sitesinde harita, iniş planı ve istatistikler",
  "Liest nur Replays aus FortniteGame\\Saved\\Demos, legt keine Dateien im Spielordner an": "Yalnızca FortniteGame\\Saved\\Demos'taki tekrarları okur, oyun klasöründe dosya oluşturmaz",
- "Epic Games": "Epic Games"
+ "Epic Games": "Epic Games",
+ "Basismodell": "Temel model",
+ "Dein TecMon": "TecMon’un",
+ "Vorschau des gewählten Basismodells": "Seçilen temel modelin önizlemesi",
+ "Modell verwenden": "Modeli kullan",
+ "Modellkatalog wird geladen …": "Model kataloğu yükleniyor …"
 }

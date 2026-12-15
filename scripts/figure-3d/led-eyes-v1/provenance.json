@@ -1,0 +1,246 @@
+{
+  "sourceCommit": "2f8a2fe23c1067b17dda00c0202448379ca29174",
+  "method": "Existing native FigurePaintStudio.Template LED shapes and model-specific colours; remove template mouth pixels, then apply model-specific eye height; empty mouth/talk layers keep eye colour stable during speech. No image generation.",
+  "items": [
+    {
+      "id": "led-tecmon-original-v1",
+      "model": "tecmon-original",
+      "name": "Original",
+      "shape": "Rund",
+      "color": "B65FEF",
+      "offsetY": 6,
+      "sha256": "f7742713e8e28f4399086e8e2a15decfc41dabd33381b4d33e58654f10adcff3",
+      "previewSha256": "516f45050fb1b3715e38783e27852450385c756a955d52ebc6866b217c553a32"
+    },
+    {
+      "id": "led-amethyst-v1",
+      "model": "amethyst-v2",
+      "name": "Amethyst",
+      "shape": "Kristall",
+      "color": "9738FF",
+      "offsetY": 0,
+      "sha256": "31b934b54eb42b2d11d6ca387c56bb599f086ba2aa9d3b381d3af67710b85845",
+      "previewSha256": "04ff6693772695fa5a190e2ca6666daaf6534252c19bad712a76c9acb3177ce7"
+    },
+    {
+      "id": "led-bone-dragon-v1",
+      "model": "bone-dragon-v1",
+      "name": "Knochendrache",
+      "shape": "Böse",
+      "color": "57ABDE",
+      "offsetY": 0,
+      "sha256": "5641c44ff7194e298149ab04d4231d26ef60f5bacfe8dda6d67d9b050e5ca453",
+      "previewSha256": "bc88a5e040d9a063d761ca0ade16867d07e401c961b49963c5f15c0ea003d3d7"
+    },
+    {
+      "id": "led-copper-phoenix-v1",
+      "model": "copper-phoenix-v1",
+      "name": "Kupferphönix",
+      "shape": "Flamme",
+      "color": "F58818",
+      "offsetY": 0,
+      "sha256": "827ad751daa05cdfdb6f52a77cda4138fb05e8f904f5c523c43b02ff12cc259d",
+      "previewSha256": "4c5c468f77a3bcfba4c9eab158ac26af3287bfdc3e178bcca98edb187ee1f7e1"
+    },
+    {
+      "id": "led-cyber-tiger-v1",
+      "model": "cyber-tiger-v1",
+      "name": "Cyber-Tiger Orange",
+      "shape": "Fuchs",
+      "color": "10CEE8",
+      "offsetY": 0,
+      "sha256": "0cf9aa2f6334a0cee07a34d84be0667309da7bff6c1dd837c58c931065062d46",
+      "previewSha256": "089eb20937e1463401bf387f26b3aaba82f6d62b544f259a496d8583ae3b0851"
+    },
+    {
+      "id": "led-deepsea-v1",
+      "model": "deepsea-v2",
+      "name": "Tiefsee",
+      "shape": "Schlitz",
+      "color": "10C8AD",
+      "offsetY": 0,
+      "sha256": "0ac9660d6a7062304a827fe2e9f37d615125c8edb0fbb34e7ba53bb52d625956",
+      "previewSha256": "6a0021e4c9fad471d2d63baa8535637ceeeb8afe6f4ea9418a09baf83e513f83"
+    },
+    {
+      "id": "led-dragon-v1",
+      "model": "dragon-v2",
+      "name": "Drache",
+      "shape": "Schlitz",
+      "color": "FFB020",
+      "offsetY": 0,
+      "sha256": "eccc7e01da576225dc80942f4a592bc1b9314e06f667587b8cecbcfd7fc8911f",
+      "previewSha256": "b2a37e0564d2fb236c1b540ee4788f5490216d0bb23a8231b10952c23809a6f3"
+    },
+    {
+      "id": "led-green-crest-v1",
+      "model": "green-crest-v1",
+      "name": "Schuppenkamm",
+      "shape": "Böse",
+      "color": "79CD28",
+      "offsetY": 0,
+      "sha256": "7521a04400461c564286d168059c7eede4a1350785b584f408dfa10f17e56375",
+      "previewSha256": "d6491980d8cfe8b90fd33dd7eaf27c2767b6189e535534a4904834ce32ea4e61"
+    },
+    {
+      "id": "led-industry-v1",
+      "model": "industry-v1",
+      "name": "Industrie",
+      "shape": "Cyber",
+      "color": "EC9C22",
+      "offsetY": 0,
+      "sha256": "d383cef5d7236508cc6cdd24398b82efb694dbc816d5c3b76d292e7691d6770a",
+      "previewSha256": "2ed67f90222149acec88a14aa0bb8ea7be27c0bd0aa5ee1b5ce45a4078e1691e"
+    },
+    {
+      "id": "led-kaiju-v1",
+      "model": "kaiju-v2",
+      "name": "Kaiju",
+      "shape": "Böse",
+      "color": "9436ED",
+      "offsetY": 0,
+      "sha256": "5b2ae487e63d4d716212a7a4c1be9688a74fd1fd5f75c36e29294b63172823ae",
+      "previewSha256": "6a9fb2c29b96d26f28ef2583c984e0d46870e9398edd2d1ffdc34ea6a8d8b12b"
+    },
+    {
+      "id": "led-mecha-blue-v1",
+      "model": "mecha-blue-v1",
+      "name": "Mecha Blau-Gold",
+      "shape": "Cyber",
+      "color": "2288EB",
+      "offsetY": 0,
+      "sha256": "ec0b1045c3187704ab1cb29d037dc22e3032b72a20a4a154f8334f579ad01f66",
+      "previewSha256": "a8754e983530b2f446956a39c38fda11262fa3a19e883ecae455e2c6874c4f57"
+    },
+    {
+      "id": "led-mecha-cyan-v1",
+      "model": "mecha-cyan-v1",
+      "name": "Mecha Rot-Cyan",
+      "shape": "Cyber",
+      "color": "10CEE8",
+      "offsetY": 0,
+      "sha256": "9b678d007c90c5258095a917650b71985c0ea744ffcc4dacd9a1235272dd8d8c",
+      "previewSha256": "7e240dc5998f968e6b12517b882d82616f27aa797a05dc3b3ad4434ba289d84f"
+    },
+    {
+      "id": "led-mecha-silver-v1",
+      "model": "mecha-silver-v1",
+      "name": "Mecha Rot-Silber",
+      "shape": "Cyber",
+      "color": "F02B45",
+      "offsetY": 0,
+      "sha256": "bfe3df719a510ef27ed2154c70eefe67feb71e28407cc014e62f0ad505b691f9",
+      "previewSha256": "c162db377108196d59264d5a7f8e83a445c3b005957f54af4910f82060909465"
+    },
+    {
+      "id": "led-orbit-v1",
+      "model": "orbit-v2",
+      "name": "Orbit",
+      "shape": "Rund",
+      "color": "287FEE",
+      "offsetY": 0,
+      "sha256": "66b760f1b06ebfd0ffbdff1ffaedefd79005a9fd00c077243d01d095ea8743f0",
+      "previewSha256": "05880a053511aa47e22c6c14d3e530c73dec37dabcc7d4bd0f605948d0280df0"
+    },
+    {
+      "id": "led-phoenix-v1",
+      "model": "phoenix-v1",
+      "name": "Feuerphönix",
+      "shape": "Flamme",
+      "color": "F7AA20",
+      "offsetY": 0,
+      "sha256": "8d0adedef49e5f306da1e0780aa0292c0e13b96552a0fd234ce00ab90650bc6a",
+      "previewSha256": "748950ee62cf736ecc0516013ba8076f4113b1d81949b0889744634749a061b8"
+    },
+    {
+      "id": "led-reef-v1",
+      "model": "reef-v1",
+      "name": "Riff",
+      "shape": "Rund",
+      "color": "13B7A1",
+      "offsetY": 0,
+      "sha256": "b891ae23250596a76d1c666e5b91e169466b96cd4f8c6ceb1af183cd4c004640",
+      "previewSha256": "b82fb6b52c1040384d1020d9e231443343e3b65b9b408779ce35d4096b562a5b"
+    },
+    {
+      "id": "led-rosegold-v1",
+      "model": "rosegold-v1",
+      "name": "Rosegold",
+      "shape": "Rund",
+      "color": "E36F97",
+      "offsetY": 0,
+      "sha256": "06e23a3b48b7f2978c47acde69f2f37e958b266af27df2b7069fe05ad155efba",
+      "previewSha256": "45546b2ca6663fe96baaedd4aff2d4ec5a89549e7f21915ccd44ca4393e032fe"
+    },
+    {
+      "id": "led-scarab-v1",
+      "model": "scarab-v1",
+      "name": "Skarabäus",
+      "shape": "Schlitz",
+      "color": "32AD6A",
+      "offsetY": 0,
+      "sha256": "fc267e705d4cb5234f900a2b89b296cb7f99a0142a77eec89a6d0c8e528f1104",
+      "previewSha256": "04f5f2976c8ca6a24eead056abd27fe4ad0bf40a02f18654040cd088b0337b1c"
+    },
+    {
+      "id": "led-silver-turquoise-v1",
+      "model": "silver-turquoise-v1",
+      "name": "Silber-Türkis",
+      "shape": "Kristall",
+      "color": "22BEC7",
+      "offsetY": 0,
+      "sha256": "7ebcdfe574a19dd7737260b29d187ab5601f0f9e440b1dede97eae620075f71e",
+      "previewSha256": "f1872b5a598b36a8a9b14bca397f44a7928dca3b1cba54b00b01918ad08bf23b"
+    },
+    {
+      "id": "led-skull-v1",
+      "model": "skull-v1",
+      "name": "Knochenkrone",
+      "shape": "Schatten",
+      "color": "AD63E6",
+      "offsetY": 0,
+      "sha256": "a974ac0a06df1fd2334f1d273ea60a4d3d25517f530d85d649fa3d35c754315f",
+      "previewSha256": "1d16ddf570ecfb33e31acc45e7f8b0152536ca7616cf701556564642e4c90bc4"
+    },
+    {
+      "id": "led-steel-v1",
+      "model": "steel-v2",
+      "name": "Stahl",
+      "shape": "Böse",
+      "color": "E63240",
+      "offsetY": 0,
+      "sha256": "145ef938447b8f9e0eccd9809285d8ae8f7032f14dd4ba4753ad0faa503a9161",
+      "previewSha256": "fe0655695b6c1819b88081d9f4e1728b68f7f10b78aa50444d1f0d021beb884f"
+    },
+    {
+      "id": "led-tiger-v1",
+      "model": "tiger-v2",
+      "name": "Tiger",
+      "shape": "Fuchs",
+      "color": "EDAA26",
+      "offsetY": -2,
+      "sha256": "f586e1d3f46650e01322c980ea159629106be84ed8ab8cea952c27481900add6",
+      "previewSha256": "1d324c570bb5376495088e5022457fb748460f2ccb56400a3afac41ca77a1cb6"
+    },
+    {
+      "id": "led-white-tiger-v1",
+      "model": "white-tiger-v1",
+      "name": "Cyber-Tiger Weiß",
+      "shape": "Fuchs",
+      "color": "409DCF",
+      "offsetY": 0,
+      "sha256": "7b02b8f1eff9033e77a33bb8338c4e66cb1e349f9fe522b5214ba6048ec83697",
+      "previewSha256": "51bc10f261d15f5712c84662ba02933e4a7717f4f1959ff05b7e92de0a128705"
+    },
+    {
+      "id": "led-wolf-v1",
+      "model": "wolf-v1",
+      "name": "Schwarzer Wolf",
+      "shape": "Schatten",
+      "color": "397BCF",
+      "offsetY": 0,
+      "sha256": "ce97adf22d24967e02016e4b256878b82af9a45d88e58dc1d8e0cfe7044d7d22",
+      "previewSha256": "d3af558d8f2d9664a163008f6f136f104b8fd8098bf0a8280679f2237710603c"
+    }
+  ]
+}

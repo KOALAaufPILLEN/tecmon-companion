@@ -38,7 +38,7 @@ import { createStatsProgress, STATS_PROGRESS_CAPABILITY } from "./stats-progress
 import { createFigurePaint } from "./figure-paint.mjs";
 import { createFigureSkinPacks } from "./figure-skin-packs.mjs";
 import { createFigureEyePacks } from "./figure-eye-packs.mjs";
-import { createFigureModel } from "./figure-model.mjs";
+import { createFigureModel, FIGURE_BASE_MODELS } from "./figure-model.mjs";
 import { workState } from "./work-status.mjs";
 import { createSkinSwap, hasSkins, SKIN_CAPABILITY, SKIN_KNIFE_CAPABILITY, SKIN_SETUP_CAPABILITY, SKIN_SIDE_CAPABILITY, SKIN_LEGACY_CAPABILITY, SKIN_STICKER_CAPABILITY } from "./skin-swap.mjs";
 import { AGENT_CAPABILITY, CHICKEN_BREED_CAPABILITY, CHICKEN_CAPABILITY, createAgentSwap, hasAgents } from "./agent-swap.mjs";
@@ -366,7 +366,7 @@ export async function createCompanion({
   const figurePaint = await createFigurePaint(installation?.profileDir || dataDir);
   const figureSkinPacks = await createFigureSkinPacks(installation?.profileDir || dataDir, {...skinPackOptions, paint: figurePaint});
   const figureEyePacks = await createFigureEyePacks(installation?.profileDir || dataDir, eyePackOptions);
-  const figureModel = await createFigureModel(figureModelOptions.root || root, figureModelOptions);
+  const figureModel = await createFigureModel(figureModelOptions.root || root, {...figureModelOptions,active:()=>figurePaint.state().baseModel});
   const statsProgress = createStatsProgress();
   const cfgs = await createCfgLibrary(installation?.profileDir || dataDir);
   const cs2Crosshair = await createCrosshairSettings(path.join(installation?.profileDir || dataDir, "cs2-crosshair"), crosshair.get());
@@ -1331,6 +1331,7 @@ export async function createCompanion({
         "/style.css": ["style.css", "text/css; charset=utf-8"],
         "/logo.webp": ["logo.webp", "image/webp"],
         "/favicon.ico": ["favicon.ico", "image/x-icon"],
+        ...Object.fromEntries(FIGURE_BASE_MODELS.map(({id})=>[`/figure-models/${id}.png`,[`figure-models/${id}.png`,"image/png"]])),
         // Spiel-Icons der Spielauswahl (Nutzerwunsch 13.12.2026), dieselben Dateien wie auf tecmon.online.
         "/game-icons/cs2.svg": ["game-icons/cs2.svg", "image/svg+xml"],
         "/game-icons/dota2.svg": ["game-icons/dota2.svg", "image/svg+xml"],
@@ -1398,7 +1399,15 @@ export async function createCompanion({
       if (req.method === "GET" && url.pathname === "/api/figure-packs/atlas") return json(res, 200, figureSkinPacks.atlas(url.searchParams.get("id")));
       if (req.method === "POST" && url.pathname === "/api/figure-packs/install") return json(res, 200, await figureSkinPacks.install((await readInput(req, 100)).id));
       if (req.method === "GET" && url.pathname === "/api/figure-model") return json(res, 200, figureModel.state());
-      if (req.method === "POST" && url.pathname === "/api/figure-model/install") { await readInput(req, 100); return json(res, 200, await figureModel.install()); }
+      if (req.method === "POST" && url.pathname === "/api/figure-model/install") { const input=await readInput(req, 100); return json(res, 200, await figureModel.install(input.id)); }
+      if (req.method === "POST" && url.pathname === "/api/figure-model/select") {
+        const {id}=await readInput(req,100);
+        if(typeof id!=="string")throw new Error("Unbekanntes Basismodell.");
+        if(desktopRuntime.studio && Date.now()-desktopRuntimeAt<15_000)throw new Error('Bitte das Malstudio zuerst speichern und schließen.');
+        await figureModel.install(id);
+        if(desktopRuntime.studio && Date.now()-desktopRuntimeAt<15_000)throw new Error('Bitte das Malstudio zuerst speichern und schließen.');
+        await figurePaint.select(id);return json(res,200,figureModel.state());
+      }
       if (req.method === "POST" && url.pathname === "/api/figure-packs/remove") return json(res, 200, await figureSkinPacks.remove((await readInput(req, 100)).id));
       if (req.method === "POST" && url.pathname === "/api/figure-paint") return json(res, 200, await figureSkinPacks.save(await readInput(req, 700000)));
       if (req.method === "GET" && url.pathname === "/api/pet/quiz") return json(res, 200, quizQuestion());
@@ -1590,8 +1599,9 @@ export async function createCompanion({
         if (typeof input.economy === "boolean") gemma.setEconomy(input.economy);
         if (Array.isArray(input.fonts)) desktopFonts = [...new Set(input.fonts.filter((f) => typeof f === "string" && FONT_FACE.test(f)))].sort((a, b) => a.localeCompare(b)).slice(0, 600);
         const chosen = desktop.get();
+        if(input.studio===true && input.baseModel!==figurePaint.state().baseModel)throw new Error("Basismodell wurde gewechselt. Malstudio erneut öffnen.");
         if (input.key === chosen.menuKey && input.modifier === chosen.menuModifier) {
-          desktopRuntime = { registered: input.registered === true, key: chosen.menuKey, modifier: chosen.menuModifier };
+          desktopRuntime = { registered: input.registered === true, key: chosen.menuKey, modifier: chosen.menuModifier, studio: input.studio === true };
           desktopRuntimeAt = Date.now();
         }
         return json(res, 200, { ok: true });

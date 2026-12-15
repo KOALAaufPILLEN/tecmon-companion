@@ -3,6 +3,84 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.75.0 · Weitere Meshy-Modelle und passende LED-Augen (14.–15.12.2026)
+
+Stand: PR #233 integriert die Modell-/Gesichts-Abhängigkeiten auf dem aktuellen main (einschließlich Setup 0.72.2, Chat-Farben, Sprachwahl und Fortnite); noch nicht gemergt und nicht veröffentlicht.
+
+- Update-Paket enthält durch die Galerie 238 Dateien: feste native Grenze auf 512 erweitert, 60-MB-Grenze und sämtliche Pfad-/Rollback-Prüfungen bleiben. Der isolierte Update-Test nutzt den vorhandenen CLI-Fehlerpfad, damit Fehler keinen unsichtbaren Dialog offen halten.
+- Neue Basismodell-Regler in allen sieben zusätzlichen UI-Sprachen; aktuelle Chat-, Setup-, Recoil- und Fortnite-Änderungen erhalten.
+
+- Nutzerentscheid 15.12.: kleinere und feinere LED-Augen für die 23 zusätzlichen Modellbasen, mit image_gen
+  erzeugt und strikt auf 48×32 Pixel gebunden. Passende Farben, dezente Brauen und kleine Ruhe-/Sprechmünder;
+  ausgewählte Drachen-/Knochen-/Kaiju-/Tiger-/Wolf-Varianten mit winzigen Fangzähnen aus denselben Quellpixeln.
+  Auf den echten Modellen vorn/bei 35° geprüft; Abstände für Tiger/Wolf und Mundhöhe der Knochenkrone angepasst.
+- Original-TecMon behält sein aktuell aktives Originalgesicht. Ausgearbeitete Gesichter und die ersten einfachen
+  LED-Entwürfe bleiben erhalten und werden vorerst aus der Galerie ausgeblendet. Gespeicherte Gesichter bleiben.
+
+- 16 weitere vom Nutzer texturierte Basismodelle: Knochenkrone, Knochendrache, Cyber-Tiger Orange/Weiß,
+  Mecha Blau-Gold/Rot-Cyan/Rot-Silber, Feuer-/Kupferphönix, Industrie, Riff, Rosegold, Schuppenkamm, Wolf, Silber-Türkis und Skarabäus.
+- Neue Revisionen der sieben bisherigen Meshy-Basen isolieren das Visier in einem eigenen Atlasbereich.
+  Keine gemeinsamen Pixel mit der Rückseite oder Hülle. Original-GLBs unverändert; Geometrie, Normalen und
+  Dreiecksrichtung bleiben beim Trennen erhalten. Alte Modell-IDs, Pakete und Bemalungen bleiben auswählbar.
+- Zurückgestellter Entwurf: Classic-Mundkorrektur als zusätzliche Revision `face-classic-v2`: ein geschlossenes Lächeln, verbundene
+  Mundwinkel beim Sprechen statt zweier schwebender Bögen; Augen unverändert. Alte Paketbytes bleiben erhalten.
+- Zurückgestellter Entwurfsstand: zehn komplette Gesichtspakete mit getrennten Augen, Ruhe- und Sprechmündern.
+  Herunterladen, Auswählen als Entwurf, Bearbeiten und Speichern; Entfernen eines Downloads erhält das Gesicht.
+  Classic-Augen erhalten, Orbit ohne Goldringe; Cyber, Classic, weicher Tiger, Amethyst und Orbit ohne Zähne.
+- Mundzustände verwenden dieselben Ober-/Unterkieferpixel; geschlossene Lippen verdecken untere Zähne,
+  beim Sprechen wird derselbe Unterkiefer abgesenkt. Blinzeln verändert weiterhin nur die Augen.
+- Hashgebundene Pakete, strenge Ebenenprüfung, native Galerie-/Undo-/Speicher-/Export-/Animationsprüfung und
+  geometrische Prüfung der UV-Trennung. Einzelbilder/Prüfstand: `docs/base-models-and-faces-0.75.md`.
+
+## 0.74.0 · Augen und Münder separat malen oder als PNG laden (13.12.2026)
+
+Stand: Ergänzung zu PR #209, noch nicht gemergt und nicht veröffentlicht.
+
+- Malstudio → Gesicht entwerfen: Augen, Mund in Ruhe und Mund beim Sprechen getrennt auswählen, malen,
+  radieren, als lokales PNG laden oder leeren. Ganze Gesichtsfläche ausrichten oder zugeschnittene Motive einpassen.
+- PNG-Grenzen vor Dekodierung prüfen: echte Signatur, höchstens 32 MB und 4096²; Transparenz erhalten.
+  Gespeichert werden 48×32 RGBA-Pixel pro Ebene, keine Quelldateien oder Pfade. Kein Detailgewinn durch große Quellen.
+- Sprechmund wechselt mit Ruhemund im vorhandenen Sprechzustand; Blinzeln verändert nur Augen. Ohne eigene
+  Sprechvariante gilt der Ruhemund. Bei neuen Ebenengesichtern behalten sonstige Gefühle das eigene Ruhegesicht.
+  Keine Audio-Lippensynchronisation. Alte einteilige Gesichter behalten ihr bisheriges Verhalten.
+- Ebenen bleiben in Undo/Redo, Entwürfen, Design-Dateien und basismodellspezifischen Profilen erhalten.
+  `faceLayers` ergänzt das bestehende Format; `face` bleibt als abgeflachte Ruheansicht abwärtskompatibel.
+- Native PNG-/Studio-/Mundwechsel-/Rückseitenprüfung für alle acht Basismodelle sowie strenge Server-Tests.
+
+## 0.73.0 · Meshy-Basismodelle im Companion (13.12.2026)
+
+Stand: Ergänzung zu PR #208, noch nicht gemergt und nicht veröffentlicht.
+
+- Basismodell unter Anpassen → TecMon gestalten wählen: Original, Tiger, freigegebener Meshy-Kaiju,
+  Drache, Amethyst, Orbit, Stahl und Tiefsee. Verkleinerte Laufzeitpakete mit eigenen Texturen und Visiermasken.
+- Desktop und Malstudio laden dasselbe Modell. Jedes Basismodell behält Bemalung, Augen, Striche,
+  Materialien und Effekte getrennt; die bisherigen Skins bleiben beim Original. Unpassende Design-Dateien ablehnen.
+- Augen/Mund auf den neuen Visieren weiter als LED gestalten und animieren; eingebrannte Kaiju-Mimik nur in
+  der Laufzeitkopie entfernen. Kleine UV-Splitter mit konservativer Maske gegen Leuchten auf Rückseiten sperren.
+- Installer enthält alle Modelle. Kleiner Updater übernimmt Katalog und Code; fehlende Modelle erst bei
+  Auswahl nachladen, Größe/Hash prüfen, atomar ablegen. Fehlversuche wechseln das aktive Modell nicht.
+- Modellwechsel bei geöffnetem Malstudio sperren; alte Studio-Speicheraufträge dürfen keinen anderen
+  Modellstand überschreiben. Sparmodus nutzt bei neuen Modellen gespeicherte Ansichten ihrer eigenen Geometrie.
+- Native Modell-/Studio-/LED-/Projektionsprüfung und API-Tests; alte Galerie-Renders bleiben pixelgleich.
+  Weitere lokale Exporte ohne fertige Farbtextur/UVs bleiben vorerst außerhalb des Katalogs.
+
+## 0.72.0 · Lokale Bilder auf das Modell projizieren (12.12.2026)
+
+Stand: Ergänzung zu PR #207, noch nicht gemergt und nicht veröffentlicht.
+
+- „Bilder auftragen“ ersetzt die UV-Abwicklung in der Bedienung. 3D-Malen, Seitenansichten, 3D-Striche und
+  bisherige Designs bleiben erhalten; UVs dienen weiterhin intern der Zuordnung.
+- PNG/JPEG je Ansicht (vorn, links, hinten, rechts; oben/unten optional), lokal laden, ziehen, skalieren, drehen,
+  spiegeln und mit Deckkraft platzieren. Die Vorschau verändert keinen Entwurf; sie ist auch in 3D sichtbar.
+- Sichtbare Oberflächen mit Tiefentest projizieren. Bei überlappenden Seiten entscheidet die stärkste Ausrichtung
+  zur Kamera. Kleine UV-Inseln durch tatsächlich sichtbare Oberflächenproben ergänzen; LED-Gesicht schützen.
+- Alle Seiten zusammen als einen rückgängig machbaren Malschritt übernehmen. Speichern/Design-Export übernehmen
+  vorbereitete Bilder ebenfalls. Gespeichert werden nur die bisherigen 256²-Malpixel; feine Fotodetails sind begrenzt.
+- Kein Bild-Upload an einen Dienst, keine neue Geometrie, keine Aktivierung weiterer Meshy-Basismodelle in diesem PR.
+  Eingaben: PNG/JPEG, höchstens 32 MB/4096² Pixel, interne Bildvorschau höchstens 2048².
+- 219 native Galerie-/UV-/Gesichts-Renderbilder vor/nach der Renderer-Ergänzung pixelgleich; bestehende Paketbytes
+  und Galeriebilder bleiben erhalten, nur der Renderer-Fingerabdruck wird mit diesem Nachweis aktualisiert.
+
 ## 0.72.2 · Setup: Paketfrage passt wieder zur Spielauswahl, Clip-Puffer startet nie von selbst (15.12.2026)
 
 Stand: gemergt am 15.12.2026 als PR #237 (`f8e9020`), CI (Ubuntu, Windows) grün; auf dem PC ungetestet. Dazu: Setup bricht bei

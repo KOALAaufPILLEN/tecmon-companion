@@ -1,0 +1,467 @@
+{
+  "canvas": [
+    48,
+    32
+  ],
+  "alpha": [
+    0,
+    255
+  ],
+  "scaling": "nearest-neighbour only",
+  "individualEyeLimits": [
+    9,
+    9
+  ],
+  "mouthLimits": [
+    8,
+    6
+  ],
+  "mouthAnimation": "Identical upper lip and fixed fang-root pixels in both states; the same lower lip is revealed with fixed corners and centre shifted by two or three rows. Fang tips reveal the same source colour.",
+  "sources": {
+    "source.png": "ac637d23ef92ac40c8d6f500dc99fddbb0dc29650fd600852ff2f5b6ee737c24",
+    "source-with-brows.png": "2c7c0eb517c68f920fccb3e1bf83fa0016cd23ddef1ff87d725631356d235953",
+    "source-brows-feline.png": "81288c6bd663c567765f7cbdb959bd40f0fc590c1133d89152e5c7bbda43031d",
+    "source-mouths.png": "6eb5f660834e3571e3596f622e5e8be57fecc8ef9bac2dc3fe0b9d8b4baec715",
+    "source-mouths-fangs.png": "598c18e3d4af38674fb79f9d1d4c710a2aae9f6e97b3d5b41129e01ea597862c"
+  },
+  "classic": "Original TecMon is excluded; its currently active face and built-in original eyes are not replaced.",
+  "items": [
+    {
+      "id": "led-amethyst-v2",
+      "model": "amethyst-v2",
+      "name": "Amethyst",
+      "shape": "Kristall",
+      "color": "9738FF",
+      "offsetY": 0,
+      "spriteCell": 2,
+      "brows": false,
+      "fangs": false,
+      "maxEyeWidth": 9,
+      "maxEyeHeight": 7,
+      "eyeCentres": [
+        15,
+        32
+      ],
+      "mouthY": 22,
+      "sha256": "861eda7b41e24f83a1b7b616474ab56fbd1e911318d1c774594a3e30ab372c1e"
+    },
+    {
+      "id": "led-bone-dragon-v2",
+      "model": "bone-dragon-v1",
+      "name": "Knochendrache",
+      "shape": "Böse",
+      "color": "57ABDE",
+      "offsetY": 0,
+      "spriteCell": 3,
+      "brows": true,
+      "fangs": true,
+      "maxEyeWidth": 9,
+      "maxEyeHeight": 9,
+      "eyeCentres": [
+        15,
+        32
+      ],
+      "mouthY": 22,
+      "sha256": "c2cb7f1d7f9b51cfafe053c9fab353da298fcc7d54999e52ea1c0af43434f4ff"
+    },
+    {
+      "id": "led-copper-phoenix-v2",
+      "model": "copper-phoenix-v1",
+      "name": "Kupferphönix",
+      "shape": "Flamme",
+      "color": "F58818",
+      "offsetY": 0,
+      "spriteCell": 4,
+      "brows": false,
+      "fangs": false,
+      "maxEyeWidth": 9,
+      "maxEyeHeight": 7,
+      "eyeCentres": [
+        15,
+        32
+      ],
+      "mouthY": 22,
+      "sha256": "0ffe85cb9214719fd7f0e4b36d4ea799ec0c0530d043cf3d4e9de02b0432eae0"
+    },
+    {
+      "id": "led-cyber-tiger-v2",
+      "model": "cyber-tiger-v1",
+      "name": "Cyber-Tiger Orange",
+      "shape": "Fuchs",
+      "color": "10CEE8",
+      "offsetY": 0,
+      "spriteCell": 5,
+      "brows": true,
+      "fangs": false,
+      "maxEyeWidth": 9,
+      "maxEyeHeight": 9,
+      "eyeCentres": [
+        15,
+        32
+      ],
+      "mouthY": 22,
+      "sha256": "562f625e87fd3312273f87ee98ea45ea8d9d803d9b60caea2812a3268c4a71f2"
+    },
+    {
+      "id": "led-deepsea-v2",
+      "model": "deepsea-v2",
+      "name": "Tiefsee",
+      "shape": "Schlitz",
+      "color": "10C8AD",
+      "offsetY": 0,
+      "spriteCell": 6,
+      "brows": false,
+      "fangs": false,
+      "maxEyeWidth": 9,
+      "maxEyeHeight": 7,
+      "eyeCentres": [
+        15,
+        32
+      ],
+      "mouthY": 22,
+      "sha256": "801b6996be33329ec30cb069a516fc0877b275dc3cdc50a618351047c3d526a7"
+    },
+    {
+      "id": "led-dragon-v2",
+      "model": "dragon-v2",
+      "name": "Drache",
+      "shape": "Schlitz",
+      "color": "FFB020",
+      "offsetY": 0,
+      "spriteCell": 7,
+      "brows": true,
+      "fangs": true,
+      "maxEyeWidth": 9,
+      "maxEyeHeight": 9,
+      "eyeCentres": [
+        15,
+        32
+      ],
+      "mouthY": 22,
+      "sha256": "c2adc174d3184c681a950c55f44002b5609809bbb8531b7f668984729c5410fe"
+    },
+    {
+      "id": "led-green-crest-v2",
+      "model": "green-crest-v1",
+      "name": "Schuppenkamm",
+      "shape": "Böse",
+      "color": "79CD28",
+      "offsetY": 0,
+      "spriteCell": 8,
+      "brows": true,
+      "fangs": true,
+      "maxEyeWidth": 9,
+      "maxEyeHeight": 9,
+      "eyeCentres": [
+        15,
+        32
+      ],
+      "mouthY": 22,
+      "sha256": "0c2bb38154782d4f110f3400c1540dd168ca77ed093cd09bbc8dabac8e629161"
+    },
+    {
+      "id": "led-industry-v2",
+      "model": "industry-v1",
+      "name": "Industrie",
+      "shape": "Cyber",
+      "color": "EC9C22",
+      "offsetY": 0,
+      "spriteCell": 9,
+      "brows": false,
+      "fangs": false,
+      "maxEyeWidth": 9,
+      "maxEyeHeight": 7,
+      "eyeCentres": [
+        15,
+        32
+      ],
+      "mouthY": 22,
+      "sha256": "8d8072a9d88f2ba3083fd0a1a557211d50dc24cb9199524f8745e9d098a9b611"
+    },
+    {
+      "id": "led-kaiju-v2",
+      "model": "kaiju-v2",
+      "name": "Kaiju",
+      "shape": "Böse",
+      "color": "9436ED",
+      "offsetY": 0,
+      "spriteCell": 10,
+      "brows": true,
+      "fangs": true,
+      "maxEyeWidth": 9,
+      "maxEyeHeight": 9,
+      "eyeCentres": [
+        15,
+        32
+      ],
+      "mouthY": 22,
+      "sha256": "4326169bab9b593ed70f1387c28ed3c2f7d538ad65b488877908a8be53ae1dc3"
+    },
+    {
+      "id": "led-mecha-blue-v2",
+      "model": "mecha-blue-v1",
+      "name": "Mecha Blau-Gold",
+      "shape": "Cyber",
+      "color": "2288EB",
+      "offsetY": 0,
+      "spriteCell": 11,
+      "brows": false,
+      "fangs": false,
+      "maxEyeWidth": 9,
+      "maxEyeHeight": 7,
+      "eyeCentres": [
+        15,
+        32
+      ],
+      "mouthY": 22,
+      "sha256": "0773822decdc06b1a7d42e6b4af907bdb56e07891a7b6dc66b2509d9574a56aa"
+    },
+    {
+      "id": "led-mecha-cyan-v2",
+      "model": "mecha-cyan-v1",
+      "name": "Mecha Rot-Cyan",
+      "shape": "Cyber",
+      "color": "10CEE8",
+      "offsetY": 0,
+      "spriteCell": 12,
+      "brows": false,
+      "fangs": false,
+      "maxEyeWidth": 9,
+      "maxEyeHeight": 7,
+      "eyeCentres": [
+        15,
+        32
+      ],
+      "mouthY": 22,
+      "sha256": "2181c40bb1b936f01578497bf38c5cad28a26712482bd45c2a20d79cded950d3"
+    },
+    {
+      "id": "led-mecha-silver-v2",
+      "model": "mecha-silver-v1",
+      "name": "Mecha Rot-Silber",
+      "shape": "Cyber",
+      "color": "F02B45",
+      "offsetY": 0,
+      "spriteCell": 13,
+      "brows": false,
+      "fangs": false,
+      "maxEyeWidth": 9,
+      "maxEyeHeight": 7,
+      "eyeCentres": [
+        15,
+        32
+      ],
+      "mouthY": 22,
+      "sha256": "d64ff8406651d29413ca23ad372bfe2cfd33fa8058f060d6449e107491b42798"
+    },
+    {
+      "id": "led-orbit-v2",
+      "model": "orbit-v2",
+      "name": "Orbit",
+      "shape": "Rund",
+      "color": "287FEE",
+      "offsetY": 0,
+      "spriteCell": 14,
+      "brows": false,
+      "fangs": false,
+      "maxEyeWidth": 9,
+      "maxEyeHeight": 7,
+      "eyeCentres": [
+        15,
+        32
+      ],
+      "mouthY": 22,
+      "sha256": "33870231c82c4b51143e34750c3341f6d670cac5416b1f8633f52bad1ea01328"
+    },
+    {
+      "id": "led-phoenix-v2",
+      "model": "phoenix-v1",
+      "name": "Feuerphönix",
+      "shape": "Flamme",
+      "color": "F7AA20",
+      "offsetY": 0,
+      "spriteCell": 15,
+      "brows": false,
+      "fangs": false,
+      "maxEyeWidth": 9,
+      "maxEyeHeight": 7,
+      "eyeCentres": [
+        15,
+        32
+      ],
+      "mouthY": 22,
+      "sha256": "bee335aae7dc358ab9775fe6997c99ee25ff5a22bbe28a99b2b1e6b19f031ff6"
+    },
+    {
+      "id": "led-reef-v2",
+      "model": "reef-v1",
+      "name": "Riff",
+      "shape": "Rund",
+      "color": "13B7A1",
+      "offsetY": 0,
+      "spriteCell": 16,
+      "brows": false,
+      "fangs": false,
+      "maxEyeWidth": 9,
+      "maxEyeHeight": 7,
+      "eyeCentres": [
+        15,
+        32
+      ],
+      "mouthY": 22,
+      "sha256": "02c67f772c55338855e56f5d7237f4de87fcf37ae2bf2e5a79641a76353c501a"
+    },
+    {
+      "id": "led-rosegold-v2",
+      "model": "rosegold-v1",
+      "name": "Rosegold",
+      "shape": "Rund",
+      "color": "E36F97",
+      "offsetY": 0,
+      "spriteCell": 17,
+      "brows": false,
+      "fangs": false,
+      "maxEyeWidth": 9,
+      "maxEyeHeight": 7,
+      "eyeCentres": [
+        15,
+        32
+      ],
+      "mouthY": 22,
+      "sha256": "bffac37c009abd7050b1c32d43dc511f8f5dc5b10adbd8c830613311098aa23d"
+    },
+    {
+      "id": "led-scarab-v2",
+      "model": "scarab-v1",
+      "name": "Skarabäus",
+      "shape": "Schlitz",
+      "color": "32AD6A",
+      "offsetY": 0,
+      "spriteCell": 18,
+      "brows": false,
+      "fangs": false,
+      "maxEyeWidth": 9,
+      "maxEyeHeight": 7,
+      "eyeCentres": [
+        15,
+        32
+      ],
+      "mouthY": 22,
+      "sha256": "fadfbdb41e7ee873a517554ed592ab756bc08cbed1bfe11f19126b17bb08ebeb"
+    },
+    {
+      "id": "led-silver-turquoise-v2",
+      "model": "silver-turquoise-v1",
+      "name": "Silber-Türkis",
+      "shape": "Kristall",
+      "color": "22BEC7",
+      "offsetY": 0,
+      "spriteCell": 19,
+      "brows": false,
+      "fangs": false,
+      "maxEyeWidth": 9,
+      "maxEyeHeight": 7,
+      "eyeCentres": [
+        15,
+        32
+      ],
+      "mouthY": 22,
+      "sha256": "94ee3df1b8a9695e17eddbefeeaff3b5a388df52883f5c6a741ae9c0c95c86c7"
+    },
+    {
+      "id": "led-skull-v2",
+      "model": "skull-v1",
+      "name": "Knochenkrone",
+      "shape": "Schatten",
+      "color": "AD63E6",
+      "offsetY": 0,
+      "spriteCell": 20,
+      "brows": true,
+      "fangs": true,
+      "maxEyeWidth": 9,
+      "maxEyeHeight": 9,
+      "eyeCentres": [
+        15,
+        32
+      ],
+      "mouthY": 21,
+      "sha256": "a77ac9e7b72e26525d91dc0971fc59fb3871c552afa816287d48e8766e4e5e93"
+    },
+    {
+      "id": "led-steel-v2",
+      "model": "steel-v2",
+      "name": "Stahl",
+      "shape": "Böse",
+      "color": "E63240",
+      "offsetY": 0,
+      "spriteCell": 21,
+      "brows": true,
+      "fangs": false,
+      "maxEyeWidth": 9,
+      "maxEyeHeight": 9,
+      "eyeCentres": [
+        15,
+        32
+      ],
+      "mouthY": 22,
+      "sha256": "f06e577cede5b415363ed06ef2590a3e119f83f12977b46064b6ca52bc7c98f8"
+    },
+    {
+      "id": "led-tiger-v2",
+      "model": "tiger-v2",
+      "name": "Tiger",
+      "shape": "Fuchs",
+      "color": "EDAA26",
+      "offsetY": -2,
+      "spriteCell": 22,
+      "brows": true,
+      "fangs": true,
+      "maxEyeWidth": 9,
+      "maxEyeHeight": 9,
+      "eyeCentres": [
+        17,
+        30
+      ],
+      "mouthY": 21,
+      "sha256": "ef1fc79dfd903644ed884494f98c912478c3c0f8edd465c508cacc590fc4ffef"
+    },
+    {
+      "id": "led-white-tiger-v2",
+      "model": "white-tiger-v1",
+      "name": "Cyber-Tiger Weiß",
+      "shape": "Fuchs",
+      "color": "409DCF",
+      "offsetY": 0,
+      "spriteCell": 23,
+      "brows": true,
+      "fangs": false,
+      "maxEyeWidth": 9,
+      "maxEyeHeight": 9,
+      "eyeCentres": [
+        15,
+        32
+      ],
+      "mouthY": 22,
+      "sha256": "2a1bb536be34543d91d9ac80300ad2c1efaa51535b2dd795ee37990dcb9c9ce4"
+    },
+    {
+      "id": "led-wolf-v2",
+      "model": "wolf-v1",
+      "name": "Schwarzer Wolf",
+      "shape": "Schatten",
+      "color": "397BCF",
+      "offsetY": 0,
+      "spriteCell": 24,
+      "brows": true,
+      "fangs": true,
+      "maxEyeWidth": 9,
+      "maxEyeHeight": 9,
+      "eyeCentres": [
+        13,
+        34
+      ],
+      "mouthY": 22,
+      "sha256": "29b49a8419064ca47919fd5f207d23ffda36562be951d52d30b947b881366dce"
+    }
+  ]
+}

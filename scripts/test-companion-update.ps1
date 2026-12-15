@@ -27,7 +27,7 @@ $compiler=Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
 if($LASTEXITCODE -ne 0){throw 'Previous desktop host build failed'}
 $held=[IO.File]::Open($lockedFile,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
 $elapsed=[Diagnostics.Stopwatch]::StartNew()
-$process=Start-Process -FilePath $updater -ArgumentList @('--apply-update-test',('"'+$target+'"')) -WindowStyle Hidden -PassThru
+$process=Start-Process -FilePath $updater -ArgumentList @('--apply-update-cli',('"'+$target+'"')) -WindowStyle Hidden -PassThru
 try {Start-Sleep -Milliseconds 1200;if($process.HasExited){throw 'Updater did not wait for the desktop file lock'}}finally{$held.Dispose()}
 if(-not $process.WaitForExit(30000)){ $process.Kill(); throw 'Native updater timed out' }
 if($process.ExitCode -ne 0){throw 'Native updater failed'}
