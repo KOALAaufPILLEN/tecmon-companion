@@ -890,7 +890,7 @@ class DesktopPanel : Form {
     title.MouseDown+=(sender,args)=>{if(args.Button!=MouseButtons.Left)return;moving=true;headerDrag=Cursor.Position;windowDrag=Location;title.Capture=true;};title.MouseMove+=(sender,args)=>{if(!moving)return;var point=DesktopPet.Fit(new Point(windowDrag.X+Cursor.Position.X-headerDrag.X,windowDrag.Y+Cursor.Position.Y-headerDrag.Y),Screen.FromPoint(Cursor.Position).WorkingArea,Size);int dx=point.X-Left,dy=point.Y-Top;Location=point;};title.MouseUp+=(sender,args)=>{moving=false;title.Capture=false;};
     KeyDown+=(sender,args)=>{if(args.KeyCode==Keys.Escape)Hide();};Resize+=(sender,args)=>Shape();Shape();
     /* Lichtstreifen nur zeichnen, solange das Fenster offen ist; die eingebettete Seite bleibt davon unberührt. */
-    runner.Tick+=(sender,args)=>{runnerPhase=(runnerPhase+0.006f)%1f;Invalidate(false);};VisibleChanged+=(sender,args)=>{if(Visible)runner.Start();else runner.Stop();};Disposed+=(sender,args)=>runner.Dispose();
+    runner.Tick+=(sender,args)=>{runnerPhase=(runnerPhase+0.006f)%1f;Invalidate(false);};VisibleChanged+=(sender,args)=>{if(Visible)runner.Start();else runner.Stop();TellPage();};Disposed+=(sender,args)=>runner.Dispose();
     fallback.Dock=DockStyle.Fill;fallback.Padding=new Padding(24);fallback.ForeColor=TecMon.Gold;fallback.Font=new Font("Segoe UI",11);fallback.Text="Dein Companion-Fenster wird geöffnet …";surface.Controls.Add(fallback);
     FormClosing+=(s,e)=>{if(e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();}};
     Shown+=async(s,e)=>{if(initialized)return;initialized=true;try{
@@ -935,6 +935,11 @@ class DesktopPanel : Form {
     if((cl||cr)&&(ct||cb)&&(left||right||top||bottom||point.X+point.Y<corner+grip||ClientSize.Width-point.X+point.Y<corner+grip||point.X+ClientSize.Height-point.Y<corner+grip||ClientSize.Width-point.X+ClientSize.Height-point.Y<corner+grip)){left=cl;right=cr;top=ct;bottom=cb;}
     int hit=top&&left?13:top&&right?14:bottom&&left?16:bottom&&right?17:left?10:right?11:top?12:bottom?15:0;
     if(hit!=0)message.Result=(IntPtr)hit;
+  }
+  /* Optimierung 15.12.2026: Die Seite fragt versteckt nichts ab (app.js poll()); hier sagt das Fenster, ob es zu sehen ist. */
+  void TellPage(){
+    if(web==null)return;
+    try{dynamic view=web;if(view.CoreWebView2!=null)view.CoreWebView2.ExecuteScriptAsync("window.tecmonPanelVisible&&window.tecmonPanelVisible("+(Visible?"true":"false")+");");}catch(Exception){}
   }
   /* Zu einem Bereich der Seite springen (feste IDs), optional ein Spiel starten. */
   /* Seit 13.12.2026 kein schmales Menü mehr (Nutzerwunsch): das Fenster öffnet groß, der Stern zeigt nur die Favoriten. */

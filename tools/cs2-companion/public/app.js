@@ -12,6 +12,15 @@ let signature = '';
 let bridgeSignature = '';
 let downloadSignature = '';
 let restarting = false;
+/* Versteckt (Linksklick-Fenster zu, Browser-Tab im Hintergrund): keine regelmäßigen Abfragen (Optimierung 15.12.2026,
+   PC-Messung: verstecktes Menü hielt rund 38 % eines Kerns). Wird es wieder sichtbar, läuft jede Abfrage einmal sofort.
+   Die Figur meldet Zeigen/Verstecken über window.tecmonPanelVisible, der Browser über visibilitychange. */
+let panelHidden=false;const pollers=new Set();
+const asleep=()=>panelHidden||document.hidden;
+function poll(fn,ms){pollers.add(fn);return setInterval(()=>{if(!asleep()&&!restarting)fn();},ms);}
+function wakeUp(){if(!asleep()&&!restarting)for(const fn of pollers)fn();}
+document.addEventListener('visibilitychange',wakeUp);
+window.tecmonPanelVisible=visible=>{const was=asleep();panelHidden=!visible;if(was)wakeUp();};
 let latestState;
 function advanced(show) {
   if(show&&window.companionMenu){window.companionMenu.openAdvanced('updates');return;}
@@ -337,7 +346,7 @@ async function installUpdate(){
       try {const response=await fetch('/api/health',{cache:'no-store',signal:AbortSignal.timeout(2000)});const health=await response.json();if(health.version===result.latest){window.location.reload();return;}} catch { /* Expected while the local service restarts. */ }
     }
     throw new Error('Neustart noch nicht abgeschlossen. Companion erneut öffnen oder die Update-EXE aus GitHub Releases verwenden. Ein Update-Ergebnis steht im Programmordner unter update-result.json.');
-  } catch(error){notice(error);restarting=false;clearInterval(timer);timer=setInterval(()=>refresh().catch(notice),2000);}
+  } catch(error){notice(error);restarting=false;clearInterval(timer);timer=poll(tickState,2000);}
   finally{for(const button of [$('update-check'),$('update-banner-install')])button.disabled=false;}
 }
 $('update-check').addEventListener('click',async()=>{const button=$('update-check');button.disabled=true;try{if(latestUpdate)await installUpdate();else await checkUpdate(false);}finally{button.disabled=false;}});
@@ -398,9 +407,10 @@ const openFolder=event=>{event?.preventDefault();api('/api/videos/folder',{}).ca
 $('folder-open').addEventListener('click',openFolder);$('folder-open-side').addEventListener('click',openFolder);
 fetch('/api/health',{cache:'no-store'}).then(r=>r.json()).then(h=>{$('version-label').textContent=h.version;}).catch(()=>{});
 
-let timer = setInterval(() => refresh().catch(notice), 2000);
+const tickState=()=>refresh().catch(notice);
+let timer = poll(tickState, 2000);
 refresh().then(()=>{if(latestState?.managed)checkUpdate(true);}).catch(notice);
-loadVideos().catch(()=>{});loadScenes().catch(()=>{});setInterval(()=>{if(!restarting){loadVideos().catch(()=>{});loadScenes().catch(()=>{});}},10000);
+loadVideos().catch(()=>{});loadScenes().catch(()=>{});poll(()=>{loadVideos().catch(()=>{});loadScenes().catch(()=>{});},10000);
 /* Allgemeiner Fadenkreuz-Editor mit optionalem CS2-cfg-Export; statische Vorschau. */
 let crosshair=null,crosshairInfo=null,overlayDraft=null;
 let artStudio=null,cs2Draft=null;
@@ -946,7 +956,7 @@ document.querySelectorAll('[data-game]').forEach(b=>b.addEventListener('click',(
   gameArea=b.closest('.card').querySelector('.game-area');
   for(const x of b.closest('.game-pick').children)x.setAttribute('aria-pressed',String(x===b));
   ({reaction:reactionGame,rps:rpsGame,quiz:quizGame,price:priceGame,aim:aimGame,memory:memoryGame,guess:guessGame})[b.dataset.game]();}));
-loadPet();setInterval(loadPet,5000);
+loadPet();poll(loadPet,5000);
 if(['#spiele','#tecmon','#games','#clips','#quiz','#rundentipps','#chat','#chat-overlay-card','#chat-fenster','#fadenkreuz','#videos'].includes(location.hash))setTimeout(()=>document.querySelector(location.hash)?.scrollIntoView({behavior:'smooth'}),300);
 
 /* Clip-Puffer: Einstellungen, Liste, Branding. Hochladen zu YouTube läuft auf der Webseite. */
@@ -987,7 +997,7 @@ $('clips-audio').addEventListener('change',e=>clipSettings({audioDevice:e.target
 $('clips-devices').addEventListener('click',()=>api('/api/clips/devices').then(({devices})=>{const audio=$('clips-audio'),current=audio.value;audio.replaceChildren(new Option('ohne Ton',''));for(const d of devices)audio.append(new Option(d,d));audio.value=current;if(!devices.length)$('notice').textContent='Keine Tonquelle gefunden. In Windows „Stereomix“ aktivieren.';}).catch(notice));
 $('clips-save').addEventListener('click',()=>api('/api/clips/save',{}).then(r=>{$('notice').textContent=r.message;clipSignature='';loadClips();}).catch(notice));
 $('clips-folder').addEventListener('click',()=>api('/api/clips/folder',{}).catch(notice));
-loadClips().catch(()=>{});setInterval(()=>{if(!restarting)loadClips().catch(()=>{});},4000);
+loadClips().catch(()=>{});poll(()=>loadClips().catch(()=>{}),4000);
 
 /* Highlight-Video nach dem Match (seit 0.48.5 standardmäßig an). */
 let autoState=null;
@@ -1341,7 +1351,7 @@ $('chat-reply')?.addEventListener('submit',async e=>{
   }catch(error){notice(error);}finally{button.disabled=false;}
 });
 $('chat-reply-text')?.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('chat-reply').requestSubmit();}});
-setInterval(()=>{if(!restarting)loadChat().catch(()=>{});},1500);setTimeout(()=>loadChat().catch(()=>{}),900);
+poll(()=>loadChat().catch(()=>{}),1500);setTimeout(()=>loadChat().catch(()=>{}),900);
 
 /* Chat-Übersetzer für alle Spiele (screen-chat.mjs, Nutzerentscheid 12.12.2026): markierter Chatbereich, Windows-Texterkennung,
    lokale Übersetzung. Antworten nur über die Zwischenablage, TecMon drückt keine Tasten im Spiel. */
@@ -1583,7 +1593,7 @@ $('screen-chat-reply')?.addEventListener('submit',async e=>{
     out.textContent=r.reply.text;out.hidden=false;$('notice').textContent=copied?'Kopiert: im Spielchat mit Strg+V einfügen.':'Übersetzt. Bitte den Text markieren und kopieren.';
   }catch(error){notice(error);}finally{button.disabled=false;}
 });
-setInterval(()=>{if(!restarting)loadScreenChat().catch(()=>{});},2500);setTimeout(()=>loadScreenChat().catch(()=>{}),900);
+poll(()=>loadScreenChat().catch(()=>{}),2500);setTimeout(()=>loadScreenChat().catch(()=>{}),900);
 
 /* Scoreboard für alle Spiele (game-scoreboard.mjs): eigene Taste je Spiel, nur eigene Werte. */
 let gameScoreState=null,gameScoreSignature='';
@@ -1634,7 +1644,9 @@ $('game-scoreboard-save')?.addEventListener('click',()=>gameScoreSettings({playe
 $('game-scoreboard-pick')?.addEventListener('click',()=>api('/api/game-scoreboard/pick',{}).then(r=>{$('notice').textContent=r.message;}).catch(notice));
 $('game-scoreboard-hold')?.addEventListener('change',e=>gameScoreSettings({hold:Number(e.target.value)}));
 $('game-scoreboard-cooldown')?.addEventListener('change',e=>gameScoreSettings({cooldown:Number(e.target.value)}));
-setInterval(()=>{if(!restarting)loadGameScoreboard().catch(()=>{});},4000);setTimeout(()=>loadGameScoreboard().catch(()=>{}),1100);
+/* Ausgeklammert (GAME_SCOREBOARD_PAUSED): solange die Karte versteckt ist, nicht abfragen. */
+const scoreboardLive=()=>!$('game-scoreboard')?.hidden;
+poll(()=>{if(scoreboardLive())loadGameScoreboard().catch(()=>{});},4000);setTimeout(()=>{if(scoreboardLive())loadGameScoreboard().catch(()=>{});},1100);
 function renderExternalUpdates(state) {
   $('external-updates').hidden=!state;
   if(!state)return;

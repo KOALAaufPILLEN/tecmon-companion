@@ -767,6 +767,9 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   ein Klick im Untermenü, Esc schließt nur die Suche. Sie schaltet nichts. Neue Karten mit Eintrag in `sets` sind
   automatisch auffindbar. Untermenü-Gruppen stehen in einem Gitter und scrollen nur nach unten, nie seitwärts. Nach
   Änderungen bei 980 px und ≤ 470 px Breite prüfen.
+- **Abfragen nur sichtbar (Optimierung 15.12.2026):** Regelmäßige Abfragen in `public/app.js` nur über `poll(fn, ms)`, nie
+  mit eigenem `setInterval`: versteckt (Fenster zu, `tecmonPanelVisible(false)` aus `DesktopPanel.TellPage()`, oder
+  `document.hidden`) läuft nichts, beim Zeigen jede Abfrage einmal. Ausgeklammerte Karten fragen nicht ab.
 - **Ein Menübaum:** Rechtsklick, Tray, Linksklick-Fenster und Companion-Seite im Browser nutzen
   dieselben sechs Bereiche in fester Reihenfolge: Start, Spiele, Übersetzer, Anpassen, TecMon, Einstellungen
   (`areas` in `public/menu.js`, `BuildQuick()` in `TecMon.cs`). Neue Funktionen kommen in genau einen Bereich.
