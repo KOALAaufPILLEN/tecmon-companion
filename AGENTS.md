@@ -900,6 +900,10 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 - Sprechblasen-Timer laufen nur, solange `Glows()` gilt. Prozessnamen nur über `ProcName.Of()`; ob ein Spiel noch läuft,
   nur über `StillRunning()` (OpenProcess 0x1000 + Exit-Code), nie `Process.HasExited` (wirft bei Admin-Spielen).
 - Ziel nach Änderungen an Figur oder Blase: ruhend unter 2 %, Mausbewegung unter 15 % eines Kerns, im Spiel unter 3 %.
+- Spielerkennung (Nutzer-PC 17.12.2026, Dawn of War 4 nicht erkannt) nur über `GameReason()`: eigene Regel `gameRules`
+  (`desktop.json`, Prozessname → `game`/`exclude`, höchstens 64) vor fester Liste, markierten Spielen, Spieleordnern der
+  Stores (`StoreGamePath()`, ohne Launcher/Absturzmelder/Installer/Werkzeuge) und exklusivem Vollbild (`FullscreenGameApp()`,
+  ohne Browser/Videoplayer). Nur Prozessname und Exe-Pfad lesen, kein Spielzugriff. Bekannte Werkzeuge nur anhängen und testen.
 
 ## Dienststart im Starter (Nutzermeldung 05.12.2026, ab 0.68.1)
 

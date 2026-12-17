@@ -16,6 +16,20 @@ class DesktopMotionSelfTest {
     Require(!DesktopPet.UnrealExePath(@"E:\SteamLibrary\steamapps\common\Star Wars Zero Company\Engine\Binaries\Win64\CrashReportClient.exe"),"Engine-Werkzeug als Spiel erkannt");
     Require(!DesktopPet.UnrealExePath(@"E:\SteamLibrary\steamapps\common\Star Wars Zero Company\SWZeroCompany.exe"),"Starter als Spiel erkannt");
     Require(!DesktopPet.UnrealExePath(null),"leerer Pfad als Spiel erkannt");
+    Require(DesktopPet.StoreGamePath(@"E:\SteamLibrary\steamapps\common\DawnOfWar4\DawnOfWar4\DawnOfWar4.exe"),"Steam-Spiel nicht erkannt");
+    Require(DesktopPet.StoreGamePath(@"C:\Program Files\Epic Games\Fortnite\FortniteGame\Binaries\Win64\FortniteClient-Win64-Shipping.exe"),"Epic-Spiel nicht erkannt");
+    Require(DesktopPet.StoreGamePath(@"D:\GOG Games\Witcher 3\bin\x64\witcher3.exe"),"GOG-Spiel nicht erkannt");
+    Require(!DesktopPet.StoreGamePath(@"C:\Program Files (x86)\Epic Games\Launcher\Portal\Binaries\Win64\EpicGamesLauncher.exe"),"Epic-Launcher als Spiel erkannt");
+    Require(!DesktopPet.StoreGamePath(@"E:\SteamLibrary\steamapps\common\Some Game\UnityCrashHandler64.exe"),"Absturzmelder als Spiel erkannt");
+    Require(!DesktopPet.StoreGamePath(@"E:\SteamLibrary\steamapps\common\Some Game\_CommonRedist\vcredist\VC_redist.x64.exe"),"Redist als Spiel erkannt");
+    Require(!DesktopPet.StoreGamePath(@"E:\SteamLibrary\steamapps\common\wallpaper_engine\wallpaper64.exe"),"Wallpaper Engine als Spiel erkannt");
+    Require(!DesktopPet.StoreGamePath(@"C:\Program Files\Google\Chrome\Application\chrome.exe"),"Browser als Spiel erkannt");
+    Require(!DesktopPet.StoreGamePath(null),"leerer Store-Pfad als Spiel erkannt");
+    Require(!DesktopPet.StoreGamePath(@"E:\SteamLibrary\steamapps\common\CrosshairX\CrosshairX.exe"),"Crosshair X als Spiel erkannt");
+    Require(!DesktopPet.StoreGamePath(@"E:\SteamLibrary\steamapps\common\Game Chat Translator\GCT.exe"),"Game Chat Translator als Spiel erkannt");
+    Require(DesktopPet.FullscreenGameApp("dawnofwar4",3),"Vollbild-Spiel nicht erkannt");
+    Require(!DesktopPet.FullscreenGameApp("chrome",3),"Browser im Vollbild als Spiel erkannt");
+    Require(!DesktopPet.FullscreenGameApp("dawnofwar4",5),"Fenster ohne Vollbild als Spiel erkannt");
     var size=new Size(214,160);
     foreach(var area in new[]{new Rectangle(0,0,1920,1040),new Rectangle(-1920,-400,1920,1040),new Rectangle(0,0,800,560)}){
       var route=DesktopMotion.Route(area,size);

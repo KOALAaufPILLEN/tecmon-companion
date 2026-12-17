@@ -1573,5 +1573,21 @@
  "Vorschau des gewählten Basismodells": "Seçilen temel modelin önizlemesi",
  "Modell verwenden": "Modeli kullan",
  "Modellkatalog wird geladen …": "Model kataloğu yükleniyor …",
- "Passende Augen mitladen · eigene Gesichter behalten": "Uygun gözleri yükle · özel yüzleri koru"
+ "Passende Augen mitladen · eigene Gesichter behalten": "Uygun gözleri yükle · özel yüzleri koru",
+ "Spiele erkennen": "Oyun algılama",
+ "Beim Spielen wird TecMon sparsam. Als Spiel zählen bekannte Spiele, von dir markierte Spiele, Programme aus den Spieleordnern von Steam, Epic, GOG, Ubisoft und EA sowie Spiele im exklusiven Vollbild. Werkzeuge, die dort liegen, kannst du ausschließen.": "Oynarken TecMon kaynak tasarrufu yapar. Bilinen oyunlar, işaretlediğin oyunlar, Steam, Epic, GOG, Ubisoft ve EA oyun klasörlerindeki programlar ve özel tam ekrandaki oyunlar oyun sayılır. Oradaki araçları hariç tutabilirsin.",
+ "Programmname": "Program adı",
+ "z. B. crosshairx": "ör. crosshairx",
+ "Regel": "Kural",
+ "Kein Spiel": "Oyun değil",
+ "Immer ein Spiel": "Her zaman oyun",
+ "Regel speichern": "Kuralı kaydet",
+ "Zuletzt als Spiel erkannt:": "Son oyun olarak algılanan:",
+ "bekanntes Spiel": "bilinen oyun",
+ "Spieleordner": "oyun klasörü",
+ "Vollbild": "tam ekran",
+ "von dir markiert": "senin işaretlediğin",
+ "deine Regel": "senin kuralın",
+ "Seit dem Start noch kein Spiel erkannt.": "Başlangıçtan beri oyun algılanmadı.",
+ "Bitte den Programmnamen eintragen, zum Beispiel crosshairx.": "Program adını gir, örneğin crosshairx."
 }

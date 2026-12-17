@@ -1613,5 +1613,21 @@
  "Vorschau des gewählten Basismodells": "Preview of the selected base model",
  "Modell verwenden": "Use model",
  "Modellkatalog wird geladen …": "Loading model catalogue …",
- "Passende Augen mitladen · eigene Gesichter behalten": "Load matching eyes · keep custom faces"
+ "Passende Augen mitladen · eigene Gesichter behalten": "Load matching eyes · keep custom faces",
+ "Spiele erkennen": "Game detection",
+ "Beim Spielen wird TecMon sparsam. Als Spiel zählen bekannte Spiele, von dir markierte Spiele, Programme aus den Spieleordnern von Steam, Epic, GOG, Ubisoft und EA sowie Spiele im exklusiven Vollbild. Werkzeuge, die dort liegen, kannst du ausschließen.": "While you play, TecMon saves resources. Known games, games you marked, programs from the game folders of Steam, Epic, GOG, Ubisoft and EA, and games in exclusive fullscreen count as games. You can exclude tools that live there.",
+ "Programmname": "Program name",
+ "z. B. crosshairx": "e.g. crosshairx",
+ "Regel": "Rule",
+ "Kein Spiel": "Not a game",
+ "Immer ein Spiel": "Always a game",
+ "Regel speichern": "Save rule",
+ "Zuletzt als Spiel erkannt:": "Last detected as a game:",
+ "bekanntes Spiel": "known game",
+ "Spieleordner": "game folder",
+ "Vollbild": "fullscreen",
+ "von dir markiert": "marked by you",
+ "deine Regel": "your rule",
+ "Seit dem Start noch kein Spiel erkannt.": "No game detected since start.",
+ "Bitte den Programmnamen eintragen, zum Beispiel crosshairx.": "Please enter the program name, for example crosshairx."
 }

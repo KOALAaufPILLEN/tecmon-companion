@@ -125,6 +125,31 @@ async function figureSettings(change,control){
   catch(error){notice(error);if(control)control.disabled=false;if(figureState)showFigure(figureState);}
 }
 $('figure-motion')?.addEventListener('change',e=>figureSettings({motion:e.target.value},e.target));
+/* Spiele erkennen (Nutzerwunsch 17.12.2026): Regeln je Programmname in desktop.json (gameRules), „Kein Spiel“ für Werkzeuge. */
+const GAME_WHY={list:'bekanntes Spiel',store:'Spieleordner',fullscreen:'Vollbild',marked:'von dir markiert',rule:'deine Regel'};
+let gameRulesKey='';
+function showGameRules(state){
+  const list=$('game-rules-list'),last=$('game-rules-last');if(!list||!last||!state.desktop)return;
+  const rules=state.desktop.gameRules||{},game=state.desktopRuntime?.game||'',why=state.desktopRuntime?.gameWhy||'';
+  const key=JSON.stringify([rules,game,why]);if(key===gameRulesKey)return;gameRulesKey=key;
+  last.replaceChildren();
+  if(game){const name=el('b',game);name.setAttribute('translate','no');last.append(el('span','Zuletzt als Spiel erkannt:'),name,el('span',GAME_WHY[why]||'Spiel'));
+    if(rules[game]!=='exclude'){const b=el('button','Kein Spiel');b.type='button';b.className='subtle';b.addEventListener('click',()=>saveGameRule(game,'exclude',b));last.append(' ',b);}}
+  else last.append(el('span','Seit dem Start noch kein Spiel erkannt.'));
+  list.replaceChildren();
+  for(const [name,mode] of Object.entries(rules).sort((a,b)=>a[0].localeCompare(b[0]))){
+    const row=el('li'),label=el('b',name);label.setAttribute('translate','no');
+    const remove=el('button','Entfernen');remove.type='button';remove.className='subtle';remove.addEventListener('click',()=>saveGameRule(name,'',remove));
+    row.append(label,el('span',mode==='exclude'?'Kein Spiel':'Immer ein Spiel'),remove);list.append(row);
+  }
+}
+async function saveGameRule(name,mode,control){
+  const rules={...(figureState?.gameRules||{})};const app=String(name||'').trim().toLowerCase().replace(/\.exe$/,'');
+  if(!app){notice({message:'Bitte den Programmnamen eintragen, zum Beispiel crosshairx.'});return;}
+  if(mode)rules[app]=mode;else delete rules[app];
+  await figureSettings({gameRules:rules},control);gameRulesKey='';
+}
+$('game-rules-add')?.addEventListener('click',e=>saveGameRule($('game-rules-app').value,$('game-rules-mode').value,e.currentTarget).then(()=>{$('game-rules-app').value='';}));
 if($('figure-menu-key'))for(const key of [...Array.from({length:12},(_,i)=>`F${i+1}`),...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789','Home','End','Insert','PageUp','PageDown','Pause']){const option=el('option',key);option.value=key;$('figure-menu-key').append(option);}
 for(const [id,key] of [['figure-menu-key','menuKey'],['figure-menu-modifier','menuModifier'],['figure-bubble-placement','bubblePlacement']])$(id)?.addEventListener('change',e=>figureSettings({[key]:e.target.value},e.target));
 for(const b of document.querySelectorAll('#figure-quality [data-quality]'))b.addEventListener('click',()=>figureSettings({quality:b.dataset.quality}));
@@ -215,6 +240,7 @@ async function refresh() {
   /* Paket-Sichtbarkeit (cs2-only usw.) vor showFigure(): sonst wählt ein automatisch startender Rundgang Karten fehlender Pakete aus. */
   if(state.games)showGames(state.games);
   if(state.desktop)showFigure(state.desktop);
+  showGameRules(state);
   if($('figure-menu-key-status')){const r=state.desktopRuntime,d=state.desktop;$('figure-menu-key-status').textContent=d?.menuKey==='none'?'Keine Menütaste eingerichtet. Maus und Tray funktionieren weiterhin.':!r?.connected||r.key!==d?.menuKey||r.modifier!==d?.menuModifier?'Warte auf Rückmeldung der Desktop-Figur …':r.registered?'Menütaste ist aktiv. Erneut drücken schließt das Popup.':'Diese Taste ist belegt oder von Windows reserviert. Bitte eine andere wählen.';}
   showVideoTools(state.videoTools);
   panelHints(state);

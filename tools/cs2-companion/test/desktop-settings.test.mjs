@@ -13,7 +13,15 @@ test('independent sizes and bubble colours survive concurrent saves and restart'
 });
 
 test("Desktop-Einstellungen: Standard ist 3D, Umherfliegen an, Autostart aus", () => {
-  assert.deepEqual(cleanDesktopSettings(null), { ...APPEARANCE_DEFAULTS, followMouse: true, lookDefaults: LOOK_DEFAULTS, quality: "high", motion: "chill", gameEconomy: true, wander: true, animate: true, foreground: true, autostart: false, chatPos: null, chatWindowPos: null, ui: "advanced", tutorial: TUTORIAL_VERSION, bubblePlacement: "both", menuKey: "none", menuModifier: "none", favorites: [], language: "de" });
+  assert.deepEqual(cleanDesktopSettings(null), { ...APPEARANCE_DEFAULTS, gameRules: {}, followMouse: true, lookDefaults: LOOK_DEFAULTS, quality: "high", motion: "chill", gameEconomy: true, wander: true, animate: true, foreground: true, autostart: false, chatPos: null, chatWindowPos: null, ui: "advanced", tutorial: TUTORIAL_VERSION, bubblePlacement: "both", menuKey: "none", menuModifier: "none", favorites: [], language: "de" });
+});
+
+test("Spielerkennung: Regeln nur als Programmname → game/exclude, höchstens 64", () => {
+  assert.deepEqual(cleanDesktopSettings({ gameRules: { "CrosshairX.exe": "exclude", dawnofwar4: "game", "../x": "game", gct: "spiel", "": "game" } }).gameRules, { crosshairx: "exclude", dawnofwar4: "game" });
+  assert.deepEqual(cleanDesktopSettings({ gameRules: null }, { gameRules: { a: "game" } }).gameRules, {});
+  assert.deepEqual(cleanDesktopSettings({ gameRules: ["x"] }, { gameRules: { a: "game" } }).gameRules, { a: "game" }, "Liste statt Objekt bleibt beim alten Wert");
+  const many = Object.fromEntries(Array.from({ length: 70 }, (_, i) => [`app${i}`, "exclude"]));
+  assert.equal(Object.keys(cleanDesktopSettings({ gameRules: many }).gameRules).length, 64);
 });
 
 test("Menü-Favoriten: nur Kennungen, ohne Dubletten, Reihenfolge bleibt", () => {

@@ -1613,5 +1613,21 @@
  "Vorschau des gewählten Basismodells": "Vista previa del modelo base seleccionado",
  "Modell verwenden": "Usar modelo",
  "Modellkatalog wird geladen …": "Cargando catálogo de modelos …",
- "Passende Augen mitladen · eigene Gesichter behalten": "Cargar ojos a juego · conservar caras propias"
+ "Passende Augen mitladen · eigene Gesichter behalten": "Cargar ojos a juego · conservar caras propias",
+ "Spiele erkennen": "Detectar juegos",
+ "Beim Spielen wird TecMon sparsam. Als Spiel zählen bekannte Spiele, von dir markierte Spiele, Programme aus den Spieleordnern von Steam, Epic, GOG, Ubisoft und EA sowie Spiele im exklusiven Vollbild. Werkzeuge, die dort liegen, kannst du ausschließen.": "Mientras juegas, TecMon ahorra recursos. Cuentan como juegos los juegos conocidos, los que marcaste, los programas de las carpetas de juegos de Steam, Epic, GOG, Ubisoft y EA y los juegos en pantalla completa exclusiva. Puedes excluir las herramientas que estén ahí.",
+ "Programmname": "Nombre del programa",
+ "z. B. crosshairx": "p. ej. crosshairx",
+ "Regel": "Regla",
+ "Kein Spiel": "No es un juego",
+ "Immer ein Spiel": "Siempre un juego",
+ "Regel speichern": "Guardar regla",
+ "Zuletzt als Spiel erkannt:": "Último detectado como juego:",
+ "bekanntes Spiel": "juego conocido",
+ "Spieleordner": "carpeta de juegos",
+ "Vollbild": "pantalla completa",
+ "von dir markiert": "marcado por ti",
+ "deine Regel": "tu regla",
+ "Seit dem Start noch kein Spiel erkannt.": "Ningún juego detectado desde el inicio.",
+ "Bitte den Programmnamen eintragen, zum Beispiel crosshairx.": "Escribe el nombre del programa, por ejemplo crosshairx."
 }

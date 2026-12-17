@@ -3947,6 +3947,8 @@ class DesktopPet : Form {
   void ApplyDesktop(Dictionary<string,object> d){
     ApplyAppearance(d);
     desktopKnown=true;followMouse=Flag(d,"followMouse",false);
+    object rulesRaw;gameRules.Clear();var rules=d.TryGetValue("gameRules",out rulesRaw)?rulesRaw as Dictionary<string,object>:null;
+    if(rules!=null)foreach(var pair in rules){string v=Convert.ToString(pair.Value);if(v=="game"||v=="exclude")gameRules[pair.Key.ToLowerInvariant()]=v;}
     object movement;motionMode=d.TryGetValue("motion",out movement)?Convert.ToString(movement):Flag(d,"wander",true)?"chill":"still";if(motionMode!="still"&&motionMode!="hyper")motionMode="chill";wandering=motionMode!="still";gameEconomy=Flag(d,"gameEconomy",true);animate=Flag(d,"animate",true);foreground=Flag(d,"foreground",true);autostart=Flag(d,"autostart",false);
     mirrorAnchorAt=-100;object setting;bubblePlacement=d.TryGetValue("bubblePlacement",out setting)?Convert.ToString(setting):"both";menuKey=d.TryGetValue("menuKey",out setting)?Convert.ToString(setting):"none";menuModifier=d.TryGetValue("menuModifier",out setting)?Convert.ToString(setting):"none";UpdateMenuHotkey();
     object q;highQuality=!(d.TryGetValue("quality",out q)&&Convert.ToString(q)=="low");
@@ -4141,9 +4143,20 @@ class DesktopPet : Form {
   /* Selbst markierte Spiele (Chat aller Spiele, Scoreboard) lösen den Sparmodus ebenso aus (PC-Test 13.12.2026). */
   readonly HashSet<string> chatApps=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
   bool MarkedGame(string name){if(chatApps.Contains(name))return true;foreach(var key in scoreGames.Keys)if(string.Equals(key,name,StringComparison.OrdinalIgnoreCase))return true;return false;}
+  /* Eigene Regel je Programm (Nutzerwunsch 17.12.2026): "exclude" = nie Spiel (Werkzeuge in Steam-Ordnern), "game" = immer. */
+  readonly Dictionary<string,string> gameRules=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+  static readonly string[] KnownGames={"cs2","dota2","deadlock","citadel","wardogs","valorant-win64-shipping","r5apex","fortniteclient-win64-shipping","league of legends"};
+  string lastGameName="",lastGameWhy="";
+  string GameReason(int id,string name){
+    string rule;if(gameRules.TryGetValue(name,out rule))return rule=="game"?"rule":"";
+    if(KnownGames.Contains(name)||UnrealGame(name))return "list";if(MarkedGame(name))return "marked";
+    if(GamePath(id))return "store";if(FullscreenGame(name))return "fullscreen";return "";
+  }
   void UpdateGameSession(){
     bool running=false;gameForeground=false;
-    try{int id;GetWindowThreadProcessId(GetForegroundWindow(),out id);if(id>0){string name=ProcName.Of(id).ToLowerInvariant();if(new[]{"cs2","dota2","deadlock","citadel","wardogs","valorant-win64-shipping","r5apex","fortniteclient-win64-shipping","league of legends"}.Contains(name)||UnrealGame(name)||UnrealPath(id)||MarkedGame(name)){gameProcess=id;gameForeground=true;}}
+    try{int id;GetWindowThreadProcessId(GetForegroundWindow(),out id);if(id>0){string name=ProcName.Of(id).ToLowerInvariant();string why=GameReason(id,name);
+        if(why!=""){gameProcess=id;gameForeground=true;lastGameName=name;lastGameWhy=why;}
+        else if(id==gameProcess&&gameRules.ContainsKey(name))gameProcess=0;/* gerade ausgeschlossen: Sparmodus sofort beenden */}
       /* Läuft das Spiel noch? Nur Exit-Code mit begrenzten Leserechten: Process.HasExited warf bei Spielen mit
          Adminrechten, dann fiel der Sparmodus weg, sobald das Spiel nicht mehr vorn lag. */
       if(gameProcess>0)running=StillRunning(gameProcess);
@@ -4164,10 +4177,29 @@ class DesktopPet : Form {
   [System.Runtime.InteropServices.DllImport("kernel32.dll",SetLastError=true)] static extern IntPtr OpenProcess(int access,bool inherit,int id);
   [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
   [System.Runtime.InteropServices.DllImport("kernel32.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr h,int flags,StringBuilder path,ref int size);
-  int unrealPathId=-1;bool unrealPathHit;
-  bool UnrealPath(int id){
-    if(id==unrealPathId)return unrealPathHit;unrealPathId=id;unrealPathHit=UnrealExePath(ImagePath(id));return unrealPathHit;
+  /* Spiele aus den Spieleordnern der Stores (Nutzer-PC 17.12.2026: Dawn of War 4 lief ungebremst mit Mausblick, 116 %
+     eines Kerns): Exe unter steamapps\common, Epic, GOG, Ubisoft, EA oder XboxGames, ohne Launcher, Absturzmelder,
+     Installer und Hilfsprogramme. Gleiches Lesen des Pfads wie bei Unreal, einmal je Prozess-ID. */
+  int gamePathId=-1;bool gamePathHit;
+  bool GamePath(int id){
+    if(id==gamePathId)return gamePathHit;gamePathId=id;string path=ImagePath(id);gamePathHit=UnrealExePath(path)||StoreGamePath(path);return gamePathHit;
   }
+  static readonly string[] StoreRoots={"\\steamapps\\common\\","\\epic games\\","\\gog galaxy\\games\\","\\gog games\\","\\ubisoft game launcher\\games\\","\\ea games\\","\\xboxgames\\"};
+  static readonly string[] NotGameDirs={"\\epic games\\launcher\\","\\_commonredist\\","\\steamworks shared\\","\\wallpaper_engine\\","\\steamvr\\","\\easyanticheat","\\battleye\\","\\redist","\\directx\\","\\installers\\","\\support\\",
+    /* Werkzeuge, die bei Steam liegen (Nutzer-PC 17.12.2026): eigene Ausnahmen setzt man in den Einstellungen. */
+    "\\crosshair","\\game chat translator\\","\\s&box","\\sbox","\\gamemaker","\\soundpad\\","\\blender\\","\\lossless scaling\\","\\fpsvr\\","\\aseprite\\","\\rpg maker","\\obs studio\\"};
+  static readonly string[] NotGameNames={"launcher","crash","report","setup","install","redist","unins","update","patcher","wallpaper","helper","anticheat","be_service","eac","dxsetup","vc_redist","vcredist","webview","cefprocess","uploader","bugsplat","createdump","server","editor","config","settings"};
+  internal static bool StoreGamePath(string path){
+    if(string.IsNullOrEmpty(path))return false;string p=path.ToLowerInvariant().Replace('/','\\');
+    if(!p.EndsWith(".exe"))return false;bool store=false;foreach(var r in StoreRoots)if(p.Contains(r)){store=true;break;}if(!store)return false;
+    foreach(var d in NotGameDirs)if(p.Contains(d))return false;
+    string file=p.Substring(p.LastIndexOf('\\')+1);foreach(var n in NotGameNames)if(file.Contains(n))return false;
+    return true;
+  }
+  /* Spiel im exklusiven Vollbild (SHQueryUserNotificationState = 3) gilt immer als Spiel, außer Browser und Videoplayer. */
+  static readonly HashSet<string> NotGameApps=new HashSet<string>(StringComparer.OrdinalIgnoreCase){"explorer","chrome","msedge","firefox","opera","brave","vivaldi","vlc","mpc-hc","mpc-hc64","mpc-be64","potplayermini64","wmplayer","video.ui","microsoft.media.player","powerpnt","obs64","tecmon companion"};
+  internal static bool FullscreenGameApp(string name,int quns){return quns==3&&!string.IsNullOrEmpty(name)&&!NotGameApps.Contains(name);}
+  bool FullscreenGame(string name){int quns;return SHQueryUserNotificationState(out quns)==0&&FullscreenGameApp(name,quns);}
   internal static bool UnrealExePath(string path){
     if(string.IsNullOrEmpty(path))return false;string p=path.ToLowerInvariant().Replace('/','\\');
     return p.EndsWith(".exe")&&!p.Contains("\\engine\\binaries\\")&&(p.Contains("\\binaries\\win64\\")||p.Contains("\\binaries\\wingdk\\"));
@@ -4338,7 +4370,7 @@ class DesktopPet : Form {
   double fontsReported=-1000;
   async void ReportMenuHotkey(){
     if(preview||clock.Elapsed.TotalSeconds-menuHotkeyReported<5)return;menuHotkeyReported=clock.Elapsed.TotalSeconds;
-    var report=new Dictionary<string,object>{{"key",menuKey},{"modifier",menuModifier},{"registered",menuHotkeyRegistered},{"economy",gameSession&&gameEconomy},{"studio",studioSuspended},{"baseModel",FigureModelSource.Active}};
+    var report=new Dictionary<string,object>{{"key",menuKey},{"modifier",menuModifier},{"registered",menuHotkeyRegistered},{"economy",gameSession&&gameEconomy},{"studio",studioSuspended},{"baseModel",FigureModelSource.Active},{"game",lastGameName},{"gameWhy",lastGameWhy}};
     /* Installierte Schriftarten (nur Namen) höchstens jede Minute, für die Auswahl der Chat-Schrift; der Dienst hält sie nur im Speicher. */
     if(clock.Elapsed.TotalSeconds-fontsReported>=60){fontsReported=clock.Elapsed.TotalSeconds;var names=new List<string>(ChatOverlay.InstalledFonts());names.Sort(StringComparer.OrdinalIgnoreCase);if(names.Count>600)names=names.GetRange(0,600);report["fonts"]=names;}
     try{await Request("/api/desktop/runtime",true,TecMon.Json.Serialize(report));}catch{}

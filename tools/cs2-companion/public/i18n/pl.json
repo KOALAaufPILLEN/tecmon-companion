@@ -1613,5 +1613,21 @@
  "Vorschau des gewählten Basismodells": "Podgląd wybranego modelu bazowego",
  "Modell verwenden": "Użyj modelu",
  "Modellkatalog wird geladen …": "Ładowanie katalogu modeli …",
- "Passende Augen mitladen · eigene Gesichter behalten": "Wczytaj pasujące oczy · zachowaj własne twarze"
+ "Passende Augen mitladen · eigene Gesichter behalten": "Wczytaj pasujące oczy · zachowaj własne twarze",
+ "Spiele erkennen": "Wykrywanie gier",
+ "Beim Spielen wird TecMon sparsam. Als Spiel zählen bekannte Spiele, von dir markierte Spiele, Programme aus den Spieleordnern von Steam, Epic, GOG, Ubisoft und EA sowie Spiele im exklusiven Vollbild. Werkzeuge, die dort liegen, kannst du ausschließen.": "Podczas gry TecMon oszczędza zasoby. Za gry uznawane są znane gry, gry oznaczone przez ciebie, programy z folderów gier Steam, Epic, GOG, Ubisoft i EA oraz gry w wyłącznym trybie pełnoekranowym. Narzędzia, które tam leżą, możesz wykluczyć.",
+ "Programmname": "Nazwa programu",
+ "z. B. crosshairx": "np. crosshairx",
+ "Regel": "Reguła",
+ "Kein Spiel": "To nie gra",
+ "Immer ein Spiel": "Zawsze gra",
+ "Regel speichern": "Zapisz regułę",
+ "Zuletzt als Spiel erkannt:": "Ostatnio wykryto jako grę:",
+ "bekanntes Spiel": "znana gra",
+ "Spieleordner": "folder gier",
+ "Vollbild": "pełny ekran",
+ "von dir markiert": "oznaczone przez ciebie",
+ "deine Regel": "twoja reguła",
+ "Seit dem Start noch kein Spiel erkannt.": "Od uruchomienia nie wykryto żadnej gry.",
+ "Bitte den Programmnamen eintragen, zum Beispiel crosshairx.": "Wpisz nazwę programu, na przykład crosshairx."
 }
