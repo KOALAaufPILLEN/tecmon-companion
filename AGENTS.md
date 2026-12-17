@@ -1233,6 +1233,7 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   markierten Spielen zeigt die Karte eine Auswahl `#screen-chat-game` (nach Namen sortiert, mit an/aus) und darunter nur die
   Zeile des gewählten Spiels; ab `GAME_SEARCH_FROM` (8) Spielen ein Suchfeld. Vorauswahl: gerade erkanntes Spiel, sonst das
   erste. Wahl und Suche nur im Browser-Speicher, nichts gespeichert. Neue Einstellungen je Spiel in diese Zeile bauen.
+  Höchstens `MAX_PROFILES` (64, vorher 16) Spiele; nur erhöhen, nie senken (ältere Versionen laden nur die ersten 16).
 - Lesen nur im PowerShell-Helfer `OCR_WORKER` (ohne Skriptdatei, Werte nur über `TECMON_SCREEN_CHAT`): GDI-Kopie des
   Rechtecks und Windows.Media.Ocr, Bilder nur im Arbeitsspeicher, nie auf die Platte, nie verschicken. Kein Hook, kein
   Speicherzugriff, keine Eingaben; Test in `test/screen-chat.test.mjs` nicht lockern. Helfer beendet sich ohne Companion.

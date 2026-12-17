@@ -15,6 +15,8 @@ gewählte Stufe ausgegraut sein, mit Tooltip und einer Möglichkeit, ihn direkt 
 - Chat aller Spiele: Ab zwei markierten Spielen ist die Spieleliste ein Menü (Auswahl „Spiel“ mit an/aus und Zählung),
   darunter nur die Einstellungen des gewählten Spiels; ab acht Spielen kommt ein Suchfeld dazu (Nutzerwunsch 17.12.2026,
   „wird sonst zu lang, wenn man 40 Spiele durch hat“).
+- Chat aller Spiele: höchstens 64 statt 16 Spiele (`MAX_PROFILES`); vorher kam ab dem 17. Spiel eine Fehlermeldung.
+  Wer auf eine ältere Version zurückgeht, behält dort nur die ersten 16.
 - Neue Texte in allen sieben Katalogen.
 - Grenzen: beides im Browser mit nachgestelltem Zustand geprüft (40 Spiele), auf dem Nutzer-PC noch nicht.
 
