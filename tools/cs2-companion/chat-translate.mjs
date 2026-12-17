@@ -96,6 +96,12 @@ export const ENGINE = {
 const ENGINE_FILES = ["translator.js", "worker/translator-worker.js", "worker/bergamot-translator-worker.js", "worker/bergamot-translator-worker.wasm"];
 
 export const CHAT_OVERLAY_NOTICE_VERSION = 1;
+/**
+ * Zeigt die Figur den CS2-Chat über dem Spiel oder im eigenen Chat-Fenster? Das Chat-Fenster braucht seit 17.12.2026 kein
+ * eingeschaltetes Overlay mehr, nur den einmal bestätigten Hinweis (Nutzermeldung: Fenster blieb leer, weil das Overlay aus war).
+ * `state` ist `state()` des Übersetzers (`overlay` und `accepted` dort schon gegen die Hinweisversion geprüft).
+ */
+export const cs2ChatShown = (state) => Boolean(state?.enabled && (state.overlay || (state.window && state.accepted)));
 export const CHAT_OVERLAY_NOTICE = [
   "Das Chat-Overlay ist ein eigenes, durchklickbares TecMon-Fenster über der Stelle, an der CS2 den Chat zeigt. Es greift nicht in CS2 ein: kein Hook, keine Injektion, kein Speicherzugriff, keine Eingaben.",
   "Es erscheint nur, wenn CS2 im Modus „Vollbild-Fenstermodus“ läuft und im Vordergrund ist. Im echten Vollbild bleibt es aus; die Übersetzungen siehst du dann im Companion-Fenster.",

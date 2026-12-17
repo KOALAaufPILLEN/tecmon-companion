@@ -3,6 +3,18 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.75.2 · Übersetzung verschwindet nicht mehr (17.12.2026)
+
+Stand: offener PR, noch nicht gemergt und nicht veröffentlicht. Nutzermeldung 17.12.2026: „Übersetzungen werden nicht
+angezeigt, das Fadenkreuz bleibt, nur der Translator nicht“. Auf dem PC übersetzten alle drei Stufen; die Anzeige fehlte.
+
+- CS2-Chat-Fenster hängt nicht mehr am Schalter „Chat-Overlay“: Es erscheint mit Chat-Übersetzer, Haken „Als eigenes
+  Chat-Fenster“ und einmal bestätigtem Overlay-Hinweis (`cs2ChatShown()`). Vorher blieb es bei ausgeschaltetem Overlay
+  leer, obwohl der Haken gespeichert war; der Haken ist jetzt auch ohne Overlay sichtbar.
+- „Originalchat verdecken“: Ohne frische Zeilen fällt die Anzeige auf das Chat-Fenster zurück, wenn es an ist, statt nach
+  der Anzeigedauer (Standard 30 s) ganz zu verschwinden. Die Abdeckung bleibt so klein wie bisher.
+- Grenzen: Fenster-Wechsel zwischen Abdeckung und Chat-Fenster nur per Code und Mono-Build geprüft, nicht in CS2.
+
 ## 0.75.1 · Originalaugen und vollständige Modellwahl (15.12.2026)
 
 Stand: am 15.12.2026 mit PR #240 (`ae66f1b`) gemergt. Ubuntu-/Windows-CI vollständig grün: 450 aktive Node-Tests, 3 bestehende Auslassungen; native Galerie-, Modell-, Gesichts-, Updater- und Dateisperren-Prüfungen erfolgreich. Release v0.75.1 am 15.12.2026 veröffentlicht; vollständiger Setup-/Updater-Build und isolierte Installation geprüft. Öffentlicher Updater gegen Manifest/SHA-256 geprüft (15.119.360 Bytes).

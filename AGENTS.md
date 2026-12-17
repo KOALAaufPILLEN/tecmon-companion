@@ -1247,7 +1247,9 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   gibt nur Programm und Bereich (Zehntausendstel) der eingeschalteten Spiele; die Figur legt `ChatOverlay` deckend genau
   darüber (`PaintCover()`, neueste Zeilen unten), aber nur, wenn `SetWindowDisplayAffinity(…, 0x11)` gelingt, sonst
   normales Overlay. Der Lese-Helfer schwärzt solche Fenster nicht (sie fehlen im Foto). Nur Darstellung, kein Spielzugriff.
-  Verdecken hat Vorrang vor dem Chat-Fenster, solange ein markiertes Spiel vorn liegt. Das Chat-Fenster (`Free`) ist immer
+  Verdecken hat Vorrang vor dem Chat-Fenster, solange ein markiertes Spiel vorn liegt und frische Zeilen da sind; ohne frische
+  Zeilen steht das Chat-Fenster (falls an) wieder an seiner Stelle (Nutzermeldung 17.12.2026: Übersetzung verschwand nach der
+  Anzeigedauer ganz). Die Abdeckung bleibt dabei nie größer als die frischen Zeilen. Das Chat-Fenster (`Free`) ist immer
   aus Fotos ausgenommen, damit es auf dem markierten Bereich keine Zeilen schwärzt (PC-Test 13.12.2026).
   Farben aus dem Spiel (Nutzerwunsch 13.12.2026, `gameColors`, Standard an): der Lese-Helfer bestimmt je OCR-Zeile nur die
   Schriftfarbe von Name (bis zum Doppelpunkt) und Text aus demselben Foto im Arbeitsspeicher (`TecMonInk`), gibt nur `#rrggbb`
@@ -1407,8 +1409,8 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   gibt nur fertig übersetzte, frische Zeilen; `/api/state` liefert sie als `chatBubble`. `ShowChatBubble()` in `TecMon.cs` nutzt eine
   eigene `TipBubble` (`chatTip`), zeigt jede Zeile einmal und nimmt nie den Fokus. Sie hängt nicht am `quiet` der Rundentipps und
   zählt nicht zum `BRIEFING_LIMIT`; Tipp-Logik nicht über diese Blase umgehen.
-- **Chat-Fenster** (Nutzerwunsch 22.11.2026, `window` in `chat-translate.json`, nur mit eingeschaltetem und bestätigtem
-  Chat-Overlay): `ChatOverlay.Free` fängt in seiner Fläche die Maus, lässt sich jederzeit ziehen, wird nie aktiviert und steht nur,
+- **Chat-Fenster** (Nutzerwunsch 22.11.2026, `window` in `chat-translate.json`, nur mit bestätigtem Overlay-Hinweis; seit
+  17.12.2026 nicht mehr an den Overlay-Schalter gebunden, `cs2ChatShown()`, Nutzermeldung: Fenster blieb bei Overlay aus leer): `ChatOverlay.Free` fängt in seiner Fläche die Maus, lässt sich jederzeit ziehen, wird nie aktiviert und steht nur,
   solange ein Prozess `cs2` läuft (Prozessliste höchstens alle 2 s, kein Zugriff auf den Prozess). Position wie beim Overlay in `chatPos`.
   Chatzeilen wie im CS2-Chat (Nutzerwunsch 09.12.2026): Kennung vorn (`ChatTag()`: „[ALLE]“, „[TEAM]“, „[ZUSCHAUER]“),
   dann der Name; Overlay und Fenster zeichnen alle Nachrichten in einem Block direkt untereinander ohne Leerraum und den

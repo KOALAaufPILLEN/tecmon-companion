@@ -1247,11 +1247,12 @@ async function loadChat(){
   $('chat-overlay-status').textContent=chat.overlay?'An':'Aus';$('chat-overlay-status').classList.toggle('on',chat.overlay);
   $('chat-notice').replaceChildren(...chat.notice.map(t=>el('li',t)));
   $('chat-overlay-toggle').textContent=chat.overlay?'Overlay ausschalten':chat.accepted?'Overlay einschalten':'Overlay einschalten …';
-  if($('chat-look')){$('chat-look').hidden=chatLookTarget!=='screen'&&!(chat.enabled&&chat.overlay);if(chatLookTarget!=='screen')renderChatLook(chat);}
-  if($('chat-window-wrap')){$('chat-window-wrap').hidden=!(chat.enabled&&chat.overlay);$('chat-window').checked=Boolean(chat.window);}
-  if($('chat-window-need'))$('chat-window-need').hidden=Boolean(chat.enabled&&chat.overlay);
+  if($('chat-look')){$('chat-look').hidden=chatLookTarget!=='screen'&&!(chat.enabled&&(chat.overlay||(chatLookTarget==='windowLook'&&chat.accepted)));if(chatLookTarget!=='screen')renderChatLook(chat);}
+  /* Chat-Fenster seit 17.12.2026 auch ohne eingeschaltetes Overlay, nur mit einmal bestätigtem Hinweis (cs2ChatShown im Dienst). */
+  if($('chat-window-wrap')){$('chat-window-wrap').hidden=!(chat.enabled&&chat.accepted);$('chat-window').checked=Boolean(chat.window);}
+  if($('chat-window-need'))$('chat-window-need').hidden=Boolean(chat.enabled&&chat.accepted);
   $('chat-overlay-move').hidden=!(chat.enabled&&chat.overlay);$('chat-overlay-reset').hidden=!(chat.enabled&&chat.overlay);
-  const hint=!chat.enabled?'':!chat.overlay?'Das Overlay ist aus: Übersetzungen erscheinen dann nur hier in der Liste. Schalte es ein, um sie im Spiel über dem Chat zu sehen.':chat.windowMode==='fullscreen'?'CS2 läuft im echten Vollbild: dort kann kein Fenster darüber liegen. Stelle in CS2 unter Video den Anzeigemodus auf „Vollbild-Fenstermodus“.':chat.windowMode==='windowed'?'CS2 läuft im Fenster: das Overlay erscheint nur im Vollbild-Fenstermodus.':'';
+  const hint=!chat.enabled||(!chat.overlay&&chat.window)?'':!chat.overlay?'Das Overlay ist aus: Übersetzungen erscheinen dann nur hier in der Liste. Schalte es ein, um sie im Spiel über dem Chat zu sehen.':chat.windowMode==='fullscreen'?'CS2 läuft im echten Vollbild: dort kann kein Fenster darüber liegen. Stelle in CS2 unter Video den Anzeigemodus auf „Vollbild-Fenstermodus“.':chat.windowMode==='windowed'?'CS2 läuft im Fenster: das Overlay erscheint nur im Vollbild-Fenstermodus.':'';
   $('chat-overlay-hint').textContent=hint;$('chat-overlay-hint').hidden=!hint;
   const next=JSON.stringify(messages.map(m=>[m.id,m.status]));if(next===chatSignature)return;chatSignature=next;
   const list=$('chat-list');list.replaceChildren();
