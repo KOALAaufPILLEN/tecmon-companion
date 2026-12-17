@@ -1555,5 +1555,8 @@
  "Übersetzer vom Sparmodus ausnehmen": "Exclure le traducteur du mode économie",
  "TecMon selbst bleibt beim Spielen sparsam, nur der Übersetzer nutzt dann deine Stufe.": "TecMon reste économe en jeu, seul le traducteur utilise alors ton niveau.",
  "Beim Spielen übersetzt gerade „Schnell“, weil der Sparmodus für den Übersetzer an ist.": "En jeu, c’est « Rapide » qui traduit, car le mode économie est activé pour le traducteur.",
- "beim Spielen Schnell": "Rapide en jeu"
+ "beim Spielen Schnell": "Rapide en jeu",
+ "Spielname": "Nom du jeu",
+ "{0} Spiele markiert, {1} an": "{0} jeux marqués, {1} activés",
+ "{0} gefunden": "{0} trouvés"
 }

@@ -1618,5 +1618,8 @@
  "Übersetzer vom Sparmodus ausnehmen": "Wyłącz tłumacza z trybu oszczędzania",
  "TecMon selbst bleibt beim Spielen sparsam, nur der Übersetzer nutzt dann deine Stufe.": "Sam TecMon nadal oszczędza podczas gry, tylko tłumacz używa wtedy twojego poziomu.",
  "Beim Spielen übersetzt gerade „Schnell“, weil der Sparmodus für den Übersetzer an ist.": "Podczas gry tłumaczy „Szybko”, bo tryb oszczędzania jest włączony dla tłumacza.",
- "beim Spielen Schnell": "Szybko podczas gry"
+ "beim Spielen Schnell": "Szybko podczas gry",
+ "Spielname": "Nazwa gry",
+ "{0} Spiele markiert, {1} an": "Oznaczone gry: {0}, włączone: {1}",
+ "{0} gefunden": "Znaleziono: {0}"
 }

@@ -3,17 +3,20 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## 0.75.3 · Sparmodus-Haken des Übersetzers sichtbar (17.12.2026)
+## 0.75.3 · Sparmodus-Haken sichtbar, Spieleliste als Menü (17.12.2026)
 
-Stand: offener PR, Merge nur mit Freigabe. Nutzerwunsch 17.12.2026: Ist der Sparmodus für den Übersetzer an, soll die
+Stand: offener PR, Merge nur mit Freigabe. Nutzerwünsche 17.12.2026: Ist der Sparmodus für den Übersetzer an, soll die
 gewählte Stufe ausgegraut sein, mit Tooltip und einer Möglichkeit, ihn direkt zu entfernen; TecMon selbst bleibt sparsam.
 
 - Übersetzer › Lokale Übersetzer: Bei Haken „Im Sparmodus beim Spielen „Schnell“ nutzen“, geladenem Zusatzmodell und
   eingeschaltetem „Beim Spielen automatisch sparsam“ sind Ausgewogen und Genau ausgegraut und gesperrt (Zusatz „beim
   Spielen Schnell“, Tooltip). Darunter steht der Grund mit dem Knopf „Übersetzer vom Sparmodus ausnehmen“. Die gespeicherte
   Stufe bleibt; nach dem Knopf gilt sie sofort auch beim Spielen. Die Figur bleibt beim Spielen sparsam.
+- Chat aller Spiele: Ab zwei markierten Spielen ist die Spieleliste ein Menü (Auswahl „Spiel“ mit an/aus und Zählung),
+  darunter nur die Einstellungen des gewählten Spiels; ab acht Spielen kommt ein Suchfeld dazu (Nutzerwunsch 17.12.2026,
+  „wird sonst zu lang, wenn man 40 Spiele durch hat“).
 - Neue Texte in allen sieben Katalogen.
-- Grenzen: im Browser mit nachgestelltem Zustand geprüft, auf dem Nutzer-PC noch nicht.
+- Grenzen: beides im Browser mit nachgestelltem Zustand geprüft (40 Spiele), auf dem Nutzer-PC noch nicht.
 
 ## 0.75.2 · Übersetzung verschwindet nicht mehr (17.12.2026)
 
