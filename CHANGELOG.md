@@ -111,7 +111,8 @@ Stand: ursprünglicher Projektionsstand; am 15.12.2026 zusammen mit #233 (`29de9
 
 ## 0.72.2 · Setup: Paketfrage passt wieder zur Spielauswahl, Clip-Puffer startet nie von selbst (15.12.2026)
 
-Stand: offener PR #237; Tests unter Linux, auf dem PC ungetestet.
+Stand: gemergt am 15.12.2026 als PR #237 (`f8e9020`), CI (Ubuntu, Windows) grün; auf dem PC ungetestet. Dazu: Setup bricht bei
+unlesbarer `clips.json` ab statt still weiterzumachen, schreibt sie atomar und Bildschirmleser hören „Ausgewählt.“ weiter.
 
 - Fehler aus dem Zusammenführen von 0.72.0 und 0.72.1: Beim Abwählen von CS2 zeigte die Paketfrage weiter HLAE und
   CS2-Stats statt „Clips aufnehmen (FFmpeg)“. Sie wechselt jetzt wieder mit der Spielauswahl.
