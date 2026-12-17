@@ -1550,5 +1550,10 @@
  "Vorschau des gewählten Basismodells": "Aperçu du modèle de base sélectionné",
  "Modell verwenden": "Utiliser ce modèle",
  "Modellkatalog wird geladen …": "Chargement du catalogue de modèles …",
- "Passende Augen mitladen · eigene Gesichter behalten": "Charger les yeux assortis · garder les visages personnalisés"
+ "Passende Augen mitladen · eigene Gesichter behalten": "Charger les yeux assortis · garder les visages personnalisés",
+ "Beim Spielen übersetzt gerade „Schnell“, weil der Sparmodus für den Übersetzer an ist. Deine Stufe gilt dann nur außerhalb von Spielen.": "En jeu, c’est « Rapide » qui traduit, car le mode économie est activé pour le traducteur. Ton niveau ne s’applique alors qu’en dehors des jeux.",
+ "Übersetzer vom Sparmodus ausnehmen": "Exclure le traducteur du mode économie",
+ "TecMon selbst bleibt beim Spielen sparsam, nur der Übersetzer nutzt dann deine Stufe.": "TecMon reste économe en jeu, seul le traducteur utilise alors ton niveau.",
+ "Beim Spielen übersetzt gerade „Schnell“, weil der Sparmodus für den Übersetzer an ist.": "En jeu, c’est « Rapide » qui traduit, car le mode économie est activé pour le traducteur.",
+ "beim Spielen Schnell": "Rapide en jeu"
 }

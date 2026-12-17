@@ -1613,5 +1613,10 @@
  "Vorschau des gewählten Basismodells": "Preview of the selected base model",
  "Modell verwenden": "Use model",
  "Modellkatalog wird geladen …": "Loading model catalogue …",
- "Passende Augen mitladen · eigene Gesichter behalten": "Load matching eyes · keep custom faces"
+ "Passende Augen mitladen · eigene Gesichter behalten": "Load matching eyes · keep custom faces",
+ "Beim Spielen übersetzt gerade „Schnell“, weil der Sparmodus für den Übersetzer an ist. Deine Stufe gilt dann nur außerhalb von Spielen.": "While playing, “Fast” is translating because eco mode is on for the translator. Your level then only applies outside of games.",
+ "Übersetzer vom Sparmodus ausnehmen": "Exempt translator from eco mode",
+ "TecMon selbst bleibt beim Spielen sparsam, nur der Übersetzer nutzt dann deine Stufe.": "TecMon itself stays economical while playing, only the translator then uses your level.",
+ "Beim Spielen übersetzt gerade „Schnell“, weil der Sparmodus für den Übersetzer an ist.": "While playing, “Fast” is translating because eco mode is on for the translator.",
+ "beim Spielen Schnell": "Fast while playing"
 }

@@ -1613,5 +1613,10 @@
  "Vorschau des gewählten Basismodells": "Podgląd wybranego modelu bazowego",
  "Modell verwenden": "Użyj modelu",
  "Modellkatalog wird geladen …": "Ładowanie katalogu modeli …",
- "Passende Augen mitladen · eigene Gesichter behalten": "Wczytaj pasujące oczy · zachowaj własne twarze"
+ "Passende Augen mitladen · eigene Gesichter behalten": "Wczytaj pasujące oczy · zachowaj własne twarze",
+ "Beim Spielen übersetzt gerade „Schnell“, weil der Sparmodus für den Übersetzer an ist. Deine Stufe gilt dann nur außerhalb von Spielen.": "Podczas gry tłumaczy „Szybko”, bo tryb oszczędzania jest włączony dla tłumacza. Twój poziom działa wtedy tylko poza grami.",
+ "Übersetzer vom Sparmodus ausnehmen": "Wyłącz tłumacza z trybu oszczędzania",
+ "TecMon selbst bleibt beim Spielen sparsam, nur der Übersetzer nutzt dann deine Stufe.": "Sam TecMon nadal oszczędza podczas gry, tylko tłumacz używa wtedy twojego poziomu.",
+ "Beim Spielen übersetzt gerade „Schnell“, weil der Sparmodus für den Übersetzer an ist.": "Podczas gry tłumaczy „Szybko”, bo tryb oszczędzania jest włączony dla tłumacza.",
+ "beim Spielen Schnell": "Szybko podczas gry"
 }

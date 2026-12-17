@@ -215,6 +215,7 @@ async function refresh() {
   /* Paket-Sichtbarkeit (cs2-only usw.) vor showFigure(): sonst wählt ein automatisch startender Rundgang Karten fehlender Pakete aus. */
   if(state.games)showGames(state.games);
   if(state.desktop)showFigure(state.desktop);
+  if(state.desktop){const on=state.desktop.gameEconomy!==false;if(on!==gameEconomyOn){gameEconomyOn=on;if(lastGemma)renderGemma(lastGemma);}}
   if($('figure-menu-key-status')){const r=state.desktopRuntime,d=state.desktop;$('figure-menu-key-status').textContent=d?.menuKey==='none'?'Keine Menütaste eingerichtet. Maus und Tray funktionieren weiterhin.':!r?.connected||r.key!==d?.menuKey||r.modifier!==d?.menuModifier?'Warte auf Rückmeldung der Desktop-Figur …':r.registered?'Menütaste ist aktiv. Erneut drücken schließt das Popup.':'Diese Taste ist belegt oder von Windows reserviert. Bitte eine andere wählen.';}
   showVideoTools(state.videoTools);
   panelHints(state);
@@ -1548,14 +1549,21 @@ function runRuleTest(){
 }
 $('screen-chat-test-run')?.addEventListener('click',runRuleTest);
 $('screen-chat-test-line')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();runRuleTest();}});
-let gemmaDevicesAsked=false,gemmaDeviceList='';
+let gemmaDevicesAsked=false,gemmaDeviceList='',lastGemma=null,gameEconomyOn=true;
+/* Sparmodus für den Übersetzer (Nutzerwunsch 17.12.2026): Ist der Haken an und spart TecMon beim Spielen
+   (desktop.gameEconomy), übersetzt beim Spielen immer „Schnell“. Dann Ausgewogen/Genau ausgrauen, den Grund
+   zeigen und die Ausnahme direkt anbieten. Die gespeicherte Stufe bleibt unverändert. */
+const gemmaEcoLocked=g=>!!g?.economyFast&&gameEconomyOn&&(g.installed||!!g.balanced?.installed);
 function renderGemma(g){
-  const sel=$('screen-chat-quality');if(!sel)return;
+  const sel=$('screen-chat-quality');if(!sel)return;lastGemma=g;
   if(document.activeElement!==sel)sel.value=g.mode;
-  sel.querySelector('option[value="exact"]').disabled=!g.installed;
+  const locked=gemmaEcoLocked(g),ecoTip='Beim Spielen übersetzt gerade „Schnell“, weil der Sparmodus für den Übersetzer an ist.';
+  const exOpt=sel.querySelector('option[value="exact"]');exOpt.disabled=!g.installed||locked;exOpt.textContent=locked?'Genau (Gemma) · beim Spielen Schnell':'Genau (Gemma)';
   // Mittlere Stufe „Ausgewogen“ (Hy-MT3): wählbar, sobald geladen; sonst sichtbar mit Hinweis zum Laden.
   const hy=g.balanced,hyOpt=sel.querySelector('option[value="balanced"]');
-  if(hyOpt){hyOpt.hidden=!hy;hyOpt.disabled=!hy?.installed;hyOpt.textContent=hy?.installed?'Ausgewogen (Hy-MT3)':'Ausgewogen (Hy-MT3) · erst laden';}
+  if(hyOpt){hyOpt.hidden=!hy;hyOpt.disabled=!hy?.installed||locked;hyOpt.textContent=!hy?.installed?'Ausgewogen (Hy-MT3) · erst laden':locked?'Ausgewogen (Hy-MT3) · beim Spielen Schnell':'Ausgewogen (Hy-MT3)';}
+  const qLabel=$('screen-chat-quality-label');if(qLabel){qLabel.classList.toggle('eco-dim',locked);if(locked)qLabel.title=ecoTip;else qLabel.removeAttribute('title');}
+  if($('screen-chat-eco-lock'))$('screen-chat-eco-lock').hidden=!locked;
   const mb=n=>`${Math.round(n/1048576).toLocaleString('de-DE')} MB`;
   const active=g.mode==='balanced'?!!hy?.installed:g.mode==='exact'&&g.installed;
   const ready=[g.installed?'Gemma bereit':'',hy?.installed?'Hy-MT3 bereit':''].filter(Boolean).join(' · ');
@@ -1582,6 +1590,7 @@ function renderGemma(g){
   note.textContent=(g.error?`${g.engine||'Gemma'}: ${g.error} `:'')+(g.offered?'':'Genau (Gemma) gibt es nur im installierten Windows-Companion. ')+note.dataset.base;
 }
 $('screen-chat-quality')?.addEventListener('change',e=>api('/api/gemma/mode',{mode:e.target.value}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(err=>{notice(err);loadScreenChat().catch(()=>{});}));
+$('screen-chat-eco-off')?.addEventListener('click',()=>api('/api/gemma/economy',{on:false}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));
 $('screen-chat-economy')?.addEventListener('change',e=>api('/api/gemma/economy',{on:e.target.checked}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));
 $('screen-chat-gemma-install')?.addEventListener('click',()=>api('/api/gemma/install',{}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));
 $('screen-chat-gpu')?.addEventListener('change',e=>api('/api/gemma/device',{device:e.target.value}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));

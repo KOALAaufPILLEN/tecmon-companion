@@ -1319,6 +1319,11 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   die Meldung frisch ist (`ECONOMY_MS`) und der Schalter an ist, übersetzt Bergamot und `llama-server` wird beendet.
   Ohne Schalter nie still auf Bergamot wechseln. Im Sparmodus beendet die Figur das versteckte Menüfenster nach
   `PanelReleaseSeconds` ganz (`ReleaseHiddenPanel()`); außerhalb des Sparmodus bleibt es nur versteckt (Entwürfe bleiben).
+  Sichtbar machen (Nutzerwunsch 17.12.2026, „ausgrauen, Tooltip, Option zum Entfernen“, ab 0.75.3): Ist `economyFast` an,
+  ein Zusatzmodell geladen und `desktop.gameEconomy` an (`gemmaEcoLocked()` in `public/app.js`), sind Ausgewogen/Genau in
+  der Stufenwahl ausgegraut und gesperrt (Tooltip, Zusatz „beim Spielen Schnell“), darunter steht der Grund mit dem fest
+  sichtbaren Knopf „Übersetzer vom Sparmodus ausnehmen“ (`POST /api/gemma/economy {on:false}`). Die gespeicherte Stufe
+  bleibt; der Knopf nimmt nur den Übersetzer aus, die Figur bleibt beim Spielen sparsam. Ohne `gameEconomy` nicht ausgrauen.
 - Seit 0.71.1 (Nutzerentscheid 13.12.2026): Zeilen, die länger als `STALE_MS` in der Schlange warten, übersetzt Bergamot
   statt Gemma, aber nur mit geladenen oder im Cache liegenden Bergamot-Modellen (`modelCached()`, kein Download mitten
   in der Schlange; ohne erkannte Sprache bleiben sie im Original). Gemma bekommt je Zeile nur die Restfrist bis `STALE_MS`;
