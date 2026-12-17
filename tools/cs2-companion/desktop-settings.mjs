@@ -41,8 +41,10 @@ export function cleanGameApp(value) {
   const name = typeof value === "string" ? value.trim().toLowerCase().replace(/\.exe$/, "") : "";
   return GAME_APP.test(name) ? name : "";
 }
-export const DESKTOP_DEFAULTS = Object.freeze({ ...APPEARANCE_DEFAULTS, gameRules: Object.freeze({}), followMouse: true, lookDefaults: LOOK_DEFAULTS, quality: "high", motion: "chill", gameEconomy: true, wander: true, animate: true, foreground: true, autostart: false, chatPos: null, chatWindowPos: null, ui: "advanced", tutorial: TUTORIAL_VERSION, bubblePlacement: "both", menuKey: "none", menuModifier: "none", favorites: [], language: "de" });
-const FLAGS = ["followMouse", "animate", "foreground", "autostart", "gameEconomy"];
+export const DESKTOP_DEFAULTS = Object.freeze({ ...APPEARANCE_DEFAULTS, gameRules: Object.freeze({}), followMouse: true, lookDefaults: LOOK_DEFAULTS, quality: "high", motion: "chill", gameEconomy: true, wander: true, animate: true, foreground: true, autostart: false, chatPos: null, chatWindowPos: null, ui: "advanced", tutorial: TUTORIAL_VERSION, bubblePlacement: "both", menuKey: "none", menuModifier: "none", favorites: [], language: "de", streamSafe: false });
+/* streamSafe (Nutzerwunsch 17.12.2026, Standard aus): Figur, Sprechblasen, Menü und Overlays fehlen in Aufnahmen und
+   Streams (Windows SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE). Gilt auch für TecMons eigene Clips. */
+const FLAGS = ["followMouse", "animate", "foreground", "autostart", "gameEconomy", "streamSafe"];
 
 const LIMIT = 100000;
 function chatPosition(value) {

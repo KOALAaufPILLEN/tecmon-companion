@@ -13,7 +13,13 @@ test('independent sizes and bubble colours survive concurrent saves and restart'
 });
 
 test("Desktop-Einstellungen: Standard ist 3D, Umherfliegen an, Autostart aus", () => {
-  assert.deepEqual(cleanDesktopSettings(null), { ...APPEARANCE_DEFAULTS, gameRules: {}, followMouse: true, lookDefaults: LOOK_DEFAULTS, quality: "high", motion: "chill", gameEconomy: true, wander: true, animate: true, foreground: true, autostart: false, chatPos: null, chatWindowPos: null, ui: "advanced", tutorial: TUTORIAL_VERSION, bubblePlacement: "both", menuKey: "none", menuModifier: "none", favorites: [], language: "de" });
+  assert.deepEqual(cleanDesktopSettings(null), { ...APPEARANCE_DEFAULTS, gameRules: {}, followMouse: true, lookDefaults: LOOK_DEFAULTS, quality: "high", motion: "chill", gameEconomy: true, wander: true, animate: true, foreground: true, autostart: false, chatPos: null, chatWindowPos: null, ui: "advanced", tutorial: TUTORIAL_VERSION, bubblePlacement: "both", menuKey: "none", menuModifier: "none", favorites: [], language: "de", streamSafe: false });
+});
+
+test("Stream-sicher: Schalter nur als Wahrheitswert, Standard aus", () => {
+  assert.equal(cleanDesktopSettings({ streamSafe: true }).streamSafe, true);
+  assert.equal(cleanDesktopSettings({ streamSafe: "ja" }, { streamSafe: true }).streamSafe, true);
+  assert.equal(cleanDesktopSettings({ streamSafe: false }, { streamSafe: true }).streamSafe, false);
 });
 
 test("Spielerkennung: Regeln nur als Programmname → game/exclude, höchstens 64", () => {

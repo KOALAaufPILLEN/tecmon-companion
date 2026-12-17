@@ -33,6 +33,7 @@ import { createChatTranslator, cs2ChatShown, nativeLook, CHAT_COLORS, CHAT_TEXTU
 import { createScreenChat } from "./screen-chat.mjs";
 import { createGameScoreboard, GAME_SCOREBOARD_PAUSED } from "./game-scoreboard.mjs";
 import { createGemma } from "./chat-gemma.mjs";
+import { createPerformance } from "./performance.mjs";
 import { summary as scoreboardSummary } from "./scoreboard.mjs";
 import { createStatsProgress, STATS_PROGRESS_CAPABILITY } from "./stats-progress.mjs";
 import { createFigurePaint } from "./figure-paint.mjs";
@@ -377,9 +378,10 @@ export async function createCompanion({
   let overlayRuntimeAt = 0;
   let desktopRuntime = { registered: null, key: "none", modifier: "none" }, desktopRuntimeAt = 0;
   /* Zuletzt von der Figur als Spiel erkanntes Programm (nur Prozessname und Grund), für „Kein Spiel“ in den Einstellungen. */
-  let figureGame = { name: "", why: "" };
+  let figureGame = { name: "", why: "" }, figureGameAt = 0;
   /* Installierte Schriftarten meldet die Figur (nur Familiennamen, nur im Arbeitsspeicher) für die Auswahl der Chat-Schrift. */
   let desktopFonts = [];
+  let desktopCaptureFailed = false;
   const overlayRuntimeState = () => ({ ...overlayRuntime, connected: overlayRuntime.connected && Date.now() - overlayRuntimeAt < 15_000 });
   const refreshWindowMode = (force = false) => {
     if ((!force && !overlay.get().enabled) || Date.now() - windowModeAt < 10000) return;
@@ -668,6 +670,41 @@ export async function createCompanion({
     busy: () => active,
     ...(engineSystem.screenChat || {}),
   });
+  /* Leistungs-Presets und Leistungstest (Nutzerwunsch 17.12.2026): stellen nur Figur, Übersetzerstufe und Lese-Pause um.
+     Der Test misst nur und schlägt vor; umgestellt wird erst nach Klick. Nie während eines Spiels, einer Aufnahme oder
+     eines Downloads. */
+  const perf = await createPerformance({
+    dir: installation?.profileDir || dataDir,
+    current: () => {
+      const d = desktop.get(), g = gemma.state();
+      return {
+        figure: { quality: d.quality, motion: d.motion, animate: d.animate, followMouse: d.followMouse, gameEconomy: d.gameEconomy },
+        translator: { mode: g.mode, economyFast: g.economyFast },
+        chat: { interval: screenChat.state().interval },
+      };
+    },
+    ready: () => { const g = gemma.state(); return { exact: g.installed === true, balanced: g.balanced?.installed === true }; },
+    applyPlan: async (plan) => {
+      await desktop.set(plan.figure || {});
+      const g = gemma.state();
+      const mode = plan.translator?.mode;
+      if (mode && mode !== g.mode) await gemma.setMode(mode).catch(() => {}); // Modell fehlt: Stufe bleibt
+      if (typeof plan.translator?.economyFast === "boolean" && plan.translator.economyFast !== g.economyFast) await gemma.setEconomyFast(plan.translator.economyFast);
+      if (plan.chat?.interval) await screenChat.setSettings({ interval: plan.chat.interval });
+    },
+    busy: () => {
+      if (active) return "Gerade läuft eine Aufnahme, ein Download oder ein Update. Danach erneut versuchen.";
+      if (figureGame.name && Date.now() - figureGameAt < 15_000) return `${figureGame.name} läuft. Den Leistungstest bitte vor dem Spiel starten.`;
+      if (gemma.state().download) return "Ein Übersetzer-Modell wird gerade geladen. Danach erneut versuchen.";
+      return "";
+    },
+    benchTranslator: async (key, samples) => {
+      if (key === "fast") return chatTranslator.benchmark(samples);
+      return gemma.benchmark(key === "exact" ? "model" : "balanced", samples, chatTranslator.state().language || "de");
+    },
+  });
+  // Im Setup gewählt: einmal beim Start anwenden (Fehler stören den Start nicht).
+  perf.applyPending().catch((error) => console.error(`Leistungs-Preset: ${error.message}`));
   // Scoreboard für alle Spiele (Nutzerentscheid 12.12.2026): eigene Scoreboard-Taste je Spiel, nur eigene Werte.
   const gameScoreboard = await createGameScoreboard({
     dir: path.join(installation?.profileDir || dataDir, "scoreboard"),
@@ -1386,12 +1423,15 @@ export async function createCompanion({
           screenChat: (() => { const s = screenChat.state(); return { enabled: s.enabled, pick: s.pick, hotkey: s.hotkey, apps: screenChat.apps() }; })(),
           chatBubble: chatBubbleState(),
           desktop: desktop.get(),
-          desktopRuntime: { ...desktopRuntime, connected: Date.now() - desktopRuntimeAt < 15_000, game: figureGame.name, gameWhy: figureGame.why },
+          desktopRuntime: { ...desktopRuntime, connected: Date.now() - desktopRuntimeAt < 15_000, game: figureGame.name, gameWhy: figureGame.why, captureFailed: desktopCaptureFailed },
+          // Leistungstest: offene Messanfrage an die Figur ({ id } oder null).
+          perfTest: perf.figureRequest(),
           videoTools: installation ? { ...videoTools, installed: { ...videoTools.installed } } : null,
           downloads: [...downloads.values()],
           dataDir,
           jobs: [...jobs.values()].map(({ output: _output, ...j }) => j),
         });
+      if (req.method === "GET" && url.pathname === "/api/performance") return json(res, 200, { performance: perf.state() });
       if (req.method === "GET" && url.pathname === "/api/figure-paint") return json(res, 200, figurePaint.get());
       if (req.method === "GET" && url.pathname === "/api/figure-packs") return json(res, 200, await figureSkinPacks.list());
       if (req.method === "GET" && url.pathname === "/api/figure-eyes") return json(res, 200, await figureEyePacks.list());
@@ -1605,6 +1645,9 @@ export async function createCompanion({
         if (typeof input.economy === "boolean") gemma.setEconomy(input.economy);
         if (typeof input.game === "string" && (cleanGameApp(input.game) || !input.game))
           figureGame = { name: cleanGameApp(input.game), why: ["list", "store", "fullscreen", "marked", "rule"].includes(input.gameWhy) ? input.gameWhy : "" };
+        if (typeof input.game === "string") figureGameAt = Date.now();
+        // Stream-sicher: Die Figur meldet, ob Windows das Ausblenden aus Aufnahmen abgelehnt hat (älter als Windows 10 2004).
+        if (typeof input.captureFailed === "boolean") desktopCaptureFailed = input.captureFailed;
         if (Array.isArray(input.fonts)) desktopFonts = [...new Set(input.fonts.filter((f) => typeof f === "string" && FONT_FACE.test(f)))].sort((a, b) => a.localeCompare(b)).slice(0, 600);
         const chosen = desktop.get();
         if(input.studio===true && input.baseModel!==figurePaint.state().baseModel)throw new Error("Basismodell wurde gewechselt. Malstudio erneut öffnen.");
@@ -1683,6 +1726,17 @@ export async function createCompanion({
         const state = await gemma.setMode(input.mode);
         return json(res, 200, { gemma: state, message: state.mode === "exact" ? "Genau (Gemma) an. Bergamot springt bei Fehlern ein." : state.mode === "balanced" ? "Ausgewogen (Hy-MT3) an. Bergamot springt bei Fehlern ein." : "Schnell (Bergamot) an." });
       }
+      if (url.pathname === "/api/performance/run") {
+        // Läuft im Hintergrund (bis etwa eine Minute); die Seite fragt den Stand über GET /api/performance ab.
+        if (!perf.state().running) perf.run().catch(() => {});
+        return json(res, 200, { performance: perf.state(), message: "Leistungstest läuft …" });
+      }
+      if (url.pathname === "/api/performance/figure") return json(res, 200, { ok: perf.figureResult(input) });
+      if (url.pathname === "/api/performance/apply") {
+        const { performance: state } = await perf.apply(String(input.preset || ""));
+        return json(res, 200, { performance: state, desktop: desktop.get(), gemma: gemma.state(), message: "Preset übernommen." });
+      }
+      if (url.pathname === "/api/performance/undo") return json(res, 200, { performance: await perf.undo(), desktop: desktop.get(), gemma: gemma.state(), message: "Vorherige Einstellungen wiederhergestellt." });
       if (url.pathname === "/api/gemma/economy") {
         const state = await gemma.setEconomyFast(input.on === true);
         return json(res, 200, { gemma: state, message: state.economyFast ? "Im Sparmodus beim Spielen übersetzt jetzt Schnell (Bergamot)." : `${state.engine} übersetzt auch im Sparmodus.` });
