@@ -215,6 +215,7 @@ async function refresh() {
   /* Paket-Sichtbarkeit (cs2-only usw.) vor showFigure(): sonst wählt ein automatisch startender Rundgang Karten fehlender Pakete aus. */
   if(state.games)showGames(state.games);
   if(state.desktop)showFigure(state.desktop);
+  if(state.desktop){const on=state.desktop.gameEconomy!==false;if(on!==gameEconomyOn){gameEconomyOn=on;if(lastGemma)renderGemma(lastGemma);}}
   if($('figure-menu-key-status')){const r=state.desktopRuntime,d=state.desktop;$('figure-menu-key-status').textContent=d?.menuKey==='none'?'Keine Menütaste eingerichtet. Maus und Tray funktionieren weiterhin.':!r?.connected||r.key!==d?.menuKey||r.modifier!==d?.menuModifier?'Warte auf Rückmeldung der Desktop-Figur …':r.registered?'Menütaste ist aktiv. Erneut drücken schließt das Popup.':'Diese Taste ist belegt oder von Windows reserviert. Bitte eine andere wählen.';}
   showVideoTools(state.videoTools);
   panelHints(state);
@@ -1371,6 +1372,9 @@ poll(()=>loadChat().catch(()=>{}),1500);setTimeout(()=>loadChat().catch(()=>{}),
 /* Chat-Übersetzer für alle Spiele (screen-chat.mjs, Nutzerentscheid 12.12.2026): markierter Chatbereich, Windows-Texterkennung,
    lokale Übersetzung. Antworten nur über die Zwischenablage, TecMon drückt keine Tasten im Spiel. */
 let screenState=null,screenSignature='',screenMessages='',screenOptions='';
+/* Spieleliste als Menü (Nutzerwunsch 17.12.2026, „wird sonst zu lang, wenn man 40 Spiele durch hat“): ab zwei Spielen
+   eine Auswahl, darunter nur die Zeile des gewählten Spiels; ab GAME_SEARCH_FROM Spielen zusätzlich ein Suchfeld. */
+const GAME_SEARCH_FROM=8;let screenGamePick='',screenGameFilter='';
 const SCREEN_ERRORS={'no-ocr':'Windows hat für diese Sprache keine Texterkennung. Unter Windows-Einstellungen → Zeit und Sprache → Sprache die passende Sprache mit „Optische Zeichenerkennung“ hinzufügen.',capture:'Der Chatbereich konnte nicht gelesen werden. Läuft das Spiel im echten Vollbild? Dann auf randloses Fenster umstellen.',worker:'Die Texterkennung startet gerade neu.'};
 async function loadScreenChat(){
   const card=$('screen-chat');if(!card||card.hidden)return;
@@ -1407,7 +1411,16 @@ async function loadScreenChat(){
   if(signature!==screenSignature&&!$('screen-chat-profiles').contains(document.activeElement)){screenSignature=signature;
   const profiles=$('screen-chat-profiles');profiles.replaceChildren();
   if(!screen.profiles.length)profiles.append(el('li','Noch kein Spiel markiert.','recent-empty'));
-  for(const p of screen.profiles){
+  const all=[...screen.profiles].sort((a,b)=>String(a.label||a.app).localeCompare(String(b.label||b.app),'de')),menu=all.length>1;
+  if(!all.some(p=>p.app===screenGamePick))screenGamePick=(all.find(p=>p.app===screen.seen?.app)||all[0])?.app||'';
+  const pick=$('screen-chat-game-pick');
+  if(pick){pick.hidden=!menu;const search=all.length>=GAME_SEARCH_FROM;$('screen-chat-game-search-row').hidden=!search;if(!search)screenGameFilter='';
+    const q=screenGameFilter.trim().toLowerCase(),hits=all.filter(p=>!q||`${p.label} ${p.app}`.toLowerCase().includes(q));
+    if(hits.length&&!hits.some(p=>p.app===screenGamePick))screenGamePick=hits[0].app;
+    const shown=hits.some(p=>p.app===screenGamePick)?hits:[...hits,...all.filter(p=>p.app===screenGamePick)];
+    fillSelect($('screen-chat-game'),shown.map(p=>[p.app,`${p.label||p.app} · ${p.on!==false?'an':'aus'}`]),screenGamePick);
+    $('screen-chat-game-count').textContent=`${all.length} Spiele markiert, ${all.filter(p=>p.on!==false).length} an${q?` · ${hits.length} gefunden`:''}`;}
+  for(const p of menu?all.filter(x=>x.app===screenGamePick):all){
     const row=el('li');
     const name=el('input');name.value=p.label;name.maxLength=48;name.title='Name des Spiels';name.setAttribute('aria-label',`Name für ${p.app}.exe`);
     name.addEventListener('change',()=>screenSettings({profile:{app:p.app,label:name.value}}));
@@ -1547,15 +1560,24 @@ function runRuleTest(){
   }).catch(notice);
 }
 $('screen-chat-test-run')?.addEventListener('click',runRuleTest);
+$('screen-chat-game')?.addEventListener('change',e=>{screenGamePick=e.target.value;screenSignature='';loadScreenChat().catch(notice);});
+$('screen-chat-game-search')?.addEventListener('input',e=>{screenGameFilter=e.target.value;screenSignature='';loadScreenChat().catch(notice);});
 $('screen-chat-test-line')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();runRuleTest();}});
-let gemmaDevicesAsked=false,gemmaDeviceList='';
+let gemmaDevicesAsked=false,gemmaDeviceList='',lastGemma=null,gameEconomyOn=true;
+/* Sparmodus für den Übersetzer (Nutzerwunsch 17.12.2026): Ist der Haken an und spart TecMon beim Spielen
+   (desktop.gameEconomy), übersetzt beim Spielen immer „Schnell“. Dann Ausgewogen/Genau ausgrauen, den Grund
+   zeigen und die Ausnahme direkt anbieten. Die gespeicherte Stufe bleibt unverändert. */
+const gemmaEcoLocked=g=>!!g?.economyFast&&gameEconomyOn&&(g.installed||!!g.balanced?.installed);
 function renderGemma(g){
-  const sel=$('screen-chat-quality');if(!sel)return;
+  const sel=$('screen-chat-quality');if(!sel)return;lastGemma=g;
   if(document.activeElement!==sel)sel.value=g.mode;
-  sel.querySelector('option[value="exact"]').disabled=!g.installed;
+  const locked=gemmaEcoLocked(g),ecoTip='Beim Spielen übersetzt gerade „Schnell“, weil der Sparmodus für den Übersetzer an ist.';
+  const exOpt=sel.querySelector('option[value="exact"]');exOpt.disabled=!g.installed||locked;exOpt.textContent=locked?'Genau (Gemma) · beim Spielen Schnell':'Genau (Gemma)';
   // Mittlere Stufe „Ausgewogen“ (Hy-MT3): wählbar, sobald geladen; sonst sichtbar mit Hinweis zum Laden.
   const hy=g.balanced,hyOpt=sel.querySelector('option[value="balanced"]');
-  if(hyOpt){hyOpt.hidden=!hy;hyOpt.disabled=!hy?.installed;hyOpt.textContent=hy?.installed?'Ausgewogen (Hy-MT3)':'Ausgewogen (Hy-MT3) · erst laden';}
+  if(hyOpt){hyOpt.hidden=!hy;hyOpt.disabled=!hy?.installed||locked;hyOpt.textContent=!hy?.installed?'Ausgewogen (Hy-MT3) · erst laden':locked?'Ausgewogen (Hy-MT3) · beim Spielen Schnell':'Ausgewogen (Hy-MT3)';}
+  const qLabel=$('screen-chat-quality-label');if(qLabel){qLabel.classList.toggle('eco-dim',locked);if(locked)qLabel.title=ecoTip;else qLabel.removeAttribute('title');}
+  if($('screen-chat-eco-lock'))$('screen-chat-eco-lock').hidden=!locked;
   const mb=n=>`${Math.round(n/1048576).toLocaleString('de-DE')} MB`;
   const active=g.mode==='balanced'?!!hy?.installed:g.mode==='exact'&&g.installed;
   const ready=[g.installed?'Gemma bereit':'',hy?.installed?'Hy-MT3 bereit':''].filter(Boolean).join(' · ');
@@ -1582,6 +1604,7 @@ function renderGemma(g){
   note.textContent=(g.error?`${g.engine||'Gemma'}: ${g.error} `:'')+(g.offered?'':'Genau (Gemma) gibt es nur im installierten Windows-Companion. ')+note.dataset.base;
 }
 $('screen-chat-quality')?.addEventListener('change',e=>api('/api/gemma/mode',{mode:e.target.value}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(err=>{notice(err);loadScreenChat().catch(()=>{});}));
+$('screen-chat-eco-off')?.addEventListener('click',()=>api('/api/gemma/economy',{on:false}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));
 $('screen-chat-economy')?.addEventListener('change',e=>api('/api/gemma/economy',{on:e.target.checked}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));
 $('screen-chat-gemma-install')?.addEventListener('click',()=>api('/api/gemma/install',{}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));
 $('screen-chat-gpu')?.addEventListener('change',e=>api('/api/gemma/device',{device:e.target.value}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));

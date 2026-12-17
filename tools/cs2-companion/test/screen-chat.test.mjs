@@ -25,6 +25,7 @@ import {
   cleanOcrLang,
   OCR_WORKER,
   SCREEN_CHAT_NOTICE_VERSION,
+  MAX_PROFILES,
 } from "../screen-chat.mjs";
 import { powershellArgs } from "../powershell.mjs";
 import { createChatTranslator } from "../chat-translate.mjs";
@@ -186,6 +187,25 @@ function fakeSpawn(calls) {
     return child;
   };
 }
+
+test("Übersetzer für alle Spiele: 40 Spiele bleiben erhalten, Helfer bekommt alle eingeschalteten", async () => {
+  // Nutzerwunsch 17.12.2026: „wenn man 40 Spiele durch hat“. Vorher war bei 16 Schluss.
+  assert.ok(MAX_PROFILES >= 40);
+  const dir = await mkdtemp(path.join(os.tmpdir(), "screen-chat-"));
+  const calls = [];
+  try {
+    const screen = await createScreenChat({ dir, onChat: () => {}, powershell: "powershell.exe", spawnProcess: fakeSpawn(calls), platform: "win32" });
+    await screen.setSettings({ enabled: true, accept: SCREEN_CHAT_NOTICE_VERSION });
+    for (let i = 0; i < 40; i++) await screen.setRegion({ app: `spiel-nummer-${i}-win64-shipping`, label: `Spiel mit langem Namen ${i}`, region: { x: 100, y: 6000, w: 3000, h: 2500 } });
+    assert.equal(screen.state().profiles.length, 40);
+    const reloaded = await createScreenChat({ dir, onChat: () => {}, powershell: "powershell.exe", spawnProcess: fakeSpawn([]), platform: "win32" });
+    assert.equal(reloaded.state().profiles.length, 40, "nach Neustart alle 40");
+    const config = calls.at(-1).options.env.TECMON_SCREEN_CHAT;
+    assert.equal(JSON.parse(config).profiles.length, 40);
+    assert.ok(config.length < 16000, `Konfiguration für den Helfer bleibt klein (${config.length} Zeichen)`);
+    screen.stop?.(); reloaded.stop?.();
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
 
 test("Übersetzer für alle Spiele: Hinweis, Bereich, Helfer und neue Zeilen", async () => {
   const dir = await mkdtemp(path.join(os.tmpdir(), "screen-chat-"));

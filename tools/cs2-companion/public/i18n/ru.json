@@ -1554,5 +1554,13 @@
  "Vorschau des gewählten Basismodells": "Предпросмотр выбранной базовой модели",
  "Modell verwenden": "Использовать модель",
  "Modellkatalog wird geladen …": "Загрузка каталога моделей …",
- "Passende Augen mitladen · eigene Gesichter behalten": "Загрузить подходящие глаза · сохранить свои лица"
+ "Passende Augen mitladen · eigene Gesichter behalten": "Загрузить подходящие глаза · сохранить свои лица",
+ "Beim Spielen übersetzt gerade „Schnell“, weil der Sparmodus für den Übersetzer an ist. Deine Stufe gilt dann nur außerhalb von Spielen.": "Во время игры сейчас переводит «Быстро», потому что для переводчика включён режим экономии. Твой уровень тогда действует только вне игр.",
+ "Übersetzer vom Sparmodus ausnehmen": "Исключить переводчика из режима экономии",
+ "TecMon selbst bleibt beim Spielen sparsam, nur der Übersetzer nutzt dann deine Stufe.": "Сам TecMon во время игры остаётся экономным, только переводчик тогда использует твой уровень.",
+ "Beim Spielen übersetzt gerade „Schnell“, weil der Sparmodus für den Übersetzer an ist.": "Во время игры сейчас переводит «Быстро», потому что для переводчика включён режим экономии.",
+ "beim Spielen Schnell": "Быстро в игре",
+ "Spielname": "Название игры",
+ "{0} Spiele markiert, {1} an": "Отмечено игр: {0}, включено: {1}",
+ "{0} gefunden": "Найдено: {0}"
 }

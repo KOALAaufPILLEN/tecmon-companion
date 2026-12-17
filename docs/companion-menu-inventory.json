@@ -234,6 +234,24 @@
           "label": "Im Sparmodus beim Spielen „Schnell“ nutzen"
         },
         {
+          "id": "screen-chat-eco-off",
+          "kind": "button",
+          "label": "Übersetzer vom Sparmodus ausnehmen",
+          "options": []
+        },
+        {
+          "id": "screen-chat-game",
+          "kind": "select",
+          "label": "Spiel",
+          "options": []
+        },
+        {
+          "id": "screen-chat-game-search",
+          "kind": "input",
+          "label": "Suchen",
+          "options": []
+        },
+        {
           "id": "screen-chat-gemma-install",
           "kind": "button",
           "label": "Gemma laden",

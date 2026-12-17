@@ -1573,5 +1573,13 @@
  "Vorschau des gewählten Basismodells": "Seçilen temel modelin önizlemesi",
  "Modell verwenden": "Modeli kullan",
  "Modellkatalog wird geladen …": "Model kataloğu yükleniyor …",
- "Passende Augen mitladen · eigene Gesichter behalten": "Uygun gözleri yükle · özel yüzleri koru"
+ "Passende Augen mitladen · eigene Gesichter behalten": "Uygun gözleri yükle · özel yüzleri koru",
+ "Beim Spielen übersetzt gerade „Schnell“, weil der Sparmodus für den Übersetzer an ist. Deine Stufe gilt dann nur außerhalb von Spielen.": "Oyun sırasında şu an “Hızlı” çeviriyor, çünkü çevirmen için tasarruf modu açık. Seçtiğin seviye o zaman yalnızca oyun dışında geçerli.",
+ "Übersetzer vom Sparmodus ausnehmen": "Çevirmeni tasarruf modundan muaf tut",
+ "TecMon selbst bleibt beim Spielen sparsam, nur der Übersetzer nutzt dann deine Stufe.": "TecMon oyun sırasında tasarruflu kalır, yalnızca çevirmen o zaman senin seviyeni kullanır.",
+ "Beim Spielen übersetzt gerade „Schnell“, weil der Sparmodus für den Übersetzer an ist.": "Oyun sırasında şu an “Hızlı” çeviriyor, çünkü çevirmen için tasarruf modu açık.",
+ "beim Spielen Schnell": "Oyunda Hızlı",
+ "Spielname": "Oyun adı",
+ "{0} Spiele markiert, {1} an": "{0} oyun işaretli, {1} açık",
+ "{0} gefunden": "{0} bulundu"
 }

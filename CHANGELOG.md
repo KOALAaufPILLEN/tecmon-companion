@@ -19,9 +19,26 @@ schickte die Figur alle 15 ms ein unverändertes Bild an Windows.
   fiel der Sparmodus weg. Jetzt nur Exit-Code mit begrenzten Leserechten (`StillRunning()`).
 - Grenzen: nur per Mono-Build und Tests geprüft; CPU-Messung auf dem Nutzer-PC folgt.
 
+## 0.75.3 · Sparmodus-Haken sichtbar, Spieleliste als Menü (17.12.2026)
+
+Stand: offener PR, Merge nur mit Freigabe. Nutzerwünsche 17.12.2026: Ist der Sparmodus für den Übersetzer an, soll die
+gewählte Stufe ausgegraut sein, mit Tooltip und einer Möglichkeit, ihn direkt zu entfernen; TecMon selbst bleibt sparsam.
+
+- Übersetzer › Lokale Übersetzer: Bei Haken „Im Sparmodus beim Spielen „Schnell“ nutzen“, geladenem Zusatzmodell und
+  eingeschaltetem „Beim Spielen automatisch sparsam“ sind Ausgewogen und Genau ausgegraut und gesperrt (Zusatz „beim
+  Spielen Schnell“, Tooltip). Darunter steht der Grund mit dem Knopf „Übersetzer vom Sparmodus ausnehmen“. Die gespeicherte
+  Stufe bleibt; nach dem Knopf gilt sie sofort auch beim Spielen. Die Figur bleibt beim Spielen sparsam.
+- Chat aller Spiele: Ab zwei markierten Spielen ist die Spieleliste ein Menü (Auswahl „Spiel“ mit an/aus und Zählung),
+  darunter nur die Einstellungen des gewählten Spiels; ab acht Spielen kommt ein Suchfeld dazu (Nutzerwunsch 17.12.2026,
+  „wird sonst zu lang, wenn man 40 Spiele durch hat“).
+- Chat aller Spiele: höchstens 64 statt 16 Spiele (`MAX_PROFILES`); vorher kam ab dem 17. Spiel eine Fehlermeldung.
+  Wer auf eine ältere Version zurückgeht, behält dort nur die ersten 16.
+- Neue Texte in allen sieben Katalogen.
+- Grenzen: beides im Browser mit nachgestelltem Zustand geprüft (40 Spiele), auf dem Nutzer-PC noch nicht.
+
 ## 0.75.2 · Übersetzung verschwindet nicht mehr (17.12.2026)
 
-Stand: am 17.12.2026 mit PR #242 (`57eca25`) gemergt; Ubuntu-/Windows-CI grün. Release folgt automatisch, Nutzer-PC-Test offen. Nutzermeldung 17.12.2026: „Übersetzungen werden nicht
+Stand: am 17.12.2026 mit PR #242 (`57eca25`) gemergt; Ubuntu-/Windows-CI grün. Release v0.75.2 am 17.12.2026 veröffentlicht und auf dem Nutzer-PC installiert; Anzeige mit Testprozess geprüft, echtes CS2 offen. Nutzermeldung 17.12.2026: „Übersetzungen werden nicht
 angezeigt, das Fadenkreuz bleibt, nur der Translator nicht“. Auf dem PC übersetzten alle drei Stufen; die Anzeige fehlte.
 
 - CS2-Chat-Fenster hängt nicht mehr am Schalter „Chat-Overlay“: Es erscheint mit Chat-Übersetzer, Haken „Als eigenes
