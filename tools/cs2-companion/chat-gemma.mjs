@@ -140,7 +140,7 @@ export function cleanAnswer(value) {
 // Controller“ melden geteilten Arbeitsspeicher (32 GB) und schlugen sonst die NVIDIA (Messung 12.12.2026).
 const INTEGRATED = /radeon\(tm\) graphics|radeon graphics|radeon \d{3,4}m\b|vega \d+ graphics|microsoft basic|llvmpipe/i;
 const DEDICATED_INTEL = /\barc\b.*\b[ab]\d{3}/i;
-function isIntegrated(name) {
+export function isIntegrated(name) {
   return INTEGRATED.test(name) || (/intel/i.test(name) && !DEDICATED_INTEL.test(name));
 }
 /** Prozessor statt Grafikkarte (Nutzerwunsch 12.12.2026): kein Grafikspeicher, rund 1,3–1,5 s je Zeile. */
@@ -235,7 +235,9 @@ export async function createGemma({
   let installing = "", removing = false; // welches Modell gerade lädt; Entfernen läuft
   let child = null, port = 0, starting = null, launch = 0, lastUse = 0, serverError = "", device = undefined, devices = null, serverKey = "";
   /** Modell der aktuellen Stufe („model“ = Gemma, „balanced“ = Hy-MT3). */
-  const activeKey = () => MODE_MODEL[settings.mode] || "model";
+  /* Leistungstest: misst kurz ein anderes Modell als die gewählte Stufe (benchmark()). */
+  let benchKey = "";
+  const activeKey = () => benchKey || MODE_MODEL[settings.mode] || "model";
   const ready = (key = "model") => installed.runtime && Boolean(installed[key]);
   const offeredModel = (key) => platform === "win32" && packageReady(packages.runtime) && Boolean(packages[key]) && packageReady(packages[key]);
   const minMib = () => (activeKey() === "balanced" ? MIN_VRAM_BALANCED_MIB : MIN_VRAM_MIB);
@@ -550,8 +552,44 @@ export async function createGemma({
       if (!api.wanted()) throw new Error("Gemma ist nicht aktiv.");
       lastUse = now();
       const key = activeKey();
-      const name = engineName(key);
       const p = await startServer();
+      const out = await ask(key, p, text, from, to);
+      lastUse = now();
+      return out;
+    },
+    /**
+     * Leistungstest (Nutzerwunsch 17.12.2026): Ladezeit und Zeit je Zeile für ein schon geladenes Modell. Lädt nie etwas
+     * herunter. Läuft das Modell danach nicht als gewählte Stufe, wird llama-server wieder beendet (Grafikspeicher frei).
+     */
+    async benchmark(key, samples, to = "de") {
+      if (key !== "model" && key !== "balanced") throw new Error("Unbekanntes Modell.");
+      if (platform !== "win32" || !ready(key)) return { skipped: "missing" };
+      if (removing || download) return { skipped: "busy" };
+      const normal = settings.mode !== "fast" ? MODE_MODEL[settings.mode] || "model" : "";
+      const warm = Boolean(child && port && serverKey === key);
+      benchKey = key;
+      try {
+        const started = now();
+        const p = await startServer();
+        const loadMs = now() - started;
+        const times = [];
+        for (const text of samples) {
+          const t = now();
+          await ask(key, p, text, "en", to);
+          times.push(now() - t);
+        }
+        times.sort((a, b) => a - b);
+        return { loadMs: Math.round(loadMs), ms: Math.round(times[Math.floor(times.length / 2)] ?? 0), warm, device: device ? device.name || (device.cpu ? "CPU" : "") : "", cpu: Boolean(device?.cpu), integrated: Boolean(device?.integrated) };
+      } finally {
+        benchKey = "";
+        lastUse = now();
+        if (normal !== key) stopServer();
+      }
+    },
+    close() { clearInterval(idle); if (abort) abort.abort(); stopServer(); },
+  };
+  async function ask(key, p, text, from, to) {
+      const name = engineName(key);
       const response = await request(`http://127.0.0.1:${p}/v1/chat/completions`, {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -562,11 +600,8 @@ export async function createGemma({
       const data = await response.json();
       const out = cleanAnswer(data?.choices?.[0]?.message?.content);
       if (!out) throw new Error(`${name} gab keine Übersetzung.`);
-      lastUse = now();
       return out;
-    },
-    close() { clearInterval(idle); if (abort) abort.abort(); stopServer(); },
-  };
+  }
   // Im Installer gewählt: im Hintergrund laden. Ein Fehler stört nichts und lässt sich in den Einstellungen nachholen.
   const wish = pendingKey();
   if (autoInstall && wish && offeredModel(wish)) {

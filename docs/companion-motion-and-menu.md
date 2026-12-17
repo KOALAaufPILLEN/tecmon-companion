@@ -21,7 +21,7 @@ Suche (Strg+K), Untermenüs öffnen rechts daneben; kein eigener Bereich Videos 
 - **Anpassen** · TecMon: TecMon gestalten, Sprechblase & Größe · Fadenkreuz: Fadenkreuz-Overlay, CS2-Fadenkreuz
   (zweiter Zugang).
 - **TecMon**: Level und Persönlichkeit, Minispiele, CS2-Quiz (zweiter Zugang).
-- **Einstellungen**: Figur, Ansicht und Autostart; Updates & Werkzeuge.
+- **Einstellungen**: Leistung und Stream (Presets Sparsam/Ausgewogen/Gaming/Highend, Leistungstest, „Im Stream unsichtbar“, seit 0.75.5); Figur, Ansicht und Autostart; Updates & Werkzeuge.
 
 Begründung: Wer etwas gestalten will, sucht nach dem Aussehen, nicht nach dem Ort, an dem es erscheint. Bisher lagen
 Gestaltungsregler in Overlays, TecMon und Spiele verstreut; „Anpassen“ sammelt sie. Was nur in einem Spiel wirkt

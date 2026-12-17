@@ -80,6 +80,19 @@ test("Setup-Sprache landet in desktop.json, unbekannte Sprachen nicht", async ()
   await assert.rejects(readFile(path.join(other, "desktop.json")), /ENOENT/);
 });
 
+test("Setup: Leistung wird nur vorgemerkt, Stream-sicher landet in desktop.json", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "tecmon-setup-"));
+  await applySetupChoices(dir, { performance: "eco", streamSafe: true });
+  assert.equal(JSON.parse(await readFile(path.join(dir, "performance.json"), "utf8")).pending, "eco");
+  assert.equal(JSON.parse(await readFile(path.join(dir, "desktop.json"), "utf8")).streamSafe, true);
+  await applySetupChoices(dir, { performance: "turbo", streamSafe: "ja" });
+  assert.equal(JSON.parse(await readFile(path.join(dir, "performance.json"), "utf8")).pending, "eco", "unbekannte Presets nie vormerken");
+  assert.equal(JSON.parse(await readFile(path.join(dir, "desktop.json"), "utf8")).streamSafe, true);
+  const empty = await mkdtemp(path.join(tmpdir(), "tecmon-setup-"));
+  await applySetupChoices(empty, {});
+  await assert.rejects(readFile(path.join(empty, "performance.json")), /ENOENT/);
+});
+
 test("Setup startet den Clip-Puffer nie von selbst, auch mit behaltenem Profil", async () => {
   const profile = await mkdtemp(path.join(tmpdir(), "tecmon-setup-clips-"));
   const file = path.join(profile, "clips.json");

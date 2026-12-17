@@ -234,6 +234,24 @@
           "label": "Im Sparmodus beim Spielen „Schnell“ nutzen"
         },
         {
+          "id": "screen-chat-eco-off",
+          "kind": "button",
+          "label": "Übersetzer vom Sparmodus ausnehmen",
+          "options": []
+        },
+        {
+          "id": "screen-chat-game",
+          "kind": "select",
+          "label": "Spiel",
+          "options": []
+        },
+        {
+          "id": "screen-chat-game-search",
+          "kind": "input",
+          "label": "Suchen",
+          "options": []
+        },
+        {
           "id": "screen-chat-gemma-install",
           "kind": "button",
           "label": "Gemma laden",
@@ -1898,6 +1916,57 @@
           "id": "autostart",
           "kind": "checkbox",
           "label": "Mit Windows starten",
+          "options": []
+        },
+        {
+          "id": "game-rules-app",
+          "kind": "input",
+          "label": "Programmname",
+          "options": []
+        },
+        {
+          "id": "game-rules-mode",
+          "kind": "select",
+          "label": "RegelKein SpielImmer ein Spiel",
+          "options": [
+            {
+              "value": "exclude",
+              "label": "Kein Spiel"
+            },
+            {
+              "value": "game",
+              "label": "Immer ein Spiel"
+            }
+          ]
+        },
+        {
+          "id": "game-rules-add",
+          "kind": "button",
+          "label": "Regel speichern",
+          "options": []
+        },
+        {
+          "id": "perf-run",
+          "kind": "button",
+          "label": "Leistungstest starten",
+          "options": []
+        },
+        {
+          "id": "perf-undo",
+          "kind": "button",
+          "label": "Rückgängig",
+          "options": []
+        },
+        {
+          "id": "perf-apply",
+          "kind": "button",
+          "label": "Empfehlung übernehmen",
+          "options": []
+        },
+        {
+          "id": "stream-safe",
+          "kind": "checkbox",
+          "label": "TecMon in Aufnahmen und Streams ausblenden",
           "options": []
         },
         {

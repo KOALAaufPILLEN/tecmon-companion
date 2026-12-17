@@ -8,6 +8,7 @@ import { verifyCs2 } from "./cs2-verify.mjs";
 import { createGamePackages, GAME_CATALOG } from "./games.mjs";
 import { createDesktopSettings, UI_LANGUAGES, UI_MODES } from "./desktop-settings.mjs";
 import { requestGemmaInstall } from "./chat-gemma.mjs";
+import { requestSetupPreset } from "./performance.mjs";
 
 /**
  * Antworten aus den Setup-Fragen (Nutzerwunsch 25.11.2026). Ohne Angabe gilt das alte Verhalten:
@@ -49,6 +50,10 @@ export async function applySetupChoices(profileDir, options = {}) {
   if (options.gemma === true || options.gemma === "balanced" || options.gemma === false)
     await requestGemmaInstall(path.join(path.dirname(profileDir), "engine"),
       options.gemma === true ? "model" : options.gemma === "balanced" ? "balanced" : false);
+  // Leistung (Nutzerwunsch 17.12.2026): nur vormerken, der Companion stellt beim ersten Start um („auto“ = nach Hardware).
+  if (typeof options.performance === "string") await requestSetupPreset(profileDir, options.performance);
+  // „Ich streame“: TecMon fehlt in Aufnahmen und Streams. Fehlt das Feld (ältere Setups), bleibt alles.
+  if (typeof options.streamSafe === "boolean") await (await createDesktopSettings(profileDir)).set({ streamSafe: options.streamSafe });
 }
 
 async function pauseClipBuffer(profileDir) {
@@ -174,7 +179,7 @@ export async function setupManagedInstallation(root, options, progress = () => {
     );
   const config = previous || {
     format: "tecmon-installation-v1",
-    version: "0.75.2",
+    version: "0.75.5",
     installationId: randomUUID(),
     dataDir: options.dataDir,
     profileDir: path.join(privateDir, "csdm-user"),

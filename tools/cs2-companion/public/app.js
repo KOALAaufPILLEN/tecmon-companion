@@ -125,10 +125,88 @@ async function figureSettings(change,control){
   catch(error){notice(error);if(control)control.disabled=false;if(figureState)showFigure(figureState);}
 }
 $('figure-motion')?.addEventListener('change',e=>figureSettings({motion:e.target.value},e.target));
+/* Spiele erkennen (Nutzerwunsch 17.12.2026): Regeln je Programmname in desktop.json (gameRules), „Kein Spiel“ für Werkzeuge. */
+const GAME_WHY={list:'bekanntes Spiel',store:'Spieleordner',fullscreen:'Vollbild',marked:'von dir markiert',rule:'deine Regel'};
+let gameRulesKey='';
+function showGameRules(state){
+  const list=$('game-rules-list'),last=$('game-rules-last');if(!list||!last||!state.desktop)return;
+  const rules=state.desktop.gameRules||{},game=state.desktopRuntime?.game||'',why=state.desktopRuntime?.gameWhy||'';
+  const key=JSON.stringify([rules,game,why]);if(key===gameRulesKey)return;gameRulesKey=key;
+  last.replaceChildren();
+  if(game){const name=el('b',game);name.setAttribute('translate','no');last.append(el('span','Zuletzt als Spiel erkannt:'),name,el('span',GAME_WHY[why]||'Spiel'));
+    if(rules[game]!=='exclude'){const b=el('button','Kein Spiel');b.type='button';b.className='subtle';b.addEventListener('click',()=>saveGameRule(game,'exclude',b));last.append(' ',b);}}
+  else last.append(el('span','Seit dem Start noch kein Spiel erkannt.'));
+  list.replaceChildren();
+  for(const [name,mode] of Object.entries(rules).sort((a,b)=>a[0].localeCompare(b[0]))){
+    const row=el('li'),label=el('b',name);label.setAttribute('translate','no');
+    const remove=el('button','Entfernen');remove.type='button';remove.className='subtle';remove.addEventListener('click',()=>saveGameRule(name,'',remove));
+    row.append(label,el('span',mode==='exclude'?'Kein Spiel':'Immer ein Spiel'),remove);list.append(row);
+  }
+}
+async function saveGameRule(name,mode,control){
+  const rules={...(figureState?.gameRules||{})};const app=String(name||'').trim().toLowerCase().replace(/\.exe$/,'');
+  if(!app){notice({message:'Bitte den Programmnamen eintragen, zum Beispiel crosshairx.'});return;}
+  if(mode)rules[app]=mode;else delete rules[app];
+  await figureSettings({gameRules:rules},control);gameRulesKey='';
+}
+$('game-rules-add')?.addEventListener('click',e=>saveGameRule($('game-rules-app').value,$('game-rules-mode').value,e.currentTarget).then(()=>{$('game-rules-app').value='';}));
 if($('figure-menu-key'))for(const key of [...Array.from({length:12},(_,i)=>`F${i+1}`),...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789','Home','End','Insert','PageUp','PageDown','Pause']){const option=el('option',key);option.value=key;$('figure-menu-key').append(option);}
 for(const [id,key] of [['figure-menu-key','menuKey'],['figure-menu-modifier','menuModifier'],['figure-bubble-placement','bubblePlacement']])$(id)?.addEventListener('change',e=>figureSettings({[key]:e.target.value},e.target));
 for(const b of document.querySelectorAll('#figure-quality [data-quality]'))b.addEventListener('click',()=>figureSettings({quality:b.dataset.quality}));
 for(const box of document.querySelectorAll('.figure-flags [data-flag]'))box.addEventListener('change',()=>figureSettings({[box.dataset.flag]:box.checked},box));
+/* Leistung und Stream (Nutzerwunsch 17.12.2026): Presets, Leistungstest und „Im Stream unsichtbar“. Der Test misst nur und
+   schlägt vor; umgestellt wird erst mit „Empfehlung übernehmen“ oder einem Klick auf ein Preset. */
+const PERF_NAMES={eco:'Sparsam',balanced:'Ausgewogen',gaming:'Gaming',highend:'Highend',custom:'Eigene Einstellung'};
+const PERF_STEPS={hardware:'Hardware wird gelesen …',figure:'Figur wird gemessen …',ocr:'Texterkennung wird gemessen …',fast:'Übersetzer „Schnell“ wird gemessen …',balanced:'Übersetzer „Ausgewogen“ wird gemessen …',exact:'Übersetzer „Genau“ wird gemessen …'};
+const PERF_NOTES={'weak-pc':'Wenige Prozessorkerne oder wenig Arbeitsspeicher: TecMon sollte beim Spielen möglichst wenig rechnen.','slow-figure':'Die 3D-Figur braucht auf diesem PC viel Zeit je Bild. Sparsam zeichnet sie einfacher.','no-gpu':'Keine eigene Grafikkarte gefunden: Ausgewogen und Genau laufen dann auf dem Prozessor und sind langsam.','weak-cpu':'Höchstens 8 Prozessor-Threads: In grafisch aufwendigen Spielen kann jede Zusatzaufgabe Bilder kosten. Im Zweifel Sparsam wählen.','slow-hymt3':'„Ausgewogen“ braucht hier über 1,5 s je Zeile.','slow-gemma':'„Genau“ braucht hier über 1,5 s je Zeile, darum nicht Highend.'};
+const PERF_MISSING={balanced:'Hy-MT3 ist nicht geladen; bis dahin übersetzt „Schnell“. Laden unter Übersetzer › Lokale Übersetzer.',exact:'Gemma ist nicht geladen; bis dahin nimmt das Preset den besten geladenen Übersetzer. Laden unter Übersetzer › Lokale Übersetzer.'};
+let perfKey='';
+const perfMs=v=>Number.isFinite(v)?(v>=1000?`${(v/1000).toLocaleString('de-DE',{maximumFractionDigits:1})} s`:`${Math.round(v)} ms`):'–';
+function perfTranslatorText(r){
+  if(!r)return '–';if(r.skipped==='missing')return 'nicht geladen';if(r.skipped==='same')return 'nicht nötig (Sprache Englisch)';if(r.skipped)return 'übersprungen';if(r.error)return r.error;
+  return `${perfMs(r.ms)} je Zeile`+(Number.isFinite(r.loadMs)&&r.loadMs>50?` · Start ${perfMs(r.loadMs)}`:'')+(r.cpu?' · auf dem Prozessor':r.integrated?' · eingebaute Grafik':'');
+}
+function showPerformance(state){
+  const p=state.performance;if(!p||!$('perf-presets'))return;
+  const d=state.desktop||{},cpu=state.desktopRuntime?.cpu;
+  const key=JSON.stringify([p,d.streamSafe,state.desktopRuntime?.captureFailed,cpu]);if(key===perfKey)return;perfKey=key;
+  const rec=p.result?.recommendation?.preset||'';
+  for(const b of document.querySelectorAll('#perf-presets [data-preset]')){b.setAttribute('aria-pressed',String(b.dataset.preset===p.preset));b.dataset.recommended=String(b.dataset.preset===rec);b.disabled=!!p.running;}
+  $('perf-badge').textContent=PERF_NAMES[p.preset]||PERF_NAMES.custom;
+  const active=(p.presets||[]).find(x=>x.id===p.preset);
+  $('perf-current').textContent=(p.preset==='custom'?'Du hast einzelne Werte selbst eingestellt. Ein Klick auf ein Preset stellt alles darauf um.':`Aktiv: ${PERF_NAMES[p.preset]}.`)+(active?.missing?' '+PERF_MISSING[active.missing]:'')+(Number.isFinite(cpu)?` Die Figur braucht gerade ${cpu.toLocaleString('de-DE')} % eines Prozessorkerns.`:'');
+  $('perf-run').disabled=!!p.running;$('perf-run').textContent=p.running?'Test läuft …':p.result?'Erneut testen':'Leistungstest starten';
+  $('perf-undo').hidden=!p.canUndo||!!p.running;
+  $('perf-status').textContent=p.running?(PERF_STEPS[p.running.step]||'Test läuft …')+' Bitte kurz warten, das dauert bis zu einer Minute.':p.error?`Test nicht möglich: ${p.error}`:p.result?`Zuletzt getestet: ${new Date(p.result.at).toLocaleString('de-DE')}`:'Noch nicht getestet. Am besten ohne laufendes Spiel testen.';
+  const r=p.result;$('perf-result').hidden=!r;
+  if(r){
+    const rows=$('perf-rows');rows.replaceChildren();
+    const row=(name,text)=>{const li=el('li');li.append(el('b',name),el('span',text));rows.append(li);};
+    const hw=r.hardware||{};const gpu=(hw.gpus||[]).filter(g=>!g.integrated).sort((a,b)=>b.mib-a.mib)[0];
+    const hwText=el('span',`${hw.cpu||'Prozessor'} · ${hw.threads||'?'} Threads · ${hw.ramGb||'?'} GB`+(gpu?` · ${gpu.name} (${Math.round(gpu.mib/1024)} GB)`:' · keine eigene Grafikkarte'));raw(hwText);
+    const hwRow=el('li');hwRow.append(el('b','PC'),hwText);rows.append(hwRow);
+    row('Figur',r.figure?.poseMs!=null?`${perfMs(r.figure.poseMs)} je neuer Haltung (Mausblick bis 15 je Sekunde)`:r.figure?.skipped==='low'?'einfache Darstellung, kaum Last':'nicht gemessen (Figur nicht verbunden)');
+    row('Chat lesen',r.ocr?.ms!=null?`${perfMs(r.ocr.ms)} je Foto des Chatbereichs`:r.ocr?.error||'nicht gemessen');
+    row('Übersetzer Schnell',perfTranslatorText(r.translators?.fast));
+    row('Übersetzer Ausgewogen',perfTranslatorText(r.translators?.balanced));
+    row('Übersetzer Genau',perfTranslatorText(r.translators?.exact));
+    const notes=(r.recommendation?.notes||[]).map(n=>PERF_NOTES[n]).filter(Boolean);
+    $('perf-advice').textContent=rec?`Empfehlung: ${PERF_NAMES[rec]}.`+(notes.length?' '+notes.join(' '):''):'';
+    $('perf-apply').hidden=!rec||rec===p.preset||!!p.running;$('perf-apply').dataset.preset=rec;$('perf-apply').textContent=`Empfehlung übernehmen: ${PERF_NAMES[rec]||''}`;
+  }
+  $('stream-safe').checked=d.streamSafe===true;
+  $('stream-safe-warn').hidden=!(d.streamSafe&&state.desktopRuntime?.captureFailed);
+}
+async function perfAction(url,body,control){
+  if(control)control.disabled=true;
+  try{const r=await api(url,body);perfKey='';if(r.gemma&&typeof renderGemma==='function')renderGemma(r.gemma);if(r.desktop)showFigure(r.desktop);if(r.message)$('perf-status').textContent=r.message;loadScreenChat().catch(()=>{});await refresh();}
+  catch(error){notice(error);}finally{if(control)control.disabled=false;}
+}
+for(const b of document.querySelectorAll('#perf-presets [data-preset]'))b.addEventListener('click',()=>perfAction('/api/performance/apply',{preset:b.dataset.preset},b));
+$('perf-apply')?.addEventListener('click',e=>perfAction('/api/performance/apply',{preset:e.currentTarget.dataset.preset},e.currentTarget));
+$('perf-undo')?.addEventListener('click',e=>perfAction('/api/performance/undo',{},e.currentTarget));
+$('perf-run')?.addEventListener('click',e=>perfAction('/api/performance/run',{},e.currentTarget));
+$('stream-safe')?.addEventListener('change',e=>figureSettings({streamSafe:e.target.checked},e.target));
 // Sprache der Oberfläche (Nutzerwunsch 13.12.2026): gespeichert in desktop.json, danach lädt die Seite neu.
 // Sprachnamen stehen immer in ihrer eigenen Sprache (translate="no"), damit man zurückfindet.
 if($('ui-language')){
@@ -215,6 +293,9 @@ async function refresh() {
   /* Paket-Sichtbarkeit (cs2-only usw.) vor showFigure(): sonst wählt ein automatisch startender Rundgang Karten fehlender Pakete aus. */
   if(state.games)showGames(state.games);
   if(state.desktop)showFigure(state.desktop);
+  if(state.desktop){const on=state.desktop.gameEconomy!==false;if(on!==gameEconomyOn){gameEconomyOn=on;if(lastGemma)renderGemma(lastGemma);}}
+  showGameRules(state);
+  showPerformance(state);
   if($('figure-menu-key-status')){const r=state.desktopRuntime,d=state.desktop;$('figure-menu-key-status').textContent=d?.menuKey==='none'?'Keine Menütaste eingerichtet. Maus und Tray funktionieren weiterhin.':!r?.connected||r.key!==d?.menuKey||r.modifier!==d?.menuModifier?'Warte auf Rückmeldung der Desktop-Figur …':r.registered?'Menütaste ist aktiv. Erneut drücken schließt das Popup.':'Diese Taste ist belegt oder von Windows reserviert. Bitte eine andere wählen.';}
   showVideoTools(state.videoTools);
   panelHints(state);
@@ -1371,6 +1452,9 @@ poll(()=>loadChat().catch(()=>{}),1500);setTimeout(()=>loadChat().catch(()=>{}),
 /* Chat-Übersetzer für alle Spiele (screen-chat.mjs, Nutzerentscheid 12.12.2026): markierter Chatbereich, Windows-Texterkennung,
    lokale Übersetzung. Antworten nur über die Zwischenablage, TecMon drückt keine Tasten im Spiel. */
 let screenState=null,screenSignature='',screenMessages='',screenOptions='';
+/* Spieleliste als Menü (Nutzerwunsch 17.12.2026, „wird sonst zu lang, wenn man 40 Spiele durch hat“): ab zwei Spielen
+   eine Auswahl, darunter nur die Zeile des gewählten Spiels; ab GAME_SEARCH_FROM Spielen zusätzlich ein Suchfeld. */
+const GAME_SEARCH_FROM=8;let screenGamePick='',screenGameFilter='';
 const SCREEN_ERRORS={'no-ocr':'Windows hat für diese Sprache keine Texterkennung. Unter Windows-Einstellungen → Zeit und Sprache → Sprache die passende Sprache mit „Optische Zeichenerkennung“ hinzufügen.',capture:'Der Chatbereich konnte nicht gelesen werden. Läuft das Spiel im echten Vollbild? Dann auf randloses Fenster umstellen.',worker:'Die Texterkennung startet gerade neu.'};
 async function loadScreenChat(){
   const card=$('screen-chat');if(!card||card.hidden)return;
@@ -1407,7 +1491,16 @@ async function loadScreenChat(){
   if(signature!==screenSignature&&!$('screen-chat-profiles').contains(document.activeElement)){screenSignature=signature;
   const profiles=$('screen-chat-profiles');profiles.replaceChildren();
   if(!screen.profiles.length)profiles.append(el('li','Noch kein Spiel markiert.','recent-empty'));
-  for(const p of screen.profiles){
+  const all=[...screen.profiles].sort((a,b)=>String(a.label||a.app).localeCompare(String(b.label||b.app),'de')),menu=all.length>1;
+  if(!all.some(p=>p.app===screenGamePick))screenGamePick=(all.find(p=>p.app===screen.seen?.app)||all[0])?.app||'';
+  const pick=$('screen-chat-game-pick');
+  if(pick){pick.hidden=!menu;const search=all.length>=GAME_SEARCH_FROM;$('screen-chat-game-search-row').hidden=!search;if(!search)screenGameFilter='';
+    const q=screenGameFilter.trim().toLowerCase(),hits=all.filter(p=>!q||`${p.label} ${p.app}`.toLowerCase().includes(q));
+    if(hits.length&&!hits.some(p=>p.app===screenGamePick))screenGamePick=hits[0].app;
+    const shown=hits.some(p=>p.app===screenGamePick)?hits:[...hits,...all.filter(p=>p.app===screenGamePick)];
+    fillSelect($('screen-chat-game'),shown.map(p=>[p.app,`${p.label||p.app} · ${p.on!==false?'an':'aus'}`]),screenGamePick);
+    $('screen-chat-game-count').textContent=`${all.length} Spiele markiert, ${all.filter(p=>p.on!==false).length} an${q?` · ${hits.length} gefunden`:''}`;}
+  for(const p of menu?all.filter(x=>x.app===screenGamePick):all){
     const row=el('li');
     const name=el('input');name.value=p.label;name.maxLength=48;name.title='Name des Spiels';name.setAttribute('aria-label',`Name für ${p.app}.exe`);
     name.addEventListener('change',()=>screenSettings({profile:{app:p.app,label:name.value}}));
@@ -1547,15 +1640,24 @@ function runRuleTest(){
   }).catch(notice);
 }
 $('screen-chat-test-run')?.addEventListener('click',runRuleTest);
+$('screen-chat-game')?.addEventListener('change',e=>{screenGamePick=e.target.value;screenSignature='';loadScreenChat().catch(notice);});
+$('screen-chat-game-search')?.addEventListener('input',e=>{screenGameFilter=e.target.value;screenSignature='';loadScreenChat().catch(notice);});
 $('screen-chat-test-line')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();runRuleTest();}});
-let gemmaDevicesAsked=false,gemmaDeviceList='';
+let gemmaDevicesAsked=false,gemmaDeviceList='',lastGemma=null,gameEconomyOn=true;
+/* Sparmodus für den Übersetzer (Nutzerwunsch 17.12.2026): Ist der Haken an und spart TecMon beim Spielen
+   (desktop.gameEconomy), übersetzt beim Spielen immer „Schnell“. Dann Ausgewogen/Genau ausgrauen, den Grund
+   zeigen und die Ausnahme direkt anbieten. Die gespeicherte Stufe bleibt unverändert. */
+const gemmaEcoLocked=g=>!!g?.economyFast&&gameEconomyOn&&(g.installed||!!g.balanced?.installed);
 function renderGemma(g){
-  const sel=$('screen-chat-quality');if(!sel)return;
+  const sel=$('screen-chat-quality');if(!sel)return;lastGemma=g;
   if(document.activeElement!==sel)sel.value=g.mode;
-  sel.querySelector('option[value="exact"]').disabled=!g.installed;
+  const locked=gemmaEcoLocked(g),ecoTip='Beim Spielen übersetzt gerade „Schnell“, weil der Sparmodus für den Übersetzer an ist.';
+  const exOpt=sel.querySelector('option[value="exact"]');exOpt.disabled=!g.installed||locked;exOpt.textContent=locked?'Genau (Gemma) · beim Spielen Schnell':'Genau (Gemma)';
   // Mittlere Stufe „Ausgewogen“ (Hy-MT3): wählbar, sobald geladen; sonst sichtbar mit Hinweis zum Laden.
   const hy=g.balanced,hyOpt=sel.querySelector('option[value="balanced"]');
-  if(hyOpt){hyOpt.hidden=!hy;hyOpt.disabled=!hy?.installed;hyOpt.textContent=hy?.installed?'Ausgewogen (Hy-MT3)':'Ausgewogen (Hy-MT3) · erst laden';}
+  if(hyOpt){hyOpt.hidden=!hy;hyOpt.disabled=!hy?.installed||locked;hyOpt.textContent=!hy?.installed?'Ausgewogen (Hy-MT3) · erst laden':locked?'Ausgewogen (Hy-MT3) · beim Spielen Schnell':'Ausgewogen (Hy-MT3)';}
+  const qLabel=$('screen-chat-quality-label');if(qLabel){qLabel.classList.toggle('eco-dim',locked);if(locked)qLabel.title=ecoTip;else qLabel.removeAttribute('title');}
+  if($('screen-chat-eco-lock'))$('screen-chat-eco-lock').hidden=!locked;
   const mb=n=>`${Math.round(n/1048576).toLocaleString('de-DE')} MB`;
   const active=g.mode==='balanced'?!!hy?.installed:g.mode==='exact'&&g.installed;
   const ready=[g.installed?'Gemma bereit':'',hy?.installed?'Hy-MT3 bereit':''].filter(Boolean).join(' · ');
@@ -1582,6 +1684,7 @@ function renderGemma(g){
   note.textContent=(g.error?`${g.engine||'Gemma'}: ${g.error} `:'')+(g.offered?'':'Genau (Gemma) gibt es nur im installierten Windows-Companion. ')+note.dataset.base;
 }
 $('screen-chat-quality')?.addEventListener('change',e=>api('/api/gemma/mode',{mode:e.target.value}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(err=>{notice(err);loadScreenChat().catch(()=>{});}));
+$('screen-chat-eco-off')?.addEventListener('click',()=>api('/api/gemma/economy',{on:false}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));
 $('screen-chat-economy')?.addEventListener('change',e=>api('/api/gemma/economy',{on:e.target.checked}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));
 $('screen-chat-gemma-install')?.addEventListener('click',()=>api('/api/gemma/install',{}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));
 $('screen-chat-gpu')?.addEventListener('change',e=>api('/api/gemma/device',{device:e.target.value}).then(r=>{$('notice').textContent=r.message;renderGemma(r.gemma);}).catch(notice));

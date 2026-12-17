@@ -1065,6 +1065,24 @@ export async function createChatTranslator({ dir, cacheDir, cs2Exe = "", request
 
   const condebug = () => !logFile ? "no-cs2" : !log.exists ? "missing" : now() - log.mtime > 10 * 60 * 1000 ? "stale" : "active";
   const api = {
+    /**
+     * Leistungstest (Nutzerwunsch 17.12.2026): Zeit je Zeile mit Bergamot (Englisch → eigene Sprache). Nur mit schon
+     * geladenen Sprachmodellen, lädt nie etwas herunter. Die erste Zeile wärmt den Worker auf und zählt nicht.
+     */
+    async benchmark(samples) {
+      const to = settings.language || "de";
+      if (to === "en") return { skipped: "same" };
+      if (!bergamotReady("en", to)) return { skipped: "missing" };
+      const times = [];
+      const started = Date.now();
+      for (const text of ["gg", ...samples]) {
+        const t = Date.now();
+        await translate(text, "en", to, true);
+        times.push(Date.now() - t);
+      }
+      const list = times.slice(1).sort((a, b) => a - b);
+      return { loadMs: Math.round(times[0] ?? 0), ms: Math.round(list[Math.floor(list.length / 2)] ?? 0), total: Date.now() - started };
+    },
     state: () => ({
       enabled: settings.enabled,
       available: Boolean(logFile),

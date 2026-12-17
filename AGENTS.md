@@ -890,6 +890,39 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 - Spieleinstellungen nach Spiel bündeln (CS2, Dota 2, Deadlock), einschließlich
   der jeweiligen Paketverwaltung. Gemeinsame Funktionen zentral erreichbar halten.
 
+## Figur sparsam zeichnen (Nutzermeldung 17.12.2026, ab 0.75.4)
+
+- Die Figur zeichnet und schickt (`Layered.Push`) nur, wenn sich das Bild ändert: `Draw3D(g, force)` vergleicht einen
+  Zustandsschlüssel (Bild, Schweben, Neigung, Ring, Größe) mit `drawnKey`; jede Stelle, die `frameKey` leert, leert auch
+  `drawnKey`. Keine unbedingten Pushes je Timer-Tick.
+- Mausblick in „High process“ nur auf ganze Grad gerundet, Posen über `paintFrames` zwischenspeichern, neue Pose höchstens
+  alle `PoseInterval` (66 ms). Gemessen: 18 ms CPU je Pose; ohne diese Grenzen 34–194 % eines Kerns bei Mausbewegung.
+- Sprechblasen-Timer laufen nur, solange `Glows()` gilt. Prozessnamen nur über `ProcName.Of()`; ob ein Spiel noch läuft,
+  nur über `StillRunning()` (OpenProcess 0x1000 + Exit-Code), nie `Process.HasExited` (wirft bei Admin-Spielen).
+- Ziel nach Änderungen an Figur oder Blase: ruhend unter 2 %, Mausbewegung unter 15 % eines Kerns, im Spiel unter 3 %.
+- Spielerkennung (Nutzer-PC 17.12.2026, Dawn of War 4 nicht erkannt) nur über `GameReason()`: eigene Regel `gameRules`
+  (`desktop.json`, Prozessname → `game`/`exclude`, höchstens 64) vor fester Liste, markierten Spielen, Spieleordnern der
+  Stores (`StoreGamePath()`, ohne Launcher/Absturzmelder/Installer/Werkzeuge) und exklusivem Vollbild (`FullscreenGameApp()`,
+  ohne Browser/Videoplayer). Nur Prozessname und Exe-Pfad lesen, kein Spielzugriff. Bekannte Werkzeuge nur anhängen und testen.
+
+## Leistungs-Presets, Leistungstest und Stream-sicher (Nutzerwunsch 17.12.2026, ab 0.75.5)
+
+- Presets nur in `performance.mjs` (`PRESETS` = eco, balanced, gaming, highend; nur anhängen): `presetPlan()` setzt ausschließlich
+  Figur (`quality`, `motion`, `animate`, `followMouse`, `gameEconomy`), Übersetzerstufe samt `economyFast` und die Lese-Pause des
+  Chats aller Spiele. Nie Clip-Puffer, Aufnahmen, Overlays, Hinweise/Zustimmungen, Spiel-Pakete oder Downloads anfassen. Fehlt ein
+  Übersetzermodell, die nächstbeste geladene Stufe nehmen und das als `missing` zeigen, nie still herunterladen. Sparsam und Gaming
+  folgen nie der Maus. Weicht ein Wert ab, zeigt `matchPreset()` „Eigene Einstellung“.
+- Leistungstest (`POST /api/performance/run`): nur Hardware aus der Registrierung/WMI, Posen der Figur (`/api/performance/figure`),
+  ein OCR-Foto eines festen Bereichs und Beispielsätze mit den geladenen Übersetzern; nichts speichern außer dem Ergebnis in
+  `performance.json`. Nicht während Spiel, Aufnahme oder Download (`busy()`). Nutzerentscheid offen (Karte): Test schlägt nur vor,
+  übernommen wird erst per Klick; „Rückgängig“ stellt die vorigen Werte her. Empfehlung nur aus gemessenen Werten und festen
+  Schwellen in `recommendPreset()`; Hinweis bei ≤ 8 Threads für grafisch aufwendige Spiele.
+- Setup fragt „Wie viel Leistung darf TecMon nutzen?“ (automatisch/Sparsam/Highend) und „Ich streame“. Die Wahl wird nur
+  vorgemerkt (`requestSetupPreset()`, `pending`), der Dienst wendet sie beim ersten Start an (`applyPending()`).
+- Stream-sicher (`streamSafe` in `desktop.json`, Standard aus): `CaptureGuard` in `TecMon.cs` setzt `SetWindowDisplayAffinity(…, 0x11)`
+  auf alle eigenen Fenster (nicht Setup/Splash), beim Ausschalten zurück auf 0, außer das Chat-Overlay braucht den Ausschluss selbst
+  (`ChatOverlay.Excluded`). Schlägt es fehl, meldet die Figur `captureFailed`. Das blendet TecMon auch aus eigenen Clips aus; so beschreiben.
+
 ## Dienststart im Starter (Nutzermeldung 05.12.2026, ab 0.68.1)
 
 - `TecMon.Launch()` wartet auf den gestarteten Dienst, solange dessen Prozess lebt, bis `StartWaitSeconds` (300 s), und
@@ -1229,6 +1262,11 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Änderung = Version erhöhen) und genau dieses Programm vorn liegt. Pause 0,5–3 s (`INTERVAL_RANGE`), während Aufnahmen
   läuft der Helfer gar nicht (Prüfung alle 0,5 s). Doppelte Zeilen: ähnlich nur gegen das letzte Foto, ältere nur bei gleichem Text, je Spiel
   getrennt. Zeilen, die einer frischen eigenen Übersetzung gleichen oder ein Stück davon sind, verwirft `isEcho()` (Overlay im Bereich, Nutzer-PC 13.12.2026); zusätzlich schwärzt der Helfer vorher die Flächen der eigenen Fenster mit genau dem Titel „TecMon Chat“ (`OwnOverlays()`, Titel nicht ändern); solange der Wähler „TecMon Chatbereich“ sichtbar ist, liest der Helfer gar nicht (`PickerOpen()`, sonst wären seine Knöpfe Chat). Die klare Mitte des Wählers ist durchklickbar; greifen nur über Innenrand und Verschiebe-Leiste. Der Wähler holt sich beim Öffnen den Vordergrund (`TakeFocus()`: `AttachThreadInput` zum Vordergrund-Thread nur, wenn er auf WM_NULL binnen 100 ms antwortet, `ClipCursor(null)`, eine Sekunde nachfassen), sonst behält ein laufendes Spiel Maus und Tastatur (Nutzer-PC 13.12.2026). Exklusives Vollbild (`SHQueryUserNotificationState` = 3) und belegtes Strg+Alt+C sichtbar melden, nie still nichts tun. Windows-Oberflächen (`ShellHosts`: Suche, Startmenü) und unsichtbare (cloaked) Fenster nie als Spiel eintragen (`NotAGame()`). Overlays zeichnen bei 0×0-Bildschirm (schließendes Fenster) nichts; Fehler im Overlay-Takt nur ausblenden, nie als unbehandelte Ausnahme. Spielmeldungen sind kein Chat (Nutzer-PC 13.12.2026), nur im Profil mit Programm „cs2“ (`{ cs2 }`; in anderen Spielen ist „$50“ ein Preis): `parseScreenLine()` gibt `notice` für Beträge mit Vorzeichen (`GAME_NOTICE`), feste Meldungen nur in Zeilen ohne „Name:“ (`GAME_PHRASES`) und Granaten-/Bombenrufe (`RADIO_CALLS`) nur als ganzer Text mit „!“ (auch als „I“ verlesen) oder aus `BANGLESS`; mit „@Ort“ auch abgeschnittene Anfänge ab 4 Zeichen. Keine Alltagssätze („cover me“) als Ruf. `screenMessages()` verwirft sie vor der Übersetzung und hängt danach nichts an; Betragszeilen ohne Meldungswort und Zeilen ohne Namen prüft es samt ihren Umbruchzeilen als Ganzes, bevor sie an eine Nachricht gehängt werden. OCR-tolerant (`fuzzy()`, `nearCall()`); neue Meldungen nur anhängen, mit echten OCR-Zeilen und Gegenbeispielen im Test.
+- Spieleliste als Menü (Nutzerwunsch 17.12.2026, „wird sonst zu lang, wenn man 40 Spiele durch hat“, ab 0.75.3): Ab zwei
+  markierten Spielen zeigt die Karte eine Auswahl `#screen-chat-game` (nach Namen sortiert, mit an/aus) und darunter nur die
+  Zeile des gewählten Spiels; ab `GAME_SEARCH_FROM` (8) Spielen ein Suchfeld. Vorauswahl: gerade erkanntes Spiel, sonst das
+  erste. Wahl und Suche nur im Browser-Speicher, nichts gespeichert. Neue Einstellungen je Spiel in diese Zeile bauen.
+  Höchstens `MAX_PROFILES` (64, vorher 16) Spiele; nur erhöhen, nie senken (ältere Versionen laden nur die ersten 16).
 - Lesen nur im PowerShell-Helfer `OCR_WORKER` (ohne Skriptdatei, Werte nur über `TECMON_SCREEN_CHAT`): GDI-Kopie des
   Rechtecks und Windows.Media.Ocr, Bilder nur im Arbeitsspeicher, nie auf die Platte, nie verschicken. Kein Hook, kein
   Speicherzugriff, keine Eingaben; Test in `test/screen-chat.test.mjs` nicht lockern. Helfer beendet sich ohne Companion.
@@ -1319,6 +1357,11 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   die Meldung frisch ist (`ECONOMY_MS`) und der Schalter an ist, übersetzt Bergamot und `llama-server` wird beendet.
   Ohne Schalter nie still auf Bergamot wechseln. Im Sparmodus beendet die Figur das versteckte Menüfenster nach
   `PanelReleaseSeconds` ganz (`ReleaseHiddenPanel()`); außerhalb des Sparmodus bleibt es nur versteckt (Entwürfe bleiben).
+  Sichtbar machen (Nutzerwunsch 17.12.2026, „ausgrauen, Tooltip, Option zum Entfernen“, ab 0.75.3): Ist `economyFast` an,
+  ein Zusatzmodell geladen und `desktop.gameEconomy` an (`gemmaEcoLocked()` in `public/app.js`), sind Ausgewogen/Genau in
+  der Stufenwahl ausgegraut und gesperrt (Tooltip, Zusatz „beim Spielen Schnell“), darunter steht der Grund mit dem fest
+  sichtbaren Knopf „Übersetzer vom Sparmodus ausnehmen“ (`POST /api/gemma/economy {on:false}`). Die gespeicherte Stufe
+  bleibt; der Knopf nimmt nur den Übersetzer aus, die Figur bleibt beim Spielen sparsam. Ohne `gameEconomy` nicht ausgrauen.
 - Seit 0.71.1 (Nutzerentscheid 13.12.2026): Zeilen, die länger als `STALE_MS` in der Schlange warten, übersetzt Bergamot
   statt Gemma, aber nur mit geladenen oder im Cache liegenden Bergamot-Modellen (`modelCached()`, kein Download mitten
   in der Schlange; ohne erkannte Sprache bleiben sie im Original). Gemma bekommt je Zeile nur die Restfrist bis `STALE_MS`;

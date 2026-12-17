@@ -214,12 +214,12 @@ static class TecMon {
     } catch {}
   }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.75.2",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.75.5",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.75.2");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.75.5");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -234,7 +234,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.75.2"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.75.5"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -468,7 +468,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.75.2 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.75.5 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }
@@ -570,11 +570,11 @@ class SetupWindow : Form {
   CheckBox accept = new CheckBox(); Button install = new Button(), back = new Button(); ProgressBar progress = new ProgressBar(); bool busy=false, complete=false;
   readonly List<Panel> pages=new List<Panel>();int page;
   readonly Label step=new Label(),heading=new Label(),lead=new Label(),summary=new Label(),cs2Hint=new Label();
-  readonly ChoiceCard cs2=new ChoiceCard(),dota=new ChoiceCard(),fortnite=new ChoiceCard(),others=new ChoiceCard(),full=new ChoiceCard(),slim=new ChoiceCard(),simple=new ChoiceCard(),expert=new ChoiceCard(),quick=new ChoiceCard(),balanced=new ChoiceCard(),exact=new ChoiceCard();
+  readonly ChoiceCard cs2=new ChoiceCard(),dota=new ChoiceCard(),fortnite=new ChoiceCard(),others=new ChoiceCard(),full=new ChoiceCard(),slim=new ChoiceCard(),simple=new ChoiceCard(),expert=new ChoiceCard(),quick=new ChoiceCard(),balanced=new ChoiceCard(),exact=new ChoiceCard(),perfAuto=new ChoiceCard(),perfEco=new ChoiceCard(),perfHigh=new ChoiceCard(),streamSafe=new ChoiceCard();
   readonly Panel folders=new Panel();LinkLabel changeFolders,licenses;
   readonly List<Label> rowLabels=new List<Label>();readonly List<Button> browseButtons=new List<Button>();
   static readonly Color Muted=Color.FromArgb(178,170,198);
-  const int PageLanguage=0,PageGames=1,PagePurpose=2,PageView=3,PageTranslate=4,PageFinish=5,PageInstall=6;
+  const int PageLanguage=0,PageGames=1,PagePurpose=2,PageView=3,PageTranslate=4,PagePerformance=5,PageFinish=6,PageInstall=7;
   /* Sprachwahl als erster Schritt (Nutzerwunsch 13.12.2026). Namen und Zeile immer in der eigenen Sprache, damit man
      zurückfindet. Reihenfolge wie UI_LANGUAGES; die Wahl geht als „language“ an install-backend.mjs (desktop.json). */
   static readonly string[][] Languages={
@@ -627,18 +627,26 @@ class SetupWindow : Form {
     Card(translate,quick,true,0,80);quick.Checked=true;
     Card(translate,balanced,true,88,112);
     Card(translate,exact,true,208,152);
-    /* Seite 6: Zusammenfassung, Speicherort, Lizenzen */
+    /* Seite 6: Leistung und Stream (Nutzerwunsch 17.12.2026: „damit man gleich unnötige Sachen vermeidet“). Nur vormerken,
+       der Companion stellt beim ersten Start um; „Automatisch“ liest dafür Prozessor, Arbeitsspeicher und Grafikkarte. */
+    var performance=Page();
+    Card(performance,perfAuto,true,0,84);perfAuto.Checked=true;
+    Card(performance,perfEco,true,92,84);
+    Card(performance,perfHigh,true,184,72);
+    Card(performance,streamSafe,false,264,96);
+    /* Seite 7: Zusammenfassung, Speicherort, Lizenzen */
     var finish=Page();
-    summary.SetBounds(0,0,740,76);summary.ForeColor=Color.White;finish.Controls.Add(summary);
+    summary.SetBounds(0,0,740,96);summary.ForeColor=Color.White;finish.Controls.Add(summary);
     cs2Hint.SetBounds(0,80,740,38);cs2Hint.ForeColor=TecMon.Gold;finish.Controls.Add(cs2Hint);
     changeFolders=new LinkLabel { Left=0,Top=136,Width=300,Height=24,LinkColor=TecMon.Violet,ActiveLinkColor=TecMon.Gold };
     changeFolders.LinkClicked+=(s,e)=>{folders.Visible=!folders.Visible;FolderLink();PlaceConsent();};finish.Controls.Add(changeFolders);
-    folders.SetBounds(0,164,746,160);folders.Visible=false;finish.Controls.Add(folders);
-    Row(folders,app,0,false); Row(folders,data,40,false); Row(folders,demo,80,false); Row(folders,game,120,true);
+    /* Zeilen enger (36 px) seit der Zeile „Leistung“ in der Zusammenfassung, damit alles über den Knöpfen bleibt. */
+    folders.SetBounds(0,164,746,142);folders.Visible=false;finish.Controls.Add(folders);
+    Row(folders,app,0,false); Row(folders,data,36,false); Row(folders,demo,72,false); Row(folders,game,108,true);
     game.TextChanged+=(s,e)=>UpdateTexts();
     accept.ForeColor=Color.White;finish.Controls.Add(accept);
     licenses=new LinkLabel { Width=400,Height=24,LinkColor=TecMon.Gold,Name="licenses" }; licenses.LinkClicked+=(s,e)=>ShowLicenses(); finish.Controls.Add(licenses);
-    /* Seite 7: Einrichtung */
+    /* Seite 8: Einrichtung */
     var running=Page();
     log.SetBounds(0,0,740,300); log.Multiline=true; log.ReadOnly=true; log.ScrollBars=ScrollBars.Vertical; log.BackColor=Color.FromArgb(21,22,35); log.ForeColor=Color.White; log.BorderStyle=BorderStyle.FixedSingle; running.Controls.Add(log);
     progress.SetBounds(0,316,740,10); running.Controls.Add(progress);
@@ -687,6 +695,10 @@ class SetupWindow : Form {
     SetCard(quick,T("Schneller Übersetzer"),T("Bergamot übersetzt Chatnachrichten sofort und offline auf deinem PC. Braucht nichts extra."),T("EMPFOHLEN"));
     SetCard(balanced,T("Zusätzlich ausgewogener Übersetzer (Hy-MT3, rund 1,3 GB)"),T("Lädt nach der Installation im Hintergrund das Übersetzungsmodell Hy-MT3 1.8B (Apache 2.0) und llama.cpp und prüft die Prüfsummen. Genauer als der schnelle, braucht weniger Grafikspeicher als Gemma (ab rund 2,5 GB). Später in den Einstellungen ladbar oder löschbar."),"");
     SetCard(exact,T("Zusätzlich genauer Übersetzer (Gemma, rund 5 GB)"),T("Lädt nach der Installation im Hintergrund das KI-Modell Gemma 4 E4B (Google, Apache 2.0) und llama.cpp direkt von den Herstellern und prüft die Prüfsummen. Versteht Slang und Tippfehler besser. Braucht eine eigene Grafikkarte mit mindestens 5 GB Speicher; ohne bleibt TecMon beim schnellen Übersetzer. Ein Abbruch stört die Installation nicht, du kannst Gemma später in den Einstellungen laden oder löschen."),"");
+    SetCard(perfAuto,T("Automatisch"),T("TecMon schaut beim ersten Start, wie stark dein PC ist (Prozessor, Arbeitsspeicher, Grafikkarte), und wählt Sparsam, Ausgewogen oder Gaming. Beim Spielen bleibt TecMon sparsam."),T("EMPFOHLEN"));
+    SetCard(perfEco,T("Sparsam"),T("Für schwächere PCs und grafisch aufwendige Spiele: einfache Figur, die stillsteht und nicht der Maus folgt, schneller Übersetzer, Chat seltener lesen."),"");
+    SetCard(perfHigh,T("Highend"),T("Für starke PCs: alles an, auch beim Spielen, mit dem besten geladenen Übersetzer."),"");
+    SetCard(streamSafe,T("Ich streame oder nehme meinen Bildschirm auf"),T("Du siehst TecMon weiter, aber in OBS, Discord und Aufnahmen fehlen Figur, Sprechblasen, Overlays und Übersetzer. Auch TecMons eigene Clips zeigen sie dann nicht."),"");
     var rows=new[]{T("Programmordner"),T("Daten und Videos"),T("Demo-Ordner (optional)"),T("CS2 · cs2.exe")};
     for(int i=0;i<rowLabels.Count&&i<rows.Length;i++)rowLabels[i].Text=rows[i];
     foreach(var b in browseButtons)b.Text=T("Wählen …");
@@ -727,13 +739,14 @@ class SetupWindow : Form {
     summary.Text=T("Spiele:")+" "+(chosen.Count>0?String.Join(", ",chosen.ToArray()):T("keine"))+" · "+T("Steam muss installiert sein.")
       +"\n"+T("Paket:")+" "+video+(Cs2()&&full.Checked?" · "+T("rund 250 MB"):"")
       +"\n"+T("Ansicht:")+" "+(simple.Checked?T("Einfach, mit kurzem Rundgang beim ersten Start"):T("Erweitert"))
-      +"\n"+T("Chat-Übersetzer:")+" "+(exact.Checked?T("schnell, dazu Gemma (rund 5 GB, lädt nach dem Start)")+GemmaSpace():balanced.Checked?T("schnell, dazu Hy-MT3 (rund 1,3 GB, lädt nach dem Start)"):T("schnell (Bergamot)"));
+      +"\n"+T("Chat-Übersetzer:")+" "+(exact.Checked?T("schnell, dazu Gemma (rund 5 GB, lädt nach dem Start)")+GemmaSpace():balanced.Checked?T("schnell, dazu Hy-MT3 (rund 1,3 GB, lädt nach dem Start)"):T("schnell (Bergamot)"))
+      +"\n"+T("Leistung:")+" "+(perfEco.Checked?T("Sparsam"):perfHigh.Checked?T("Highend"):T("automatisch nach deinem PC"))+(streamSafe.Checked?" · "+T("im Stream unsichtbar"):"");
     cs2Hint.Text=Cs2()&&String.IsNullOrWhiteSpace(game.Text)?T("CS2 wurde nicht automatisch gefunden. Unter „Speicherorte ändern“ kannst du die cs2.exe selbst wählen oder das später im Companion erledigen."):"";
     PlaceConsent();
   }
   void ShowPage(int index){
     page=index;for(int i=0;i<pages.Count;i++)pages[i].Visible=i==index;UpdateTexts();
-    int total=6,number=index==PageInstall?total:Math.Min(index+1,total);
+    int total=7,number=index==PageInstall?total:Math.Min(index+1,total);
     step.Text=index==PageInstall?T("EINRICHTUNG"):F("SCHRITT {0} VON {1}",number,total);
     switch(index){
       case PageLanguage:heading.Text=T("In welcher Sprache möchtest du TecMon nutzen?");lead.Text=T("Gilt für die Einrichtung und den Companion. Du kannst das später unter Einstellungen ändern.");break;
@@ -741,6 +754,7 @@ class SetupWindow : Form {
       case PagePurpose:heading.Text=T("Was soll TecMon für dich machen?");lead.Text=Cs2()?T("Möchtest du Highlight-Videos aus deinen CS2-Matches oder reichen dir Stats und Tipps?"):T("Möchtest du Clips aus deinen Spielen speichern?");break;
       case PageView:heading.Text=T("Wie viel möchtest du sehen?");lead.Text=T("Du kannst das jederzeit unter Einstellungen umstellen.");break;
       case PageTranslate:heading.Text=T("Wie genau soll der Chat-Übersetzer sein?");lead.Text=T("Der schnelle Übersetzer ist immer dabei. Den genauen kannst du jederzeit in den Einstellungen nachladen oder löschen.");break;
+      case PagePerformance:heading.Text=T("Wie viel Leistung darf TecMon nutzen?");lead.Text=T("Später unter Einstellungen › Leistung und Stream änderbar, dort auch mit Leistungstest.");break;
       case PageFinish:heading.Text=T("Fast fertig");lead.Text=T("So richtet TecMon sich ein. Speicherorte musst du nur ändern, wenn du etwas Bestimmtes möchtest.");break;
       default:heading.Text=complete?T("Fertig!"):T("TecMon wird eingerichtet …");lead.Text=complete?T("Alles bereit. Beim ersten Start zeigt dir TecMon kurz, wo du was findest."):T("Das dauert je nach Internet ein paar Minuten. Du kannst dieses Fenster offen lassen.");break;
     }
@@ -749,7 +763,7 @@ class SetupWindow : Form {
     install.Enabled=!(index==PageInstall&&busy);
     Control focus=install;
     if(index==PageLanguage){foreach(var c in languageCards)if(c.Checked)focus=c;}
-    else if(index==PageGames)focus=cs2;else if(index==PagePurpose)focus=full.Checked?full:slim;else if(index==PageView)focus=simple.Checked?simple:expert;else if(index==PageTranslate)focus=quick.Checked?quick:balanced.Checked?balanced:exact;
+    else if(index==PageGames)focus=cs2;else if(index==PagePurpose)focus=full.Checked?full:slim;else if(index==PageView)focus=simple.Checked?simple:expert;else if(index==PageTranslate)focus=quick.Checked?quick:balanced.Checked?balanced:exact;else if(index==PagePerformance)focus=perfEco.Checked?perfEco:perfHigh.Checked?perfHigh:perfAuto;
     if(focus.CanFocus)focus.Focus();
   }
   void Go(int direction){
@@ -809,7 +823,7 @@ class SetupWindow : Form {
       var demoDir=demo.Text.Trim(); if(demoDir.Length>0&&Path.IsPathRooted(demoDir)&&TecMon.Inside(demoDir,target)) throw new Exception(T("Der Demo-Ordner muss außerhalb des Programmordners liegen."));
     } catch(Exception e) { MessageBox.Show(this,e.Message,"TecMon Setup"); if(page!=PageFinish)ShowPage(PageFinish); folders.Visible=true; FolderLink(); PlaceConsent(); return; }
     var chosen=new List<string>();if(cs2.Checked)chosen.Add("cs2");if(dota.Checked)chosen.Add("dota2");if(fortnite.Checked)chosen.Add("fortnite");
-    var options=TecMon.Json.Serialize(new { dataDir=dataDir,demoDir=demo.Text,cs2Exe=cs2.Checked?game.Text:"",acceptLicenses=true,games=chosen.ToArray(),videoTools=full.Checked,ui=simple.Checked?"simple":"advanced",gemma=exact.Checked?(object)true:balanced.Checked?(object)"balanced":(object)false,language=language });
+    var options=TecMon.Json.Serialize(new { dataDir=dataDir,demoDir=demo.Text,cs2Exe=cs2.Checked?game.Text:"",acceptLicenses=true,games=chosen.ToArray(),videoTools=full.Checked,ui=simple.Checked?"simple":"advanced",gemma=exact.Checked?(object)true:balanced.Checked?(object)"balanced":(object)false,language=language,performance=perfEco.Checked?"eco":perfHigh.Checked?"highend":"auto",streamSafe=streamSafe.Checked });
     busy=true; log.Text=T("Einrichtung startet …"); ShowPage(PageInstall); progress.Style=ProgressBarStyle.Marquee;
     bool success=false;
     try {
@@ -1035,6 +1049,35 @@ class TecMonMenu : ToolStripProfessionalRenderer {
 }
 
 /* Fenster mit echter Transparenz je Pixel (freigestellt wie ein PNG): kein dunkler Rand, keine harten Ecken. */
+/*
+ * Stream-sicher (Nutzerwunsch 17.12.2026, desktop.streamSafe, Standard aus): Alle TecMon-Fenster (Figur, Sprechblasen,
+ * Menü, Overlays, Übersetzer) fehlen in Aufnahmen, Streams und Bildschirmfreigaben (WDA_EXCLUDEFROMCAPTURE, ab Windows 10
+ * 2004). Das gilt auch für TecMons eigene Clips. Nur Fensterattribut, kein Zugriff auf andere Programme. Setup und
+ * Startbild bleiben sichtbar. Angewendet wird nur bei Änderung (je Fenster gemerkt), nie je Bild.
+ */
+static class CaptureGuard {
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetWindowDisplayAffinity(IntPtr window,uint affinity);
+  public static bool On,Failed;
+  static readonly Dictionary<IntPtr,uint> applied=new Dictionary<IntPtr,uint>();
+  static uint Want(Form f){if(On)return 0x11u;var chat=f as ChatOverlay;return chat!=null&&chat.Excluded?0x11u:0u;}
+  static bool Skip(Form f){return f==null||f.IsDisposed||!f.IsHandleCreated||f is SetupWindow||f is SplashWindow;}
+  /* Vom Chat-Overlay selbst gesetzt (Verdecken, Chat-Fenster): merken, damit der Durchlauf es nicht zurückdreht. */
+  public static void Mark(IntPtr h,uint value){applied[h]=value;}
+  public static bool Set(IntPtr h,uint value){
+    uint have;if(applied.TryGetValue(h,out have)&&have==value)return true;
+    bool ok=false;try{ok=SetWindowDisplayAffinity(h,value);}catch(Exception){}
+    if(ok)applied[h]=value;else if(value!=0)Failed=true;
+    return ok;
+  }
+  public static void Apply(Form f){if(Skip(f))return;Set(f.Handle,Want(f));}
+  /* Alle offenen Fenster prüfen (Statusabfrage der Figur, alle 1,5 s) und vergessene Fenster austragen. */
+  public static void Sweep(){
+    var alive=new HashSet<IntPtr>();
+    try{foreach(Form f in Application.OpenForms){if(Skip(f))continue;alive.Add(f.Handle);Set(f.Handle,Want(f));}}catch(InvalidOperationException){}
+    var gone=new List<IntPtr>();foreach(var h in applied.Keys)if(!alive.Contains(h))gone.Add(h);foreach(var h in gone)applied.Remove(h);
+  }
+}
+
 static class Layered {
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr window);
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern int ReleaseDC(IntPtr window,IntPtr dc);
@@ -1046,6 +1089,7 @@ static class Layered {
   [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential,Pack=1)] struct Blend {public byte operation,flags,alpha,format;}
   public static void Push(Form form,Bitmap bitmap,Point position){
     if(!form.IsHandleCreated)return;
+    if(CaptureGuard.On)CaptureGuard.Apply(form);
     IntPtr screen=GetDC(IntPtr.Zero),memory=CreateCompatibleDC(screen),image=bitmap.GetHbitmap(Color.FromArgb(0)),previous=SelectObject(memory,image);
     try{Point origin=Point.Empty;Size size=bitmap.Size;var blend=new Blend{alpha=255,format=1};UpdateLayeredWindow(form.Handle,screen,ref position,ref size,memory,ref origin,0,ref blend,2);}
     finally{SelectObject(memory,previous);DeleteObject(image);DeleteDC(memory);ReleaseDC(IntPtr.Zero,screen);}
@@ -2082,7 +2126,7 @@ static class OverlayZ {
      WS_EX_TOPMOST in CreateParams und Raise(). */
   public static void ShowQuiet(Form f){
     if(f==null)return;IntPtr before=GetForegroundWindow();uint pid;GetWindowThreadProcessId(before,out pid);var h=f.Handle;
-    ShowWindow(h,8);Raise(f);
+    CaptureGuard.Apply(f);ShowWindow(h,8);Raise(f);
     if(before!=IntPtr.Zero&&before!=h&&pid==Own&&GetForegroundWindow()!=before)SetForegroundWindow(before);
   }
   /* true, wenn neu eingeordnet wurde. */
@@ -2148,7 +2192,7 @@ class ChatOverlay : Form {
      Chat darunter. Sonst bleibt es das normale Overlay. Bereich nur als Anteile (Zehntausendstel) vom Dienst. */
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetWindowDisplayAffinity(IntPtr window,uint affinity);
   readonly Dictionary<string,Rectangle> coverRegions=new Dictionary<string,Rectangle>();readonly Dictionary<string,int> coverOpacities=new Dictionary<string,int>();
-  System.Collections.IList coverLines,coverAll;bool excluded,coverFailed;public int coverOpacity=100,coverLimit=6;
+  System.Collections.IList coverLines,coverAll;bool excluded,coverFailed;public bool Excluded{get{return excluded;}}public int coverOpacity=100,coverLimit=6;
   public void SetCovers(System.Collections.IList covers,System.Collections.IList history,int limit){
     coverLimit=Math.Max(1,Math.Min(50,limit));
     coverRegions.Clear();coverOpacities.Clear();coverAll=history;coverLines=history;
@@ -2160,7 +2204,7 @@ class ChatOverlay : Form {
   bool CoverInFront(out Rectangle area){
     area=Rectangle.Empty;if(coverRegions.Count==0)return false;
     try{IntPtr window=GetForegroundWindow();int id;GetWindowThreadProcessId(window,out id);if(id==0)return false;Rectangle r;string app;
-      using(var process=System.Diagnostics.Process.GetProcessById(id)){app=process.ProcessName.ToLowerInvariant();if(!coverRegions.TryGetValue(app,out r))return false;}
+      app=ProcName.Of(id).ToLowerInvariant();if(!coverRegions.TryGetValue(app,out r))return false;
       int o;coverOpacity=coverOpacities.TryGetValue(app,out o)?o:100;
       /* Nur Zeilen dieses Spiels (Chat aller Spiele trägt das Programm, der CS2-Chat aus console.log keins). */
       var rows=new System.Collections.ArrayList();
@@ -2179,7 +2223,9 @@ class ChatOverlay : Form {
   /* Aus Fotos ausnehmen bzw. wieder normal; schlägt es einmal fehl (älteres Windows), nicht mehr verdecken. */
   bool Exclude(bool on,bool latch=true){
     if(on==excluded)return true;if(on&&latch&&coverFailed)return false;
-    try{if(SetWindowDisplayAffinity(Handle,on?0x11u:0u)){excluded=on;return true;}}catch(Exception){}
+    /* Stream-sicher hält das Fenster ohnehin aus Aufnahmen heraus; „wieder normal“ ändert dann nichts. */
+    uint want=on||CaptureGuard.On?0x11u:0u;
+    try{if(SetWindowDisplayAffinity(Handle,want)){excluded=on;CaptureGuard.Mark(Handle,want);return true;}}catch(Exception){}
     /* Nur ein Fehlschlag beim Verdecken sperrt weitere Versuche; das Chat-Fenster versucht es jedes Mal neu. */
     if(on&&latch)coverFailed=true;else if(!on)excluded=false;return false;
   }
@@ -2187,7 +2233,7 @@ class ChatOverlay : Form {
   bool AppInFront(out Rectangle bounds){
     bounds=Rectangle.Empty;if(appTargets.Count==0)return false;
     try{IntPtr window=GetForegroundWindow();int id;GetWindowThreadProcessId(window,out id);if(id==0)return false;
-      using(var process=System.Diagnostics.Process.GetProcessById(id))if(!appTargets.Contains(process.ProcessName.ToLowerInvariant()))return false;
+      if(!appTargets.Contains(ProcName.Of(id).ToLowerInvariant()))return false;
       /* Schliesst sich das Fenster gerade, meldet Windows 0x0: dann nichts zeichnen (Absturz beim Spielende, PC-Test 13.12.2026). */
       bounds=Screen.FromHandle(window).Bounds;return bounds.Width>0&&bounds.Height>0;}catch(Exception){return false;}
   }
@@ -3230,7 +3276,7 @@ class TipBubble : Form {
     int opacity=100;try{if(d.TryGetValue("bubbleOpacity",out value))opacity=Math.Max(40,Math.Min(100,Convert.ToInt32(value)));}catch{opacity=100;}bubbleAlpha=(int)Math.Round(opacity*2.55);
     bubbleBackground=SettingColor(d,"bubbleBackground",Color.FromArgb(27,22,38));bubbleAccent=SettingColor(d,"bubbleAccent",TecMon.Gold);bubbleText=SettingColor(d,"bubbleText",Color.FromArgb(243,241,247));bubbleGlow=!d.TryGetValue("bubbleGlow",out value)||!(value is bool)||(bool)value;
     if(Mirror!=null)Mirror.SetLook(d);
-    FitSize(Screen.FromRectangle(Bounds).WorkingArea);placementKey="";if(Visible){if(lastAnchor.HasValue)Relayout(lastAnchor.Value);else Push();}
+    FitSize(Screen.FromRectangle(Bounds).WorkingArea);placementKey="";if(Visible){if(Glows())runner.Start();if(lastAnchor.HasValue)Relayout(lastAnchor.Value);else Push();}
   }
   void FitSize(Rectangle area){displayScale=Math.Min(requestedScale,Math.Min((area.Width-16)/(float)Math.Max(1,logicalWidth),(area.Height-16)/(float)Math.Max(1,logicalHeight)));displayScale=Math.Max(0.1f,displayScale);ClientSize=new Size(Math.Max(1,(int)Math.Ceiling(logicalWidth*displayScale)),Math.Max(1,(int)Math.Ceiling(logicalHeight*displayScale)));}
   readonly System.Windows.Forms.Timer hide=new System.Windows.Forms.Timer(),runner=new System.Windows.Forms.Timer();
@@ -3258,8 +3304,9 @@ class TipBubble : Form {
     /* Capture verloren (z. B. Fensterwechsel): Ziehen wie beim Loslassen abschließen, Ausblend-Zeit neu starten. */
     MouseCaptureChanged+=(s,e)=>{if(pressed&&!Capture){pressed=false;Cursor=Cursors.Hand;if(dragging)EndDrag();}};
     /* Lila Licht, das einmal in etwa drei Sekunden um den Rahmen läuft. */
-    runner.Interval=33;runner.Tick+=(s,e)=>{phase=(phase+0.011f)%1f;Push();};
-    VisibleChanged+=(s,e)=>{if(Visible){runner.Start();Push();}else runner.Stop();};
+    runner.Interval=33;runner.Tick+=(s,e)=>{if(!Glows()){runner.Stop();return;}phase=(phase+0.011f)%1f;Push();};
+    /* Ohne Lauflicht (Form ohne Leuchten oder abgeschaltet) bleibt das Bild stehen: kein Neuzeichnen 30-mal je Sekunde. */
+    VisibleChanged+=(s,e)=>{if(Visible){if(Glows())runner.Start();Push();}else runner.Stop();};
   }
   void EndDrag(){dragging=false;Free=true;FreePos=Location;tailNone=true;placementKey="";if(Moved!=null)Moved(Location);if(!remains&&Visible){hide.Stop();hide.Interval=12000;hide.Start();}}
   static string Kind(Dictionary<string,object> data){object value;return data!=null&&data.TryGetValue("type",out value)?Convert.ToString(value):"";}
@@ -3735,7 +3782,8 @@ class DesktopPet : Form {
     KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape&&panel!=null)panel.Hide();else if(e.KeyCode==Keys.Enter||e.KeyCode==Keys.Space)Toggle();};
     /* Etwa 60 Bilder pro Sekunde; Bewegung nach vergangener Zeit statt pro Takt, damit sie gleichmäßig bleibt. */
     animation.Interval=15;animation.Tick+=(s,e)=>Tick();
-    poll.Interval=1500;poll.Tick+=async(s,e)=>{if(openSignal!=null&&openSignal.WaitOne(0)){Show();Toggle();}ReleaseHiddenPanel();if(polling)return;polling=true;try{var state=await State();failures=0;ApplyBusyState(state);UpdateGameSession();bool onTop=OnTop();if(TopMost!=onTop){TopMost=onTop;if(tip!=null&&!tip.IsDisposed&&tip.Visible)tip.Raise();}ShowStatus(state);ShowWork(state);ShowTip(state);ShowPet(state);ShowGames(state);ShowClips(state);ShowGameScoreboard(state);ShowScreenChat(state);ShowAuto(state);ShowBacklog(state);ShowStatsActivity(state);ShowOverlay(state);ShowChat(state);ShowChatBubble(state);ShowDesktop(state);ShowFigurePaint(state);UpdateInfo(state);IdleChat();if(!updateChecked&&!busy){updateChecked=true;var ignored=CheckUpdate(true);}}catch(Exception error){if(statusItem!=null)statusItem.Text="○ Lokaler Dienst antwortet nicht";/* Nur beenden, wenn der lokale Dienst wirklich weg ist; ein langsamer Dienst waehrend der CS2-Aufnahme zaehlt nicht. */var web=error as System.Net.WebException;bool gone=web!=null&&web.Status==System.Net.WebExceptionStatus.ConnectFailure;if(gone?++failures>=3:++failures>=200)Close();}finally{polling=false;}};
+    poll.Interval=1500;poll.Tick+=async(s,e)=>{if(openSignal!=null&&openSignal.WaitOne(0)){Show();Toggle();}ReleaseHiddenPanel();if(polling)return;polling=true;try{var state=await State();failures=0;ApplyBusyState(state);UpdateGameSession();bool onTop=OnTop();if(TopMost!=onTop){TopMost=onTop;if(tip!=null&&!tip.IsDisposed&&tip.Visible)tip.Raise();}ShowStatus(state);ShowWork(state);ShowTip(state);ShowPet(state);ShowGames(state);ShowClips(state);ShowGameScoreboard(state);ShowScreenChat(state);ShowAuto(state);ShowBacklog(state);ShowStatsActivity(state);ShowOverlay(state);ShowChat(state);ShowChatBubble(state);ShowDesktop(state);CaptureGuard.Sweep();RunPerfTest(state);ShowFigurePaint(state);UpdateInfo(state);IdleChat();if(!updateChecked&&!busy){updateChecked=true;var ignored=CheckUpdate(true);}}catch(Exception error){if(statusItem!=null)statusItem.Text="○ Lokaler Dienst antwortet nicht";/* Nur beenden, wenn der lokale Dienst wirklich weg ist; ein langsamer Dienst waehrend der CS2-Aufnahme zaehlt nicht. */var web=error as System.Net.WebException;bool gone=web!=null&&web.Status==System.Net.WebExceptionStatus.ConnectFailure;if(gone?++failures>=3:++failures>=200)Close();}finally{polling=false;}};
+    VisibleChanged+=(s,e)=>drawnKey="";SizeChanged+=(s,e)=>drawnKey="";
     Shown+=(s,e)=>{if(!preview&&!owns){openSignal.Set();BeginInvoke(new Action(Close));return;}if(startSettings!=null)ApplyDesktop(startSettings);else if(!preview)LoadFigure();Render();animation.Start();if(!preview)poll.Start();
       /* Erster Start nach dem Setup (desktop.json tutorial = 0): Fenster öffnen, dort startet der Rundgang. */
       object seen;bool firstTour=!preview&&startSettings!=null&&startSettings.TryGetValue("tutorial",out seen)&&seen is int&&(int)seen==0;
@@ -3824,31 +3872,61 @@ class DesktopPet : Form {
     return -1;
   }
   /* Zeichnet die Figur im jeweils nächsten der 72 Blickwinkel. */
-  void Draw3D(Graphics g){
-    g.Clear(Color.Transparent);g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.Bilinear;g.PixelOffsetMode=System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
-    double now=clock.Elapsed.TotalSeconds;bool live=animate&&motionMode!="still";
+  /* Zuletzt gezeichneter Stand (Gesicht, Bild, Schweben, Neigung, Größe). Gleicher Stand = kein neues Bild und kein
+     UpdateLayeredWindow: früher zeichnete die Figur 66-mal je Sekunde neu, auch wenn sich nichts bewegte (Nutzer-PC 17.12.2026,
+     30–140 % eines Kerns). Leer = beim nächsten Takt sicher neu zeichnen. */
+  /* Mausblick: neue Pose höchstens 15-mal je Sekunde rendern (PC-Messung 17.12.2026: 18 ms CPU je Pose, bis 194 % eines Kerns). */
+  const double PoseInterval=0.066;
+  string drawnKey="";double modelRenderAt=-1;
+  void Draw3D(Graphics g){Draw3D(g,true);}
+  bool Draw3D(Graphics g,bool force){
+    double now=clock.Elapsed.TotalSeconds;bool live=animate&&motionMode!="still";bool economy=!highQuality||(gameSession&&gameEconomy);
     int face=FaceIndex(now);
-    /* Schweben, leichtes Wiegen und Neigen in die Drehung; Teilpixel, damit nichts ruckelt. */
-    float bob=live?(float)(Math.Sin(now*1.4)*(motionMode=="hyper"?1.8:0.8)):0,roll=live?(float)(Math.Max(-1.2,Math.Min(1.2,yawVel*0.006))):0;
+    /* Schweben, leichtes Wiegen und Neigen in die Drehung; Teilpixel (1/8), damit nichts ruckelt.
+       Beim Spielen (Sparmodus) schwebt die Figur nicht: ein stehendes Bild kostet nichts. */
+    float bob=live&&!(gameSession&&gameEconomy)?(float)(Math.Sin(now*1.4)*(motionMode=="hyper"?1.8:0.8)):0,roll=live?(float)(Math.Max(-1.2,Math.Min(1.2,yawVel*0.006))):0;
     double trickTime=now-trickAt;bool playingTrick=live&&trickTime>=0&&trickTime<1.8;
     if(playingTrick&&trickKind>=2){bob-=(float)(Math.Abs(Math.Sin(trickTime*Math.PI*2))*10);roll+=(float)(Math.Sin(trickTime*Math.PI*3)*(trickKind==2?17:7));}
     if(live&&Talking(now))bob-=(float)Math.Abs(Math.Sin(now*9))*1.6f;
-    g.TranslateTransform(Width/2f,Height/2f+bob);g.ScaleTransform(figureSize/100f,figureSize/100f);g.RotateTransform(roll);
-    if(live&&now-transformAt<1.2){double t=(now-transformAt)/1.2;using(var pen=new Pen(Color.FromArgb((int)(180*(1-t)),TecMon.Gold),2))for(int i=0;i<10;i++){double a=i*Math.PI/5+t;float radius=(float)(30+55*t);g.DrawLine(pen,(float)Math.Cos(a)*radius,(float)Math.Sin(a)*radius,(float)Math.Cos(a)*(radius+9),(float)Math.Sin(a)*(radius+9));}}
+    bob=(float)(Math.Round(bob*8)/8);roll=(float)(Math.Round(roll*20)/20);
+    bool ring=live&&now-transformAt<1.2;double ringT=ring?Math.Round((now-transformAt)/1.2*40)/40:0;
     var target=new Rectangle(-CellW/2,-CellH/2,CellW,CellH);
-    /* High process: das Modell selbst, stufenlos gedreht; nur neu zeichnen, wenn sich Winkel oder Gesicht ändern. */
+    string image;Bitmap main=null,extra=null;
+    /* High process: das Modell selbst, stufenlos gedreht; nur neu rechnen, wenn sich Winkel oder Gesicht ändern. */
     if(figure!=null&&((highQuality&&!(gameSession&&gameEconomy))||paintActive||figure.BaseModel!="tecmon-original")){
       string name=face>=Turns&&face-Turns<FaceList.Length?FaceList[face-Turns]:"idle";
-      double angle=face>=0&&forced>=0?0:yaw;double pitch=playingTrick&&trickKind==3?Math.Sin(trickTime*Math.PI*3)*24:lookPitch;if(!highQuality||(gameSession&&gameEconomy)){angle=Math.Round(angle/Step)*Step;pitch=0;}int gx=(int)Math.Round(gazeX*figure.GazeRangeX),gy=(int)Math.Round(gazeY*figure.GazeRangeY);string key=name+"|"+Math.Round(angle*20)+"|"+Math.Round(pitch*10)+"|"+gx+"|"+gy;
+      double angle=face>=0&&forced>=0?0:yaw;double pitch=playingTrick&&trickKind==3?Math.Sin(trickTime*Math.PI*3)*24:lookPitch;
+      /* Winkel und Neigung auf ganze Grad runden: das Modell wird in Software gerechnet, jede Mausbewegung ergab sonst
+         ein neues Bild, bis zu 60 je Sekunde (Nutzer-PC 17.12.2026: Mausblick 95 %, Spitzen 194 % eines Kerns).
+         Gerechnet wird mit den gerundeten Werten, damit gleiche Haltungen aus dem Zwischenspeicher kommen. */
+      if(economy){angle=Math.Round(angle/Step)*Step;pitch=0;}else{angle=Math.Round(angle);pitch=Math.Round(pitch);}
+      int gx=(int)Math.Round(gazeX*figure.GazeRangeX),gy=(int)Math.Round(gazeY*figure.GazeRangeY);string key=name+"|"+Math.Round(angle*20)+"|"+Math.Round(pitch*10)+"|"+gx+"|"+gy;
       /* Strich-Effekte laufen nur in der vollen Darstellung und mit Animation; im Sparmodus steht die Zeit. */
-      bool strokeFx=animate&&!(!highQuality||(gameSession&&gameEconomy))&&figure.Animated;figure.Time=strokeFx?now:0;if(strokeFx)key+="|"+(int)(now*20);
-      if(figureFrame==null||key!=frameKey){figure.SetFace(name,gx,gy);Bitmap cached=null;bool economy=!highQuality||(gameSession&&gameEconomy);if(economy)paintFrames.TryGetValue(key,out cached);var next=cached!=null?new Bitmap(cached):figure.Render(angle,pitch);if(economy&&cached==null){if(paintFrames.Count>=128)ClearPaintFrames();paintFrames[key]=new Bitmap(next);}if(figureFrame!=null)figureFrame.Dispose();figureFrame=next;frameKey=key;}
-      g.DrawImage(figureFrame,target);var extra=figure.Extra(name);if(extra!=null)g.DrawImage(extra,target);return;
+      bool strokeFx=animate&&!economy&&figure.Animated;figure.Time=strokeFx?now:0;if(strokeFx)key+="|"+(int)(now*20);
+      if(figureFrame==null||key!=frameKey){
+        /* Fertige Haltungen wiederverwenden (nicht bei laufenden Strich-Effekten, die hängen an der Zeit). Ändert sich nur
+           die Haltung, höchstens alle PoseInterval neu rechnen; ein neuer Ausdruck, ein ungültiges Bild oder ein erzwungenes
+           Bild (Vorschau, Selbsttests) kommt sofort, sonst lieferte Preview() kurz nacheinander eine alte Haltung. */
+        bool cacheable=!strokeFx;Bitmap cached=null;if(cacheable)paintFrames.TryGetValue(key,out cached);
+        bool poseOnly=figureFrame!=null&&frameKey!=""&&frameKey.StartsWith(name+"|");
+        if(force||cached!=null||!poseOnly||now-modelRenderAt>=PoseInterval){
+          figure.SetFace(name,gx,gy);var next=cached!=null?CopyFrame(cached):figure.Render(angle,pitch);
+          if(cached==null){modelRenderAt=now;if(cacheable){if(paintFrames.Count>=128)ClearPaintFrames();paintFrames[key]=CopyFrame(next);}}
+          if(figureFrame!=null)figureFrame.Dispose();figureFrame=next;frameKey=key;force=true;
+        }
+      }
+      main=figureFrame;extra=figure.Extra(name);image="m"+frameKey+(extra!=null?"+"+name:"");
+    }else{
+      /* Nächster Blickwinkel ohne Überblendung: halbdurchsichtige Mischbilder zogen einen Schleier nach. */
+      int cell=face>=0?face:((int)Math.Round(yaw/Step)%Turns+Turns)%Turns;main=cells[cell];image="c"+cell;
     }
-    if(face>=0){g.DrawImage(cells[face],target);return;}
-    /* Nächster Blickwinkel ohne Überblendung: halbdurchsichtige Mischbilder zogen einen Schleier nach. */
-    int turn=((int)Math.Round(yaw/Step)%Turns+Turns)%Turns;
-    g.DrawImage(cells[turn],target);
+    string state=image+"|"+bob+"|"+roll+"|"+ringT+"|"+figureSize+"|"+Width+"x"+Height;
+    if(!force&&state==drawnKey)return false;drawnKey=state;
+    g.Clear(Color.Transparent);g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.Bilinear;g.PixelOffsetMode=System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+    g.TranslateTransform(Width/2f,Height/2f+bob);g.ScaleTransform(figureSize/100f,figureSize/100f);g.RotateTransform(roll);
+    if(ring){double t=ringT;using(var pen=new Pen(Color.FromArgb((int)(180*(1-t)),TecMon.Gold),2))for(int i=0;i<10;i++){double a=i*Math.PI/5+t;float radius=(float)(30+55*t);g.DrawLine(pen,(float)Math.Cos(a)*radius,(float)Math.Sin(a)*radius,(float)Math.Cos(a)*(radius+9),(float)Math.Sin(a)*(radius+9));}}
+    g.DrawImage(main,target);if(extra!=null)g.DrawImage(extra,target);
+    return true;
   }
   Bitmap Frame3D(){var bitmap=new Bitmap(Width,Height,System.Drawing.Imaging.PixelFormat.Format32bppArgb);using(var g=Graphics.FromImage(bitmap))Draw3D(g);return bitmap;}
   /* Vorschau ohne Fenster: Drehwinkel in Grad, Ausdruck als Bildnummer (-1 = automatisch). */
@@ -3865,7 +3943,7 @@ class DesktopPet : Form {
     figureLoading=true;
     Task.Run(()=>{using(var stream=FigureModelSource.Open()){if(stream==null)return (FigureModel)null;return FigureModel.Load(stream);}}).ContinueWith(t=>{
       figureLoading=false;if(t.IsFaulted||t.Result==null){figureFailed=true;return;}
-      if(IsDisposed){t.Result.Dispose();return;}if(t.Result.BaseModel!=FigureModelSource.Active){t.Result.Dispose();LoadFigure();return;}figure=t.Result;ApplyLook(figure);frameKey="";Render();
+      if(IsDisposed){t.Result.Dispose();return;}if(t.Result.BaseModel!=FigureModelSource.Active){t.Result.Dispose();LoadFigure();return;}figure=t.Result;ApplyLook(figure);frameKey="";drawnKey="";Render();
     },TaskScheduler.FromCurrentSynchronizationContext());
   }
   /* Fehlt das Modell (nach einem Update ohne Übernahme), lädt der lokale Dienst es einmal nach; bis dahin bleibt
@@ -3898,7 +3976,7 @@ class DesktopPet : Form {
     }
   }
   public bool LoadFigureNow(){using(var stream=FigureModelSource.Open()){if(stream==null)return false;figure=FigureModel.Load(stream);highQuality=true;return true;}}
-  void SetQuality(bool high){highQuality=high;SyncDesktopMenu();if(high)LoadFigure();frameKey="";Render();SaveDesktop();}
+  void SetQuality(bool high){highQuality=high;SyncDesktopMenu();if(high)LoadFigure();frameKey="";drawnKey="";Render();SaveDesktop();}
   void SyncDesktopMenu(){
     applying=true;
     try{if(movementItem!=null)foreach(ToolStripMenuItem item in movementItem.DropDownItems)item.Checked=Convert.ToString(item.Tag)==motionMode;if(economyItem!=null)economyItem.Checked=gameEconomy;if(motionItem!=null)motionItem.Checked=animate;if(topItem!=null)topItem.Checked=foreground;if(highItem!=null)highItem.Checked=highQuality;if(lowItem!=null)lowItem.Checked=!highQuality;if(autostartItem!=null)autostartItem.Checked=autostart;}
@@ -3915,9 +3993,12 @@ class DesktopPet : Form {
   void ApplyDesktop(Dictionary<string,object> d){
     ApplyAppearance(d);
     desktopKnown=true;followMouse=Flag(d,"followMouse",false);
+    object rulesRaw;gameRules.Clear();var rules=d.TryGetValue("gameRules",out rulesRaw)?rulesRaw as Dictionary<string,object>:null;
+    if(rules!=null)foreach(var pair in rules){string v=Convert.ToString(pair.Value);if(v=="game"||v=="exclude")gameRules[pair.Key.ToLowerInvariant()]=v;}
     object movement;motionMode=d.TryGetValue("motion",out movement)?Convert.ToString(movement):Flag(d,"wander",true)?"chill":"still";if(motionMode!="still"&&motionMode!="hyper")motionMode="chill";wandering=motionMode!="still";gameEconomy=Flag(d,"gameEconomy",true);animate=Flag(d,"animate",true);foreground=Flag(d,"foreground",true);autostart=Flag(d,"autostart",false);
     mirrorAnchorAt=-100;object setting;bubblePlacement=d.TryGetValue("bubblePlacement",out setting)?Convert.ToString(setting):"both";menuKey=d.TryGetValue("menuKey",out setting)?Convert.ToString(setting):"none";menuModifier=d.TryGetValue("menuModifier",out setting)?Convert.ToString(setting):"none";UpdateMenuHotkey();
     object q;highQuality=!(d.TryGetValue("quality",out q)&&Convert.ToString(q)=="low");
+    CaptureGuard.On=Flag(d,"streamSafe",false);CaptureGuard.Sweep();
     object ui;simpleUi=d.TryGetValue("ui",out ui)&&Convert.ToString(ui)=="simple";
     object language;LoadLanguage(d.TryGetValue("language",out language)?Convert.ToString(language):"de");
     object anchorMode;bubbleFree=d.TryGetValue("bubbleAnchor",out anchorMode)&&Convert.ToString(anchorMode)=="free";bubbleFreePos=Position(d,"bubblePos");if(bubbleFree&&!bubbleFreePos.HasValue){var free=Screen.PrimaryScreen.WorkingArea;bubbleFreePos=new Point(free.Right-560,free.Top+40);}
@@ -3927,7 +4008,7 @@ class DesktopPet : Form {
     /* Overlay (chatPos) und Chat-Fenster (chatWindowPos, seit 04.12.2026) haben getrennte Positionen. */
     chatAnchor=Position(d,"chatPos");chatWindowAnchor=Position(d,"chatWindowPos");
     if(chatOverlay!=null&&!chatOverlay.Moving&&!chatOverlay.Dragging)chatOverlay.SetAnchor(ChatAnchorFor(chatOverlay.Free));
-    TopMost=OnTop();SyncDesktopMenu();ApplyAutostart();if(highQuality)LoadFigure();frameKey="";
+    TopMost=OnTop();SyncDesktopMenu();ApplyAutostart();if(highQuality)LoadFigure();frameKey="";drawnKey="";
   }
   /* Einstellungen aus dem Companion (auch aus dem Fenster geändert) übernehmen. */
   void ShowDesktop(Dictionary<string,object> state){
@@ -4109,24 +4190,63 @@ class DesktopPet : Form {
   /* Selbst markierte Spiele (Chat aller Spiele, Scoreboard) lösen den Sparmodus ebenso aus (PC-Test 13.12.2026). */
   readonly HashSet<string> chatApps=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
   bool MarkedGame(string name){if(chatApps.Contains(name))return true;foreach(var key in scoreGames.Keys)if(string.Equals(key,name,StringComparison.OrdinalIgnoreCase))return true;return false;}
+  /* Eigene Regel je Programm (Nutzerwunsch 17.12.2026): "exclude" = nie Spiel (Werkzeuge in Steam-Ordnern), "game" = immer. */
+  readonly Dictionary<string,string> gameRules=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+  static readonly string[] KnownGames={"cs2","dota2","deadlock","citadel","wardogs","valorant-win64-shipping","r5apex","fortniteclient-win64-shipping","league of legends"};
+  string lastGameName="",lastGameWhy="";
+  string GameReason(int id,string name){
+    string rule;if(gameRules.TryGetValue(name,out rule))return rule=="game"?"rule":"";
+    if(KnownGames.Contains(name)||UnrealGame(name))return "list";if(MarkedGame(name))return "marked";
+    if(GamePath(id))return "store";if(FullscreenGame(name))return "fullscreen";return "";
+  }
   void UpdateGameSession(){
     bool running=false;gameForeground=false;
-    try{int id;GetWindowThreadProcessId(GetForegroundWindow(),out id);if(id>0)using(var p=Process.GetProcessById(id)){string name=p.ProcessName.ToLowerInvariant();if(new[]{"cs2","dota2","deadlock","citadel","wardogs","valorant-win64-shipping","r5apex","fortniteclient-win64-shipping","league of legends"}.Contains(name)||UnrealGame(name)||UnrealPath(id)||MarkedGame(name)){gameProcess=id;gameForeground=true;}}
-      if(gameProcess>0)using(var p=Process.GetProcessById(gameProcess))running=!p.HasExited;
+    try{int id;GetWindowThreadProcessId(GetForegroundWindow(),out id);if(id>0){string name=ProcName.Of(id).ToLowerInvariant();string why=GameReason(id,name);
+        if(why!=""){gameProcess=id;gameForeground=true;lastGameName=name;lastGameWhy=why;}
+        else if(id==gameProcess&&gameRules.ContainsKey(name))gameProcess=0;/* gerade ausgeschlossen: Sparmodus sofort beenden */}
+      /* Läuft das Spiel noch? Nur Exit-Code mit begrenzten Leserechten: Process.HasExited warf bei Spielen mit
+         Adminrechten, dann fiel der Sparmodus weg, sobald das Spiel nicht mehr vorn lag. */
+      if(gameProcess>0)running=StillRunning(gameProcess);
     }catch{gameProcess=0;}
     SetGameSession(running);
+  }
+  [System.Runtime.InteropServices.DllImport("kernel32.dll",SetLastError=true)] static extern bool GetExitCodeProcess(IntPtr h,out int code);
+  static bool StillRunning(int id){
+    IntPtr h=OpenProcess(0x1000,false,id);
+    if(h==IntPtr.Zero)return System.Runtime.InteropServices.Marshal.GetLastWin32Error()!=87;/* 87 = keine solche Prozess-ID */
+    try{int code;return !GetExitCodeProcess(h,out code)||code==259;/* 259 = STILL_ACTIVE */}
+    finally{CloseHandle(h);}
   }
   /* Unreal-Spiele heißen fast immer „<Name>-Win64-Shipping“ (Nutzer-PC 13.12.2026: Edge of Memories); nur der Prozessname zählt. */
   static bool UnrealGame(string name){return name.EndsWith("-win64-shipping")||name.EndsWith("-wingdk-shipping");}
   /* Manche Unreal-Spiele heißen ohne „-Shipping“ (Nutzer-PC 13.12.2026: SWZeroCompany.exe). Dann zählt der Exe-Pfad
      „\Binaries\Win64\“ bzw. „\Binaries\WinGDK\“ außer unter „\Engine\Binaries\“ (Editor, CrashReportClient); nur Lesen des Pfads mit PROCESS_QUERY_LIMITED_INFORMATION, einmal je Prozess-ID. */
-  [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern IntPtr OpenProcess(int access,bool inherit,int id);
+  [System.Runtime.InteropServices.DllImport("kernel32.dll",SetLastError=true)] static extern IntPtr OpenProcess(int access,bool inherit,int id);
   [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
   [System.Runtime.InteropServices.DllImport("kernel32.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr h,int flags,StringBuilder path,ref int size);
-  int unrealPathId=-1;bool unrealPathHit;
-  bool UnrealPath(int id){
-    if(id==unrealPathId)return unrealPathHit;unrealPathId=id;unrealPathHit=UnrealExePath(ImagePath(id));return unrealPathHit;
+  /* Spiele aus den Spieleordnern der Stores (Nutzer-PC 17.12.2026: Dawn of War 4 lief ungebremst mit Mausblick, 116 %
+     eines Kerns): Exe unter steamapps\common, Epic, GOG, Ubisoft, EA oder XboxGames, ohne Launcher, Absturzmelder,
+     Installer und Hilfsprogramme. Gleiches Lesen des Pfads wie bei Unreal, einmal je Prozess-ID. */
+  int gamePathId=-1;bool gamePathHit;
+  bool GamePath(int id){
+    if(id==gamePathId)return gamePathHit;gamePathId=id;string path=ImagePath(id);gamePathHit=UnrealExePath(path)||StoreGamePath(path);return gamePathHit;
   }
+  static readonly string[] StoreRoots={"\\steamapps\\common\\","\\epic games\\","\\gog galaxy\\games\\","\\gog games\\","\\ubisoft game launcher\\games\\","\\ea games\\","\\xboxgames\\"};
+  static readonly string[] NotGameDirs={"\\epic games\\launcher\\","\\_commonredist\\","\\steamworks shared\\","\\wallpaper_engine\\","\\steamvr\\","\\easyanticheat","\\battleye\\","\\redist","\\directx\\","\\installers\\","\\support\\",
+    /* Werkzeuge, die bei Steam liegen (Nutzer-PC 17.12.2026): eigene Ausnahmen setzt man in den Einstellungen. */
+    "\\crosshair","\\game chat translator\\","\\s&box","\\sbox","\\gamemaker","\\soundpad\\","\\blender\\","\\lossless scaling\\","\\fpsvr\\","\\aseprite\\","\\rpg maker","\\obs studio\\"};
+  static readonly string[] NotGameNames={"launcher","crash","report","setup","install","redist","unins","update","patcher","wallpaper","helper","anticheat","be_service","eac","dxsetup","vc_redist","vcredist","webview","cefprocess","uploader","bugsplat","createdump","server","editor","config","settings"};
+  internal static bool StoreGamePath(string path){
+    if(string.IsNullOrEmpty(path))return false;string p=path.ToLowerInvariant().Replace('/','\\');
+    if(!p.EndsWith(".exe"))return false;bool store=false;foreach(var r in StoreRoots)if(p.Contains(r)){store=true;break;}if(!store)return false;
+    foreach(var d in NotGameDirs)if(p.Contains(d))return false;
+    string file=p.Substring(p.LastIndexOf('\\')+1);foreach(var n in NotGameNames)if(file.Contains(n))return false;
+    return true;
+  }
+  /* Spiel im exklusiven Vollbild (SHQueryUserNotificationState = 3) gilt immer als Spiel, außer Browser und Videoplayer. */
+  static readonly HashSet<string> NotGameApps=new HashSet<string>(StringComparer.OrdinalIgnoreCase){"explorer","chrome","msedge","firefox","opera","brave","vivaldi","vlc","mpc-hc","mpc-hc64","mpc-be64","potplayermini64","wmplayer","video.ui","microsoft.media.player","powerpnt","obs64","tecmon companion"};
+  internal static bool FullscreenGameApp(string name,int quns){return quns==3&&!string.IsNullOrEmpty(name)&&!NotGameApps.Contains(name);}
+  bool FullscreenGame(string name){int quns;return SHQueryUserNotificationState(out quns)==0&&FullscreenGameApp(name,quns);}
   internal static bool UnrealExePath(string path){
     if(string.IsNullOrEmpty(path))return false;string p=path.ToLowerInvariant().Replace('/','\\');
     return p.EndsWith(".exe")&&!p.Contains("\\engine\\binaries\\")&&(p.Contains("\\binaries\\win64\\")||p.Contains("\\binaries\\wingdk\\"));
@@ -4137,7 +4257,7 @@ class DesktopPet : Form {
     finally{CloseHandle(h);}
   }
   void SetGameSession(bool running){
-    if(running==gameSession){animation.Interval=gameSession&&gameEconomy?50:15;return;}gameSession=running;animation.Interval=gameSession&&gameEconomy?50:15;frameKey="";
+    if(running==gameSession){animation.Interval=gameSession&&gameEconomy?50:15;return;}gameSession=running;animation.Interval=gameSession&&gameEconomy?50:15;frameKey="";drawnKey="";
     if(running&&gameEconomy){transformStage=1;transformSpeakAt=clock.Elapsed.TotalSeconds+0.3;}
     else {transformStage=0;transformSpeakAt=-1;}
   }
@@ -4153,8 +4273,11 @@ class DesktopPet : Form {
   internal void ApplyLook(FigureModel m){FigureSkinPackages.Apply(m);paintLook.ApplyTo(m);}
   bool paintActive,paintLoading,studioSuspended,studioRestoreVisible;
   protected override void SetVisibleCore(bool value){base.SetVisibleCore(value&&!studioSuspended);}
-  void SuspendForStudio(bool active){if(active==studioSuspended)return;if(active){studioRestoreVisible=Visible;studioSuspended=true;ReleaseDrag();Hide();pendingTip=null;if(tip!=null)tip.Quiet();if(chatTip!=null)chatTip.Quiet();if(quick!=null&&!quick.IsDisposed)quick.Close();}else{studioSuspended=false;if(studioRestoreVisible&&!Disposing&&!IsDisposed){Show();frameKey="";Render();}}}
+  void SuspendForStudio(bool active){if(active==studioSuspended)return;if(active){studioRestoreVisible=Visible;studioSuspended=true;ReleaseDrag();Hide();pendingTip=null;if(tip!=null)tip.Quiet();if(chatTip!=null)chatTip.Quiet();if(quick!=null&&!quick.IsDisposed)quick.Close();}else{studioSuspended=false;if(studioRestoreVisible&&!Disposing&&!IsDisposed){Show();frameKey="";drawnKey="";Render();}}}
   int paintRevision=-1,paintOpen=-1;FigurePaintStudio paintStudio;
+  /* Kopie im selben Pixelformat: Render() liefert vormultipliziertes ARGB; new Bitmap(b) wandelt in ARGB um und rundet
+     halbtransparente Kanten unter Windows anders (Selbsttest „3D-Darstellung nach Spielende verändert“). */
+  static Bitmap CopyFrame(Bitmap b){var copy=new Bitmap(b.Width,b.Height,b.PixelFormat);using(var g=Graphics.FromImage(copy)){g.CompositingMode=System.Drawing.Drawing2D.CompositingMode.SourceCopy;g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;g.DrawImage(b,new Rectangle(0,0,b.Width,b.Height),0,0,b.Width,b.Height,GraphicsUnit.Pixel);}return copy;}
   void ClearPaintFrames(){foreach(var item in paintFrames.Values)item.Dispose();paintFrames.Clear();}
   async void ShowFigurePaint(Dictionary<string,object> state){
     if(paintLoading)return;
@@ -4163,7 +4286,7 @@ class DesktopPet : Form {
       if(modelState!=null&&paintStudio!=null&&!paintStudio.IsDisposed&&Convert.ToString(modelState["id"])!=FigureModelSource.Active)return;
       if(modelState!=null&&FigureModelSource.Select(Convert.ToString(modelState["id"]))){
         if(figure!=null){figure.Dispose();figure=null;}if(figureFrame!=null){figureFrame.Dispose();figureFrame=null;}
-        figureFailed=false;paintRevision=-1;modelRetryAt=0;paintLook=new FigureLook{BaseModel=FigureModelSource.Active};paintActive=false;ClearPaintFrames();frameKey="";
+        figureFailed=false;paintRevision=-1;modelRetryAt=0;paintLook=new FigureLook{BaseModel=FigureModelSource.Active};paintActive=false;ClearPaintFrames();frameKey="";drawnKey="";
       }
     }catch(Exception){return;}
     if(figure==null&&!figureLoading&&!figureFailed&&(highQuality||FigureModelSource.Active!="tecmon-original"))LoadFigure();
@@ -4172,7 +4295,7 @@ class DesktopPet : Form {
     if(revision==paintRevision&&open==paintOpen)return;
     paintLoading=true;
     try{
-      if(revision!=paintRevision){var data=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/figure-paint",false));var next=FigureLook.Parse(data,true);if(next.BaseModel!=FigureModelSource.Active)return;await FigureSkinPackages.Ensure(next,async route=>await Request(route,false));paintLook=next;paintActive=Convert.ToBoolean(info["active"]);paintRevision=revision;ClearPaintFrames();if(figure!=null&&figure.BaseModel==paintLook.BaseModel)ApplyLook(figure);frameKey="";LoadFigure();Render();}
+      if(revision!=paintRevision){var data=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/figure-paint",false));var next=FigureLook.Parse(data,true);if(next.BaseModel!=FigureModelSource.Active)return;await FigureSkinPackages.Ensure(next,async route=>await Request(route,false));paintLook=next;paintActive=Convert.ToBoolean(info["active"]);paintRevision=revision;ClearPaintFrames();if(figure!=null&&figure.BaseModel==paintLook.BaseModel)ApplyLook(figure);frameKey="";drawnKey="";LoadFigure();Render();}
       if(open!=paintOpen){bool first=paintOpen<0;paintOpen=open;/* Beim ersten Abgleich nur merken: ein Neustart der Figur öffnet das Studio nicht erneut. */if(!first&&open>0)OpenPaintStudio();}
     }catch(Exception error){if(tray!=null)tray.ShowBalloonTip(4000,"TecMon gestalten",error.Message,ToolTipIcon.Warning);}finally{paintLoading=false;}
   }
@@ -4204,7 +4327,7 @@ class DesktopPet : Form {
       await Request("/api/figure-model/select",true,TecMon.Json.Serialize(new {id=id,withFace=withFace}));
       var data=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/figure-paint",false));
       FigureModelSource.Select(id);paintLook=FigureLook.Parse(data,true);paintRevision=-1;
-      if(figure!=null){figure.Dispose();figure=null;}figureFailed=false;ClearPaintFrames();frameKey="";
+      if(figure!=null){figure.Dispose();figure=null;}figureFailed=false;ClearPaintFrames();frameKey="";drawnKey="";
     }finally{if(!IsDisposed)OpenPaintStudio();}
   }
   void OpenQuick(Point at){
@@ -4292,9 +4415,33 @@ class DesktopPet : Form {
   }
   string RuntimeJson(bool studio){return TecMon.Json.Serialize(new Dictionary<string,object>{{"key",menuKey},{"modifier",menuModifier},{"registered",menuHotkeyRegistered},{"studio",studio},{"baseModel",FigureModelSource.Active}});}
   double fontsReported=-1000;
+  /* Eigener Prozessoranteil (% eines Kerns) seit der letzten Meldung, für den Leistungstest. */
+  double cpuLastAt=-1;TimeSpan cpuLast;double cpuPercent=-1;
+  void MeasureCpu(){
+    try{TimeSpan t;using(var me=System.Diagnostics.Process.GetCurrentProcess())t=me.TotalProcessorTime;double at=clock.Elapsed.TotalSeconds;
+      if(cpuLastAt>=0&&at-cpuLastAt>0.5)cpuPercent=Math.Round((t-cpuLast).TotalSeconds/(at-cpuLastAt)*1000)/10;cpuLast=t;cpuLastAt=at;}catch(Exception){}
+  }
+  /*
+   * Leistungstest (Nutzerwunsch 17.12.2026): Der Dienst stellt über /api/state eine Anfrage (perfTest.id). Die Figur rechnet
+   * zwölf neue Haltungen wie beim Mausblick und meldet die Zeit je Haltung und ihren Prozessoranteil. Das sichtbare Bild
+   * ändert sich nicht. Ohne Modell oder im „Low process“ meldet sie nur den Prozessoranteil.
+   */
+  long perfTestDone=-1;
+  async void RunPerfTest(Dictionary<string,object> state){
+    object raw;var p=state.TryGetValue("perfTest",out raw)?raw as Dictionary<string,object>:null;if(p==null||preview)return;
+    long id;try{id=Convert.ToInt64(p["id"]);}catch(Exception){return;}if(id==perfTestDone)return;perfTestDone=id;
+    MeasureCpu();var report=new Dictionary<string,object>{{"id",id},{"cpu",cpuPercent}};
+    if(figure==null||!highQuality)report["model"]=false;
+    else{const int n=12;var watch=System.Diagnostics.Stopwatch.StartNew();
+      for(int i=0;i<n;i++)using(figure.Render(-30+i*5.5,(i%3)-1)){}
+      watch.Stop();report["poseMs"]=watch.Elapsed.TotalMilliseconds/n;report["poses"]=n;}
+    try{await Request("/api/performance/figure",true,TecMon.Json.Serialize(report));}catch{}
+  }
   async void ReportMenuHotkey(){
     if(preview||clock.Elapsed.TotalSeconds-menuHotkeyReported<5)return;menuHotkeyReported=clock.Elapsed.TotalSeconds;
-    var report=new Dictionary<string,object>{{"key",menuKey},{"modifier",menuModifier},{"registered",menuHotkeyRegistered},{"economy",gameSession&&gameEconomy},{"studio",studioSuspended},{"baseModel",FigureModelSource.Active}};
+    MeasureCpu();
+    var report=new Dictionary<string,object>{{"key",menuKey},{"modifier",menuModifier},{"registered",menuHotkeyRegistered},{"economy",gameSession&&gameEconomy},{"studio",studioSuspended},{"baseModel",FigureModelSource.Active},{"game",lastGameName},{"gameWhy",lastGameWhy},{"captureFailed",CaptureGuard.On&&CaptureGuard.Failed}};
+    if(cpuPercent>=0)report["cpu"]=cpuPercent;
     /* Installierte Schriftarten (nur Namen) höchstens jede Minute, für die Auswahl der Chat-Schrift; der Dienst hält sie nur im Speicher. */
     if(clock.Elapsed.TotalSeconds-fontsReported>=60){fontsReported=clock.Elapsed.TotalSeconds;var names=new List<string>(ChatOverlay.InstalledFonts());names.Sort(StringComparer.OrdinalIgnoreCase);if(names.Count>600)names=names.GetRange(0,600);report["fonts"]=names;}
     try{await Request("/api/desktop/runtime",true,TecMon.Json.Serialize(report));}catch{}
@@ -4682,7 +4829,7 @@ class DesktopPet : Form {
   void Render(){
     if(studioSuspended||!IsHandleCreated||!Visible)return;
     /* 3D-Figur: ein wiederverwendetes Bild statt etwa 60 neuer Bitmaps pro Sekunde. */
-    if(cells!=null){if(canvas==null||canvas.Size!=Size){if(canvas!=null)canvas.Dispose();canvas=new Bitmap(Width,Height,System.Drawing.Imaging.PixelFormat.Format32bppArgb);}using(var g=Graphics.FromImage(canvas))Draw3D(g);Layered.Push(this,canvas,Location);return;}
+    if(cells!=null){bool fresh=false;if(canvas==null||canvas.Size!=Size){if(canvas!=null)canvas.Dispose();canvas=new Bitmap(Width,Height,System.Drawing.Imaging.PixelFormat.Format32bppArgb);fresh=true;}bool drew;using(var g=Graphics.FromImage(canvas))drew=Draw3D(g,fresh||drawnKey=="");if(drew)Layered.Push(this,canvas,Location);return;}
     using(var bitmap=Frame())Layered.Push(this,bitmap,Location);
   }
   async Task FetchToken(){string html=await RawRequest("/",false,"{}");token=System.Text.RegularExpressions.Regex.Match(html,"name=\"tecmon-token\" content=\"([^\"]+)\"").Groups[1].Value;if(token=="")throw new Exception("Lokale Sitzung fehlt.");}

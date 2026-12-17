@@ -25,7 +25,9 @@ export const SCREEN_CHAT_NOTICE = [
 ];
 export const SCREEN_CHAT_HOTKEY = "Strg+Alt+C";
 const SEEN_LINES = 12;
-export const MAX_PROFILES = 16;
+// Nutzerwunsch 17.12.2026 („wenn man 40 Spiele durch hat“): vorher 16. Nur erhöhen, nie senken: ältere Versionen laden
+// nur die ersten 16 und verlieren beim nächsten Speichern den Rest.
+export const MAX_PROFILES = 64;
 export const INTERVAL_RANGE = [500, 3000];
 const REGION_MAX = 10000;
 const NAME_MAX = 32;

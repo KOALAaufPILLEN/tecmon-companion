@@ -32,8 +32,19 @@ export const BUBBLE_STYLES = ["classic", "round", "flat", "hud", "comic", "pixel
 /** "figure" = Blase hängt an der Figur, "free" = eigene, frei verschiebbare Position (bubblePos). */
 export const BUBBLE_ANCHORS = ["figure", "free"];
 export const APPEARANCE_DEFAULTS=Object.freeze({figureSize:100,bubbleSize:100,chatSize:100,bubbleStyle:'classic',bubbleBackground:'1B1626',bubbleAccent:'E8C573',bubbleText:'F3F1F7',bubbleGlow:true,bubbleOpacity:100,bubbleAnchor:'figure',bubblePos:null,infoPanel:false,infoPanelPos:null,infoPanelLines:4});
-export const DESKTOP_DEFAULTS = Object.freeze({ ...APPEARANCE_DEFAULTS, followMouse: true, lookDefaults: LOOK_DEFAULTS, quality: "high", motion: "chill", gameEconomy: true, wander: true, animate: true, foreground: true, autostart: false, chatPos: null, chatWindowPos: null, ui: "advanced", tutorial: TUTORIAL_VERSION, bubblePlacement: "both", menuKey: "none", menuModifier: "none", favorites: [], language: "de" });
-const FLAGS = ["followMouse", "animate", "foreground", "autostart", "gameEconomy"];
+/* Spielerkennung je Programm (Nutzerwunsch 17.12.2026): Prozessname (klein, ohne .exe) → "game" (immer Spiel) oder
+   "exclude" (nie Spiel, z. B. Werkzeuge aus Steam-Ordnern). Fehlt ein Name, entscheidet die Figur automatisch. */
+export const GAME_RULES = ["game", "exclude"];
+export const MAX_GAME_RULES = 64;
+export const GAME_APP = /^[a-z0-9][a-z0-9 ._()&+'-]{0,63}$/;
+export function cleanGameApp(value) {
+  const name = typeof value === "string" ? value.trim().toLowerCase().replace(/\.exe$/, "") : "";
+  return GAME_APP.test(name) ? name : "";
+}
+export const DESKTOP_DEFAULTS = Object.freeze({ ...APPEARANCE_DEFAULTS, gameRules: Object.freeze({}), followMouse: true, lookDefaults: LOOK_DEFAULTS, quality: "high", motion: "chill", gameEconomy: true, wander: true, animate: true, foreground: true, autostart: false, chatPos: null, chatWindowPos: null, ui: "advanced", tutorial: TUTORIAL_VERSION, bubblePlacement: "both", menuKey: "none", menuModifier: "none", favorites: [], language: "de", streamSafe: false });
+/* streamSafe (Nutzerwunsch 17.12.2026, Standard aus): Figur, Sprechblasen, Menü und Overlays fehlen in Aufnahmen und
+   Streams (Windows SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE). Gilt auch für TecMons eigene Clips. */
+const FLAGS = ["followMouse", "animate", "foreground", "autostart", "gameEconomy", "streamSafe"];
 
 const LIMIT = 100000;
 function chatPosition(value) {
@@ -77,6 +88,15 @@ export function cleanDesktopSettings(input, previous = DESKTOP_DEFAULTS) {
   if (Number.isInteger(input.tutorial) && input.tutorial >= 0 && input.tutorial <= TUTORIAL_VERSION) next.tutorial = input.tutorial;
   // Position des Chat-Overlays (linke untere Ecke in Windows-Bildschirmkoordinaten, auch zweiter Bildschirm); null = unten mittig.
   // Chat-Fenster hat seit 04.12.2026 eine eigene Position (gleiches Format), damit Overlay und Fenster getrennt bleiben.
+  if (input.gameRules === null) next.gameRules = {};
+  else if (input.gameRules && typeof input.gameRules === "object" && !Array.isArray(input.gameRules)) {
+    const rules = {};
+    for (const [key, value] of Object.entries(input.gameRules)) {
+      const name = cleanGameApp(key);
+      if (name && GAME_RULES.includes(value) && Object.keys(rules).length < MAX_GAME_RULES) rules[name] = value;
+    }
+    next.gameRules = rules;
+  }
   for (const key of ["chatPos", "chatWindowPos"]) {
     if (input[key] === null) next[key] = null;
     else if (chatPosition(input[key])) next[key] = { x: input[key].x, y: input[key].y };

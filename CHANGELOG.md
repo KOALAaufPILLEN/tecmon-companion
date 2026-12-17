@@ -3,9 +3,67 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.75.5 · Leistungs-Presets, Leistungstest und „Im Stream unsichtbar“ (17.12.2026)
+
+Stand: offener PR, noch nicht gemergt; enthält #244 (0.75.3) und #245 (0.75.4). Nutzerwünsche 17.12.2026: Sparsam ohne Mausblick,
+Presets, ein Test vor dem Spielen, TecMon im Stream ausblenden, die Wahl schon im Installer.
+
+- Neue Karte Einstellungen › Leistung und Stream mit vier Presets: Sparsam (einfache Figur, steht still, kein Mausblick, „Schnell“,
+  Chat alle 2 s), Ausgewogen (wie bisher), Gaming (3D, steht still, kein Mausblick, Chat alle 1,5 s), Highend (alles an, auch beim
+  Spielen, bester geladener Übersetzer, Chat alle 0,5 s). Presets ändern nie Clip-Puffer, Aufnahmen, Overlays oder Spiel-Pakete.
+- Leistungstest: liest Prozessor, Arbeitsspeicher und Grafikkarten, misst Posen der Figur, ein Foto der Texterkennung und die
+  geladenen Übersetzer, empfiehlt ein Preset mit Begründung (auch: Prozessor mit höchstens 8 Threads in grafisch aufwendigen Spielen).
+  Übernommen wird erst per Klick, „Rückgängig“ stellt die vorigen Werte her. Läuft nicht während Spiel, Aufnahme oder Download.
+- „TecMon in Aufnahmen und Streams ausblenden“ (Standard aus): Figur, Sprechblasen, Menü, Fadenkreuz, Chat-Overlay und Übersetzer
+  fehlen in OBS, Discord, Bildschirmfotos und im eigenen Clip-Puffer (Windows 10 ab 2004). Die Karte zeigt, wenn Windows ablehnt.
+- Setup: neue Seite „Wie viel Leistung darf TecMon nutzen?“ (automatisch nach PC, Sparsam, Highend) und „Ich streame“.
+- Die Figur meldet ihren Prozessoranteil; die Karte zeigt ihn.
+- Grenzen: nur unter Linux/Mono und in Tests geprüft; Test, Stream-sicher und Setup-Seite auf echtem Windows noch offen.
+
+## 0.75.4 · Figur braucht kaum noch CPU, erkennt mehr Spiele (17.12.2026)
+
+Stand: offener PR, noch nicht gemergt. Nutzermeldung 17.12.2026: die Figur brauchte zu viel CPU. Messung auf dem
+Nutzer-PC (0.75.2, kein Spiel offen, „High process“, Mausblick an): 9 % eines Kerns bei ruhender Maus, 34 % bei etwas
+Bewegung, 95 % (Spitze 194 %) bei viel Bewegung. Jede neue Kopfdrehung rechnete das 3D-Modell neu (18 ms CPU), dazu
+schickte die Figur alle 15 ms ein unverändertes Bild an Windows.
+
+- Figur zeichnet und schickt ein Bild nur noch, wenn sich etwas sichtbar ändert (`Draw3D()` vergleicht den Zustand).
+- Mausblick in „High process“ auf ganze Grad gerundet und wie im Sparmodus zwischengespeichert (`paintFrames`);
+  eine neue Pose höchstens 15-mal je Sekunde (`PoseInterval`). Im Sparmodus beim Spielen schwebt die Figur nicht mehr.
+- Sprechblase zeichnet nur noch laufend neu, solange sie wirklich leuchtet (`Glows()`), sonst einmal.
+- Vordergrundprüfungen für Chat-Overlay, Verdecken und Spielsitzung lesen den Prozessnamen über `ProcName.Of()`.
+- Fehler behoben: Lief ein Spiel mit Adminrechten, warf `Process.HasExited`; sobald das Spiel nicht mehr vorn lag,
+  fiel der Sparmodus weg. Jetzt nur Exit-Code mit begrenzten Leserechten (`StillRunning()`).
+- Spielerkennung (Nutzer-PC 17.12.2026: Dawn of War 4 wurde nicht erkannt, der Mausblick lief im Spiel mit 116 % eines
+  Kerns): Als Spiel zählen jetzt auch Programme aus den Spieleordnern von Steam (`steamapps\common`), Epic, GOG, Ubisoft,
+  EA und XboxGames (ohne Launcher, Absturzmelder, Installer, Redistributables und bekannte Werkzeuge wie Crosshair X,
+  Game Chat Translator, s&box-Editor, GameMaker) sowie Spiele im exklusiven Vollbild (nicht Browser und Videoplayer).
+- Einstellungen › Figur: neuer Abschnitt „Spiele erkennen“ mit dem zuletzt erkannten Spiel samt Grund, Knopf „Kein Spiel“
+  und eigenen Regeln je Programmname („Kein Spiel“ / „Immer ein Spiel“, `gameRules` in `desktop.json`, höchstens 64).
+- Messung auf dem Nutzer-PC (Testkopie neben der echten Figur, % eines Kerns): Maus ruhig 8 → 0,3, etwas Bewegung 36 → 3,4,
+  viel Bewegung 97 → 16,5 (Spitze 183 → 50); Arbeitsspeicher +12 MB für zwischengespeicherte Posen.
+- Grenzen: Spielerkennung nur per Mono-Selbsttest geprüft; im Spiel noch nicht mit dieser Version gemessen.
+
+## 0.75.3 · Sparmodus-Haken sichtbar, Spieleliste als Menü (17.12.2026)
+
+Stand: offener PR, Merge nur mit Freigabe. Nutzerwünsche 17.12.2026: Ist der Sparmodus für den Übersetzer an, soll die
+gewählte Stufe ausgegraut sein, mit Tooltip und einer Möglichkeit, ihn direkt zu entfernen; TecMon selbst bleibt sparsam.
+
+- Übersetzer › Lokale Übersetzer: Bei Haken „Im Sparmodus beim Spielen „Schnell“ nutzen“, geladenem Zusatzmodell und
+  eingeschaltetem „Beim Spielen automatisch sparsam“ sind Ausgewogen und Genau ausgegraut und gesperrt (Zusatz „beim
+  Spielen Schnell“, Tooltip). Darunter steht der Grund mit dem Knopf „Übersetzer vom Sparmodus ausnehmen“. Die gespeicherte
+  Stufe bleibt; nach dem Knopf gilt sie sofort auch beim Spielen. Die Figur bleibt beim Spielen sparsam.
+- Chat aller Spiele: Ab zwei markierten Spielen ist die Spieleliste ein Menü (Auswahl „Spiel“ mit an/aus und Zählung),
+  darunter nur die Einstellungen des gewählten Spiels; ab acht Spielen kommt ein Suchfeld dazu (Nutzerwunsch 17.12.2026,
+  „wird sonst zu lang, wenn man 40 Spiele durch hat“).
+- Chat aller Spiele: höchstens 64 statt 16 Spiele (`MAX_PROFILES`); vorher kam ab dem 17. Spiel eine Fehlermeldung.
+  Wer auf eine ältere Version zurückgeht, behält dort nur die ersten 16.
+- Neue Texte in allen sieben Katalogen.
+- Grenzen: beides im Browser mit nachgestelltem Zustand geprüft (40 Spiele), auf dem Nutzer-PC noch nicht.
+
 ## 0.75.2 · Übersetzung verschwindet nicht mehr (17.12.2026)
 
-Stand: am 17.12.2026 mit PR #242 (`57eca25`) gemergt; Ubuntu-/Windows-CI grün. Release folgt automatisch, Nutzer-PC-Test offen. Nutzermeldung 17.12.2026: „Übersetzungen werden nicht
+Stand: am 17.12.2026 mit PR #242 (`57eca25`) gemergt; Ubuntu-/Windows-CI grün. Release v0.75.2 am 17.12.2026 veröffentlicht und auf dem Nutzer-PC installiert; Anzeige mit Testprozess geprüft, echtes CS2 offen. Nutzermeldung 17.12.2026: „Übersetzungen werden nicht
 angezeigt, das Fadenkreuz bleibt, nur der Translator nicht“. Auf dem PC übersetzten alle drei Stufen; die Anzeige fehlte.
 
 - CS2-Chat-Fenster hängt nicht mehr am Schalter „Chat-Overlay“: Es erscheint mit Chat-Übersetzer, Haken „Als eigenes
