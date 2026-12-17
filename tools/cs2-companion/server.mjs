@@ -381,7 +381,7 @@ export async function createCompanion({
   let figureGame = { name: "", why: "" }, figureGameAt = 0;
   /* Installierte Schriftarten meldet die Figur (nur Familiennamen, nur im Arbeitsspeicher) für die Auswahl der Chat-Schrift. */
   let desktopFonts = [];
-  let desktopCaptureFailed = false;
+  let desktopCaptureFailed = false, desktopCpu = { value: null, at: 0 };
   const overlayRuntimeState = () => ({ ...overlayRuntime, connected: overlayRuntime.connected && Date.now() - overlayRuntimeAt < 15_000 });
   const refreshWindowMode = (force = false) => {
     if ((!force && !overlay.get().enabled) || Date.now() - windowModeAt < 10000) return;
@@ -1423,7 +1423,7 @@ export async function createCompanion({
           screenChat: (() => { const s = screenChat.state(); return { enabled: s.enabled, pick: s.pick, hotkey: s.hotkey, apps: screenChat.apps() }; })(),
           chatBubble: chatBubbleState(),
           desktop: desktop.get(),
-          desktopRuntime: { ...desktopRuntime, connected: Date.now() - desktopRuntimeAt < 15_000, game: figureGame.name, gameWhy: figureGame.why, captureFailed: desktopCaptureFailed },
+          desktopRuntime: { ...desktopRuntime, connected: Date.now() - desktopRuntimeAt < 15_000, game: figureGame.name, gameWhy: figureGame.why, captureFailed: desktopCaptureFailed, cpu: Date.now() - desktopCpu.at < 15_000 ? desktopCpu.value : null },
           // Leistungstest: offene Messanfrage an die Figur ({ id } oder null).
           perfTest: perf.figureRequest(),
           videoTools: installation ? { ...videoTools, installed: { ...videoTools.installed } } : null,
@@ -1648,6 +1648,8 @@ export async function createCompanion({
         if (typeof input.game === "string") figureGameAt = Date.now();
         // Stream-sicher: Die Figur meldet, ob Windows das Ausblenden aus Aufnahmen abgelehnt hat (älter als Windows 10 2004).
         if (typeof input.captureFailed === "boolean") desktopCaptureFailed = input.captureFailed;
+        // Prozessoranteil der Figur (% eines Kerns), nur zur Anzeige im Leistungstest.
+        if (Number.isFinite(input.cpu) && input.cpu >= 0 && input.cpu < 10000) desktopCpu = { value: Math.round(input.cpu * 10) / 10, at: Date.now() };
         if (Array.isArray(input.fonts)) desktopFonts = [...new Set(input.fonts.filter((f) => typeof f === "string" && FONT_FACE.test(f)))].sort((a, b) => a.localeCompare(b)).slice(0, 600);
         const chosen = desktop.get();
         if(input.studio===true && input.baseModel!==figurePaint.state().baseModel)throw new Error("Basismodell wurde gewechselt. Malstudio erneut öffnen.");

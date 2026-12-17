@@ -1035,6 +1035,35 @@ class TecMonMenu : ToolStripProfessionalRenderer {
 }
 
 /* Fenster mit echter Transparenz je Pixel (freigestellt wie ein PNG): kein dunkler Rand, keine harten Ecken. */
+/*
+ * Stream-sicher (Nutzerwunsch 17.12.2026, desktop.streamSafe, Standard aus): Alle TecMon-Fenster (Figur, Sprechblasen,
+ * Menü, Overlays, Übersetzer) fehlen in Aufnahmen, Streams und Bildschirmfreigaben (WDA_EXCLUDEFROMCAPTURE, ab Windows 10
+ * 2004). Das gilt auch für TecMons eigene Clips. Nur Fensterattribut, kein Zugriff auf andere Programme. Setup und
+ * Startbild bleiben sichtbar. Angewendet wird nur bei Änderung (je Fenster gemerkt), nie je Bild.
+ */
+static class CaptureGuard {
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetWindowDisplayAffinity(IntPtr window,uint affinity);
+  public static bool On,Failed;
+  static readonly Dictionary<IntPtr,uint> applied=new Dictionary<IntPtr,uint>();
+  static uint Want(Form f){if(On)return 0x11u;var chat=f as ChatOverlay;return chat!=null&&chat.Excluded?0x11u:0u;}
+  static bool Skip(Form f){return f==null||f.IsDisposed||!f.IsHandleCreated||f is SetupWindow||f is SplashWindow;}
+  /* Vom Chat-Overlay selbst gesetzt (Verdecken, Chat-Fenster): merken, damit der Durchlauf es nicht zurückdreht. */
+  public static void Mark(IntPtr h,uint value){applied[h]=value;}
+  public static bool Set(IntPtr h,uint value){
+    uint have;if(applied.TryGetValue(h,out have)&&have==value)return true;
+    bool ok=false;try{ok=SetWindowDisplayAffinity(h,value);}catch(Exception){}
+    if(ok)applied[h]=value;else if(value!=0)Failed=true;
+    return ok;
+  }
+  public static void Apply(Form f){if(Skip(f))return;Set(f.Handle,Want(f));}
+  /* Alle offenen Fenster prüfen (Statusabfrage der Figur, alle 1,5 s) und vergessene Fenster austragen. */
+  public static void Sweep(){
+    var alive=new HashSet<IntPtr>();
+    try{foreach(Form f in Application.OpenForms){if(Skip(f))continue;alive.Add(f.Handle);Set(f.Handle,Want(f));}}catch(InvalidOperationException){}
+    var gone=new List<IntPtr>();foreach(var h in applied.Keys)if(!alive.Contains(h))gone.Add(h);foreach(var h in gone)applied.Remove(h);
+  }
+}
+
 static class Layered {
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr window);
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern int ReleaseDC(IntPtr window,IntPtr dc);
@@ -1046,6 +1075,7 @@ static class Layered {
   [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential,Pack=1)] struct Blend {public byte operation,flags,alpha,format;}
   public static void Push(Form form,Bitmap bitmap,Point position){
     if(!form.IsHandleCreated)return;
+    if(CaptureGuard.On)CaptureGuard.Apply(form);
     IntPtr screen=GetDC(IntPtr.Zero),memory=CreateCompatibleDC(screen),image=bitmap.GetHbitmap(Color.FromArgb(0)),previous=SelectObject(memory,image);
     try{Point origin=Point.Empty;Size size=bitmap.Size;var blend=new Blend{alpha=255,format=1};UpdateLayeredWindow(form.Handle,screen,ref position,ref size,memory,ref origin,0,ref blend,2);}
     finally{SelectObject(memory,previous);DeleteObject(image);DeleteDC(memory);ReleaseDC(IntPtr.Zero,screen);}
@@ -2082,7 +2112,7 @@ static class OverlayZ {
      WS_EX_TOPMOST in CreateParams und Raise(). */
   public static void ShowQuiet(Form f){
     if(f==null)return;IntPtr before=GetForegroundWindow();uint pid;GetWindowThreadProcessId(before,out pid);var h=f.Handle;
-    ShowWindow(h,8);Raise(f);
+    CaptureGuard.Apply(f);ShowWindow(h,8);Raise(f);
     if(before!=IntPtr.Zero&&before!=h&&pid==Own&&GetForegroundWindow()!=before)SetForegroundWindow(before);
   }
   /* true, wenn neu eingeordnet wurde. */
@@ -2148,7 +2178,7 @@ class ChatOverlay : Form {
      Chat darunter. Sonst bleibt es das normale Overlay. Bereich nur als Anteile (Zehntausendstel) vom Dienst. */
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetWindowDisplayAffinity(IntPtr window,uint affinity);
   readonly Dictionary<string,Rectangle> coverRegions=new Dictionary<string,Rectangle>();readonly Dictionary<string,int> coverOpacities=new Dictionary<string,int>();
-  System.Collections.IList coverLines,coverAll;bool excluded,coverFailed;public int coverOpacity=100,coverLimit=6;
+  System.Collections.IList coverLines,coverAll;bool excluded,coverFailed;public bool Excluded{get{return excluded;}}public int coverOpacity=100,coverLimit=6;
   public void SetCovers(System.Collections.IList covers,System.Collections.IList history,int limit){
     coverLimit=Math.Max(1,Math.Min(50,limit));
     coverRegions.Clear();coverOpacities.Clear();coverAll=history;coverLines=history;
@@ -2179,7 +2209,9 @@ class ChatOverlay : Form {
   /* Aus Fotos ausnehmen bzw. wieder normal; schlägt es einmal fehl (älteres Windows), nicht mehr verdecken. */
   bool Exclude(bool on,bool latch=true){
     if(on==excluded)return true;if(on&&latch&&coverFailed)return false;
-    try{if(SetWindowDisplayAffinity(Handle,on?0x11u:0u)){excluded=on;return true;}}catch(Exception){}
+    /* Stream-sicher hält das Fenster ohnehin aus Aufnahmen heraus; „wieder normal“ ändert dann nichts. */
+    uint want=on||CaptureGuard.On?0x11u:0u;
+    try{if(SetWindowDisplayAffinity(Handle,want)){excluded=on;CaptureGuard.Mark(Handle,want);return true;}}catch(Exception){}
     /* Nur ein Fehlschlag beim Verdecken sperrt weitere Versuche; das Chat-Fenster versucht es jedes Mal neu. */
     if(on&&latch)coverFailed=true;else if(!on)excluded=false;return false;
   }
@@ -3736,7 +3768,7 @@ class DesktopPet : Form {
     KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape&&panel!=null)panel.Hide();else if(e.KeyCode==Keys.Enter||e.KeyCode==Keys.Space)Toggle();};
     /* Etwa 60 Bilder pro Sekunde; Bewegung nach vergangener Zeit statt pro Takt, damit sie gleichmäßig bleibt. */
     animation.Interval=15;animation.Tick+=(s,e)=>Tick();
-    poll.Interval=1500;poll.Tick+=async(s,e)=>{if(openSignal!=null&&openSignal.WaitOne(0)){Show();Toggle();}ReleaseHiddenPanel();if(polling)return;polling=true;try{var state=await State();failures=0;ApplyBusyState(state);UpdateGameSession();bool onTop=OnTop();if(TopMost!=onTop){TopMost=onTop;if(tip!=null&&!tip.IsDisposed&&tip.Visible)tip.Raise();}ShowStatus(state);ShowWork(state);ShowTip(state);ShowPet(state);ShowGames(state);ShowClips(state);ShowGameScoreboard(state);ShowScreenChat(state);ShowAuto(state);ShowBacklog(state);ShowStatsActivity(state);ShowOverlay(state);ShowChat(state);ShowChatBubble(state);ShowDesktop(state);ShowFigurePaint(state);UpdateInfo(state);IdleChat();if(!updateChecked&&!busy){updateChecked=true;var ignored=CheckUpdate(true);}}catch(Exception error){if(statusItem!=null)statusItem.Text="○ Lokaler Dienst antwortet nicht";/* Nur beenden, wenn der lokale Dienst wirklich weg ist; ein langsamer Dienst waehrend der CS2-Aufnahme zaehlt nicht. */var web=error as System.Net.WebException;bool gone=web!=null&&web.Status==System.Net.WebExceptionStatus.ConnectFailure;if(gone?++failures>=3:++failures>=200)Close();}finally{polling=false;}};
+    poll.Interval=1500;poll.Tick+=async(s,e)=>{if(openSignal!=null&&openSignal.WaitOne(0)){Show();Toggle();}ReleaseHiddenPanel();if(polling)return;polling=true;try{var state=await State();failures=0;ApplyBusyState(state);UpdateGameSession();bool onTop=OnTop();if(TopMost!=onTop){TopMost=onTop;if(tip!=null&&!tip.IsDisposed&&tip.Visible)tip.Raise();}ShowStatus(state);ShowWork(state);ShowTip(state);ShowPet(state);ShowGames(state);ShowClips(state);ShowGameScoreboard(state);ShowScreenChat(state);ShowAuto(state);ShowBacklog(state);ShowStatsActivity(state);ShowOverlay(state);ShowChat(state);ShowChatBubble(state);ShowDesktop(state);CaptureGuard.Sweep();RunPerfTest(state);ShowFigurePaint(state);UpdateInfo(state);IdleChat();if(!updateChecked&&!busy){updateChecked=true;var ignored=CheckUpdate(true);}}catch(Exception error){if(statusItem!=null)statusItem.Text="○ Lokaler Dienst antwortet nicht";/* Nur beenden, wenn der lokale Dienst wirklich weg ist; ein langsamer Dienst waehrend der CS2-Aufnahme zaehlt nicht. */var web=error as System.Net.WebException;bool gone=web!=null&&web.Status==System.Net.WebExceptionStatus.ConnectFailure;if(gone?++failures>=3:++failures>=200)Close();}finally{polling=false;}};
     VisibleChanged+=(s,e)=>drawnKey="";SizeChanged+=(s,e)=>drawnKey="";
     Shown+=(s,e)=>{if(!preview&&!owns){openSignal.Set();BeginInvoke(new Action(Close));return;}if(startSettings!=null)ApplyDesktop(startSettings);else if(!preview)LoadFigure();Render();animation.Start();if(!preview)poll.Start();
       /* Erster Start nach dem Setup (desktop.json tutorial = 0): Fenster öffnen, dort startet der Rundgang. */
@@ -3952,6 +3984,7 @@ class DesktopPet : Form {
     object movement;motionMode=d.TryGetValue("motion",out movement)?Convert.ToString(movement):Flag(d,"wander",true)?"chill":"still";if(motionMode!="still"&&motionMode!="hyper")motionMode="chill";wandering=motionMode!="still";gameEconomy=Flag(d,"gameEconomy",true);animate=Flag(d,"animate",true);foreground=Flag(d,"foreground",true);autostart=Flag(d,"autostart",false);
     mirrorAnchorAt=-100;object setting;bubblePlacement=d.TryGetValue("bubblePlacement",out setting)?Convert.ToString(setting):"both";menuKey=d.TryGetValue("menuKey",out setting)?Convert.ToString(setting):"none";menuModifier=d.TryGetValue("menuModifier",out setting)?Convert.ToString(setting):"none";UpdateMenuHotkey();
     object q;highQuality=!(d.TryGetValue("quality",out q)&&Convert.ToString(q)=="low");
+    CaptureGuard.On=Flag(d,"streamSafe",false);CaptureGuard.Sweep();
     object ui;simpleUi=d.TryGetValue("ui",out ui)&&Convert.ToString(ui)=="simple";
     object language;LoadLanguage(d.TryGetValue("language",out language)?Convert.ToString(language):"de");
     object anchorMode;bubbleFree=d.TryGetValue("bubbleAnchor",out anchorMode)&&Convert.ToString(anchorMode)=="free";bubbleFreePos=Position(d,"bubblePos");if(bubbleFree&&!bubbleFreePos.HasValue){var free=Screen.PrimaryScreen.WorkingArea;bubbleFreePos=new Point(free.Right-560,free.Top+40);}
@@ -4368,9 +4401,33 @@ class DesktopPet : Form {
   }
   string RuntimeJson(bool studio){return TecMon.Json.Serialize(new Dictionary<string,object>{{"key",menuKey},{"modifier",menuModifier},{"registered",menuHotkeyRegistered},{"studio",studio},{"baseModel",FigureModelSource.Active}});}
   double fontsReported=-1000;
+  /* Eigener Prozessoranteil (% eines Kerns) seit der letzten Meldung, für den Leistungstest. */
+  double cpuLastAt=-1;TimeSpan cpuLast;double cpuPercent=-1;
+  void MeasureCpu(){
+    try{TimeSpan t;using(var me=System.Diagnostics.Process.GetCurrentProcess())t=me.TotalProcessorTime;double at=clock.Elapsed.TotalSeconds;
+      if(cpuLastAt>=0&&at-cpuLastAt>0.5)cpuPercent=Math.Round((t-cpuLast).TotalSeconds/(at-cpuLastAt)*1000)/10;cpuLast=t;cpuLastAt=at;}catch(Exception){}
+  }
+  /*
+   * Leistungstest (Nutzerwunsch 17.12.2026): Der Dienst stellt über /api/state eine Anfrage (perfTest.id). Die Figur rechnet
+   * zwölf neue Haltungen wie beim Mausblick und meldet die Zeit je Haltung und ihren Prozessoranteil. Das sichtbare Bild
+   * ändert sich nicht. Ohne Modell oder im „Low process“ meldet sie nur den Prozessoranteil.
+   */
+  long perfTestDone=-1;
+  async void RunPerfTest(Dictionary<string,object> state){
+    object raw;var p=state.TryGetValue("perfTest",out raw)?raw as Dictionary<string,object>:null;if(p==null||preview)return;
+    long id;try{id=Convert.ToInt64(p["id"]);}catch(Exception){return;}if(id==perfTestDone)return;perfTestDone=id;
+    MeasureCpu();var report=new Dictionary<string,object>{{"id",id},{"cpu",cpuPercent}};
+    if(figure==null||!highQuality)report["model"]=false;
+    else{const int n=12;var watch=System.Diagnostics.Stopwatch.StartNew();
+      for(int i=0;i<n;i++)using(figure.Render(-30+i*5.5,(i%3)-1)){}
+      watch.Stop();report["poseMs"]=watch.Elapsed.TotalMilliseconds/n;report["poses"]=n;}
+    try{await Request("/api/performance/figure",true,TecMon.Json.Serialize(report));}catch{}
+  }
   async void ReportMenuHotkey(){
     if(preview||clock.Elapsed.TotalSeconds-menuHotkeyReported<5)return;menuHotkeyReported=clock.Elapsed.TotalSeconds;
-    var report=new Dictionary<string,object>{{"key",menuKey},{"modifier",menuModifier},{"registered",menuHotkeyRegistered},{"economy",gameSession&&gameEconomy},{"studio",studioSuspended},{"baseModel",FigureModelSource.Active},{"game",lastGameName},{"gameWhy",lastGameWhy}};
+    MeasureCpu();
+    var report=new Dictionary<string,object>{{"key",menuKey},{"modifier",menuModifier},{"registered",menuHotkeyRegistered},{"economy",gameSession&&gameEconomy},{"studio",studioSuspended},{"baseModel",FigureModelSource.Active},{"game",lastGameName},{"gameWhy",lastGameWhy},{"captureFailed",CaptureGuard.On&&CaptureGuard.Failed}};
+    if(cpuPercent>=0)report["cpu"]=cpuPercent;
     /* Installierte Schriftarten (nur Namen) höchstens jede Minute, für die Auswahl der Chat-Schrift; der Dienst hält sie nur im Speicher. */
     if(clock.Elapsed.TotalSeconds-fontsReported>=60){fontsReported=clock.Elapsed.TotalSeconds;var names=new List<string>(ChatOverlay.InstalledFonts());names.Sort(StringComparer.OrdinalIgnoreCase);if(names.Count>600)names=names.GetRange(0,600);report["fonts"]=names;}
     try{await Request("/api/desktop/runtime",true,TecMon.Json.Serialize(report));}catch{}
