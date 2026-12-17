@@ -3859,12 +3859,13 @@ class DesktopPet : Form {
       bool strokeFx=animate&&!economy&&figure.Animated;figure.Time=strokeFx?now:0;if(strokeFx)key+="|"+(int)(now*20);
       if(figureFrame==null||key!=frameKey){
         /* Fertige Haltungen wiederverwenden (nicht bei laufenden Strich-Effekten, die hängen an der Zeit). Ändert sich nur
-           die Haltung, höchstens alle 40 ms neu rechnen; ein neuer Ausdruck oder ein ungültiges Bild kommt sofort. */
+           die Haltung, höchstens alle PoseInterval neu rechnen; ein neuer Ausdruck, ein ungültiges Bild oder ein erzwungenes
+           Bild (Vorschau, Selbsttests) kommt sofort, sonst lieferte Preview() kurz nacheinander eine alte Haltung. */
         bool cacheable=!strokeFx;Bitmap cached=null;if(cacheable)paintFrames.TryGetValue(key,out cached);
         bool poseOnly=figureFrame!=null&&frameKey!=""&&frameKey.StartsWith(name+"|");
-        if(cached!=null||!poseOnly||now-modelRenderAt>=PoseInterval){
-          figure.SetFace(name,gx,gy);var next=cached!=null?new Bitmap(cached):figure.Render(angle,pitch);
-          if(cached==null){modelRenderAt=now;if(cacheable){if(paintFrames.Count>=128)ClearPaintFrames();paintFrames[key]=new Bitmap(next);}}
+        if(force||cached!=null||!poseOnly||now-modelRenderAt>=PoseInterval){
+          figure.SetFace(name,gx,gy);var next=cached!=null?CopyFrame(cached):figure.Render(angle,pitch);
+          if(cached==null){modelRenderAt=now;if(cacheable){if(paintFrames.Count>=128)ClearPaintFrames();paintFrames[key]=CopyFrame(next);}}
           if(figureFrame!=null)figureFrame.Dispose();figureFrame=next;frameKey=key;force=true;
         }
       }
@@ -4195,6 +4196,9 @@ class DesktopPet : Form {
   protected override void SetVisibleCore(bool value){base.SetVisibleCore(value&&!studioSuspended);}
   void SuspendForStudio(bool active){if(active==studioSuspended)return;if(active){studioRestoreVisible=Visible;studioSuspended=true;ReleaseDrag();Hide();pendingTip=null;if(tip!=null)tip.Quiet();if(chatTip!=null)chatTip.Quiet();if(quick!=null&&!quick.IsDisposed)quick.Close();}else{studioSuspended=false;if(studioRestoreVisible&&!Disposing&&!IsDisposed){Show();frameKey="";drawnKey="";Render();}}}
   int paintRevision=-1,paintOpen=-1;FigurePaintStudio paintStudio;
+  /* Kopie im selben Pixelformat: Render() liefert vormultipliziertes ARGB; new Bitmap(b) wandelt in ARGB um und rundet
+     halbtransparente Kanten unter Windows anders (Selbsttest „3D-Darstellung nach Spielende verändert“). */
+  static Bitmap CopyFrame(Bitmap b){var copy=new Bitmap(b.Width,b.Height,b.PixelFormat);using(var g=Graphics.FromImage(copy)){g.CompositingMode=System.Drawing.Drawing2D.CompositingMode.SourceCopy;g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;g.DrawImage(b,new Rectangle(0,0,b.Width,b.Height),0,0,b.Width,b.Height,GraphicsUnit.Pixel);}return copy;}
   void ClearPaintFrames(){foreach(var item in paintFrames.Values)item.Dispose();paintFrames.Clear();}
   async void ShowFigurePaint(Dictionary<string,object> state){
     if(paintLoading)return;
