@@ -10,7 +10,7 @@ import {
   ensureEngine, ensureModel, patchEngineFile, ENGINE_PATCH, cleanLook, nativeLook, CHAT_LOOK_DEFAULT, CHAT_SHAPES, CHAT_COLORS, CHAT_TEXTURES, createChatTranslator, LANGUAGES, CHAT_OVERLAY_NOTICE_VERSION, SAY_MAX,
 } from "../chat-translate.mjs";
 import { CHAT_MODELS } from "../chat-models.mjs";
-import { STALE_MS, CHAT_LAUNCH_URL, cleanLaunchOptions, launchUrl } from "../chat-translate.mjs";
+import { STALE_MS, CHAT_LAUNCH_URL, cleanLaunchOptions, launchUrl, cs2ChatShown } from "../chat-translate.mjs";
 
 test("Romanian short greetings are recognized without stealing Italian sentences or handles", () => {
   for (const text of ["salutare", "SALUTARE!", "te pup", "Te pup! :D", "va pup", "vă pup", "Nu te pup.", "salutare, te pup", "salutare frate"]) {
@@ -864,4 +864,13 @@ test("Neues Sprachmodell während der Worker noch lädt: alter Worker wird erst 
     chat?.close();
     for (const key of Object.keys(original)) CHAT_MODELS[key] = original[key];
   }
+});
+
+test("CS2-Chat-Fenster braucht kein eingeschaltetes Overlay, nur den bestätigten Hinweis (Nutzermeldung 17.12.2026)", () => {
+  assert.equal(cs2ChatShown({ enabled: true, overlay: false, window: true, accepted: true }), true);
+  assert.equal(cs2ChatShown({ enabled: true, overlay: true, window: false, accepted: true }), true);
+  assert.equal(cs2ChatShown({ enabled: true, overlay: false, window: true, accepted: false }), false, "ohne Hinweis kein Fenster");
+  assert.equal(cs2ChatShown({ enabled: true, overlay: false, window: false, accepted: true }), false);
+  assert.equal(cs2ChatShown({ enabled: false, overlay: true, window: true, accepted: true }), false);
+  assert.equal(cs2ChatShown(null), false);
 });

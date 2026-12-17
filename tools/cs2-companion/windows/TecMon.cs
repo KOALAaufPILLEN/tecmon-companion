@@ -214,12 +214,12 @@ static class TecMon {
     } catch {}
   }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.75.1",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.75.2",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.75.1");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.75.2");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -234,7 +234,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.75.1"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.75.2"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -468,7 +468,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.75.1 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.75.2 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }
@@ -2300,13 +2300,17 @@ class ChatOverlay : Form {
       if(!wanted||(header.Length==0&&(lines==null||lines.Count==0))){if(Visible)Hide();return;}
       /* Verdecken hat Vorrang, auch vor dem Chat-Fenster: liegt ein markiertes Spiel vorn, steht die Übersetzung über dessen Chat
          (durchklickbar); sonst das Fenster an seiner Stelle. */
-      if(CoverInFront(out bounds)&&Exclude(true)){
-        if(Free)ClickThrough(true);
+      Rectangle area;int need=0,screenH=0;
+      if(CoverInFront(out area)&&Exclude(true)){
         /* Nur so hoch wie die frischen Zeilen, unten am Bereich (Nutzerwunsch 13.12.2026: ganze Fläche verdeckte zu viel
-           von CS2). Ohne frische Zeilen nichts verdecken; der Originalchat ist dann sichtbar. */
-        int screenH=Screen.FromRectangle(bounds).Bounds.Height,need=CoverHeight(bounds.Width,bounds.Height,screenH);
-        if(need<=0){if(Visible)Hide();drawn="";return;}
-        bounds=new Rectangle(bounds.Left,bounds.Bottom-need,bounds.Width,need);
+           von CS2). Ohne frische Zeilen nichts verdecken; der Originalchat ist dann sichtbar. Ist das Chat-Fenster an, steht
+           es in dieser Zeit wieder an seiner Stelle (Nutzermeldung 17.12.2026: Übersetzung verschwand nach 30 s ganz). */
+        screenH=Screen.FromRectangle(area).Bounds.Height;need=CoverHeight(area.Width,area.Height,screenH);
+        if(need<=0&&!Free){if(Visible)Hide();drawn="";return;}
+      }
+      if(need>0){
+        if(Free)ClickThrough(true);
+        bounds=new Rectangle(area.Left,area.Bottom-need,area.Width,need);
         string ckey="cover"+TecMon.Json.Serialize(coverLines)+header+warn+bounds+coverOpacity;
         if(Visible)OverlayZ.Keep(this,ref zFront,false);
         if(ckey==drawn&&Visible)return;

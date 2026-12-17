@@ -29,7 +29,7 @@ import { cleanDotaPayload, dotaGsiConfigPath, installDotaGsiConfig, removeDotaGs
 import { createInsightsStore } from "./insights.mjs";
 import { createGamePackages } from "./games.mjs";
 import { createClips, CLIP_CAPABILITY } from "./clips.mjs";
-import { createChatTranslator, nativeLook, CHAT_COLORS, CHAT_TEXTURES, FONT_FACE } from "./chat-translate.mjs";
+import { createChatTranslator, cs2ChatShown, nativeLook, CHAT_COLORS, CHAT_TEXTURES, FONT_FACE } from "./chat-translate.mjs";
 import { createScreenChat } from "./screen-chat.mjs";
 import { createGameScoreboard, GAME_SCOREBOARD_PAUSED } from "./game-scoreboard.mjs";
 import { createGemma } from "./chat-gemma.mjs";
@@ -426,7 +426,7 @@ export async function createCompanion({
     const c = chatTranslator.state();
     const screen = screenChat.state();
     const screenOn = screen.enabled && screen.profiles.length > 0;
-    const cs2On = games.has("cs2") && c.enabled && c.overlay;
+    const cs2On = games.has("cs2") && cs2ChatShown(c);
     if (!cs2On && !screenOn) return { enabled: false, move: chatMoveRequest }; // Zähler behalten: sonst startet Verschieben nach Wiedereinschalten erneut
     // Andere Spiele: Overlay nur über dem Programm, dessen Chat TecMon gerade liest (die Figur prüft den Vordergrund).
     if (!cs2On || (screen.reading && screen.front)) {
