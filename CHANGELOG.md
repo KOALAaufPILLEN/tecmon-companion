@@ -3,6 +3,23 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.75.5 · Leistungs-Presets, Leistungstest und „Im Stream unsichtbar“ (17.12.2026)
+
+Stand: offener PR, noch nicht gemergt; enthält #244 (0.75.3) und #245 (0.75.4). Nutzerwünsche 17.12.2026: Sparsam ohne Mausblick,
+Presets, ein Test vor dem Spielen, TecMon im Stream ausblenden, die Wahl schon im Installer.
+
+- Neue Karte Einstellungen › Leistung und Stream mit vier Presets: Sparsam (einfache Figur, steht still, kein Mausblick, „Schnell“,
+  Chat alle 2 s), Ausgewogen (wie bisher), Gaming (3D, steht still, kein Mausblick, Chat alle 1,5 s), Highend (alles an, auch beim
+  Spielen, bester geladener Übersetzer, Chat alle 0,5 s). Presets ändern nie Clip-Puffer, Aufnahmen, Overlays oder Spiel-Pakete.
+- Leistungstest: liest Prozessor, Arbeitsspeicher und Grafikkarten, misst Posen der Figur, ein Foto der Texterkennung und die
+  geladenen Übersetzer, empfiehlt ein Preset mit Begründung (auch: Prozessor mit höchstens 8 Threads in grafisch aufwendigen Spielen).
+  Übernommen wird erst per Klick, „Rückgängig“ stellt die vorigen Werte her. Läuft nicht während Spiel, Aufnahme oder Download.
+- „TecMon in Aufnahmen und Streams ausblenden“ (Standard aus): Figur, Sprechblasen, Menü, Fadenkreuz, Chat-Overlay und Übersetzer
+  fehlen in OBS, Discord, Bildschirmfotos und im eigenen Clip-Puffer (Windows 10 ab 2004). Die Karte zeigt, wenn Windows ablehnt.
+- Setup: neue Seite „Wie viel Leistung darf TecMon nutzen?“ (automatisch nach PC, Sparsam, Highend) und „Ich streame“.
+- Die Figur meldet ihren Prozessoranteil; die Karte zeigt ihn.
+- Grenzen: nur unter Linux/Mono und in Tests geprüft; Test, Stream-sicher und Setup-Seite auf echtem Windows noch offen.
+
 ## 0.75.4 · Figur braucht kaum noch CPU, erkennt mehr Spiele (17.12.2026)
 
 Stand: offener PR, noch nicht gemergt. Nutzermeldung 17.12.2026: die Figur brauchte zu viel CPU. Messung auf dem

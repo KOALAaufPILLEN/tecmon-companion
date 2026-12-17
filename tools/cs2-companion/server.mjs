@@ -1426,6 +1426,7 @@ export async function createCompanion({
           desktopRuntime: { ...desktopRuntime, connected: Date.now() - desktopRuntimeAt < 15_000, game: figureGame.name, gameWhy: figureGame.why, captureFailed: desktopCaptureFailed, cpu: Date.now() - desktopCpu.at < 15_000 ? desktopCpu.value : null },
           // Leistungstest: offene Messanfrage an die Figur ({ id } oder null).
           perfTest: perf.figureRequest(),
+          performance: perf.state(),
           videoTools: installation ? { ...videoTools, installed: { ...videoTools.installed } } : null,
           downloads: [...downloads.values()],
           dataDir,

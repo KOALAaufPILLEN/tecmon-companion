@@ -905,6 +905,24 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Stores (`StoreGamePath()`, ohne Launcher/Absturzmelder/Installer/Werkzeuge) und exklusivem Vollbild (`FullscreenGameApp()`,
   ohne Browser/Videoplayer). Nur Prozessname und Exe-Pfad lesen, kein Spielzugriff. Bekannte Werkzeuge nur anhängen und testen.
 
+## Leistungs-Presets, Leistungstest und Stream-sicher (Nutzerwunsch 17.12.2026, ab 0.75.5)
+
+- Presets nur in `performance.mjs` (`PRESETS` = eco, balanced, gaming, highend; nur anhängen): `presetPlan()` setzt ausschließlich
+  Figur (`quality`, `motion`, `animate`, `followMouse`, `gameEconomy`), Übersetzerstufe samt `economyFast` und die Lese-Pause des
+  Chats aller Spiele. Nie Clip-Puffer, Aufnahmen, Overlays, Hinweise/Zustimmungen, Spiel-Pakete oder Downloads anfassen. Fehlt ein
+  Übersetzermodell, die nächstbeste geladene Stufe nehmen und das als `missing` zeigen, nie still herunterladen. Sparsam und Gaming
+  folgen nie der Maus. Weicht ein Wert ab, zeigt `matchPreset()` „Eigene Einstellung“.
+- Leistungstest (`POST /api/performance/run`): nur Hardware aus der Registrierung/WMI, Posen der Figur (`/api/performance/figure`),
+  ein OCR-Foto eines festen Bereichs und Beispielsätze mit den geladenen Übersetzern; nichts speichern außer dem Ergebnis in
+  `performance.json`. Nicht während Spiel, Aufnahme oder Download (`busy()`). Nutzerentscheid offen (Karte): Test schlägt nur vor,
+  übernommen wird erst per Klick; „Rückgängig“ stellt die vorigen Werte her. Empfehlung nur aus gemessenen Werten und festen
+  Schwellen in `recommendPreset()`; Hinweis bei ≤ 8 Threads für grafisch aufwendige Spiele.
+- Setup fragt „Wie viel Leistung darf TecMon nutzen?“ (automatisch/Sparsam/Highend) und „Ich streame“. Die Wahl wird nur
+  vorgemerkt (`requestSetupPreset()`, `pending`), der Dienst wendet sie beim ersten Start an (`applyPending()`).
+- Stream-sicher (`streamSafe` in `desktop.json`, Standard aus): `CaptureGuard` in `TecMon.cs` setzt `SetWindowDisplayAffinity(…, 0x11)`
+  auf alle eigenen Fenster (nicht Setup/Splash), beim Ausschalten zurück auf 0, außer das Chat-Overlay braucht den Ausschluss selbst
+  (`ChatOverlay.Excluded`). Schlägt es fehl, meldet die Figur `captureFailed`. Das blendet TecMon auch aus eigenen Clips aus; so beschreiben.
+
 ## Dienststart im Starter (Nutzermeldung 05.12.2026, ab 0.68.1)
 
 - `TecMon.Launch()` wartet auf den gestarteten Dienst, solange dessen Prozess lebt, bis `StartWaitSeconds` (300 s), und

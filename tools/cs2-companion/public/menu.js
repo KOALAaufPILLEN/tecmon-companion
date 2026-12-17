@@ -21,7 +21,7 @@ window.TecMonCockpit=function(document){
     ['translator','Übersetzer',[['#screen-chat','Chat aller Spiele'],['#chat','CS2-Chat-Übersetzer',false,'auch'],['#local-translators','Bergamot und Gemma'],['#chat-overlay-card','Chat-Overlay'],['#chat-fenster','Chat-Fenster & Sprechblase']]],
     ['customize','Anpassen',[['#tecmon-gestalten','TecMon gestalten'],['#tecmon-sprechblase','Sprechblase & Größe'],['#fadenkreuz','Fadenkreuz-Overlay'],['#cs2-fadenkreuz','CS2-Fadenkreuz',false,'auch']]],
     ['tecmon','TecMon',[['#tecmon','Level und Persönlichkeit'],['#spiele','Minispiele'],['#quiz','CS2-Quiz',false,'auch']]],
-    ['settings','Einstellungen',[['#figur','Figur, Ansicht und Autostart'],['[data-panel="updates"]','Updates & Werkzeuge']]]
+    ['settings','Einstellungen',[['#leistung','Leistung und Stream'],['#figur','Figur, Ansicht und Autostart'],['[data-panel="updates"]','Updates & Werkzeuge']]]
   ];
   /* Hover-Untermenü (Nutzerwunsch 08.12.2026, wie die Spieleauswahl der Webseite): je Bereich Gruppen mit Einträgen.
      Ein Eintrag öffnet genau diese Karte im Bereich; bei Spiele wählt er zugleich das Spiel. Kurzer Hinweis je Eintrag. */
@@ -30,14 +30,14 @@ window.TecMonCockpit=function(document){
     '#stats-backlog':'Offene Matches auswerten','#dota-videos':'Clips mit Dota-2-Branding','#deadlock-videos':'Clips mit Deadlock-Branding','#fortnite-replays':'Replays für die Auswertung','#quiz':'CS2-Wissen testen','#dota-tipps':'Tipps in Pausen','#games':'Installieren und entfernen','#cfgs':'Configs der Profis',
     '#auto-highlights':'Nach jedem Match fragen','#clips':'Letzte Sekunden sichern','#videos':'Fertige Videos','#skin-tausch':'Skins im Video tauschen','[data-panel="setup"]':'Aufnahmequalität','[data-panel="jobs"]':'Aufträge der Webseite','[data-panel="demos"]':'Demos von Valve',
     '#tecmon-gestalten':'Farben, Skins und Augen','#tecmon-sprechblase':'Form, Farbe und Größe','#fadenkreuz':'Eigenes Fadenkreuz für alle Spiele','#chat-fenster':'Verschiebbares Chat-Fenster',
-    '#tecmon':'Level, Werte und Ton','#spiele':'Kleine Spiele mit TecMon','#figur':'Bewegung, Ansicht, Autostart'};
+    '#tecmon':'Level, Werte und Ton','#spiele':'Kleine Spiele mit TecMon','#figur':'Bewegung, Ansicht, Autostart','#leistung':'Presets, Leistungstest, Stream-sicher'};
   const sets={
     start:[['Überblick',['.connection-summary','.activity-summary']]],
     games:[['Für alle Spiele',['#clips','#games']],['Dota 2 · ALPHA',['#dota-tipps','#dota-videos'],'dota2'],['Deadlock · ALPHA',['#deadlock-videos'],'deadlock'],['Fortnite · ALPHA',['#fortnite-replays'],'fortnite'],['Counter-Strike 2',['#rundentipps','#chat','#cs2-fadenkreuz','#stats-backlog','#auto-highlights','#videos','#quiz','#skin-tausch','[data-panel="setup"]','[data-panel="jobs"]','[data-panel="demos"]','#cfgs'],'cs2']],
     translator:[['Direkt im Spiel übersetzen',['#screen-chat','#chat']],['Lokale Übersetzer',['#local-translators']],['Anzeige',['#chat-overlay-card','#chat-fenster']]],
     customize:[['TecMon',['#tecmon-gestalten','#tecmon-sprechblase']],['Fadenkreuz',['#fadenkreuz','#cs2-fadenkreuz']]],
     tecmon:[['Begleiter',['#tecmon','#spiele','#quiz']]],
-    settings:[['Programm',['#figur','[data-panel="updates"]']]]
+    settings:[['Programm',['#leistung','#figur','[data-panel="updates"]']]]
   };
   const gameNames={cs2:'Counter-Strike 2',dota2:'Dota 2',deadlock:'Deadlock',fortnite:'Fortnite'};
   /* ALPHA (Nutzerwunsch 13.12.2026): Spiele mit wenig Companion-Funktionen tragen das Schild am Spielnamen. */
@@ -156,7 +156,7 @@ window.TecMonCockpit=function(document){
   const infoIntro={'#clips':'#clips-note','#games':':scope>p','#rundentipps':'#tips-note','#chat':':scope>p','#cs2-recoil':'all::scope>p, #motion-pattern-note',
     '#cs2-fadenkreuz':':scope>p','#dota-tipps':'#dota-note','#stats-backlog':':scope>p','#auto-highlights':'#auto-note','#dota-videos':':scope>p',
     '#deadlock-videos':':scope>p','#skin-tausch':':scope>p','#cfgs':':scope>p','#screen-chat':':scope>p','#local-translators':':scope>p',
-    '#chat-overlay-card':'.overlay-box>p.crosshair-note','#chat-fenster':'all:.overlay-box>p.crosshair-note','[data-panel="demos"]':'#demo-download>p','#tecmon-gestalten':':scope>p','#fadenkreuz':'all::scope>p.crosshair-note'};
+    '#chat-overlay-card':'.overlay-box>p.crosshair-note','#chat-fenster':'all:.overlay-box>p.crosshair-note','[data-panel="demos"]':'#demo-download>p','#tecmon-gestalten':':scope>p','#fadenkreuz':'all::scope>p.crosshair-note','#leistung':':scope>p'};
   // Erster Satz „was macht das?“, wo die Kartenerklärung nur die Datenquelle beschreibt.
   const infoLead={'#rundentipps':'In der Kaufzeit gibt dir TecMon kurze Tipps, zum Beispiel was du dir leisten kannst.',
     '#dota-tipps':'TecMon gibt dir kurze Tipps in Dota 2: vor dem Horn, in Pausen, nach deinem Tod und am Matchende.'};

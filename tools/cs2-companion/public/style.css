@@ -645,3 +645,13 @@ body.holo .cockpit-info:focus-visible{outline:none;color:var(--gold);box-shadow:
 .game-rules-list li b{min-width:0;overflow-wrap:anywhere}
 .game-rules-list li span{color:var(--muted,#b9b2c8);flex:1}
 #game-rules-last{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+/* Leistungs-Presets (Nutzerwunsch 17.12.2026): Auswahlkacheln mit Goldkante für das aktive Preset, Empfehlung mit Goldpunkt. */
+.perf-presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:8px;margin:10px 0}
+.perf-tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:92px;padding:10px 12px;text-align:left;background:#17131e;color:inherit;border:1px solid #665080;cursor:pointer;white-space:normal;min-width:0}
+.perf-tile b{font-size:1rem}.perf-tile span{font-size:.82rem;opacity:.85;line-height:1.35}
+.perf-tile[aria-pressed="true"]{border-color:var(--gold,#e4c26b);box-shadow:inset 0 0 0 1px var(--gold,#e4c26b)}
+.perf-tile[aria-pressed="true"] b{color:var(--gold,#e4c26b)}
+.perf-tile[data-recommended="true"] b::after{content:" ◆";color:var(--gold,#e4c26b);font-size:.75em}
+body.holo .perf-tile[aria-pressed="true"]{--edge:var(--gold);--fill:linear-gradient(135deg,#e8c57335,#a78bfa20);box-shadow:inset 3px 0 0 var(--gold)}
+.perf-rows li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.perf-rows li b{min-width:9rem}.perf-rows li span{flex:1 1 12rem;min-width:0}
+.perf-advice{margin:8px 0}.perf-advice:empty{display:none}

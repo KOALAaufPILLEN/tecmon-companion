@@ -1946,6 +1946,30 @@
           "options": []
         },
         {
+          "id": "perf-run",
+          "kind": "button",
+          "label": "Leistungstest starten",
+          "options": []
+        },
+        {
+          "id": "perf-undo",
+          "kind": "button",
+          "label": "Rückgängig",
+          "options": []
+        },
+        {
+          "id": "perf-apply",
+          "kind": "button",
+          "label": "Empfehlung übernehmen",
+          "options": []
+        },
+        {
+          "id": "stream-safe",
+          "kind": "checkbox",
+          "label": "TecMon in Aufnahmen und Streams ausblenden",
+          "options": []
+        },
+        {
           "id": "ui-language",
           "kind": "select",
           "label": "Sprache der Oberfläche",

@@ -10,7 +10,7 @@
   <a href="tools/cs2-companion/README.md">Setup guide</a>
 </p>
 
-**Current version: 0.75.3.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
+**Current version: 0.75.5.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
 
 I live on your Windows desktop. I help turn CS2 demos into highlight videos, translate your match chat locally and keep you company between rounds. You choose my look, my voice and which tools you want to use.
 
@@ -31,7 +31,7 @@ I'm the local companion to [TecMon.online](https://tecmon.online). My app, the w
 ## Let's get started
 
 1. **Install me.** Download the [Windows setup](https://github.com/KOALAaufPILLEN/tecmon-companion/releases/latest/download/TecMon-Companion-Setup.exe) and launch TecMon Companion. I'll appear on your desktop.
-2. **Choose what you need.** Pick your games, then **Videos and stats** or **Stats and tips only** for CS2. You can add video tools later.
+2. **Choose what you need.** Pick your games, then **Videos and stats** or **Stats and tips only** for CS2. You can add video tools later. I also ask how much computing power I may use (automatic for your PC, Eco or High-end) and whether you stream, so I can stay out of your stream from the start.
 3. **Connect once.** On [TecMon.online](https://tecmon.online), choose **Connect Companion**, compare the code and approve that browser in my app.
 4. **Try something.** Open a match in the demo manager, choose your player and scenes, then use **Record in CS2**. Or start with my appearance and chat settings.
 
@@ -163,6 +163,19 @@ One photo of a 6-line chat box takes the text recognition about 0.03 s. From the
 
 Loading Gemma from scratch takes about 15 s; after a short break, when Windows still has the model in memory, the first line takes about 4–5 s. Once, right after a cold start, a single Gemma test on the graphics card used about one full core; this did not happen inside the Companion. Twice the figure briefly used far more (up to about one full core) while the test game was not in focus; the cause isn't known yet. On a weaker PC, keep Bergamot and choose a longer reading pause.
 
+#### Performance presets and a quick test
+
+Under **Settings › Performance and streaming** (Einstellungen › Leistung und Stream) one click sets how much I compute. A preset changes only my figure, the translator stage and how often I read the chat; clip buffer, recordings, overlays and game packages stay as you set them.
+
+| Preset | Figure | Translator | Chat reading |
+| --- | --- | --- | --- |
+| **Eco** (Sparsam) | simple sprites, stays put, doesn't follow the mouse | „Schnell“ (Bergamot), also while gaming | every 2 s |
+| **Balanced** (Ausgewogen, default) | 3D, relaxed movement, eyes follow the mouse, power-saving while gaming | „Ausgewogen“ if downloaded, otherwise „Schnell“ | every 1 s |
+| **Gaming** | 3D, stays put, doesn't follow the mouse, power-saving while gaming | „Ausgewogen“ if downloaded, otherwise „Schnell“ | every 1.5 s |
+| **High-end** | 3D, relaxed movement, follows the mouse, also while gaming | best downloaded: „Genau“, „Ausgewogen“ or „Schnell“ | every 0.5 s |
+
+The **performance test** reads processor, memory and graphics cards, renders a few figure poses, times one photo of a chat box with the Windows text recognition and translates sample lines with every translator you've downloaded. It then recommends a preset and explains why, for example when a processor with 8 threads or fewer may lose frames in graphically demanding games. Nothing changes until you click **Apply recommendation**, and **Undo** brings back your previous values. I refuse to run the test while a game, a recording or a download is running, because those would skew the result. On first start after setup I pick Eco, Balanced or Gaming from the hardware alone if you chose „automatic“. If you change single values yourself, the card shows „Eigene Einstellung“.
+
 ### Other games and overlays
 
 | Tool | What to expect |
@@ -245,6 +258,8 @@ The visual language is shared with the website: a plain dark background, violet 
 I run with your Windows account's permissions. My local API listens on **`127.0.0.1:31977`**, checks the host, origin and session token, and asks you to approve each browser connection. Your demo files, recording and encoding stay on your PC; the website only receives results through the permitted workflow.
 
 I don't ship website secrets, YouTube credentials or personal installation files. My chat translators work locally; the one for every game reads only the screen box you marked, keeps it in memory and never saves it. Round tips use your own official GSI data, without reading game memory or injecting into the game. The optional moving-crosshair input behaviour is described above.
+
+**Invisible on stream.** With „TecMon in Aufnahmen und Streams ausblenden“ (Settings › Performance and streaming, also asked in the installer) Windows leaves all my windows out of screen capture: figure, speech bubbles, menu, crosshair, chat overlay and translator. You still see everything on your monitor; OBS, Discord, screenshots, screen sharing and my own clip buffer don't. This uses Windows' display affinity and needs Windows 10 version 2004 or newer; if Windows refuses, the card says so. It's off by default.
 
 **Open source and automated tests aren't an independent security audit.** My [security notes](SECURITY.md) explain the trust boundaries, reporting route and limits in detail.
 
