@@ -3,6 +3,22 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.75.4 · Figur braucht kaum noch CPU (17.12.2026)
+
+Stand: offener PR, noch nicht gemergt. Nutzermeldung 17.12.2026: die Figur brauchte zu viel CPU. Messung auf dem
+Nutzer-PC (0.75.2, kein Spiel offen, „High process“, Mausblick an): 9 % eines Kerns bei ruhender Maus, 34 % bei etwas
+Bewegung, 95 % (Spitze 194 %) bei viel Bewegung. Jede neue Kopfdrehung rechnete das 3D-Modell neu (18 ms CPU), dazu
+schickte die Figur alle 15 ms ein unverändertes Bild an Windows.
+
+- Figur zeichnet und schickt ein Bild nur noch, wenn sich etwas sichtbar ändert (`Draw3D()` vergleicht den Zustand).
+- Mausblick in „High process“ auf ganze Grad gerundet und wie im Sparmodus zwischengespeichert (`paintFrames`);
+  eine neue Pose höchstens 15-mal je Sekunde (`PoseInterval`). Im Sparmodus beim Spielen schwebt die Figur nicht mehr.
+- Sprechblase zeichnet nur noch laufend neu, solange sie wirklich leuchtet (`Glows()`), sonst einmal.
+- Vordergrundprüfungen für Chat-Overlay, Verdecken und Spielsitzung lesen den Prozessnamen über `ProcName.Of()`.
+- Fehler behoben: Lief ein Spiel mit Adminrechten, warf `Process.HasExited`; sobald das Spiel nicht mehr vorn lag,
+  fiel der Sparmodus weg. Jetzt nur Exit-Code mit begrenzten Leserechten (`StillRunning()`).
+- Grenzen: nur per Mono-Build und Tests geprüft; CPU-Messung auf dem Nutzer-PC folgt.
+
 ## 0.75.2 · Übersetzung verschwindet nicht mehr (17.12.2026)
 
 Stand: am 17.12.2026 mit PR #242 (`57eca25`) gemergt; Ubuntu-/Windows-CI grün. Release folgt automatisch, Nutzer-PC-Test offen. Nutzermeldung 17.12.2026: „Übersetzungen werden nicht

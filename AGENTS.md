@@ -890,6 +890,17 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 - Spieleinstellungen nach Spiel bündeln (CS2, Dota 2, Deadlock), einschließlich
   der jeweiligen Paketverwaltung. Gemeinsame Funktionen zentral erreichbar halten.
 
+## Figur sparsam zeichnen (Nutzermeldung 17.12.2026, ab 0.75.4)
+
+- Die Figur zeichnet und schickt (`Layered.Push`) nur, wenn sich das Bild ändert: `Draw3D(g, force)` vergleicht einen
+  Zustandsschlüssel (Bild, Schweben, Neigung, Ring, Größe) mit `drawnKey`; jede Stelle, die `frameKey` leert, leert auch
+  `drawnKey`. Keine unbedingten Pushes je Timer-Tick.
+- Mausblick in „High process“ nur auf ganze Grad gerundet, Posen über `paintFrames` zwischenspeichern, neue Pose höchstens
+  alle `PoseInterval` (66 ms). Gemessen: 18 ms CPU je Pose; ohne diese Grenzen 34–194 % eines Kerns bei Mausbewegung.
+- Sprechblasen-Timer laufen nur, solange `Glows()` gilt. Prozessnamen nur über `ProcName.Of()`; ob ein Spiel noch läuft,
+  nur über `StillRunning()` (OpenProcess 0x1000 + Exit-Code), nie `Process.HasExited` (wirft bei Admin-Spielen).
+- Ziel nach Änderungen an Figur oder Blase: ruhend unter 2 %, Mausbewegung unter 15 % eines Kerns, im Spiel unter 3 %.
+
 ## Dienststart im Starter (Nutzermeldung 05.12.2026, ab 0.68.1)
 
 - `TecMon.Launch()` wartet auf den gestarteten Dienst, solange dessen Prozess lebt, bis `StartWaitSeconds` (300 s), und
