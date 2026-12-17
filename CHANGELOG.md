@@ -5,7 +5,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.75.5 · Leistungs-Presets, Leistungstest und „Im Stream unsichtbar“ (17.12.2026)
 
-Stand: offener PR, noch nicht gemergt; enthält #244 (0.75.3) und #245 (0.75.4). Nutzerwünsche 17.12.2026: Sparsam ohne Mausblick,
+Stand: am 17.12.2026 mit PR #246 (`bf217e8`) gemergt; enthält #244 (0.75.3) und #245 (0.75.4), die nicht einzeln veröffentlicht wurden. Ubuntu-/Windows-CI grün, Release folgt automatisch, Test auf dem Nutzer-PC offen. Nutzerwünsche 17.12.2026: Sparsam ohne Mausblick,
 Presets, ein Test vor dem Spielen, TecMon im Stream ausblenden, die Wahl schon im Installer.
 
 - Neue Karte Einstellungen › Leistung und Stream mit vier Presets: Sparsam (einfache Figur, steht still, kein Mausblick, „Schnell“,
@@ -22,7 +22,7 @@ Presets, ein Test vor dem Spielen, TecMon im Stream ausblenden, die Wahl schon i
 
 ## 0.75.4 · Figur braucht kaum noch CPU, erkennt mehr Spiele (17.12.2026)
 
-Stand: offener PR, noch nicht gemergt. Nutzermeldung 17.12.2026: die Figur brauchte zu viel CPU. Messung auf dem
+Stand: ursprünglicher PR #245; am 17.12.2026 zusammen mit #246 (`bf217e8`) in 0.75.5 gemergt, keine separate Veröffentlichung. Nutzermeldung 17.12.2026: die Figur brauchte zu viel CPU. Messung auf dem
 Nutzer-PC (0.75.2, kein Spiel offen, „High process“, Mausblick an): 9 % eines Kerns bei ruhender Maus, 34 % bei etwas
 Bewegung, 95 % (Spitze 194 %) bei viel Bewegung. Jede neue Kopfdrehung rechnete das 3D-Modell neu (18 ms CPU), dazu
 schickte die Figur alle 15 ms ein unverändertes Bild an Windows.
@@ -46,7 +46,7 @@ schickte die Figur alle 15 ms ein unverändertes Bild an Windows.
 
 ## 0.75.3 · Sparmodus-Haken sichtbar, Spieleliste als Menü (17.12.2026)
 
-Stand: offener PR, Merge nur mit Freigabe. Nutzerwünsche 17.12.2026: Ist der Sparmodus für den Übersetzer an, soll die
+Stand: ursprünglicher PR #244; am 17.12.2026 zusammen mit #246 (`bf217e8`) in 0.75.5 gemergt, keine separate Veröffentlichung. Nutzerwünsche 17.12.2026: Ist der Sparmodus für den Übersetzer an, soll die
 gewählte Stufe ausgegraut sein, mit Tooltip und einer Möglichkeit, ihn direkt zu entfernen; TecMon selbst bleibt sparsam.
 
 - Übersetzer › Lokale Übersetzer: Bei Haken „Im Sparmodus beim Spielen „Schnell“ nutzen“, geladenem Zusatzmodell und
