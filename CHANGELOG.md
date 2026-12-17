@@ -5,7 +5,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.75.2 · Übersetzung verschwindet nicht mehr (17.12.2026)
 
-Stand: offener PR, noch nicht gemergt und nicht veröffentlicht. Nutzermeldung 17.12.2026: „Übersetzungen werden nicht
+Stand: am 17.12.2026 mit PR #242 (`57eca25`) gemergt; Ubuntu-/Windows-CI grün. Release folgt automatisch, Nutzer-PC-Test offen. Nutzermeldung 17.12.2026: „Übersetzungen werden nicht
 angezeigt, das Fadenkreuz bleibt, nur der Translator nicht“. Auf dem PC übersetzten alle drei Stufen; die Anzeige fehlte.
 
 - CS2-Chat-Fenster hängt nicht mehr am Schalter „Chat-Overlay“: Es erscheint mit Chat-Übersetzer, Haken „Als eigenes
