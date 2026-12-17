@@ -1558,5 +1558,21 @@
  "beim Spielen Schnell": "Rapide en jeu",
  "Spielname": "Nom du jeu",
  "{0} Spiele markiert, {1} an": "{0} jeux marqués, {1} activés",
- "{0} gefunden": "{0} trouvés"
+ "{0} gefunden": "{0} trouvés",
+ "Spiele erkennen": "Détection des jeux",
+ "Beim Spielen wird TecMon sparsam. Als Spiel zählen bekannte Spiele, von dir markierte Spiele, Programme aus den Spieleordnern von Steam, Epic, GOG, Ubisoft und EA sowie Spiele im exklusiven Vollbild. Werkzeuge, die dort liegen, kannst du ausschließen.": "Pendant que tu joues, TecMon économise les ressources. Comptent comme jeux : les jeux connus, ceux que tu as marqués, les programmes des dossiers de jeux de Steam, Epic, GOG, Ubisoft et EA et les jeux en plein écran exclusif. Tu peux exclure les outils qui s’y trouvent.",
+ "Programmname": "Nom du programme",
+ "z. B. crosshairx": "p. ex. crosshairx",
+ "Regel": "Règle",
+ "Kein Spiel": "Pas un jeu",
+ "Immer ein Spiel": "Toujours un jeu",
+ "Regel speichern": "Enregistrer la règle",
+ "Zuletzt als Spiel erkannt:": "Dernier détecté comme jeu :",
+ "bekanntes Spiel": "jeu connu",
+ "Spieleordner": "dossier de jeux",
+ "Vollbild": "plein écran",
+ "von dir markiert": "marqué par toi",
+ "deine Regel": "ta règle",
+ "Seit dem Start noch kein Spiel erkannt.": "Aucun jeu détecté depuis le démarrage.",
+ "Bitte den Programmnamen eintragen, zum Beispiel crosshairx.": "Saisis le nom du programme, par exemple crosshairx."
 }

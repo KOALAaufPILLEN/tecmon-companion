@@ -1562,5 +1562,21 @@
  "beim Spielen Schnell": "Быстро в игре",
  "Spielname": "Название игры",
  "{0} Spiele markiert, {1} an": "Отмечено игр: {0}, включено: {1}",
- "{0} gefunden": "Найдено: {0}"
+ "{0} gefunden": "Найдено: {0}",
+ "Spiele erkennen": "Распознавание игр",
+ "Beim Spielen wird TecMon sparsam. Als Spiel zählen bekannte Spiele, von dir markierte Spiele, Programme aus den Spieleordnern von Steam, Epic, GOG, Ubisoft und EA sowie Spiele im exklusiven Vollbild. Werkzeuge, die dort liegen, kannst du ausschließen.": "Во время игры TecMon экономит ресурсы. Играми считаются известные игры, отмеченные тобой игры, программы из папок игр Steam, Epic, GOG, Ubisoft и EA, а также игры в эксклюзивном полноэкранном режиме. Инструменты, которые там лежат, можно исключить.",
+ "Programmname": "Имя программы",
+ "z. B. crosshairx": "напр. crosshairx",
+ "Regel": "Правило",
+ "Kein Spiel": "Не игра",
+ "Immer ein Spiel": "Всегда игра",
+ "Regel speichern": "Сохранить правило",
+ "Zuletzt als Spiel erkannt:": "Последней распознана как игра:",
+ "bekanntes Spiel": "известная игра",
+ "Spieleordner": "папка игр",
+ "Vollbild": "полный экран",
+ "von dir markiert": "отмечено тобой",
+ "deine Regel": "твоё правило",
+ "Seit dem Start noch kein Spiel erkannt.": "С момента запуска игра не обнаружена.",
+ "Bitte den Programmnamen eintragen, zum Beispiel crosshairx.": "Введи имя программы, например crosshairx."
 }

@@ -132,8 +132,8 @@ Measured on the developer's gaming laptop (Intel Core i9-13900HX with 32 threads
 | Part that keeps running | CPU (one core) | Notes |
 | --- | --- | --- |
 | Chat reading for other games (Windows text recognition) | about 7–8 %, about 140 MB | One photo of the marked chat box every 0.5–3 s (adjustable); nothing runs while a recording is active. |
-| Me, the desktop figure, with full 3D drawing | about 14–15 % | Measured while a marked game was running. |
-| Me in power-saving mode | about 4–5.5 %, about 200 MB | Switches on by itself while a supported or marked game runs („Beim Spielen automatisch sparsam“). |
+| Me, the desktop figure, with full 3D drawing | about 0.3 % with the mouse still, about 3 % with some and about 17 % with a lot of mouse movement (peaks up to 50 %) | Measured in December 2026 without a game, while I follow the mouse with my eyes; I only draw when something changes. |
+| Me in power-saving mode | about 4–5.5 %, about 200 MB (measured before I learned to draw only on change) | Switches on by itself while a game runs („Beim Spielen automatisch sparsam“): known games, games you marked, programs from the game folders of Steam, Epic, GOG, Ubisoft and EA, and games in exclusive fullscreen. Tools you set to „Kein Spiel“ under Settings › Figure never count. |
 | Background service (Node) | under 1 %, about 80 MB | |
 | Check that keeps my overlays in front of the game | about 0.004 ms per check | Every tick for the first 5 s after a game starts, then at most once a second. |
 

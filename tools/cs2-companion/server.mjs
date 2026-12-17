@@ -57,7 +57,7 @@ import { readInstallation, runTool } from "./managed-installation.mjs";
 import { updateHlae, ensureVideoTools, installedHlaeVersion } from "./download-tools.mjs";
 import { createExternalUpdates, installExternalTool, recoverExternalTools, ffmpegVersion } from "./external-updates.mjs";
 import { copyRadars, radarFile } from "./radars.mjs";
-import { createDesktopSettings, UI_LANGUAGES } from "./desktop-settings.mjs";
+import { createDesktopSettings, cleanGameApp, UI_LANGUAGES } from "./desktop-settings.mjs";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const local = process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local");
@@ -376,6 +376,8 @@ export async function createCompanion({
   let overlayRuntime = { connected: false, paused: false, hotkey: null };
   let overlayRuntimeAt = 0;
   let desktopRuntime = { registered: null, key: "none", modifier: "none" }, desktopRuntimeAt = 0;
+  /* Zuletzt von der Figur als Spiel erkanntes Programm (nur Prozessname und Grund), für „Kein Spiel“ in den Einstellungen. */
+  let figureGame = { name: "", why: "" };
   /* Installierte Schriftarten meldet die Figur (nur Familiennamen, nur im Arbeitsspeicher) für die Auswahl der Chat-Schrift. */
   let desktopFonts = [];
   const overlayRuntimeState = () => ({ ...overlayRuntime, connected: overlayRuntime.connected && Date.now() - overlayRuntimeAt < 15_000 });
@@ -1384,7 +1386,7 @@ export async function createCompanion({
           screenChat: (() => { const s = screenChat.state(); return { enabled: s.enabled, pick: s.pick, hotkey: s.hotkey, apps: screenChat.apps() }; })(),
           chatBubble: chatBubbleState(),
           desktop: desktop.get(),
-          desktopRuntime: { ...desktopRuntime, connected: Date.now() - desktopRuntimeAt < 15_000 },
+          desktopRuntime: { ...desktopRuntime, connected: Date.now() - desktopRuntimeAt < 15_000, game: figureGame.name, gameWhy: figureGame.why },
           videoTools: installation ? { ...videoTools, installed: { ...videoTools.installed } } : null,
           downloads: [...downloads.values()],
           dataDir,
@@ -1601,6 +1603,8 @@ export async function createCompanion({
       if (url.pathname === "/api/desktop/settings") return json(res, 200, { desktop: await desktop.set(input) });
       if (url.pathname === "/api/desktop/runtime") {
         if (typeof input.economy === "boolean") gemma.setEconomy(input.economy);
+        if (typeof input.game === "string" && (cleanGameApp(input.game) || !input.game))
+          figureGame = { name: cleanGameApp(input.game), why: ["list", "store", "fullscreen", "marked", "rule"].includes(input.gameWhy) ? input.gameWhy : "" };
         if (Array.isArray(input.fonts)) desktopFonts = [...new Set(input.fonts.filter((f) => typeof f === "string" && FONT_FACE.test(f)))].sort((a, b) => a.localeCompare(b)).slice(0, 600);
         const chosen = desktop.get();
         if(input.studio===true && input.baseModel!==figurePaint.state().baseModel)throw new Error("Basismodell wurde gewechselt. Malstudio erneut öffnen.");

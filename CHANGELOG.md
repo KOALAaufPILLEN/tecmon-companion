@@ -3,7 +3,7 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## 0.75.4 · Figur braucht kaum noch CPU (17.12.2026)
+## 0.75.4 · Figur braucht kaum noch CPU, erkennt mehr Spiele (17.12.2026)
 
 Stand: offener PR, noch nicht gemergt. Nutzermeldung 17.12.2026: die Figur brauchte zu viel CPU. Messung auf dem
 Nutzer-PC (0.75.2, kein Spiel offen, „High process“, Mausblick an): 9 % eines Kerns bei ruhender Maus, 34 % bei etwas
@@ -17,7 +17,15 @@ schickte die Figur alle 15 ms ein unverändertes Bild an Windows.
 - Vordergrundprüfungen für Chat-Overlay, Verdecken und Spielsitzung lesen den Prozessnamen über `ProcName.Of()`.
 - Fehler behoben: Lief ein Spiel mit Adminrechten, warf `Process.HasExited`; sobald das Spiel nicht mehr vorn lag,
   fiel der Sparmodus weg. Jetzt nur Exit-Code mit begrenzten Leserechten (`StillRunning()`).
-- Grenzen: nur per Mono-Build und Tests geprüft; CPU-Messung auf dem Nutzer-PC folgt.
+- Spielerkennung (Nutzer-PC 17.12.2026: Dawn of War 4 wurde nicht erkannt, der Mausblick lief im Spiel mit 116 % eines
+  Kerns): Als Spiel zählen jetzt auch Programme aus den Spieleordnern von Steam (`steamapps\common`), Epic, GOG, Ubisoft,
+  EA und XboxGames (ohne Launcher, Absturzmelder, Installer, Redistributables und bekannte Werkzeuge wie Crosshair X,
+  Game Chat Translator, s&box-Editor, GameMaker) sowie Spiele im exklusiven Vollbild (nicht Browser und Videoplayer).
+- Einstellungen › Figur: neuer Abschnitt „Spiele erkennen“ mit dem zuletzt erkannten Spiel samt Grund, Knopf „Kein Spiel“
+  und eigenen Regeln je Programmname („Kein Spiel“ / „Immer ein Spiel“, `gameRules` in `desktop.json`, höchstens 64).
+- Messung auf dem Nutzer-PC (Testkopie neben der echten Figur, % eines Kerns): Maus ruhig 8 → 0,3, etwas Bewegung 36 → 3,4,
+  viel Bewegung 97 → 16,5 (Spitze 183 → 50); Arbeitsspeicher +12 MB für zwischengespeicherte Posen.
+- Grenzen: Spielerkennung nur per Mono-Selbsttest geprüft; im Spiel noch nicht mit dieser Version gemessen.
 
 ## 0.75.3 · Sparmodus-Haken sichtbar, Spieleliste als Menü (17.12.2026)
 

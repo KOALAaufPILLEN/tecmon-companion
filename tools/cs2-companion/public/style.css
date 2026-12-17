@@ -639,3 +639,9 @@ body.holo .cockpit-info:focus-visible{outline:none;color:var(--gold);box-shadow:
 .game-library .game-group-head{list-style:none;margin:10px 0 2px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .game-library .game-group-head:first-child{margin-top:0}
 .scene-cleanup{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}.scene-cleanup h3{margin:0 0 6px;font-size:14px}.scene-job{border:1px solid var(--line);padding:10px 14px;margin:8px 0;display:grid;gap:6px;min-width:0}.scene-job small{color:var(--muted);font-size:11px}.scene-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:4px}.scene-cleanup label{min-width:0}.scene-list li{display:flex;align-items:center;gap:6px;min-width:0}.scene-list li label{flex:1;min-width:0}.scene-list li button{min-height:32px;padding:2px 8px;font-size:12px;white-space:nowrap}.scene-list li label span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* Spiele erkennen: Regeln je Programm (Nutzerwunsch 17.12.2026) */
+.game-rules-list{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}
+.game-rules-list li{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.game-rules-list li b{min-width:0;overflow-wrap:anywhere}
+.game-rules-list li span{color:var(--muted,#b9b2c8);flex:1}
+#game-rules-last{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
