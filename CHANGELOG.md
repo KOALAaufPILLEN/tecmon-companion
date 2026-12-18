@@ -3,6 +3,23 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.76.0 · Chat-Finder: Chat automatisch finden und überdecken (18.12.2026)
+
+Stand: lokal, PR offen, nicht gemergt. Nutzerwunsch 18.12.2026: „Chat-Finder, der erkennt, was ein Chat ist, und diesen Chat auch
+überdeckt, im Prinzip Google Translate für einen Bereich, ein universeller Gaming-Übersetzer“.
+
+- Neuer Knopf „Chat automatisch finden“ in der Karte „Chat-Übersetzer für alle Spiele“ (dazu Häkchen „Gefundenen Chat überdecken“,
+  Standard an). Nach 5 Sekunden fotografiert TecMon einmal den Bildschirm des Spiels im Vordergrund (nur Arbeitsspeicher), liest
+  ihn mit der Windows-Texterkennung und wählt den Block, der am meisten nach Chat aussieht: linksbündige Zeilen untereinander,
+  ähnliche Schriftgröße, Zeilen wie „Name: Text“, Kanäle oder Uhrzeiten (dieselbe Erkennung wie beim Lesen); die Bildmitte zählt
+  kaum. Der Vorschlag erscheint im vorhandenen Bereichswähler zum Prüfen; gespeichert wird erst mit „Speichern“.
+- Mit Häkchen schaltet das Speichern „Originalchat verdecken“ ein: die Übersetzung liegt direkt über dem gefundenen Chat.
+- Strg+Alt+C in einem Spiel ohne Bereich sucht zuerst automatisch. Im Wähler sucht „Chat suchen“ erneut (Wähler ist dabei zu).
+- Laufend gelesen wird weiter nur der bestätigte Bereich; der Hinweis bleibt deshalb in Version 1.
+- Grenzen: braucht mindestens zwei Chatzeilen mit Namen (oder eine plus zwei weitere Zeilen darunter), ein leerer Chat wird nicht
+  gefunden. Chats ohne „Name:“-Form (etwa nur Sprechblasen) erkennt der Finder nicht. Nur unter Linux/Mono gebaut und mit
+  Node-Tests geprüft (Erkennung mit nachgebauten OCR-Zeilen); echtes Windows mit echten Spielen offen.
+
 ## 0.75.5 · Leistungs-Presets, Leistungstest und „Im Stream unsichtbar“ (17.12.2026)
 
 Stand: am 17.12.2026 mit PR #246 (`bf217e8`) gemergt; enthält #244 (0.75.3) und #245 (0.75.4), die nicht einzeln veröffentlicht wurden. Ubuntu-/Windows-CI grün, Release folgt automatisch, Test auf dem Nutzer-PC offen. Nutzerwünsche 17.12.2026: Sparsam ohne Mausblick,

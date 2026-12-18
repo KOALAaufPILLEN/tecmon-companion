@@ -1652,5 +1652,9 @@
  "Gemma ist nicht geladen; bis dahin nimmt das Preset den besten geladenen Übersetzer. Laden unter Übersetzer › Lokale Übersetzer.": "Gemma indirilmedi; o zamana kadar ön ayar indirilmiş en iyi çevirmeni kullanır. Çevirmen › Yerel çevirmenler altından indir.",
  "Leistungstest läuft …": "Performans testi sürüyor …",
  "Preset übernommen.": "Ön ayar uygulandı.",
- "Vorherige Einstellungen wiederhergestellt.": "Önceki ayarlar geri yüklendi."
+ "Vorherige Einstellungen wiederhergestellt.": "Önceki ayarlar geri yüklendi.",
+ "Chat automatisch finden": "Sohbeti otomatik bul",
+ "TecMon macht einmal ein Foto des Spielbildschirms, sucht mit der Texterkennung den Block, der wie ein Chat aussieht (Zeilen wie „Name: Text“), und zeigt ihn dir als Rahmen zum Prüfen. Das Foto bleibt im Arbeitsspeicher. Danach liest TecMon nur den bestätigten Bereich.": "TecMon oyun ekranının bir kez görüntüsünü alır, metin tanıma ile sohbete benzeyen bloğu (“Ad: metin” gibi satırlar) arar ve kontrol etmen için çerçeve olarak gösterir. Görüntü yalnızca bellekte kalır. Sonra TecMon yalnızca onaylanan alanı okur.",
+ "Nach dem Speichern legt TecMon die Übersetzung direkt über den gefundenen Chat (wie „Originalchat verdecken“).": "Kaydettikten sonra TecMon çeviriyi doğrudan bulunan sohbetin üzerine koyar (“Orijinal sohbeti kapat” gibi).",
+ "Gefundenen Chat überdecken": "Bulunan sohbeti kapat"
 }
