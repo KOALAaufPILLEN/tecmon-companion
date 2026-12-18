@@ -3,6 +3,15 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## Ohne neue Version · Claude-Agenten und Skills (18.12.2026)
+
+Stand: offener PR, nur Dateien für die Entwicklung, keine Änderung am Companion selbst (daher keine neue Version).
+Nutzerentscheid 18.12.2026: passende Rollen aus Claude-Code-Game-Studios (MIT) auch für den Companion übernehmen.
+
+- Neue Agenten `performance-analyst`, `qa-tester`, `localization-lead`, `security-engineer` und Skills `perf-profile`,
+  `playtest-report`, `localize`, `security-audit`, `soak-test` unter `.claude/`, auf C#, Selbsttests, CPU-Budgets und
+  die Bridge-/Anti-Cheat-Regeln dieses Repositorys umgeschrieben. Übersicht in [Claude-Agenten](docs/claude-agenten.md).
+
 ## 0.75.5 · Leistungs-Presets, Leistungstest und „Im Stream unsichtbar“ (17.12.2026)
 
 Stand: am 17.12.2026 mit PR #246 (`bf217e8`) gemergt; enthält #244 (0.75.3) und #245 (0.75.4), die nicht einzeln veröffentlicht wurden. Ubuntu-/Windows-CI grün, Release folgt automatisch, Test auf dem Nutzer-PC offen. Nutzerwünsche 17.12.2026: Sparsam ohne Mausblick,

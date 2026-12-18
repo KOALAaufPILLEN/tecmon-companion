@@ -1528,6 +1528,14 @@ neue Karten in `MAP_TIPS`, `ALTERNATIVES`, `map-spots.mjs` und `MAP_LABELS`
 Agenten in `AGENTS` (`agent-swap.mjs`) nachziehen. Was geprüft und bewusst nicht
 eingebaut wurde, steht im Update-Protokoll dort.
 
+## Claude-Agenten und Skills (Nutzerentscheid 18.12.2026)
+
+- `.claude/agents/` und `.claude/skills/` enthalten für den Companion umgeschriebene Rollen aus Claude-Code-Game-Studios
+  (MIT, Lizenz unter `.claude/licenses/`): Leistung, QA, Sprachen, Sicherheit sowie `perf-profile`, `playtest-report`,
+  `localize`, `security-audit`, `soak-test`. Diese Regeln gehen vor. Keine Hooks, `settings.json` oder Studio-Abläufe
+  ohne eigenen Nutzerentscheid. Neue Agenten/Skills nur auf Deutsch mit echten Pfaden, Fremdquellen samt Lizenz nennen,
+  Übersicht in [Claude-Agenten](docs/claude-agenten.md) pflegen. Nicht in Installer oder Update packen.
+
 ## Prüfen und veröffentlichen
 
 - Nutzerentscheid 06.12.2026: höchstens drei veröffentlichte Releases auf GitHub behalten, Entwürfe/Tags/Git-Historie
