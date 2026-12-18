@@ -1692,5 +1692,9 @@
  "Gemma ist nicht geladen; bis dahin nimmt das Preset den besten geladenen Übersetzer. Laden unter Übersetzer › Lokale Übersetzer.": "Gemma isn't downloaded; until then the preset uses the best downloaded translator. Download under Translator › Local translators.",
  "Leistungstest läuft …": "Performance test running …",
  "Preset übernommen.": "Preset applied.",
- "Vorherige Einstellungen wiederhergestellt.": "Previous settings restored."
+ "Vorherige Einstellungen wiederhergestellt.": "Previous settings restored.",
+ "Chat automatisch finden": "Find chat automatically",
+ "TecMon macht einmal ein Foto des Spielbildschirms, sucht mit der Texterkennung den Block, der wie ein Chat aussieht (Zeilen wie „Name: Text“), und zeigt ihn dir als Rahmen zum Prüfen. Das Foto bleibt im Arbeitsspeicher. Danach liest TecMon nur den bestätigten Bereich.": "TecMon takes one screenshot of the game screen, uses text recognition to find the block that looks like a chat (lines like “Name: text”) and shows it to you as a frame to check. The screenshot stays in memory. Afterwards TecMon only reads the confirmed area.",
+ "Nach dem Speichern legt TecMon die Übersetzung direkt über den gefundenen Chat (wie „Originalchat verdecken“).": "After saving, TecMon places the translation directly over the found chat (like “Cover original chat”).",
+ "Gefundenen Chat überdecken": "Cover the found chat"
 }

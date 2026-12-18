@@ -214,12 +214,12 @@ static class TecMon {
     } catch {}
   }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.75.5",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.76.0",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.75.5");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.76.0");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -234,7 +234,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.75.5"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.76.0"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -468,7 +468,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.75.5 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.76.0 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }
@@ -2601,11 +2601,14 @@ class ChatOverlay : Form {
 class ChatRegionPicker : Form {
   /* Rahmen aufziehen, danach verschieben oder an Ecken/Kanten ziehen; Enter, Doppelklick oder „Speichern“ uebernimmt.
      Ein vorhandener Bereich wird gleich angezeigt. Kein Bild, nur ein durchsichtiges Fenster ueber dem Spiel. */
-  public Rectangle Chosen=Rectangle.Empty;Point start;Rectangle box,origin;int mode;readonly Rectangle area;
+  public Rectangle Chosen=Rectangle.Empty;public bool Rescan;Point start;Rectangle box,origin;int mode;readonly Rectangle area;readonly string hint="";
   static readonly Color Clear=Color.FromArgb(255,255,0,255);
   const int Grip=12;
   public ChatRegionPicker(Rectangle bounds):this(bounds,Rectangle.Empty){}
-  public ChatRegionPicker(Rectangle bounds,Rectangle current){
+  public ChatRegionPicker(Rectangle bounds,Rectangle current):this(bounds,current,""){}
+  /* hint: Ergebnis des Chat-Finders („Chat gefunden …“ oder warum nicht), nur als Zeile unter der Anleitung. */
+  public ChatRegionPicker(Rectangle bounds,Rectangle current,string hint){
+    this.hint=hint??"";
     /* Titel nicht ändern: der Texterkennungs-Helfer (screen-chat.mjs, PickerOpen) liest nicht, solange er sichtbar ist. */
     area=bounds;Text="TecMon Chatbereich";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;
     Bounds=bounds;TopMost=true;BackColor=Color.FromArgb(255,12,8,20);TransparencyKey=Clear;Opacity=0.62;Cursor=Cursors.Cross;DoubleBuffered=true;KeyPreview=true;
@@ -2613,6 +2616,8 @@ class ChatRegionPicker : Form {
   }
   Rectangle SaveButton{get{return new Rectangle(Width-24-150,Height-24-44,150,44);}}
   Rectangle CancelButton{get{return new Rectangle(Width-24-150-12-150,Height-24-44,150,44);}}
+  /* „Neu suchen“: Waehler schliessen, Chat-Finder erneut fragen (PickChatRegion), dann wieder zeigen. */
+  Rectangle RescanButton{get{return new Rectangle(Width-24-150-12-150-12-150,Height-24-44,150,44);}}
   bool Ready{get{return box.Width>=40&&box.Height>=30;}}
   /* Die klare Mitte ist per TransparencyKey durchklickbar (Windows leitet Klicks dort ans Spiel). Darum bleiben
      ein Rand innen (Grip) und eine Verschiebe-Leiste ueber dem Rahmen undurchsichtig und greifbar. */
@@ -2659,12 +2664,13 @@ class ChatRegionPicker : Form {
   protected override void OnMouseDoubleClick(MouseEventArgs e){base.OnMouseDoubleClick(e);if(e.Button==MouseButtons.Left&&box.Contains(e.Location))Save();}
   protected override void OnMouseDown(MouseEventArgs e){
     base.OnMouseDown(e);if(e.Button==MouseButtons.Right){Close();return;}if(e.Button!=MouseButtons.Left)return;
-    if(SaveButton.Contains(e.Location)){Save();return;}if(CancelButton.Contains(e.Location)){Close();return;}
+    if(RescanButton.Contains(e.Location)){Rescan=true;Close();return;}
+    if(Ready&&SaveButton.Contains(e.Location)){Save();return;}if(Ready&&CancelButton.Contains(e.Location)){Close();return;}
     start=e.Location;origin=box;mode=HitMode(e.Location);if(mode==0){box=Rectangle.Empty;mode=-1;}
   }
   protected override void OnMouseMove(MouseEventArgs e){
     base.OnMouseMove(e);
-    if(e.Button!=MouseButtons.Left||mode==0){int h=HitMode(e.Location);Cursor=SaveButton.Contains(e.Location)||CancelButton.Contains(e.Location)?Cursors.Hand:h==1?Cursors.SizeAll:(h==6||h==24)?Cursors.SizeNWSE:(h==12||h==18)?Cursors.SizeNESW:(h==2||h==8)?Cursors.SizeWE:(h==4||h==16)?Cursors.SizeNS:Cursors.Cross;return;}
+    if(e.Button!=MouseButtons.Left||mode==0){int h=HitMode(e.Location);Cursor=SaveButton.Contains(e.Location)||CancelButton.Contains(e.Location)||RescanButton.Contains(e.Location)?Cursors.Hand:h==1?Cursors.SizeAll:(h==6||h==24)?Cursors.SizeNWSE:(h==12||h==18)?Cursors.SizeNESW:(h==2||h==8)?Cursors.SizeWE:(h==4||h==16)?Cursors.SizeNS:Cursors.Cross;return;}
     int dx=e.X-start.X,dy=e.Y-start.Y;
     if(mode==-1)box=Rectangle.FromLTRB(Math.Min(start.X,e.X),Math.Min(start.Y,e.Y),Math.Max(start.X,e.X),Math.Max(start.Y,e.Y));
     else if(mode==1){box=origin;box.Offset(Math.Max(-origin.X,Math.Min(Width-origin.Right,dx)),Math.Max(-origin.Y,Math.Min(Height-origin.Bottom,dy)));}
@@ -2677,8 +2683,13 @@ class ChatRegionPicker : Form {
   protected override void OnMouseUp(MouseEventArgs e){base.OnMouseUp(e);if(mode==-1&&!Ready)box=Rectangle.Empty;mode=0;Invalidate();}
   protected override void OnPaint(PaintEventArgs e){
     base.OnPaint(e);var g=e.Graphics;var gold=Color.FromArgb(255,232,197,115);
+    using(var font=new Font("Segoe UI Semibold",16f,FontStyle.Regular,GraphicsUnit.Pixel)){
+      var again=RescanButton;using(var b=new SolidBrush(Color.FromArgb(255,40,24,64)))g.FillRectangle(b,again);using(var edge=new Pen(Color.FromArgb(255,155,109,255),2f))g.DrawRectangle(edge,again);
+      TextRenderer.DrawText(g,"Chat suchen",font,again,gold,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);
+    }
     using(var font=new Font("Segoe UI Semibold",18f,FontStyle.Regular,GraphicsUnit.Pixel))using(var ink=new SolidBrush(gold))
       g.DrawString(Ready?"TECMON CHAT · An der Leiste verschieben, an Rand und Ecken ziehen · Enter oder „Speichern“ übernimmt · Esc bricht ab":"TECMON CHAT · Chatbereich mit der Maus aufziehen (ganzer Chatverlauf) · Esc bricht ab",font,ink,24,24);
+    if(hint.Length>0)using(var small=new Font("Segoe UI",15f,FontStyle.Regular,GraphicsUnit.Pixel))using(var light=new SolidBrush(Color.FromArgb(255,236,228,255)))g.DrawString(hint,small,light,new RectangleF(24,56,Math.Max(200,Width-48),44));
     if(box.Width>0&&box.Height>0){
       var inside=ClearInside;if(inside.Width>0)using(var fill=new SolidBrush(Clear))g.FillRectangle(fill,inside);
       using(var edge=new Pen(gold,3f))g.DrawRectangle(edge,box.X-2,box.Y-2,box.Width+3,box.Height+3);
@@ -4541,7 +4552,8 @@ class DesktopPet : Form {
       if(!chatPickHotkey&&!chatPickWarned&&tray!=null){chatPickWarned=true;tray.ShowBalloonTip(8000,"TecMon Chat","Strg+Alt+C ist schon von einem anderen Programm belegt. Chatbereich über den Knopf „Chatbereich markieren“ wählen (danach 5 Sekunden Zeit, ins Spiel zu wechseln).",ToolTipIcon.Warning);}}
     else if(!on&&chatPickHotkey){UnregisterHotKey(Handle,ChatPickHotkey);chatPickHotkey=false;}
     bool now=lastChatPick>=0&&pick>lastChatPick;lastChatPick=pick;
-    if(now){var ignored=PickChatRegion(true);}
+    bool find=sc!=null&&sc.ContainsKey("find")&&sc["find"] is bool&&(bool)sc["find"],cover=sc!=null&&sc.ContainsKey("cover")&&sc["cover"] is bool&&(bool)sc["cover"];
+    if(now){var ignored=PickChatRegion(true,find,cover);}
   }
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
   [System.Runtime.InteropServices.DllImport("user32.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode)] static extern int GetWindowText(IntPtr window,StringBuilder text,int max);
@@ -4556,10 +4568,22 @@ class DesktopPet : Form {
     try{var b=Screen.FromHandle(window).Bounds;if(b.Width<=0||b.Height<=0)return true;}catch(Exception){return true;}
     return false;
   }
-  async Task PickChatRegion(bool wait){
+  /* Chat-Finder (Nutzerwunsch 18.12.2026): der Dienst fotografiert einmal den Bildschirm des Spiels und schlaegt den
+     Chatbereich vor; der Waehler zeigt ihn nur zum Pruefen, gespeichert wird erst mit „Speichern“. Waehrend der Suche ist
+     kein Waehler offen, damit sein Schleier nicht im Foto liegt. */
+  async Task<Rectangle> FindChat(string app,Rectangle screen,StringBuilder hint){
+    try{
+      var r=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/screen-chat/find",true,TecMon.Json.Serialize(new Dictionary<string,object>{{"app",app}})));
+      hint.Append(Convert.ToString(r["message"]));
+      var g=r.ContainsKey("region")?r["region"] as Dictionary<string,object>:null;
+      if(g==null)return Rectangle.Empty;
+      return new Rectangle(screen.X+(int)(Convert.ToInt64(g["x"])*screen.Width/10000),screen.Y+(int)(Convert.ToInt64(g["y"])*screen.Height/10000),(int)(Convert.ToInt64(g["w"])*screen.Width/10000),(int)(Convert.ToInt64(g["h"])*screen.Height/10000));
+    }catch(Exception error){hint.Append(error.Message);return Rectangle.Empty;}
+  }
+  async Task PickChatRegion(bool wait,bool find,bool cover){
     if(pickingChat)return;pickingChat=true;
     try{
-      if(wait){if(tray!=null)tray.ShowBalloonTip(4000,"TecMon Chat","Wechsle jetzt ins Spiel. In 5 Sekunden markierst du den Chat.",ToolTipIcon.Info);await Task.Delay(5000);}
+      if(wait){if(tray!=null)tray.ShowBalloonTip(4000,"TecMon Chat",find?"Wechsle jetzt ins Spiel. In 5 Sekunden sucht TecMon den Chat.":"Wechsle jetzt ins Spiel. In 5 Sekunden markierst du den Chat.",ToolTipIcon.Info);await Task.Delay(5000);}
       IntPtr game=GetForegroundWindow();int id;GetWindowThreadProcessId(game,out id);string app="";
       if(id>0)try{using(var p=Process.GetProcessById(id))app=p.ProcessName;}catch(Exception){}
       if(id==Process.GetCurrentProcess().Id||app.Length==0||NotAGame(game,app)){if(tray!=null)tray.ShowBalloonTip(5000,"TecMon Chat","Kein Spiel im Vordergrund. Erst ins Spiel klicken, dann Strg+Alt+C drücken.",ToolTipIcon.Warning);return;}
@@ -4575,11 +4599,20 @@ class DesktopPet : Form {
           var r=p["region"] as Dictionary<string,object>;if(r==null)continue;
           current=new Rectangle(screen.X+(int)(Convert.ToInt64(r["x"])*screen.Width/10000),screen.Y+(int)(Convert.ToInt64(r["y"])*screen.Height/10000),(int)(Convert.ToInt64(r["w"])*screen.Width/10000),(int)(Convert.ToInt64(r["h"])*screen.Height/10000));}
       }catch(Exception){}
-      using(var picker=new ChatRegionPicker(screen,current)){picker.ShowDialog();chosen=picker.Chosen;}
+      /* Noch kein Bereich fuer dieses Spiel (auch per Strg+Alt+C) oder Knopf „Chat automatisch finden“: erst suchen. */
+      bool search=find||current.Width<=0;string hint="";
+      for(int round=0;;round++){
+        if(search){var text=new StringBuilder();var found=await FindChat(app.ToLowerInvariant(),screen,text);hint=text.ToString();if(found.Width>0)current=found;}
+        bool again;
+        using(var picker=new ChatRegionPicker(screen,current,hint)){picker.ShowDialog();chosen=picker.Chosen;again=picker.Rescan;}
+        if(!again||round>=4)break;
+        /* „Neu suchen“: Waehler ist zu, das Spiel liegt wieder vorn; kurz warten, damit sein Bild frisch ist. */
+        SetForegroundWindow(game);await Task.Delay(700);search=true;
+      }
       SetForegroundWindow(game);
       if(chosen.Width<=0||chosen.Height<=0)return;
       var region=new Dictionary<string,object>{{"x",(chosen.X-screen.X)*10000L/screen.Width},{"y",(chosen.Y-screen.Y)*10000L/screen.Height},{"w",chosen.Width*10000L/screen.Width},{"h",chosen.Height*10000L/screen.Height}};
-      var body=TecMon.Json.Serialize(new Dictionary<string,object>{{"app",app},{"label",title.ToString().Trim()},{"region",region}});
+      var body=TecMon.Json.Serialize(new Dictionary<string,object>{{"app",app},{"label",title.ToString().Trim()},{"region",region},{"cover",cover}});
       var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/screen-chat/region",true,body));
       if(tray!=null)tray.ShowBalloonTip(4000,"TecMon Chat",Convert.ToString(result["message"]),ToolTipIcon.Info);
     }
@@ -4799,7 +4832,7 @@ class DesktopPet : Form {
       if(tray!=null)tray.ShowBalloonTip(5000,"TecMon Companion",Convert.ToString(result["message"]),ToolTipIcon.Info);
     }catch(Exception error){MessageBox.Show("Rundentipps konnten nicht umgeschaltet werden. Wird CS2 auf diesem PC gefunden?\n\n"+error.Message,"TecMon");}
   }
-  protected override void WndProc(ref Message message){if(message.Msg==0x8001){Show();Toggle();return;}if(message.Msg==0x0312&&message.WParam.ToInt32()==MenuHotkey){Show();Toggle();return;}if(message.Msg==0x0312&&message.WParam.ToInt32()==ClipHotkey){var ignored=SaveClip();return;}if(message.Msg==0x0312&&message.WParam.ToInt32()==ChatPickHotkey){var ignoredPick=PickChatRegion(false);return;}base.WndProc(ref message);}
+  protected override void WndProc(ref Message message){if(message.Msg==0x8001){Show();Toggle();return;}if(message.Msg==0x0312&&message.WParam.ToInt32()==MenuHotkey){Show();Toggle();return;}if(message.Msg==0x0312&&message.WParam.ToInt32()==ClipHotkey){var ignored=SaveClip();return;}if(message.Msg==0x0312&&message.WParam.ToInt32()==ChatPickHotkey){var ignoredPick=PickChatRegion(false,false,false);return;}base.WndProc(ref message);}
   public static Point Fit(Point point,Rectangle area,Size size){return new Point(Math.Max(area.Left,Math.Min(area.Right-size.Width,point.X)),Math.Max(area.Top,Math.Min(area.Bottom-size.Height,point.Y)));}
   /* Popup nahe der Figur, mit freiem Platz für ihre eigene Sprechblase. Danach unabhängig verschiebbar. */
   Point PanelSpot(){var area=Screen.FromRectangle(Bounds).WorkingArea;var avoid=new List<Rectangle>();if(tip!=null&&!tip.IsDisposed&&tip.Visible)avoid.Add(tip.Bounds);if(chatTip!=null&&!chatTip.IsDisposed&&chatTip.Visible)avoid.Add(chatTip.Bounds);var spot=DesktopMotion.BubbleSpot(Bounds,area,panel.Size,avoid.ToArray());panel.TailLeft=spot.X>=Right;return spot;}
@@ -4858,7 +4891,7 @@ class DesktopPet : Form {
     }catch{}
     return error;
   }
-  async Task<string> RawRequest(string route,bool post,string body){var request=(System.Net.HttpWebRequest)System.Net.WebRequest.Create("http://127.0.0.1:31977"+route);request.Proxy=null;int timeout=(route.StartsWith("/api/figure-packs/")||route.StartsWith("/api/figure-eyes/"))?130000:(route=="/api/figure-model/install"||route=="/api/figure-model/select")?200000:route=="/api/update/install"?960000:route=="/api/update/check"||route.StartsWith("/api/clips/")?45000:route=="/api/game-scoreboard/read"?90000:8000;request.Timeout=timeout;request.ReadWriteTimeout=timeout;if(token!="")request.Headers["x-tecmon-token"]=token;if(post){request.Method="POST";request.ContentType="application/json";byte[] bytes=Encoding.UTF8.GetBytes(body);using(var stream=await request.GetRequestStreamAsync())await stream.WriteAsync(bytes,0,bytes.Length);}var pending=request.GetResponseAsync();if(await Task.WhenAny(pending,Task.Delay(timeout))!=pending){request.Abort();throw new TimeoutException("Lokaler Dienst antwortet nicht.");}using(var response=await pending)using(var reader=new StreamReader(response.GetResponseStream()))return await reader.ReadToEndAsync();}
+  async Task<string> RawRequest(string route,bool post,string body){var request=(System.Net.HttpWebRequest)System.Net.WebRequest.Create("http://127.0.0.1:31977"+route);request.Proxy=null;int timeout=(route.StartsWith("/api/figure-packs/")||route.StartsWith("/api/figure-eyes/"))?130000:(route=="/api/figure-model/install"||route=="/api/figure-model/select")?200000:route=="/api/update/install"?960000:route=="/api/update/check"||route.StartsWith("/api/clips/")?45000:route=="/api/game-scoreboard/read"?90000:route=="/api/screen-chat/find"?40000:8000;request.Timeout=timeout;request.ReadWriteTimeout=timeout;if(token!="")request.Headers["x-tecmon-token"]=token;if(post){request.Method="POST";request.ContentType="application/json";byte[] bytes=Encoding.UTF8.GetBytes(body);using(var stream=await request.GetRequestStreamAsync())await stream.WriteAsync(bytes,0,bytes.Length);}var pending=request.GetResponseAsync();if(await Task.WhenAny(pending,Task.Delay(timeout))!=pending){request.Abort();throw new TimeoutException("Lokaler Dienst antwortet nicht.");}using(var response=await pending)using(var reader=new StreamReader(response.GetResponseStream()))return await reader.ReadToEndAsync();}
   static int Count(Dictionary<string,object> parent,string key){object value;return parent!=null&&parent.TryGetValue(key,out value)&&value is System.Collections.ICollection?((System.Collections.ICollection)value).Count:0;}
   // active reserves the tools for all jobs; only media work should hide the menu.
   void ApplyBusyState(Dictionary<string,object> state){

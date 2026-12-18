@@ -1466,6 +1466,7 @@ async function loadScreenChat(){
   const toggle=$('screen-chat-toggle');toggle.textContent=screen.enabled?'Ausschalten':screen.accepted?'Einschalten':'Einschalten …';toggle.className=screen.enabled?'subtle':'';toggle.disabled=!screen.enabled&&!screen.available;
   $('screen-chat-notice').replaceChildren(...screen.notice.map(t=>el('li',t)));
   $('screen-chat-pick').disabled=!screen.enabled;
+  if($('screen-chat-find'))$('screen-chat-find').disabled=!screen.enabled||Boolean(screen.finding);
   $('screen-chat-status').textContent=!screen.available?'Braucht den installierten Windows-Companion.':(SCREEN_ERRORS[screen.error]||'')+(screen.enabled?(CHAT_ENGINE[chat.engine]||''):'');
   if(document.activeElement!==$('screen-chat-interval'))$('screen-chat-interval').value=String(screen.interval);
   if($('screen-chat-bubble'))$('screen-chat-bubble').checked=Boolean(chat.bubble);
@@ -1701,6 +1702,8 @@ $('screen-chat-toggle')?.addEventListener('click',()=>{
 $('screen-chat-move')?.addEventListener('click',()=>api('/api/chat/overlay-move',{}).then(r=>{$('notice').textContent=r.message;}).catch(notice));
 $('screen-chat-reset')?.addEventListener('click',()=>api('/api/desktop/settings',{chatPos:null}).then(()=>{$('notice').textContent='Chat-Overlay steht wieder ganz unten mittig.';}).catch(notice));
 $('screen-chat-pick')?.addEventListener('click',()=>api('/api/screen-chat/pick',{}).then(r=>{$('notice').textContent=r.message;}).catch(notice));
+/* Chat-Finder (Nutzerwunsch 18.12.2026): die Figur wartet 5 s, sucht dann den Chat im Spiel und zeigt den Rahmen zum Prüfen. */
+$('screen-chat-find')?.addEventListener('click',()=>api('/api/screen-chat/pick',{find:true,cover:Boolean($('screen-chat-find-cover')?.checked)}).then(r=>{$('notice').textContent=r.message;}).catch(notice));
 $('screen-chat-language')?.addEventListener('change',e=>screenSettings({language:e.target.value}));
 $('screen-chat-interval')?.addEventListener('change',e=>screenSettings({interval:Number(e.target.value)}));
 $('screen-chat-reply')?.addEventListener('submit',async e=>{

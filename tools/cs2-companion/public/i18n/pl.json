@@ -1692,5 +1692,9 @@
  "Gemma ist nicht geladen; bis dahin nimmt das Preset den besten geladenen Übersetzer. Laden unter Übersetzer › Lokale Übersetzer.": "Gemma nie jest pobrana; do tego czasu preset używa najlepszego pobranego tłumacza. Pobierz w Tłumacz › Lokalni tłumacze.",
  "Leistungstest läuft …": "Test wydajności trwa …",
  "Preset übernommen.": "Preset zastosowany.",
- "Vorherige Einstellungen wiederhergestellt.": "Przywrócono poprzednie ustawienia."
+ "Vorherige Einstellungen wiederhergestellt.": "Przywrócono poprzednie ustawienia.",
+ "Chat automatisch finden": "Znajdź czat automatycznie",
+ "TecMon macht einmal ein Foto des Spielbildschirms, sucht mit der Texterkennung den Block, der wie ein Chat aussieht (Zeilen wie „Name: Text“), und zeigt ihn dir als Rahmen zum Prüfen. Das Foto bleibt im Arbeitsspeicher. Danach liest TecMon nur den bestätigten Bereich.": "TecMon robi jeden zrzut ekranu gry, rozpoznawaniem tekstu szuka bloku, który wygląda jak czat (wiersze typu „Nazwa: tekst”), i pokazuje go jako ramkę do sprawdzenia. Zrzut zostaje w pamięci. Potem TecMon czyta tylko zatwierdzony obszar.",
+ "Nach dem Speichern legt TecMon die Übersetzung direkt über den gefundenen Chat (wie „Originalchat verdecken“).": "Po zapisaniu TecMon kładzie tłumaczenie bezpośrednio na znaleziony czat (jak „Zakryj oryginalny czat”).",
+ "Gefundenen Chat überdecken": "Zakryj znaleziony czat"
 }

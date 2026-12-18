@@ -1420,7 +1420,7 @@ export async function createCompanion({
           motionAutoSpray: motionSpray({ pattern: "auto" }),
           chat: chatOverlayState(),
           gameScoreboard: gameScoreboard.runtime(),
-          screenChat: (() => { const s = screenChat.state(); return { enabled: s.enabled, pick: s.pick, hotkey: s.hotkey, apps: screenChat.apps() }; })(),
+          screenChat: (() => { const s = screenChat.state(); return { enabled: s.enabled, pick: s.pick, find: s.pickFind, cover: s.pickCover, hotkey: s.hotkey, apps: screenChat.apps() }; })(),
           chatBubble: chatBubbleState(),
           desktop: desktop.get(),
           desktopRuntime: { ...desktopRuntime, connected: Date.now() - desktopRuntimeAt < 15_000, game: figureGame.name, gameWhy: figureGame.why, captureFailed: desktopCaptureFailed, cpu: Date.now() - desktopCpu.at < 15_000 ? desktopCpu.value : null },
@@ -1803,11 +1803,17 @@ export async function createCompanion({
       }
       if (url.pathname === "/api/screen-chat/region") {
         const profile = await screenChat.setRegion(input);
-        return json(res, 200, { profile, message: `Chatbereich für ${profile.label} gespeichert.` });
+        return json(res, 200, { profile, message: input.cover === true ? `Chatbereich für ${profile.label} gespeichert. Die Übersetzung liegt jetzt über dem Originalchat.` : `Chatbereich für ${profile.label} gespeichert.` });
       }
       if (url.pathname === "/api/screen-chat/pick") {
-        screenChat.requestPick();
-        return json(res, 200, { message: "In 5 Sekunden kannst du den Chat markieren: jetzt zum Spiel wechseln." });
+        const find = input.find === true;
+        screenChat.requestPick({ find, cover: input.cover === true });
+        return json(res, 200, { message: find ? "Jetzt zum Spiel wechseln: In 5 Sekunden sucht TecMon den Chat und zeigt dir den Rahmen zum Prüfen." : "In 5 Sekunden kannst du den Chat markieren: jetzt zum Spiel wechseln." });
+      }
+      // Chat-Finder (Nutzerwunsch 18.12.2026): nur die Figur fragt, direkt bevor sie den Bereichswähler zeigt.
+      if (url.pathname === "/api/screen-chat/find") {
+        const found = await screenChat.findChat({ app: input.app });
+        return json(res, 200, { ...found, message: found.found ? `Chat gefunden (${found.lines} Zeilen). Rahmen prüfen und speichern.` : "Kein Chat erkannt. Schreib kurz etwas in den Chat oder warte auf eine Nachricht und suche erneut, oder zieh den Bereich selbst auf." });
       }
       if (url.pathname === "/api/screen-chat/test") return json(res, 200, screenChat.test(String(input.line || ""), String(input.app || "")));
       if (url.pathname === "/api/screen-chat/remove") return json(res, 200, { screen: await screenChat.removeProfile(input.app) });
