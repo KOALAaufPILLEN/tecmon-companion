@@ -5,7 +5,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.75.6 · Lineups üben und Pro-Lineups in der Kaufzeit (20.12.2026)
 
-Stand: offener PR, noch nicht gemergt. Lokal 481/481 Tests, C#-Prüfung mit `mcs` grün; nicht auf echtem Windows und
+Stand: am 20.12.2026 mit PR #248 (`ef49ed7`) gemergt; Release folgt automatisch, Test auf dem Nutzer-PC offen. Lokal 481/481 Tests, C#-Prüfung mit `mcs` grün; nicht auf echtem Windows und
 nicht mit CS2 geprüft. Nutzerentscheid 20.12.2026: „Lineups üben und Kaufzeit-Tipps“, alles wie im Entwurf empfohlen;
 dazu Bilder aus dem eigenen Übungsserver (Nutzerwunsch am selben Abend).
 
@@ -26,7 +26,7 @@ dazu Bilder aus dem eigenen Übungsserver (Nutzerwunsch am selben Abend).
 
 ## Ohne neue Version · Claude-Agenten und Skills (18.12.2026)
 
-Stand: offener PR, nur Dateien für die Entwicklung, keine Änderung am Companion selbst (daher keine neue Version).
+Stand: am 20.12.2026 mit PR #248 (`ef49ed7`) gemergt, nur Dateien für die Entwicklung, keine Änderung am Companion selbst (daher keine neue Version).
 Nutzerentscheid 18.12.2026: passende Rollen aus Claude-Code-Game-Studios (MIT) auch für den Companion übernehmen.
 
 - Neue Agenten `performance-analyst`, `qa-tester`, `localization-lead`, `security-engineer` und Skills `perf-profile`,
