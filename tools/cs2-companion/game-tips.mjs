@@ -17,6 +17,7 @@
 
 import { SPRAY_PATTERNS } from "./spray-patterns.mjs";
 import { MAP_SPOTS, radarPoint, nearestSpot } from "./map-spots.mjs";
+import { techniqueText } from "./lineup-practice.mjs";
 
 /** Hinweis beim Einschalten der Bomben-Anzeige (Bomben-Timer gelten bei FACEIT und in Turnieren oft als unerlaubt). */
 export const BOMB_NOTICE =
@@ -47,6 +48,8 @@ export const FEATURES = [
   { id: "habits", label: "Gewohnheiten (Nachladen, Flashes, Feuer, Schaden)", categories: ["habit"] },
   { id: "mindset", label: "Kopf und Lob (Tilt, Pausen, starke Runden)", categories: ["mindset", "praise"] },
   { id: "summary", label: "Aufwärmen, Halbzeit- und Match-Bilanz", categories: ["summary", "warmup"] },
+  /* Nutzerentscheid 20.12.2026: zwei häufige Pro-Lineups je Kaufzeit (zählt zum BRIEFING_LIMIT), Liste von tecmon.online. */
+  { id: "lineups", label: "Pro-Lineups in der Kaufzeit (zwei Granaten mit Karte, zum Üben)", categories: ["lineup"] },
   /* Anzeige statt Tipp-Art: Tipps derselben Runde in einer größeren Sprechblase sammeln. */
   { id: "stack", label: "Mehrere Tipps zusammen in einer großen Sprechblase", categories: [] },
 ];
@@ -61,6 +64,26 @@ const ALTERNATIVES = {
   de_ancient: { "A Main": "Mid zu Donut", Mid: "A Main", "B Ramp": "Mid zu Cave", Cave: "B Ramp" },
   de_cbble: { "Long A": "Mid zu A Ramp", "B Halls": "Long A", Drop: "B Main", "B Main": "Drop", Courtyard: "Crypt zu B Halls" },
 };
+
+const LINEUP_WORD = { smoke: "Smoke", flash: "Flash", he: "HE-Granate" };
+/* Untere Ebene (eigenes Radarbild, das die Blase nicht zeigt): Standorte darunter bekommen keinen Strich. */
+const LOWER_BELOW = { de_nuke: -495, de_vertigo: 11700 };
+/** Ort eines Radarpunkts für die Lineup-Tipps: nächster Callout, Bombenplatz oder Spawn der Hauptebene. */
+function lineupPlace(spots, point) {
+  if (!spots || !point) return "";
+  let best = null;
+  let distance = 0.09;
+  for (const spot of spots.spots) {
+    if (spot.lower) continue;
+    const d = Math.hypot(spot.x - point.x, spot.y - point.y);
+    if (d <= distance) {
+      best = spot;
+      distance = d;
+    }
+  }
+  if (!best) return "";
+  return best.kind === "site" ? `Bombenplatz ${best.label}` : best.kind === "spawn" ? `${best.label}-Spawn` : best.label;
+}
 
 /** Anzeigenamen für Karten ohne Eintrag in MAP_SPOTS (interner Name weicht stark ab). */
 const MAP_NAMES = { de_cbble: "Cobblestone", de_dust2: "Dust2" };
@@ -439,6 +462,8 @@ export function createGameTips({
   insights = () => null,
   /* Persönlichkeit: Einstieg vor dem Tipp je nach Modus; Standard lässt den Text unverändert. */
   flavor = (_category, text) => text,
+  /* Häufigste Pro-Lineups einer Karte und Seite ("t"/"ct"), häufigste zuerst (lineup-practice.mjs). */
+  lineups = () => [],
 } = {}) {
   let tipId = 0;
   let current = null;
@@ -486,6 +511,7 @@ export function createGameTips({
       streakShown: "",
       endShown: new Set(),
       mapTip: 0,
+      lineupTip: 0,
       economy: "",
       flags: new Set(),
     };
@@ -627,6 +653,40 @@ export function createGameTips({
             spots: data.spots.filter((spot) => !spot.lower).map((spot) => ({ ...spot, hot: hot.includes(spot.label) })),
           }
         : null,
+    });
+    return true;
+  }
+
+  /**
+   * Zwei häufige Pro-Lineups der Seite (Nutzerentscheid 20.12.2026): Granate, Ziel, Standort und Wurfart als Text, auf
+   * der Karte als Strich vom Abwurf (Punkt) zur Landestelle (Ring) mit Nummer. Ohne Radarbild nur Text.
+   */
+  function lineupTip(mapName, side, round) {
+    if (!allowed("lineup")) return false;
+    const list = lineups(mapName, side === "CT" ? "ct" : "t") || [];
+    if (!list.length) return false;
+    const pick = [];
+    for (let i = 0; i < Math.min(2, list.length); i++) pick.push(list[(match.lineupTip + i) % list.length]);
+    match.lineupTip += pick.length;
+    const spots = MAP_SPOTS[mapName];
+    const lower = LOWER_BELOW[mapName];
+    const point = (x, y) => (spots?.radar ? radarPoint(spots.radar, x, y) : null);
+    const lines = [];
+    const parts = pick.map((l, i) => {
+      const upper = lower === undefined || l.from[2] >= lower;
+      const from = upper ? point(l.from[0], l.from[1]) : null;
+      const to = upper ? point(l.to[0], l.to[1]) : null;
+      if (from && to) lines.push({ x1: from.x, y1: from.y, x2: to.x, y2: to.y, n: String(i + 1) });
+      const target = lineupPlace(spots, to), start = lineupPlace(spots, from);
+      const grenade = l.kind === "molotov" ? (l.side === "ct" ? "Brandgranate" : "Molotov") : LINEUP_WORD[l.kind];
+      return `${i + 1}) ${grenade}${target ? ` auf ${target}` : ""}${start ? ` von ${start}` : ""}: ${techniqueText(l)} (${l.count}× von ${l.players} Pros).`;
+    });
+    const image = lines.length ? radarPath(mapName) : "";
+    push(`Pro-Lineups als ${side} auf ${spots?.name || mapTitle(mapName)}: ${parts.join(" ")} Üben: Spiele › CS2 › Lineups üben.`, {
+      priority: 2,
+      category: "lineup",
+      round,
+      visual: image ? { type: "map", map: mapName, image, side, lines } : null,
     });
     return true;
   }
@@ -1182,6 +1242,8 @@ export function createGameTips({
         teamTips(map, side, round, half);
         /* Zwischendurch eine weitere Erinnerung aus deinen Matches, jede nur einmal pro Match. */
         if (!firstOfSide && round % 4 === 2) habitTips(map.name, side, round, own.steamid, 1);
+        /* Jede dritte Kaufzeit zwei Pro-Lineups der Seite, nacheinander durch die Liste. */
+        if (!firstOfSide && round % 3 === 0) lineupTip(map.name, side, round);
         if (!firstOfSide && !show && round % 3 === 1) {
           const pool = MAP_TIPS[map.name]?.[side] || GENERIC_TIPS[side];
           if (pool?.length) push(pool[match.mapTip++ % pool.length], { priority: 0, category: "map", round });

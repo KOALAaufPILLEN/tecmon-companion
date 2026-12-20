@@ -11,7 +11,7 @@ Suche (Strg+K), Untermenüs öffnen rechts daneben; kein eigener Bereich Videos 
 
 - **Start** · Status: Verbindung zur Webseite, Aktueller Auftrag.
 - **Spiele** · Für alle Spiele: Clip-Puffer (mit Video-Werkzeugen), Spiel-Pakete. CS2:
-  Rundentipps, CS2-Chat-Übersetzer, Recoil nachzeichnen, CS2-Fadenkreuz, Stats nach dem Spielen, Videos
+  Rundentipps, Lineups üben (seit 0.75.6), CS2-Chat-Übersetzer, Recoil nachzeichnen, CS2-Fadenkreuz, Stats nach dem Spielen, Videos
   (Highlight-Video nach dem Match, Letzte Videos), CS2-Quiz; Erweitert: Skins & Agenten für Videos, Aufnahme-Setup,
   Aufträge & Szenen, Demos herunterladen, Fertige Configs. Dota 2 · ALPHA: Dota-2-Tipps, Clips und Replays.
   Deadlock · ALPHA: Clips und Replays. Fortnite · ALPHA (seit 0.72.0): Fortnite-Replays. (Das Wardogs-Paket ist seit

@@ -3,6 +3,27 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.75.6 · Lineups üben und Pro-Lineups in der Kaufzeit (20.12.2026)
+
+Stand: offener PR, noch nicht gemergt. Lokal 481/481 Tests, C#-Prüfung mit `mcs` grün; nicht auf echtem Windows und
+nicht mit CS2 geprüft. Nutzerentscheid 20.12.2026: „Lineups üben und Kaufzeit-Tipps“, alles wie im Entwurf empfohlen;
+dazu Bilder aus dem eigenen Übungsserver (Nutzerwunsch am selben Abend).
+
+- Neue Karte Spiele › CS2 › Lineups üben: Karte und Seite wählen, die häufigsten Pro-Lineups von tecmon.online übernehmen
+  oder von der Callout-Seite schicken („In CS2 üben“, Bridge `lineup-practice-v1`). TecMon schreibt eigene cfgs für einen
+  Übungsserver: eine Taste stellt dich auf den Abwurfpunkt und dreht den Blick aufs Ziel, eine schaltet weiter, eine wirft
+  die letzte Granate nochmal (F5, F6, F9; Tasten des Chat-Übersetzers werden übersprungen). „Übungsserver starten“ öffnet
+  CS2 über Steam mit Karte und `exec tecmon_practice`; ohne Steam-Start den angezeigten Konsolenbefehl kopieren.
+- Jedes Lineup nennt die Wurfart (stehend, nach vorn laufen, Sprungwurf, Links- oder Rechtsklick). Für 20 Pro-Lineups auf
+  Inferno und Ancient zeigt die Karte Bilder aus dem Übungsserver: Blick beim Abwurf mit Zielpunkt und
+  die Wurfvorschau von CS2. Geladen nur bei offener Karte, mit fester Größe und SHA-256.
+- Kaufzeit-Blase: jede dritte Kaufzeit zwei Pro-Lineups der eigenen Seite mit Strich auf dem Radar (neue Funktion
+  „Pro-Lineups in der Kaufzeit“ unter Rundentipps, standardmäßig an, zählt zu den höchstens drei Tipps).
+- Fehlende Radarbilder lädt TecMon einmal von tecmon.online (feste Adresse, Größe und SHA-256), statt nur Text zu zeigen.
+- Grenzen: Pro-Lineups und Bilder kommen erst, wenn die Webseite mit diesem Stand live ist und die Pro-Demos neu
+  importiert sind; während der Wartung meldet die Karte das. Teleport und Tasten wirken nur auf einem eigenen Server mit
+  `sv_cheats`.
+
 ## Ohne neue Version · Claude-Agenten und Skills (18.12.2026)
 
 Stand: offener PR, nur Dateien für die Entwicklung, keine Änderung am Companion selbst (daher keine neue Version).

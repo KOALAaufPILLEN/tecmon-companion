@@ -655,3 +655,14 @@ body.holo .cockpit-info:focus-visible{outline:none;color:var(--gold);box-shadow:
 body.holo .perf-tile[aria-pressed="true"]{--edge:var(--gold);--fill:linear-gradient(135deg,#e8c57335,#a78bfa20);box-shadow:inset 3px 0 0 var(--gold)}
 .perf-rows li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.perf-rows li b{min-width:9rem}.perf-rows li span{flex:1 1 12rem;min-width:0}
 .perf-advice{margin:8px 0}.perf-advice:empty{display:none}
+/* Lineups üben: Tasten als kleine eckige Schilder, Liste mit Wurfart und Ort untereinander. */
+.lineup-keys{list-style:none;padding-left:0}.lineup-keys li{display:flex;gap:8px;align-items:baseline}
+.lineup-keys kbd{min-width:2.6em;text-align:center;font:600 12px/1.6 ui-monospace,Consolas,monospace;color:var(--gold);border:1px solid var(--gold);padding:0 6px;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)}
+.lineup-list small{display:block;overflow-wrap:anywhere}
+.lineup-shot{display:grid;gap:6px;margin:8px 0 0;max-width:480px}
+.lineup-shot img{display:block;width:100%;height:auto;aspect-ratio:960/500;border:1px solid var(--line);background:#0006;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.lineup-shot-views{display:flex;flex-wrap:wrap;gap:6px}.lineup-shot-views button{min-height:40px;padding:6px 10px;font-size:12px}
+.lineup-shot-views button[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
+body.holo .lineup-shot-views button[aria-pressed="true"]{--edge:var(--gold);color:var(--gold)}
+.lineup-shot-wait{margin:0;padding:12px;border:1px dashed var(--line);color:var(--muted);font-size:13px}
+.lineup-shot figcaption{font-size:13px;color:var(--muted);overflow-wrap:anywhere}

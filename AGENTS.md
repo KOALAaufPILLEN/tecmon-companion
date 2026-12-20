@@ -679,14 +679,47 @@ unbedenklich bleiben. Diese Grenzen sind verbindlich:
   keine Garantie für identische Community-Synonyme (Anubis „Water“ bezeichnet das Wasser hinter CT).
 
 
-- Radarbilder werden nie mitgeliefert oder heruntergeladen. `copyRadars()`
-  (`radars.mjs`) kopiert sie beim Start nur aus einem schon vorhandenen
+- Radarbilder werden nie mitgeliefert. `copyRadars()`
+  (`radars.mjs`) kopiert sie beim Start aus einem schon vorhandenen
   CS-Demo-Manager-Ordner (alte verwaltete Installation oder eigenes Programm,
   `resources/static/images/maps/cs2/radars/<map>.png`) in `<profil>/radars`;
-  das Programm wird nie gestartet. Fehlt das Bild, kommt nur Text.
+  das Programm wird nie gestartet. Seit Nutzerentscheid 20.12.2026 („Lineups üben“, ersetzt „nie heruntergeladen“)
+  lädt `lineup-practice.mjs` ein fehlendes Bild einmal von der festen Adresse `RADAR_BASE` der Webseite, nur Karten aus
+  `WEB_RADARS` mit fester Größe und SHA-256 (PNG-Signatur geprüft, atomar, Fehlversuch frühestens nach einer Stunde
+  erneut). Neue Bilder nur mit neuem Dateinamen auf der Webseite (`-v2`) und neuem Hash hier. Fehlt das Bild, kommt nur Text.
 - Callouts und Radar-Metadaten stehen in `map-spots.mjs` als Anteile des
   1024er-Radars. Spray-Muster in `spray-patterns.mjs` stammen aus
   `lib/recoilProfiles.ts` der Webseite.
+
+## Lineups üben (`lineup-practice.mjs`, Nutzerentscheid 20.12.2026, ab 0.75.6)
+
+- Nutzerentscheid „Lineups üben und Kaufzeit-Tipps“, alles wie im Entwurf empfohlen. Karte Spiele › CS2 › Lineups üben
+  (`#cs2-lineups`, gehört zum CS2-Paket): Karte und Seite wählen, die häufigsten Pro-Lineups übernehmen, CS2 über den
+  Steam-Link starten. Die Webseite schickt Lineups mit `lineup-practice-v1` (`POST /bridge/lineup`, höchstens
+  `MAX_LINEUPS`) nur als Zahlen und feste Wörter (`cleanLineupJob()`); ohne CS2-Ordner Antwort 409 mit Fehlertext, die
+  Liste bleibt gemerkt.
+- Nur eigene Dateien aus `LINEUP_FILES` im CS2-cfg-Ordner: `setpos`/`setang`, `give`, `bind`, `echo`, Übungsserver-
+  Einstellungen mit `sv_cheats 1`. Kein `say` (die Binds bleiben nach dem Üben belegt), kein freier Text in Befehlen,
+  Konsolentext nur aus festen Wörtern und einfachen Zeichen. Wirkt nur auf einem eigenen Server; offizielle Server lehnen
+  die Befehle ab. Keine Eingaben an das Spiel, kein Zugriff auf den Prozess; der Spieler drückt die Tasten selbst.
+- Tasten aus `PRACTICE_KEYS` in fester Reihenfolge, belegte Tasten des Chat-Übersetzers überspringen (`practiceKeys()`);
+  ändert sich die Chat-Taste, Dateien neu schreiben (`rewrite()`). Steam-Link nur über `practiceLaunchUrl()` mit den
+  geprüften Startoptionen des Chat-Übersetzers (`cleanLaunchOptions()`), Steam-Startoptionen nie selbst ändern.
+- Pro-Lineups nur von `PRO_LINEUPS_URL` (ohne Weiterleitung, höchstens `PRO_LINEUPS_MAX_BYTES`, höchstens einmal am
+  Tag, nach Fehlern frühestens nach einer Stunde), streng geprüft (`cleanProLineups()`, ohne Ortsnamen), im Profil
+  zwischengespeichert. Wartung (503) sichtbar melden, nie Lineups erfinden.
+- Kaufzeit: `lineupTip()` (`game-tips.mjs`, Funktion `lineups`) zeigt jede dritte Kaufzeit zwei Pro-Lineups der eigenen
+  Seite mit Strich auf dem Radar; zählt zum `BRIEFING_LIMIT`, nur in der Kaufzeit, nie als Zielhilfe im laufenden Match.
+  Kein `player_position` und keine weiteren GSI-Blöcke dafür.
+- Bilder zu den Lineups (Aufnahmen im Übungsserver): `lineup-shots.mjs` ist eine Kopie von
+  `lib/callouts/lineup-shots.json` der Webseite (nur gemeinsam ändern). Laden nur, solange die Karte offen ist
+  (`/api/lineups` fragt nur dann ab), nur Dateien dieser Liste von `SHOT_BASE`, exakte Größe, SHA-256 und WebP-Kopf,
+  höchstens `SHOT_MAX_BYTES`, Fehlversuch frühestens nach `SHOT_RETRY_MS`. Die tokenfreie Route `/lineup-shots/…` gibt nur
+  schon geprüfte Dateien aus (Bild-Tags senden kein Token); eine veränderte Datei wird gelöscht. Zuordnung über die Haltung
+  (`shotFor()`, gleiche Toleranzen wie die Webseite), nicht über Kennungen.
+- Entfernen des CS2-Pakets löscht Liste, Pro-Zwischenspeicher, Lineup-Bilder und die eigenen cfgs; Radarbilder bleiben
+  (Rundentipps). Abrufe von tecmon.online in Tests nur über die Option `webFetch` von `createCompanion()` ersetzen, nie
+  echte Netzabrufe in Tests. `test/lineup-practice.test.mjs` prüft das und darf nicht gelockert werden.
 
 ## Dota-2-Tipps (`dota-gsi.mjs`, `dota-tips.mjs`)
 

@@ -29,7 +29,8 @@ import { cleanDotaPayload, dotaGsiConfigPath, installDotaGsiConfig, removeDotaGs
 import { createInsightsStore } from "./insights.mjs";
 import { createGamePackages } from "./games.mjs";
 import { createClips, CLIP_CAPABILITY } from "./clips.mjs";
-import { createChatTranslator, cs2ChatShown, nativeLook, CHAT_COLORS, CHAT_TEXTURES, FONT_FACE } from "./chat-translate.mjs";
+import { createChatTranslator, cs2ChatShown, nativeLook, consoleLogPath, CHAT_COLORS, CHAT_TEXTURES, FONT_FACE } from "./chat-translate.mjs";
+import { createLineupPractice, LINEUP_PRACTICE_CAPABILITY } from "./lineup-practice.mjs";
 import { createScreenChat } from "./screen-chat.mjs";
 import { createGameScoreboard, GAME_SCOREBOARD_PAUSED } from "./game-scoreboard.mjs";
 import { createGemma } from "./chat-gemma.mjs";
@@ -222,6 +223,8 @@ export async function createCompanion({
   downloadDemo = downloadValveDemo,
   /** Demo-Download für die Webseite (demo-fetch-v1); in Tests ersetzbar. */
   fetchDemo = globalThis.fetch,
+  /** Abrufe von tecmon.online für „Lineups üben“ (Pro-Lineups, Radarbilder, Lineup-Bilder); in Tests ersetzbar. */
+  webFetch = globalThis.fetch,
 } = {}) {
   if (installation) dataDir = path.join(installation.dataDir, "Jobs");
   await mkdir(dataDir, { recursive: true });
@@ -287,8 +290,9 @@ export async function createCompanion({
   if (installation) detected.cs2 = installation.cs2Exe || detected.cs2;
   /*
    * Radarbilder für die Rundentipps: einmalig aus einem vorhandenen CS-Demo-Manager-Ordner
-   * (ältere Companion-Installation oder eigenes Programm) in den eigenen Ordner kopieren.
-   * Nie herunterladen oder mitliefern; fehlt das Bild, kommt nur Text.
+   * (ältere Companion-Installation oder eigenes Programm) in den eigenen Ordner kopieren. Fehlt eins, lädt
+   * lineup-practice.mjs es seit Nutzerentscheid 20.12.2026 einmal von tecmon.online (feste Adresse, Größe und
+   * SHA-256). Nie mitliefern; fehlt das Bild, kommt nur Text.
    */
   const radarDir = path.join(installation?.profileDir || dataDir, "radars");
   const { radarSource = "" } = detected;
@@ -463,7 +467,25 @@ export async function createCompanion({
     if (!c.bubble || !((games.has("cs2") && c.enabled) || screenChat.state().enabled)) return { enabled: false };
     return { enabled: true, lines: chatTranslator.bubbleLines() };
   };
-  const radarPath = (map) => radarFile(radarDir, map);
+  /*
+   * Lineups üben (Nutzerentscheid 20.12.2026): eigene Übungs-cfgs mit setpos/setang (nur Übungsserver mit sv_cheats),
+   * Pro-Lineups von tecmon.online für die Kaufzeit-Blase, Radarbilder von tecmon.online. Tasten weichen den Chat-Tasten aus;
+   * chatTranslator entsteht weiter unten und wird erst bei Anfragen gebraucht.
+   */
+  let chatTranslator = null;
+  const cs2CfgDir = () => { const log = consoleLogPath(detected.cs2); return log ? path.join(path.dirname(log), "cfg") : ""; };
+  const lineupPractice = await createLineupPractice({
+    dir: installation?.profileDir || dataDir,
+    cfgDir: cs2CfgDir,
+    chatKeys: () => chatTranslator?.state().keys || {},
+    launchOptions: () => chatTranslator?.state().launchOptions,
+    radarDir,
+    allowed: () => games.has("cs2"),
+    userAgent: `TecMon-Companion/${VERSION}`,
+    request: webFetch,
+    ...(engineSystem.lineups || {}),
+  });
+  const radarPath = (map) => lineupPractice.radarPath(map) || radarFile(radarDir, map);
   const insights = await createInsightsStore(installation?.profileDir || dataDir);
   const pet = await createPet(installation?.profileDir || dataDir, now ? { now } : {});
   const tips = createGameTips({
@@ -472,6 +494,7 @@ export async function createCompanion({
     radarPath,
     enabled: (id) => gsi.feature(id),
     insights: (steamId) => insights.get(steamId),
+    lineups: (map, side) => (games.has("cs2") ? lineupPractice.proLineups(map, side) : []),
   });
   // Dota 2: eigene GSI-Einstellungen (eigenes Token) im Unterordner, gleiche Regeln wie CS2.
   const dotaDir = path.join(installation?.profileDir || dataDir, "dota2");
@@ -650,7 +673,7 @@ export async function createCompanion({
   // Genauer Übersetzer (Nutzerentscheid 12.12.2026): Gemma über llama.cpp, nur als freiwilliger Download, sonst Bergamot.
   const gemma = await createGemma({ dir: engineCache, run: runTool, ...(engineSystem.gemma || {}) });
   let screenChat = null;
-  const chatTranslator = await createChatTranslator({
+  chatTranslator = await createChatTranslator({
     precise: gemma,
     dir: installation?.profileDir || dataDir,
     cacheDir: engineCache,
@@ -661,6 +684,8 @@ export async function createCompanion({
     moderate: (name, text) => (screenChat ? screenChat.moderateCs2(name, text) : { text, keep: [], raw: false }),
     ...(engineSystem.chat || {}),
   });
+  // Übungs-cfgs mit den aktuellen Tasten neu schreiben (Chat-Tasten oder CS2-Ordner können sich geändert haben).
+  if (games.has("cs2")) lineupPractice.rewrite().catch(() => {});
   // Chat-Übersetzer für alle Spiele (Nutzerentscheid 12.12.2026): liest nur den markierten Chatbereich per Windows-Texterkennung.
   screenChat = await createScreenChat({
     dir: installation?.profileDir || dataDir,
@@ -1098,7 +1123,7 @@ export async function createCompanion({
       return json(res, 200, {
         version: VERSION,
         active,
-        capabilities: ["browser-demo-v1","xray-v1","insights-v1","insights-v2",DEMO_FETCH_CAPABILITY,...(games.has("fortnite") ? [FORTNITE_REPLAYS_CAPABILITY] : []),...(installation ? [CLIP_CAPABILITY,"video-branding-v1","video-style-v1","video-filter-v1",FILTER_V2_CAPABILITY,"kill-badge-v1","deathcam-label-v1","shorts-v1","input-overlay-v1","camera-points-v1",ENGINE_CAPABILITY,SCRIPT_CAPABILITY,SESSION_CAPABILITY,ANGLE_CAPABILITY,AUTO_CAPABILITY,...(games.has("cs2") ? [BACKLOG_CAPABILITY,STATS_PROGRESS_CAPABILITY] : []),SKIN_SETUP_CAPABILITY,...(skinSwap.enabled && agentSwap.available ? [SKIN_CAPABILITY,SKIN_KNIFE_CAPABILITY,SKIN_SIDE_CAPABILITY,SKIN_LEGACY_CAPABILITY,SKIN_STICKER_CAPABILITY] : []),...(agentSwap.available ? [AGENT_CAPABILITY,CHICKEN_CAPABILITY,CHICKEN_BREED_CAPABILITY] : [])] : [])],
+        capabilities: ["browser-demo-v1","xray-v1","insights-v1","insights-v2",DEMO_FETCH_CAPABILITY,...(games.has("cs2") ? [LINEUP_PRACTICE_CAPABILITY] : []),...(games.has("fortnite") ? [FORTNITE_REPLAYS_CAPABILITY] : []),...(installation ? [CLIP_CAPABILITY,"video-branding-v1","video-style-v1","video-filter-v1",FILTER_V2_CAPABILITY,"kill-badge-v1","deathcam-label-v1","shorts-v1","input-overlay-v1","camera-points-v1",ENGINE_CAPABILITY,SCRIPT_CAPABILITY,SESSION_CAPABILITY,ANGLE_CAPABILITY,AUTO_CAPABILITY,...(games.has("cs2") ? [BACKLOG_CAPABILITY,STATS_PROGRESS_CAPABILITY] : []),SKIN_SETUP_CAPABILITY,...(skinSwap.enabled && agentSwap.available ? [SKIN_CAPABILITY,SKIN_KNIFE_CAPABILITY,SKIN_SIDE_CAPABILITY,SKIN_LEGACY_CAPABILITY,SKIN_STICKER_CAPABILITY] : []),...(agentSwap.available ? [AGENT_CAPABILITY,CHICKEN_CAPABILITY,CHICKEN_BREED_CAPABILITY] : [])] : [])],
       });
     // Skin-Tausch von der Webseite ein- und ausschalten (skin-swap-setup-v1); Einschalten nur mit bestätigtem Hinweis.
     if (url.pathname === "/bridge/skins" && (req.method === "GET" || req.method === "POST")) {
@@ -1112,6 +1137,18 @@ export async function createCompanion({
       const input = await readInput(req, 262144);
       if (!games.has("cs2")) return json(res, 409, { error: "Das CS2-Paket ist im Companion nicht installiert." });
       return json(res, 200, await insights.put(input));
+    }
+    // Lineups üben (lineup-practice-v1): nur Zahlen und feste Kennungen, der Companion schreibt daraus eigene cfg-Dateien.
+    if (req.method === "POST" && url.pathname === "/bridge/lineup") {
+      const input = await readInput(req, 16384);
+      if (!games.has("cs2")) return json(res, 409, { error: "Das CS2-Paket ist im Companion nicht installiert." });
+      try {
+        const result = await lineupPractice.put(input);
+        if (!result.written) return json(res, 409, { ...result, error: "CS2-Ordner nicht gefunden. Die Lineups sind gemerkt; im Companion unter Spiele › CS2 › Lineups üben weiter." });
+        return json(res, 200, result);
+      } catch (error) {
+        return json(res, 400, { error: error.message || "Ungültige Lineups." });
+      }
     }
     if (req.method === "GET" && url.pathname === "/bridge/clips") {
       if (!installation) return json(res, 409, { error: "Clips brauchen den installierten Windows-Companion." });
@@ -1378,6 +1415,14 @@ export async function createCompanion({
         "/game-icons/fortnite.svg": ["game-icons/fortnite.svg", "image/svg+xml"],
           "/desktop-avatar.png": ["desktop-avatar.png", "image/png"],
       };
+      // Bilder zu den Lineups: nur schon geladene, geprüfte Dateien aus der festen Liste (Bild-Tags senden kein Token).
+      const shotFile = req.method === "GET" && /^\/lineup-shots\/([a-z0-9-]{1,40})-([ab])\.webp$/.exec(url.pathname);
+      if (shotFile) {
+        const bytes = games.has("cs2") ? await lineupPractice.shotBytes(shotFile[1], shotFile[2]) : null;
+        if (!bytes) return json(res, 404, { error: "Bild noch nicht geladen." });
+        res.writeHead(200, { "Content-Type": "image/webp", "Cache-Control": "private, max-age=3600" });
+        return res.end(bytes);
+      }
       const catalogFile = req.method === "GET" && /^\/i18n\/([a-z]{2})\.js$/.exec(url.pathname);
       if (catalogFile && UI_LANGUAGES.includes(catalogFile[1]) && catalogFile[1] !== "de") {
         res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8" });
@@ -1465,6 +1510,13 @@ export async function createCompanion({
       if (req.method === "GET" && url.pathname === "/api/gemma/devices") return json(res, 200, { devices: await gemma.devices(), gemma: gemma.state() });
       if (req.method === "GET" && url.pathname === "/api/screen-chat")
         return json(res, 200, { screen: screenChat.state(), chat: { language: chatTranslator.state().language, languages: chatTranslator.state().languages, engine: chatTranslator.state().engine, replyLanguage: chatTranslator.state().replyLanguage, bubble: chatTranslator.state().bubble, look: chatTranslator.state().look, colors: CHAT_COLORS, textures: CHAT_TEXTURES, fonts: desktopFonts }, gemma: gemma.state(), messages: chatTranslator.messages().filter((m) => m.source === "screen") });
+      if (req.method === "GET" && url.pathname === "/api/lineups") {
+        if (!games.has("cs2")) throw new Error("Das CS2-Paket ist nicht installiert. Unter Spiele › Spiel-Pakete installieren.");
+        if (url.searchParams.get("refresh") === "1") await lineupPractice.refreshPro();
+        // Bilder der gewählten Lineups nur laden, solange die Karte offen ist (sie fragt nur dann ab).
+        void lineupPractice.loadShots()?.catch(() => {});
+        return json(res, 200, { lineups: lineupPractice.state(), feature: gsi.feature("lineups") });
+      }
       if (req.method === "GET" && url.pathname === "/api/chat") {
         if (!games.has("cs2")) throw new Error("Das CS2-Paket ist nicht installiert. Unter Spiele › Spiel-Pakete installieren.");
         if (chatTranslator.state().overlay) refreshWindowMode(true);
@@ -1590,6 +1642,7 @@ export async function createCompanion({
           await crosshair.reset(detected.cs2, true);
           await cfgs.reset(detected.cs2);
           await chatTranslator.reset();
+          await lineupPractice.remove();
         }
         await games.remove(id);
         if (id === "cs2" && detected.cs2) await syncGsiConfig();
@@ -1830,10 +1883,35 @@ export async function createCompanion({
         chatMoveRequest += 1;
         return json(res, 200, { message: "Das Overlay steht jetzt auf dem Bildschirm: mit der Maus ziehen, auch auf einen zweiten Bildschirm. Rechtsklick oder Doppelklick speichert." });
       }
+      if (url.pathname.startsWith("/api/lineups/")) {
+        if (!games.has("cs2")) throw new Error("Das CS2-Paket ist nicht installiert. Unter Spiele › Spiel-Pakete installieren.");
+        if (url.pathname === "/api/lineups/pick") {
+          const result = await lineupPractice.pick({ map: String(input.map || ""), side: String(input.side || "") });
+          const k = result.keys;
+          return json(res, 200, { lineups: lineupPractice.state(), message: result.written ? `${result.count} Lineups bereit · ${k.jump}: erstes Lineup · ${k.next}: nächstes · ${k.rethrow}: letzte Granate nochmal` : "Lineups gemerkt, aber der CS2-Ordner wurde nicht gefunden." });
+        }
+        if (url.pathname === "/api/lineups/clear") return json(res, 200, { lineups: await lineupPractice.clear(), message: "Übungs-Lineups gelöscht." });
+        if (url.pathname === "/api/lineups/refresh") {
+          const ok = await lineupPractice.refreshPro({ force: true });
+          const state = lineupPractice.state();
+          return json(res, 200, { lineups: state, message: ok ? "Pro-Lineups aktualisiert." : state.pro.error || "Pro-Lineups sind aktuell." });
+        }
+        if (url.pathname === "/api/lineups/launch") {
+          // Nur der feste Steam-Link mit geprüften Startoptionen; Steam fragt selbst nach.
+          if (process.platform !== "win32") throw new Error("Nur unter Windows mit Steam möglich.");
+          const map = String(input.map || lineupPractice.state().map || "");
+          if (!lineupPractice.state().maps.includes(map)) throw new Error("Bitte zuerst eine Karte wählen.");
+          openUrl(lineupPractice.launchUrl(map));
+          return json(res, 200, { message: "Steam startet CS2 mit einem Übungsserver auf dieser Karte. Bestätige die Rückfrage von Steam." });
+        }
+        throw new Error("Unbekannte Aktion.");
+      }
       if (url.pathname.startsWith("/api/chat/") && !games.has("cs2"))
         throw new Error("Das CS2-Paket ist nicht installiert. Unter Spiele › Spiel-Pakete installieren.");
       if (url.pathname === "/api/chat/settings") {
         const state = await chatTranslator.setSettings(input);
+        // Andere Chat-Tasten: die Übungs-Tasten weichen ihnen aus, darum die Übungs-cfgs neu schreiben.
+        if (input.keys) lineupPractice.rewrite().catch(() => {});
         return json(res, 200, { chat: state, message: state.enabled ? "Chat-Übersetzer an. CS2 braucht -condebug in Steam unter Eigenschaften → Startoptionen (nicht in der CS2-Konsole)." : "Chat-Übersetzer aus." });
       }
       if (url.pathname === "/api/chat/launch") {
