@@ -123,7 +123,7 @@ I listen only on **`127.0.0.1:31977`**. The allowed website origins are `https:/
 
 Pairing uses a code valid for five minutes and your explicit local approval, with at most 16 saved connections. My private profile stores the browser token's SHA-256 and exact origin, not its raw token.
 
-Approved websites can request validated demos and recording scenes, and retrieve their own job state and completed videos. They can't provide arbitrary local paths, executables, game commands or update packages. `/bridge/state` reports my capabilities; see the [README table](../../README.md#for-the-people-building-me).
+Approved websites can request validated demos and recording scenes, and retrieve their own job state and completed videos. The callout page can also send up to ten grenade lineups to practise (`lineup-practice-v1`): map, grenade, side, position, view angle and throw technique as plain numbers and fixed words, from which I write my own practice cfgs. They can't provide arbitrary local paths, executables, game commands or update packages. `/bridge/state` reports my capabilities; see the [README table](../../README.md#for-the-people-building-me).
 
 ## If you're helping build me
 

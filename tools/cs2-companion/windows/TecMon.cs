@@ -3465,6 +3465,13 @@ class TipBubble : Form {
     /* Eigene Tode aus den TecMon-Matches als rote Punkte. */
     var marks=Items(visual,"marks");
     if(marks!=null)using(var red=new SolidBrush(Color.FromArgb(150,248,113,113)))foreach(var raw in marks){var mark=raw as Dictionary<string,object>;if(mark==null)continue;g.FillEllipse(red,box.Left+Num(mark["x"])*box.Width-3,box.Top+Num(mark["y"])*box.Height-3,6,6);}
+    /* Pro-Lineups: weißer Strich vom Abwurf (Punkt) zur Landestelle (goldener Ring), Nummer wie im Text. */
+    var lines=Items(visual,"lines");
+    if(lines!=null)using(var white=new Pen(Color.FromArgb(230,255,255,255),2f))using(var dot=new SolidBrush(Color.White))using(var ring=new Pen(TecMon.Gold,2.4f))foreach(var raw in lines){var line=raw as Dictionary<string,object>;if(line==null)continue;
+      float x1=box.Left+Num(line["x1"])*box.Width,y1=box.Top+Num(line["y1"])*box.Height,x2=box.Left+Num(line["x2"])*box.Width,y2=box.Top+Num(line["y2"])*box.Height;
+      g.DrawLine(white,x1,y1,x2,y2);g.FillEllipse(dot,x1-3.5f,y1-3.5f,7,7);g.DrawEllipse(ring,x2-7,y2-7,14,14);
+      object n;if(line.TryGetValue("n",out n))Label(g,Convert.ToString(n),x1,y1-13,Color.White);
+    }
     var spots=Items(visual,"spots");if(spots==null)return;
     foreach(var raw in spots){var spot=raw as Dictionary<string,object>;if(spot==null)continue;
       float x=box.Left+Num(spot["x"])*box.Width,y=box.Top+Num(spot["y"])*box.Height;string kind=Convert.ToString(spot["kind"]),label=Convert.ToString(spot["label"]);bool hot=spot.ContainsKey("hot")&&Convert.ToBoolean(spot["hot"]);
@@ -4040,7 +4047,7 @@ class DesktopPet : Form {
     catch(Exception error){if(tray!=null)tray.ShowBalloonTip(4000,"TecMon","Einstellung nicht gespeichert: "+error.Message,ToolTipIcon.Warning);}
   }
   bool wasToolBusy,wasAppBusy,updateChecked,tipsEnabled;ToolStripMenuItem statusItem,updateItem,tipsItem,tipsOn;string featureSignature="",liveKey="",appUpdateMessage="";bool liveShowing;double tipShownAt=-100;string offeredUpdate="";TipBubble tip;long lastTip=-1;
-  static string TipTitle(string category){switch(category){case "economy":return "Wirtschaft";case "buy":return "Kauf-Check";case "death":return "Nach dem Tod";case "bomb":return "Bombe";case "habit":return "Gewohnheit";case "mindset":return "Kopf frei";case "summary":return "Zusammenfassung";case "weapon":return "Waffe";case "map":return "Map";case "warmup":return "Aufwärmen";case "praise":return "Stark";case "history":return "Deine Matches";case "team":return "Team";case "farm":return "Farm";case "buyback":return "Buyback";case "actives":return "Items";case "gold":return "Gold";default:return "Rundentipp";}}
+  static string TipTitle(string category){switch(category){case "economy":return "Wirtschaft";case "buy":return "Kauf-Check";case "death":return "Nach dem Tod";case "bomb":return "Bombe";case "habit":return "Gewohnheit";case "mindset":return "Kopf frei";case "summary":return "Zusammenfassung";case "weapon":return "Waffe";case "map":return "Map";case "lineup":return "Pro-Lineups";case "warmup":return "Aufwärmen";case "praise":return "Stark";case "history":return "Deine Matches";case "team":return "Team";case "farm":return "Farm";case "buyback":return "Buyback";case "actives":return "Items";case "gold":return "Gold";default:return "Rundentipp";}}
   /* Neue Tipps aus der CS2 Game State Integration neben der Figur zeigen, nie während einer Demo-Aufnahme. */
   /* Sprechblase mit dem aktuellen Schritt beim Video (Download, Aufnahme, Branding, fertig). Bleibt stehen, bis der nächste Schritt kommt; Klick blendet sie aus. */
   string workKey="",workSeen="";

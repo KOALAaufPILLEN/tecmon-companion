@@ -1768,6 +1768,64 @@ $('game-scoreboard-cooldown')?.addEventListener('change',e=>gameScoreSettings({c
 /* Ausgeklammert (GAME_SCOREBOARD_PAUSED): solange die Karte versteckt ist, nicht abfragen. */
 const scoreboardLive=()=>!$('game-scoreboard')?.hidden;
 poll(()=>{if(scoreboardLive())loadGameScoreboard().catch(()=>{});},4000);setTimeout(()=>{if(scoreboardLive())loadGameScoreboard().catch(()=>{});},1100);
+/* Lineups üben (Nutzerentscheid 20.12.2026): Karte und Seite wählen, die häufigsten Pro-Lineups übernehmen und CS2 über
+   Steam mit einem Übungsserver starten. Die Lineups kommen von tecmon.online; TecMon schreibt daraus nur eigene cfg-Dateien.
+   Abgefragt wird nur, solange die Karte offen ist. */
+const lineupMapNames={de_mirage:'Mirage',de_dust2:'Dust2',de_inferno:'Inferno',de_ancient:'Ancient',de_anubis:'Anubis',de_nuke:'Nuke',de_overpass:'Overpass',de_train:'Train',de_vertigo:'Vertigo',de_cache:'Cache',de_cbble:'Cobblestone'};
+const lineupKinds={smoke:'Smoke',flash:'Flash',molotov:'Molotov',he:'HE-Granate'};
+let lineupState=null,lineupMapTouched=false;
+function lineupsOpen(){const card=$('cs2-lineups');if(!card||card.hidden||!card.isConnected)return false;const fold=card.closest('details');return (!fold||fold.open)&&!card.closest('[data-menu-page]')?.hidden;}
+function lineupKey(key,text){const li=el('li');li.append(el('kbd',key),document.createTextNode(' '),el('span',text));return li;}
+const lineupView=new Map();let lineupListKey='';
+function renderLineups(s){
+  if(!s)return;lineupState=s;
+  const map=$('lineups-map');
+  if(map.options.length!==s.maps.length)map.replaceChildren(...s.maps.map(m=>{const o=document.createElement('option');o.value=m;o.textContent=lineupMapNames[m]||m;return o;}));
+  if(!lineupMapTouched&&s.map&&document.activeElement!==map)map.value=s.map;
+  const counts=s.pro.maps[map.value]||{t:0,ct:0};
+  for(const o of $('lineups-side').options)o.textContent=`${o.value.toUpperCase()} · ${counts[o.value]}`;
+  const name=lineupMapNames[s.map]||s.map;
+  $('lineups-status').textContent=s.cfgError||(!s.cfgReady?'CS2 wurde auf diesem PC nicht gefunden. Die Lineups bleiben gemerkt; die Übungs-Dateien schreibt TecMon, sobald CS2 da ist.':s.lineups.length?`${name} · ${s.lineups.length} Lineups bereit`:'Noch keine Lineups gewählt.');
+  $('lineups-keys').replaceChildren(lineupKey(s.keys.jump,'zum aktuellen Lineup springen'),lineupKey(s.keys.next,'nächstes Lineup'),lineupKey(s.keys.rethrow,'letzte Granate nochmal werfen'));
+  const list=$('lineups-list'),listKey=JSON.stringify([s.lineups,[...lineupView]]);
+  if(listKey===lineupListKey)return renderLineupFoot(s);
+  lineupListKey=listKey;
+  if(!s.lineups.length)list.replaceChildren(el('li','Noch keine Lineups gewählt.','recent-empty'));
+  else list.replaceChildren(...s.lineups.map((l,i)=>{
+    const li=el('li','','recent-item'),text=el('div');
+    const head=el('b',`${i+1}. ${lineupKinds[l.kind]||l.kind} · ${l.side.toUpperCase()}`);
+    const how=el('small');for(const [n,part] of l.technique.split(', ').entries()){if(n)how.append(document.createTextNode(', '));how.append(el('span',part));}
+    text.append(head,how);
+    if(l.target||l.place){const where=el('small');if(l.target)where.append(el('span','Ziel'),document.createTextNode(': '),raw(el('span',l.target)));if(l.target&&l.place)where.append(document.createTextNode(' · '));if(l.place)where.append(el('span','Standort'),document.createTextNode(': '),raw(el('span',l.place)));text.append(where);}
+    if(l.shot)text.append(lineupShot(l.shot));
+    li.append(text);return li;
+  }));
+  renderLineupFoot(s);
+}
+/* Aufnahme im Übungsserver: Blick beim Abwurf (Ring = Zielpunkt) oder Flugbahn; Bilder lädt der Dienst bei offener Karte. */
+function lineupShot(shot){
+  const view=shot.views.includes(lineupView.get(shot.id))?lineupView.get(shot.id):'a',fig=el('figure','','lineup-shot');
+  if(shot.views.length>1){const pick=el('div','','lineup-shot-views');pick.setAttribute('role','group');for(const v of shot.views){const b=el('button',v==='a'?'Blick beim Abwurf':'Flugbahn und Landestelle','secondary');b.type='button';b.setAttribute('aria-pressed',String(v===view));b.addEventListener('click',()=>{lineupView.set(shot.id,v);renderLineups(lineupState);});pick.append(b);}fig.append(pick);}
+  if(shot.ready.includes(view)){const img=document.createElement('img');img.src=`/lineup-shots/${shot.id}-${view}.webp`;img.width=480;img.height=250;img.loading='lazy';img.decoding='async';img.alt=view==='a'?'Blick vom Abwurfpunkt, Zielpunkt in der Bildmitte':'Wurfvorschau von CS2 mit Flugbahn und Landestelle';fig.append(img);}
+  else fig.append(el('p','Bild wird von tecmon.online geladen …','lineup-shot-wait'));
+  const cap=el('figcaption');cap.append(el('span','Zielpunkt'),document.createTextNode(': '),el('span',shot.hint));
+  if(shot.note)cap.append(document.createTextNode(' '),el('span',shot.note));
+  fig.append(cap);return fig;
+}
+function renderLineupFoot(s){
+  $('lineups-console').textContent=s.console||s.exec;
+  const pro=s.pro;$('lineups-pro').textContent=pro.loading?'Pro-Lineups werden geladen …':pro.error?pro.error:pro.at?`Pro-Lineups von tecmon.online · Daten vom ${new Date(pro.updatedAt||pro.at).toLocaleDateString()}`:'Pro-Lineups noch nicht geladen.';
+}
+async function loadLineups(refresh){if(!lineupsOpen()&&!refresh)return;const r=await api(refresh?'/api/lineups?refresh=1':'/api/lineups');renderLineups(r.lineups);}
+$('lineups-map')?.addEventListener('change',()=>{lineupMapTouched=true;renderLineups(lineupState);});
+$('lineups-pick')?.addEventListener('click',async()=>{const b=$('lineups-pick');b.disabled=true;try{const r=await api('/api/lineups/pick',{map:$('lineups-map').value,side:$('lineups-side').value});renderLineups(r.lineups);$('notice').textContent=r.message;}catch(error){notice(error);}finally{b.disabled=false;}});
+$('lineups-launch')?.addEventListener('click',()=>api('/api/lineups/launch',{map:$('lineups-map').value}).then(r=>{$('notice').textContent=r.message;}).catch(notice));
+$('lineups-refresh')?.addEventListener('click',()=>api('/api/lineups/refresh',{}).then(r=>{renderLineups(r.lineups);$('notice').textContent=r.message;}).catch(notice));
+$('lineups-clear')?.addEventListener('click',()=>api('/api/lineups/clear',{}).then(r=>{lineupMapTouched=false;renderLineups(r.lineups);$('notice').textContent=r.message;}).catch(notice));
+$('lineups-copy')?.addEventListener('click',()=>navigator.clipboard.writeText($('lineups-console').textContent).then(()=>{$('notice').textContent='Konsolenbefehl kopiert. In CS2 die Konsole öffnen und einfügen.';}).catch(notice));
+document.addEventListener('toggle',e=>{if(e.target instanceof HTMLDetailsElement&&e.target.open&&e.target.querySelector(':scope>#cs2-lineups'))loadLineups(true).catch(()=>{});},true);
+window.addEventListener('hashchange',()=>{if(location.hash==='#cs2-lineups')setTimeout(()=>loadLineups(true).catch(()=>{}),0);});
+poll(()=>loadLineups().catch(()=>{}),5000);
 function renderExternalUpdates(state) {
   $('external-updates').hidden=!state;
   if(!state)return;

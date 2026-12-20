@@ -106,6 +106,8 @@ Optional standing displays include buy time, the planted-bomb timer, round balan
 
 I also have a callout quiz, a weapon-price quiz, **16 ready-made configs**, and a CS2 crosshair editor with preview, CFG import and export. Its „Folgt dem Rückstoß“ checkbox writes CS2's own `cl_crosshair_recoil` setting, so CS2 itself moves the crosshair with the spray of the AK-47 and every other weapon. My CFG files don't replace your sensitivity or somebody else's config.
 
+**Practising lineups.** In **Spiele › CS2 › Lineups üben** pick a map and side and I take the most common pro grenade lineups from tecmon.online, or the website's callout page sends them to me with „In CS2 üben“. I write my own practice cfgs: one key puts you on the throwing spot and turns your view to the aim point, one goes to the next lineup, one rethrows your last grenade (F5, F6 and F9 by default, because my chat translator uses F7 and F8). „Übungsserver starten“ opens CS2 through Steam on your own practice server; without it you type `exec tecmon_practice` in the console. The teleport only works on your own server with `sv_cheats`, never in matchmaking, and the keys stay as normal CS2 binds until you change them. Each lineup lists how it's thrown (standing, running forward, jump throw, left or right click); where the website has a picture from a practice server, I show the view at release with the aim point and CS2's own trajectory preview. Every few buy times I also show two common pro lineups for your side with a small map; you can turn that off under Rundentipps.
+
 ### Chat, without a translation server
 
 I read CS2's `console.log`, enabled through the **`-condebug` launch option**, and translate with Bergamot on your PC. The selection covers [57 languages and 58 language variants](docs/chat-languages.md), including simplified and traditional Chinese. Models download once when needed; translation then works offline.
@@ -296,6 +298,7 @@ The website checks `/bridge/state` before using a feature. Existing capability i
 | Managed installation | `clips-v1`, `video-branding-v1`, `video-style-v1`, `video-filter-v1`, `video-filter-v2`, `kill-badge-v1`, `deathcam-label-v1`, `shorts-v1`, `input-overlay-v1`, `camera-points-v1`, `recorder-internal-v1` |
 | Managed installation (camera, highlights and skin setup) | `camera-script-v1`, `camera-session-v1`, `camera-angle-v1`, `auto-highlights-v1`, `skin-swap-setup-v1` |
 | Managed installation with CS2 package | `recent-matches-v1`, `stats-progress-v1` |
+| CS2 package installed | `lineup-practice-v1` |
 | Fortnite package installed | `fortnite-replays-v1` |
 | Bundled `tecmon-demo-rewriter.exe` also available | `agent-swap-v1`, `chicken-v1`, `chicken-breed-v1` |
 | Skin swapping enabled and rewriter present | `skin-swap-v1`, `skin-swap-v2`, `skin-side-v1`, `skin-legacy-v1`, `skin-stickers-v1` |
@@ -319,7 +322,7 @@ My local translator uses **Bergamot and Firefox Translations models under MPL 2.
 - [Bergamot](https://github.com/browsermt/bergamot-translator) provides local translation. [Mozilla's model project](https://github.com/mozilla/translations) publishes the model licence explicitly.
 - The idea of replacing cosmetics in a demo copy was inspired by **Lyan-edit's CS2-nskinz**. TecMon's demo rewriter is a separate implementation and does not download that project's code.
 - My own [demo rewriter](native/tecmon-demo-rewriter) (MIT) uses [Artem Rupasov's source2-demo](https://github.com/Rupas1k/source2-demo) (MIT or Apache-2.0).
-- Radar images aren't bundled. An existing CS Demo Manager installation can provide them; otherwise map tips use text.
+- Radar images aren't bundled. An existing CS Demo Manager installation can provide them; otherwise I fetch the website's own 512-pixel radar for that map once from tecmon.online (fixed address, size and checksum). Without either, map tips use text.
 
 Pinned packages and attribution are recorded in [THIRD-PARTY-NOTICES.txt](tools/cs2-companion/windows/THIRD-PARTY-NOTICES.txt) and [dependency-manifest.json](tools/cs2-companion/windows/dependency-manifest.json).
 
