@@ -255,6 +255,7 @@ test("Companion: Rundentipps einschalten, GSI-Token prüfen, ausschalten", async
     dataDir: path.join(dir, "data"),
     detectTools: async () => ({ cs2 }),
     now: time.now,
+    webFetch: async () => new Response(null, { status: 404 }),
   });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");

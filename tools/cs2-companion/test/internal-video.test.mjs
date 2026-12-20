@@ -74,6 +74,7 @@ async function scenario(t, mode) {
     verifyGame: async (file) => ({ ok: true, reason: "", path: file }),
     installation,
     detectTools: async () => ({ cs2: cs2Exe }),
+    webFetch: async () => new Response(null, { status: 404 }),
     engineSystem: {
       recorder: system,
       hlaeUpdate,
