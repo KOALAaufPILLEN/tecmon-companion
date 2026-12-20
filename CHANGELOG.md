@@ -3,6 +3,16 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.75.7 · Neue Lineup-Bilder (21.12.2026)
+
+Stand: am 21.12.2026 zusammen mit Webseiten-PR #311 gemergt; Release folgt automatisch, Test auf dem Nutzer-PC offen.
+Lokal `npm test` grün; nicht auf echtem Windows geprüft.
+
+- Drei Lineups neu im Übungsserver aufgenommen: inferno-09 zeigt jetzt auch die Wurfvorschau, ancient-07 und ancient-09
+  ohne Flash-Weiß bzw. fremden Smoke. `lineup-shots.mjs` ist wieder eine genaue Kopie der Liste der Webseite (neue
+  Dateinamen `-v2`, 39 Bilder für 20 Lineups). Schon geladene alte Bilder passen nicht mehr zum Hash; der Companion löscht
+  sie beim nächsten Anzeigen und lädt die neuen nach.
+
 ## 0.75.6 · Lineups üben und Pro-Lineups in der Kaufzeit (20.12.2026)
 
 Stand: am 20.12.2026 mit PR #248 (`ef49ed7`) gemergt; Release folgt automatisch, Test auf dem Nutzer-PC offen. Lokal 481/481 Tests, C#-Prüfung mit `mcs` grün; nicht auf echtem Windows und

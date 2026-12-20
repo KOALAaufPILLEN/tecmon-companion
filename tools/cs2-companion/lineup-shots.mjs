@@ -371,9 +371,14 @@ export const LINEUP_SHOTS = [
   },
   "images": {
    "a": {
-    "file": "/callouts/lineups/inferno-09-a-v1.webp",
-    "size": 52584,
-    "sha256": "d5a80bf35388cb83c0e54f132a3a09a98042bc13bf7b23622278c843d783e7a9"
+    "file": "/callouts/lineups/inferno-09-a-v2.webp",
+    "size": 57802,
+    "sha256": "738063395344e88e966665521c302d80ccb44bb83613802e2c9fa8ad87d835e1"
+   },
+   "b": {
+    "file": "/callouts/lineups/inferno-09-b-v2.webp",
+    "size": 53226,
+    "sha256": "72f3a6ea631e2f9277aaca0c253e573db8dd5126e9a79eb2099472c89a09eb5c"
    }
   }
  },
@@ -691,14 +696,14 @@ export const LINEUP_SHOTS = [
   },
   "images": {
    "a": {
-    "file": "/callouts/lineups/ancient-07-a-v1.webp",
-    "size": 83536,
-    "sha256": "2086cf91647b48a01a76c79acf661ce219d5cc26480c7018a4d82e76d88aff0f"
+    "file": "/callouts/lineups/ancient-07-a-v2.webp",
+    "size": 91976,
+    "sha256": "e8d4049f29df2e9729571263716eb7a217815a1dd80daebfed31e5d13be7c3c7"
    },
    "b": {
-    "file": "/callouts/lineups/ancient-07-b-v1.webp",
-    "size": 88916,
-    "sha256": "a62059b29c66db6d7992513c3c2b521bab07cbd8617294846c0db9951fe1ca8b"
+    "file": "/callouts/lineups/ancient-07-b-v2.webp",
+    "size": 97970,
+    "sha256": "6f178f0056ea1ac691cd47a74728c58a4457851555cb646cc19dd8272eed5adb"
    }
   }
  },
@@ -748,7 +753,7 @@ export const LINEUP_SHOTS = [
   "id": "ancient-09",
   "map": "de_ancient",
   "hint": "Fadenkreuz an die Ecke der Pergola über dem Mauerspalt.",
-  "note": "Im Bild steht schon ein Smoke von einem anderen Wurf.",
+  "note": "Bild a ist leicht überblendet (Aufnahme kurz nach dem Spawn).",
   "pose": {
    "kind": "smoke",
    "side": "t",
@@ -776,14 +781,14 @@ export const LINEUP_SHOTS = [
   },
   "images": {
    "a": {
-    "file": "/callouts/lineups/ancient-09-a-v1.webp",
-    "size": 74326,
-    "sha256": "6f1c10b68dd1a62eb8bca59cd07d5d1b4b8a0fb40e8c46a805ccaaa2ab6505e7"
+    "file": "/callouts/lineups/ancient-09-a-v2.webp",
+    "size": 71662,
+    "sha256": "90add3bce43acdabfc864243bef1818281971c3f0fdf7abce39e2ef1aa24dc40"
    },
    "b": {
-    "file": "/callouts/lineups/ancient-09-b-v1.webp",
-    "size": 73306,
-    "sha256": "9626670886465dd1ddd5a209afeb3f9eb4e2e3f66bb42275f82d7e211fe18d96"
+    "file": "/callouts/lineups/ancient-09-b-v2.webp",
+    "size": 82288,
+    "sha256": "b30f0219365c446b1b1746bbcbe1fcbba2570c3ac6fc919b9d4d896e3e46814b"
    }
   }
  },
