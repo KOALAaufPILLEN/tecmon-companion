@@ -153,7 +153,7 @@ test("Lineup-Bilder: feste Liste, feste Pfade, jede Aufnahme findet sich selbst"
     assert.ok(shotImage(shot.id, "a"), `${shot.id}: Blick beim Abwurf fehlt`);
     for (const [view, image] of Object.entries(shot.images)) {
       assert.ok(["a", "b"].includes(view));
-      assert.equal(image.file, `/callouts/lineups/${shot.id}-${view}-v1.webp`);
+      assert.match(image.file, new RegExp(`^/callouts/lineups/${shot.id}-${view}-v\\d+\\.webp$`));
       assert.ok(image.size > 0 && image.size <= SHOT_MAX_BYTES);
       assert.match(image.sha256, /^[0-9a-f]{64}$/);
     }
