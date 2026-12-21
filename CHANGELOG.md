@@ -20,9 +20,19 @@ Stand: lokal, PR offen, nicht gemergt. Nutzerwunsch 18.12.2026: „Chat-Finder, 
   gefunden. Chats ohne „Name:“-Form (etwa nur Sprechblasen) erkennt der Finder nicht. Nur unter Linux/Mono gebaut und mit
   Node-Tests geprüft (Erkennung mit nachgebauten OCR-Zeilen); echtes Windows mit echten Spielen offen.
 
+## 0.75.7 · Neue Lineup-Bilder (21.12.2026)
+
+Stand: am 21.12.2026 zusammen mit Webseiten-PR #311 gemergt; Release folgt automatisch, Test auf dem Nutzer-PC offen.
+Lokal `npm test` grün; nicht auf echtem Windows geprüft.
+
+- Drei Lineups neu im Übungsserver aufgenommen: inferno-09 zeigt jetzt auch die Wurfvorschau, ancient-07 und ancient-09
+  ohne Flash-Weiß bzw. fremden Smoke. `lineup-shots.mjs` ist wieder eine genaue Kopie der Liste der Webseite (neue
+  Dateinamen `-v2`, 39 Bilder für 20 Lineups). Schon geladene alte Bilder passen nicht mehr zum Hash; der Companion löscht
+  sie beim nächsten Anzeigen und lädt die neuen nach.
+
 ## 0.75.6 · Lineups üben und Pro-Lineups in der Kaufzeit (20.12.2026)
 
-Stand: offener PR, noch nicht gemergt. Lokal 481/481 Tests, C#-Prüfung mit `mcs` grün; nicht auf echtem Windows und
+Stand: am 20.12.2026 mit PR #248 (`ef49ed7`) gemergt; Release folgt automatisch, Test auf dem Nutzer-PC offen. Lokal 481/481 Tests, C#-Prüfung mit `mcs` grün; nicht auf echtem Windows und
 nicht mit CS2 geprüft. Nutzerentscheid 20.12.2026: „Lineups üben und Kaufzeit-Tipps“, alles wie im Entwurf empfohlen;
 dazu Bilder aus dem eigenen Übungsserver (Nutzerwunsch am selben Abend).
 
@@ -43,7 +53,7 @@ dazu Bilder aus dem eigenen Übungsserver (Nutzerwunsch am selben Abend).
 
 ## Ohne neue Version · Claude-Agenten und Skills (18.12.2026)
 
-Stand: offener PR, nur Dateien für die Entwicklung, keine Änderung am Companion selbst (daher keine neue Version).
+Stand: am 20.12.2026 mit PR #248 (`ef49ed7`) gemergt, nur Dateien für die Entwicklung, keine Änderung am Companion selbst (daher keine neue Version).
 Nutzerentscheid 18.12.2026: passende Rollen aus Claude-Code-Game-Studios (MIT) auch für den Companion übernehmen.
 
 - Neue Agenten `performance-analyst`, `qa-tester`, `localization-lead`, `security-engineer` und Skills `perf-profile`,
