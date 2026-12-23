@@ -129,7 +129,7 @@ test("renderer locks/hash-checks assets, literal text, graphs and scene inputs; 
     execute: async (request) => {
       for (const file of request.files)
         assert.equal(sha256(await readFile(file.path)), file.sha256);
-      const index = request.args.indexOf("-filter_complex_script");
+      const index = request.args.indexOf("-/filter_complex");
       if (index !== -1) {
         const graph = await readFile(path.join(request.cwd, request.args[index + 1]), "utf8");
         assert.ok(graph.includes("expansion=none"));
@@ -275,7 +275,7 @@ test("animated intro leads into the esports title card and player switches use t
         assert.equal(sha256(await readFile(file.path)), file.sha256);
       }
       assert.ok(!request.args.includes("concat"), "motion mode crossfades instead of hard concat cuts");
-      const index = request.args.indexOf("-filter_complex_script");
+      const index = request.args.indexOf("-/filter_complex");
       const name = path.basename(request.args.at(-1));
       graphs[name] = await readFile(path.join(request.cwd, request.args[index + 1]), "utf8");
       if (name === "tecmon-highlight.mp4")
@@ -375,7 +375,7 @@ test("filters: only known ids pass, scene filter hits only the gameplay, brandin
       motion: verifyMotionPack(motionPacked),
       probe: async () => ({ width: 1920, height: 1080, fps: 60, duration: 3, audio: true }),
       execute: async (request) => {
-        const index = request.args.indexOf("-filter_complex_script");
+        const index = request.args.indexOf("-/filter_complex");
         graphs[path.basename(request.args.at(-1))] = await readFile(path.join(request.cwd, request.args[index + 1]), "utf8");
         tags.push(request.args.includes("smpte170m"));
         await writeFile(request.args.at(-1), "encoded fixture");

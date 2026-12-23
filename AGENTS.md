@@ -43,16 +43,20 @@
   Quellen, Prompts und Einzel-PNGs im lokalen Lieferordner erhalten, Paket-/Kiefer-Hashes in
   `scripts/figure-3d/face-packs-v1/provenance.json`. Nur 48×32-Pixel-Details versprechen.
 
-## YouTube Shorts mit Eingabe-Anzeige (Nutzerwunsch 08.12.2026, `input-overlay.mjs`)
+## Rewind, Deathcam und Shorts (24.12.2026)
+
+- Ein Overlay für beide Bildformate. Die feste Grafik `www.TecMon.Online` unter HIGHLIGHTS, unter der Spielerkarte bzw. im Short unter dem Schriftzug und im Outro erhalten. Keine Auswahl „Kompakt“.
+- Rewind verwendet nur die gesperrten Quellen des aktuellen Auftrags. Keine Demo, Standbilder oder Eingabespuren in Git oder Release. Geprüfte Module und Grafiken unter `public/rewind`, Three.js 0.185.1 mit MIT-Lizenz. Nach Änderungen `node scripts/rewind-manifest.mjs` ausführen. Renderprofil und Loopback-Zugriff nur für die lokale Ebene, keine Benutzerprofile oder externen Inhalte.
+- Kameras über die Nummer der Szene auswählen. Vor der Montage die Bilddauer mit den Demo-Ticks vergleichen. Bei Deathcams keine überlappende Blende und keinen zusätzlichen Spielerwechsel einfügen. Namen nur als Text auf der lokalen Zeichenfläche oder aus gesperrten Textdateien verwenden.
 
 - `shorts-v1`: Auftrag `short: true` ergibt 1080 × 1920 (Kopfzeile, mittig zugeschnittenes Gameplay, Eingabe-Panel),
-  höchstens `SHORT_MAX_SECONDS` (180), Branding immer an, keine 16:9-Filme. Lage nur über `SHORT`, `KEY_BOXES`, `MOUSE`, `PAD`.
+  höchstens `SHORT_MAX_SECONDS` (180), Branding immer an. Bei Zeitmangel Titel weglassen. Hochkant-Animation und Overlay in `public/rewind`, FFmpeg-Ersatz in `input-overlay.mjs`.
 - `input-overlay-v1`: Eingaben kommen nur als Zahlen von der Webseite (`cleanInputs()`); sie stammen aus der Demo.
   Für Shorts nie Tastatur oder Maus am PC mitlesen. `KEYS` (Bitliste) muss zu `INPUT_KEYS` in
   `lib/demoReplay/inputTrack.ts` der Webseite passen, nur anhängen. Beschriftungen nur aus festen Wörtern, Namen nur
-  aus gesperrten Textdateien. Mausweg als Schätzung aus der Blickrichtung beschriften, nie als gemessene Maus.
-- Das Panel ist ein APNG aus `renderInputPanel()` und geht wie jede Branding-Eingabe gehasht an den Sperr-Helfer; kein
-  stdin-Rohvideo. Ohne `keys` nur Mausweg zeigen, fehlende Tasten nie als „nichts gedrückt“ zeichnen.
+  der Zeichenfläche oder gesperrten Textdateien. Mausweg als Schätzung aus der Blickrichtung beschriften, nie als gemessene Maus.
+- Das Panel geht als geprüfte PNG-Folge oder als APNG aus `renderInputPanel()` an den Sperr-Helfer. Kein stdin-Rohvideo.
+  Ohne `keys` nur die Blickrichtung zeigen. Während der Deathcam die Eingabespur ausblenden.
 
 ## Freie Sprechblase, Overlay-Feld und Auswertungsanzeige (Nutzerwunsch 04.12.2026, ab 0.66.0)
 

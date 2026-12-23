@@ -1,0 +1,152 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile, writeFile, readdir, mkdtemp } from "node:fs/promises";
+import path from "node:path";
+import { tmpdir } from "node:os";
+import { verifyBrandingPack, sha256 } from "../branding-assets.mjs";
+import { renderBranding, sequenceFile } from "../video-branding.mjs";
+import { readRewindFiles } from "../rewind-renderer.mjs";
+import { planRewind, rewindCuts, renderRewind } from "../rewind.mjs";
+
+const job = {
+  format: "tecmon-cs2-job",
+  version: 1,
+  title: "Highlights",
+  map: "de_dust2",
+  tickRate: 64,
+  branding: { enabled: true, intro: true, outro: true },
+  sequences: [
+    { startTick: 128, endTick: 192, playerName: "A", steamId: "76561198000000000" },
+    {
+      startTick: 176,
+      endTick: 304,
+      playerName: "Player%{text}",
+      steamId: "76561198000000001",
+      kills: [
+        [192, 1, 1],
+        [288, 2, 0],
+      ],
+    },
+    { startTick: 280, endTick: 312, playerName: "Other", steamId: "76561198000000002", deathcam: "Opfer" },
+  ],
+};
+
+test("Rewind packs only checked assets, no footage, tracks or demo jobs", async () => {
+  const bundle = await readRewindFiles();
+  const names = await readdir(new URL("../public/rewind/", import.meta.url));
+  assert.deepEqual(names.sort(), [...bundle.keys(), "THREE-LICENSE.txt"].sort());
+  for (const [file, bytes] of bundle) {
+    assert.match(file, /\.(js|webp|m4a|bin)$/);
+    if (file.endsWith(".js"))
+      assert.doesNotMatch(bytes.toString(), /track\.json|demo\.mp4|file:\/\/\/C:/i);
+  }
+  for (const name of ["intro.m4a", "outro.m4a", "mesh.bin", "three.module.min.js", "face-wink.webp"])
+    assert.ok(bundle.get(name)?.length > 1000);
+});
+
+test("Rewind selects a multikill from this job, keeps overlapping cuts and elapsed tick times", () => {
+  const { featured, scenes, intro, outro } = planRewind(
+    job,
+    [1, 2, 0.5].map((duration) => ({ info: { duration } })),
+    60,
+  );
+  assert.equal(featured.index, 1);
+  assert.deepEqual(featured.kills, [
+    [0.25, 1, 1],
+    [1.75, 2, 0],
+  ]);
+  assert.equal(featured.focus, 1.9);
+  assert.ok(intro && outro);
+  const cuts = rewindCuts(scenes, 60);
+  assert.equal(cuts.duration, 3.5);
+  assert.match(cuts.graph, /\[2:v\]trim=end_frame=30/);
+  assert.match(cuts.graph, /\[2:a\]apad,atrim=end_sample=24000/);
+  assert.doesNotMatch(cuts.graph, /xfade|acrossfade/);
+});
+
+test("Shorts preserve gameplay before five-second titles and respect explicit opt-outs", () => {
+  for (const [duration, a, b] of [
+    [170, true, true],
+    [171, true, false],
+    [180, false, false],
+  ]) {
+    const plan = planRewind({ ...job, short: true }, [{ info: { duration } }], 30);
+    assert.deepEqual([plan.intro, plan.outro], [a, b]);
+    assert.equal(plan.scenes[0].duration, duration);
+  }
+  const plan = planRewind(
+    { ...job, branding: { intro: false, outro: false } },
+    [{ info: { duration: 2 } }],
+    60,
+  );
+  assert.ok(!plan.intro && !plan.outro);
+});
+
+test("Rewind uses locked frames and source files, first and last scene, isolated data and identical timing", async () => {
+  const directory = await mkdtemp(path.join(tmpdir(), "tm-rewind-"));
+  const assets = verifyBrandingPack(
+    await readFile(new URL("../branding/TecMon-Branding-v3.json", import.meta.url)),
+  );
+  const paths = job.sequences.map((s, i) => path.join(directory, sequenceFile(s, i)));
+  for (const file of paths) await writeFile(file, "mock-source");
+  const plans = [],
+    pictures = [],
+    durations = [];
+  const image = Buffer.alloc(64, 0xff);
+  image[1] = 0xd8;
+  const draw = async ({ plan, resources, output }) => {
+    plans.push(plan);
+    assert.doesNotMatch(JSON.stringify(plan), /765611|sequence-.*mp4/);
+    assert.ok(resources.get("assets/address.png"));
+    assert.equal(resources.has("assets/start.jpg"), plan.kind === "intro");
+    assert.equal(resources.has("assets/spool.jpg"), plan.kind !== "hud");
+    await writeFile(output, "checked");
+    return { path: output, sha256: sha256("checked") };
+  };
+  const file = await renderBranding({
+    job: { ...job, short: true },
+    directory,
+    assets,
+    rewind: (options) => renderRewind({ ...options, edge: "fixture", draw }),
+    probe: async (_, file) => ({
+      width: 1920,
+      height: 1080,
+      duration: [1, 2, 0.5][paths.indexOf(file)],
+      fps: 60,
+      audio: false,
+    }),
+    progress: (message) => assert.doesNotMatch(message, /nicht verfügbar/),
+    execute: async ({ args, files, cwd }) => {
+      for (const item of files) assert.equal(sha256(await readFile(item.path)), item.sha256);
+      const output = args.at(-1);
+      if (output.endsWith(".jpg")) {
+        assert.equal(files.length, 1);
+        pictures.push(paths.indexOf(files[0].path));
+        return writeFile(output, image);
+      }
+      const graph = await readFile(path.join(cwd, args[args.indexOf("-/filter_complex") + 1]), "utf8");
+      assert.doesNotMatch(graph, /Player|Opfer|765611/);
+      if (!graph.includes("concat=")) {
+        assert.ok(files.some((f) => f.path.endsWith(".frames")));
+        if (graph.includes("overlay=")) assert.match(graph, /crop=1080:1920/);
+        else assert.ok(files.some((f) => f.path.endsWith(".m4a")));
+      }
+      durations.push(Number(args[args.indexOf("-t") + 1]));
+      await writeFile(output, "mp4");
+    },
+  });
+  assert.equal(await readFile(file, "utf8"), "mp4");
+  assert.deepEqual(pictures, [1, 1, 0, 2, 2]);
+  assert.deepEqual(
+    plans.map((p) => p.kind),
+    ["intro", "hud", "hud", "hud", "outro"],
+  );
+  assert.deepEqual(
+    plans.map((p) => p.frames),
+    [300, 60, 120, 30, 300],
+  );
+  assert.equal(plans[3].scene.meta.death, "Opfer");
+  assert.equal(plans[3].scene.track, null);
+  assert.deepEqual(durations, [5, 1, 2, 0.5, 5, 13.5]);
+  assert.deepEqual(await readdir(path.join(directory, "branding-work")), []);
+});

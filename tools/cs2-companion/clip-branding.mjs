@@ -1,8 +1,8 @@
 import path from "node:path";
-import { writeFile, mkdir, mkdtemp, rm, rename } from "node:fs/promises";
+import { readFile, writeFile, mkdir, mkdtemp, rm, rename } from "node:fs/promises";
 import { createReadStream } from "node:fs";
 import { createHash } from "node:crypto";
-import { sha256, BRANDING_FILES } from "./branding-assets.mjs";
+import { sha256, BRANDING_FILES, ADDRESS_SHA256 } from "./branding-assets.mjs";
 import { lockedFfmpeg, probeVideo } from "./video-branding.mjs";
 import { brandedName } from "./clips.mjs";
 import { runTool } from "./managed-installation.mjs";
@@ -81,7 +81,9 @@ export async function renderClipBranding({
     await artifact("title.txt", labels.title);
     await artifact("game.txt", `${labels.label} · TECMON`);
     await artifact("outro.txt", "DEIN SPIEL. DEINE MOMENTE.");
-    await artifact("website.txt", "Mehr Highlights auf tecmon.online");
+    const address = await readFile(new URL("./public/address.png", import.meta.url));
+    if (sha256(address) !== ADDRESS_SHA256) throw Error("Die Prüfsumme der TecMon-Webadresse stimmt nicht.");
+    await artifact("address.png", address);
     await artifact("channel.txt", "youtube.com/@tecmononline");
     const parts = [];
     async function encode(name, inputs, graph, audio, duration, files) {
@@ -92,7 +94,7 @@ export async function renderClipBranding({
         exe: ffmpeg,
         cwd: work,
         files: [...["logo.webp", "font.ttf", graphName, ...files.filter((f) => typeof f === "string")].map((f) => artifacts.get(f)), ...files.filter((f) => typeof f !== "string")],
-        args: ["-hide_banner", "-loglevel", "error", "-nostdin", "-y", ...inputs, "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000", "-filter_complex_script", graphName, "-map", "[v]", "-map", audio, "-t", duration.toFixed(6), "-r", String(fps), "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2", "-movflags", "+faststart", output],
+        args: ["-hide_banner", "-loglevel", "error", "-nostdin", "-y", ...inputs, "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000", "-/filter_complex", graphName, "-map", "[v]", "-map", audio, "-t", duration.toFixed(6), "-r", String(fps), "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2", "-movflags", "+faststart", output],
       });
       parts.push({ path: output, sha256: await fileHash(output) });
     }
@@ -114,14 +116,14 @@ export async function renderClipBranding({
       `[0:v]${chrome}[bg];[1:v]scale=${n(350)}:${n(350)}[logo];[bg][logo]overlay=(W-w)/2:H*0.10,` +
       [
         text("outro.txt", 76, "(w-text_w)/2", "h*0.52", "0xefc96d"),
-        text("website.txt", 42, "(w-text_w)/2", "h*0.67"),
+        `setsar=1[base];[2:v]scale=${n(576)}:-1:flags=lanczos[site];[base][site]overlay=(W-w)/2:H*0.69-h/2:eof_action=repeat`,
         text("channel.txt", 32, "(w-text_w)/2", "h*0.76"),
         "setsar=1",
         "fade=t=in:st=0:d=0.2",
         "fade=t=out:st=1.8:d=0.2",
       ].join(",") +
       "[v]";
-    await encode("outro", ["-f", "lavfi", "-i", `color=c=0x0d0d16:s=${w}x${h}:r=${fps}`, "-loop", "1", "-i", "logo.webp"], outro, "2:a:0", 2, ["outro.txt", "website.txt", "channel.txt"]);
+    await encode("outro", ["-f", "lavfi", "-i", `color=c=0x0d0d16:s=${w}x${h}:r=${fps}`, "-loop", "1", "-i", "logo.webp", "-i", "address.png"], outro, "3:a:0", 2, ["outro.txt", "address.png", "channel.txt"]);
     const list = await artifact("parts.txt", parts.map((p) => `file '${path.basename(p.path)}'`).join("\n"));
     const partial = path.join(work, "clip-tecmon.mp4");
     await execute({

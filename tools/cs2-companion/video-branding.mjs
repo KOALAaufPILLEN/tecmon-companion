@@ -3,6 +3,7 @@ import { readFile, writeFile, mkdir, mkdtemp, rm, rename, lstat, realpath } from
 import { createReadStream } from "node:fs";
 import { createHash } from "node:crypto";
 import { sha256, BRANDING_FILES, MOTION_FILES, WORDMARK_SHA256, ADDRESS_SHA256 } from "./branding-assets.mjs";
+import { renderRewind, rewindCuts } from "./rewind.mjs";
 import { validateJob } from "./job.mjs";
 import { runTool } from "./managed-installation.mjs";
 import { filterGraph, withFilter } from "./video-filters.mjs";
@@ -106,6 +107,7 @@ export async function renderBranding({
   execute = lockedFfmpeg,
   probe = probeVideo,
   motion = null,
+  rewind = execute === lockedFfmpeg ? renderRewind : null,
 }) {
   job = validateJob(job);
   if (!job.branding.enabled) throw new Error("Branding ist für diesen Auftrag deaktiviert.");
@@ -185,7 +187,7 @@ export async function renderBranding({
     const hud2 = Boolean(motion && motion["hud-v2.png"]);
     async function encode(name, inputs, graph, audio, duration, files) {
       // Branding-Teile (Intro, Titel, Spielerwechsel, Outro) nur mit Filter, wenn er gewählt ist.
-      if (job.branding.filter && !name.startsWith("scene-")) graph = withFilter(graph, job.branding.filter, w, h);
+      if (job.branding.filter && !name.startsWith("scene-")) graph = withFilter(graph, job.branding.filter, job.short ? SHORT.width : w, job.short ? SHORT.height : h);
       const graphName = await artifact(name + ".graph", graph);
       const output = path.join(work, name + ".mp4");
       const required = [
@@ -211,7 +213,7 @@ export async function renderBranding({
           "lavfi",
           "-i",
           "anullsrc=channel_layout=stereo:sample_rate=48000",
-          "-filter_complex_script",
+          "-/filter_complex",
           graphName,
           "-map",
           "[v]",
@@ -256,6 +258,20 @@ export async function renderBranding({
         [...files, "wordmark.png", "address.png", { path: source.file, sha256: source.sha256 }],
       );
     }
+    const hasDeathcam = job.sequences.some(s => s.deathcam);
+    if (rewind) {
+      try {
+        await rewind({
+          job, sources, work, assets, address, wordmark, execute, ffmpeg, launcher,
+          artifact, encode, progress, displayName: visualPlayerName, map: mapLabel(job.map),
+        });
+      } catch (error) {
+        // Never mix incomplete Rewind parts into a fallback render.
+        parts.length = 0;
+        progress("Rewind nicht verfügbar. Verwende das geprüfte FFmpeg-Branding. " + error.message);
+      }
+      if (parts.length) return await finish(true);
+    }
     if (job.short) {
       // YouTube Short: jede Szene hochkant mit Kopfzeile und Eingabe-Panel, danach weich überblendet.
       // Keine 16:9-Filme (Intro, Spielerwechsel, Outro): der Name steht dauerhaft in der Kopfzeile.
@@ -281,8 +297,8 @@ export async function renderBranding({
           [label, caption, ...(panel ? [panel] : [])],
         );
       }
-      progress("Short-Szenen werden weich überblendet …");
-      const { graph, duration } = crossfadeGraph(parts, fps);
+      progress(hasDeathcam ? "Deathcam wird bildgenau angefügt …" : "Short-Szenen werden weich überblendet …");
+      const { graph, duration } = hasDeathcam ? rewindCuts(parts, fps) : crossfadeGraph(parts, fps);
       const graphName = await artifact("final.graph", graph);
       const partial = path.join(work, "tecmon-short.mp4");
       await execute({
@@ -293,7 +309,7 @@ export async function renderBranding({
         args: [
           "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
           ...parts.flatMap((p) => ["-i", path.basename(p.path)]),
-          "-filter_complex_script", graphName,
+          "-/filter_complex", graphName,
           "-map", "[v]", "-map", "[a]",
           "-t", duration.toFixed(6), "-r", String(fps),
           "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", ...COLOR_TAGS,
@@ -401,7 +417,7 @@ export async function renderBranding({
         clipText(mapLabel(job.map), 20),
       );
       const counter=await artifact(`counter-${i}.txt`,`${String(i+1).padStart(2,'0')}/${String(sources.length).padStart(2,'0')}`);
-      if(i>0 && job.sequences[i-1].steamId!==sequence.steamId){
+      if(i>0 && !sequence.deathcam && !job.sequences[i-1].deathcam && job.sequences[i-1].steamId!==sequence.steamId){
         progress(`Cyberpunk-Spielerwechsel zu ${displayName} …`);
         const previous=sources[i-1];
         const previousFrame=Math.max(0,previous.info.duration-1/fps);
@@ -475,63 +491,65 @@ export async function renderBranding({
         ["outro.txt", "address.png", "channel.txt"],
       );
     }
-    const partial = path.join(work, "tecmon-highlight.mp4");
-    if (motion) {
-      // Weiche Überblendungen zwischen allen Teilen statt harter Schnitte (einmal neu kodiert).
-      progress("Intro, Szenen und Übergänge werden weich überblendet …");
-      const { graph, duration } = crossfadeGraph(parts, fps);
-      const graphName = await artifact("final.graph", graph);
-      await execute({
-        launcher,
-        exe: ffmpeg,
-        cwd: work,
-        files: [artifacts.get(graphName), ...parts.map(lockedFile)],
-        args: [
-          "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
-          ...parts.flatMap((p) => ["-i", path.basename(p.path)]),
-          "-filter_complex_script", graphName,
-          "-map", "[v]", "-map", "[a]",
-          "-t", duration.toFixed(6), "-r", String(fps),
-          "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", ...COLOR_TAGS,
-          "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
-          "-movflags", "+faststart",
-          partial,
-        ],
-      });
-    } else {
-      const list = await artifact(
-        "parts.txt",
-        parts.map((p) => `file '${path.basename(p.path)}'`).join("\n"),
-      );
-      progress("Intro und Highlight-Szenen werden zusammengefügt …");
-      await execute({
-        launcher,
-        exe: ffmpeg,
-        cwd: work,
-        files: [artifacts.get(list), ...parts.map(lockedFile)],
-        args: [
-          "-hide_banner",
-          "-loglevel",
-          "error",
-          "-nostdin",
-          "-y",
-          "-f",
-          "concat",
-          "-safe",
-          "1",
-          "-i",
-          list,
-          "-c",
-          "copy",
-          "-movflags",
-          "+faststart",
-          partial,
-        ],
-      });
+    return await finish(hasDeathcam);
+    async function finish(exactCuts) {
+      const partial = path.join(work, "tecmon-highlight.mp4");
+      if (exactCuts || motion) {
+        progress(exactCuts ? "Szenen werden bildgenau zusammengefügt …" : "Intro, Szenen und Übergänge werden weich überblendet …");
+        const { graph, duration } = exactCuts ? rewindCuts(parts, fps) : crossfadeGraph(parts, fps);
+        const graphName = await artifact("final.graph", graph);
+        await execute({
+          launcher,
+          exe: ffmpeg,
+          cwd: work,
+          files: [artifacts.get(graphName), ...parts.map(lockedFile)],
+          args: [
+            "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
+            ...parts.flatMap((p) => ["-i", path.basename(p.path)]),
+            "-/filter_complex", graphName,
+            "-map", "[v]", "-map", "[a]",
+            "-t", duration.toFixed(6), "-r", String(fps),
+            "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", ...COLOR_TAGS,
+            "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
+            "-movflags", "+faststart",
+            partial,
+          ],
+        });
+      } else {
+        const list = await artifact(
+          "parts.txt",
+          parts.map((p) => `file '${path.basename(p.path)}'`).join("\n"),
+        );
+        progress("Intro und Highlight-Szenen werden zusammengefügt …");
+        await execute({
+          launcher,
+          exe: ffmpeg,
+          cwd: work,
+          files: [artifacts.get(list), ...parts.map(lockedFile)],
+          args: [
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-nostdin",
+            "-y",
+            "-f",
+            "concat",
+            "-safe",
+            "1",
+            "-i",
+            list,
+            "-c",
+            "copy",
+            "-movflags",
+            "+faststart",
+            partial,
+          ],
+        });
+      }
+      const final = path.join(directory, "tecmon-highlight.mp4");
+      await rename(partial, final);
+      return final;
     }
-    const final = path.join(directory, "tecmon-highlight.mp4");
-    await rename(partial, final);
-    return final;
   } finally {
     // Only remove the freshly generated work directory underneath this job's own branding-work folder.
     if (path.dirname(work) === workingRoot) await rm(work, { recursive: true, force: true });

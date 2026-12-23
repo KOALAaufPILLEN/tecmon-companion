@@ -3,7 +3,13 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## 0.75.8 · Companion-Menü und TecMon-Schriftzug (24.12.2026)
+## 0.75.8 · Rewind, Deathcam und Companion-Menü (24.12.2026)
+
+Lokal unter Windows mit vorhandenen Aufnahmen und einem nachgestellten Deathcam-Wechsel geprüft. Ein neuer Durchlauf mit CS2 und HLAE steht noch aus. Die Website bleibt unverändert.
+
+- Rewind zeichnet ein fünfsekündiges Intro und Outro mit eigenen Sounds und Bildern des aktuellen Auftrags. Die Auswahl im Auftrag gilt weiter. Bei Shorts hat das Gameplay Vorrang vor den Titeln. Die Animation läuft in einem temporären Edge-Profil. Bei fehlendem Edge oder WebGL protokolliert der Companion den Wechsel zum FFmpeg-Branding.
+- Ein Overlay für Querformat und Shorts. Das Eingabefeld verwendet ausschließlich mitgelieferte Demo-Daten und verschwindet während der Deathcam. Rewind schneidet auf ganze Bilder und erhält auch kurze Perspektiven vollständig.
+- Die gesperrten Filterdateien lassen sich mit FFmpeg 9.1 laden. Auch der Clip-Abspann enthält die goldene Webadresse.
 
 - Browser und Fenster teilen sich eine Seitenleiste mit Suche, aktiver Bereichsmarkierung und Rückkehr über das Logo. Die Startseite öffnet Clip-Puffer, letzte Videos und Fadenkreuz direkt. Die sechs Bereiche, Favoriten und die vorhandenen Karten bleiben verfügbar.
 - Der goldene Schriftzug verwendet die Flächen von T und M aus dem Emblem, eine kräftigere schwarze Kontur und ein violettes Fadenkreuz auf transparentem Grund. Beide Videoformate verwenden die geprüfte PNG-Datei der Anwendung. Die veröffentlichten Branding- und Motion-Pakete bleiben unverändert.

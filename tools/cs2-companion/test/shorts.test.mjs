@@ -59,14 +59,16 @@ test("inputs: only bounded integers that cover the scene", () => {
   assert.equal(KEYS.length, 13, "same bit list as INPUT_KEYS on the website");
 });
 
-test("short job: forces branding, keeps inputs only for shorts, max 3 minutes", () => {
+test("short job: forces branding, both formats accept demo inputs, no inputs on deathcam", () => {
   const short = validateJob(base({ short: true, branding: { enabled: false } }));
   assert.equal(short.short, true);
   assert.equal(short.branding.enabled, true);
   assert.equal(short.sequences[0].inputs.every, 4);
   const normal = validateJob(base());
   assert.equal(normal.short, undefined);
-  assert.equal(normal.sequences[0].inputs, undefined, "16:9 videos do not draw inputs");
+  assert.deepEqual(normal.sequences[0].inputs, short.sequences[0].inputs);
+  normal.sequences[0].deathcam = "Test";
+  assert.equal(validateJob(normal).sequences[0].inputs, undefined);
   assert.throws(() => validateJob(base({ short: "yes" })));
   const long = base({ short: true });
   long.sequences = [{ startTick: 0, endTick: 64 * 181, steamId: "76561198000000000", playerName: "KOALA" }];
@@ -139,7 +141,7 @@ test("renderBranding short: vertical scenes with hashed APNG panels, no 16:9 fil
       const out = path.basename(request.args.at(-1));
       seen.push(out);
       if (out.startsWith("scene-")) {
-        const graph = await readFile(path.join(request.cwd, request.args[request.args.indexOf("-filter_complex_script") + 1]), "utf8");
+        const graph = await readFile(path.join(request.cwd, request.args[request.args.indexOf("-/filter_complex") + 1]), "utf8");
         assert.match(graph, /crop=/);
         const apng = request.args.indexOf("apng");
         assert.ok(apng > 0, "panel comes from an APNG file");

@@ -60,8 +60,9 @@ export function validateJob(value) {
     const chickenLook = cleanChickenLook(s.chickenLook, fail);
     if (chickenLook && chicken === undefined) fail();
     if (s.keepStickers !== undefined && typeof s.keepStickers !== "boolean") fail();
-    // Eingaben aus der Demo (input-overlay-v1), nur im Short gezeichnet.
+    // Eingaben nur aus dem Auftrag, nie aus lokalen Tastatur- oder Mausereignissen.
     const inputs = cleanInputs(s.inputs, s.startTick, s.endTick, fail);
+    const deathcam = text(s.deathcam, 32).trim();
     return {
       startTick: s.startTick,
       endTick: s.endTick,
@@ -74,7 +75,7 @@ export function validateJob(value) {
       // Mehrfach-Kill-Anzeige (kill-badge-v1): [Tick, Kill-Nummer in der Runde, Kopfschuss 0/1].
       ...(kills.length ? { kills } : {}),
       // Deathcam (deathcam-label-v1): Name des Sterbenden für „DEATHCAM: Name“ oben im Video.
-      ...(text(s.deathcam, 32).trim() ? { deathcam: text(s.deathcam, 32).trim() } : {}),
+      ...(deathcam ? { deathcam } : {}),
       // Skin-Tausch (skin-swap-v1): nur Zahlen, Waffe aus SKIN_WEAPONS.
       ...(skins.length ? { skins } : {}),
       // Agenten-Tausch (agent-swap-v1): nur Nummern aus AGENTS, je Seite.
@@ -86,7 +87,7 @@ export function validateJob(value) {
       // Original-Sticker der getauschten Waffen behalten (skin-stickers-v1).
       ...(s.keepStickers === true && skins.length ? { keepStickers: true } : {}),
       // Tasten, Mausweg und Waffenplatz je Messpunkt (input-overlay-v1).
-      ...(inputs && short ? { inputs } : {}),
+      ...(inputs && !deathcam ? { inputs } : {}),
     };
   });
   if (ticks / value.tickRate > 1200)
