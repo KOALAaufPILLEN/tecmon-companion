@@ -9,6 +9,13 @@ window.TecMonCockpit=function(document){
     tecmon:'M12 2l8 5v10l-8 5-8-5V7l8-5zM8.5 11h.01M15.5 11h.01M9 15h6',settings:'M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z',
     favorites:'M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9L12 3z',search:'M11 18a7 7 0 100-14 7 7 0 000 14zM21 21l-5-5'};
   const railIcon=name=>{const ns='http://www.w3.org/2000/svg';try{const svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('class','cockpit-rail-icon');path.setAttribute('d',ICONS[name]||ICONS.tecmon);svg.append(path);return svg;}catch{return make('span','','cockpit-rail-icon');}};
+  Object.assign(ICONS,{
+    clips:'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM10 9l5 3-5 3z',
+    videos:'M3 9h18v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 9 2 5l18-3 1 4zM7 4l3 4m3-5 3 4',
+    fadenkreuz:'M12 2v6m0 8v6M2 12h6m8 0h6M12 4a8 8 0 1 0 .01 0M12 12h.01',
+    enter:'M5 12h14m-5-5 5 5-5 5',
+    folder:'M2 6a2 2 0 0 1 2-2h6l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM3 11h18'
+  });
   /* MENU_AREAS: sechs feste Bereiche in fester Reihenfolge, gleich im Schnellmenü (BuildQuick in TecMon.cs), im
      Linksklick-Fenster und auf der Companion-Seite im Browser. Dritter Wert true = nur in „Erweitert“,
      steht dann immer am Ende des Bereichs. Kartennamen sind feste Namen, der Zustand steht rechts im Kopf.
@@ -58,15 +65,34 @@ window.TecMonCockpit=function(document){
   try{const saved=JSON.parse(localStorage.getItem('tecmon-cockpit')||'{}');const page=legacy[saved.page]||saved.page;if(groups.some(g=>g[0]===page)||page==='favorites')current=page;}catch{}
   const shell=make('div','','companion-cockpit'),nav=make('nav','','cockpit-nav'),content=make('div','','cockpit-content');nav.setAttribute('aria-label','Companion-Bereiche');shell.append(content);
   document.querySelector('.minimal-hero').after(shell);
-  /* Symbolleiste links mit Suche (Nutzerentscheid 13.12.2026, ersetzt die Leiste oben): schmale feste Leiste am linken
-     Rand, oben die Suche (Strg+K), darunter die Bereiche als Symbol mit kurzem Namen, unten Favoriten und Erweitert.
-     Untermenüs öffnen rechts daneben. Das Logo steht im Fensterkopf bzw. in der Seitenleiste des Browsers. */
+  /* Eine Leiste für Browser und Desktopfenster. Logo, Suche (Strg+K), die sechs Bereiche
+     und unten die zusätzlichen Aktionen. Untermenüs öffnen rechts daneben. */
   const rail=make('div','','cockpit-rail'),railFoot=make('div','','cockpit-rail-foot');
   const searchButton=make('button','','cockpit-search-btn');searchButton.type='button';searchButton.title='Option suchen (Strg+K)';searchButton.setAttribute('aria-label','Option suchen (Strg+K)');
   searchButton.append(railIcon('search'),make('span','Suchen','cockpit-rail-label'));searchButton.addEventListener('click',()=>openSearch());
   rail.append(searchButton,nav,railFoot);const actions=document.querySelector('main>header .header-actions');if(actions)railFoot.append(actions);
   document.body.append(rail);document.body.classList.add('has-rail');
-  /* Im Browser steht die Leiste rechts neben der Seitenleiste; ist diese schmal oben (≤ 650 px), beginnt sie darunter. */
+  // Das Markenfeld und die beiden vorhandenen Links teilen die Navigation.
+  // Beim Zurückkehren zum Start bleiben offene Formulare und Eingaben erhalten.
+  const brand=document.querySelector('aside .brand');
+  if(brand){
+    rail.prepend(brand);
+    brand.addEventListener('click',event=>{
+      if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+      event.preventDefault();closeFlyouts();select('start');window.scrollTo?.(0,0);
+    });
+  }
+  const folder=document.getElementById('folder-open-side');
+  if(folder){folder.prepend(railIcon('folder'));railFoot.append(folder);}
+  const site=document.querySelector('aside a[href^="https"]');
+  if(site)railFoot.append(site);
+  const local=document.querySelector('aside .local');
+  if(local)railFoot.append(local);
+  const keycap=make('kbd');
+  keycap.setAttribute('aria-hidden','true');
+  keycap.append(make('span','Strg'),' K');
+  searchButton.setAttribute('aria-keyshortcuts','Control+k');
+  searchButton.append(keycap);
   const main=document.querySelector('main');
   const placeRail=()=>{if(!main||!main.getBoundingClientRect)return;const r=main.getBoundingClientRect();const left=Math.max(0,Math.round(r.left))+'px',top=Math.max(0,Math.round(r.top))+'px';if(rail.style.left!==left)rail.style.left=left;if(rail.style.top!==top)rail.style.top=top;const edge=Math.round(rail.getBoundingClientRect?rail.getBoundingClientRect().right:0)+'px';if(document.documentElement.style.getPropertyValue('--rail-right')!==edge)document.documentElement.style.setProperty('--rail-right',edge);};
   placeRail();window.addEventListener('resize',placeRail);window.addEventListener('scroll',placeRail,{passive:true});
@@ -329,6 +355,23 @@ window.TecMonCockpit=function(document){
       const next=list[(at+(e.key==='ArrowDown'?1:-1)+list.length)%list.length];if(next)next.focus();
     });
   }
+  // Dieselben Ziele wie im Untermenü, ohne zweite Formulare oder eigene Umschalter.
+  const quick=make('div','','cockpit-quick'),home=pages.get('start');
+  const quickTitle=make('h3','Schnellzugriff','home-section');
+  const overview=make('h3','Überblick','home-section');
+  const shortcuts=[];
+  for(const key of ['clips','videos','fadenkreuz']){
+    const entry=entries.find(item=>item.card.id===key);
+    if(!entry)continue;
+    const link=make('button','','cockpit-jump');
+    link.type='button';link.dataset.jump=key;link.setAttribute('aria-controls',key);
+    const caption=make('span','','jump-title');
+    caption.append(make('strong',entry.label),make('small',entry.hint));
+    link.append(railIcon(key),caption,railIcon('enter'));
+    link.addEventListener('click',()=>openEntry(entry));
+    shortcuts.push({link,entry});quick.append(link);
+  }
+  home.querySelector('h2').after(quickTitle,quick,overview);
   /* In „Einfach“ blendet CSS Expertenzeilen ohne hidden aus; die Pfeiltasten dürfen sie nicht ansteuern. */
   function shownEntry(n){return !n.hidden&&!n.closest('[hidden]')&&!(n.hasAttribute('data-expert')&&document.body.classList.contains('ui-simple'));}
   function openFlyout(key){for(const [k,f] of flyouts){const on=k===key;if(f.fly.hidden===on){f.fly.hidden=!on;f.button.setAttribute('aria-expanded',String(on));f.box.classList.toggle('is-open',on);}}const f=flyouts.get(key);if(f)fitFlyout(f);}
@@ -435,6 +478,9 @@ window.TecMonCockpit=function(document){
     return /^an\b/i.test(t)?'an':/^aus\b/i.test(t)?'aus':'';
   }
   function syncEntries(){
+    for(const {link,entry} of shortcuts)setHidden(link,entry.card.hidden);
+    setHidden(quickTitle,shortcuts.every(({link})=>link.hidden));
+    setHidden(quick,quickTitle.hidden);
     for(const entry of entries){
       setText(entry.state,cardState(entry.card));
       entry.node.dataset.on=entry.state.dataset.on;const off=entry.card.hidden&&entry.card.id!=='games';setHidden(entry.node,off);if(entry.row)setHidden(entry.row,off);

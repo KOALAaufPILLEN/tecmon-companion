@@ -3,6 +3,14 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.75.8 · Companion-Menü und TecMon-Schriftzug (24.12.2026)
+
+- Browser und Fenster teilen sich eine Seitenleiste mit Suche, aktiver Bereichsmarkierung und Rückkehr über das Logo. Die Startseite öffnet Clip-Puffer, letzte Videos und Fadenkreuz direkt. Die sechs Bereiche, Favoriten und die vorhandenen Karten bleiben verfügbar.
+- Der goldene Schriftzug verwendet die Flächen von T und M aus dem Emblem, eine kräftigere schwarze Kontur und ein violettes Fadenkreuz auf transparentem Grund. Beide Videoformate verwenden die geprüfte PNG-Datei der Anwendung. Die veröffentlichten Branding- und Motion-Pakete bleiben unverändert.
+- Die goldene Grafik für www.TecMon.Online ist im Videoexport über eine Prüfsumme gesichert. Intro, Spielerkarte, Short und Outro verwenden dieselbe Vorlage.
+- Kamerafahrten sind an die Szenennummer gebunden. Der Recorder bereitet die Spieleransicht vor dem Aufnahmestart vor und vergleicht die Bilddauer mit den Demo-Ticks, wenn FFprobe verfügbar ist. Das schützt auch den Wechsel vom Opfer-Intro zur Angreiferperspektive in der Deathcam.
+- Bei der Endmontage setzt FFmpeg die Bildrate nach dem Zurücksetzen der Zeitstempel. Dadurch erhalten die Standbilder von Titel und Spielerwechsel fortlaufende Zeiten. Bild und Ton verwenden für Überblendungen denselben auf ganze Bilder gerundeten Zeitraum.
+
 ## 0.75.7 · Neue Lineup-Bilder (21.12.2026)
 
 Stand: am 21.12.2026 zusammen mit Webseiten-PR #311 gemergt; Release folgt automatisch, Test auf dem Nutzer-PC offen.

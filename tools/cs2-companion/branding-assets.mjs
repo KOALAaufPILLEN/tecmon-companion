@@ -5,6 +5,9 @@ import { createHash, randomUUID } from "node:crypto";
 export const BRANDING_URL =
   "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/582387614f892df4d68301163a0f7173a8eded16/tools/cs2-companion/branding/TecMon-Branding-v3.json";
 export const BRANDING_SHA256 = "874da002d77cbbdf09fb48c31b42feb8e175471b57fa84a3317ad6459642b2cf";
+// Shipped with the app, independent of the immutable v3 and v4 downloads.
+export const WORDMARK_SHA256 = "49513590fee1a9bd137e12952dc4a9e60eabf4f289d1460d1a425fb1fa42aa77";
+export const ADDRESS_SHA256 = "91de1179d25f05128b3012d03ea984970e3b63d8b7cc8acc8755bb998b511648";
 export const BRANDING_FILES = Object.freeze({
   "logo.webp": "7e5598ef67d2d73994387e5dcda3e794fe1b353eb1ce78e887cb8f0de74725b1",
   "font.ttf": "e476562ec9c1e16cf16475895b511f08c804f438cc9a9f80a44ea50a0eeb5b65",

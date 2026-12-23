@@ -136,6 +136,11 @@ test("renderer locks/hash-checks assets, literal text, graphs and scene inputs; 
         assert.ok(!graph.includes("movie=private"));
         if(path.basename(request.args.at(-1)).startsWith('scene-')){
           assert.ok(graph.includes('[2:v]scale='));
+          assert.match(graph, /\[3:v\]scale=91:-1:flags=lanczos\[brand\]/);
+          assert.ok(request.files.some(f => path.basename(f.path) === "wordmark.png"));
+          assert.ok(request.files.some(f => path.basename(f.path) === "address.png"));
+          assert.ok(graph.includes("[4:v]split=2[cardUrl][topUrl]"));
+          assert.ok(request.args.includes("5:a:0"), "silence follows all verified overlay assets");
           assert.ok(!graph.includes('crop='),'Native radar must stay untouched');
           assert.ok(!graph.includes("enable="),'HUD must remain visible for the entire scene, including repeated POVs');
           for(const prefix of ['name-','caption-','counter-'])assert.ok(request.files.some(file=>path.basename(file.path).startsWith(prefix)));
@@ -284,7 +289,12 @@ test("animated intro leads into the esports title card and player switches use t
   const final = graphs["tecmon-highlight.mp4"];
   assert.equal(final.match(/xfade=/g).length, 5);
   assert.equal(final.match(/acrossfade=/g).length, 5);
-  assert.ok(graphs["outro.mp4"].includes("textfile=website.txt") && graphs["outro.mp4"].includes("textfile=channel.txt"));
+  assert.ok(graphs["outro.mp4"].includes("[site]overlay") && graphs["outro.mp4"].includes("textfile=channel.txt"));
+  assert.ok(graphs["intro.mp4"].includes("[site]overlay"));
+  for (const part of ["intro.mp4", "switch-1.mp4"]) {
+    assert.match(graphs[part], /setpts=PTS-STARTPTS,fps=60,(?:format=yuv420p,)?trim=end_frame=1,tpad=stop_mode=clone:stop=\d+/);
+    assert.doesNotMatch(graphs[part], /setpts=PTS-STARTPTS,tpad/);
+  }
   assert.ok(!graphs["outro.mp4"].includes("drawbox"), "animated outro replaces the static card");
   assert.ok(graphs["intro.mp4"].includes("textfile=title.txt"), "title sits in the esports banner");
   assert.ok(graphs["intro.mp4"].includes("colorkey=0x00FF00"), "title card shatters over the first gameplay frame");
@@ -405,10 +415,28 @@ test("kill badges: only checked numbers pass, fixed words in the scene graph (ki
   assert.match(graph, /text='TRIPLE KILL'/);
   assert.match(graph, /text='HEADSHOT'/);
   assert.match(graph, /\[3:v\]scale=264:84/, "Form wie der Logo-Tab aus dem geprüften Paket");
+  assert.match(graph, /\[5:v\]scale=136:-1:flags=lanczos\[brand\]/);
   assert.match(graph, /\[km1\]overlay/, "Mehrfach-Kill nutzt das Magenta-Bild");
-  assert.match(graph, /between\(t,1\.00,2\.00\)/, "erste Anzeige endet beim nächsten Kill");
+  assert.ok(graph.includes("gte(t,1.0000000)*lt(t,2.0000000)"), "erste Anzeige endet vor dem nächsten Kill");
+  assert.ok(graph.includes("[6:v]split=2[cardUrl][topUrl]"));
   assert.match(graph, /\[v\]$/);
   assert.doesNotMatch(cyberHud({ width: 1920, height: 1080, fps: 30, playerFile: "p.txt", mapFile: "m.txt", sceneFile: "s.txt", playerLength: 5 }), /KILL/);
+});
+
+test("video and audio blends share frame boundaries across the whole recording", async () => {
+  const { crossfadeGraph } = await import("../cyber-hud.mjs");
+  const parts = [
+    {kind:"film", duration:6.46}, {kind:"title", duration:3.8},
+    {kind:"scene", duration:460/60}, {kind:"outro", duration:5.47},
+  ];
+  for (const fps of [30,60]) {
+    const {graph, duration} = crossfadeGraph(parts, fps);
+    const frames = parts.reduce((n, p) => n + Math.round(p.duration*fps), 0);
+    const blends = [.5,.12,.45].map(d => Math.round(d*fps));
+    assert.equal(duration, (frames - blends.reduce((n,x)=>n+x,0))/fps);
+    assert.ok(graph.includes(`fps=${fps}[v0]`), "xfade receives a constant frame rate even if setpts clears metadata");
+    for (const frames of blends) assert.ok(graph.includes(`acrossfade=ns=${frames*48000/fps}`));
+  }
 });
 
 test("deathcam label: name only from a locked text file, fixed word (deathcam-label-v1)", async () => {

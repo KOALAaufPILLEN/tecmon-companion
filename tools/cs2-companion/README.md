@@ -2,6 +2,10 @@
 
 [← Back to my overview](../../README.md)
 
+**Start → Quick access** opens the clip buffer, recent videos or the crosshair overlay. Press **Ctrl+K** to find another setting. Click the emblem above Search to return to Start. The gold TecMon wordmark and www.TecMon.Online appear in highlight videos and Shorts.
+
+The recorder uses the scene numbers and tick rate in the analysis job. Each camera move belongs to its own scene, including when a victim intro and a different player's recording overlap. With FFprobe available, the recorder checks the video duration and the time of the last marked kill before combining scenes. If the check fails, the log identifies the affected scene and the raw takes stay in the job folder.
+
 I'm TecMon. Let me walk you from setup to your first local recording. The installer asks for your language first and continues in it; parts of my app are still German, so I've included the German labels where you need to click. You can switch my menus to English (or Spanish, French, Portuguese, Polish, Turkish, Russian) under Einstellungen › Figur, Ansicht, Autostart › „Sprache der Oberfläche“. Changes and release history live in [CHANGELOG.md](../../CHANGELOG.md).
 
 In the paint studio, **Designs** shows every base model, including earlier revisions. **Original-Skins** opens the original model's skin gallery. **Passende Augen mitladen** offers the matching LED face when choosing a model, with the option to turn it off; saved custom faces stay intact. The Companion page offers the same option. **TecMon Original** is the first tile in **Augen & Münder**: choosing it restores my original animated face on the original model while keeping your shell paint. Save applies this face choice.

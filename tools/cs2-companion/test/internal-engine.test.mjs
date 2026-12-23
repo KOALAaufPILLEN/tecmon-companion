@@ -16,6 +16,7 @@ import {
   hlaeArgs,
   cs2Root,
   encodeSequences,
+  checkCaptureTiming,
   recordInternal,
 } from "../internal-recorder.mjs";
 import { decodeShareCode, demoLinks, ensureBoiler, downloadValveDemo, BOILER } from "../valve-download.mjs";
@@ -150,6 +151,15 @@ test("Szenen werden mit Ton zusammengeführt und verbunden", async () => {
   await rm(output, { recursive: true, force: true });
 });
 
+test("Deathcam gleicht Bilddauer und Treffer mit der Tickrate des Auftrags ab", () => {
+  const clip = { startTick: 108271, endTick: 108751, deathcam: "Opfer", kills: [[108655, 1, 0]] };
+  assert.match(checkCaptureTiming(clip, 3, 64, { fps: 60, duration: 7.5 - 3.25 / 60 }), /Deathcam 4/);
+  assert.throws(() => checkCaptureTiming(clip, 3, 64, { fps: 60, duration: 5.98 }), /Tick 108655 fehlt/);
+  assert.throws(() => checkCaptureTiming(clip, 3, 64, { fps: 60, duration: 6.5 }), /Dauer weicht/);
+  assert.throws(() => checkCaptureTiming(clip, 3, 64, { fps: 60, duration: 9 }), /Dauer weicht/);
+  assert.throws(() => checkCaptureTiming({ ...clip, endTick: 108656 }, 3, 64, { fps: 60, duration: 6 }), /Tick 108655 fehlt/);
+});
+
 test("Gesamte Aufnahme ohne CS Demo Manager, mit Aufräumen", async () => {
   const dir = await temp();
   const root = path.join(dir, "cs2");
@@ -178,7 +188,14 @@ test("Gesamte Aufnahme ohne CS Demo Manager, mit Aufräumen", async () => {
   let naps = 0;
   let plan = null;
   let launched = null;
+  const measured = [];
   const system = {
+    probeVideo: async (_exe, file) => {
+      assert.equal(path.basename(file), "video.mp4");
+      assert.ok(existsSync(file));
+      measured.push(path.basename(path.dirname(file)));
+      return { duration: 10, fps: 60 };
+    },
     verifyCs2: async (file) => ({ ok: true, reason: "", path: file }), // Testdatei ist keine echte cs2.exe
     plugin: async () => Buffer.from("dll"),
     isRunning: async (image) => (image === "steam.exe" ? true : cs2),
@@ -203,6 +220,7 @@ test("Gesamte Aufnahme ohne CS Demo Manager, mit Aufräumen", async () => {
   };
   const files = await recordInternal({ recording, job, demo, installation, cs2Exe, cacheDir: path.join(dir, "cache"), system });
   assert.equal(launched.exe, installation.hlaeExe);
+  assert.deepEqual(measured, ["1-sequence", "2-sequence"]);
   assert.equal(launched.env.USRLOCALCSGO, path.join(dir, "private", "hlae-config"));
   assert.equal(plan.length, 2);
   assert.deepEqual(files, [path.join(output, "tecmon-highlight.mp4")]);

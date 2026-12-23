@@ -887,10 +887,12 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   in `games.mjs`), bis sie mehr Companion-Funktionen haben; Deadlock hat noch kein Paket (`noPackage`). Alte Sprünge auf
   `videos` führen über `legacy` zu Spiele.
 - **Symbolleiste links und Suche (Nutzerentscheid 13.12.2026, Karte „A + Suche“, ersetzt die Leiste oben):** Die Bereiche
-  stehen in einer festen schmalen Leiste am linken Rand (`.cockpit-rail`, `--rail-w`, im Browser rechts neben der
-  Seitenleiste): oben „Suchen“, darunter die sechs Bereiche als eigenes Linien-Symbol (`ICONS` in `menu.js`, keine fremden
+  stehen in einer gemeinsamen Leiste am linken Rand (`.cockpit-rail`, `--rail-w`).
+  Über „Suchen“ steht das Originalemblem, bei mehr als 914 px zusätzlich der goldene Schriftzug. Das Emblem
+  wechselt ohne Neuladen zu Start. Darunter folgen die sechs Bereiche als eigenes Linien-Symbol (`ICONS` in `menu.js`, keine fremden
   Icons oder Bilddateien) mit vollem Namen, unten Favoriten (nur im Browser, im Fenster ★ im Kopf) und Erweitert. Das Logo
-  steht im Fensterkopf bzw. in der Seitenleiste des Browsers, nicht in der Leiste. Untermenüs öffnen rechts daneben auf
+  hat eine schwarze Kontur ohne versetzten Schatten. Das kleine o bleibt hinter dem violetten Fadenkreuz transparent.
+  Der Schnellzugriff öffnet die vorhandenen Karten, ohne Formulare zu kopieren. Untermenüs öffnen rechts daneben auf
   Höhe ihres Bereichs (`fitFlyout()`: nach oben schieben, wenn es unten nicht passt, nie hinter `#work-footer`, sonst innen
   scrollen). Pfeil hoch/runter wechselt den Bereich, Pfeil rechts öffnet das Untermenü, Pfeil links schließt es.
   Suche (`openSearch()`, Strg+K oder Lupe): dunkles, durchsichtiges Overlay, sucht in Name, Hinweis, Gruppe und Bereich der

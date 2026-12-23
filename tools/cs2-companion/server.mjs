@@ -1405,6 +1405,8 @@ export async function createCompanion({
         // Sprachkataloge nur aus der festen Liste (UI_LANGUAGES), nie freie Pfade.
         ...Object.fromEntries(UI_LANGUAGES.filter((l) => l !== "de").map((l) => [`/i18n/${l}.json`, [`i18n/${l}.json`, "application/json; charset=utf-8"]])),
         "/style.css": ["style.css", "text/css; charset=utf-8"],
+        "/cockpit.css": ["cockpit.css", "text/css; charset=utf-8"],
+        "/wordmark.svg": ["wordmark.svg", "image/svg+xml"],
         "/logo.webp": ["logo.webp", "image/webp"],
         "/favicon.ico": ["favicon.ico", "image/x-icon"],
         ...Object.fromEntries(FIGURE_BASE_MODELS.map(({id})=>[`/figure-models/${id}.png`,[`figure-models/${id}.png`,"image/png"]])),
