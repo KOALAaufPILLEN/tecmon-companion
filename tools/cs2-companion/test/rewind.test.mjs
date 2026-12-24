@@ -7,6 +7,20 @@ import { verifyBrandingPack, sha256 } from "../branding-assets.mjs";
 import { renderBranding, sequenceFile } from "../video-branding.mjs";
 import { readRewindFiles } from "../rewind-renderer.mjs";
 import { planRewind, rewindCuts, renderRewind } from "../rewind.mjs";
+import { videoText, killTime } from "../public/rewind/video-text.js";
+
+test("YouTube text stays English across both aspect ratios and uses decimal points", async () => {
+  const bundle = await readRewindFiles();
+  assert.ok(bundle.has("video-text.js"));
+  assert.equal(videoText.matchOutro, "YOUR MATCH. YOUR MOMENTS.");
+  assert.equal(videoText.clipOutro, "YOUR GAME. YOUR MOMENTS.");
+  assert.equal(killTime(5.6875 - 2), "IN 3.69s");
+  assert.equal(videoText.scene, "SCENE");
+  assert.equal(videoText.mouse, "MOUSE");
+  for (const file of ["intro.js", "outro.js", "overlay.js", "short.js", "panel.js"]) {
+    assert.doesNotMatch(bundle.get(file).toString(), /DEIN MATCH|DEINE MOMENTE|SZENE |"STRG"|"MAUS"|"BLICK"/);
+  }
+});
 
 const job = {
   format: "tecmon-cs2-job",
@@ -149,4 +163,41 @@ test("Rewind uses locked frames and source files, first and last scene, isolated
   assert.equal(plans[3].scene.track, null);
   assert.deepEqual(durations, [5, 1, 2, 0.5, 5, 13.5]);
   assert.deepEqual(await readdir(path.join(directory, "branding-work")), []);
+});
+
+test("team video preserves all three scenes and adds one transition except on a deathcam", async () => {
+  const directory = await mkdtemp(path.join(tmpdir(), "tm-team-"));
+  const assets = verifyBrandingPack(await readFile(new URL("../branding/TecMon-Branding-v3.json", import.meta.url)));
+  const [a, b] = job.sequences;
+  const sequences = [a, b, { ...b, startTick: 320, endTick: 448, kills: [] }];
+  for (const [i, s] of sequences.entries()) {
+    await writeFile(path.join(directory, sequenceFile(s, i)), "mock-source");
+  }
+  const draw = async ({ output }) => {
+    await writeFile(output, "checked");
+    return { path: output, sha256: sha256("checked") };
+  };
+  for (const deathcam of ["", "Alpha"]) {
+    const parts = [];
+    await renderBranding({
+      job: {
+        ...job, branding: { intro: false, outro: false },
+        sequences: [a, { ...b, deathcam }, sequences[2]],
+      },
+      directory, assets,
+      rewind: (options) => renderRewind({ ...options, edge: "fixture", draw }),
+      probe: async () => ({ width: 1280, height: 720, duration: 0.6, fps: 30, audio: false }),
+      progress: (message) => assert.doesNotMatch(message, /nicht verfügbar/),
+      execute: async ({ args, files }) => {
+        const output = args.at(-1);
+        if (path.basename(output).startsWith("switch-")) {
+          assert.ok(files.some(f => f.path.endsWith("rewind-name-1.txt")));
+          assert.ok(files.some(f => f.path.endsWith("cyber-stinger.png")));
+        }
+        parts.push(Number(args[args.indexOf("-t") + 1]));
+        await writeFile(output, "mp4");
+      },
+    });
+    assert.deepEqual(parts, deathcam ? [0.6, 0.6, 0.6, 1.8] : [0.6, 1.1, 0.6, 0.6, 2.9]);
+  }
 });

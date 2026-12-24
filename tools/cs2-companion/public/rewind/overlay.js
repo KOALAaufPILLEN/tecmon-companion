@@ -1,4 +1,5 @@
 import { paintInputs } from "./panel.js";
+import { videoText } from "./video-text.js";
 import { letters, loadWordmark, address } from "./word.js";
 const f = (x, a = 0, b = 1) => Math.max(a, Math.min(x, b));
 const smooth = (a, b, t) => {
@@ -181,7 +182,7 @@ export async function makeHud(src, canvas, track, info) {
     txt(info.map.toUpperCase(), 174, 25.5, 21, amber, 1.5, "left", 68);
     rect(247, 17, 1.5, 18, "#b8a1d48f");
     txt(
-      "SZENE " + info.scene + "/" + info.total,
+      videoText.scene + " " + info.scene + "/" + info.total,
       261,
       25.5,
       20,

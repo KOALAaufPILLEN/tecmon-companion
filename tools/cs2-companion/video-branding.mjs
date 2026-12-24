@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { sha256, BRANDING_FILES, MOTION_FILES, WORDMARK_SHA256, ADDRESS_SHA256 } from "./branding-assets.mjs";
 import { renderRewind, rewindCuts } from "./rewind.mjs";
 import { validateJob } from "./job.mjs";
+import { videoText } from "./public/rewind/video-text.js";
 import { runTool } from "./managed-installation.mjs";
 import { filterGraph, withFilter } from "./video-filters.mjs";
 import { renderInputPanel, shortScene, SHORT } from "./input-overlay.mjs";
@@ -21,13 +22,13 @@ export const visualPlayerName = (value) =>
     .replace(/[^\p{L}\p{M}\p{N} ._+\-]/gu, " ")
     .replace(/\s+/g, " ")
     .trim()
-    .slice(0, 64) || "Spieler";
+    .slice(0, 64) || videoText.player;
 export function brandingTitle(job) {
   const players = [
     ...new Map(job.sequences.map((s) => [s.steamId, visualPlayerName(s.playerName)])).values(),
   ];
   return {
-    title: players.length === 1 ? `${players[0]} · HIGHLIGHTS` : "TEAM-HIGHLIGHTS",
+    title: players.length === 1 ? `${players[0]} · HIGHLIGHTS` : videoText.teamHighlights,
     players: players.join(" × "),
   };
 }
@@ -170,7 +171,7 @@ export async function renderBranding({
       ),
     );
     await artifact("map.txt", clipText(`${mapLabel(job.map)} · TECMON`, 80));
-    await artifact("outro.txt", "DEIN MATCH. DEINE MOMENTE.");
+    await artifact("outro.txt", videoText.matchOutro);
     const address = await readFile(new URL("./public/address.png", import.meta.url));
     if (sha256(address) !== ADDRESS_SHA256)
       throw new Error("Die Prüfsumme der TecMon-Webadresse stimmt nicht.");
@@ -182,7 +183,7 @@ export async function renderBranding({
     await artifact("wordmark.png", wordmark);
     await artifact("hud-mode.txt", "PLAYER POV // HIGHLIGHT");
     await artifact("switch-label.txt", "POV SWITCH // NEXT PLAYER");
-    await artifact("switch-footer.txt", "TEC / MON     ·     DEIN MATCH. DEINE MOMENTE.");
+    await artifact("switch-footer.txt", "TEC / MON     ·     " + videoText.matchOutro);
     const parts = [];
     const hud2 = Boolean(motion && motion["hud-v2.png"]);
     async function encode(name, inputs, graph, audio, duration, files) {
@@ -258,12 +259,34 @@ export async function renderBranding({
         [...files, "wordmark.png", "address.png", { path: source.file, sha256: source.sha256 }],
       );
     }
+    // Same standalone transition in both renderers. Only the two still frames
+    // are blended, so this never changes either recording's playback time.
+    async function insertPlayerSwitch(i, existingLabel) {
+      const sequence = job.sequences[i], source = sources[i];
+      if (job.short || !i || sequence.deathcam || job.sequences[i-1].deathcam || job.sequences[i-1].steamId === sequence.steamId) return;
+      const full = visualPlayerName(sequence.playerName);
+      const displayName = full.length > 30 ? full.slice(0,29) + "…" : full;
+      const label = existingLabel ?? await artifact(`rewind-name-${i}.txt`, displayName);
+      const partName = existingLabel ? `switch-${i}` : `switch-rewind-${i}`;
+      progress(`Spielerwechsel zu ${displayName} …`);
+      const previous=sources[i-1];
+      const previousFrame=Math.max(0,previous.info.duration-1/fps);
+      if(motion){
+        await encode(partName,
+          ['-i','motion-'+style.stinger,'-ss',previousFrame.toFixed(6),'-i',previous.file,'-i',source.file],
+          playerStinger({width:w,height:h,fps,nextFile:label,playerLength:displayName.length,style}),'0:a:0',style.stingerSeconds,
+          [label,'motion-'+style.stinger,'switch-label.txt',{path:previous.file,sha256:previous.sha256},{path:source.file,sha256:source.sha256}]);
+      }else await encode(partName,
+        ['-ss',previousFrame.toFixed(6),'-i',previous.file,'-i',source.file,'-loop','1','-i','cyber-stinger.png','-loop','1','-i','logo.webp'],
+        playerSwitch({width:w,height:h,fps,nextFile:label,playerLength:displayName.length}), '4:a:0',SWITCH_SECONDS,
+        [label,'cyber-stinger.png','switch-label.txt','switch-footer.txt',{path:previous.file,sha256:previous.sha256},{path:source.file,sha256:source.sha256}]);
+    }
     const hasDeathcam = job.sequences.some(s => s.deathcam);
     if (rewind) {
       try {
         await rewind({
           job, sources, work, assets, address, wordmark, execute, ffmpeg, launcher,
-          artifact, encode, progress, displayName: visualPlayerName, map: mapLabel(job.map),
+          artifact, encode, insertPlayerSwitch, progress, displayName: visualPlayerName, map: mapLabel(job.map),
         });
       } catch (error) {
         // Never mix incomplete Rewind parts into a fallback render.
@@ -417,20 +440,7 @@ export async function renderBranding({
         clipText(mapLabel(job.map), 20),
       );
       const counter=await artifact(`counter-${i}.txt`,`${String(i+1).padStart(2,'0')}/${String(sources.length).padStart(2,'0')}`);
-      if(i>0 && !sequence.deathcam && !job.sequences[i-1].deathcam && job.sequences[i-1].steamId!==sequence.steamId){
-        progress(`Cyberpunk-Spielerwechsel zu ${displayName} …`);
-        const previous=sources[i-1];
-        const previousFrame=Math.max(0,previous.info.duration-1/fps);
-        if(motion){
-          await encode(`switch-${i}`,
-            ['-i','motion-'+style.stinger,'-ss',previousFrame.toFixed(6),'-i',previous.file,'-i',source.file],
-            playerStinger({width:w,height:h,fps,nextFile:label,playerLength:displayName.length,style}),'0:a:0',style.stingerSeconds,
-            [label,'motion-'+style.stinger,'switch-label.txt',{path:previous.file,sha256:previous.sha256},{path:source.file,sha256:source.sha256}]);
-        }else await encode(`switch-${i}`,
-          ['-ss',previousFrame.toFixed(6),'-i',previous.file,'-i',source.file,'-loop','1','-i','cyber-stinger.png','-loop','1','-i','logo.webp'],
-          playerSwitch({width:w,height:h,fps,nextFile:label,playerLength:displayName.length}), '4:a:0',SWITCH_SECONDS,
-          [label,'cyber-stinger.png','switch-label.txt','switch-footer.txt',{path:previous.file,sha256:previous.sha256},{path:source.file,sha256:source.sha256}]);
-      }
+      await insertPlayerSwitch(i, label);
       const filter=sequence.filter?filterGraph(sequence.filter,'game0','game',w,h):null;
       // Kills als Sekunden ab Szenenbeginn (kill-badge-v1).
       // Nur mit den geprüften Bildern aus dem Video-Paket (ab Motion v4).

@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 
 const root = new URL("../tools/cs2-companion/", import.meta.url);
 const files = [
-  "draw.js", "intro.js", "outro.js", "deck.js", "overlay.js", "panel.js", "short.js", "word.js",
+  "draw.js", "intro.js", "outro.js", "deck.js", "overlay.js", "panel.js", "short.js", "word.js", "video-text.js",
   "three.core.min.js", "three.module.min.js", "mesh.bin", "diffuse.webp", "emissive.webp",
   "face-blink.webp", "face-focus.webp", "face-happy.webp", "face-idle.webp", "face-wink.webp",
   "bot0.webp", "bot1.webp", "bot2.webp", "bot3.webp", "bot4.webp", "intro.m4a", "outro.m4a",

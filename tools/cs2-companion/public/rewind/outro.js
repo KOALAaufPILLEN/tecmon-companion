@@ -1,5 +1,6 @@
 import * as T from "./three.module.min.js";
 import { loadBot } from "./intro.js";
+import { videoText } from "./video-text.js";
 import { letters, loadWordmark, address } from "./word.js";
 
 const clamp = (x) => Math.min(1, Math.max(0, x));
@@ -363,7 +364,7 @@ export async function boot(w, h) {
     c.fillStyle = "#efe6ff";
     c.shadowColor = "#ad5bff";
     c.shadowBlur = 15;
-    c.fillText("DEIN MATCH. DEINE MOMENTE.", X, sy, 706);
+    c.fillText(videoText.matchOutro, X, sy, 706);
     c.shadowBlur = 0;
     for (const sign of [-1, 1]) {
       const x = X + sign * (tall ? 327 : 306),

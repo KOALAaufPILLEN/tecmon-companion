@@ -10,6 +10,7 @@
  */
 import { deflateSync } from "node:zlib";
 import { killWords } from "./cyber-hud.mjs";
+import { videoText } from "./public/rewind/video-text.js";
 
 /** Bits im Feld `keys` (gleiche Liste wie `INPUT_KEYS` in lib/demoReplay/inputTrack.ts der Webseite). */
 export const KEYS = Object.freeze([
@@ -18,7 +19,7 @@ export const KEYS = Object.freeze([
   { id: "s", label: "S" },
   { id: "d", label: "D" },
   { id: "space", label: "SPACE" },
-  { id: "ctrl", label: "CTRL" },
+  { id: "ctrl", label: videoText.control },
   { id: "shift", label: "SHIFT" },
   { id: "e", label: "E" },
   { id: "r", label: "R" },
@@ -365,8 +366,8 @@ export function panelLabels(withKeys) {
   const half = MOUSE.w / 2;
   list.push(label("M1", MOUSE.x + half / 2, y0 + MOUSE.y + MOUSE.buttonH / 2 + 12, 24, "white"));
   list.push(label("M2", MOUSE.x + half * 1.5, y0 + MOUSE.y + MOUSE.buttonH / 2 + 12, 24, "white"));
-  list.push(label("MAUSWEG", PAD.x + PAD.w / 2, y0 + PAD.y + PAD.h + 30, 20, "0x9cefff", 1));
-  list.push(label(withKeys ? "EINGABEN AUS DER DEMO" : "TASTEN: DEMO NEU AUSWERTEN", X0 + U * 3.1, y0 + 418, 20, "0x9cefff", 1));
+  list.push(label(videoText.aimTrail, PAD.x + PAD.w / 2, y0 + PAD.y + PAD.h + 30, 20, "0x9cefff", 1));
+  list.push(label(withKeys ? videoText.demoInputs : videoText.noKeys, X0 + U * 3.1, y0 + 418, 20, "0x9cefff", 1));
   return list;
 }
 
