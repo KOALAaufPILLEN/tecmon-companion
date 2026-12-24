@@ -57,9 +57,8 @@ Auftrag (`agent-swap.mjs` im Companion erzeugt ihn):
   Im Bereich ab `start` bis vor `end` ermittelt der erste Durchgang die aktive
   Waffe über den Handle samt Seriennummer. Die erste passende Nutzung gewinnt.
   Das Aussehen bleibt ab der Erzeugung stabil, auch bei einer späteren Übergabe.
-  Bei Schusswaffen ohne Treffer gilt weiter der ursprüngliche Besitzer.
-- Skins (`src/skins.rs`) für Waffen des Spielers
-  setzt der Rewriter die Attribute 6 (Paintkit), 7 (Muster) und 8 (Abnutzung)
+  Ist für eine Schusswaffe kein Träger zugeordnet, gilt weiter der ursprüngliche Besitzer.
+- Für Waffen des Spielers setzt der Rewriter (`src/skins.rs`) die Attribute 6 (Paintkit), 7 (Muster) und 8 (Abnutzung)
   in `m_NetworkedDynamicAttributes`, die Fallback-Werte, eine eigene markierte
   Item-ID (oberstes Byte `0x7E`; nie `0xF…`, das liest CS2 als Faux-ID mit
   Definition und Paintkit und stürzt bei Unsinn-Werten ab), Qualität und das Namensschild
