@@ -114,6 +114,9 @@ test("short scene graph: cropped gameplay, panel input, names only from locked f
   assert.ok(graph.includes("[4:v]scale=214:-1:flags=lanczos[site]"));
   assert.ok(graph.includes("textfile=name-0.txt:expansion=none"));
   assert.ok(graph.includes("text='DOUBLE KILL'"));
+  for (const word of ["AIM TRAIL", "CTRL", "DEMO INPUTS"]) assert.ok(graph.includes("text='" + word + "'"));
+  const noKeys = shortScene({ source: { width: 1920, height: 1080 }, fps: 60, playerFile: "n.txt", mapFile: "m.txt", inputs: track(0, 320, 4, false) });
+  assert.match(noKeys, /NO KEY DATA/);
   assert.ok(!graph.includes("KOALA"));
   const noPanel = shortScene({ source: { width: 1280, height: 720 }, fps: 30, playerFile: "n.txt", mapFile: "m.txt" });
   assert.doesNotMatch(noPanel, /\[pan\]/);

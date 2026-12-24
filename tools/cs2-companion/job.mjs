@@ -1,4 +1,5 @@
 import { shareCode } from "./share-code.mjs";
+import { videoText } from "./public/rewind/video-text.js";
 import { filterId } from "./video-filters.mjs";
 import { cleanSkins } from "./skin-swap.mjs";
 import { cleanAgents, cleanChicken, cleanChickenLook } from "./agent-swap.mjs";
@@ -67,7 +68,7 @@ export function validateJob(value) {
       startTick: s.startTick,
       endTick: s.endTick,
       steamId: s.steamId,
-      playerName: text(s.playerName, 64) || "Spieler",
+      playerName: text(s.playerName, 64) || videoText.player,
       ...(s.slot === undefined ? {} : { slot: s.slot }),
       ...(cuts.length ? { cuts } : {}),
       // Filter nur für das Gameplay dieser Szene (video-filter-v1); unbekannt = keiner.

@@ -3,6 +3,11 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.75.9 · Englische Videotexte für YouTube (24.12.2026)
+
+- Das Intro bleibt bei „HIGHLIGHTS“. Das neue Rewind-Outro zeigt in beiden Formaten „YOUR MATCH. YOUR MOMENTS.“. Der Clip-Abspann verwendet „YOUR GAME. YOUR MOMENTS.“.
+- Spielerkarte, Eingabeanzeige und Shorts verwenden englische Beschriftungen. Zeitangaben wie „IN 3.69s“ verwenden einen Dezimalpunkt. Die Menüsprache, Spielernamen und selbst gewählte Titel bleiben erhalten.
+
 ## 0.75.8 · Rewind, Deathcam und Companion-Menü (24.12.2026)
 
 Am 24.12.2026 mit #252 (`7c7f837`) und #253 (`e189ebf`) gemergt und als [v0.75.8](https://github.com/KOALAaufPILLEN/tecmon-companion/releases/tag/v0.75.8) veröffentlicht. Ubuntu- und Windows-Prüfungen beider PRs bestanden. Der erste Installer-Test erkannte den fehlenden Spielerwechsel vor der Veröffentlichung. Mit der Korrektur bestanden Erstinstallation, Reparatur und der geschützte Videoexport. 487 Tests bestanden, drei plattformbedingt übersprungen.

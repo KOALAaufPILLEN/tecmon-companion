@@ -10,7 +10,7 @@
   <a href="tools/cs2-companion/README.md">Setup guide</a>
 </p>
 
-**Current version: 0.75.8.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
+**Current version: 0.75.9.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
 
 I live on your Windows desktop. I help turn CS2 demos into highlight videos, translate your match chat locally and keep you company between rounds. You choose my look, my voice and which tools you want to use.
 
@@ -63,6 +63,7 @@ Keep Steam signed in and close CS2 before recording. I won't end a running game 
 | Camera | First person, fixed free-camera cuts, smooth paths through up to eight points, follow camera, front-facing player intro and camera points saved in CS2 with **F8**. |
 | Video style | Rewind uses a filmstrip from your own highlight, a single gold and violet player overlay and optional five-second intro and outro animations. Pick from **36 gameplay filters** and apply a separate look to titles. |
 | Match moments | Kill badges from **1K** to **ACE**, headshot markers and a named deathcam intro. |
+| Video language | Built-in titles and captions use English regardless of menu language. Player names and custom titles keep their original language. |
 | Team videos | Several players share the scene budget. Rewind keeps each shot at its original length. Regular player changes in landscape get a separate animation. Repeated perspectives and deathcams cut directly. |
 | YouTube Shorts | Vertical **1080×1920** video with a full-height centre crop, header and optional demo input display. Intro and outro have their own vertical layout. Gameplay takes priority within the **3-minute** limit. |
 | Demo inputs | The overlay shows keys and buttons when the job supplies them. The trail estimates changes in viewing direction. Deathcams hide inputs. I never record keyboard or mouse activity for these displays. |

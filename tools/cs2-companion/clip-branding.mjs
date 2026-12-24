@@ -4,6 +4,7 @@ import { createReadStream } from "node:fs";
 import { createHash } from "node:crypto";
 import { sha256, BRANDING_FILES, ADDRESS_SHA256 } from "./branding-assets.mjs";
 import { lockedFfmpeg, probeVideo } from "./video-branding.mjs";
+import { videoText } from "./public/rewind/video-text.js";
 import { brandedName } from "./clips.mjs";
 import { runTool } from "./managed-installation.mjs";
 
@@ -80,7 +81,7 @@ export async function renderClipBranding({
       `drawtext=fontfile=font.ttf:textfile=${file}:expansion=none:fontsize=${n(size)}:fontcolor=${color}:x=${x}:y=${y}${extra}`;
     await artifact("title.txt", labels.title);
     await artifact("game.txt", `${labels.label} · TECMON`);
-    await artifact("outro.txt", "DEIN SPIEL. DEINE MOMENTE.");
+    await artifact("outro.txt", videoText.clipOutro);
     const address = await readFile(new URL("./public/address.png", import.meta.url));
     if (sha256(address) !== ADDRESS_SHA256) throw Error("Die Prüfsumme der TecMon-Webadresse stimmt nicht.");
     await artifact("address.png", address);
