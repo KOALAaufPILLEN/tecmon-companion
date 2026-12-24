@@ -25,8 +25,8 @@ export function killBadges(kills,n,input,plain,multi){
  let last=input;
  kills.forEach(({t,n:count,hs},i)=>{
   const end=kills[i+1]?Math.min(kills[i+1].t,t+2.6):t+2.6;
-  const on=`between(t,${t.toFixed(2)},${end.toFixed(2)})`;
-  const fade=`alpha='min(1,(t-${t.toFixed(2)})/0.12)'`;
+  const on=`gte(t,${t.toFixed(7)})*lt(t,${end.toFixed(7)})`;
+  const fade=`alpha='min(1,(t-${t.toFixed(7)})/0.12)'`;
   const [big,small]=killWords(count);
   const isMulti=count>=2;
   parts.push(`[${last}][${pick[i]}${i}]overlay=${n(x)}:${n(y)}:enable='${on}'[kb${i}]`);
@@ -73,8 +73,12 @@ export function cyberHud({width,height,fps,playerFile,mapFile,sceneFile,playerLe
   hud=`[2:v]scale=${width}:${height},format=yuva444p,hue=h='22*sin(2*PI*t/7)':s='1+0.12*sin(2*PI*t/7)'[hud];[game][hud]overlay=0:0[base];`;
  }
  return game+hud+
-  `[1:v]scale=${n(56)}:${n(56)}[logo];[base][logo]overlay=${n(1660)}:${n(30)},`+
-  [text('hud-brand.txt',26,1727,38,'0xefc96d'),text('hud-site.txt',14,1727,70,'0x9cefff'),
+  `[1:v]scale=${n(56)}:${n(56)}[logo];[base][logo]overlay=${n(1660)}:${n(30)}[marked];`+
+  `[${kills?.length?5:3}:v]scale=${n(136)}:-1:flags=lanczos[brand];[marked][brand]overlay=${n(1724)}:${n(34)}:eof_action=repeat,`+
+  `drawbox=x=${n(49)}:y=${n(963)}:w=${n(381)}:h=${n(40)}:color=0x100b1e@0.91:t=fill[card];`+
+  `[${kills?.length?6:4}:v]split=2[cardUrl][topUrl];[topUrl]scale=${n(150)}:-1:flags=lanczos[tiny];[cardUrl]scale=${n(281)}:-1:flags=lanczos[site];`+
+  `[card][tiny]overlay=${n(1719)}:${n(76)}-h/2:eof_action=repeat[signed];[signed][site]overlay=${n(99)}:${n(983)}-h/2:eof_action=repeat,`+
+  [
    text(mapFile,14,64,932,'0xb7efff'),text('hud-mode.txt',16,64,854,'0x85e8ef'),
    text(sceneFile,16,348,854,'0xb6a3ff'),text(playerFile,size,64,885,'0xf3d48c'),
    ...(deathcamFile?[deathcamBar(deathcamFile,n)]:[])].join(',')+
@@ -87,7 +91,7 @@ export const SWITCH_SECONDS=1.1;
  */
 export function playerSwitch({width,height,fps,nextFile,playerLength}){
  const n=v=>Math.max(1,Math.round(v*width/1920));
- const freeze=(input,label)=>`[${input}:v]scale=${width}:${height},fps=${fps},trim=end_frame=1,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=1.2,fps=${fps},settb=AVTB,format=yuv420p[${label}];`;
+ const freeze=(input,label)=>`[${input}:v]scale=${width}:${height},setpts=PTS-STARTPTS,fps=${fps},trim=end_frame=1,tpad=stop_mode=clone:stop=${Math.ceil(1.2*fps)},fps=${fps},settb=AVTB,format=yuv420p[${label}];`;
  const text=(file,size,y,color)=>`drawtext=fontfile=font.ttf:textfile=${file}:expansion=none:fontsize=${n(size)}:fontcolor=${color}:x=(w-text_w)/2:y=${n(y)}`;
  return freeze(0,'old')+freeze(1,'next')+
   `[old][next]xfade=transition=fade:duration=0.05:offset=0.5[game];`+
@@ -127,7 +131,7 @@ export function playerStinger({width,height,fps,nextFile,playerLength,style=MOTI
  const text=(file,size,y,color)=>`drawtext=fontfile=font.ttf:textfile=${file}:expansion=none:fontsize=${n(size)}:fontcolor=${color}:borderw=${n(3)}:bordercolor=black@0.75:shadowcolor=black@0.85:shadowx=${n(2)}:shadowy=${n(2)}:x=(w-text_w)/2:y=${n(y)}:${fade}`;
  const nameSize=Math.min(84,Math.max(36,Math.floor(1200/Math.max(playerLength,12))));
  const unmix=unmixGreen(style.key),key=keyColor(style.key);
- const hold=(input,label)=>`[${input}:v]scale=${width}:${height},setsar=1,fps=${fps},format=yuv420p,trim=end_frame=1,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=${style.stingerSeconds+0.5},fps=${fps},settb=AVTB[${label}];`;
+ const hold=(input,label)=>`[${input}:v]scale=${width}:${height},setsar=1,setpts=PTS-STARTPTS,fps=${fps},format=yuv420p,trim=end_frame=1,tpad=stop_mode=clone:stop=${Math.ceil((style.stingerSeconds+0.5)*fps)},fps=${fps},settb=AVTB[${label}];`;
  return hold(1,'old')+hold(2,'next')+
   `[old][next]xfade=transition=fade:duration=0.3:offset=${(style.cut-0.15).toFixed(2)}[under];`+
   // Bis zum Deckmoment hartes Freistellen (Figur bleibt deckend), danach weiches Freistellen mit
@@ -147,15 +151,26 @@ export function blendSeconds(previous,next){
 }
 /** Endmontage mit echten Überblendungen statt harter Schnitte: Bild per xfade, Ton per acrossfade. */
 export function crossfadeGraph(parts,fps){
- const prep=parts.map((p,i)=>`[${i}:v]fps=${fps},format=yuv420p,setsar=1,settb=AVTB,setpts=PTS-STARTPTS[v${i}];[${i}:a]aresample=48000,aformat=channel_layouts=stereo,asetpts=PTS-STARTPTS[a${i}];`).join('');
- let video='v0',audio='a0',length=parts[0].duration,chain='';
+ // setpts can drop frame-rate metadata. fps must be last before xfade.
+ // Round each clip and blend once. Use that same frame clock for AAC trim and padding.
+ const frames=parts.map(p=>Math.max(1,Math.round(p.duration*fps)));
+ const samples=n=>Math.round(n*48000/fps);
+ const prep=parts.map((p,i)=>
+  `[${i}:v]setpts=PTS-STARTPTS,format=yuv420p,setsar=1,fps=${fps},tpad=stop_mode=clone:stop=1,trim=end_frame=${frames[i]},fps=${fps}[v${i}];`+
+  `[${i}:a]aresample=48000,aformat=channel_layouts=stereo,apad,atrim=end_sample=${samples(frames[i])},asetpts=N/SR/TB[a${i}];`
+ ).join('');
+ let video='v0',audio='a0',length=frames[0],chain='';
  for(let i=1;i<parts.length;i++){
-  const d=blendSeconds(parts[i-1],parts[i]);
+  const d=Math.round(fps*blendSeconds(parts[i-1],parts[i]));
   const last=i===parts.length-1;
   const vo=last?'v':`x${i}`,ao=last?'a':`y${i}`;
-  chain+=`[${video}][v${i}]xfade=transition=fade:duration=${d.toFixed(3)}:offset=${(length-d).toFixed(3)}[${vo}];[${audio}][a${i}]acrossfade=d=${d.toFixed(3)}[${ao}];`;
-  video=vo;audio=ao;length+=parts[i].duration-d;
+  if(d===0){
+   chain+=`[${video}][v${i}]concat=n=2:v=1:a=0,fps=${fps}[${vo}];[${audio}][a${i}]concat=n=2:v=0:a=1[${ao}];`;
+  }else{
+   chain+=`[${video}][v${i}]xfade=transition=fade:duration=${(d/fps).toFixed(7)}:offset=${((length-d)/fps).toFixed(7)}[${vo}];[${audio}][a${i}]acrossfade=ns=${samples(d)}[${ao}];`;
+  }
+  video=vo;audio=ao;length+=frames[i]-d;
  }
  if(parts.length===1) chain='[v0]null[v];[a0]anull[a];';
- return {graph:(prep+chain).replace(/;$/,''),duration:length};
+ return {graph:(prep+chain).replace(/;$/,''),duration:length/fps};
 }

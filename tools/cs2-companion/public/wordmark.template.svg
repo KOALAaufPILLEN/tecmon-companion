@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" role="img" aria-labelledby="name" viewBox="-30 0 1520 332" width="3040" height="664">
+<title id="name">TecMon</title>
+<defs>
+  <!-- Original TM is used as the material for both capitals. The stem alone
+       is lengthened so the T can stand on the baseline beside the lowercase. -->
+  <image id="badge" width="1254" height="1254" xlink:href="__TM_LOGO__"/>
+  <path id="T" d="M22 25H492L434 72H282V259L257 282 232 259V72H80Z"/>
+  <path id="M" d="M668 25H749L870 130 991 25H1072L1007 89V225L951 283V109L870 184 789 109V283L733 225V89Z"/>
+  <clipPath id="upperT"><path d="M22 25H492L434 72H282V259L257 282 232 259V72H80Z"/></clipPath>
+  <clipPath id="upperM"><path d="M668 25H749L870 130 991 25H1072L1007 89V225L951 283V109L870 184 789 109V283L733 225V89Z"/></clipPath>
+  <clipPath id="stem"><path d="M232 68H282V261H232Z"/></clipPath>
+  <clipPath id="tip"><path d="M232 258H282V283H232Z"/></clipPath>
+  <path id="e" fill-rule="evenodd" d="M361 201C367 224 385 236 411 236H504L462 274H404C348 274 307 236 307 183C307 130 347 91 405 91C463 91 503 127 503 183V201ZM360 166H452C447 144 428 130 405 130C382 130 366 142 360 166Z"/>
+  <path id="c" d="M702 121L667 153A55 51 0 1 0 667 212L702 244A105 92 0 1 1 702 121Z"/>
+  <path id="o" fill-rule="evenodd" d="M1034 183a96 96 0 1 1 192 0a96 96 0 1 1-192 0M1077 183a53 53 0 1 0 106 0a53 53 0 1 0-106 0"/>
+  <path id="n" d="M1247 274V94H1298V117C1311 99 1333 90 1358 90C1406 90 1433 119 1433 170V274H1380V178C1380 149 1367 135 1343 135C1316 135 1300 155 1300 183V274Z"/>
+  <g id="mark"><use xlink:href="#T"/><use xlink:href="#e"/><use xlink:href="#c"/><use xlink:href="#M"/><use xlink:href="#o"/><use xlink:href="#n"/></g>
+  <!-- Ramp sampled from the polished planes of the emblem, not a yellow tint. -->
+  <linearGradient id="gold" x1=".11" x2=".95" y1=".16" y2=".8">
+    <stop stop-color="#724105"/><stop offset=".12" stop-color="#c08313"/><stop offset=".215" stop-color="#ffd236"/><stop offset=".31" stop-color="#fffe9c"/><stop offset=".395" stop-color="#ffd24b"/><stop offset=".55" stop-color="#da9824"/><stop offset=".68" stop-color="#915308"/><stop offset=".78" stop-color="#754007"/><stop offset=".945" stop-color="#f8b426"/><stop offset="1" stop-color="#ffe15b"/>
+  </linearGradient>
+  <linearGradient id="rim" x1=".15" y1=".08" x2=".86" y2=".97">
+    <stop stop-color="#fffba9"/><stop offset=".17" stop-color="#95600a"/><stop offset=".31" stop-color="#6e3803"/><stop offset=".48" stop-color="#d0870d"/><stop offset=".53" stop-color="#fff793"/><stop offset=".63" stop-color="#ffcb36"/><stop offset=".875" stop-color="#844705"/><stop offset="1" stop-color="#ffe57a"/>
+  </linearGradient>
+  <linearGradient id="side" x1=".2" y1=".75" x2=".95" y2=".2">
+    <stop stop-color="#ffd659"/><stop offset=".4" stop-color="#b07d25"/><stop offset=".66" stop-color="#815211"/><stop offset="1" stop-color="#c38d2a"/>
+  </linearGradient>
+  <linearGradient id="edge" x1="0" y1="0" x2=".15" y2="1">
+    <stop stop-color="#ffffcd"/><stop offset=".16" stop-color="#fff9bd"/><stop offset=".25" stop-color="#dda133"/><stop offset=".4" stop-color="#fff59d"/><stop offset=".46" stop-color="#fffef0"/><stop offset=".69" stop-color="#f8c855"/><stop offset=".82" stop-color="#fff4b1"/><stop offset="1" stop-color="#b86e08"/>
+  </linearGradient>
+  <pattern id="grain" width="9" height="13" patternUnits="userSpaceOnUse" patternTransform="rotate(-36)">
+    <path d="M0 0H9M0 3H9M1 7H9M0 9H5M0 11H9" stroke="#643e00" stroke-width=".58" opacity=".21"/>
+    <path d="M0 1H9M0 4H5M3 8H9M0 12H9" stroke="#fffedc" stroke-width=".7" opacity=".31"/>
+  </pattern>
+  <filter id="light" color-interpolation-filters="sRGB" x="-60%" y="-60%" width="220%" height="220%">
+    <feGaussianBlur stdDeviation="3.3"/>
+  </filter>
+  <g id="sight"><path d="M1130 141v24m0 36v24m-42-42h24m36 0h24"/><circle cx="1130" cy="183" r="7.5"/></g>
+</defs>
+<g stroke-linejoin="miter" stroke-miterlimit="3">
+  <!-- The T has ~22 dark pixels under its crossbar in the 1254 px emblem.
+       At .525 scale, leave 11.5 units outside the 5-unit bronze edge.
+       Only thicken the outside of the o, leaving clearance for the reticle. -->
+  <g fill="none" stroke="#080604" stroke-width="33">
+    <use xlink:href="#T"/><use xlink:href="#M"/>
+    <use xlink:href="#e" stroke-width="26"/><use xlink:href="#c"/><use xlink:href="#n"/>
+    <circle cx="1130" cy="183" r="96"/>
+    <circle cx="1130" cy="183" r="53" stroke-width="19"/>
+  </g>
+  <use xlink:href="#mark" fill="none" stroke="#442301" stroke-width="10"/>
+  <use xlink:href="#mark" fill="url(#gold)" stroke="url(#edge)" stroke-width="6.4"/>
+  <g clip-path="url(#upperT)">
+    <use xlink:href="#badge" transform="translate(-71.65 -159.8) scale(.525 .527)"/>
+    <g clip-path="url(#stem)"><use xlink:href="#badge" transform="translate(-70.4 -706) scale(.523 1.77)"/></g>
+    <g clip-path="url(#tip)"><use xlink:href="#badge" transform="translate(-70.4 -36) scale(.523 .542)"/></g>
+  </g>
+  <g clip-path="url(#upperM)"><use xlink:href="#badge" transform="translate(469.5 -269.1) scale(.64 .634)"/></g>
+  <g stroke="url(#rim)" stroke-width="5.6" fill="none">
+    <use xlink:href="#e"/><use xlink:href="#c"/><use xlink:href="#o"/><use xlink:href="#n"/>
+  </g>
+  <g fill="url(#rim)">
+    <path d="M307 183C307 130 347 91 405 91V103C354 103 321 134 321 183Z"/>
+    <path d="M307 183C307 236 348 274 404 274H462L449 262H404C362 262 321 239 321 183Z"/>
+    <path d="M667 212L702 244L688 253L658 220ZM667 153L702 121L691 113L659 146Z"/>
+    <path d="M1247 94L1264 111V257L1247 274ZM1433 274L1415 256V162Q1415 118 1381 94C1417 102 1433 127 1433 170Z"/>
+  </g>
+  <g fill="url(#grain)"><use xlink:href="#e"/><use xlink:href="#c"/><use xlink:href="#o"/><use xlink:href="#n"/></g>
+  <path d="M1264 111V257L1247 274M1247 94L1264 111M1415 256L1433 274M321 183C321 134 354 103 405 103M658 220L688 253M659 146L691 113M364 182H493" stroke="#fff6bb" stroke-width="1.45" fill="none"/>
+  <circle cx="1130" cy="183" r="88" stroke="url(#rim)" stroke-width="11" fill="none"/>
+  <circle cx="1130" cy="183" r="82" stroke="#fff4b5" stroke-width="1.7" fill="none"/>
+  <g stroke="#fff5a2" stroke-width="1.6" fill="none"><use xlink:href="#e"/><use xlink:href="#c"/><use xlink:href="#o"/><use xlink:href="#n"/></g>
+  <use xlink:href="#sight" fill="#b700ff" stroke="#a600ff" stroke-width="11" opacity=".84" filter="url(#light)"/>
+  <use xlink:href="#sight" fill="#f3aeff" stroke="#af33fa" stroke-width="6.8"/>
+  <use xlink:href="#sight" fill="#f5a1ff" stroke="#ffedff" stroke-width="3.4"/>
+</g></svg>

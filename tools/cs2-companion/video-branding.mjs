@@ -2,7 +2,8 @@ import path from "node:path";
 import { readFile, writeFile, mkdir, mkdtemp, rm, rename, lstat, realpath } from "node:fs/promises";
 import { createReadStream } from "node:fs";
 import { createHash } from "node:crypto";
-import { sha256, BRANDING_FILES, MOTION_FILES } from "./branding-assets.mjs";
+import { sha256, BRANDING_FILES, MOTION_FILES, WORDMARK_SHA256, ADDRESS_SHA256 } from "./branding-assets.mjs";
+import { renderRewind, rewindCuts } from "./rewind.mjs";
 import { validateJob } from "./job.mjs";
 import { runTool } from "./managed-installation.mjs";
 import { filterGraph, withFilter } from "./video-filters.mjs";
@@ -53,14 +54,15 @@ export async function probeVideo(exe, file) {
       "-v",
       "error",
       "-show_entries",
-      "stream=codec_type,width,height,r_frame_rate:format=duration",
+      "stream=codec_type,width,height,r_frame_rate,duration:format=duration",
       "-of",
       "json",
       file,
     ]),
   );
   const video = result.streams?.find((s) => s.codec_type === "video");
-  const duration = Number(result.format?.duration);
+  // AAC can outlast the final frame. Base the edit on the actual video stream.
+  const duration = Number(video?.duration) > 0 ? Number(video.duration) : Number(result.format?.duration);
   if (
     !video ||
     !Number.isFinite(duration) ||
@@ -105,6 +107,7 @@ export async function renderBranding({
   execute = lockedFfmpeg,
   probe = probeVideo,
   motion = null,
+  rewind = execute === lockedFfmpeg ? renderRewind : null,
 }) {
   job = validateJob(job);
   if (!job.branding.enabled) throw new Error("Branding ist für diesen Auftrag deaktiviert.");
@@ -168,18 +171,23 @@ export async function renderBranding({
     );
     await artifact("map.txt", clipText(`${mapLabel(job.map)} · TECMON`, 80));
     await artifact("outro.txt", "DEIN MATCH. DEINE MOMENTE.");
-    await artifact("website.txt", "Mehr Highlights auf tecmon.online");
+    const address = await readFile(new URL("./public/address.png", import.meta.url));
+    if (sha256(address) !== ADDRESS_SHA256)
+      throw new Error("Die Prüfsumme der TecMon-Webadresse stimmt nicht.");
+    await artifact("address.png", address);
     await artifact("channel.txt", "youtube.com/@tecmononline");
-    await artifact("hud-brand.txt", "TECMON");
+    const wordmark = await readFile(new URL("./public/wordmark.png", import.meta.url));
+    if (sha256(wordmark) !== WORDMARK_SHA256)
+      throw new Error("Die Prüfsumme des TecMon-Schriftzugs stimmt nicht.");
+    await artifact("wordmark.png", wordmark);
     await artifact("hud-mode.txt", "PLAYER POV // HIGHLIGHT");
-    await artifact("hud-site.txt", "tecmon.online");
     await artifact("switch-label.txt", "POV SWITCH // NEXT PLAYER");
     await artifact("switch-footer.txt", "TEC / MON     ·     DEIN MATCH. DEINE MOMENTE.");
     const parts = [];
     const hud2 = Boolean(motion && motion["hud-v2.png"]);
     async function encode(name, inputs, graph, audio, duration, files) {
       // Branding-Teile (Intro, Titel, Spielerwechsel, Outro) nur mit Filter, wenn er gewählt ist.
-      if (job.branding.filter && !name.startsWith("scene-")) graph = withFilter(graph, job.branding.filter, w, h);
+      if (job.branding.filter && !name.startsWith("scene-")) graph = withFilter(graph, job.branding.filter, job.short ? SHORT.width : w, job.short ? SHORT.height : h);
       const graphName = await artifact(name + ".graph", graph);
       const output = path.join(work, name + ".mp4");
       const required = [
@@ -205,7 +213,7 @@ export async function renderBranding({
           "lavfi",
           "-i",
           "anullsrc=channel_layout=stereo:sample_rate=48000",
-          "-filter_complex_script",
+          "-/filter_complex",
           graphName,
           "-map",
           "[v]",
@@ -240,6 +248,30 @@ export async function renderBranding({
       const kind = name === "intro-film" ? "film" : name === "intro" ? "title" : name.replace(/-\d+$/, "");
       parts.push({ path: output, sha256: await fileHash(output), kind, duration });
     }
+    // Keep optional layer indices stable. Both verified brand assets precede silence.
+    async function encodeScene(i, source, layers, graph, files) {
+      const inputs = ["-i", source.file, "-loop", "1", "-i", "logo.webp", ...layers.flat(), "-i", "wordmark.png", "-i", "address.png"];
+      await encode(
+        `scene-${i}`, inputs, graph,
+        source.info.audio ? "0:a:0" : `${4 + layers.length}:a:0`,
+        source.info.duration,
+        [...files, "wordmark.png", "address.png", { path: source.file, sha256: source.sha256 }],
+      );
+    }
+    const hasDeathcam = job.sequences.some(s => s.deathcam);
+    if (rewind) {
+      try {
+        await rewind({
+          job, sources, work, assets, address, wordmark, execute, ffmpeg, launcher,
+          artifact, encode, progress, displayName: visualPlayerName, map: mapLabel(job.map),
+        });
+      } catch (error) {
+        // Never mix incomplete Rewind parts into a fallback render.
+        parts.length = 0;
+        progress("Rewind nicht verfügbar. Verwende das geprüfte FFmpeg-Branding. " + error.message);
+      }
+      if (parts.length) return await finish(true);
+    }
     if (job.short) {
       // YouTube Short: jede Szene hochkant mit Kopfzeile und Eingabe-Panel, danach weich überblendet.
       // Keine 16:9-Filme (Intro, Spielerwechsel, Outro): der Name steht dauerhaft in der Kopfzeile.
@@ -247,8 +279,10 @@ export async function renderBranding({
         const source = sources[i], sequence = job.sequences[i];
         const name = visualPlayerName(sequence.playerName);
         const label = await artifact(`name-${i}.txt`, name.length > 24 ? name.slice(0, 23) + "…" : name);
-        const caption = await artifact(`caption-${i}.txt`, clipText(`${mapLabel(job.map)} · PLAYER POV`, 40));
-        const inputs = sequence.inputs || null;
+        const caption = await artifact(`caption-${i}.txt`, clipText(sequence.deathcam
+          ? `${mapLabel(job.map)} · DEATHCAM · ${visualPlayerName(sequence.deathcam)}`
+          : `${mapLabel(job.map)} · PLAYER POV`, 54));
+        const inputs = sequence.deathcam ? null : sequence.inputs || null;
         let panel = null;
         if (inputs) {
           progress(`Eingabe-Panel aus der Demo wird gezeichnet: Szene ${i + 1}/${sources.length} …`);
@@ -257,17 +291,14 @@ export async function renderBranding({
         const filter = sequence.filter ? filterGraph(sequence.filter, "game0", "game", SHORT.width, SHORT.gameH) : null;
         const kills = (sequence.kills || []).map(([tick, count]) => ({ t: (tick - sequence.startTick) / job.tickRate, n: count }));
         progress(`YouTube Short (9:16): Szene ${i + 1}/${sources.length} …`);
-        await encode(
-          `scene-${i}`,
-          ["-i", source.file, "-loop", "1", "-i", "logo.webp", ...(panel ? ["-f", "apng", "-i", panel] : [])],
+        await encodeScene(
+          i, source, panel ? [["-f", "apng", "-i", panel]] : [],
           shortScene({ source: source.info, fps, playerFile: label, mapFile: caption, inputs, filter, kills }),
-          source.info.audio ? "0:a:0" : panel ? "3:a:0" : "2:a:0",
-          source.info.duration,
-          [label, caption, "hud-brand.txt", ...(panel ? [panel] : []), { path: source.file, sha256: source.sha256 }],
+          [label, caption, ...(panel ? [panel] : [])],
         );
       }
-      progress("Short-Szenen werden weich überblendet …");
-      const { graph, duration } = crossfadeGraph(parts, fps);
+      progress(hasDeathcam ? "Deathcam wird bildgenau angefügt …" : "Short-Szenen werden weich überblendet …");
+      const { graph, duration } = hasDeathcam ? rewindCuts(parts, fps) : crossfadeGraph(parts, fps);
       const graphName = await artifact("final.graph", graph);
       const partial = path.join(work, "tecmon-short.mp4");
       await execute({
@@ -278,7 +309,7 @@ export async function renderBranding({
         args: [
           "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
           ...parts.flatMap((p) => ["-i", path.basename(p.path)]),
-          "-filter_complex_script", graphName,
+          "-/filter_complex", graphName,
           "-map", "[v]", "-map", "[a]",
           "-t", duration.toFixed(6), "-r", String(fps),
           "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", ...COLOR_TAGS,
@@ -298,7 +329,7 @@ export async function renderBranding({
       await encode(
         "intro-film",
         ["-i", "motion-" + style.intro],
-        `[0:v]scale=${w}:${h},setsar=1,fps=${fps},format=yuv420p[v]`,
+        `[0:v]scale=${w}:${h},setsar=1,fps=${fps},tpad=stop_mode=clone:stop=${fps},format=yuv420p[v]`,
         "0:a:0",
         style.introSeconds,
         ["motion-" + style.intro],
@@ -308,6 +339,8 @@ export async function renderBranding({
     const multiPlayer = new Set(job.sequences.map((s) => s.steamId)).size > 1;
     const showSubtitle = job.branding.subtitle || !/^(highlights|team-highlights)$/i.test(job.title);
     if (job.branding.intro && motion) {
+      // FFmpeg can discard the frame rate in setpts. Restore it before padding
+      // the still, otherwise every title frame can end up with the same timestamp.
       // Esport-Titelbild: Banner mit Titel, Map und Spielern über dem ersten Bild der ersten Szene,
       // danach zerspringt das Bild in Stücke und gibt das Gameplay frei.
       progress("Esport-Titelbild wird erstellt …");
@@ -320,9 +353,9 @@ export async function renderBranding({
         ...(showSubtitle ? ["subtitle.txt"] : []),
       ];
       const graph =
-        `[1:v]scale=${w}:${h},setsar=1,fps=${fps},format=yuv420p,trim=end_frame=1,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=${style.titleSeconds + 0.5}${style.titleCover ? `,drawbox=color=0x0b1030:t=fill:enable='between(t,${style.titleCover[0]},${style.titleCover[1]})'` : ""}[bg];` +
+        `[1:v]scale=${w}:${h},setsar=1,setpts=PTS-STARTPTS,fps=${fps},format=yuv420p,trim=end_frame=1,tpad=stop_mode=clone:stop=${Math.ceil((style.titleSeconds + 0.5) * fps)}${style.titleCover ? `,drawbox=color=0x0b1030:t=fill:enable='between(t,${style.titleCover[0]},${style.titleCover[1]})'` : ""}[bg];` +
         `[0:v]scale=1280:720,setsar=1,fps=${fps},setpts=PTS-STARTPTS,colorkey=${keyColor(style.titleKey)}:0.17:0.09,format=gbrap,geq=${unmixGreen(style.titleKey)},scale=${w}:${h}[card];` +
-        `[bg][card]overlay=0:0:eof_action=pass,format=yuv420p,` +
+        `[bg][card]overlay=0:0:eof_action=pass[base];[2:v]scale=${n(428)}:-1:flags=lanczos[site];[base][site]overlay=(W-w)/2:H*0.772-h/2:eof_action=repeat:enable='between(t,${from},${to})',format=yuv420p,` +
         [
           text("map.txt", 24, "(w-text_w)/2", "h*0.415", "0x9cefff", fade + look),
           text("title.txt", titleSize, "(w-text_w)/2", `h*0.522-${n(titleSize)}/2`, "0xefc96d", fade + look),
@@ -334,22 +367,23 @@ export async function renderBranding({
         "[v]";
       await encode(
         "intro",
-        ["-i", "motion-" + style.title, "-i", sources[0].file],
+        ["-i", "motion-" + style.title, "-i", sources[0].file, "-i", "address.png"],
         graph,
         "0:a:0",
         style.titleSeconds,
-        ["motion-" + style.title, "title.txt", "players.txt", "subtitle.txt", "map.txt", { path: sources[0].file, sha256: sources[0].sha256 }],
+        ["motion-" + style.title, "title.txt", "players.txt", "subtitle.txt", "map.txt", "address.png", { path: sources[0].file, sha256: sources[0].sha256 }],
       );
     } else if (job.branding.intro) {
       progress("TecMon-Intro wird lokal erstellt …");
       const titleSize = Math.min(112, Math.max(48, Math.round(1700 / Math.max(title.length, 12))));
       const graph =
-        `[0:v]scale=${w}:${h},trim=end_frame=1,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=${titleSeconds},boxblur=10:1,drawbox=color=black@0.75:t=fill,${chrome}[bg];[1:v]scale=${n(450)}:${n(450)}[logo];[bg][logo]overlay=(W-w)/2:H*0.06,` +
+        `[0:v]scale=${w}:${h},setpts=PTS-STARTPTS,fps=${fps},trim=end_frame=1,tpad=stop_mode=clone:stop=${Math.ceil(titleSeconds*fps)},boxblur=10:1,drawbox=color=black@0.75:t=fill,${chrome}[bg];[1:v]scale=${n(450)}:${n(450)}[logo];[bg][logo]overlay=(W-w)/2:H*0.06,` +
         [
           text("title.txt", titleSize, "(w-text_w)/2", "h*0.54", "0xefc96d"),
           ...(multiPlayer ? [text("players.txt", 42, "(w-text_w)/2", "h*0.68")] : []),
           ...(showSubtitle ? [text("subtitle.txt", 32, "(w-text_w)/2", "h*0.76")] : []),
-          text("map.txt", 26, "(w-text_w)/2", "h*0.87", "0xefc96d"),
+          text("map.txt", 26, "(w-text_w)/2", "h*0.86", "0xefc96d"),
+          `setsar=1[base];[2:v]scale=${n(428)}:-1:flags=lanczos[site];[base][site]overlay=(W-w)/2:H*0.942-h/2:eof_action=repeat`,
           "setsar=1",
           // Mit Video-Paket blendet die Endmontage weich über, ohne Schwarzblende.
           "fade=t=in:st=0:d=0.2",
@@ -358,11 +392,12 @@ export async function renderBranding({
         "[v]";
       await encode(
         "intro",
-        ["-i", sources[0].file, "-loop", "1", "-i", "logo.webp"],
+        ["-i", sources[0].file, "-loop", "1", "-i", "logo.webp", "-i", "address.png"],
         graph,
-        "2:a:0",
+        "3:a:0",
         titleSeconds,
         [
+          "address.png",
           "title.txt",
           "players.txt",
           "subtitle.txt",
@@ -382,7 +417,7 @@ export async function renderBranding({
         clipText(mapLabel(job.map), 20),
       );
       const counter=await artifact(`counter-${i}.txt`,`${String(i+1).padStart(2,'0')}/${String(sources.length).padStart(2,'0')}`);
-      if(i>0 && job.sequences[i-1].steamId!==sequence.steamId){
+      if(i>0 && !sequence.deathcam && !job.sequences[i-1].deathcam && job.sequences[i-1].steamId!==sequence.steamId){
         progress(`Cyberpunk-Spielerwechsel zu ${displayName} …`);
         const previous=sources[i-1];
         const previousFrame=Math.max(0,previous.info.duration-1/fps);
@@ -401,22 +436,17 @@ export async function renderBranding({
       // Nur mit den geprüften Bildern aus dem Video-Paket (ab Motion v4).
       const badges=Boolean(motion && motion["kill-badge.png"] && motion["kill-badge-multi.png"]);
       const kills=badges?(sequence.kills||[]).map(([tick,count,hs])=>({t:(tick-sequence.startTick)/job.tickRate,n:count,hs:hs===1})):[];
-      const badgeInputs=kills.length?["-loop","1","-i","motion-kill-badge.png","-loop","1","-i","motion-kill-badge-multi.png"]:[];
+      const layers = [hud2 ? "motion-hud-v2.png" : "cyber-hud.png"];
+      if (kills.length) layers.push("motion-kill-badge.png", "motion-kill-badge-multi.png");
       // Deathcam: „DEATHCAM: Name des Sterbenden“ oben (deathcam-label-v1), Name nur als gesperrte Datei.
       const deathName=sequence.deathcam?visualPlayerName(sequence.deathcam):'';
       const deathLabel=deathName.length>30?deathName.slice(0,29)+"…":deathName;
       const deathcamFile=deathName?await artifact(`deathcam-${i}.txt`,deathLabel):null;
       let graph=cyberHud({width:w,height:h,fps,playerFile:label,mapFile:caption,sceneFile:counter,playerLength:displayName.length,hud2,filter,kills,deathcamFile});
       progress(`Cyberpunk-HUD mit dauerhaftem Spielername: Szene ${i + 1}/${sources.length} …`);
-      await encode(
-        `scene-${i}`,
-        ["-i", source.file, "-loop", "1", "-i", "logo.webp", "-loop", "1", "-i", hud2 ? "motion-hud-v2.png" : "cyber-hud.png", ...badgeInputs],
-        graph,
-        source.info.audio ? "0:a:0" : (kills.length ? "5:a:0" : "3:a:0"),
-        source.info.duration,
-        [label, caption, counter, ...(deathcamFile ? [deathcamFile] : []), hud2 ? "motion-hud-v2.png" : "cyber-hud.png", "hud-brand.txt", "hud-mode.txt", "hud-site.txt",
-          ...(kills.length ? ["motion-kill-badge.png", "motion-kill-badge-multi.png"] : []),
-          { path: source.file, sha256: source.sha256 }],
+      await encodeScene(
+        i, source, layers.map(file => ["-loop", "1", "-i", file]), graph,
+        [label, caption, counter, ...(deathcamFile ? [deathcamFile] : []), ...layers, "hud-mode.txt"],
       );
     }
     if (job.branding.outro && motion) {
@@ -425,19 +455,19 @@ export async function renderBranding({
       const [from, to] = style.outroText;
       const fade = `:alpha='if(lt(t,${from + 0.25}),(t-${from})/0.25,if(gt(t,${to - 0.35}),max(0,(${to}-t)/0.35),1))':enable='between(t,${from},${to})'`;
       const graph =
-        `[0:v]scale=${w}:${h},setsar=1,fps=${fps},format=yuv420p,` +
+        `[0:v]scale=${w}:${h},setsar=1,fps=${fps},tpad=stop_mode=clone:stop=${fps},format=yuv420p,` +
         [
-          text("website.txt", 42, "(w-text_w)/2", `h*${style.outroY[0]}`, "white", fade + ":shadowcolor=black@0.85:shadowx=2:shadowy=2"),
+          `setsar=1[base];[1:v]scale=${n(534)}:-1:flags=lanczos[site];[base][site]overlay=(W-w)/2:H*${style.outroY[0]}+${n(20)}-h/2:eof_action=repeat:enable='between(t,${from},${to})'`,
           text("channel.txt", 32, "(w-text_w)/2", `h*${style.outroY[1]}`, "0xefc96d", fade + ":shadowcolor=black@0.85:shadowx=2:shadowy=2"),
         ].join(",") +
         "[v]";
       await encode(
         "outro",
-        ["-i", "motion-" + style.outro],
+        ["-i", "motion-" + style.outro, "-i", "address.png"],
         graph,
         "0:a:0",
         style.outroSeconds,
-        ["motion-" + style.outro, "website.txt", "channel.txt"],
+        ["motion-" + style.outro, "address.png", "channel.txt"],
       );
     } else if (job.branding.outro) {
       progress("TecMon-Outro wird lokal erstellt …");
@@ -445,7 +475,7 @@ export async function renderBranding({
         `[0:v]${chrome}[bg];[1:v]scale=${n(350)}:${n(350)}[logo];[bg][logo]overlay=(W-w)/2:H*0.10,` +
         [
           text("outro.txt", 76, "(w-text_w)/2", "h*0.52", "0xefc96d"),
-          text("website.txt", 42, "(w-text_w)/2", "h*0.67"),
+          `setsar=1[base];[2:v]scale=${n(576)}:-1:flags=lanczos[site];[base][site]overlay=(W-w)/2:H*0.69-h/2:eof_action=repeat`,
           text("channel.txt", 32, "(w-text_w)/2", "h*0.76"),
           "setsar=1",
           ...(motion ? [] : ["fade=t=in:st=0:d=0.2"]),
@@ -454,70 +484,72 @@ export async function renderBranding({
         "[v]";
       await encode(
         "outro",
-        ["-f", "lavfi", "-i", background, "-loop", "1", "-i", "logo.webp"],
+        ["-f", "lavfi", "-i", background, "-loop", "1", "-i", "logo.webp", "-i", "address.png"],
         graph,
-        "2:a:0",
+        "3:a:0",
         2,
-        ["outro.txt", "website.txt", "channel.txt"],
+        ["outro.txt", "address.png", "channel.txt"],
       );
     }
-    const partial = path.join(work, "tecmon-highlight.mp4");
-    if (motion) {
-      // Weiche Überblendungen zwischen allen Teilen statt harter Schnitte (einmal neu kodiert).
-      progress("Intro, Szenen und Übergänge werden weich überblendet …");
-      const { graph, duration } = crossfadeGraph(parts, fps);
-      const graphName = await artifact("final.graph", graph);
-      await execute({
-        launcher,
-        exe: ffmpeg,
-        cwd: work,
-        files: [artifacts.get(graphName), ...parts.map(lockedFile)],
-        args: [
-          "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
-          ...parts.flatMap((p) => ["-i", path.basename(p.path)]),
-          "-filter_complex_script", graphName,
-          "-map", "[v]", "-map", "[a]",
-          "-t", duration.toFixed(6), "-r", String(fps),
-          "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", ...COLOR_TAGS,
-          "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
-          "-movflags", "+faststart",
-          partial,
-        ],
-      });
-    } else {
-      const list = await artifact(
-        "parts.txt",
-        parts.map((p) => `file '${path.basename(p.path)}'`).join("\n"),
-      );
-      progress("Intro und Highlight-Szenen werden zusammengefügt …");
-      await execute({
-        launcher,
-        exe: ffmpeg,
-        cwd: work,
-        files: [artifacts.get(list), ...parts.map(lockedFile)],
-        args: [
-          "-hide_banner",
-          "-loglevel",
-          "error",
-          "-nostdin",
-          "-y",
-          "-f",
-          "concat",
-          "-safe",
-          "1",
-          "-i",
-          list,
-          "-c",
-          "copy",
-          "-movflags",
-          "+faststart",
-          partial,
-        ],
-      });
+    return await finish(hasDeathcam);
+    async function finish(exactCuts) {
+      const partial = path.join(work, "tecmon-highlight.mp4");
+      if (exactCuts || motion) {
+        progress(exactCuts ? "Szenen werden bildgenau zusammengefügt …" : "Intro, Szenen und Übergänge werden weich überblendet …");
+        const { graph, duration } = exactCuts ? rewindCuts(parts, fps) : crossfadeGraph(parts, fps);
+        const graphName = await artifact("final.graph", graph);
+        await execute({
+          launcher,
+          exe: ffmpeg,
+          cwd: work,
+          files: [artifacts.get(graphName), ...parts.map(lockedFile)],
+          args: [
+            "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
+            ...parts.flatMap((p) => ["-i", path.basename(p.path)]),
+            "-/filter_complex", graphName,
+            "-map", "[v]", "-map", "[a]",
+            "-t", duration.toFixed(6), "-r", String(fps),
+            "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", ...COLOR_TAGS,
+            "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
+            "-movflags", "+faststart",
+            partial,
+          ],
+        });
+      } else {
+        const list = await artifact(
+          "parts.txt",
+          parts.map((p) => `file '${path.basename(p.path)}'`).join("\n"),
+        );
+        progress("Intro und Highlight-Szenen werden zusammengefügt …");
+        await execute({
+          launcher,
+          exe: ffmpeg,
+          cwd: work,
+          files: [artifacts.get(list), ...parts.map(lockedFile)],
+          args: [
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-nostdin",
+            "-y",
+            "-f",
+            "concat",
+            "-safe",
+            "1",
+            "-i",
+            list,
+            "-c",
+            "copy",
+            "-movflags",
+            "+faststart",
+            partial,
+          ],
+        });
+      }
+      const final = path.join(directory, "tecmon-highlight.mp4");
+      await rename(partial, final);
+      return final;
     }
-    const final = path.join(directory, "tecmon-highlight.mp4");
-    await rename(partial, final);
-    return final;
   } finally {
     // Only remove the freshly generated work directory underneath this job's own branding-work folder.
     if (path.dirname(work) === workingRoot) await rm(work, { recursive: true, force: true });

@@ -367,12 +367,11 @@ export function panelLabels(withKeys) {
   list.push(label("M2", MOUSE.x + half * 1.5, y0 + MOUSE.y + MOUSE.buttonH / 2 + 12, 24, "white"));
   list.push(label("MAUSWEG", PAD.x + PAD.w / 2, y0 + PAD.y + PAD.h + 30, 20, "0x9cefff", 1));
   list.push(label(withKeys ? "EINGABEN AUS DER DEMO" : "TASTEN: DEMO NEU AUSWERTEN", X0 + U * 3.1, y0 + 418, 20, "0x9cefff", 1));
-  list.push(label("tecmon.online", SHORT.width / 2, y0 + 462, 22, "0xefc96d", 1));
   return list;
 }
 
 /**
- * Szene im Hochkant-Format. Eingänge: 0 = Aufnahme, 1 = Logo, 2 = Panel-APNG (nur mit `inputs`).
+ * Szene im Hochkant-Format. Aufnahme, Logo, optionales Panel-APNG, dann Schriftzug.
  * Das Gameplay wird mittig auf 1080 × 1200 zugeschnitten (Radar und Lebensanzeige liegen außerhalb).
  * `filter` = fertiger Teilgraph [game0] → [game] (video-filters.mjs), nur aufs Gameplay.
  */
@@ -392,6 +391,8 @@ export function shortScene({ source, fps, playerFile, mapFile, inputs = null, fi
     last = "g2";
   }
   parts.push(`[1:v]scale=104:104[logo];[${last}][logo]overlay=40:58[g3];`);
+  parts.push(`[${inputs ? 3 : 2}:v]scale=208:-1:flags=lanczos[brand];[g3][brand]overlay=162:19:eof_action=repeat[marked];`);
+  parts.push(`[${inputs ? 4 : 3}:v]scale=214:-1:flags=lanczos[site];[marked][site]overlay=160:78-h/2:eof_action=repeat[g4];`);
   const text = (file, size, x, y, color) =>
     `drawtext=fontfile=font.ttf:textfile=${file}:expansion=none:fontsize=${size}:fontcolor=${color}:borderw=2:bordercolor=black@0.6:x=${x}:y=${y}`;
   const chrome = [
@@ -399,19 +400,18 @@ export function shortScene({ source, fps, playerFile, mapFile, inputs = null, fi
     `drawbox=x=0:y=${header - 4}:w=iw:h=4:color=0x8b4dff:t=fill`,
     `drawbox=x=0:y=${header - 4}:w=200:h=4:color=0xefc96d:t=fill`,
     `drawbox=x=0:y=${panelY - 4}:w=iw:h=4:color=0x8b4dff:t=fill`,
-    text("hud-brand.txt", 30, 166, 58, "0xefc96d"),
     text(playerFile, 52, 166, 96, "white"),
     text(mapFile, 24, 166, 162, "0x9cefff"),
-    ...(inputs ? [] : [label("tecmon.online", W / 2, panelY + 250, 40, "0xefc96d")]),
+    ...(inputs ? [] : [label("www.TecMon.Online", W / 2, panelY + 250, 40, "0xefc96d")]),
     ...(inputs ? panelLabels(Boolean(inputs.keys)) : []),
   ];
   // Mehrfach-Kills rechts in der Kopfzeile (feste Wörter aus killWords()).
   kills.forEach(({ t, n }, i) => {
     const end = kills[i + 1] ? Math.min(kills[i + 1].t, t + 2.6) : t + 2.6;
-    const on = `enable='between(t,${t.toFixed(2)},${end.toFixed(2)})'`;
+    const on = `enable='gte(t,${t.toFixed(7)})*lt(t,${end.toFixed(7)})'`;
     const [big, small] = killWords(n);
     chrome.push(`drawtext=fontfile=font.ttf:text='${big}':fontsize=64:fontcolor=${n >= 2 ? "0xff9bed" : "0x9cefff"}:borderw=3:bordercolor=black@0.7:x=w-text_w-44:y=52:${on}`);
     chrome.push(`drawtext=fontfile=font.ttf:text='${small}':fontsize=22:fontcolor=0xefc96d:x=w-text_w-44:y=136:${on}`);
   });
-  return parts.join("") + `[g3]${chrome.join(",")}[v]`;
+  return parts.join("") + `[g4]${chrome.join(",")}[v]`;
 }

@@ -156,6 +156,45 @@ test("Verfolger mit Startwinkel 180 steht vor dem Spieler (Spieler-Intro)", () =
   assert.equal(Math.round(Math.abs(front.rY)), 180, "schaut zurück auf das Gesicht");
 });
 
+test("Deathcam trennt Opfer-Intro, Angreifer und überlappende Aufnahmen für jeden Demo-Takt", () => {
+  for (const rate of [32, 64, 128]) {
+    const kill = 108655;
+    const start = kill - 6 * rate;
+    const end = kill + 1.5 * rate;
+    const actor = { steamId: STEAM, slot: 3, playerName: "Angreifer", deathcam: "Opfer" };
+    const ident = { ...actor, steamId: "76561198000000002", slot: 7, playerName: "Opfer" };
+    const intro = { ...ident, startTick: start - 2*rate, endTick: start,
+      cuts: [{ kind: "follow", tick: start - 2*rate, distance: 90, height: 0, orbit: 0, angle: 180 }] };
+    const pov = { ...actor, startTick: start, endTick: end, kills: [[kill, 1, 0]] };
+    const alternate = { ...intro, startTick: start - rate, endTick: end,
+      cuts: [{ ...intro.cuts[0], tick: start - rate }] };
+    const spec = validateJob({ ...job([]), tickRate: rate, sequences: [intro, pov, alternate] });
+    const config = recordingConfig(spec, "C:/a.dem", "C:/out", "1080p60");
+    const actions = buildActions(config, { tickRate: rate, slots: jobSlots(spec), script: "C:/camera.js" });
+    const pawn = { getRenderEyeOrigin: () => [500, 0, 64], getRenderEyeAngles: () => [0, 0, 0] };
+    const world = { tick: start - rate, entities: { 7: { getPlayerPawnHandle: () => 11 }, 11: pawn } };
+    const { frame, commands } = runScript(scriptPlan(spec), world);
+    for (const [i, number] of [1, 3, 2].entries()) {
+      const { actions: list } = actions[i];
+      const seq = spec.sequences[number-1];
+      const command = list.find(a => a.cmd.startsWith("tecmon_scene_"));
+      assert.equal(command.cmd, "tecmon_scene_" + number);
+      assert.ok(command.tick < seq.startTick);
+      commands[command.cmd]();
+      assert.equal(list.find(a => a.cmd === "mirv_streams record start").tick, seq.startTick);
+      assert.equal(list.find(a => a.cmd === "mirv_streams record end").tick, seq.endTick);
+      assert.ok(list.some(a => a.cmd === "spec_player " + seq.slot && a.tick === seq.startTick - rate/2));
+      world.tick = number === 1 ? start - 1 : kill;
+      if (number === 2) {
+        assert.equal(frame(), undefined, "beim Kill bleibt die Egoansicht des Angreifers erhalten");
+        assert.equal((seq.kills[0][0]-seq.startTick)/rate, 6);
+      } else assert.equal(Math.round(frame().x), 590);
+      world.tick = seq.endTick;
+      assert.equal(frame(), undefined);
+    }
+  }
+});
+
 test("Gemerkte Punkte werden geprüft und begrenzt", () => {
   const text = [
     'TECMON_MARK {"tick":5,"x":1.234,"y":2,"z":3,"pitch":100,"yaw":270}',

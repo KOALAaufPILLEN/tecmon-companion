@@ -10,7 +10,7 @@
   <a href="tools/cs2-companion/README.md">Setup guide</a>
 </p>
 
-**Current version: 0.75.7.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
+**Current version: 0.75.8.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
 
 I live on your Windows desktop. I help turn CS2 demos into highlight videos, translate your match chat locally and keep you company between rounds. You choose my look, my voice and which tools you want to use.
 
@@ -61,10 +61,11 @@ Keep Steam signed in and close CS2 before recording. I won't end a running game 
 | Make it yours | Available tools |
 | --- | --- |
 | Camera | First person, fixed free-camera cuts, smooth paths through up to eight points, follow camera, front-facing player intro and camera points saved in CS2 with **F8**. |
-| Video style | Animated intro, player transitions, radar HUD, outro and **36 gameplay filters**. Intro and transitions can use a separate filter. |
+| Video style | Rewind uses a filmstrip from your own highlight, a single gold and violet player overlay and optional five-second intro and outro animations. Pick from **36 gameplay filters** and apply a separate look to titles. |
 | Match moments | Kill badges from **1K** to **ACE**, headshot markers and a named deathcam intro. |
-| Team videos | Several players in one MP4, with player transitions and a shared scene budget. |
-| YouTube Shorts | A vertical **1080×1920** version: header with player and map, cropped gameplay in the middle, and an input panel below that lights up the keys and mouse buttons the player held, plus a mouse trail. The website reads the inputs from the demo (no keyboard or mouse logging on your PC); the trail is an estimate from the view angle. Up to **3 minutes**; no 16:9 intro, outro or transition films. |
+| Team videos | Several players share the scene budget. Rewind keeps every shot at its original length and updates the player card at each cut. |
+| YouTube Shorts | Vertical **1080×1920** video with a full-height centre crop, header and optional demo input display. Intro and outro have their own vertical layout. Gameplay takes priority within the **3-minute** limit. |
+| Demo inputs | The overlay shows keys and buttons when the job supplies them. The trail estimates changes in viewing direction. Deathcams hide inputs. I never record keyboard or mouse activity for these displays. |
 | Demo cosmetics | Optional weapon, knife, glove and agent swaps; an experimental chicken mode. These work on a rewritten demo copy. |
 
 Cosmetic swapping is an optional add-on, off until you acknowledge its notice. Your original demo and live inventory stay unchanged; swapped weapons in the video carry the `www.TecMon.Online` name tag.
@@ -241,7 +242,7 @@ I keep level, mood, energy and friendship locally. Give me an energy snack or pl
 <details>
 <summary><strong>A quick tour of my menu</strong></summary>
 
-Right-click my figure or tray icon, left-click for my settings window, or open the local Companion page. All lead to the same six areas: **Start, Games, Translator, Customize, TecMon and Settings** (in German: Start, Spiele, Übersetzer, Anpassen, TecMon, Einstellungen). In my window they sit in a slim icon bar on the left, with **Search** (Ctrl+K) at the top and Favourites and Advanced at the bottom; each area opens its submenu right next to it.
+Right-click my figure or tray icon, left-click for my settings window, or open the local Companion page. All lead to **Start, Games, Translator, Customize, TecMon and Settings**. The browser and settings window share one left sidebar with **Search** (Ctrl+K). Select my logo to return to Start without losing edits. Quick access opens the clip buffer, recent videos and crosshair overlay directly. On narrow screens the sidebar keeps an icon and label for each area.
 
 Hover an area in my window and a submenu opens below it, like the game selector on the website, with every option of that area in groups; pick one and I open exactly that card. **Customize** gathers everything you can style: my look, my speech bubble, the crosshair overlay and the in-game CS2 crosshair. **Translator** holds everything for chat translation: setup for any game and for CS2 chat, then the chat overlay and chat window. Things that only exist for one game, such as the in-game CS2 crosshair, live under that game in **Games**, sorted into in game, after the game, videos and extras. Videos belong to their game too: CS2 has highlight videos, recent videos, the recording setup and skins & agents for your videos; Dota 2, Deadlock and Fortnite are marked **ALPHA**; Dota 2 and Deadlock offer clips and replays, Fortnite lists your replays for the website. The clip buffer works for every game and sits under **For all games**.
 

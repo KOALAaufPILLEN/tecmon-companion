@@ -1,0 +1,187 @@
+/* Desktop webview and browser share one navigation rail and one workspace. */
+:root{--rail-w:222px;--gutter:clamp(22px,3vw,54px);--menu-surface:#171420;--menu-stroke:#342e44}
+body.holo.has-rail{min-height:100vh;background:#0d0c14;color:#f5f2fa;font-family:"Segoe UI Variable Text","Segoe UI",sans-serif}
+body.holo.has-rail main{margin:0;max-width:none;min-width:0;padding:var(--gutter) var(--gutter) calc(var(--work-footer-height,64px) + 32px) calc(var(--rail-w) + var(--gutter))}
+body.has-rail main>*,body.has-rail .work-footer-row{width:100%;max-width:1180px;margin-inline:auto}
+body.has-rail main>header,body.has-rail>aside{display:none}
+body.has-rail main>footer{margin-top:24px;color:var(--muted);max-width:90ch;font-size:12px}
+body.has-rail:not(:has(#companion-page-settings:not([hidden]))) .danger-zone,
+body.has-rail:not(:has(#companion-page-settings:not([hidden]),#companion-page-games:not([hidden]))) main>footer{display:none}
+#figure-base-preview{display:block;max-width:100%;object-fit:contain;margin:12px auto}
+body.has-rail .update-banner{margin-bottom:20px}
+body.has-rail .companion-cockpit{display:block;margin-block:0}
+body.has-rail :is(h1,h2,h3){text-shadow:none}
+body.has-rail .cockpit-page>h2{font-size:clamp(24px,2.1vw,34px);line-height:1.2;font-weight:650;letter-spacing:-.03em;margin:0 0 24px}
+body.has-rail .cockpit-page>h2::before{content:"";display:inline-block;width:5px;height:.74em;margin-right:.45em;background:var(--gold);transform:skew(-13deg)}
+/* One left edge. Only the current page has a filled, gold-accented tab. */
+body.holo .cockpit-rail{padding:20px 14px 14px;gap:14px;background:#13111d;border-right:1px solid #2e293b;box-shadow:none}
+.cockpit-rail>.brand{display:flex;align-items:center;gap:8px;margin:0 4px 12px;color:var(--gold);text-decoration:none;min-height:40px;flex-shrink:0}
+.cockpit-rail>.brand:focus-visible,.cockpit-rail-foot>a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.cockpit-rail>.brand .tm-emblem{width:54px;height:54px;filter:none}
+.cockpit-rail>.brand .tm-name{width:120px;height:auto;display:block;filter:none}
+.cockpit-rail>.brand small{font-size:9px;font-weight:600;letter-spacing:.18em;color:#bab3cf;text-align:center;line-height:1.1;margin-top:3px}
+.cockpit-rail .cockpit-nav{gap:4px;flex:none}
+.cockpit-rail .cockpit-rail-label{font-size:14px;font-weight:550;white-space:normal;overflow-wrap:anywhere;letter-spacing:0;text-align:left}
+.cockpit-rail .cockpit-rail-icon{width:20px;height:20px}
+body.holo.has-rail .cockpit-rail :is(.cockpit-area-btn,.cockpit-fav-btn,.cockpit-search-btn){
+  flex-direction:row;justify-content:flex-start;gap:12px;min-height:46px;padding:10px 13px;color:#c5bfd5;border:0;
+  /* Exclude the generic four gold button corners from the navigation. */
+  background:transparent!important;border:0!important;box-shadow:none;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px));
+  transition:background-color var(--tm-dur-hover,130ms),color var(--tm-dur-hover,130ms)
+}
+body.holo.has-rail .cockpit-rail .cockpit-search-btn{color:#d1cae0;background:#211d30!important;min-height:42px;flex-shrink:0}
+.cockpit-search-btn kbd{font:11px "Segoe UI",sans-serif;color:#cec7de;border:1px solid #4b445e;padding:1px 5px;margin-left:auto}
+body.holo.has-rail .cockpit-rail :is(.cockpit-area-btn[aria-current="page"],.cockpit-fav-btn[aria-pressed="true"]){
+  color:#ffda8b;background:linear-gradient(100deg,#e8c57326,#e8c5730c)!important;box-shadow:inset 3px 0 var(--gold)
+}
+body.holo.has-rail .cockpit-rail :is(.cockpit-area-btn,.cockpit-fav-btn,.cockpit-search-btn):focus-visible{box-shadow:inset 0 0 0 2px var(--gold)}
+.cockpit-rail-foot{padding-top:12px;border-top:1px solid #332d42;gap:4px}
+.cockpit-rail-foot>a{display:flex;gap:8px;align-items:center;color:#bcb4d0;font-size:12px;line-height:1.3;text-decoration:none;min-height:40px;padding:6px 9px;overflow-wrap:anywhere}
+body:has(#companion-page-start:not([hidden])) .cockpit-rail-foot>a[href^="https"]{display:none}
+.cockpit-rail-foot>a>svg{width:16px!important;height:16px!important}
+.cockpit-rail-foot .local{margin:8px 0 0;font-size:12px;padding:14px 8px 6px;border-top:1px solid #332d42;color:#c0bbd0}
+.cockpit-rail-foot .local small{font-size:11px;line-height:1.45}
+.cockpit-rail-foot .local i{transform:rotate(45deg);border-radius:0}
+body.holo .cockpit-rail-foot .header-actions button{font-size:13px;font-weight:500;--edge:#433955;--fill:#1a1725;color:#d4cde4}
+body.holo .cockpit-rail .cockpit-flyout-grid{background:#1b1729;border-color:#55406e;box-shadow:0 18px 46px #0008;overscroll-behavior:contain}
+body.holo .cockpit-set>h3{margin:6px 0;letter-spacing:.12em;font-size:11px}
+body.holo .cockpit-entry-text small{color:#b4adc9;font-size:12px}
+/* Start page. The hero, shortcuts and status have distinct jobs. */
+body.has-rail:not(:has(#companion-page-start:not([hidden]))) .minimal-hero{display:none}
+#companion-page-start-title{position:absolute;overflow:hidden;clip-path:inset(50%);width:1px;height:1px;margin:0}
+body.holo.has-rail .minimal-hero{
+  display:flex;isolation:isolate;overflow:hidden;position:relative;align-items:center;padding:clamp(22px,2.7vw,38px);
+  background:radial-gradient(ellipse 52% 180% at 81% 75%,#5f3690aa,transparent 71%),linear-gradient(102deg,#191524 18%,#241c39 70%,#1e1634);
+  border:1px solid #45365b;clip-path:polygon(0 16px,16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%);min-height:208px
+}
+.minimal-hero:before,.minimal-hero:after{content:"";position:absolute;pointer-events:none;z-index:-1}
+body.holo.has-rail .minimal-hero:before{
+  inset:0;background:linear-gradient(135deg,#efcb77 0 14px,transparent 14px),linear-gradient(-45deg,#efcb77 0 14px,transparent 14px),
+  linear-gradient(117deg,transparent 55%,#ce9bff0b 55.2% 59%,transparent 59.2% 64%,#efd4ff18 64.1% 64.25%,transparent 64.4% 92%,#ce9bff0a 92%)
+}
+body.holo.has-rail .minimal-hero:after{
+  width:min(35%,350px);aspect-ratio:1;right:2%;top:50%;transform:translateY(-50%);
+  background:radial-gradient(circle,transparent 48%,#be91ff4a 48.2% 48.5%,transparent 48.8% 55%,#ae70ff30 55.2% 55.5%,transparent 55.7%),
+  repeating-conic-gradient(from 6deg,#c59cf999 0 .45deg,transparent .6deg 6deg);
+  mask-image:radial-gradient(circle,transparent 46%,black 46.5% 48.7%,transparent 49% 54.8%,black 55% 56%,transparent 56.3%)
+}
+body.holo.has-rail .minimal-hero>img{
+  position:absolute;right:2%;top:50%;width:min(35%,350px);height:103%;transform:translateY(-50%) rotate(-7deg);object-fit:contain;
+  filter:drop-shadow(0 15px 13px #130a2699)
+}
+body.holo.has-rail .minimal-hero>div{max-width:65%;min-width:0}
+body.holo.has-rail .minimal-hero .eyebrow{display:block;letter-spacing:.18em;font-size:10px;color:#d6b7ff;font-weight:650}
+body.holo.has-rail .minimal-hero h1{font-size:clamp(24px,2.5vw,39px);line-height:1.16;font-weight:680;letter-spacing:-.036em;color:white;margin:8px 0}
+body.holo.has-rail .minimal-hero p{display:block;font-size:14px;line-height:1.56;margin:0 0 19px;color:#c8bfdc;max-width:54ch}
+body.holo .minimal-hero .website-open{font-weight:650;color:#261c09;font-size:13px;--fill:linear-gradient(103deg,#ffe39e,#f1bf60);--edge:#ffe7b0;min-height:42px;padding:11px 18px;white-space:normal;overflow-wrap:anywhere;max-width:100%;text-align:center}
+.home-section{font-size:18px;font-weight:630;letter-spacing:-.01em;line-height:1.28;margin:27px 0 14px}
+.cockpit-quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr));gap:14px}
+body.holo .cockpit-jump{
+  display:flex;align-items:center;gap:14px;text-align:left;--fill:linear-gradient(115deg,#201b30,#181620);
+  --edge:#3a314e;--cut:10px;padding:18px;white-space:normal;min-width:0;min-height:90px;justify-content:flex-start;color:#d5b6ff
+}
+.cockpit-jump .jump-title{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.jump-title strong{color:#f2effa;font-weight:600;font-size:15px;line-height:1.32}
+.jump-title small{font-size:12px;font-weight:420;color:#b6adc7;line-height:1.25}
+.cockpit-jump>.cockpit-rail-icon:first-child{width:27px;height:27px;stroke-width:1.55}
+.cockpit-jump>.cockpit-rail-icon:last-child{width:17px;height:17px;margin-left:auto;color:#ada1c3}
+/* Aligned controls and an unobtrusive dividing line on each fold. */
+body.holo .cockpit-page>.cockpit-fold{margin:0 0 4px;border:0}
+body.holo .cockpit-page>.cockpit-fold>summary{
+  padding:7px 17px;gap:10px;min-height:56px;background:var(--menu-surface);color:#eae6f3;
+  font-size:14px;font-weight:530;clip-path:polygon(0 7px,7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%)
+}
+body.holo .cockpit-page>.cockpit-fold[open]>summary{box-shadow:inset 3px 0 var(--gold);background:#292134;color:#f6d794}
+body.holo .cockpit-page>.cockpit-fold>summary:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--gold)}
+.cockpit-fold>summary .fold-name{overflow-wrap:anywhere;line-height:1.4;margin-left:4px}
+body.holo .cockpit-fold>summary::before{width:21px;height:21px;flex-basis:21px;border-color:#534269;color:#b898f2}
+body.holo .cockpit-fold[open]>summary::before{border-color:var(--gold);color:var(--gold)}
+body.holo .cockpit-rail .cockpit-star,body.holo .cockpit-fold>summary :is(.cockpit-star,.cockpit-info,.cockpit-star-gap,.cockpit-info-gap){
+  flex:0 0 40px;width:40px;height:40px;min-width:40px;min-height:40px;margin-right:0;color:#a49bbb
+}
+body.holo .cockpit-fold>summary .cockpit-info::before{inset:11px}
+body.holo .cockpit-fold>summary .cockpit-star[aria-pressed="true"],body.holo .cockpit-rail .cockpit-star[aria-pressed="true"]{color:var(--gold)}
+body.holo .cockpit-fold>summary .fold-state{color:#bab1cb;font-weight:600}
+body.holo .cockpit-fold>summary .fold-state[data-on=true]{color:var(--gold)}
+body.holo .cockpit-fold>summary .fold-state:not(:empty)::before{content:"";display:inline-block;width:6px;height:6px;margin:0 8px 1px 0;background:currentColor;transform:rotate(45deg)}
+body.holo .cockpit-subhead,body.holo .cockpit-divider{font-size:11px;color:#b6acc9;letter-spacing:.14em;margin:24px 0 11px}
+body.holo .cockpit-game-picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:24px 0}
+body.holo .cockpit-game-picker .cockpit-game-tile{
+  display:grid;grid-template-columns:45px 1fr;grid-template-rows:1fr auto 1fr;align-items:center;gap:4px 12px;
+  min-height:94px;min-width:0;padding:14px;text-align:left;color:#f6f1ff;--edge:var(--menu-stroke);--fill:linear-gradient(118deg,#231e30,#181520)
+}
+.cockpit-game-tile img{grid-row:1/-1;width:42px;height:42px}
+.cockpit-game-name{grid-row:2;overflow-wrap:anywhere;font-size:14px}
+.cockpit-game-tile .cockpit-alpha{grid-area:3/2;align-self:start;justify-self:start;margin:0;font-size:9px}
+body.holo .cockpit-game-picker .cockpit-game-tile[aria-pressed=true]{--edge:#eccb80;--fill:linear-gradient(110deg,#3b2d1f,#1f1a24);color:#ffdc94}
+.cockpit-game-hint{grid-column:1/-1;font-size:12px;color:#b6aec9}
+body.holo .work-footer{border-top:1px solid #322b40;background:#14121e;box-shadow:none;padding:7px var(--gutter);height:auto}
+.work-footer-row>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.work-footer-row>div::before{content:"";background:#8ee4bb;width:7px;height:7px;transform:rotate(45deg)}
+.work-footer-row[data-error=true]>div::before{background:#f1a6a6}
+.work-footer-row>div>span{color:#beb8cd}
+@media (hover:hover) and (pointer:fine){
+ body.holo.has-rail .cockpit-rail :is(.cockpit-area-btn,.cockpit-fav-btn,.cockpit-search-btn):not([aria-current="page"],[aria-pressed="true"]):hover{background:#262135!important;color:#fff}
+ body.holo .cockpit-page>.cockpit-fold>summary:hover{background:#262135;color:#fff}
+ body.holo .cockpit-rail-foot a:hover,.cockpit-jump:hover .cockpit-rail-icon:last-child,body.holo .cockpit-fold>summary :is(.cockpit-star,.cockpit-info):hover{color:var(--gold)}
+ body.holo .cockpit-jump:not(:disabled):hover,body.holo .cockpit-game-picker .cockpit-game-tile:hover{--edge:#9c80d7;--fill:#282039;color:#e5d2ff}
+}
+@media(max-width:1150px){
+ :root{--rail-w:202px;--gutter:24px}
+ body.holo .cockpit-rail{padding:16px 11px}
+ .cockpit-rail>.brand .tm-name{width:104px}
+ .cockpit-rail>.brand small{font-size:8px}
+ body.holo .cockpit-game-picker .cockpit-game-tile{grid-template-columns:1fr;grid-template-rows:38px auto auto;gap:5px;padding:10px 4px;text-align:center;justify-items:center}
+ .cockpit-game-tile img{grid-area:1/1;width:34px;height:34px}
+ .cockpit-game-tile .cockpit-alpha{grid-area:3/1;justify-self:center}
+ body.holo .cockpit-jump{padding:14px;gap:10px}
+ .cockpit-jump>.cockpit-rail-icon:last-child{display:none}
+}
+@media(max-width:914px){
+ :root{--rail-w:90px;--gutter:18px}
+ body.holo .cockpit-rail{padding:12px 6px;gap:6px}
+ .cockpit-rail>.brand{justify-content:center;margin:0 0 8px}
+ .cockpit-rail>.brand span,.cockpit-rail-foot>.local,.cockpit-search-btn kbd,.cockpit-rail-foot>a[href^="https"]{display:none}
+ .cockpit-rail-foot>#folder-open-side{justify-content:center;font-size:0;padding:6px 2px;gap:0}
+ .cockpit-rail-foot>#folder-open-side>svg{width:20px!important;height:20px!important}
+ body.holo.has-rail .cockpit-rail :is(.cockpit-area-btn,.cockpit-fav-btn,.cockpit-search-btn){flex-direction:column;justify-content:center;gap:4px;padding:8px 2px}
+ .cockpit-rail .cockpit-rail-label{font-size:11px;text-align:center}
+ .cockpit-rail .header-actions #advanced-toggle{font-size:10px}
+}
+@media(max-width:778px){
+ .cockpit-quick{grid-template-columns:1fr;gap:6px}
+ body.holo .cockpit-jump{min-height:62px;padding:11px 14px}
+ .cockpit-jump>.cockpit-rail-icon:last-child{display:block}
+ body.holo .cockpit-game-picker{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ /* The mascot shares the heading rows and never covers translated body copy. */
+ body.holo.has-rail .minimal-hero{display:grid;grid-template-columns:minmax(0,1fr) clamp(56px,27%,135px);gap:0 6px}
+ body.holo.has-rail .minimal-hero>div{display:contents}
+ body.holo.has-rail .minimal-hero .eyebrow{grid-area:1/1;overflow-wrap:anywhere}
+ body.holo.has-rail .minimal-hero h1{grid-area:2/1;overflow-wrap:anywhere}
+ body.holo.has-rail .minimal-hero>img{grid-area:1/2/3/3;width:100%;height:100%;right:0;top:0;transform:rotate(-7deg)}
+ body.holo.has-rail .minimal-hero:after{grid-area:1/2/3/3;width:115%;right:-7.5%}
+ body.holo.has-rail .minimal-hero p{grid-column:1/-1;margin-top:8px;font-size:13px}
+ body.holo .minimal-hero .website-open{grid-column:1/-1;justify-self:start;padding:10px 12px}
+}
+@media(max-width:570px){
+ :root{--rail-w:74px;--gutter:12px}
+ body.holo .cockpit-rail{padding:10px 4px}
+ .cockpit-rail .cockpit-rail-label{font-size:10px}
+ .cockpit-rail>.brand .tm-emblem{width:40px;height:40px}
+ body.holo .cockpit-page>.cockpit-fold>summary{padding:7px 9px;gap:2px;font-size:13px}
+ body.holo .cockpit-fold>summary .fold-state{font-size:10px;min-width:31px!important;letter-spacing:0}
+ body.holo .cockpit-fold>summary .fold-state::before{display:none!important}
+ body.holo .cockpit-fold>summary :is(.cockpit-star-gap,.cockpit-info-gap){display:none}
+ body.holo.has-rail .minimal-hero{padding:16px}
+ body.holo.has-rail .minimal-hero .eyebrow{font-size:9px}
+ body.holo.has-rail .minimal-hero h1{font-size:21px}
+ .home-section{font-size:16px;margin:20px 0 10px}
+ .work-footer-row>div{gap:6px}
+}
+@media(max-width:365px){
+ body.holo .minimal-hero .website-open{font-size:12px;padding:10px 6px;justify-self:stretch}
+ body.holo.has-rail .minimal-hero h1{font-size:19px}
+ .cockpit-jump>.cockpit-rail-icon:last-child{display:none}
+}
+@media(max-height:700px){body.holo .cockpit-rail{gap:5px;padding-top:8px;padding-bottom:8px}.cockpit-rail>.brand{margin-bottom:4px}.cockpit-rail-foot .local small{display:none}}
+@media(max-height:650px){.cockpit-rail-foot .local{display:none}.cockpit-rail-foot{padding-top:6px}.cockpit-rail>.brand .tm-emblem{width:40px;height:40px}}

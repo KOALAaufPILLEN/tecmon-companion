@@ -43,16 +43,20 @@
   Quellen, Prompts und Einzel-PNGs im lokalen Lieferordner erhalten, Paket-/Kiefer-Hashes in
   `scripts/figure-3d/face-packs-v1/provenance.json`. Nur 48×32-Pixel-Details versprechen.
 
-## YouTube Shorts mit Eingabe-Anzeige (Nutzerwunsch 08.12.2026, `input-overlay.mjs`)
+## Rewind, Deathcam und Shorts (24.12.2026)
+
+- Ein Overlay für beide Bildformate. Die feste Grafik `www.TecMon.Online` unter HIGHLIGHTS, unter der Spielerkarte bzw. im Short unter dem Schriftzug und im Outro erhalten. Keine Auswahl „Kompakt“.
+- Rewind verwendet nur die gesperrten Quellen des aktuellen Auftrags. Keine Demo, Standbilder oder Eingabespuren in Git oder Release. Geprüfte Module und Grafiken unter `public/rewind`, Three.js 0.185.1 mit MIT-Lizenz. Nach Änderungen `node scripts/rewind-manifest.mjs` ausführen. Renderprofil und Loopback-Zugriff nur für die lokale Ebene, keine Benutzerprofile oder externen Inhalte.
+- Kameras über die Nummer der Szene auswählen. Vor der Montage die Bilddauer mit den Demo-Ticks vergleichen. Bei Deathcams keine überlappende Blende und keinen zusätzlichen Spielerwechsel einfügen. Namen nur als Text auf der lokalen Zeichenfläche oder aus gesperrten Textdateien verwenden.
 
 - `shorts-v1`: Auftrag `short: true` ergibt 1080 × 1920 (Kopfzeile, mittig zugeschnittenes Gameplay, Eingabe-Panel),
-  höchstens `SHORT_MAX_SECONDS` (180), Branding immer an, keine 16:9-Filme. Lage nur über `SHORT`, `KEY_BOXES`, `MOUSE`, `PAD`.
+  höchstens `SHORT_MAX_SECONDS` (180), Branding immer an. Bei Zeitmangel Titel weglassen. Hochkant-Animation und Overlay in `public/rewind`, FFmpeg-Ersatz in `input-overlay.mjs`.
 - `input-overlay-v1`: Eingaben kommen nur als Zahlen von der Webseite (`cleanInputs()`); sie stammen aus der Demo.
   Für Shorts nie Tastatur oder Maus am PC mitlesen. `KEYS` (Bitliste) muss zu `INPUT_KEYS` in
   `lib/demoReplay/inputTrack.ts` der Webseite passen, nur anhängen. Beschriftungen nur aus festen Wörtern, Namen nur
-  aus gesperrten Textdateien. Mausweg als Schätzung aus der Blickrichtung beschriften, nie als gemessene Maus.
-- Das Panel ist ein APNG aus `renderInputPanel()` und geht wie jede Branding-Eingabe gehasht an den Sperr-Helfer; kein
-  stdin-Rohvideo. Ohne `keys` nur Mausweg zeigen, fehlende Tasten nie als „nichts gedrückt“ zeichnen.
+  der Zeichenfläche oder gesperrten Textdateien. Mausweg als Schätzung aus der Blickrichtung beschriften, nie als gemessene Maus.
+- Das Panel geht als geprüfte PNG-Folge oder als APNG aus `renderInputPanel()` an den Sperr-Helfer. Kein stdin-Rohvideo.
+  Ohne `keys` nur die Blickrichtung zeigen. Während der Deathcam die Eingabespur ausblenden.
 
 ## Freie Sprechblase, Overlay-Feld und Auswertungsanzeige (Nutzerwunsch 04.12.2026, ab 0.66.0)
 
@@ -887,10 +891,12 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   in `games.mjs`), bis sie mehr Companion-Funktionen haben; Deadlock hat noch kein Paket (`noPackage`). Alte Sprünge auf
   `videos` führen über `legacy` zu Spiele.
 - **Symbolleiste links und Suche (Nutzerentscheid 13.12.2026, Karte „A + Suche“, ersetzt die Leiste oben):** Die Bereiche
-  stehen in einer festen schmalen Leiste am linken Rand (`.cockpit-rail`, `--rail-w`, im Browser rechts neben der
-  Seitenleiste): oben „Suchen“, darunter die sechs Bereiche als eigenes Linien-Symbol (`ICONS` in `menu.js`, keine fremden
+  stehen in einer gemeinsamen Leiste am linken Rand (`.cockpit-rail`, `--rail-w`).
+  Über „Suchen“ steht das Originalemblem, bei mehr als 914 px zusätzlich der goldene Schriftzug. Das Emblem
+  wechselt ohne Neuladen zu Start. Darunter folgen die sechs Bereiche als eigenes Linien-Symbol (`ICONS` in `menu.js`, keine fremden
   Icons oder Bilddateien) mit vollem Namen, unten Favoriten (nur im Browser, im Fenster ★ im Kopf) und Erweitert. Das Logo
-  steht im Fensterkopf bzw. in der Seitenleiste des Browsers, nicht in der Leiste. Untermenüs öffnen rechts daneben auf
+  hat eine schwarze Kontur ohne versetzten Schatten. Das kleine o bleibt hinter dem violetten Fadenkreuz transparent.
+  Der Schnellzugriff öffnet die vorhandenen Karten, ohne Formulare zu kopieren. Untermenüs öffnen rechts daneben auf
   Höhe ihres Bereichs (`fitFlyout()`: nach oben schieben, wenn es unten nicht passt, nie hinter `#work-footer`, sonst innen
   scrollen). Pfeil hoch/runter wechselt den Bereich, Pfeil rechts öffnet das Untermenü, Pfeil links schließt es.
   Suche (`openSearch()`, Strg+K oder Lupe): dunkles, durchsichtiges Overlay, sucht in Name, Hinweis, Gruppe und Bereich der

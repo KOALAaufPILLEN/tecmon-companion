@@ -59,14 +59,16 @@ test("inputs: only bounded integers that cover the scene", () => {
   assert.equal(KEYS.length, 13, "same bit list as INPUT_KEYS on the website");
 });
 
-test("short job: forces branding, keeps inputs only for shorts, max 3 minutes", () => {
+test("short job: forces branding, both formats accept demo inputs, no inputs on deathcam", () => {
   const short = validateJob(base({ short: true, branding: { enabled: false } }));
   assert.equal(short.short, true);
   assert.equal(short.branding.enabled, true);
   assert.equal(short.sequences[0].inputs.every, 4);
   const normal = validateJob(base());
   assert.equal(normal.short, undefined);
-  assert.equal(normal.sequences[0].inputs, undefined, "16:9 videos do not draw inputs");
+  assert.deepEqual(normal.sequences[0].inputs, short.sequences[0].inputs);
+  normal.sequences[0].deathcam = "Test";
+  assert.equal(validateJob(normal).sequences[0].inputs, undefined);
   assert.throws(() => validateJob(base({ short: "yes" })));
   const long = base({ short: true });
   long.sequences = [{ startTick: 0, endTick: 64 * 181, steamId: "76561198000000000", playerName: "KOALA" }];
@@ -108,11 +110,14 @@ test("short scene graph: cropped gameplay, panel input, names only from locked f
   const graph = shortScene({ source: { width: 1920, height: 1080 }, fps: 60, playerFile: "name-0.txt", mapFile: "caption-0.txt", inputs: track(0, 320), kills: [{ t: 1, n: 2 }] });
   assert.match(graph, /crop=972:1080:474:0,scale=1080:1200/);
   assert.match(graph, /\[2:v\]setsar=1,fps=60\[pan\]/);
+  assert.match(graph, /\[3:v\]scale=208:-1:flags=lanczos\[brand\]/);
+  assert.ok(graph.includes("[4:v]scale=214:-1:flags=lanczos[site]"));
   assert.ok(graph.includes("textfile=name-0.txt:expansion=none"));
   assert.ok(graph.includes("text='DOUBLE KILL'"));
   assert.ok(!graph.includes("KOALA"));
   const noPanel = shortScene({ source: { width: 1280, height: 720 }, fps: 30, playerFile: "n.txt", mapFile: "m.txt" });
-  assert.ok(!noPanel.includes("[2:v]"));
+  assert.doesNotMatch(noPanel, /\[pan\]/);
+  assert.match(noPanel, /\[2:v\]scale=208:-1:flags=lanczos\[brand\]/);
 });
 
 test("renderBranding short: vertical scenes with hashed APNG panels, no 16:9 films", async (t) => {
@@ -136,10 +141,14 @@ test("renderBranding short: vertical scenes with hashed APNG panels, no 16:9 fil
       const out = path.basename(request.args.at(-1));
       seen.push(out);
       if (out.startsWith("scene-")) {
-        const graph = await readFile(path.join(request.cwd, request.args[request.args.indexOf("-filter_complex_script") + 1]), "utf8");
+        const graph = await readFile(path.join(request.cwd, request.args[request.args.indexOf("-/filter_complex") + 1]), "utf8");
         assert.match(graph, /crop=/);
         const apng = request.args.indexOf("apng");
         assert.ok(apng > 0, "panel comes from an APNG file");
+        assert.ok(request.files.some(f => path.basename(f.path) === "wordmark.png"));
+        assert.equal(request.args[apng + 4], "wordmark.png");
+        assert.equal(request.args[apng + 6], "address.png");
+        assert.ok(request.files.some(f => path.basename(f.path) === "address.png"));
         assert.ok(request.files.some((f) => path.basename(f.path) === request.args[apng + 2]));
       }
       await writeFile(request.args.at(-1), "encoded fixture");

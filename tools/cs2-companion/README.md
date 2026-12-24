@@ -2,6 +2,10 @@
 
 [← Back to my overview](../../README.md)
 
+**Start → Quick access** opens the clip buffer, recent videos or the crosshair overlay. Press **Ctrl+K** to find another setting. Click the emblem above Search to return to Start. The gold TecMon wordmark and www.TecMon.Online appear in highlight videos and Shorts.
+
+The recorder uses the scene numbers and tick rate in the analysis job. Each camera move belongs to its own scene, including when a victim intro and a different player's recording overlap. With FFprobe available, the recorder checks the video duration and the time of the last marked kill before combining scenes. If the check fails, the log identifies the affected scene and the raw takes stay in the job folder.
+
 I'm TecMon. Let me walk you from setup to your first local recording. The installer asks for your language first and continues in it; parts of my app are still German, so I've included the German labels where you need to click. You can switch my menus to English (or Spanish, French, Portuguese, Polish, Turkish, Russian) under Einstellungen › Figur, Ansicht, Autostart › „Sprache der Oberfläche“. Changes and release history live in [CHANGELOG.md](../../CHANGELOG.md).
 
 In the paint studio, **Designs** shows every base model, including earlier revisions. **Original-Skins** opens the original model's skin gallery. **Passende Augen mitladen** offers the matching LED face when choosing a model, with the option to turn it off; saved custom faces stay intact. The Companion page offers the same option. **TecMon Original** is the first tile in **Augen & Münder**: choosing it restores my original animated face on the original model while keeping your shell paint. Save applies this face choice.
@@ -67,7 +71,9 @@ Export a `.tecmon.json` job from the replay, import it under Advanced options, c
 
 ### Branding that stays with the video
 
-My fixed branding packs provide the intro, player names, watermark, free text, radar HUD, player changes and optional outro. One player gets `Player name · HIGHLIGHTS`; several players get `TEAM-HIGHLIGHTS`. Decorative name characters are sanitised for rendering; original names and Steam IDs remain in the job.
+Rewind builds the opening filmstrip from a scene in the current job. The outro starts on the last recorded scene. Each animation lasts five seconds and follows the job's intro and outro settings. Shorts keep the entire gameplay and skip titles that would exceed three minutes. The player card shows the current player, map, kill count and scene number. Both layouts use the gold www.TecMon.Online artwork. Inputs come only from the demo data in the job and stay hidden during deathcams.
+
+Rewind renders locally using Microsoft Edge with a temporary profile. It needs space for a temporary layer while encoding each scene. The job log tells you if the checked FFmpeg branding takes over when Edge or WebGL is unavailable. The raw recordings stay on your PC.
 
 The packs and individual files have pinned SHA-256 values. A native helper opens inputs read-only, verifies them through those handles and holds the handles through rendering. Text is literal UTF-8 with FFmpeg's `drawtext expansion=none`. Only a successfully branded MP4 is offered to the website.
 
