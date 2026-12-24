@@ -90,26 +90,39 @@ export function cyberHud({width,height,fps,playerFile,mapFile,sceneFile,playerLe
 }
 
 export const SWITCH_SECONDS=1.1;
-/** Freeze outgoing/incoming frames, switch underneath a fully opaque travelling curtain.
- * No gameplay is shortened. The inserted stinger contains silence, never repeats old game audio.
- */
-export function playerSwitch({width,height,fps,nextFile,playerLength}){
+export function needsPlayerSwitch(job, i) {
+ const previous = job.sequences[i-1], next = job.sequences[i];
+ return !job.short && !!previous && !previous.deathcam && !next.deathcam && previous.steamId !== next.steamId;
+}
+/** Without a browser use locked local stills for the violet filmstrip and
+ * the same short gold player card. No part of either game track is consumed. */
+export function playerSwitch({width,height,fps,nextFile,playerLength}) {
  const n=v=>Math.max(1,Math.round(v*width/1920));
  const freeze=(input,label)=>`[${input}:v]scale=${width}:${height},setpts=PTS-STARTPTS,fps=${fps},trim=end_frame=1,tpad=stop_mode=clone:stop=${Math.ceil(1.2*fps)},fps=${fps},settb=AVTB,format=yuv420p[${label}];`;
- const text=(file,size,y,color)=>`drawtext=fontfile=font.ttf:textfile=${file}:expansion=none:fontsize=${n(size)}:fontcolor=${color}:x=(w-text_w)/2:y=${n(y)}`;
- return freeze(0,'old')+freeze(1,'next')+
-  `[old][next]xfade=transition=fade:duration=0.05:offset=0.5[game];`+
-  `[2:v]scale=${width}:${height}[plate];[3:v]scale=${n(150)}:${n(150)}[logo];[plate][logo]overlay=(W-w)/2:${n(168)},`+
-  [text('switch-label.txt',30,392,'0x85e8ef'),text(nextFile,Math.min(100,Math.max(36,Math.floor(1200/Math.max(playerLength,12)))),465,'0xefc96d'),text('switch-footer.txt',24,675,'0xbba4ff')].join(',')+
-  `[curtain];[game][curtain]overlay=x='if(lt(t,0.32),W*(1-t/0.32),if(lt(t,0.78),0,-W*(t-0.78)/0.32))':y=0:eval=frame[v]`;
+ const frameWidth=2*Math.ceil(width/10), frameHeight=2*Math.round(height/13);
+ const cell=(input,label)=>`[${input}]scale=${frameWidth}:${frameHeight}:force_original_aspect_ratio=increase,crop=${frameWidth}:${frameHeight},`+
+  "hue=s=0,format=rgb24,lutrgb=r='12+.28*val':g='7+.18*val':b='23+.46*val',format=yuv420p,"+
+  `drawbox=x=0:y=0:w=iw:h=ih:color=0x100719:t=${n(5)},split=3[${label}1][${label}2][${label}3];`;
+ const text=(file,size,y,color)=>`drawtext=fontfile=font.ttf:textfile=${file}:expansion=none:fontsize=${n(size)}:fontcolor=${color}:borderw=${n(3)}:bordercolor=0x0d0519:shadowcolor=black:shadowy=${n(5)}:x=${n(1216)}-text_w/2:y=${n(y)}-text_h/2`;
+ const nameSize=Math.min(158,Math.max(48,Math.floor(1610/Math.max(playerLength,1))));
+ return freeze(0,"from")+freeze(1,"to")+
+  "[from]split[old][a];[to]split=3[next][b][blur];"+
+  "[old][next]xfade=transition=fade:duration=0.05:offset=0.5[game];"+
+  "[blur]scale=96:54,gblur=sigma=6,hue=s=0,format=rgb24,lutrgb=r='7+.19*val':g='4+.088*val':b='17+.33*val',"+
+  `scale=${width}:${height},format=yuv420p[sky];`+
+  cell("a","a")+cell("b","b")+
+  `[a1][b1][a2][b2][a3][b3]hstack=inputs=6,pad=iw:ih+${n(36)}:0:${n(18)}:0x10091d,`+
+  `drawbox=x=0:y=${n(7)}:w=iw:h=${n(4)}:color=0xab72d3@0.6:t=fill,drawbox=x=0:y=ih-${n(11)}:w=iw:h=${n(4)}:color=0xab72d3@0.6:t=fill,`+
+  `drawbox=x=0:y=0:w=iw:h=ih:t=${n(2)}:c=0xd89a49,split[top][bottom];`+
+  `[sky][top]overlay=x='-0.09*W*t':y=-${n(30)}[sky1];[sky1][bottom]overlay=x='W-w+0.09*W*t':y=H-h+${n(30)}[sky2];`+
+  `[2:v]scale=${n(458)}:${n(458)}[logo];[sky2][logo]overlay=${n(248)}:${n(307)}[branded];`+
+  `[3:v]scale=${n(402)}:-1:flags=lanczos[url];[branded][url]overlay=${n(1015)}:${n(690)}-h/2:eof_action=repeat,`+
+  [text("switch-label.txt",48,387,"0xf9eeff"),text(nextFile,nameSize,532,"0xffd26b")].join(",")+
+  `[curtain];[game][curtain]overlay=x='if(lt(t,0.18),W*(t/0.18-1),if(lt(t,0.91),0,W*(t-0.91)/0.18))':y=0:eval=frame[v]`;
 }
 
-/** Zwei wählbare Video-Stile aus dem geprüften Paket. Zeiten in Sekunden der geschnittenen Clips:
- * cut = Moment, in dem die Lichtspur/Figur das Bild deckt (dort wechselt das Gameplay darunter),
- * name = Einblendung des neuen Spielernamens, outroText = Website/Kanal im Outro.
- */
-// Esport-Titelbild (Name im Banner, zerspringt in Stücke) und Esport-Spielerwechsel gelten für beide Stile.
-const ESPORT={title:'title.mp4',titleSeconds:3.8,titleText:[0.95,3.0],titleKey:[0,255,0],stinger:'switch.mp4',stingerSeconds:2.8,cut:1.4,name:[0.85,1.95],nameY:[452,512],key:[0,255,0]};
+/** The existing intro, title and outro artwork stays available in either style. */
+const ESPORT={title:'title.mp4',titleSeconds:3.8,titleText:[0.95,3.0],titleKey:[0,255,0]};
 export const MOTION_STYLES=Object.freeze({
  a:Object.freeze({...ESPORT,intro:'intro.mp4',introSeconds:6.46,outro:'outro.mp4',outroSeconds:5.47,outroText:[3.7,5.3],outroY:[0.74,0.82]}),
  b:Object.freeze({...ESPORT,intro:'intro-b.mp4',introSeconds:6.97,outro:'outro-b.mp4',outroSeconds:5.47,outroText:[3.9,5.2],outroY:[0.88,0.94]}),
@@ -124,33 +137,10 @@ export function unmixGreen(key){
  const g=ch('g',key[1]).replace(/^g='(.*)'$/,"g='min($1,max(r(X,Y),b(X,Y)))'");
  return [ch('r',key[0]),g,ch('b',key[2]),"a='alpha(X,Y)'"].join(':');
 }
-/** Greenscreen-Spielerwechsel: Eingang 0 = Stinger vor Grün, 1 = letztes Bild der alten Szene,
- * 2 = erstes Bild der neuen Szene. Der Stinger wird freigestellt und über das Gameplay gelegt;
- * unter der deckenden Spur wechselt das Bild weich. Kein Gameplay fällt weg, der Ton kommt vom Stinger.
- */
-export function playerStinger({width,height,fps,nextFile,playerLength,style=MOTION_STYLES.a}){
- const n=v=>Math.max(1,Math.round(v*width/1920));
- const [from,to]=style.name;
- const fade=`alpha='if(lt(t,${from+0.15}),(t-${from})/0.15,if(gt(t,${to-0.25}),max(0,(${to}-t)/0.25),1))':enable='between(t,${from},${to})'`;
- const text=(file,size,y,color)=>`drawtext=fontfile=font.ttf:textfile=${file}:expansion=none:fontsize=${n(size)}:fontcolor=${color}:borderw=${n(3)}:bordercolor=black@0.75:shadowcolor=black@0.85:shadowx=${n(2)}:shadowy=${n(2)}:x=(w-text_w)/2:y=${n(y)}:${fade}`;
- const nameSize=Math.min(84,Math.max(36,Math.floor(1200/Math.max(playerLength,12))));
- const unmix=unmixGreen(style.key),key=keyColor(style.key);
- const hold=(input,label)=>`[${input}:v]scale=${width}:${height},setsar=1,setpts=PTS-STARTPTS,fps=${fps},format=yuv420p,trim=end_frame=1,tpad=stop_mode=clone:stop=${Math.ceil((style.stingerSeconds+0.5)*fps)},fps=${fps},settb=AVTB[${label}];`;
- return hold(1,'old')+hold(2,'next')+
-  `[old][next]xfade=transition=fade:duration=0.3:offset=${(style.cut-0.15).toFixed(2)}[under];`+
-  // Bis zum Deckmoment hartes Freistellen (Figur bleibt deckend), danach weiches Freistellen mit
-  // herausgerechnetem Grün, damit Partikel und Glühen ohne grauen Schleier über dem Gameplay liegen.
-  `[0:v]scale=1280:720,setsar=1,fps=${fps},setpts=PTS-STARTPTS,split[g1][g2];`+
-  `[g1]colorkey=${key}:0.16:0.03,format=gbrap,geq=${unmix},scale=${width}:${height}[hard];`+
-  `[g2]colorkey=${key}:0.18:0.10,format=gbrap,geq=${unmix},scale=${width}:${height}[soft];`+
-  `[under][hard]overlay=0:0:eof_action=pass:enable='lt(t,${style.cut})'[o1];`+
-  `[o1][soft]overlay=0:0:eof_action=pass:enable='gte(t,${style.cut})',format=yuv420p,`+
-  [text('switch-label.txt',28,style.nameY[0],'0x85e8ef'),text(nextFile,nameSize,style.nameY[1],'0xefc96d')].join(',')+'[v]';
-}
-
 /** Überblendlänge je Übergang (Sekunden), höchstens ein Drittel des kürzeren Teils. */
 export function blendSeconds(previous,next){
- const base=previous.kind==='film'?0.5:next.kind==='switch'?0.3:previous.kind==='switch'?0.4:previous.kind==='title'?0.12:next.kind==='outro'?0.45:0.3;
+ if(previous.kind==='switch'||next.kind==='switch') return 0;
+ const base=previous.kind==='film'?0.5:previous.kind==='title'?0.12:next.kind==='outro'?0.45:0.3;
  return Math.min(base,previous.duration/3,next.duration/3);
 }
 /** Endmontage mit echten Überblendungen statt harter Schnitte: Bild per xfade, Ton per acrossfade. */

@@ -9,7 +9,7 @@ import { videoText } from "./public/rewind/video-text.js";
 import { runTool } from "./managed-installation.mjs";
 import { filterGraph, withFilter } from "./video-filters.mjs";
 import { renderInputPanel, shortScene, SHORT } from "./input-overlay.mjs";
-import { cyberHud, playerSwitch, SWITCH_SECONDS, playerStinger, MOTION_STYLES, crossfadeGraph, keyColor, unmixGreen } from "./cyber-hud.mjs";
+import { cyberHud, needsPlayerSwitch, playerSwitch, SWITCH_SECONDS, MOTION_STYLES, crossfadeGraph, keyColor, unmixGreen } from "./cyber-hud.mjs";
 /** Farbraum-Kennzeichnung: Alle Umrechnungen hier laufen nach BT.601 (Standard von FFmpeg);
  * ohne Kennzeichnung nimmt YouTube bei HD BT.709 an und das Bild wirkt blasser. */
 const COLOR_TAGS = ["-colorspace", "smpte170m", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"];
@@ -182,8 +182,7 @@ export async function renderBranding({
       throw new Error("Die Prüfsumme des TecMon-Schriftzugs stimmt nicht.");
     await artifact("wordmark.png", wordmark);
     await artifact("hud-mode.txt", "PLAYER POV // HIGHLIGHT");
-    await artifact("switch-label.txt", "POV SWITCH // NEXT PLAYER");
-    await artifact("switch-footer.txt", "TEC / MON     ·     " + videoText.matchOutro);
+    await artifact("switch-label.txt", videoText.nextPlayer);
     const parts = [];
     const hud2 = Boolean(motion && motion["hud-v2.png"]);
     async function encode(name, inputs, graph, audio, duration, files) {
@@ -259,34 +258,28 @@ export async function renderBranding({
         [...files, "wordmark.png", "address.png", { path: source.file, sha256: source.sha256 }],
       );
     }
-    // Rewind uses the short 1.1 s transition. Only the two still frames
+    // FFmpeg-only fallback. Only the two still frames
     // are blended, so this never changes either recording's playback time.
-    async function insertPlayerSwitch(i, existingLabel) {
+    async function insertPlayerSwitch(i, label) {
       const sequence = job.sequences[i], source = sources[i];
-      if (job.short || !i || sequence.deathcam || job.sequences[i-1].deathcam || job.sequences[i-1].steamId === sequence.steamId) return;
+      if (!needsPlayerSwitch(job, i)) return;
       const full = visualPlayerName(sequence.playerName);
       const displayName = full.length > 30 ? full.slice(0,29) + "…" : full;
-      const label = existingLabel ?? await artifact(`rewind-name-${i}.txt`, displayName);
-      const partName = existingLabel ? `switch-${i}` : `switch-rewind-${i}`;
+      const partName = `switch-${i}`;
       progress(`Spielerwechsel zu ${displayName} …`);
       const previous=sources[i-1];
       const previousFrame=Math.max(0,previous.info.duration-1/fps);
-      if(motion && existingLabel){
-        await encode(partName,
-          ['-i','motion-'+style.stinger,'-ss',previousFrame.toFixed(6),'-i',previous.file,'-i',source.file],
-          playerStinger({width:w,height:h,fps,nextFile:label,playerLength:displayName.length,style}),'0:a:0',style.stingerSeconds,
-          [label,'motion-'+style.stinger,'switch-label.txt',{path:previous.file,sha256:previous.sha256},{path:source.file,sha256:source.sha256}]);
-      }else await encode(partName,
-        ['-ss',previousFrame.toFixed(6),'-i',previous.file,'-i',source.file,'-loop','1','-i','cyber-stinger.png','-loop','1','-i','logo.webp'],
+      await encode(partName,
+        ['-ss',previousFrame.toFixed(6),'-i',previous.file,'-i',source.file,'-loop','1','-i','logo.webp','-loop','1','-i','address.png'],
         playerSwitch({width:w,height:h,fps,nextFile:label,playerLength:displayName.length}), '4:a:0',SWITCH_SECONDS,
-        [label,'cyber-stinger.png','switch-label.txt','switch-footer.txt',{path:previous.file,sha256:previous.sha256},{path:source.file,sha256:source.sha256}]);
+        [label,'address.png','switch-label.txt',{path:previous.file,sha256:previous.sha256},{path:source.file,sha256:source.sha256}]);
     }
     const hasDeathcam = job.sequences.some(s => s.deathcam);
     if (rewind) {
       try {
         await rewind({
           job, sources, work, assets, address, wordmark, execute, ffmpeg, launcher,
-          artifact, encode, insertPlayerSwitch, progress, displayName: visualPlayerName, map: mapLabel(job.map),
+          artifact, encode, progress, displayName: visualPlayerName, map: mapLabel(job.map),
         });
       } catch (error) {
         // Never mix incomplete Rewind parts into a fallback render.

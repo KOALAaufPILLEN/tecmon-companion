@@ -1,4 +1,5 @@
 import { letters, loadWordmark, address } from "./word.js";
+import { videoText } from "./video-text.js";
 import * as T from "./three.module.min.js";
 const PI = Math.PI,
   TAU = PI * 2;
@@ -118,7 +119,7 @@ export async function loadBot(gl) {
   const bot = new T.Mesh(geo, skin);
   return { bot, skin, clock, eyes, load, idle, blink, happy, wink, focus };
 }
-export async function boot(w, h, clip) {
+export async function boot(w, h, clip, kind = "intro") {
   const portrait = h > w,
     sw = portrait ? 1080 : 1920,
     sh = portrait ? 1920 : 1080;
@@ -564,6 +565,126 @@ export async function boot(w, h, clip) {
       c.fillText(clip.subtitle, 0, 281, 760);
     }
     c.restore();
+  }
+  // Reuse the intro's curved film ribbons, depth, particles and emblem. The
+  // switch has its own short timeline, with the player legible during the hold.
+  if (kind === "switch") {
+    const [outgoing, incoming] = await Promise.all(["outgoing.jpg", "example.jpg"].map(async (file) => {
+      const img = new Image();
+      img.src = "assets/" + file;
+      await img.decode();
+      return img;
+    }));
+    hover.visible = false;
+    for (const card of film) card.visible = Math.abs(card.material.uniforms.id.value) === 2;
+    return (t) => {
+      const u = clamp(t / (clip.duration - 1 / clip.fps));
+      const arrive = sm(0.025, 0.21, u), depart = sm(0.80, 1, u);
+      const stamp = 3.08 + 1.17 * u + 0.1 * (arrive + depart - 1);
+      clock.value = stamp;
+      gl.render(scene, cam);
+      c.setTransform(w / sw, 0, 0, h / sh, 0, 0);
+      c.imageSmoothingQuality = "high";
+      c.drawImage(gl.domElement, 0, 0, sw, sh);
+      sparkles(stamp, 0, 477, 536);
+      c.save();
+      c.translate(477, 536);
+      const scale = 1.01 + 0.052 * (1 - arrive) - 0.04 * u + 0.06 * depart;
+      c.scale(scale, scale);
+      c.translate(-477, -536);
+      drawEmblem(stamp, 0);
+      c.restore();
+
+      const cx = 1216 + 75 * (1 - arrive) - 50 * depart;
+      c.save();
+      c.translate(cx, 527);
+      c.textBaseline = "middle";
+      c.textAlign = "center";
+      c.shadowColor = "#8c3dff";
+      c.shadowBlur = 18;
+      c.fillStyle = "#fff6ff";
+      c.font = "48px TM";
+      const label = videoText.nextPlayer;
+      for (let i = 0; i < label.length; i++) c.fillText(label[i], (i - (label.length - 1) / 2) * 41, -140);
+      c.shadowBlur = 0;
+      for (const sign of [-1, 1]) {
+        const rule = c.createLinearGradient(sign * 271, 0, sign * 475, 0);
+        rule.addColorStop(0, "#ffeda7");
+        rule.addColorStop(0.22, "#cca5ff");
+        rule.addColorStop(1, "#8349ff00");
+        c.fillStyle = rule;
+        c.fillRect(sign * 271, -142, sign * 207, 3);
+        c.save();
+        c.translate(sign * 251, -141);
+        c.rotate(PI / 4);
+        c.fillStyle = "#ffda77";
+        c.fillRect(-6, -6, 12, 12);
+        c.restore();
+      }
+
+      // Measure the actual face (including fallback glyphs) before fitting long names.
+      const name = clip.nextPlayer;
+      c.font = "172px TM, sans-serif";
+      const size = Math.min(172, Math.max(78, 172 * 940 / Math.max(1, c.measureText(name).width)));
+      c.font = size + "px TM, sans-serif";
+      const metrics = c.measureText(name), width = Math.min(953, metrics.width);
+      const y = 5 + (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
+      const half = Math.max(1, (metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent) / 2);
+      const ink = c.createLinearGradient(0, 5 - half, 0, 5 + half);
+      for (const [at, color] of [
+        [0, "#fff6ca"], [0.23, "#ffdc74"], [0.48, "#ffbd43"],
+        [0.53, "#ef9f32"], [0.86, "#ffd367"], [1, "#fff0a3"],
+      ]) ink.addColorStop(at, color);
+      c.lineJoin = "round";
+      c.strokeStyle = "#13091e";
+      c.shadowColor = "#06020d";
+      c.shadowOffsetY = 7;
+      c.shadowBlur = 24;
+      c.lineWidth = 12;
+      c.strokeText(name, 0, y, width);
+      c.shadowColor = "transparent";
+      c.fillStyle = "#854611";
+      c.fillText(name, 0, y + 5, width);
+      c.lineWidth = 2;
+      c.strokeStyle = "#ffedaa";
+      c.strokeText(name, 0, y, width);
+      c.fillStyle = ink;
+      c.fillText(name, 0, y, width);
+      address(c, 0, 164, 403);
+      c.restore();
+      flare(476, 356, 0.58 * bell(u, 0.26, 0.098), 619);
+      flare(cx + width * (u - 0.36), 527 - half, 0.55 * bell(u, 0.58, 0.14), 502);
+
+      // Reveal exactly the previous/next frame at the ends. Moving bevels share
+      // the title's diagonal, with no fade or overlap in the actual game tracks.
+      const exit = u > 0.5;
+      if (u < 0.19 || u > 0.81) {
+        const pos = -160 + 2530 * sm(0, 0.19, exit ? u - 0.81 : u);
+        c.save();
+        c.beginPath();
+        c.moveTo(pos, 0);
+        c.lineTo(pos - 297, sh);
+        c.lineTo(exit ? 0 : sw, sh);
+        c.lineTo(exit ? 0 : sw, 0);
+        c.closePath();
+        c.clip();
+        c.drawImage(exit ? incoming : outgoing, 0, 0, sw, sh);
+        c.restore();
+        c.save();
+        c.transform(1, 0, -0.275, 1, pos, 0);
+        const beam = c.createLinearGradient(-115, 0, 98, 0);
+        for (const [at, color] of [[0, "#690dee00"], [0.35, "#aa67ffad"], [0.53, "#ffe477ed"], [1, "#e6761400"]])
+          beam.addColorStop(at, color);
+        c.fillStyle = beam;
+        c.fillRect(-115, 0, 213, sh);
+        for (const [x, width, color] of [[-72, 4, "#d5b1ff"], [-38, 13, "#a15cff"], [-6, 16, "#fff2ba"], [25, 4, "#ffbe50"]]) {
+          c.fillStyle = color;
+          c.fillRect(x, 0, width, sh);
+        }
+        c.restore();
+      }
+      return dest;
+    };
   }
   const shutter = canvas(w, h),
     acc = shutter.getContext("2d", { alpha: false });

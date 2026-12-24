@@ -46,6 +46,7 @@
 ## Rewind, Deathcam und Shorts (24.12.2026)
 
 - Für YouTube bestimmte feste Videotexte sind unabhängig von der Menüsprache englisch. Gemeinsame Formulierungen und Zeitangaben in `public/rewind/video-text.js` pflegen. Spielernamen und selbst gewählte Titel bleiben in der Originalsprache.
+- Spielerwechsel dem Rewind-Intro anpassen, mit Filmstreifen, Gold und Violett. Nur Bilder der eigenen Aufnahme verwenden.
 - Unter der Spielerkarte die URL gold umranden und zugeordnete Badges darunter anzeigen. Profil-Badges nur über bekannte Kennungen aus dem Auftrag zeichnen. Keine Webabfragen aus dem Renderer.
 - Ein Overlay für beide Bildformate. Die feste Grafik `www.TecMon.Online` unter HIGHLIGHTS, unter der Spielerkarte bzw. im Short unter dem Schriftzug und im Outro erhalten. Keine Auswahl „Kompakt“.
 - Rewind verwendet nur die gesperrten Quellen des aktuellen Auftrags. Keine Demo, Standbilder oder Eingabespuren in Git oder Release. Geprüfte Module und Grafiken unter `public/rewind`, Three.js 0.185.1 mit MIT-Lizenz. Nach Änderungen `node scripts/rewind-manifest.mjs` ausführen. Renderprofil und Loopback-Zugriff nur für die lokale Ebene, keine Benutzerprofile oder externen Inhalte.

@@ -20,6 +20,7 @@ test("YouTube text stays English across both aspect ratios and uses decimal poin
   assert.equal(videoText.clipOutro, "YOUR GAME. YOUR MOMENTS.");
   assert.equal(killTime(5.6875 - 2), "IN 3.69s");
   assert.equal(videoText.scene, "SCENE");
+  assert.equal(videoText.nextPlayer, "NEXT PLAYER");
   assert.equal(videoText.mouse, "MOUSE");
   for (const file of ["intro.js", "outro.js", "overlay.js", "short.js", "panel.js"]) {
     assert.doesNotMatch(bundle.get(file).toString(), /DEIN MATCH|DEINE MOMENTE|SZENE |"STRG"|"MAUS"|"BLICK"/);
@@ -206,12 +207,19 @@ test("team video preserves all three scenes and adds one transition except on a 
   for (const [i, s] of sequences.entries()) {
     await writeFile(path.join(directory, sequenceFile(s, i)), "mock-source");
   }
-  const draw = async ({ output }) => {
+  const draw = async ({ output, plan, resources }) => {
+    if (plan.kind === "switch") {
+      assert.equal(plan.frames, 33);
+      assert.equal(plan.scene.nextPlayer, "Player text");
+      assert.doesNotMatch(JSON.stringify(plan), /765611|sequence-.*mp4/);
+      for (const name of ["outgoing.jpg", "example.jpg", "spool.jpg", "address.png", "logo.webp"])
+        assert.ok(resources.has("assets/" + name));
+    }
     await writeFile(output, "checked");
     return { path: output, sha256: sha256("checked") };
   };
   for (const deathcam of ["", "Alpha"]) {
-    const parts = [];
+    const parts = [], stills = [];
     await renderBranding({
       job: {
         ...job, branding: { intro: false, outro: false },
@@ -223,14 +231,24 @@ test("team video preserves all three scenes and adds one transition except on a 
       progress: (message) => assert.doesNotMatch(message, /nicht verfügbar/),
       execute: async ({ args, files }) => {
         const output = args.at(-1);
+        if (output.endsWith(".jpg")) {
+          assert.equal(files.length, 1);
+          assert.equal(files[0].sha256, sha256("mock-source"));
+          stills.push(path.basename(files[0].path));
+          const jpeg = Buffer.alloc(64, 0xff);
+          jpeg[1] = 0xd8;
+          return writeFile(output, jpeg);
+        }
         if (path.basename(output).startsWith("switch-")) {
-          assert.ok(files.some(f => f.path.endsWith("rewind-name-1.txt")));
-          assert.ok(files.some(f => f.path.endsWith("cyber-stinger.png")));
+          assert.ok(files.some((f) => f.path.endsWith("switch-rewind-1.frames")));
+          assert.ok(!files.some((f) => /cyber-stinger|motion-switch/.test(f.path)));
+          assert.ok(args.includes("1:a:0"), "silence keeps the original game sound on its own timeline");
         }
         parts.push(Number(args[args.indexOf("-t") + 1]));
         await writeFile(output, "mp4");
       },
     });
+    assert.deepEqual(stills, deathcam ? [] : [sequenceFile(a, 0), sequenceFile(b, 1), sequenceFile(b, 1)]);
     assert.deepEqual(parts, deathcam ? [0.6, 0.6, 0.6, 1.8] : [0.6, 1.1, 0.6, 0.6, 2.9]);
   }
 });

@@ -1,6 +1,7 @@
 import path from "node:path";
 import { readFile, rm } from "node:fs/promises";
 import { filterGraph } from "./video-filters.mjs";
+import { needsPlayerSwitch, SWITCH_SECONDS } from "./cyber-hud.mjs";
 import { SHORT, SHORT_MAX_SECONDS } from "./input-overlay.mjs";
 import { drawRewind, readRewindFiles, systemEdge } from "./rewind-renderer.mjs";
 
@@ -71,7 +72,6 @@ export async function renderRewind({
   launcher,
   artifact,
   encode,
-  insertPlayerSwitch,
   progress,
   displayName,
   map,
@@ -159,6 +159,30 @@ export async function renderRewind({
       await rm(output, { force: true });
     }
   }
+  const frame = (x, y) =>
+    `scale=${x}:${y}:force_original_aspect_ratio=increase:flags=lanczos:out_range=full,crop=${x}:${y},setsar=1`;
+  // Three still resources from locked local sources. The web renderer only
+  // receives the display name and pictures, never an ID, a path or a movie.
+  async function switchPlayer(index) {
+    if (!needsPlayerSwitch(job, index)) return;
+    const source = sources[index], previous = sources[index - 1];
+    const name = "switch-rewind-" + index;
+    const nextPlayer = displayName(job.sequences[index].playerName);
+    progress(`Spielerwechsel zu ${nextPlayer} …`);
+    const resources = new Map(base);
+    resources.set("assets/outgoing.jpg", await picture(
+      name + "-last", previous, ["-sseof", "-1"], "reverse," + frame(1920, 1080),
+    ));
+    resources.set("assets/example.jpg", await picture(name + "-first", source, [], frame(1920, 1080)));
+    resources.set("assets/spool.jpg", await picture(
+      name + "-film", source, [],
+      frame(480, 270) + ",tpad=stop_mode=clone:stop_duration=4,fps=8:round=up,tile=4x7",
+    ));
+    const duration = snap(SWITCH_SECONDS, fps);
+    await layer(name, "switch", { nextPlayer, fps, duration }, duration, resources, (stream, args) =>
+      encode(name, args, `[0:v]scale=${w}:${h}:out_range=tv,setsar=1,format=yuv420p[v]`, "1:a:0", duration, [stream]),
+    );
+  }
   async function title(kind, clip) {
     const end = kind === "outro";
     progress(
@@ -167,8 +191,6 @@ export async function renderRewind({
         : `TecMon-Intro mit Filmstreifen aus Szene ${clip.index + 1} …`,
     );
     const source = sources[clip.index];
-    const frame = (x, y) =>
-      `scale=${x}:${y}:force_original_aspect_ratio=increase:flags=lanczos:out_range=full,crop=${x}:${y},setsar=1`;
     const resources = new Map(base);
     const start = Math.max(0, end ? clip.duration - 7 : clip.focus - 5.75);
     resources.set(
@@ -213,7 +235,7 @@ export async function renderRewind({
   if (intro) await title("intro", featured);
   else if (job.branding.intro) progress("Short bleibt ohne Intro, damit alle Spielszenen Platz haben.");
   for (const { index, duration, kills } of scenes) {
-    await insertPlayerSwitch(index);
+    await switchPlayer(index);
     const sequence = job.sequences[index],
       source = sources[index];
     const name = "scene-rewind-" + index;
