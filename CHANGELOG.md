@@ -3,9 +3,10 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## Lokaler Entwurf · Englische Videotexte (24.12.2026)
+## 0.75.9 · Englische Videotexte für YouTube (24.12.2026)
 
-- Intro, Outro, Spielerkarte, Eingabeanzeige und Shorts verwenden englische Beschriftungen. Zeitangaben verwenden einen Dezimalpunkt. Die Menüsprache bleibt unabhängig. Die lokale Vorschau und die beiden Videoformate verwenden denselben Wortlaut.
+- Das Intro bleibt bei „HIGHLIGHTS“. Das neue Rewind-Outro zeigt in beiden Formaten „YOUR MATCH. YOUR MOMENTS.“. Der Clip-Abspann verwendet „YOUR GAME. YOUR MOMENTS.“.
+- Spielerkarte, Eingabeanzeige und Shorts verwenden englische Beschriftungen. Zeitangaben wie „IN 3.69s“ verwenden einen Dezimalpunkt. Die Menüsprache, Spielernamen und selbst gewählte Titel bleiben erhalten.
 
 ## 0.75.8 · Rewind, Deathcam und Companion-Menü (24.12.2026)
 
