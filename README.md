@@ -63,7 +63,7 @@ Keep Steam signed in and close CS2 before recording. I won't end a running game 
 | Camera | First person, fixed free-camera cuts, smooth paths through up to eight points, follow camera, front-facing player intro and camera points saved in CS2 with **F8**. |
 | Video style | Rewind uses a filmstrip from your own highlight, a single gold and violet player overlay and optional five-second intro and outro animations. Pick from **36 gameplay filters** and apply a separate look to titles. |
 | Match moments | Kill badges from **1K** to **ACE**, headshot markers and a named deathcam intro. |
-| Team videos | Several players share the scene budget. Rewind keeps every shot at its original length and updates the player card at each cut. |
+| Team videos | Several players share the scene budget. Rewind keeps each shot at its original length. Regular player changes in landscape get a separate animation. Repeated perspectives and deathcams cut directly. |
 | YouTube Shorts | Vertical **1080×1920** video with a full-height centre crop, header and optional demo input display. Intro and outro have their own vertical layout. Gameplay takes priority within the **3-minute** limit. |
 | Demo inputs | The overlay shows keys and buttons when the job supplies them. The trail estimates changes in viewing direction. Deathcams hide inputs. I never record keyboard or mouse activity for these displays. |
 | Demo cosmetics | Optional weapon, knife, glove and agent swaps; an experimental chicken mode. These work on a rewritten demo copy. |

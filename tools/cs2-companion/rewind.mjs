@@ -71,6 +71,7 @@ export async function renderRewind({
   launcher,
   artifact,
   encode,
+  insertPlayerSwitch,
   progress,
   displayName,
   map,
@@ -212,6 +213,7 @@ export async function renderRewind({
   if (intro) await title("intro", featured);
   else if (job.branding.intro) progress("Short bleibt ohne Intro, damit alle Spielszenen Platz haben.");
   for (const { index, duration, kills } of scenes) {
+    await insertPlayerSwitch(index);
     const sequence = job.sequences[index],
       source = sources[index];
     const name = "scene-rewind-" + index;
