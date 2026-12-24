@@ -5,12 +5,15 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.75.8 · Rewind, Deathcam und Companion-Menü (24.12.2026)
 
-PR #252 am 24.12.2026 gemergt (`7c7f837`). Beide CI-Plattformen bestanden. Der erste Installer-Test stoppte die Veröffentlichung vor dem Tag, weil beim Spielerwechsel in Teamvideos die Animation fehlte. Die Korrektur erhält den Wechsel zwischen unterschiedlichen Spielern und lässt wiederholte Perspektiven, Deathcams und Shorts ohne zusätzlichen Übergang.
+Am 24.12.2026 mit #252 (`7c7f837`) und #253 (`e189ebf`) gemergt und als [v0.75.8](https://github.com/KOALAaufPILLEN/tecmon-companion/releases/tag/v0.75.8) veröffentlicht. Ubuntu- und Windows-Prüfungen beider PRs bestanden. Der erste Installer-Test erkannte den fehlenden Spielerwechsel vor der Veröffentlichung. Mit der Korrektur bestanden Erstinstallation, Reparatur und der geschützte Videoexport. 487 Tests bestanden, drei plattformbedingt übersprungen.
+
+Der Updater erkennt 0.75.8 ausgehend von 0.75.7. Größe (17.721.856 Bytes) und SHA-256 stimmen mit dem veröffentlichten Manifest überein. Alle 25 Rewind-Dateien und beide goldenen Grafiken wurden im veröffentlichten Paket gegen die Prüfsummen im Quellcode geprüft.
 
 Lokal unter Windows mit vorhandenen Aufnahmen und einem nachgestellten Deathcam-Wechsel geprüft. 31 vorhandene Szenen lagen innerhalb der Toleranz ihrer Demo-Ticks. Ein neuer Durchlauf mit CS2 und HLAE steht noch aus. Die Website bleibt unverändert.
 
 - Rewind zeichnet ein fünfsekündiges Intro und Outro mit eigenen Sounds und Bildern des aktuellen Auftrags. Die Auswahl im Auftrag gilt weiter. Bei Shorts hat das Gameplay Vorrang vor den Titeln. Die Animation läuft in einem temporären Edge-Profil. Bei fehlendem Edge oder WebGL protokolliert der Companion den Wechsel zum FFmpeg-Branding.
 - Ein Overlay für Querformat und Shorts. Das Eingabefeld verwendet ausschließlich mitgelieferte Demo-Daten und verschwindet während der Deathcam. Rewind schneidet auf ganze Bilder und erhält auch kurze Perspektiven vollständig.
+- Teamvideos im Querformat zeigen eine eigene Animation beim Spielerwechsel. Wiederholte Perspektiven, Deathcams und Shorts wechseln direkt.
 - Die gesperrten Filterdateien lassen sich mit FFmpeg 9.1 laden. Auch der Clip-Abspann enthält die goldene Webadresse.
 
 - Browser und Fenster teilen sich eine Seitenleiste mit Suche, aktiver Bereichsmarkierung und Rückkehr über das Logo. Die Startseite öffnet Clip-Puffer, letzte Videos und Fadenkreuz direkt. Die sechs Bereiche, Favoriten und die vorhandenen Karten bleiben verfügbar.
