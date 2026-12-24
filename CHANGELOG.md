@@ -5,8 +5,10 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.77.0 · Profil-Badges und kürzere Spielerwechsel (24.12.2026)
 
-Entwicklungszweig, noch nicht veröffentlicht. Lokal 490 Tests bestanden und drei übersprungen. Der FFmpeg-Ersatz zeigt die englischen Namen der Badges.
+Entwicklungszweig, noch nicht veröffentlicht. Lokal 491 Tests bestanden und drei übersprungen. Der FFmpeg-Ersatz zeigt die englischen Namen der Badges.
 
+- CS2-Demovideos enthalten immer Wasserzeichen, Intro und Outro. Auch alte Aufträge mit deaktivierten Schaltern werden mit allen drei Elementen ausgegeben. Shorts lassen für die Szenen 2:50 zu. Überlange Aufträge werden abgewiesen.
+- Der FFmpeg-Ersatz verwendet im Hochformat eigene Titelbilder und zeigt die optionalen Demo-Eingaben auch im Querformat. Deathcams bleiben ohne Eingaben.
 - Rewind zeigt unter der goldumrandeten Adresse bis zu drei Badges je Spieler, in Shorts unter der Zeitlinie. Aufträge mit `profile-badges-v1` verwenden ausschließlich feste Kennungen für sechs Profil-Badges und zwölf automatisch berechnete Leistungen. Die Grafik nutzt ausschließlich geprüfte lokale Symbole.
 - Der POV-Wechsel zeigt den nächsten Spielernamen im violett-goldenen Filmstreifen des Intros. Rewind nutzt Bilder der nächsten Perspektive. Im FFmpeg-Ersatz stammen die Standbilder aus den beiden benachbarten Szenen. Beide Wechsel dauern 1,1 Sekunden. Die Spielzeit bleibt vollständig erhalten. Beim gleichen Spieler und bei Deathcams entfällt der Übergang.
 

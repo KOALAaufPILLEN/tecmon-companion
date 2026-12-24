@@ -38,6 +38,8 @@ export const MAX_LOOK = 1800;
 export const MAX_SAMPLES = 6000;
 /** YouTube nimmt Shorts bis 3 Minuten an. */
 export const SHORT_MAX_SECONDS = 180;
+export const TITLE_SECONDS = 5;
+export const SHORT_GAMEPLAY_SECONDS = SHORT_MAX_SECONDS - 2 * TITLE_SECONDS;
 
 /**
  * Eingaben einer Szene prüfen: `every` Ticks je Messpunkt, gleich lange Listen aus Ganzzahlen,
@@ -354,9 +356,8 @@ const esc = (s) => s.replace(/[\\':]/g, (c) => "\\" + c);
 const label = (text, x, y, size, color, border = 2) =>
   `drawtext=fontfile=font.ttf:text='${esc(text)}':fontsize=${size}:fontcolor=${color}:borderw=${border}:bordercolor=black@0.7:x=${Math.round(x)}-text_w/2:y=${Math.round(y)}-text_h/2`;
 
-/** Feste Beschriftungen des Panels (y bereits im Video). */
-export function panelLabels(withKeys) {
-  const y0 = SHORT.panelY;
+/** Feste Beschriftungen, wahlweise für die fertige Short-Fläche oder direkt für das Panel. */
+export function panelLabels(withKeys, y0 = SHORT.panelY) {
   const list = [];
   if (withKeys) {
     for (const [id, b] of Object.entries(KEY_BOXES)) {
@@ -370,6 +371,21 @@ export function panelLabels(withKeys) {
   list.push(label(videoText.aimTrail, PAD.x + PAD.w / 2, y0 + PAD.y + PAD.h + 30, 20, "0x9cefff", 1));
   list.push(label(withKeys ? videoText.demoInputs : videoText.noKeys, X0 + U * 3.1, y0 + 418, 20, "0x9cefff", 1));
   return list;
+}
+
+/** Eingaben im Querformat, wenn der Rewind-Renderer fehlt. Das Panel liegt oberhalb der Munition. */
+export function landscapeInputs(graph, stream, width, height, withKeys) {
+  if (!graph.endsWith("[v]")) throw new Error("Der Videoausgang für die Eingabeanzeige fehlt.");
+  const w = Math.round(width * (withKeys ? 0.238 : 0.066) / 2) * 2;
+  const left = Math.round(width * 0.905) - w;
+  const labels = withKeys ? panelLabels(true, 0) : [
+    label(videoText.aimTrail, PAD.x + PAD.w / 2, PAD.y + PAD.h + 30, 20, "white"),
+    "crop=254:430:804:0",
+  ];
+  return graph.slice(0, -3) + "[withHud];" +
+    `[${stream}:v]setsar=1,${labels.join(",")},scale=${w}:-2:flags=lanczos,` +
+    "format=rgba,colorchannelmixer=aa=0.76[controls];" +
+    `[withHud][controls]overlay=${left}:${Math.round(height * 0.897)}-h:eof_action=repeat[v]`;
 }
 
 /**

@@ -109,22 +109,16 @@ test("Rewind selects a multikill from this job, keeps overlapping cuts and elaps
   assert.doesNotMatch(cuts.graph, /xfade|acrossfade/);
 });
 
-test("Shorts preserve gameplay before five-second titles and respect explicit opt-outs", () => {
-  for (const [duration, a, b] of [
-    [170, true, true],
-    [171, true, false],
-    [180, false, false],
-  ]) {
-    const plan = planRewind({ ...job, short: true }, [{ info: { duration } }], 30);
-    assert.deepEqual([plan.intro, plan.outro], [a, b]);
-    assert.equal(plan.scenes[0].duration, duration);
+test("Shorts reserve both titles and refuse overlong gameplay instead of cutting it", () => {
+  const optedOut = { ...job, branding: { enabled: false, intro: false, outro: false } };
+  for (const short of [true, false]) {
+    const plan = planRewind({ ...optedOut, short }, [{ info: { duration: 170 } }], 30);
+    assert.deepEqual([plan.intro, plan.outro], [true, true]);
+    assert.equal(plan.scenes[0].duration, 170);
   }
-  const plan = planRewind(
-    { ...job, branding: { intro: false, outro: false } },
-    [{ info: { duration: 2 } }],
-    60,
-  );
-  assert.ok(!plan.intro && !plan.outro);
+  for (const duration of [170 + 1 / 30, 171, 180]) {
+    assert.throws(() => planRewind({ ...job, short: true }, [{ info: { duration } }], 30), /2:50/);
+  }
 });
 
 test("Rewind uses locked frames and source files, first and last scene, isolated data and identical timing", async () => {
@@ -248,7 +242,10 @@ test("team video preserves all three scenes and adds one transition except on a 
         await writeFile(output, "mp4");
       },
     });
-    assert.deepEqual(stills, deathcam ? [] : [sequenceFile(a, 0), sequenceFile(b, 1), sequenceFile(b, 1)]);
-    assert.deepEqual(parts, deathcam ? [0.6, 0.6, 0.6, 1.8] : [0.6, 1.1, 0.6, 0.6, 2.9]);
+    const transition = deathcam ? [] : [sequenceFile(a, 0), sequenceFile(b, 1), sequenceFile(b, 1)];
+    const opener = deathcam ? sequenceFile(a, 0) : sequenceFile(b, 1);
+    const last = sequenceFile(sequences[2], 2);
+    assert.deepEqual(stills, [opener, opener, ...transition, last, last]);
+    assert.deepEqual(parts, deathcam ? [5, 0.6, 0.6, 0.6, 5, 11.8] : [5, 0.6, 1.1, 0.6, 0.6, 5, 12.9]);
   }
 });

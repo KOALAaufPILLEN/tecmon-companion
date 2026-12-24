@@ -202,6 +202,7 @@ export async function createCompanion({
   verifyGame = verifyCs2,
   loadAssets = loadBrandingPack,
   loadMotion = loadMotionPack,
+  renderVideo = renderBranding,
   openPath = openInExplorer,
   onUpdateExit,
   now,
@@ -951,23 +952,13 @@ export async function createCompanion({
     } finally {
       await handle.close();
     }
-    const branding = job.job.branding.enabled;
-    let assets;
-    if (branding) {
-      if (!installation)
-        throw new Error(
-          "Video-Branding benötigt den installierten Windows-Companion 0.6 oder neuer. Alternativ Branding im Auftrag deaktivieren.",
-        );
-      job.status = "preparing";
-      job.log += "\nVersionierte TecMon-Visuals laden und feste SHA-256-Prüfsummen prüfen …";
-      assets = await loadAssets(path.join(installation.profileDir, "Branding"));
-      if (job.job.branding.intro || new Set(job.job.sequences.map((s) => s.steamId)).size > 1) {
-        // Animiertes Intro und Spielerwechsel: Netzfehler -> statische Variante, falsche Prüfsumme -> Abbruch.
-        const motion = await loadMotion(path.join(installation.profileDir, "Branding"));
-        if (motion) assets = { ...assets, motion };
-        else job.log += "\nAnimiertes Intro nicht erreichbar, statisches TecMon-Intro wird genutzt.";
-      }
-    }
+    if (!installation) throw new Error("Für CS2-Videos wird der installierte Windows-Companion benötigt.");
+    job.status = "preparing";
+    job.log += "\nVersionierte TecMon-Visuals laden und feste SHA-256-Prüfsummen prüfen …";
+    let assets = await loadAssets(path.join(installation.profileDir, "Branding"));
+    const motion = await loadMotion(path.join(installation.profileDir, "Branding"));
+    if (motion) assets = { ...assets, motion };
+    else job.log += "\nAnimiertes Intro nicht erreichbar, statisches TecMon-Intro wird genutzt.";
     const output = path.join(dataDir, job.id);
     await mkdir(output, { recursive: true });
     // Agenten- und Skin-Tausch: Aufnahme aus einer umgeschriebenen Kopie, das Original bleibt unverändert.
@@ -988,7 +979,7 @@ export async function createCompanion({
     if (cameras.length && !installation)
       throw new Error("Freecam-Kamerapunkte benötigen den installierten Windows-Companion.");
     const recording = recordingConfig(job.job, recordDemo, output, input.quality, cameras);
-    if (branding) recording.concatenateSequences = false; // Keep exact scene boundaries for player labels.
+    recording.concatenateSequences = false; // Keep exact scene boundaries for player labels.
     if (installation)
       recording.ffmpegSettings = {
         ...recording.ffmpegSettings,
@@ -1038,30 +1029,28 @@ export async function createCompanion({
       } finally {
         await agentSwap.cleanup(swapCopy);
       }
-      return finishRecording(job, output, branding, assets);
+      return finishRecording(job, output, assets);
     }
   }
-  async function finishRecording(job, output, branding, assets) {
+  async function finishRecording(job, output, assets) {
     // /bridge/video liest die fertige MP4 aus diesem Ordner.
     job.output = output;
-    if (branding) {
-      job.status = "branding";
-      const final = await renderBranding({
-        job: job.job,
-        directory: output,
-        assets,
-        motion: assets.motion || null,
-        ffmpeg: installation.ffmpegExe,
-        launcher: path.join(root, "TecMon Companion.exe"),
-        progress: (message) => {
-          job.log += `\n${message}`;
-        },
-      });
-      job.files = [path.relative(output, final)];
-    } else job.files = await mp4s(output);
+    job.status = "branding";
+    const final = await renderVideo({
+      job: job.job,
+      directory: output,
+      assets,
+      motion: assets.motion || null,
+      ffmpeg: installation.ffmpegExe,
+      launcher: path.join(root, "TecMon Companion.exe"),
+      progress: (message) => {
+        job.log += `\n${message}`;
+      },
+    });
+    job.files = [path.relative(output, final)];
     if (!job.files.length) throw new Error("Keine MP4 erzeugt. Protokoll im Companion prüfen.");
     job.status = "done";
-    if (branding) job.scenes = await scenes.finished(job.id).catch(() => null);
+    job.scenes = await scenes.finished(job.id).catch(() => null);
   }
   async function readInput(req, limit = 65536) {
     if (req.method !== "POST" || req.headers["content-type"] !== "application/json")

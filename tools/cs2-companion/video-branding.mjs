@@ -8,7 +8,7 @@ import { validateJob } from "./job.mjs";
 import { videoText } from "./public/rewind/video-text.js";
 import { runTool } from "./managed-installation.mjs";
 import { filterGraph, withFilter } from "./video-filters.mjs";
-import { renderInputPanel, shortScene, SHORT } from "./input-overlay.mjs";
+import { landscapeInputs, renderInputPanel, shortScene, SHORT, SHORT_GAMEPLAY_SECONDS, TITLE_SECONDS } from "./input-overlay.mjs";
 import { cyberHud, needsPlayerSwitch, playerSwitch, SWITCH_SECONDS, MOTION_STYLES, crossfadeGraph, keyColor, unmixGreen } from "./cyber-hud.mjs";
 /** Farbraum-Kennzeichnung: Alle Umrechnungen hier laufen nach BT.601 (Standard von FFmpeg);
  * ohne Kennzeichnung nimmt YouTube bei HD BT.709 an und das Bild wirkt blasser. */
@@ -111,7 +111,6 @@ export async function renderBranding({
   rewind = execute === lockedFfmpeg ? renderRewind : null,
 }) {
   job = validateJob(job);
-  if (!job.branding.enabled) throw new Error("Branding ist für diesen Auftrag deaktiviert.");
   const workingRoot = path.join(directory, "branding-work");
   await mkdir(workingRoot, { recursive: true });
   const work = await mkdtemp(path.join(workingRoot, "render-"));
@@ -154,6 +153,8 @@ export async function renderBranding({
       sources.push({ file, sha256: await fileHash(file), info: await probe(ffmpeg, file) });
     }
     const { width: w, height: h, fps } = sources[0].info;
+    if (job.short && sources.reduce((sum, s) => sum + Math.round(s.info.duration * fps), 0) > SHORT_GAMEPLAY_SECONDS * fps)
+      throw new Error("Die aufgenommenen Szenen überschreiten das Short-Limit von 2:50. Bitte die Auswahl kürzen.");
     const scale = w / 1920;
     const n = (value) => Math.max(1, Math.round(value * scale));
     const text = (file, size, x, y, color = "white", extra = "") =>
@@ -249,11 +250,17 @@ export async function renderBranding({
       parts.push({ path: output, sha256: await fileHash(output), kind, duration });
     }
     // Keep optional layer indices stable. Both verified brand assets precede silence.
-    async function encodeScene(i, source, layers, graph, files) {
+    async function encodeScene(i, source, layers, graph, files, panel = null) {
       const inputs = ["-i", source.file, "-loop", "1", "-i", "logo.webp", ...layers.flat(), "-i", "wordmark.png", "-i", "address.png"];
+      // In landscape mode the optional APNG follows the branding so logo indices stay fixed.
+      if (panel) {
+        graph = landscapeInputs(graph, 4 + layers.length, w, h, Boolean(job.sequences[i].inputs.keys));
+        inputs.push("-f", "apng", "-i", panel);
+        files.push(panel);
+      }
       await encode(
         `scene-${i}`, inputs, graph,
-        source.info.audio ? "0:a:0" : `${4 + layers.length}:a:0`,
+        source.info.audio ? "0:a:0" : `${4 + layers.length + Number(!!panel)}:a:0`,
         source.info.duration,
         [...files, "wordmark.png", "address.png", { path: source.file, sha256: source.sha256 }],
       );
@@ -288,9 +295,33 @@ export async function renderBranding({
       }
       if (parts.length) return await finish(true);
     }
+    async function inputFile(i, source, inputs) {
+      if (!inputs) return null;
+      progress(`Eingabe-Panel aus der Demo wird gezeichnet: Szene ${i + 1}/${sources.length} …`);
+      return artifact(`input-${i}.apng`, renderInputPanel(inputs, { tickRate: job.tickRate, duration: source.info.duration }));
+    }
     if (job.short) {
-      // YouTube Short: jede Szene hochkant mit Kopfzeile und Eingabe-Panel, danach weich überblendet.
-      // Keine 16:9-Filme (Intro, Spielerwechsel, Outro): der Name steht dauerhaft in der Kopfzeile.
+      // Eigenes Hochkant-Titelbild, auch ohne WebGL und ohne das optionale Motion-Paket.
+      async function portraitTitle(end) {
+        const name = end ? "outro" : "intro";
+        const title = end ? "outro.txt" : "short-heading.txt";
+        if (!end) await artifact(title, "HIGHLIGHTS");
+        const source = end ? sources.at(-1) : sources[0];
+        const graph =
+          `[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,` +
+          `setpts=PTS-STARTPTS,fps=${fps},trim=end_frame=1,tpad=stop_mode=clone:stop=${TITLE_SECONDS*fps},` +
+          "boxblur=18:1,drawbox=color=0x130823@0.83:t=fill,drawbox=x=0:y=350:w=iw:h=4:color=0xefc96d:t=fill," +
+          "drawbox=x=0:y=1570:w=iw:h=4:color=0x8b4dff:t=fill[back];" +
+          "[1:v]scale=495:495[logo];[back][logo]overlay=(W-w)/2:455[crest];" +
+          "[2:v]scale=790:-1[mark];[crest][mark]overlay=(W-w)/2:1000[brand];" +
+          "[3:v]scale=480:-1[site];[brand][site]overlay=(W-w)/2:1410," +
+          `drawtext=fontfile=font.ttf:textfile=${title}:expansion=none:fontsize=58:fontcolor=white:x=(w-text_w)/2:y=1290,` +
+          "fade=t=in:st=0:d=0.25,fade=t=out:st=4.75:d=0.25,format=yuv420p[v]";
+        await encode(name, [...(end ? ["-sseof", "-1"] : []), "-i", source.file,
+          "-i", "logo.webp", "-i", "wordmark.png", "-i", "address.png"], graph, "4:a:0", TITLE_SECONDS,
+          [title, "wordmark.png", "address.png", { path: source.file, sha256: source.sha256 }]);
+      }
+      await portraitTitle(false);
       for (let i = 0; i < sources.length; i++) {
         const source = sources[i], sequence = job.sequences[i];
         const name = visualPlayerName(sequence.playerName);
@@ -299,11 +330,7 @@ export async function renderBranding({
           ? `${mapLabel(job.map)} · DEATHCAM · ${visualPlayerName(sequence.deathcam)}`
           : `${mapLabel(job.map)} · PLAYER POV`, 54));
         const inputs = sequence.deathcam ? null : sequence.inputs || null;
-        let panel = null;
-        if (inputs) {
-          progress(`Eingabe-Panel aus der Demo wird gezeichnet: Szene ${i + 1}/${sources.length} …`);
-          panel = await artifact(`input-${i}.apng`, renderInputPanel(inputs, { tickRate: job.tickRate, duration: source.info.duration }));
-        }
+        const panel = await inputFile(i, source, inputs);
         const filter = sequence.filter ? filterGraph(sequence.filter, "game0", "game", SHORT.width, SHORT.gameH) : null;
         const kills = (sequence.kills || []).map(([tick, count]) => ({ t: (tick - sequence.startTick) / job.tickRate, n: count }));
         progress(`YouTube Short (9:16): Szene ${i + 1}/${sources.length} …`);
@@ -313,34 +340,12 @@ export async function renderBranding({
           [label, caption, ...(panel ? [panel] : [])],
         );
       }
-      progress(hasDeathcam ? "Deathcam wird bildgenau angefügt …" : "Short-Szenen werden weich überblendet …");
-      const { graph, duration } = hasDeathcam ? rewindCuts(parts, fps) : crossfadeGraph(parts, fps);
-      const graphName = await artifact("final.graph", graph);
-      const partial = path.join(work, "tecmon-short.mp4");
-      await execute({
-        launcher,
-        exe: ffmpeg,
-        cwd: work,
-        files: [artifacts.get(graphName), ...parts.map(lockedFile)],
-        args: [
-          "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
-          ...parts.flatMap((p) => ["-i", path.basename(p.path)]),
-          "-/filter_complex", graphName,
-          "-map", "[v]", "-map", "[a]",
-          "-t", duration.toFixed(6), "-r", String(fps),
-          "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", ...COLOR_TAGS,
-          "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
-          "-movflags", "+faststart",
-          partial,
-        ],
-      });
-      const final = path.join(directory, "tecmon-highlight.mp4");
-      await rename(partial, final);
-      return final;
+      await portraitTitle(true);
+      return await finish(true);
     }
     const background = `color=c=0x0d0d16:s=${w}x${h}:r=${fps}`;
     const chrome = `drawbox=x=0:y=ih*0.85:w=iw:h=${n(5)}:color=0x8b4dff:t=fill,drawbox=x=iw*0.08:y=ih*0.92:w=iw*0.84:h=${n(2)}:color=0xefc96d:t=fill,drawbox=x=0:y=ih*0.94:w=iw*0.35:h=ih*0.06:color=0x8b4dff@0.35:t=fill`;
-    if (job.branding.intro && motion) {
+    if (motion) {
       progress("Animiertes TecMon-Intro wird eingefügt …");
       await encode(
         "intro-film",
@@ -354,7 +359,7 @@ export async function renderBranding({
     const titleSeconds = 3;
     const multiPlayer = new Set(job.sequences.map((s) => s.steamId)).size > 1;
     const showSubtitle = job.branding.subtitle || !/^(highlights|team-highlights)$/i.test(job.title);
-    if (job.branding.intro && motion) {
+    if (motion) {
       // FFmpeg can discard the frame rate in setpts. Restore it before padding
       // the still, otherwise every title frame can end up with the same timestamp.
       // Esport-Titelbild: Banner mit Titel, Map und Spielern über dem ersten Bild der ersten Szene,
@@ -389,7 +394,7 @@ export async function renderBranding({
         style.titleSeconds,
         ["motion-" + style.title, "title.txt", "players.txt", "subtitle.txt", "map.txt", "address.png", { path: sources[0].file, sha256: sources[0].sha256 }],
       );
-    } else if (job.branding.intro) {
+    } else {
       progress("TecMon-Intro wird lokal erstellt …");
       const titleSize = Math.min(112, Math.max(48, Math.round(1700 / Math.max(title.length, 12))));
       const graph =
@@ -450,9 +455,10 @@ export async function renderBranding({
       await encodeScene(
         i, source, layers.map(file => ["-loop", "1", "-i", file]), graph,
         [label, caption, counter, ...(deathcamFile ? [deathcamFile] : []), ...layers, "hud-mode.txt"],
+        await inputFile(i, source, sequence.deathcam ? null : sequence.inputs),
       );
     }
-    if (job.branding.outro && motion) {
+    if (motion) {
       // TecMon winkt und fliegt davon; Website und Kanal erscheinen, sobald nur noch das Logo steht.
       progress("Animiertes TecMon-Outro wird eingefügt …");
       const [from, to] = style.outroText;
@@ -472,7 +478,7 @@ export async function renderBranding({
         style.outroSeconds,
         ["motion-" + style.outro, "address.png", "channel.txt"],
       );
-    } else if (job.branding.outro) {
+    } else {
       progress("TecMon-Outro wird lokal erstellt …");
       const graph =
         `[0:v]${chrome}[bg];[1:v]scale=${n(350)}:${n(350)}[logo];[bg][logo]overlay=(W-w)/2:H*0.10,` +

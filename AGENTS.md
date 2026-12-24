@@ -53,9 +53,12 @@
 - Kameras über die Nummer der Szene auswählen. Vor der Montage die Bilddauer mit den Demo-Ticks vergleichen. Bei Deathcams keine überlappende Blende und keinen zusätzlichen Spielerwechsel einfügen. Namen nur als Text auf der lokalen Zeichenfläche oder aus gesperrten Textdateien verwenden.
 
 - `shorts-v1`: Auftrag `short: true` ergibt 1080 × 1920 (Kopfzeile, mittig zugeschnittenes Gameplay, Eingabe-Panel),
-  höchstens `SHORT_MAX_SECONDS` (180), Branding immer an. Bei Zeitmangel Titel weglassen. Hochkant-Animation und Overlay in `public/rewind`, FFmpeg-Ersatz in `input-overlay.mjs`.
+  höchstens `SHORT_MAX_SECONDS` (180). In beiden Formaten immer Wasserzeichen, Intro und Outro rendern,
+  auch bei alten Aufträgen mit deaktivierten Schaltern. 170 Sekunden für Spielszenen und eigene Kamera-Intros.
+  Überlange Shorts ablehnen, weder Gameplay noch Titel abschneiden. Hochkant-Animation und Overlay in
+  `public/rewind`, FFmpeg-Ersatz in `input-overlay.mjs` und `video-branding.mjs`.
 - `input-overlay-v1`: Eingaben kommen nur als Zahlen von der Webseite (`cleanInputs()`); sie stammen aus der Demo.
-  Für Shorts nie Tastatur oder Maus am PC mitlesen. `KEYS` (Bitliste) muss zu `INPUT_KEYS` in
+  Nur auf Wunsch in Querformat und Shorts anzeigen, auch mit FFmpeg. Nie Tastatur oder Maus am PC mitlesen. `KEYS` (Bitliste) muss zu `INPUT_KEYS` in
   `lib/demoReplay/inputTrack.ts` der Webseite passen, nur anhängen. Beschriftungen nur aus festen Wörtern, Namen nur
   der Zeichenfläche oder gesperrten Textdateien. Mausweg als Schätzung aus der Blickrichtung beschriften, nie als gemessene Maus.
 - Das Panel geht als geprüfte PNG-Folge oder als APNG aus `renderInputPanel()` an den Sperr-Helfer. Kein stdin-Rohvideo.
