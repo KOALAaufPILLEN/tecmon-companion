@@ -3,6 +3,13 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.76.0 · Handschuhe, Messer und aufgehobene Waffen (24.12.2026)
+
+- Die Handschuhgruppe richtet sich nach dem konkreten Agenten. Beim FBI-Operator und den anderen CT-Varianten bleibt die Gruppe für das Entschärfungskit unabhängig davon erhalten.
+- Der Companion prüft vorab, wer die Waffe in den gewählten Szenen trägt. Auch eine aufgehobene AK oder AWP erhält so die Lackierung des aufgenommenen Spielers. Benutzen zwei Spieler denselben Gegenstand, entscheidet die erste aufgenommene Verwendung in der Demo.
+- Bei Messern stimmen Modell, Kennung und Lackierung überein. Fehlt das benötigte Skelett in der Demo, sucht der Companion ein verfügbares Messer mit derselben Lackierung. Bei Doppler bleibt die Phase erhalten. Ist keine passende Kombination vorhanden, bleibt das Original. Das Protokoll nennt Ersatz und Grund.
+- Die Änderungen gelten ausschließlich für die lokale Demo-Kopie bei aktiviertem Skin-Addon. Der Auftrag bleibt mit den bisherigen Skin-Fähigkeiten kompatibel.
+
 ## 0.75.9 · Englische Videotexte für YouTube (24.12.2026)
 
 Am 24.12.2026 mit [#255](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/255) (`2e25297`) gemergt und als [v0.75.9](https://github.com/KOALAaufPILLEN/tecmon-companion/releases/tag/v0.75.9) veröffentlicht. Der PR bestand die Prüfungen unter Ubuntu und Windows. Beim Release bestanden 488 Tests, drei wurden übersprungen. Erstinstallation, erneute Installation und Videoexport mit Spielerwechsel waren erfolgreich. Die englischen Texte wurden lokal mit vorhandenen Aufnahmen im Quer- und Hochformat geprüft.

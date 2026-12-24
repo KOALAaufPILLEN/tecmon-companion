@@ -1103,8 +1103,16 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   nur mit `accept` gleich `SKIN_NOTICE_VERSION`; die Webseite zeigt dafür `SKIN_NOTICE`.
 - `skin-swap-v2` (nur zusammen mit `skin-swap-v1`): je Szene höchstens ein Messer aus
   `SKIN_KNIVES` (Skin-ID 0 = ohne Lackierung, `from` wird angenommen, aber nicht gebraucht) und
-  ein Handschuh aus `SKIN_GLOVES`. Der Rewriter ersetzt jedes Messer des Spielers auf der Seite
-  (Modellpfade fest in `KNIVES` in `skins.rs`) und `m_EconGloves` des Pawns.
+  ein Handschuh aus `SKIN_GLOVES`. Seit 0.76.0 gilt für die lokale Demo-Kopie
+  der geprüfte Szenenbereich aus `agentRequest`. Aktive Waffen samt Seriennummer im
+  Lerndurchgang zuordnen, erster aufgenommener Träger mit Wunsch gewinnt. Nie beim
+  Aufheben mitten in der Animation das Modell wechseln.
+- Für Messer nur bei neutraler `CKnife` und in der Demo registriertem Skelett das
+  Modell wechseln. Definition, Subclass und Modell gemeinsam setzen. Fehlt das Skelett,
+  nur dieselbe Lackierung aus `knife-finishes.json` verwenden (Doppler-Phase erhalten)
+  oder beim Original bleiben. Ersatz in `knifeFallbacks` und im Protokoll ausweisen.
+  Keine Animationen oder Stringtabellen überschreiben. Vor Veröffentlichung bei
+  Änderungen an diesem Pfad echte Demo-Sprünge, Hände und Waffenwechsel prüfen.
 - `skin-side-v1` (nur zusammen mit `skin-swap-v2`): Messer und Handschuhe optional mit `side`
   (`"t"`/`"ct"`, `SKIN_SIDES`); ohne `side` beide Seiten. Seite eines Messers: Träger, sonst Team
   des Besitzers. Auf der Seite ohne Handschuh-Wunsch stellt der Rewriter die echten Handschuhe
@@ -1144,7 +1152,9 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Nummer; nie Pfade oder Gruppennamen aus dem Auftrag. Pro Spieler ein Huhn je Video.
 - Bodygroups und Mesh-Maske nie fest setzen: aus der Original-Demo lernen
   (`learn`), lokal in `agent-looks.json` merken, nur für unbekannte Modelle
-  schätzen und das melden (`guessed`). Beim Schätzen gilt die Handschuh-Bodygroup eines bekannten
+  schätzen und das melden (`guessed`). Die Gruppe für das Entschärfungskit separat übernehmen.
+  Bei bekannten Varianten den Modellaufbau prüfen (FBI B hinten, F/G/H vorn).
+  Beim Schätzen gilt die Handschuh-Bodygroup eines bekannten
   Modells aus demselben Ordner mit gleich vielen Bodygroups (`family_glove_slot()`, Pfade aus
   `known_models` im Auftrag), sonst die letzte.
 - Vor Änderungen am Rewriter mit einer echten Demo prüfen:

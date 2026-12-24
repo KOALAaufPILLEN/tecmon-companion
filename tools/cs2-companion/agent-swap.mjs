@@ -19,7 +19,7 @@ import path from "node:path";
 import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { access, readFile, writeFile, rm } from "node:fs/promises";
-import { SKIN_WEAPONS, hasSkins, skinPlan } from "./skin-swap.mjs";
+import { SKIN_KNIVES, SKIN_WEAPONS, hasSkins, skinPlan } from "./skin-swap.mjs";
 
 export const AGENT_CAPABILITY = "agent-swap-v1";
 /** Huhn-Modus (Experiment): Spieler als Huhn in wählbarer Größe, über denselben Rewriter. */
@@ -183,8 +183,13 @@ export function agentRequest(job, { input, output, original, cache, skins = fals
     output,
     learn: original,
     looks_cache: cache,
+    // Die aktive Waffe kann von einem anderen Spieler gekauft worden sein.
+    // Tickbereiche nur lokal aus den schon geprüften Szenen übernehmen.
+    ...(plan.size ? { scenes: job.sequences
+      .filter((s) => plan.has(s.steamId) && Number.isSafeInteger(s.startTick) && Number.isSafeInteger(s.endTick))
+      .map((s) => ({ steamid: s.steamId, start: s.startTick, end: s.endTick })) } : {}),
     // Alle Agenten-Pfade: Für unbekannte Modelle nimmt der Rewriter die Handschuh-Bodygroup
-    // eines bekannten Modells aus demselben Ordner (etwa SEAL/ST6 vorn, FBI hinten).
+    // eines bekannten Modells aus demselben Ordner (etwa bei unbekannten Varianten).
     known_models: [...new Set(Object.values(AGENTS).map((a) => a[1]))],
     players: [...players].map(([steamId, sides]) => ({
       // SteamID64 bleibt Text, nie über Number runden.
@@ -270,7 +275,16 @@ export async function createAgentSwap({
         const swapped = Array.isArray(result.skins) ? result.skins : [];
         const count = (kind) => swapped.filter((entry) => String(entry).split(":")[1] === kind).length;
         if (withSkins) {
-          if (!swapped.length) log("Hinweis: Die Spieler mit Skin-Wunsch wurden in der Demo nicht gefunden; das Video zeigt die echten Skins.");
+          for (const entry of Array.isArray(result.knifeFallbacks) ? result.knifeFallbacks : []) {
+            if (!Array.isArray(entry) || entry.length !== 4 || !entry.every(Number.isSafeInteger)) continue;
+            const [wanted, used, kit, replacement] = entry;
+            if (!SKIN_KNIVES[wanted]) continue;
+            const reason = `Die Demo enthält keine passende Animation für ${SKIN_KNIVES[wanted]} (Lackierung ${kit}).`;
+            log(SKIN_KNIVES[used]
+              ? `${reason} Die Aufnahme verwendet ${SKIN_KNIVES[used]} mit derselben Lackierung (${replacement}).`
+              : `${reason} Das Originalmesser bleibt erhalten.`);
+          }
+          if (!swapped.length) log("Für die aufgenommenen Szenen konnten keine Skins getauscht werden. Das Video zeigt die Originale.");
           else log(`Skins getauscht: ${count("waffe")} Waffen, ${count("messer")} Messer, ${count("handschuhe")} Handschuhe in der Demo-Kopie.`);
         }
         if (result.killfeed) log(`Killfeed: ${result.killfeed} Messer-Kill${result.killfeed === 1 ? "" : "s"} zeigen das neue Messer.`);
