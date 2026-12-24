@@ -99,12 +99,15 @@ test("legacy jobs get branding; single/team titles use players and ignore suppli
     },
   });
   assert.deepEqual(clean.branding, { enabled: true, intro: true, outro: true, subtitle: "Clutch", style: "a" });
-  assert.equal(brandingTitle(clean).title, "TEAM-HIGHLIGHTS");
+  assert.equal(brandingTitle(clean).title, "TEAM HIGHLIGHTS");
   assert.equal(
     brandingTitle({ ...clean, sequences: [clean.sequences[0]] }).title,
     "KOALA · HIGHLIGHTS",
   );
   assert.equal(visualPlayerName("❟❛❟ KOALA ❟❛❟"), "KOALA");
+  assert.equal(visualPlayerName("❟❛❟"), "Player");
+  assert.equal(validateJob({ ...job, sequences: [{ ...job.sequences[0], playerName: "" }] }).sequences[0].playerName, "Player");
+  assert.equal(visualPlayerName("Jäger"), "Jäger");
   for (const branding of [{ enabled: "yes" }, { outro: 1 }, "unsafe", []])
     assert.throws(() => validateJob({ ...job, branding }));
 });
@@ -133,6 +136,8 @@ test("renderer locks/hash-checks assets, literal text, graphs and scene inputs; 
       if (index !== -1) {
         const graph = await readFile(path.join(request.cwd, request.args[index + 1]), "utf8");
         assert.ok(graph.includes("expansion=none"));
+        assert.equal(await readFile(path.join(request.cwd, "outro.txt"), "utf8"), "YOUR MATCH. YOUR MOMENTS.");
+        assert.match(await readFile(path.join(request.cwd, "switch-footer.txt"), "utf8"), /YOUR MATCH\. YOUR MOMENTS\.$/);
         assert.ok(!graph.includes("movie=private"));
         if(path.basename(request.args.at(-1)).startsWith('scene-')){
           assert.ok(graph.includes('[2:v]scale='));

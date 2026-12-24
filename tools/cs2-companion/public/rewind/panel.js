@@ -1,3 +1,4 @@
+import { videoText } from "./video-text.js";
 // Input display in both aspect ratios. No device hooks, no inferred buttons.
 export function paintInputs(c, track, time, x, y, width, opacity = 0.42) {
   if (
@@ -103,7 +104,7 @@ export function paintInputs(c, track, time, x, y, width, opacity = 0.42) {
     button(2, "S", 205, 82, 75);
     button(3, "D", 289, 82, 75);
     button(12, "F", 373, 82, 75);
-    button(5, "STRG", 0, 164, 119, 26);
+    button(5, videoText.control, 0, 164, 119, 26);
     button(4, "SPACE", 134, 164, 278, 25);
     if (track.gun?.[at]) print(String(track.gun[at]), 423, 37, 29, gold);
     // Continuous silhouette with two independently animated switches.
@@ -204,6 +205,6 @@ export function paintInputs(c, track, time, x, y, width, opacity = 0.42) {
   c.globalAlpha = legend;
   c.shadowColor = "#130d20";
   c.shadowBlur = 3 * scale;
-  print(command ? "MAUS" : "BLICK", 767, 226, 22, muted, 2.4);
+  print(command ? videoText.mouse : videoText.aimTrail, 767, 226, 22, muted, 2.4);
   c.restore();
 }

@@ -1,5 +1,6 @@
 import { letters, loadWordmark, address } from "./word.js";
 import { paintInputs } from "./panel.js";
+import { killTime } from "./video-text.js";
 // Portrait overlay for a centre crop. The source remains on its original timeline.
 export async function makePortrait(src, canvas, track, meta) {
   await loadWordmark(src);
@@ -104,7 +105,7 @@ export async function makePortrait(src, canvas, track, meta) {
       total < 2
         ? ""
         : n === 0 || n === total
-          ? "IN " + (hits.at(-1)[0] - hits[0][0]).toFixed(2).replace(".", ",") + " S"
+          ? killTime(hits.at(-1)[0] - hits[0][0])
           : cue && n > 1
             ? "HEADSHOT"
             : "";

@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { sha256, BRANDING_FILES, MOTION_FILES, WORDMARK_SHA256, ADDRESS_SHA256 } from "./branding-assets.mjs";
 import { renderRewind, rewindCuts } from "./rewind.mjs";
 import { validateJob } from "./job.mjs";
+import { videoText } from "./public/rewind/video-text.js";
 import { runTool } from "./managed-installation.mjs";
 import { filterGraph, withFilter } from "./video-filters.mjs";
 import { renderInputPanel, shortScene, SHORT } from "./input-overlay.mjs";
@@ -21,13 +22,13 @@ export const visualPlayerName = (value) =>
     .replace(/[^\p{L}\p{M}\p{N} ._+\-]/gu, " ")
     .replace(/\s+/g, " ")
     .trim()
-    .slice(0, 64) || "Spieler";
+    .slice(0, 64) || videoText.player;
 export function brandingTitle(job) {
   const players = [
     ...new Map(job.sequences.map((s) => [s.steamId, visualPlayerName(s.playerName)])).values(),
   ];
   return {
-    title: players.length === 1 ? `${players[0]} · HIGHLIGHTS` : "TEAM-HIGHLIGHTS",
+    title: players.length === 1 ? `${players[0]} · HIGHLIGHTS` : videoText.teamHighlights,
     players: players.join(" × "),
   };
 }
@@ -170,7 +171,7 @@ export async function renderBranding({
       ),
     );
     await artifact("map.txt", clipText(`${mapLabel(job.map)} · TECMON`, 80));
-    await artifact("outro.txt", "DEIN MATCH. DEINE MOMENTE.");
+    await artifact("outro.txt", videoText.matchOutro);
     const address = await readFile(new URL("./public/address.png", import.meta.url));
     if (sha256(address) !== ADDRESS_SHA256)
       throw new Error("Die Prüfsumme der TecMon-Webadresse stimmt nicht.");
@@ -182,7 +183,7 @@ export async function renderBranding({
     await artifact("wordmark.png", wordmark);
     await artifact("hud-mode.txt", "PLAYER POV // HIGHLIGHT");
     await artifact("switch-label.txt", "POV SWITCH // NEXT PLAYER");
-    await artifact("switch-footer.txt", "TEC / MON     ·     DEIN MATCH. DEINE MOMENTE.");
+    await artifact("switch-footer.txt", "TEC / MON     ·     " + videoText.matchOutro);
     const parts = [];
     const hud2 = Boolean(motion && motion["hud-v2.png"]);
     async function encode(name, inputs, graph, audio, duration, files) {

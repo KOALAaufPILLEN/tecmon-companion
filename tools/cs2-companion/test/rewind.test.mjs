@@ -7,6 +7,20 @@ import { verifyBrandingPack, sha256 } from "../branding-assets.mjs";
 import { renderBranding, sequenceFile } from "../video-branding.mjs";
 import { readRewindFiles } from "../rewind-renderer.mjs";
 import { planRewind, rewindCuts, renderRewind } from "../rewind.mjs";
+import { videoText, killTime } from "../public/rewind/video-text.js";
+
+test("YouTube text stays English across both aspect ratios and uses decimal points", async () => {
+  const bundle = await readRewindFiles();
+  assert.ok(bundle.has("video-text.js"));
+  assert.equal(videoText.matchOutro, "YOUR MATCH. YOUR MOMENTS.");
+  assert.equal(videoText.clipOutro, "YOUR GAME. YOUR MOMENTS.");
+  assert.equal(killTime(5.6875 - 2), "IN 3.69s");
+  assert.equal(videoText.scene, "SCENE");
+  assert.equal(videoText.mouse, "MOUSE");
+  for (const file of ["intro.js", "outro.js", "overlay.js", "short.js", "panel.js"]) {
+    assert.doesNotMatch(bundle.get(file).toString(), /DEIN MATCH|DEINE MOMENTE|SZENE |"STRG"|"MAUS"|"BLICK"/);
+  }
+});
 
 const job = {
   format: "tecmon-cs2-job",

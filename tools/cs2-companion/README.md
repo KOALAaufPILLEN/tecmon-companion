@@ -1,5 +1,7 @@
 # My setup & recording guide
 
+The built-in labels in the exported video are in English. Your menu language, player names and custom titles stay as you set them.
+
 [← Back to my overview](../../README.md)
 
 **Start → Quick access** opens the clip buffer, recent videos or the crosshair overlay. Press **Ctrl+K** to find another setting. Click the emblem above Search to return to Start. The gold TecMon wordmark and www.TecMon.Online appear in highlight videos and Shorts.
