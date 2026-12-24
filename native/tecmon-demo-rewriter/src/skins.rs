@@ -5,12 +5,11 @@
 //! Namensschild, die Attribute „Paintkit“ (6), „Muster“ (7) und „Abnutzung“ (8)
 //! sowie die Fallback-Werte. Bei Messern bestimmt die Unterklasse das Modell.
 
-use crate::{prop, string_token, weapon_owner, ATTRIBUTE_PREFIX};
-#[cfg(test)]
-use crate::resource_id;
+use crate::{prop, string_token, ATTRIBUTE_PREFIX};
+use crate::{resource_id, MODEL_FIELD};
 use anyhow::{bail, Result};
 use source2_demo::prelude::*;
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 /// Namensschild auf getauschten Teilen mit der TecMon-Webadresse.
 pub const SKIN_TAG: &str = "www.TecMon.Online";
@@ -260,12 +259,62 @@ fn item_fields(prefix: &str, paint: &Paint, quality: i32, out: &mut Vec<(String,
     out.push((format!("{prefix}.m_szCustomName"), FieldValue::String(SKIN_TAG.to_string())));
 }
 
-/// CS2 leitet das Messer-Modell aus Item-Definition und Unterklasse ab.
-/// m_hModel nicht direkt ersetzen: beim Demo-Sprung können die übrigen
-/// Skelett-/Animationsdaten noch zum ursprünglichen Modell gehören.
-fn knife_identity_fields(paint: &Paint, out: &mut Vec<(String, FieldValue)>) {
+/// In der Demo registrierte Handskelette. Eine fehlende Registrierung
+/// kann CS2 erst beim nächsten Sprung in der Wiedergabe beenden.
+pub fn registered_knives(ctx: &Context) -> BTreeSet<u32> {
+    let Some(table) = ctx.string_tables().iter().find(|table| table.name() == "AnimAssetData") else {
+        return BTreeSet::new();
+    };
+    let assets: BTreeSet<_> = table.iter().map(|row| row.key()).collect();
+    KNIVES.iter().filter_map(|&(id, path)| {
+        let folder = path.rsplit('/').nth(1)?;
+        assets.contains(format!("animation/skeletons/weapons/{folder}.vnmskel").as_str()).then_some(id)
+    }).collect()
+}
+
+/// Nur Zahlen aus dem TecMon-Katalog (ByMykel/CSGO-API, MIT, 2026-11-17).
+/// Je Zeile dieselbe Lackierung, für Doppler zusätzlich identisches Paintkit
+/// (Phasen bleiben getrennt). Kein Raten bei neuen Modellen oder Lackierungen.
+fn finishes() -> &'static [Vec<[u32; 2]>] {
+    static ROWS: std::sync::OnceLock<Vec<Vec<[u32; 2]>>> = std::sync::OnceLock::new();
+    ROWS.get_or_init(|| serde_json::from_str(include_str!("knife-finishes.json")).expect("checked knife catalog"))
+}
+
+pub fn compatible_knife(owner: &str, paint: Paint, available: &BTreeSet<u32>) -> Option<Paint> {
+    if available.contains(&paint.def) {
+        return Some(paint);
+    }
+    let row = finishes().iter().find(|r| r.contains(&[paint.def, paint.paint]))?;
+    let &[def, kit] = row.iter().find(|[id, _]| available.contains(id))?;
+    let mut replacement = Paint { def, paint: kit, ..paint };
+    replacement.item_id = item_id(owner, "knife", &replacement);
+    Some(replacement)
+}
+
+/// Aktuelle Demos verwenden den Token von weapon_knife_… bzw. weapon_bayonet.
+/// Das numerische Schema nur für Demos erhalten, die es selbst verwenden.
+fn knife_subclass(def: u32, original: u32, token: Option<u64>) -> u32 {
+    if token == Some(string_token(&original.to_string()) as u64) {
+        return string_token(&def.to_string());
+    }
+    string_token(&format!("weapon_{}", killfeed_name(def).expect("validated knife")))
+}
+
+/// Nur die neutrale, vom Client animierte Messerklasse kann das Modell
+/// ohne fremde Animationsdaten wechseln. Niemals einen fremden Graphen
+/// oder eine Pose mit einer neuen Geometrie kombinieren.
+fn neutral_knife(entity: &Entity) -> bool {
+    entity.class().name() == "CKnife"
+        && prop(entity, "CBodyComponent.m_animationController.m_hGraphDefinitionAG2").unwrap_or(0) == 0
+        && prop(entity, "CBodyComponent.m_animationController.m_primaryGraphId").unwrap_or(0) == 0
+        && prop(entity, "CBodyComponent.m_animationController.m_nSerializePoseRecipeVersionAG2")
+            .is_none_or(|v| v == u64::MAX)
+        && prop(entity, "CBodyComponent.m_animationController.m_hSequence").unwrap_or(0) <= 1
+}
+
+fn knife_identity_fields(paint: &Paint, original: u32, token: Option<u64>, out: &mut Vec<(String, FieldValue)>) {
     out.push(("m_AttributeManager.m_Item.m_iItemDefinitionIndex".into(), FieldValue::Unsigned16(paint.def as u16)));
-    out.push(("m_nSubclassID".into(), FieldValue::Unsigned32(string_token(&paint.def.to_string()))));
+    out.push(("m_nSubclassID".into(), FieldValue::Unsigned32(knife_subclass(paint.def, original, token))));
     item_fields("m_AttributeManager.m_Item", paint, if paint.def == 42 || paint.def == 59 { 0 } else { 3 }, out);
 }
 
@@ -297,6 +346,8 @@ pub fn weapon_fields(
     skins: &HashMap<String, PlayerSkins>,
     ctx: &Context,
     entity: &Entity,
+    owner: &str,
+    recorded_team: Option<u64>,
     out: &mut Vec<(String, FieldValue)>,
 ) -> bool {
     if skins.is_empty() {
@@ -305,15 +356,13 @@ pub fn weapon_fields(
     let Some(def) = prop(entity, "m_AttributeManager.m_Item.m_iItemDefinitionIndex") else {
         return false;
     };
-    let Some(owner) = weapon_owner(entity) else {
-        return false;
-    };
-    let Some(player) = skins.get(&owner) else {
+    let Some(player) = skins.get(owner) else {
         return false;
     };
     if is_knife(def) {
         // Seite: Träger der Waffe, sonst Team des Besitzers (frisch erzeugtes Messer), sonst Standard-Messer.
-        let side = holder_side(ctx, entity).or_else(|| owner_side(ctx, &owner)).or_else(|| default_side(def));
+        let side = recorded_team.and_then(|n| match n { 2 => Some(0), 3 => Some(1), _ => None })
+            .or_else(|| holder_side(ctx, entity)).or_else(|| owner_side(ctx, owner)).or_else(|| default_side(def));
         let paint = match side {
             Some(side) => player.knife[side],
             // Seite unbekannt: nur tauschen, wenn beide Seiten dasselbe Messer haben.
@@ -322,7 +371,15 @@ pub fn weapon_fields(
         let Some(paint) = paint else {
             return false;
         };
-        knife_identity_fields(&paint, out);
+        let Some(model) = knife_model(paint.def).map(resource_id) else { return false };
+        let current = prop(entity, MODEL_FIELD).unwrap_or(0);
+        if current != model {
+            if !neutral_knife(entity) || current == 0 || !KNIVES.iter().any(|(_, path)| resource_id(path) == current) {
+                return false;
+            }
+            out.push((MODEL_FIELD.into(), FieldValue::Unsigned64(model)));
+        }
+        knife_identity_fields(&paint, def as u32, prop(entity, "m_nSubclassID"), out);
         paint_attributes(entity, ATTRIBUTE_PREFIX, &paint, out);
         fallback_fields(&paint, out);
         return true;
@@ -454,7 +511,7 @@ pub fn glove_fields(
     item_fields("m_EconGloves", &paint, 3, out);
     paint_attributes(entity, GLOVE_PREFIX, &paint, out);
     // Zähler, an dem der Client neue Handschuhe erkennt.
-    out.push(("m_nEconGlovesChanged".into(), FieldValue::Unsigned8(1)));
+    out.push(("m_nEconGlovesChanged".into(), FieldValue::Unsigned8(if team == 3 { 1 } else { 2 })));
     Some(true)
 }
 
@@ -478,24 +535,48 @@ mod tests {
     }
 
     #[test]
+    fn missing_skeleton_keeps_the_finish_or_keeps_the_original() {
+        let models = BTreeSet::from([42, 59, 507, 509, 515, 519]);
+        let m9 = Paint { def: 508, paint: 562, seed: 8, wear: 0.01, legacy: None, item_id: 1 };
+        let lore = compatible_knife("1", m9, &models).unwrap();
+        assert_eq!((lore.def, lore.paint, lore.seed, lore.wear), (507, 561, 8, 0.01));
+        assert_eq!(lore.item_id, item_id("1", "knife", &lore));
+        let phase = compatible_knife("1", Paint { paint: 568, ..m9 }, &models).unwrap();
+        assert_eq!((phase.def, phase.paint), (507, 568));
+        assert_eq!(compatible_knife("1", m9, &BTreeSet::from([508])), Some(m9));
+        assert_eq!(compatible_knife("1", m9, &BTreeSet::from([42, 59, 519])), None);
+        let mut unique = BTreeSet::new();
+        for row in finishes() {
+            let mut ids = BTreeSet::new();
+            for &[id, kit] in row {
+                assert!(id >= 500 && is_knife(id.into()) && ids.insert(id));
+                assert!(unique.insert((id, kit)));
+            }
+        }
+        assert_eq!(unique.len(), 576);
+    }
+
+    #[test]
     fn knife_models_match_real_demo() {
         assert_eq!(resource_id(knife_model(507).unwrap()), 1494623824775979189);
         assert_eq!(resource_id(knife_model(515).unwrap()), 13478092056631755737);
         assert_eq!(resource_id(knife_model(42).unwrap()), 10602312940084141493);
         assert_eq!(resource_id(knife_model(59).unwrap()), 7398392065489137260);
-        // m_nSubclassID ist das String-Token der Item-Definition.
-        assert_eq!(string_token("507"), 1731408398);
+        assert_eq!(knife_subclass(507, 59, Some(609768950)), 4264343173);
+        assert_eq!(knife_subclass(519, 507, Some(4264343173)), 1485632617);
+        assert_eq!(knife_subclass(59, 519, Some(1485632617)), 609768950);
+        assert_eq!(knife_subclass(507, 59, Some(string_token("59") as u64)), 1731408398);
         assert_eq!(string_token("61"), 2343690088);
     }
 
     #[test]
-    fn knife_identity_leaves_skeleton_to_cs2() {
+    fn knife_identity_keeps_animation_fields_untouched() {
         for def in [42, 59, 507, 508, 515] {
             let paint = Paint { def, paint: 0, seed: 0, wear: 0.01, legacy: None, item_id: 123 };
             let mut fields = Vec::new();
-            knife_identity_fields(&paint, &mut fields);
+            knife_identity_fields(&paint, 59, Some(609768950), &mut fields);
             assert!(fields.contains(&("m_AttributeManager.m_Item.m_iItemDefinitionIndex".into(), FieldValue::Unsigned16(def as u16))));
-            assert!(fields.contains(&("m_nSubclassID".into(), FieldValue::Unsigned32(string_token(&def.to_string())))));
+            assert!(fields.contains(&("m_nSubclassID".into(), FieldValue::Unsigned32(knife_subclass(def, 59, None)))));
             assert!(fields.contains(&("m_AttributeManager.m_Item.m_szCustomName".into(), FieldValue::String("www.TecMon.Online".into()))));
             assert!(!fields.iter().any(|(name, _)| name.starts_with("CBodyComponent.")));
         }

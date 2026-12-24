@@ -164,6 +164,15 @@ struct Request {
     #[serde(default)]
     known_models: Vec<String>,
     players: Vec<PlayerRequest>,
+    #[serde(default)]
+    scenes: Vec<Scene>,
+}
+
+#[derive(Deserialize, Clone)]
+struct Scene {
+    steamid: String,
+    start: u32,
+    end: u32,
 }
 
 #[derive(Deserialize)]
@@ -230,8 +239,7 @@ fn valid_model(path: &str) -> Result<String> {
     Ok(p)
 }
 
-/// Mesh-Maske passend zu den Bodygroups. Jede Bodygroup der Spielermodelle
-/// hat zwei Möglichkeiten; ein Bit je Möglichkeit.
+/// Mesh-Maske für unbekannte Modelle ohne Angaben zur Reihenfolge.
 fn mesh_from(bodygroups: &[i32], known: Option<&Look>) -> u64 {
     match known {
         Some(base) if base.bodygroups.len() == bodygroups.len() => {
@@ -293,6 +301,45 @@ pub fn family_glove_slot(looks: &Looks, paths: &HashMap<u64, String>, model: u64
     found
 }
 
+/// Die Perspektivgruppe hat vier Varianten, das Kit zwei. Auch innerhalb der
+/// FBI-Familie variiert die Reihenfolge. Die Originalmaske zeigt, wo das Kit
+/// sitzt. Bei noch unbekannten Modellen hilft der geprüfte Modellname.
+fn agent_layout(looks: &Looks, model: u64, path: Option<&String>) -> Option<(usize, usize)> {
+    if let Some(kinds) = looks.get(&format!("{model:016x}")) {
+        for look in kinds.values() {
+            match (look.bodygroups.as_slice(), look.mesh) {
+                ([_], 1 | 2) => return Some((1, 0)),
+                ([_, _], 17 | 18 | 33 | 34) => return Some((2, 0)),
+                ([_, _], 5 | 6 | 9 | 10) => return Some((2, 1)),
+                _ => {}
+            }
+        }
+    }
+    let file = path?.rsplit('/').next()?;
+    if file.starts_with("tm_") {
+        Some((1, 0))
+    } else if file == "ctm_fbi_variantb.vmdl" || file.starts_with("ctm_sas") || file.starts_with("ctm_swat_") {
+        Some((2, 1))
+    } else if matches!(file, "ctm_fbi_variantf.vmdl" | "ctm_fbi_variantg.vmdl" | "ctm_fbi_varianth.vmdl")
+        || ["ctm_st6_", "ctm_gendarmerie_", "ctm_diver_"].iter().any(|prefix| file.starts_with(prefix))
+    {
+        Some((2, 0))
+    } else {
+        None
+    }
+}
+
+fn equipped_look((len, slot): (usize, usize), gloves: bool, kit: bool) -> Look {
+    let mut bodygroups = vec![0; len];
+    bodygroups[slot] = gloves as i32;
+    let mut mesh = 1u64 << (slot * 2 + gloves as usize);
+    if len == 2 {
+        bodygroups[1 - slot] = kit as i32;
+        mesh |= 1u64 << (if slot == 0 { 4 } else { 0 } + kit as usize);
+    }
+    Look { bodygroups, mesh }
+}
+
 /// Wie soll ein Modell mit oder ohne Handschuhe aussehen? `exact` ist
 /// false, wenn geschätzt werden musste. `slot`: Handschuh-Bodygroup aus
 /// einem verwandten Modell (`family_glove_slot`), sonst die letzte.
@@ -348,6 +395,10 @@ struct AgentSwap {
     swapped: BTreeSet<String>,
     /// Echte Handschuhe je Spieler und Team, für Seiten ohne Handschuh-Wunsch.
     glove_originals: skins::GloveOriginals,
+    /// Eine konkrete Waffe (Index und Seriennummer) bekommt ab ihrer
+    /// Erzeugung durchgehend die Auswahl ihres Trägers in der Aufnahme.
+    recorded: HashMap<u32, RecordedItem>,
+    scoped: bool,
     /// Aufbau des Ereignisses `player_death` aus der Ereignisliste der Demo.
     death: Option<DeathKeys>,
     /// Killfeed-Einträge, deren Messer angepasst wurde.
@@ -433,8 +484,13 @@ fn wanted_fields(swap: &mut AgentSwap, ctx: &Context, entity: &Entity, gloves_hi
     let model = player.get(&team).copied().unwrap_or(current);
     let gloves = swap.gloves.contains(&steamid) || gloves_hint.unwrap_or_else(|| prop(entity, GLOVES_FIELD).unwrap_or(0) != 0);
     let len = prop(entity, BODYGROUP_LEN).unwrap_or(1) as usize;
-    let slot = family_glove_slot(&swap.looks, &swap.paths, model, len);
-    let (look, exact) = wanted_look(&swap.looks, model, gloves, len, slot);
+    let (look, exact) = if let Some(layout) = agent_layout(&swap.looks, model, swap.paths.get(&model)) {
+        let kit = prop(entity, "m_pItemServices.m_bHasDefuser") == Some(1);
+        (equipped_look(layout, gloves, kit), true)
+    } else {
+        let slot = family_glove_slot(&swap.looks, &swap.paths, model, len);
+        wanted_look(&swap.looks, model, gloves, len, slot)
+    };
     if !exact {
         swap.guessed.insert(format!("{model:016x}"));
     }
@@ -477,17 +533,14 @@ fn is_sticker_value(entity: &Entity, field: &str) -> bool {
 }
 
 /// Sticker-ID-Werte einer Waffe, die auf 0 (kein Sticker) gesetzt werden sollen.
-fn sticker_fields(swap: &AgentSwap, entity: &Entity) -> Vec<(String, FieldValue)> {
+fn sticker_fields(swap: &AgentSwap, entity: &Entity, owner: &str) -> Vec<(String, FieldValue)> {
     if swap.stickers.is_empty() {
         return Vec::new();
     }
     let Some(definition) = prop(entity, "m_AttributeManager.m_Item.m_iItemDefinitionIndex") else {
         return Vec::new();
     };
-    let Some(owner) = weapon_owner(entity) else {
-        return Vec::new();
-    };
-    if !swap.stickers.get(&owner).is_some_and(|set| set.contains(&definition)) {
+    if !swap.stickers.get(owner).is_some_and(|set| set.contains(&definition)) {
         return Vec::new();
     }
     let count = (prop(entity, ATTRIBUTE_PREFIX).unwrap_or(ATTRIBUTE_SLOTS as u64) as usize).min(ATTRIBUTE_SLOTS);
@@ -515,9 +568,11 @@ fn pawn_field(name: &str) -> bool {
         || name == "m_nEconGlovesChanged"
 }
 
-/// Felder, die bei Waffen geändert werden dürfen.
-fn weapon_field(name: &str) -> bool {
-    skins::is_skin_field(name) || name == MODEL_FIELD || name == MESH_FIELD
+#[derive(Clone, Debug)]
+struct RecordedItem {
+    steamid: String,
+    def: u64,
+    team: u64,
 }
 
 impl AgentSwap {
@@ -556,17 +611,19 @@ impl AgentSwap {
     }
 
     fn weapon_wanted(&mut self, ctx: &Context, entity: &Entity) -> Vec<(String, FieldValue)> {
-        let mut out = sticker_fields(self, entity);
-        if !out.is_empty() {
-            if let (Some(owner), Some(def)) = (weapon_owner(entity), prop(entity, "m_AttributeManager.m_Item.m_iItemDefinitionIndex")) {
-                self.sticker_weapons.insert(format!("{owner}:{def}"));
-            }
+        let Some(def) = prop(entity, "m_AttributeManager.m_Item.m_iItemDefinitionIndex") else { return Vec::new() };
+        let recorded = self.recorded.get(&entity.handle());
+        let Some(owner) = recorded.map(|r| r.steamid.clone()).or_else(|| weapon_owner(entity)) else { return Vec::new() };
+        if self.scoped && recorded.is_none() && skins::is_knife(def) {
+            return Vec::new();
         }
-        if skins::weapon_fields(&self.skins, ctx, entity, &mut out) {
-            if let (Some(owner), Some(def)) = (weapon_owner(entity), prop(entity, "m_AttributeManager.m_Item.m_iItemDefinitionIndex")) {
-                let kind = if skins::is_knife(def) { "messer" } else { "waffe" };
-                self.swapped.insert(format!("{owner}:{kind}:{def}"));
-            }
+        let mut out = sticker_fields(self, entity, &owner);
+        if !out.is_empty() {
+            self.sticker_weapons.insert(format!("{owner}:{def}"));
+        }
+        if skins::weapon_fields(&self.skins, ctx, entity, &owner, recorded.map(|r| r.team), &mut out) {
+            let kind = if skins::is_knife(def) { "messer" } else { "waffe" };
+            self.swapped.insert(format!("{owner}:{kind}:{def}"));
         }
         out
     }
@@ -638,17 +695,12 @@ impl DemoRewriter for AgentSwap {
         field_name: &str,
         value: &FieldValue,
     ) -> Option<FieldValue> {
-        let fields = if entity.class().name() == "CCSPlayerPawn" {
-            if !pawn_field(field_name) {
-                return None;
-            }
-            self.pawn_wanted(ctx, entity)
-        } else {
-            if !weapon_field(field_name) {
-                return None;
-            }
-            self.weapon_wanted(ctx, entity)
-        };
+        // Waffen erst nach dem Dekodieren einmal vollständig abgleichen.
+        // extra_entity_fields ersetzt auch schon vorhandene Felder.
+        if entity.class().name() != "CCSPlayerPawn" || !pawn_field(field_name) {
+            return None;
+        }
+        let fields = self.pawn_wanted(ctx, entity);
         let (_, wanted) = fields.into_iter().find(|(name, _)| name == field_name)?;
         (&wanted != value).then_some(wanted)
     }
@@ -699,8 +751,8 @@ fn seed_looks() -> Looks {
     add("agents/models/tm_professional/tm_professional_varf.vmdl", "gloves", vec![1], 2);
     add("agents/models/ctm_fbi/ctm_fbi_variantb.vmdl", "gloves", vec![0, 1], 9);
     // SEAL/ST6: Handschuh-Bodygroup vorn (aus einer im Spiel erzeugten Demo).
-    add("agents/models/ctm_st6/ctm_st6_variantl.vmdl", "plain", vec![0, 0], 5);
-    add("agents/models/ctm_st6/ctm_st6_variantl.vmdl", "gloves", vec![1, 0], 6);
+    add("agents/models/ctm_st6/ctm_st6_variantl.vmdl", "plain", vec![0, 0], 17);
+    add("agents/models/ctm_st6/ctm_st6_variantl.vmdl", "gloves", vec![1, 0], 18);
     add("agents/models/tm_professional/tm_professional_varf5.vmdl", "plain", vec![0], 1);
     add("agents/models/tm_professional/tm_professional_varf5.vmdl", "gloves", vec![1], 2);
     looks
@@ -796,18 +848,46 @@ fn rewrite(request_path: &str) -> Result<()> {
         bail!("Ein- und Ausgabe müssen verschieden sein");
     }
 
+    if request.scenes.len() > 1024 || request.scenes.iter().any(|scene| scene.start >= scene.end || !skin_plan.contains_key(&scene.steamid)) {
+        bail!("ungültige Skin-Szene");
+    }
+    let mut recorded = HashMap::new();
+    let mut knife_fallbacks = BTreeSet::new();
     let mut looks = seed_looks();
     if let Some(cache) = &request.looks_cache {
         merge_looks(&mut looks, read_cache(cache));
     }
-    if let Some(original) = &request.learn {
-        let learned = learn(original)?;
+    let scoped = !request.scenes.is_empty();
+    if request.learn.is_some() || scoped {
+        let original = request.learn.as_ref().unwrap_or(&request.input);
+        let learned = learn_items(original, &request.scenes, &skin_plan)?;
+        recorded = learned.items;
+        if scoped {
+            for (owner, player) in &mut skin_plan {
+                for (side, choice) in player.knife.iter_mut().enumerate() {
+                    let Some(wish) = *choice else { continue };
+                    let mut relevant = recorded.values().filter(|item| item.steamid == *owner
+                        && item.team == 2 + side as u64 && skins::is_knife(item.def));
+                    let Some(first) = relevant.next() else {
+                        *choice = None;
+                        continue;
+                    };
+                    if first.def == wish.def as u64 && relevant.all(|i| i.def == first.def) {
+                        continue; // Reine Lackierung, kein Modellwechsel.
+                    }
+                    *choice = skins::compatible_knife(owner, wish, &learned.knives);
+                    if *choice != Some(wish) {
+                        knife_fallbacks.insert([wish.def, choice.map_or(0, |p| p.def), wish.paint, choice.map_or(0, |p| p.paint)]);
+                    }
+                }
+            }
+        }
         if let Some(cache) = &request.looks_cache {
             let mut stored = read_cache(cache);
-            merge_looks(&mut stored, learned.clone());
+            merge_looks(&mut stored, learned.looks.clone());
             let _ = std::fs::write(cache, serde_json::to_string(&stored)?);
         }
-        merge_looks(&mut looks, learned);
+        merge_looks(&mut looks, learned.looks);
     }
 
     let input = BufReader::new(File::open(&request.input).context("Demo nicht lesbar")?);
@@ -816,6 +896,8 @@ fn rewrite(request_path: &str) -> Result<()> {
     let swap = writer.register_rewriter::<AgentSwap>();
     {
         let mut swap = swap.borrow_mut();
+        swap.recorded = recorded;
+        swap.scoped = scoped;
         swap.models = models;
         swap.chickens = chickens;
         swap.gloves = gloves;
@@ -836,6 +918,7 @@ fn rewrite(request_path: &str) -> Result<()> {
             "stickers": swap.sticker_weapons.len(),
             "killfeed": swap.killfeed,
             "skins": swap.swapped,
+            "knifeFallbacks": knife_fallbacks,
         })
     );
     Ok(())
@@ -867,13 +950,53 @@ fn current_look(entity: &Entity) -> Option<(u64, bool, Look)> {
 }
 
 #[derive(Default)]
+struct Learned {
+    looks: Looks,
+    items: HashMap<u32, RecordedItem>,
+    knives: BTreeSet<u32>,
+}
+
+#[derive(Default)]
 struct Learner {
+    scenes: Vec<Scene>,
+    plan: HashMap<String, skins::PlayerSkins>,
+    knives: Option<BTreeSet<u32>>,
+    recorded: HashMap<u32, RecordedItem>,
     seen: HashMap<(u64, bool), HashMap<Look, usize>>,
 }
 
 impl Observer for Learner {
     fn interests(&self) -> Interests {
-        Interests::ENTITY_STATE | Interests::ENTITY_EVENTS
+        Interests::ENTITY_STATE | Interests::ENTITY_EVENTS | Interests::TICK_END | Interests::STRING_TABLE_STATE
+    }
+
+    fn on_tick_end(&mut self, ctx: &Context) -> ObserverResult {
+        let tick = ctx.tick();
+        if !self.scenes.iter().any(|s| s.start <= tick && tick < s.end) {
+            return Ok(());
+        }
+        for pawn in ctx.entities().iter().filter(|e| e.class().name() == "CCSPlayerPawn") {
+            let Some(handle) = prop(pawn, "m_pWeaponServices.m_hActiveWeapon") else { continue };
+            if self.recorded.contains_key(&(handle as u32)) { continue }
+            let Some(steamid) = pawn_steamid(ctx, pawn) else { continue };
+            if !self.scenes.iter().any(|s| s.steamid == steamid && s.start <= tick && tick < s.end) { continue }
+            let Ok(item) = ctx.entities().get_by_handle(handle as usize) else { continue };
+            let Some(def) = prop(item, "m_AttributeManager.m_Item.m_iItemDefinitionIndex") else { continue };
+            let team = prop(pawn, "m_iTeamNum").unwrap_or(0);
+            let Some(plan) = self.plan.get(&steamid) else { continue };
+            if skins::is_knife(def) {
+                if !matches!(team, 2 | 3) || plan.knife[(team - 2) as usize].is_none() {
+                    continue;
+                }
+                self.knives.get_or_insert_with(|| skins::registered_knives(ctx));
+            } else if !plan.weapons.contains_key(&def) {
+                continue;
+            }
+            // Beim späteren Aufheben nicht mitten in der Animation umschalten.
+            // Bei mehreren Trägern zählt die erste aufgenommene Verwendung.
+            self.recorded.insert(item.handle(), RecordedItem { steamid, def, team });
+        }
+        Ok(())
     }
 
     fn on_entity(&mut self, _ctx: &Context, event: EntityEvents, entity: &Entity) -> ObserverResult {
@@ -1150,12 +1273,19 @@ fn compare(a: &str, b: &str) -> Result<()> {
 /// Liest aus einer unveränderten Demo, wie CS2 jedes Modell mit und ohne
 /// Handschuhe darstellt (häufigster Stand).
 fn learn(demo: &str) -> Result<Looks> {
+    Ok(learn_items(demo, &[], &HashMap::new())?.looks)
+}
+
+fn learn_items(demo: &str, scenes: &[Scene], plan: &HashMap<String, skins::PlayerSkins>) -> Result<Learned> {
     let input = BufReader::new(File::open(demo).context("Demo nicht lesbar")?);
     let mut parser = Parser::from_reader(input).map_err(|e| anyhow!("{e}"))?;
     let learner = parser.register_observer::<Learner>();
+    learner.borrow_mut().scenes = scenes.to_vec();
+    learner.borrow_mut().plan = plan.clone();
     parser.run_to_end().map_err(|e| anyhow!("{e}"))?;
     let mut looks = Looks::new();
-    for ((model, gloves), counts) in learner.borrow().seen.iter() {
+    let mut learner = learner.borrow_mut();
+    for ((model, gloves), counts) in learner.seen.iter() {
         if let Some((look, _)) = counts.iter().max_by_key(|(look, n)| (**n, (*look).clone())) {
             looks
                 .entry(format!("{model:016x}"))
@@ -1163,7 +1293,7 @@ fn learn(demo: &str) -> Result<Looks> {
                 .insert(if *gloves { "gloves" } else { "plain" }.into(), look.clone());
         }
     }
-    Ok(looks)
+    Ok(Learned { looks, items: std::mem::take(&mut learner.recorded), knives: learner.knives.take().unwrap_or_default() })
 }
 
 // ---------------------------------------------------------------- Prüfen
@@ -1326,6 +1456,21 @@ mod tests {
         assert_eq!(mesh_from(&[1], None), 2);
         assert_eq!(mesh_from(&[0, 0], None), 5);
         assert_eq!(mesh_from(&[0, 1], None), 9);
+    }
+
+    #[test]
+    fn gloves_and_defuse_kit_are_independent_for_both_fbi_layouts() {
+        let looks = seed_looks();
+        let layout = |file: &str| agent_layout(&looks, resource_id(file), Some(&file.to_string())).unwrap();
+        let operator = layout("agents/models/ctm_fbi/ctm_fbi_variantf.vmdl");
+        let swat = layout("agents/models/ctm_fbi/ctm_fbi_variantb.vmdl");
+        assert_eq!(equipped_look(operator, true, false), Look { bodygroups: vec![1, 0], mesh: 18 });
+        assert_eq!(equipped_look(operator, true, true), Look { bodygroups: vec![1, 1], mesh: 34 });
+        assert_eq!(equipped_look(operator, false, true).mesh, 33);
+        assert_eq!(equipped_look(swat, true, false), Look { bodygroups: vec![0, 1], mesh: 9 });
+        assert_eq!(equipped_look(swat, false, true), Look { bodygroups: vec![1, 0], mesh: 6 });
+        let t = layout("agents/models/tm_professional/tm_professional_varf.vmdl");
+        assert_eq!(equipped_look(t, true, true), Look { bodygroups: vec![1], mesh: 2 });
     }
 
     #[test]
