@@ -5,6 +5,10 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.75.9 · Englische Videotexte für YouTube (24.12.2026)
 
+Am 24.12.2026 mit [#255](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/255) (`2e25297`) gemergt und als [v0.75.9](https://github.com/KOALAaufPILLEN/tecmon-companion/releases/tag/v0.75.9) veröffentlicht. Der PR bestand die Prüfungen unter Ubuntu und Windows. Beim Release bestanden 488 Tests, drei wurden übersprungen. Erstinstallation, erneute Installation und Videoexport mit Spielerwechsel waren erfolgreich. Die englischen Texte wurden lokal mit vorhandenen Aufnahmen im Quer- und Hochformat geprüft.
+
+Der Updater erkennt 0.75.9 ausgehend von 0.75.8. Größe (17.722.368 Bytes) und SHA-256 stimmen mit dem veröffentlichten Manifest überein. Alle 26 Rewind-Dateien, beide goldenen Grafiken und acht weitere geänderte Dateien im Update stimmen mit dem geprüften Quellstand überein.
+
 - Das Intro bleibt bei „HIGHLIGHTS“. Das neue Rewind-Outro zeigt in beiden Formaten „YOUR MATCH. YOUR MOMENTS.“. Der Clip-Abspann verwendet „YOUR GAME. YOUR MOMENTS.“.
 - Spielerkarte, Eingabeanzeige und Shorts verwenden englische Beschriftungen. Zeitangaben wie „IN 3.69s“ verwenden einen Dezimalpunkt. Die Menüsprache, Spielernamen und selbst gewählte Titel bleiben erhalten.
 
