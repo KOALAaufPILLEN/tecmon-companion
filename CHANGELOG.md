@@ -5,6 +5,10 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.76.0 · Handschuhe, Messer und aufgehobene Waffen (24.12.2026)
 
+[PR #257](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/257) wurde am 24.12.2026 mit `6deef5d` gemergt und als [v0.76.0](https://github.com/KOALAaufPILLEN/tecmon-companion/releases/tag/v0.76.0) veröffentlicht. Das Tag entspricht dem geprüften Quellstand. Die Prüfungen unter Windows und Ubuntu bestanden. Die lokale Suite umfasste 488 bestandene und drei übersprungene Tests sowie 15 bestandene Rewriter-Tests.
+
+Die lokale Aufnahme einer Demo mit 20 Szenen in 1080p60 verlief vollständig. Die größte Abweichung der Bildspur von den Demo-Ticks betrug 50 ms. Der Datenvergleich über 3.376.288 Entity-Ereignisse ergab keine Abweichung außerhalb der vorgesehenen Felder. Das Update wurde über die Prüfung von 0.75.9 heruntergeladen und seine Prüfsumme bestätigt. Der enthaltene Rewriter erzeugte die identische Demo-Kopie. Ein zusätzlicher Rotationsauftrag wurde in den Demo-Daten geprüft. Er traf 20 Handschuh-, sieben Messer- und 23 Schusswaffeneinsätze.
+
 - Die Handschuhgruppe richtet sich nach dem konkreten Agenten. Beim FBI-Operator und den anderen CT-Varianten bleibt die Gruppe für das Entschärfungskit unabhängig davon erhalten.
 - Der Companion prüft vorab, wer die Waffe in den gewählten Szenen trägt. Auch eine aufgehobene AK oder AWP erhält so die Lackierung des aufgenommenen Spielers. Benutzen zwei Spieler denselben Gegenstand, entscheidet die erste aufgenommene Verwendung in der Demo.
 - Bei Messern stimmen Modell, Kennung und Lackierung überein. Fehlt das benötigte Skelett in der Demo, sucht der Companion ein verfügbares Messer mit derselben Lackierung. Bei Doppler bleibt die Phase erhalten. Ist keine passende Kombination vorhanden, bleibt das Original. Das Protokoll nennt Ersatz und Grund.
