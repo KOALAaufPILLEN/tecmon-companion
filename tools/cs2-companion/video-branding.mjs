@@ -258,12 +258,34 @@ export async function renderBranding({
         [...files, "wordmark.png", "address.png", { path: source.file, sha256: source.sha256 }],
       );
     }
+    // Same standalone transition in both renderers. Only the two still frames
+    // are blended, so this never changes either recording's playback time.
+    async function insertPlayerSwitch(i, existingLabel) {
+      const sequence = job.sequences[i], source = sources[i];
+      if (job.short || !i || sequence.deathcam || job.sequences[i-1].deathcam || job.sequences[i-1].steamId === sequence.steamId) return;
+      const full = visualPlayerName(sequence.playerName);
+      const displayName = full.length > 30 ? full.slice(0,29) + "…" : full;
+      const label = existingLabel ?? await artifact(`rewind-name-${i}.txt`, displayName);
+      const partName = existingLabel ? `switch-${i}` : `switch-rewind-${i}`;
+      progress(`Spielerwechsel zu ${displayName} …`);
+      const previous=sources[i-1];
+      const previousFrame=Math.max(0,previous.info.duration-1/fps);
+      if(motion){
+        await encode(partName,
+          ['-i','motion-'+style.stinger,'-ss',previousFrame.toFixed(6),'-i',previous.file,'-i',source.file],
+          playerStinger({width:w,height:h,fps,nextFile:label,playerLength:displayName.length,style}),'0:a:0',style.stingerSeconds,
+          [label,'motion-'+style.stinger,'switch-label.txt',{path:previous.file,sha256:previous.sha256},{path:source.file,sha256:source.sha256}]);
+      }else await encode(partName,
+        ['-ss',previousFrame.toFixed(6),'-i',previous.file,'-i',source.file,'-loop','1','-i','cyber-stinger.png','-loop','1','-i','logo.webp'],
+        playerSwitch({width:w,height:h,fps,nextFile:label,playerLength:displayName.length}), '4:a:0',SWITCH_SECONDS,
+        [label,'cyber-stinger.png','switch-label.txt','switch-footer.txt',{path:previous.file,sha256:previous.sha256},{path:source.file,sha256:source.sha256}]);
+    }
     const hasDeathcam = job.sequences.some(s => s.deathcam);
     if (rewind) {
       try {
         await rewind({
           job, sources, work, assets, address, wordmark, execute, ffmpeg, launcher,
-          artifact, encode, progress, displayName: visualPlayerName, map: mapLabel(job.map),
+          artifact, encode, insertPlayerSwitch, progress, displayName: visualPlayerName, map: mapLabel(job.map),
         });
       } catch (error) {
         // Never mix incomplete Rewind parts into a fallback render.
@@ -417,20 +439,7 @@ export async function renderBranding({
         clipText(mapLabel(job.map), 20),
       );
       const counter=await artifact(`counter-${i}.txt`,`${String(i+1).padStart(2,'0')}/${String(sources.length).padStart(2,'0')}`);
-      if(i>0 && !sequence.deathcam && !job.sequences[i-1].deathcam && job.sequences[i-1].steamId!==sequence.steamId){
-        progress(`Cyberpunk-Spielerwechsel zu ${displayName} …`);
-        const previous=sources[i-1];
-        const previousFrame=Math.max(0,previous.info.duration-1/fps);
-        if(motion){
-          await encode(`switch-${i}`,
-            ['-i','motion-'+style.stinger,'-ss',previousFrame.toFixed(6),'-i',previous.file,'-i',source.file],
-            playerStinger({width:w,height:h,fps,nextFile:label,playerLength:displayName.length,style}),'0:a:0',style.stingerSeconds,
-            [label,'motion-'+style.stinger,'switch-label.txt',{path:previous.file,sha256:previous.sha256},{path:source.file,sha256:source.sha256}]);
-        }else await encode(`switch-${i}`,
-          ['-ss',previousFrame.toFixed(6),'-i',previous.file,'-i',source.file,'-loop','1','-i','cyber-stinger.png','-loop','1','-i','logo.webp'],
-          playerSwitch({width:w,height:h,fps,nextFile:label,playerLength:displayName.length}), '4:a:0',SWITCH_SECONDS,
-          [label,'cyber-stinger.png','switch-label.txt','switch-footer.txt',{path:previous.file,sha256:previous.sha256},{path:source.file,sha256:source.sha256}]);
-      }
+      await insertPlayerSwitch(i, label);
       const filter=sequence.filter?filterGraph(sequence.filter,'game0','game',w,h):null;
       // Kills als Sekunden ab Szenenbeginn (kill-badge-v1).
       // Nur mit den geprüften Bildern aus dem Video-Paket (ab Motion v4).
