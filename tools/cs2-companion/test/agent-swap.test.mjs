@@ -183,6 +183,7 @@ test("swapped weapon skins lose the real weapon's stickers (clear_stickers)", ()
   const j = job(undefined, undefined, skins);
   assert.equal(agentRequest(j, { input: "a", output: "b", original: "a", cache: "c" }), null);
   const request = agentRequest(j, { input: "a", output: "b", original: "a", cache: "c", skins: true });
+  assert.deepEqual(request.scenes, [{ steamid: OTHER, start: 3000, end: 3640 }]);
   assert.deepEqual(request.players.map((p) => p.clear_stickers), [[9]]);
   assert.deepEqual(request.players[0].skins.map((i) => [i.kind, i.def, i.legacy]), [
     ["weapon", 9, 1],

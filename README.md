@@ -10,7 +10,7 @@
   <a href="tools/cs2-companion/README.md">Setup guide</a>
 </p>
 
-**Current version: 0.76.0.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
+**Current version: 0.76.1.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
 
 I live on your Windows desktop. I help turn CS2 demos into highlight videos, translate your match chat locally and keep you company between rounds. You choose my look, my voice and which tools you want to use.
 
@@ -67,7 +67,7 @@ Keep Steam signed in and close CS2 before recording. I won't end a running game 
 | Team videos | Several players share the scene budget. Rewind keeps each shot at its original length. Regular player changes in landscape get a separate animation. Repeated perspectives and deathcams cut directly. |
 | YouTube Shorts | Vertical **1080×1920** video with a full-height centre crop, header and optional demo input display. Intro and outro have their own vertical layout. Gameplay takes priority within the **3-minute** limit. |
 | Demo inputs | The overlay shows keys and buttons when the job supplies them. The trail estimates changes in viewing direction. Deathcams hide inputs. I never record keyboard or mouse activity for these displays. |
-| Demo cosmetics | Optional weapon, knife, glove and agent swaps; an experimental chicken mode. These work on a rewritten demo copy. |
+| Demo cosmetics | Optional skins follow the player holding a picked-up weapon in the recorded scenes. Gloves follow the agent and defuse kit. Knives use a skeleton present in the demo. When needed, the log reports a matching finish on another model or the original knife. Agent swaps and experimental chicken mode also run on the local demo copy. |
 
 Cosmetic swapping is an optional add-on, off until you acknowledge its notice. Your original demo and live inventory stay unchanged; swapped weapons in the video carry the `www.TecMon.Online` name tag.
 
@@ -303,7 +303,7 @@ The website checks `/bridge/state` before using a feature. Existing capability i
 | CS2 package installed | `lineup-practice-v1` |
 | Fortnite package installed | `fortnite-replays-v1` |
 | Bundled `tecmon-demo-rewriter.exe` also available | `agent-swap-v1`, `chicken-v1`, `chicken-breed-v1` |
-| Skin swapping enabled and rewriter present | `skin-swap-v1`, `skin-swap-v2`, `skin-side-v1`, `skin-legacy-v1`, `skin-stickers-v1` |
+| Skin swapping enabled and rewriter present (including scene-based weapon selection and knife animation checks) | `skin-swap-v1`, `skin-swap-v2`, `skin-side-v1`, `skin-legacy-v1`, `skin-stickers-v1` |
 
 `npm test` covers local flows, GSI restrictions, config allowlists, translation and more. Windows CI adds native checks; releases add an isolated setup test. Passing these checks doesn't prove every demo will record on every CS2 build.
 

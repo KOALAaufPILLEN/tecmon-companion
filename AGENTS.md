@@ -1103,8 +1103,16 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   nur mit `accept` gleich `SKIN_NOTICE_VERSION`; die Webseite zeigt dafür `SKIN_NOTICE`.
 - `skin-swap-v2` (nur zusammen mit `skin-swap-v1`): je Szene höchstens ein Messer aus
   `SKIN_KNIVES` (Skin-ID 0 = ohne Lackierung, `from` wird angenommen, aber nicht gebraucht) und
-  ein Handschuh aus `SKIN_GLOVES`. Der Rewriter ersetzt jedes Messer des Spielers auf der Seite
-  (Modellpfade fest in `KNIVES` in `skins.rs`) und `m_EconGloves` des Pawns.
+  ein Handschuh aus `SKIN_GLOVES`. Seit 0.76.0 gilt für die lokale Demo-Kopie
+  der geprüfte Szenenbereich aus `agentRequest`. Aktive Waffen samt Seriennummer im
+  Lerndurchgang zuordnen, erster aufgenommener Träger mit Wunsch gewinnt. Nie beim
+  Aufheben mitten in der Animation das Modell wechseln.
+- Für Messer nur bei neutraler `CKnife` und in der Demo registriertem Skelett das
+  Modell wechseln. Definition, Subclass und Modell gemeinsam setzen. Fehlt das Skelett,
+  nur dieselbe Lackierung aus `knife-finishes.json` verwenden (Doppler-Phase erhalten)
+  oder beim Original bleiben. Ersatz in `knifeFallbacks` und im Protokoll ausweisen.
+  Keine Animationen oder Stringtabellen überschreiben. Vor Veröffentlichung bei
+  Änderungen an diesem Pfad echte Demo-Sprünge, Hände und Waffenwechsel prüfen.
 - `skin-side-v1` (nur zusammen mit `skin-swap-v2`): Messer und Handschuhe optional mit `side`
   (`"t"`/`"ct"`, `SKIN_SIDES`); ohne `side` beide Seiten. Seite eines Messers: Träger, sonst Team
   des Besitzers. Auf der Seite ohne Handschuh-Wunsch stellt der Rewriter die echten Handschuhe
@@ -1144,7 +1152,9 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Nummer; nie Pfade oder Gruppennamen aus dem Auftrag. Pro Spieler ein Huhn je Video.
 - Bodygroups und Mesh-Maske nie fest setzen: aus der Original-Demo lernen
   (`learn`), lokal in `agent-looks.json` merken, nur für unbekannte Modelle
-  schätzen und das melden (`guessed`). Beim Schätzen gilt die Handschuh-Bodygroup eines bekannten
+  schätzen und das melden (`guessed`). Die Gruppe für das Entschärfungskit separat übernehmen.
+  Bei bekannten Varianten den Modellaufbau prüfen (FBI B hinten, F/G/H vorn).
+  Beim Schätzen gilt die Handschuh-Bodygroup eines bekannten
   Modells aus demselben Ordner mit gleich vielen Bodygroups (`family_glove_slot()`, Pfade aus
   `known_models` im Auftrag), sonst die letzte.
 - Vor Änderungen am Rewriter mit einer echten Demo prüfen:
@@ -1302,7 +1312,7 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Änderung = Version erhöhen) und genau dieses Programm vorn liegt. Pause 0,5–3 s (`INTERVAL_RANGE`), während Aufnahmen
   läuft der Helfer gar nicht (Prüfung alle 0,5 s). Doppelte Zeilen: ähnlich nur gegen das letzte Foto, ältere nur bei gleichem Text, je Spiel
   getrennt. Zeilen, die einer frischen eigenen Übersetzung gleichen oder ein Stück davon sind, verwirft `isEcho()` (Overlay im Bereich, Nutzer-PC 13.12.2026); zusätzlich schwärzt der Helfer vorher die Flächen der eigenen Fenster mit genau dem Titel „TecMon Chat“ (`OwnOverlays()`, Titel nicht ändern); solange der Wähler „TecMon Chatbereich“ sichtbar ist, liest der Helfer gar nicht (`PickerOpen()`, sonst wären seine Knöpfe Chat). Die klare Mitte des Wählers ist durchklickbar; greifen nur über Innenrand und Verschiebe-Leiste. Der Wähler holt sich beim Öffnen den Vordergrund (`TakeFocus()`: `AttachThreadInput` zum Vordergrund-Thread nur, wenn er auf WM_NULL binnen 100 ms antwortet, `ClipCursor(null)`, eine Sekunde nachfassen), sonst behält ein laufendes Spiel Maus und Tastatur (Nutzer-PC 13.12.2026). Exklusives Vollbild (`SHQueryUserNotificationState` = 3) und belegtes Strg+Alt+C sichtbar melden, nie still nichts tun. Windows-Oberflächen (`ShellHosts`: Suche, Startmenü) und unsichtbare (cloaked) Fenster nie als Spiel eintragen (`NotAGame()`). Overlays zeichnen bei 0×0-Bildschirm (schließendes Fenster) nichts; Fehler im Overlay-Takt nur ausblenden, nie als unbehandelte Ausnahme. Spielmeldungen sind kein Chat (Nutzer-PC 13.12.2026), nur im Profil mit Programm „cs2“ (`{ cs2 }`; in anderen Spielen ist „$50“ ein Preis): `parseScreenLine()` gibt `notice` für Beträge mit Vorzeichen (`GAME_NOTICE`), feste Meldungen nur in Zeilen ohne „Name:“ (`GAME_PHRASES`) und Granaten-/Bombenrufe (`RADIO_CALLS`) nur als ganzer Text mit „!“ (auch als „I“ verlesen) oder aus `BANGLESS`; mit „@Ort“ auch abgeschnittene Anfänge ab 4 Zeichen. Keine Alltagssätze („cover me“) als Ruf. `screenMessages()` verwirft sie vor der Übersetzung und hängt danach nichts an; Betragszeilen ohne Meldungswort und Zeilen ohne Namen prüft es samt ihren Umbruchzeilen als Ganzes, bevor sie an eine Nachricht gehängt werden. OCR-tolerant (`fuzzy()`, `nearCall()`); neue Meldungen nur anhängen, mit echten OCR-Zeilen und Gegenbeispielen im Test.
-- Chat-Finder (Nutzerwunsch 18.12.2026, „erkennt, was ein Chat ist, und überdeckt ihn“, ab 0.76.0): Einzige Ausnahme vom
+- Chat-Finder (Nutzerwunsch 18.12.2026, „erkennt, was ein Chat ist, und überdeckt ihn“, ab 0.76.1): Einzige Ausnahme vom
   Lesen nur des markierten Rechtecks: auf ausdrücklichen Wunsch (Knopf „Chat automatisch finden“ oder Strg+Alt+C in einem Spiel
   ohne Bereich) genau ein Foto des Bildschirms, auf dem das Spiel vorn liegt (`FIND_WORKER`, eigener Helfer ohne Schleife, endet
   danach; nur wenn genau dieses Programm vorn liegt, eigene Fenster geschwärzt, Bild nur im Arbeitsspeicher, nie während Aufnahmen,

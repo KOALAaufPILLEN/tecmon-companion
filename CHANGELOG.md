@@ -3,7 +3,7 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## 0.76.0 · Chat-Finder: Chat automatisch finden und überdecken (18.12.2026)
+## 0.76.1 · Chat-Finder: Chat automatisch finden und überdecken (18.12.2026)
 
 Stand: lokal, PR offen, nicht gemergt. Nutzerwunsch 18.12.2026: „Chat-Finder, der erkennt, was ein Chat ist, und diesen Chat auch
 überdeckt, im Prinzip Google Translate für einen Bereich, ein universeller Gaming-Übersetzer“.
@@ -20,7 +20,18 @@ Stand: lokal, PR offen, nicht gemergt. Nutzerwunsch 18.12.2026: „Chat-Finder, 
   gefunden. Chats ohne „Name:“-Form (etwa nur Sprechblasen) erkennt der Finder nicht. Nur unter Linux/Mono gebaut und mit
   Node-Tests geprüft (Erkennung mit nachgebauten OCR-Zeilen); echtes Windows mit echten Spielen offen.
 
+## 0.76.0 · Handschuhe, Messer und aufgehobene Waffen (24.12.2026)
+
+- Die Handschuhgruppe richtet sich nach dem konkreten Agenten. Beim FBI-Operator und den anderen CT-Varianten bleibt die Gruppe für das Entschärfungskit unabhängig davon erhalten.
+- Der Companion prüft vorab, wer die Waffe in den gewählten Szenen trägt. Auch eine aufgehobene AK oder AWP erhält so die Lackierung des aufgenommenen Spielers. Benutzen zwei Spieler denselben Gegenstand, entscheidet die erste aufgenommene Verwendung in der Demo.
+- Bei Messern stimmen Modell, Kennung und Lackierung überein. Fehlt das benötigte Skelett in der Demo, sucht der Companion ein verfügbares Messer mit derselben Lackierung. Bei Doppler bleibt die Phase erhalten. Ist keine passende Kombination vorhanden, bleibt das Original. Das Protokoll nennt Ersatz und Grund.
+- Die Änderungen gelten ausschließlich für die lokale Demo-Kopie bei aktiviertem Skin-Addon. Der Auftrag bleibt mit den bisherigen Skin-Fähigkeiten kompatibel.
+
 ## 0.75.9 · Englische Videotexte für YouTube (24.12.2026)
+
+Am 24.12.2026 mit [#255](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/255) (`2e25297`) gemergt und als [v0.75.9](https://github.com/KOALAaufPILLEN/tecmon-companion/releases/tag/v0.75.9) veröffentlicht. Der PR bestand die Prüfungen unter Ubuntu und Windows. Beim Release bestanden 488 Tests, drei wurden übersprungen. Erstinstallation, erneute Installation und Videoexport mit Spielerwechsel waren erfolgreich. Die englischen Texte wurden lokal mit vorhandenen Aufnahmen im Quer- und Hochformat geprüft.
+
+Der Updater erkennt 0.75.9 ausgehend von 0.75.8. Größe (17.722.368 Bytes) und SHA-256 stimmen mit dem veröffentlichten Manifest überein. Alle 26 Rewind-Dateien, beide goldenen Grafiken und acht weitere geänderte Dateien im Update stimmen mit dem geprüften Quellstand überein.
 
 - Das Intro bleibt bei „HIGHLIGHTS“. Das neue Rewind-Outro zeigt in beiden Formaten „YOUR MATCH. YOUR MOMENTS.“. Der Clip-Abspann verwendet „YOUR GAME. YOUR MOMENTS.“.
 - Spielerkarte, Eingabeanzeige und Shorts verwenden englische Beschriftungen. Zeitangaben wie „IN 3.69s“ verwenden einen Dezimalpunkt. Die Menüsprache, Spielernamen und selbst gewählte Titel bleiben erhalten.
