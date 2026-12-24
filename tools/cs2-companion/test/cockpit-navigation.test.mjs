@@ -35,6 +35,29 @@ test('Spielauswahl trennt Optionen; Spiel-Pakete stehen einmal für alle Spiele 
   assert.equal(document.querySelector('[data-pick-game="other"]'),null);
   assert.equal(document.getElementById('chat').closest('[data-menu-game]').dataset.menuGame,'cs2','CS2-Chat steht unter CS2');
 });
+test('Schnellzugriff öffnet die Originalkarte und das Logo kehrt ohne Neuladen zurück',()=>{
+  const {window,document}=setup();
+  const card=document.getElementById('share-codes');
+  card.value='Entwurf';
+  const brand=document.querySelector('.cockpit-rail .brand');
+  assert.equal(brand.querySelector('.tm-name').getAttribute('src'),'/wordmark.svg');
+  const quick=document.querySelector('#companion-page-start .cockpit-quick');
+  assert.deepEqual([...quick.children].map(b=>b.dataset.jump),['clips','videos','fadenkreuz']);
+  for(const [id,area] of [['clips','games'],['videos','games'],['fadenkreuz','customize']]){
+    const target=document.getElementById(id);
+    quick.querySelector('[data-jump="'+id+'"]').click();
+    assert.equal(target.closest('[data-menu-page]').dataset.menuPage,area);
+    assert.equal(target.closest('[data-menu-page]').hidden,false);
+    assert.equal(target.closest('.cockpit-fold').open,true);
+    if(id==='videos')assert.equal(document.querySelector('[data-pick-game="cs2"]').getAttribute('aria-pressed'),'true');
+    const click=new window.Event('click',{cancelable:true});
+    brand.dispatchEvent(click);
+    assert.ok(click.defaultPrevented);
+    assert.equal(quick.closest('[data-menu-page]').hidden,false);
+    assert.equal(document.getElementById('share-codes').value,'Entwurf');
+  }
+});
+
 test('Direkte Menüsprünge öffnen Zielseite und Spiel ohne vorhandene Eingaben zu verlieren',()=>{
   const {document,menu}=setup('#fadenkreuz');
   assert.equal(document.querySelector('[data-menu-page="customize"]').hidden,false);

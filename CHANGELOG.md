@@ -20,6 +20,20 @@ Stand: lokal, PR offen, nicht gemergt. Nutzerwunsch 18.12.2026: „Chat-Finder, 
   gefunden. Chats ohne „Name:“-Form (etwa nur Sprechblasen) erkennt der Finder nicht. Nur unter Linux/Mono gebaut und mit
   Node-Tests geprüft (Erkennung mit nachgebauten OCR-Zeilen); echtes Windows mit echten Spielen offen.
 
+## 0.75.8 · Rewind, Deathcam und Companion-Menü (24.12.2026)
+
+Lokal unter Windows mit vorhandenen Aufnahmen und einem nachgestellten Deathcam-Wechsel geprüft. Ein neuer Durchlauf mit CS2 und HLAE steht noch aus. Die Website bleibt unverändert.
+
+- Rewind zeichnet ein fünfsekündiges Intro und Outro mit eigenen Sounds und Bildern des aktuellen Auftrags. Die Auswahl im Auftrag gilt weiter. Bei Shorts hat das Gameplay Vorrang vor den Titeln. Die Animation läuft in einem temporären Edge-Profil. Bei fehlendem Edge oder WebGL protokolliert der Companion den Wechsel zum FFmpeg-Branding.
+- Ein Overlay für Querformat und Shorts. Das Eingabefeld verwendet ausschließlich mitgelieferte Demo-Daten und verschwindet während der Deathcam. Rewind schneidet auf ganze Bilder und erhält auch kurze Perspektiven vollständig.
+- Die gesperrten Filterdateien lassen sich mit FFmpeg 9.1 laden. Auch der Clip-Abspann enthält die goldene Webadresse.
+
+- Browser und Fenster teilen sich eine Seitenleiste mit Suche, aktiver Bereichsmarkierung und Rückkehr über das Logo. Die Startseite öffnet Clip-Puffer, letzte Videos und Fadenkreuz direkt. Die sechs Bereiche, Favoriten und die vorhandenen Karten bleiben verfügbar.
+- Der goldene Schriftzug verwendet die Flächen von T und M aus dem Emblem, eine kräftigere schwarze Kontur und ein violettes Fadenkreuz auf transparentem Grund. Beide Videoformate verwenden die geprüfte PNG-Datei der Anwendung. Die veröffentlichten Branding- und Motion-Pakete bleiben unverändert.
+- Die goldene Grafik für www.TecMon.Online ist im Videoexport über eine Prüfsumme gesichert. Intro, Spielerkarte, Short und Outro verwenden dieselbe Vorlage.
+- Kamerafahrten sind an die Szenennummer gebunden. Der Recorder bereitet die Spieleransicht vor dem Aufnahmestart vor und vergleicht die Bilddauer mit den Demo-Ticks, wenn FFprobe verfügbar ist. Das schützt auch den Wechsel vom Opfer-Intro zur Angreiferperspektive in der Deathcam.
+- Bei der Endmontage setzt FFmpeg die Bildrate nach dem Zurücksetzen der Zeitstempel. Dadurch erhalten die Standbilder von Titel und Spielerwechsel fortlaufende Zeiten. Bild und Ton verwenden für Überblendungen denselben auf ganze Bilder gerundeten Zeitraum.
+
 ## 0.75.7 · Neue Lineup-Bilder (21.12.2026)
 
 Stand: am 21.12.2026 zusammen mit Webseiten-PR #311 gemergt; Release folgt automatisch, Test auf dem Nutzer-PC offen.

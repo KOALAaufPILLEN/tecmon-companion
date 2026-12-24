@@ -43,7 +43,7 @@ test("Every new look survives job validation and runs before the TecMon HUD, wit
   await renderBranding({job,directory,assets,ffmpeg:"unused",probe:async()=>({width:1280,height:720,fps:60,duration:1,audio:true}),
     execute:async(request)=>{
       for(const item of request.files) assert.equal(sha256(await readFile(item.path)),item.sha256);
-      const i=request.args.indexOf("-filter_complex_script");
+      const i=request.args.indexOf("-/filter_complex");
       if(i!==-1){
         const graph=await readFile(path.join(request.cwd,request.args[i+1]),"utf8");
         assert.ok(graph.indexOf("curves=")<graph.indexOf("[2:v]"));

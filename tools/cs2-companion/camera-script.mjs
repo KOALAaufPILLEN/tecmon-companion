@@ -24,13 +24,15 @@ const COORD = 65536;
 /** Kamera-Abschnitte des Auftrags in der Reihenfolge der Szenen. */
 export function scriptPlan(job) {
   const segments = [];
-  for (const s of job.sequences) {
+  for (const [index, s] of job.sequences.entries()) {
+    const scene = index + 1;
     const cuts = s.cuts || [];
     cuts.forEach((c, i) => {
       if (!scriptedCut(c)) return;
       const to = i + 1 < cuts.length ? cuts[i + 1].tick : s.endTick;
       if (c.kind === "path")
         segments.push({
+          scene,
           from: c.tick,
           to,
           kind: "path",
@@ -38,18 +40,22 @@ export function scriptPlan(job) {
         });
       else {
         if (!Number.isSafeInteger(s.slot)) throw new Error("Spieler-Slot fehlt für die Verfolger-Kamera.");
-        segments.push({ from: c.tick, to, kind: "follow", slot: s.slot, distance: c.distance, height: c.height, orbit: c.orbit, angle: c.angle ?? 0 });
+        segments.push({ scene, from: c.tick, to, kind: "follow", slot: s.slot, distance: c.distance, height: c.height, orbit: c.orbit, angle: c.angle ?? 0 });
       }
     });
   }
-  return { v: 1, tickRate: job.tickRate, segments };
+  return { v: 1, tickRate: job.tickRate, scenes: job.sequences.length, segments };
 }
 
 /** Nur Zahlen und feste Schlüssel; alles andere bricht ab. */
 function checkPlan(plan) {
   const ok = (v) => typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= 100_000_000;
   if (!plan || plan.v !== 1 || !ok(plan.tickRate) || !Array.isArray(plan.segments)) throw new Error("Ungültiger Kameraplan.");
+  const count = plan.scenes ?? 1;
+  if (!Number.isSafeInteger(count) || count < 1 || count > 40) throw new Error("Ungültige Szenenzahl.");
   for (const s of plan.segments) {
+    if (!Number.isSafeInteger(s.scene ?? 1) || (s.scene ?? 1) < 1 || (s.scene ?? 1) > count)
+      throw new Error("Ungültige Kameraszene.");
     if (!ok(s.from) || !ok(s.to) || s.to <= s.from) throw new Error("Ungültiger Kameraplan.");
     if (s.kind === "path") {
       if (!Array.isArray(s.keys) || s.keys.some((k) => !Array.isArray(k) || k.length !== 6 || !k.every(ok)))
@@ -110,6 +116,22 @@ export const RUNTIME = String.raw`(function () {
   var lastTime = 0;
   var shown = null;
   var followYaw = null;
+  // Derselbe Demo-Tick kann in mehreren Aufnahmen mit verschiedenen Kameras vorkommen.
+  // Ohne aktive Nummer keine fremde Kamerafahrt über eine Egoaufnahme legen.
+  var activeScene = plan.scenes > 1 ? 0 : 1;
+  var sceneCommands = [];
+  function registerScene(number) {
+    var select = new AdvancedfxConCommand(function () {
+      activeScene = number;
+      lastTick = -1;
+      followYaw = null;
+    });
+    select.register("tecmon_scene_" + number, "TecMon: Kameraszene auswählen");
+    sceneCommands.push(select);
+  }
+  if (plan.scenes > 1) {
+    for (var n = 1; n <= plan.scenes; n++) registerScene(n);
+  }
 
   // Bruchteil-Tick aus Demo-Tick und Demo-Zeit, damit Fahrten in jedem Bild weich laufen.
   function nowTick() {
@@ -123,7 +145,7 @@ export const RUNTIME = String.raw`(function () {
   function segmentAt(t) {
     for (var i = 0; i < plan.segments.length; i++) {
       var s = plan.segments[i];
-      if (t >= s.from && t < s.to) return s;
+      if ((s.scene || 1) === activeScene && t >= s.from && t < s.to) return s;
     }
     return null;
   }
@@ -212,6 +234,7 @@ export const RUNTIME = String.raw`(function () {
     stop: function () {
       mirv.events.cViewRenderSetupView.off(ID);
       command.unregister();
+      for (var i = 0; i < sceneCommands.length; i++) sceneCommands[i].unregister();
     }
   };
 })();

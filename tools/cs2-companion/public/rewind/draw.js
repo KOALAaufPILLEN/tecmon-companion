@@ -1,0 +1,15 @@
+// Called only by the isolated renderer. No device input or access to the user's profile.
+async function draw() {
+  const { kind, width, height, fps, frames, scene } = await (await fetch("./plan")).json();
+  const { boot } = await import(
+    kind === "hud" ? "./deck.js" : kind === "intro" ? "./intro.js" : "./outro.js"
+  );
+  const paint = await boot(width, height, scene);
+  const type = kind === "hud" ? "image/png" : "image/jpeg";
+  for (let i = 0; i < frames; i++) {
+    const canvas = paint(i / fps, "signature");
+    const body = await new Promise((resolve) => canvas.toBlob(resolve, type, 0.965));
+    if (!body || !(await fetch("./frame/" + i, { method: "POST", body })).ok) throw Error();
+  }
+}
+draw().catch(() => fetch("./failed", { method: "POST" }).catch(() => {}));

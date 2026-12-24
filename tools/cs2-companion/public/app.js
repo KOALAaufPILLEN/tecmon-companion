@@ -2,8 +2,6 @@
 document.addEventListener("keydown",e=>{if(e.key==="Escape")window.chrome?.webview?.postMessage("menu-close");});
 if(new URLSearchParams(location.search).get('desktop')==='1'){
   document.body.classList.add('desktop-panel');
-  document.getElementById('minimal-title').textContent='Dein Desktop-Companion';
-  document.querySelector('.minimal-hero p').textContent='Hier findest du deine Verbindung und Einstellungen. Ein Klick auf mich klappt das Fenster wieder ein.';
 }
 const token = document.querySelector('meta[name="tecmon-token"]').content;
 const $ = id => document.getElementById(id);

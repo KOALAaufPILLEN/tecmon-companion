@@ -43,7 +43,7 @@ for (const id of ["original", ...FILTER_V2_IDS]) {
   await writeFile(script,graph);
   console.log("Rendere " + names[id]);
   const start = performance.now();
-  await call(["-i",source,"-t","3","-filter_complex_script",script,"-map","[v]","-map","0:a?","-c:v","libx264","-preset","fast","-crf","18","-pix_fmt","yuv420p","-c:a","aac","-movflags","+faststart",path.join(out,id+".mp4")]);
+  await call(["-i",source,"-t","3","-/filter_complex",script,"-map","[v]","-map","0:a?","-c:v","libx264","-preset","fast","-crf","18","-pix_fmt","yuv420p","-c:a","aac","-movflags","+faststart",path.join(out,id+".mp4")]);
   await call(["-ss","1","-i",path.join(out,id+".mp4"),"-frames:v","1",path.join(out,id+".png")]);
   records.push({id,secondsToRender:Math.round((performance.now()-start)/100)/10});
 }
@@ -64,7 +64,7 @@ if (websiteArg) {
   for (const id of FILTER_V2_IDS) {
     const script=path.join(out,"web-"+id+".graph");
     await writeFile(script,`[0:v]scale=960:540:force_original_aspect_ratio=increase,crop=960:540[raw];${filterGraph(id,"raw","v",960,540)}`);
-    await call(["-i",image,"-filter_complex_script",script,"-map","[v]","-frames:v","1","-c:v","libwebp","-quality","85",path.join(target,id+".webp")]);
+    await call(["-i",image,"-/filter_complex",script,"-map","[v]","-frames:v","1","-c:v","libwebp","-quality","85",path.join(target,id+".webp")]);
   }
 }
 const videos = ["original",...FILTER_V2_IDS].map(id=>`<button data-id="${id}">${names[id]}</button>`).join("");

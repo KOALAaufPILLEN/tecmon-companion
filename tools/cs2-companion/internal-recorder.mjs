@@ -21,6 +21,7 @@ import { PLUGIN_REVISION, PLUGIN_SHA256 } from "./recording-engine.mjs";
 import { needsScript } from "./job.mjs";
 import { verifyCs2 } from "./cs2-verify.mjs";
 import { scriptPlan, scriptSource, parseMarks, MARK_COMMAND } from "./camera-script.mjs";
+import { probeVideo } from "./video-branding.mjs";
 
 export const ENGINE_CAPABILITY = "recorder-internal-v1";
 const MIN_TICK = 96; // CSDM #1343: Befehle in den ersten ~1,5 s nach demo_gototick 0 gehen verloren.
@@ -102,9 +103,25 @@ export function buildActions(recording, { tickRate, slots, cameras = [], script 
     add(Math.max(1, s.startTick - 4), "pause_playback");
     // CSDM #1238: erst zum Setup-Tick springen, dann spec_player, nie im selben Tick.
     add(1, `demo_gototick ${tick(Math.max(1, setup - 1))}`);
+    // Nach dem Sprung die Auftragsnummer setzen. Die chronologische Reihenfolge der
+    // Aufnahmen kann von der Reihenfolge des Schnitts auf der Website abweichen.
+    const ready = Math.max(MIN_TICK + 1, setup + 1);
+    if (script && sequences.length > 1) {
+      if (!Number.isSafeInteger(s.number) || s.number < 1 || s.number > sequences.length)
+        throw new Error("Ungültige Szenennummer.");
+      add(Math.min(ready, s.startTick), `tecmon_scene_${s.number}`);
+    }
     for (const c of s.playerCameras) {
       const slot = slots.get(c.playerSteamId);
       if (slot === undefined) throw new Error("Spieler-Slot fehlt im Auftrag.");
+      // Nach einem Sprung (etwa vom Opfer zum Angreifer) schon vor pause_playback
+      // auf den richtigen Spieler gehen. Den Startbefehl als Rückversicherung für
+      // einen Respawn beibehalten. Spätere Schnitte niemals vorziehen.
+      const preselect = Math.max(ready, s.startTick - Math.ceil(tickRate / 2));
+      if (c === s.playerCameras[0] && c.tick === s.startTick && preselect < s.startTick - 4) {
+        add(preselect, "spec_mode 1");
+        add(preselect, `spec_player ${slot}`);
+      }
       add(c.tick, "spec_mode 1");
       add(c.tick, `spec_player ${slot}`);
     }
@@ -124,9 +141,9 @@ export function buildActions(recording, { tickRate, slots, cameras = [], script 
     }
     add(s.startTick, "mirv_streams record start");
     add(s.endTick, "mirv_streams record end");
-    if (recording.closeGameAfterRecording && i === sequences.length - 1) add(s.endTick + 64, "quit");
+    if (recording.closeGameAfterRecording && i === sequences.length - 1) add(s.endTick + rate, "quit");
     else {
-      add(s.endTick + 64, "go_to_next_sequence");
+      add(s.endTick + rate, "go_to_next_sequence");
       out.push({ actions });
       actions = [];
     }
@@ -264,6 +281,23 @@ async function lastTake(folder) {
   return path.join(folder, takes.at(-1));
 }
 
+/** Compare the raw picture stream with the original half-open tick interval.
+ * The recorder can round a few frames at either end. Never rescale event ticks
+ * to the length of a truncated take or let an audio tail hide a missed kill.
+ */
+export function checkCaptureTiming(sequence, index, tickRate, { duration, fps }) {
+  const expected = (sequence.endTick - sequence.startTick) / tickRate;
+  const tolerance = 4 / fps + 1 / tickRate;
+  const missing = sequence.kills?.find(([tick]) => tick < sequence.endTick &&
+    (tick - sequence.startTick) / tickRate >= duration);
+  const label = (sequence.deathcam ? "Deathcam" : "Szene") + " " + (index + 1);
+  const detail = `${label} · Ticks ${sequence.startTick}–${sequence.endTick} · Soll ${expected.toFixed(3)} s · Bildspur ${duration.toFixed(3)} s`;
+  if (missing || Math.abs(duration - expected) > tolerance)
+    throw new Error(detail + (missing ? ` · Treffer bei Tick ${missing[0]} fehlt.` : " · Dauer weicht vom Demo-Auftrag ab.") +
+      " Die Rohaufnahmen bleiben zur Prüfung erhalten.");
+  return detail;
+}
+
 /** Je Szene HLAE-Video mit Spielton zusammenführen (wie generateVideoWithFFmpeg in CSDM). */
 export async function encodeSequences(recording, ffmpegExe, log = () => {}, ffmpeg = runFfmpeg) {
   const files = [];
@@ -371,6 +405,18 @@ export async function recordInternal({
     await rm(actionsFile, { force: true }).catch(() => {});
     if (scriptFile) await rm(scriptFile, { force: true }).catch(() => {});
   }
+  // Check all takes before encodeSequences removes any raw recording. Keep
+  // older installations without the separate probe tool usable.
+  const probe = system.probeVideo ??
+    (existsSync(path.join(path.dirname(installation.ffmpegExe), "ffprobe.exe")) ? probeVideo : null);
+  if (probe) {
+    for (const s of recording.sequences) {
+      const file = path.join(recording.outputFolderPath, sequenceName(s), "video." + recording.ffmpegSettings.videoContainer);
+      if (!existsSync(file)) throw new Error(`Raw files not found: Szene ${s.number} ohne Video.`);
+      const info = await probe(installation.ffmpegExe, file);
+      log(checkCaptureTiming(job.sequences[s.number - 1], s.number - 1, job.tickRate, info));
+    }
+  } else log("Kein FFprobe verfügbar. Die Bilddauer konnte nicht mit den Demo-Ticks verglichen werden.");
   log("Szenen mit FFmpeg zusammenführen …");
   return encodeSequences(recording, installation.ffmpegExe, log, system.ffmpeg);
 }
