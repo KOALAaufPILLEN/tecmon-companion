@@ -221,6 +221,7 @@ export async function renderRewind({
     const scene = {
       meta: {
         actor: displayName(sequence.playerName),
+        badges: sequence.badges ?? [],
         map,
         scene: index + 1,
         total: scenes.length,

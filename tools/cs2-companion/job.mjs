@@ -1,4 +1,5 @@
 import { shareCode } from "./share-code.mjs";
+import { profileBadgeIds } from "./public/rewind/badges.js";
 import { videoText } from "./public/rewind/video-text.js";
 import { filterId } from "./video-filters.mjs";
 import { cleanSkins } from "./skin-swap.mjs";
@@ -55,6 +56,10 @@ export function validateJob(value) {
     ticks += s.endTick - s.startTick;
     const cuts = cameraCuts(s.cuts, s.startTick, s.endTick, fail);
     const kills = killMarks(s.kills, s.startTick, s.endTick, fail);
+    // Only the website's fixed badge keys. No user-provided artwork, labels or URLs.
+    if (s.badges !== undefined && (!Array.isArray(s.badges) || s.badges.length > profileBadgeIds.length ||
+        s.badges.some((id) => !profileBadgeIds.includes(id)))) fail();
+    const badges = profileBadgeIds.filter((id) => s.badges?.includes(id));
     const skins = cleanSkins(s.skins, fail);
     const agents = cleanAgents(s.agents, fail);
     const chicken = cleanChicken(s.chicken, fail);
@@ -75,6 +80,7 @@ export function validateJob(value) {
       ...(filterId(s.filter) ? { filter: s.filter } : {}),
       // Mehrfach-Kill-Anzeige (kill-badge-v1): [Tick, Kill-Nummer in der Runde, Kopfschuss 0/1].
       ...(kills.length ? { kills } : {}),
+      ...(badges.length ? { badges } : {}),
       // Deathcam (deathcam-label-v1): Name des Sterbenden für „DEATHCAM: Name“ oben im Video.
       ...(deathcam ? { deathcam } : {}),
       // Skin-Tausch (skin-swap-v1): nur Zahlen, Waffe aus SKIN_WEAPONS.

@@ -1,3 +1,4 @@
+import { badgeText } from "./public/rewind/badges.js";
 /** Code-owned positions. Dynamic names stay in locked text files, never filter expressions.
  * hud2 = HUD v2 (Eingang 2 = hud-v2.png aus dem Video-Paket), dessen Farben langsam wechseln,
  * filter = fertiger Teilgraph [game0] -> [game] (video-filters.mjs), nur auf das Gameplay, nie auf das HUD.
@@ -61,7 +62,8 @@ export function deathcamBar(file,n){
  * `kills`: Kill-Anzeige, braucht die Eingänge 3 (kill-badge.png) und 4 (kill-badge-multi.png).
  * `deathcamFile`: gesperrte Textdatei mit dem Namen des Sterbenden (deathcam-label-v1).
  */
-export function cyberHud({width,height,fps,playerFile,mapFile,sceneFile,playerLength,hud2=false,filter=null,kills=null,deathcamFile=null}){
+export function cyberHud({width,height,fps,playerFile,mapFile,sceneFile,playerLength,hud2=false,filter=null,kills=null,deathcamFile=null,profileBadges=[]}){
+ const titles=badgeText(profileBadges);
  const n=v=>Math.max(1,Math.round(v*width/1920));
  const text=(file,size,x,y,color,extra='')=>`drawtext=fontfile=font.ttf:textfile=${file}:expansion=none:fontsize=${n(size)}:fontcolor=${color}:shadowcolor=black@0.8:shadowx=1:shadowy=1:x=${n(x)}:y=${n(y)}${extra}`;
  const size=Math.min(44,Math.max(20,Math.floor(700/Math.max(playerLength,16))));
@@ -75,10 +77,12 @@ export function cyberHud({width,height,fps,playerFile,mapFile,sceneFile,playerLe
  return game+hud+
   `[1:v]scale=${n(56)}:${n(56)}[logo];[base][logo]overlay=${n(1660)}:${n(30)}[marked];`+
   `[${kills?.length?5:3}:v]scale=${n(136)}:-1:flags=lanczos[brand];[marked][brand]overlay=${n(1724)}:${n(34)}:eof_action=repeat,`+
-  `drawbox=x=${n(49)}:y=${n(963)}:w=${n(381)}:h=${n(40)}:color=0x100b1e@0.91:t=fill[card];`+
+  `drawbox=x=${n(49)}:y=${n(titles?952:963)}:w=${n(381)}:h=${n(titles?59:40)}:color=0x100b1e@0.94:t=fill,`+
+  `drawbox=x=${n(49)}:y=${n(titles?952:963)}:w=${n(381)}:h=${n(titles?59:40)}:color=0xefc96d:t=${n(2)}[card];`+
   `[${kills?.length?6:4}:v]split=2[cardUrl][topUrl];[topUrl]scale=${n(150)}:-1:flags=lanczos[tiny];[cardUrl]scale=${n(281)}:-1:flags=lanczos[site];`+
-  `[card][tiny]overlay=${n(1719)}:${n(76)}-h/2:eof_action=repeat[signed];[signed][site]overlay=${n(99)}:${n(983)}-h/2:eof_action=repeat,`+
+  `[card][tiny]overlay=${n(1719)}:${n(76)}-h/2:eof_action=repeat[signed];[signed][site]overlay=${n(99)}:${n(titles?968:983)}-h/2:eof_action=repeat,`+
   [
+   ...(titles?[`drawtext=fontfile=font.ttf:text='${titles}':expansion=none:fontsize=${n(18)}:fontcolor=0xe6ccff:x=${n(239)}-text_w/2:y=${n(987)}`]:[]),
    text(mapFile,14,64,932,'0xb7efff'),text('hud-mode.txt',16,64,854,'0x85e8ef'),
    text(sceneFile,16,348,854,'0xb6a3ff'),text(playerFile,size,64,885,'0xf3d48c'),
    ...(deathcamFile?[deathcamBar(deathcamFile,n)]:[])].join(',')+

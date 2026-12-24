@@ -3,7 +3,11 @@ import assert from "node:assert/strict";
 import { readFile, writeFile, readdir, mkdtemp } from "node:fs/promises";
 import path from "node:path";
 import { tmpdir } from "node:os";
-import { verifyBrandingPack, sha256 } from "../branding-assets.mjs";
+import { cyberHud } from "../cyber-hud.mjs";
+import { shortScene } from "../input-overlay.mjs";
+import { validateJob } from "../job.mjs";
+import { profileBadgeIds, visibleBadges } from "../public/rewind/badges.js";
+import { verifyBrandingPack, verifyMotionPack, sha256 } from "../branding-assets.mjs";
 import { renderBranding, sequenceFile } from "../video-branding.mjs";
 import { readRewindFiles } from "../rewind-renderer.mjs";
 import { planRewind, rewindCuts, renderRewind } from "../rewind.mjs";
@@ -35,6 +39,7 @@ const job = {
       startTick: 176,
       endTick: 304,
       playerName: "Player%{text}",
+      badges: ["ace", "deadeye", "trade"],
       steamId: "76561198000000001",
       kills: [
         [192, 1, 1],
@@ -44,6 +49,31 @@ const job = {
     { startTick: 280, endTick: 312, playerName: "Other", steamId: "76561198000000002", deathcam: "Opfer" },
   ],
 };
+
+test("profile badges allow only known local artwork with three stable display positions", async () => {
+  const withBadges = (badges) => validateJob({ ...job, sequences: [{ ...job.sequences[0], badges }] }).sequences[0];
+  assert.ok((await readRewindFiles()).has("badges.js"));
+  assert.equal(profileBadgeIds.length, 18);
+  assert.deepEqual(visibleBadges(undefined), []);
+  assert.equal(withBadges([]).badges, undefined);
+  const known = withBadges(["trade", "admin", "verified", "admin", "ace", "banned"]);
+  assert.deepEqual(known.badges, ["banned", "admin", "verified", "ace", "trade"]);
+  assert.deepEqual(visibleBadges(known.badges), ["banned", "admin", "verified"]);
+  for (const bad of [false, null, "admin", ["unknown"], ["__proto__"], ["https://example.com"],
+    [{}], ["verified", 0], Array(19).fill("ace")]) assert.throws(() => withBadges(bad), /Auftrag/);
+});
+
+test("FFmpeg fallback only prints built-in profile badge labels", () => {
+  const size = { width: 1920, height: 1080, fps: 60 };
+  const names = { playerFile: "player.txt", mapFile: "map.txt", profileBadges: ["trade", "ace", "ignored"] };
+  for (const graph of [
+    cyberHud({ ...size, ...names, sceneFile: "name.txt", playerLength: 10 }),
+    shortScene({ source: size, fps: 60, ...names }),
+  ]) {
+    assert.match(graph, /ACE +\/ +TRADE/);
+    assert.doesNotMatch(graph, /ignored|undefined|NaN/);
+  }
+});
 
 test("Rewind packs only checked assets, no footage, tracks or demo jobs", async () => {
   const bundle = await readRewindFiles();
@@ -159,6 +189,8 @@ test("Rewind uses locked frames and source files, first and last scene, isolated
     plans.map((p) => p.frames),
     [300, 60, 120, 30, 300],
   );
+  assert.deepEqual(plans[2].scene.meta.badges, ["ace", "deadeye", "trade"]);
+  assert.deepEqual(plans[3].scene.meta.badges, []);
   assert.equal(plans[3].scene.meta.death, "Opfer");
   assert.equal(plans[3].scene.track, null);
   assert.deepEqual(durations, [5, 1, 2, 0.5, 5, 13.5]);
@@ -168,6 +200,7 @@ test("Rewind uses locked frames and source files, first and last scene, isolated
 test("team video preserves all three scenes and adds one transition except on a deathcam", async () => {
   const directory = await mkdtemp(path.join(tmpdir(), "tm-team-"));
   const assets = verifyBrandingPack(await readFile(new URL("../branding/TecMon-Branding-v3.json", import.meta.url)));
+  const motion = verifyMotionPack(await readFile(new URL("../branding/TecMon-Motion-v4.json", import.meta.url)));
   const [a, b] = job.sequences;
   const sequences = [a, b, { ...b, startTick: 320, endTick: 448, kills: [] }];
   for (const [i, s] of sequences.entries()) {
@@ -184,7 +217,7 @@ test("team video preserves all three scenes and adds one transition except on a 
         ...job, branding: { intro: false, outro: false },
         sequences: [a, { ...b, deathcam }, sequences[2]],
       },
-      directory, assets,
+      directory, assets, motion,
       rewind: (options) => renderRewind({ ...options, edge: "fixture", draw }),
       probe: async () => ({ width: 1280, height: 720, duration: 0.6, fps: 30, audio: false }),
       progress: (message) => assert.doesNotMatch(message, /nicht verfügbar/),

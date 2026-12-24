@@ -1,3 +1,4 @@
+import { paintBadges } from "./badges.js";
 import { paintInputs } from "./panel.js";
 import { videoText } from "./video-text.js";
 import { letters, loadWordmark, address } from "./word.js";
@@ -124,9 +125,19 @@ export async function makeHud(src, canvas, track, info) {
     const W = Math.round(186 + sw + 105),
       end = W - 92;
     const center = (W - 20) / 2;
+    const gold = grad(16, 110, W - 23, 110, ["#ffda88", "#b57837", "#fff1ad", "#d39742", "#ffe29a"]);
+    if (info.badges?.length) {
+      poly(
+        "M16 148H" + (W - 31) + "l-9 43H30l-14-14Z",
+        grad(16, 148, W - 31, 191, ["#1c1033fa", "#090715fa", "#211038fa"]),
+        gold, 2,
+      );
+      paintBadges(c, info.badges, center - 2, 169, W - 82);
+    }
     poly(
       "M16 109H" + (W - 23) + "l-8 39H16Z",
       grad(16, 109, W - 23, 109, ["#1b0e2fec", "#0a0818f7", "#1c0c31eb"]),
+      gold, 2.4,
     );
     for (const sign of [-1, 1]) {
       const x = center + sign * 148,

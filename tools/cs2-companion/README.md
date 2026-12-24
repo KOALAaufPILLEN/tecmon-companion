@@ -75,6 +75,8 @@ Export a `.tecmon.json` job from the replay, import it under Advanced options, c
 
 Rewind builds the opening filmstrip from a scene in the current job. The outro starts on the last recorded scene. Each animation lasts five seconds and follows the job's intro and outro settings. Shorts keep the entire gameplay and skip titles that would exceed three minutes. The player card shows the current player, map, kill count and scene number. Both layouts use the gold www.TecMon.Online artwork. Inputs come only from the demo data in the job and stay hidden during deathcams.
 
+The gold-framed address on the player card has room below for up to three TecMon badges. In Shorts they appear below the timeline. The website derives performance badges from the local demo and can include public badges when you request them. Rewind uses built-in artwork. The FFmpeg fallback displays their English names. Player changes take 1.1 seconds in Rewind and do not cut into the original scenes.
+
 Rewind renders locally using Microsoft Edge with a temporary profile. It needs space for a temporary layer while encoding each scene. The job log tells you if the checked FFmpeg branding takes over when Edge or WebGL is unavailable. The raw recordings stay on your PC.
 
 The packs and individual files have pinned SHA-256 values. A native helper opens inputs read-only, verifies them through those handles and holds the handles through rendering. Text is literal UTF-8 with FFmpeg's `drawtext expansion=none`. Only a successfully branded MP4 is offered to the website.

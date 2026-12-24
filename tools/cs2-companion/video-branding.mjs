@@ -259,7 +259,7 @@ export async function renderBranding({
         [...files, "wordmark.png", "address.png", { path: source.file, sha256: source.sha256 }],
       );
     }
-    // Same standalone transition in both renderers. Only the two still frames
+    // Rewind uses the short 1.1 s transition. Only the two still frames
     // are blended, so this never changes either recording's playback time.
     async function insertPlayerSwitch(i, existingLabel) {
       const sequence = job.sequences[i], source = sources[i];
@@ -271,7 +271,7 @@ export async function renderBranding({
       progress(`Spielerwechsel zu ${displayName} …`);
       const previous=sources[i-1];
       const previousFrame=Math.max(0,previous.info.duration-1/fps);
-      if(motion){
+      if(motion && existingLabel){
         await encode(partName,
           ['-i','motion-'+style.stinger,'-ss',previousFrame.toFixed(6),'-i',previous.file,'-i',source.file],
           playerStinger({width:w,height:h,fps,nextFile:label,playerLength:displayName.length,style}),'0:a:0',style.stingerSeconds,
@@ -316,7 +316,7 @@ export async function renderBranding({
         progress(`YouTube Short (9:16): Szene ${i + 1}/${sources.length} …`);
         await encodeScene(
           i, source, panel ? [["-f", "apng", "-i", panel]] : [],
-          shortScene({ source: source.info, fps, playerFile: label, mapFile: caption, inputs, filter, kills }),
+          shortScene({ source: source.info, fps, playerFile: label, mapFile: caption, inputs, filter, kills, profileBadges: sequence.badges }),
           [label, caption, ...(panel ? [panel] : [])],
         );
       }
@@ -452,7 +452,7 @@ export async function renderBranding({
       const deathName=sequence.deathcam?visualPlayerName(sequence.deathcam):'';
       const deathLabel=deathName.length>30?deathName.slice(0,29)+"…":deathName;
       const deathcamFile=deathName?await artifact(`deathcam-${i}.txt`,deathLabel):null;
-      let graph=cyberHud({width:w,height:h,fps,playerFile:label,mapFile:caption,sceneFile:counter,playerLength:displayName.length,hud2,filter,kills,deathcamFile});
+      let graph=cyberHud({width:w,height:h,fps,playerFile:label,mapFile:caption,sceneFile:counter,playerLength:displayName.length,hud2,filter,kills,deathcamFile,profileBadges:sequence.badges});
       progress(`Cyberpunk-HUD mit dauerhaftem Spielername: Szene ${i + 1}/${sources.length} …`);
       await encodeScene(
         i, source, layers.map(file => ["-loop", "1", "-i", file]), graph,
