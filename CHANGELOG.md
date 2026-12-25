@@ -5,6 +5,17 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.76.2 · Interaktive Wurfkarte für CS2 (25.12.2026)
 
+[PR #260](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/260) wurde mit `1c7038f` gemergt und als
+[v0.76.2](https://github.com/KOALAaufPILLEN/tecmon-companion/releases/tag/v0.76.2) veröffentlicht. Das Tag
+entspricht dem geprüften Quellstand. Die PR-Prüfungen unter Windows und Ubuntu sowie die isolierte Erstinstallation
+bestanden. Die Updateprüfung von 0.76.0 erkannte das Paket mit 18.024.448 Bytes. Die Prüfsumme des Downloads
+und die enthaltenen Dateien der Wurfkarte stimmen mit dem freigegebenen Stand überein.
+
+Für den [Bilderzweig](https://github.com/KOALAaufPILLEN/tecmon-companion/tree/3f27b716dfb733f5c2809a9bb40a6fb8be8285c1)
+stimmen alle 4.188 Prüfsummen mit dem Index überein. Je drei Ansichten von jeder Karte wurden öffentlich abgerufen
+und verglichen. Im Testprofil wurden Einzelübung und Listenwechsel mit eigenen Übungsdateien geprüft. Eine
+In-Game-Prüfung aller Würfe war kein Bestandteil des Freigabetests.
+
 - Unter „Spiele › CS2 › Lineups üben“ lassen sich 1.396 Würfe auf sieben Karten am Abwurf oder Ziel auswählen. Filter, Zoom und drei Demoansichten helfen bei der Vorbereitung.
 - Die Anleitung zeigt Bewegung, Ducken, Gehen, Sprung und Maustasten je nach gemessener Eingabe. Die Zeit bezieht sich auf das Loslassen. Hinweise kennzeichnen eingeschränkte Sicht und fehlende Bestätigung des Brandbeginns.
 - Einzelne Würfe oder bis zu zehn Würfe derselben Karte in gewählter Reihenfolge übernehmen. Das Ansehen ändert keine aktive Übung. Zwei blockierte Standpunkte auf Dust II bleiben nur zur Ansicht.
