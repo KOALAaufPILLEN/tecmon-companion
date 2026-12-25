@@ -6,6 +6,7 @@ import { ATLAS } from "./lineup-atlas-data.mjs";
 const ROOT = "https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/3f27b716dfb733f5c2809a9bb40a6fb8be8285c1/";
 const VIEWS = ["aim", "target", "alternate"];
 export const ATLAS_MAPS = Object.keys(ATLAS);
+export const ATLAS_COUNTS = Object.fromEntries(ATLAS_MAPS.map(map => [map, ATLAS[map].length]));
 
 function rows(map) {
   if (!ATLAS_MAPS.includes(map)) throw new Error("Keine Demo-Bilder für diese Karte.");

@@ -1776,13 +1776,28 @@ let lineupAtlas;
 function setupLineupAtlas(map) {
   if (!map || !globalThis.tecmonAtlas) return;
   if (!lineupAtlas) {
+    const controls = map.closest('.clip-settings');
+    const more = el('details', '', 'tips-options');
+    more.append(el('summary', 'Pro-Lineups nach Seite'));
+    controls.before(more);
+    more.append(controls, $('lineups-refresh'), $('lineups-pro'));
+    more.addEventListener('toggle', () => {
+      $('lineups-launch').hidden = !more.open && !lineupMapTouched && !lineupState.map;
+    });
     lineupAtlas = globalThis.tecmonAtlas({
       el, api, visible: lineupsOpen, kinds: lineupKinds, maps: lineupMapNames,
+      counts: lineupState.atlasMaps,
+      selectMap(id) {
+        lineupMapTouched = true;
+        map.value = id;
+        more.open = false;
+        renderLineups(lineupState);
+      },
       saved(result) { lineupMapTouched = false; renderLineups(result.lineups); },
     });
-    map.closest('.clip-settings').after(lineupAtlas.panel);
+    $('lineups-status').before(lineupAtlas.panel);
   }
-  lineupAtlas.change(map.value);
+  lineupAtlas.sync(map.value);
 }
 function renderLineups(s){
   if(!s)return;lineupState=s;
@@ -1791,6 +1806,7 @@ function renderLineups(s){
   if(!lineupMapTouched&&s.map&&document.activeElement!==map)map.value=s.map;
   const counts=s.pro.maps[map.value]||{t:0,ct:0};
   setupLineupAtlas(map);
+  $('lineups-launch').hidden = !lineupMapTouched && !s.map && !map.closest('details')?.open;
   for(const o of $('lineups-side').options)o.textContent=`${o.value.toUpperCase()} · ${counts[o.value]}`;
   const name=lineupMapNames[s.map]||s.map;
   $('lineups-status').textContent=s.cfgError||(!s.cfgReady?'CS2 wurde auf diesem PC nicht gefunden. Die Lineups bleiben gemerkt; die Übungs-Dateien schreibt TecMon, sobald CS2 da ist.':s.lineups.length?`${name} · ${s.lineups.length} Lineups bereit`:'Noch keine Lineups gewählt.');

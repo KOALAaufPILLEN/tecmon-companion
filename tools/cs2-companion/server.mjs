@@ -22,7 +22,7 @@ import { loadBrandingPack, loadMotionPack } from "./branding-assets.mjs";
 import { FILTER_V2_CAPABILITY } from "./video-filters.mjs";
 import { renderBranding } from "./video-branding.mjs";
 import { createBrowserBridge } from "./browser-bridge.mjs";
-import { atlasList } from "./lineup-atlas.mjs";
+import { ATLAS_MAPS, atlasList } from "./lineup-atlas.mjs";
 import { browserDemos } from "./browser-demo.mjs";
 import { createGameTips, FEATURES } from "./game-tips.mjs";
 import { createDotaTips, DOTA_FEATURES } from "./dota-tips.mjs";
@@ -1400,6 +1400,7 @@ export async function createCompanion({
         "/activity.js": ["activity.js", "text/javascript; charset=utf-8"],
         "/app.js": ["app.js", "text/javascript; charset=utf-8"],
         "/throw-map.js": ["throw-map.js", "text/javascript; charset=utf-8"],
+        ...Object.fromEntries(ATLAS_MAPS.map(id => [`/lineup-maps/${id}.webp`, [`lineup-maps/${id}.webp`, "image/webp"]])),
         "/lineup-atlas.js": ["lineup-atlas.js", "text/javascript; charset=utf-8"],
         "/crosshair-art.js": ["crosshair-art.js", "text/javascript; charset=utf-8"],
         "/crosshair-motion.js": ["crosshair-motion.js", "text/javascript; charset=utf-8"],

@@ -6,7 +6,7 @@ import path from "node:path";
 import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
 import { createCompanion } from "../server.mjs";
-import { atlasList, atlasJob, atlasPhoto, createAtlas, ATLAS_MAPS } from "../lineup-atlas.mjs";
+import { atlasList, atlasJob, atlasPhoto, createAtlas, ATLAS_MAPS, ATLAS_COUNTS } from "../lineup-atlas.mjs";
 import { cleanLineupJob, cleanProLineups, createLineupPractice, techniqueText } from "../lineup-practice.mjs";
 
 test("Die Wurfarten unterscheiden Laufen, Stehen und Luftphase ohne erfasste Sprungtaste", () => {
@@ -103,6 +103,18 @@ test("Lokale API verlangt das Sitzungstoken und nimmt nur IDs aus der gewählten
   const base="http://127.0.0.1:"+server.address().port;
   const local=(url,body)=>fetch(base+url,{method:body?"POST":"GET",headers:{"x-tecmon-token":token,"content-type":"application/json"},body:body?JSON.stringify(body):undefined});
   const list="/api/lineups/atlas?map=de_mirage";
+  const menu=(await (await local("/api/lineups")).json()).lineups.atlasMaps;
+  assert.deepEqual(menu,ATLAS_COUNTS);
+  assert.equal(Object.values(menu).reduce((a,b)=>a+b,0),1396);
+  for(const [map,count] of Object.entries(menu)){
+    assert.equal(count,atlasList(map).length);
+    const preview=await fetch(base+"/lineup-maps/"+map+".webp");
+    assert.equal(preview.status,200);
+    assert.match(preview.headers.get("content-type"),/^image\/webp/);
+    assert.equal(Buffer.from(await preview.arrayBuffer()).toString("ascii",8,12),"WEBP");
+  }
+  assert.equal((await fetch(base+"/lineup-maps/de_unknown.webp")).status,401);
+  assert.equal((await local("/lineup-maps/de_unknown.webp")).status,404);
   assert.equal((await fetch(base+list)).status,401);
   assert.equal((await fetch(base+"/lineup-atlas/mirage-01-aim.webp")).status,404);
   assert.equal((await (await local(list)).json()).rows.length,204);

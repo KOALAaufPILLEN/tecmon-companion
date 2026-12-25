@@ -3,6 +3,11 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.76.3 · Map-Auswahl und Wurforte (25.12.2026)
+
+- „Lineups üben“ startet mit sieben Kartenkacheln und der jeweiligen Wurfanzahl. Anschließend lassen sich Ziel und Abwurf auf dem Radar oder über eine nach Häufigkeit sortierte Ortsliste wählen.
+- Die sieben Radarbilder sind im Paket enthalten. Erst die Wahl eines Wurfs lädt ein Foto. Die Suche und die Pro-Statistik nach Seite lassen sich bei Bedarf aufklappen. „Map wechseln“ erhält die Übungslisten der anderen Karten.
+
 ## 0.76.2 · Interaktive Wurfkarte für CS2 (25.12.2026)
 
 [PR #260](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/260) wurde mit `1c7038f` gemergt und als
