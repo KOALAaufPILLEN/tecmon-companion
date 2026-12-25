@@ -1,5 +1,17 @@
 # My setup & recording guide
 
+**Current version 0.76.2.** See the [changelog](../../CHANGELOG.md).
+
+## Practise a throw
+
+In **Spiele › CS2 › Lineups üben**, choose a map and expand **Wurfkarte · Singapur 2026**. Filter by grenade, side or location. Select a violet target to see throwing positions, or switch to **Abwürfe** to start with a gold throwing position. The line connects the two locations. It does not predict the flight path.
+
+The three views need an internet connection. I check the photo size and SHA-256 before showing it. The instructions use movement commands recorded in the demo and default key names. Times are relative to mouse release. Very short inputs can fall between ticks. Follow the steps yourself on your own practice server.
+
+**Einzeln üben** replaces your active exercise with that throw. For a sequence, select **Zur Übungsliste** for up to ten throws on the same map, then **Liste übernehmen**. I keep separate drafts for each map until you close the interface. Applying a list uses the existing practice commands and key settings.
+
+## Recording highlights
+
 The built-in labels in the exported video are in English. Your menu language, player names and custom titles stay as you set them.
 
 [← Back to my overview](../../README.md)

@@ -1772,12 +1772,25 @@ let lineupState=null,lineupMapTouched=false;
 function lineupsOpen(){const card=$('cs2-lineups');if(!card||card.hidden||!card.isConnected)return false;const fold=card.closest('details');return (!fold||fold.open)&&!card.closest('[data-menu-page]')?.hidden;}
 function lineupKey(key,text){const li=el('li');li.append(el('kbd',key),document.createTextNode(' '),el('span',text));return li;}
 const lineupView=new Map();let lineupListKey='';
+let lineupAtlas;
+function setupLineupAtlas(map) {
+  if (!map || !globalThis.tecmonAtlas) return;
+  if (!lineupAtlas) {
+    lineupAtlas = globalThis.tecmonAtlas({
+      el, api, visible: lineupsOpen, kinds: lineupKinds, maps: lineupMapNames,
+      saved(result) { lineupMapTouched = false; renderLineups(result.lineups); },
+    });
+    map.closest('.clip-settings').after(lineupAtlas.panel);
+  }
+  lineupAtlas.change(map.value);
+}
 function renderLineups(s){
   if(!s)return;lineupState=s;
   const map=$('lineups-map');
   if(map.options.length!==s.maps.length)map.replaceChildren(...s.maps.map(m=>{const o=document.createElement('option');o.value=m;o.textContent=lineupMapNames[m]||m;return o;}));
   if(!lineupMapTouched&&s.map&&document.activeElement!==map)map.value=s.map;
   const counts=s.pro.maps[map.value]||{t:0,ct:0};
+  setupLineupAtlas(map);
   for(const o of $('lineups-side').options)o.textContent=`${o.value.toUpperCase()} · ${counts[o.value]}`;
   const name=lineupMapNames[s.map]||s.map;
   $('lineups-status').textContent=s.cfgError||(!s.cfgReady?'CS2 wurde auf diesem PC nicht gefunden. Die Lineups bleiben gemerkt; die Übungs-Dateien schreibt TecMon, sobald CS2 da ist.':s.lineups.length?`${name} · ${s.lineups.length} Lineups bereit`:'Noch keine Lineups gewählt.');
@@ -1788,7 +1801,8 @@ function renderLineups(s){
   if(!s.lineups.length)list.replaceChildren(el('li','Noch keine Lineups gewählt.','recent-empty'));
   else list.replaceChildren(...s.lineups.map((l,i)=>{
     const li=el('li','','recent-item'),text=el('div');
-    const head=el('b',`${i+1}. ${lineupKinds[l.kind]||l.kind} · ${l.side.toUpperCase()}`);
+    const grenade=l.kind==='molotov'&&l.side==='ct'?'Brandgranate':lineupKinds[l.kind]||l.kind;
+    const head=el('b',`${i+1}. ${grenade} · ${l.side.toUpperCase()}`);
     const how=el('small');for(const [n,part] of l.technique.split(', ').entries()){if(n)how.append(document.createTextNode(', '));how.append(el('span',part));}
     text.append(head,how);
     if(l.target||l.place){const where=el('small');if(l.target)where.append(el('span','Ziel'),document.createTextNode(': '),raw(el('span',l.target)));if(l.target&&l.place)where.append(document.createTextNode(' · '));if(l.place)where.append(el('span','Standort'),document.createTextNode(': '),raw(el('span',l.place)));text.append(where);}
