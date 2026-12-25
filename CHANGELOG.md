@@ -3,6 +3,13 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.76.2 · Interaktive Wurfkarte für CS2 (25.12.2026)
+
+- Unter „Spiele › CS2 › Lineups üben“ lassen sich 1.396 Würfe auf sieben Karten am Abwurf oder Ziel auswählen. Filter, Zoom und drei Demoansichten helfen bei der Vorbereitung.
+- Die Anleitung zeigt Bewegung, Ducken, Gehen, Sprung und Maustasten je nach gemessener Eingabe. Die Zeit bezieht sich auf das Loslassen. Hinweise kennzeichnen eingeschränkte Sicht und fehlende Bestätigung des Brandbeginns.
+- Einzelne Würfe oder bis zu zehn Würfe derselben Karte in gewählter Reihenfolge übernehmen. Das Ansehen ändert keine aktive Übung. Zwei blockierte Standpunkte auf Dust II bleiben nur zur Ansicht.
+- Die 4.188 WebPs liegen in einem separaten Bilderzweig im Companion-Repository. Für die gewählte Perspektive prüft der Companion Dateigröße, Format und SHA-256. Die Fotos vergrößern den Installer nicht. Die Website verwendet denselben Bildstand. Die bestehende Schnittstelle `lineup-practice-v1` bleibt kompatibel.
+
 ## 0.76.0 · Handschuhe, Messer und aufgehobene Waffen (24.12.2026)
 
 [PR #257](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/257) wurde am 24.12.2026 mit `6deef5d` gemergt und als [v0.76.0](https://github.com/KOALAaufPILLEN/tecmon-companion/releases/tag/v0.76.0) veröffentlicht. Das Tag entspricht dem geprüften Quellstand. Die Prüfungen unter Windows und Ubuntu bestanden. Die lokale Suite umfasste 488 bestandene und drei übersprungene Tests sowie 15 bestandene Rewriter-Tests.

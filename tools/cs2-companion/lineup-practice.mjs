@@ -22,6 +22,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { cleanLaunchOptions, CHAT_LAUNCH_OPTIONS } from "./chat-translate.mjs";
 import { radarFile } from "./radars.mjs";
 import { LINEUP_SHOTS } from "./lineup-shots.mjs";
+import { atlasJob, createAtlas } from "./lineup-atlas.mjs";
 
 export const LINEUP_PRACTICE_CAPABILITY = "lineup-practice-v1";
 /** Karten mit Pro-Lineups auf der Webseite und eigenem Radarbild; nur diese nimmt der Companion an. */
@@ -65,9 +66,18 @@ export function cleanLineup(raw) {
     walk: raw.walk === true,
   };
   if (raw.moving === true) out.moving = true;
+  if (raw.air === true && !out.jump) out.air = true;
   if (typeof raw.place === "string" && PLACE.test(raw.place)) out.place = raw.place;
   if (typeof raw.target === "string" && PLACE.test(raw.target)) out.target = raw.target;
   return out;
+}
+
+// Diese gerundete Demoposition liegt auf Dust II im Kistenstapel. Das gilt auch
+// für ältere Übungslisten und den Pro-Index der Webseite.
+function practiceSpot(map, lineup) {
+  if (!lineup) return false;
+  const [x, y, z] = lineup.from;
+  return !(map === "de_dust2" && x === -492 && y === -228 && z === 0);
 }
 
 /** Auftrag `{ version: 1, map, lineups }` prüfen; ungültige Lineups fallen weg, ohne gültiges = Fehler. */
@@ -75,7 +85,7 @@ export function cleanLineupJob(raw) {
   if (!raw || typeof raw !== "object" || raw.version !== 1) throw new Error("Unbekanntes Lineup-Format.");
   if (!LINEUP_MAPS.includes(raw.map)) throw new Error("Für diese Karte gibt es keine Lineups zum Üben.");
   if (!Array.isArray(raw.lineups)) throw new Error("Keine Lineups im Auftrag.");
-  const lineups = raw.lineups.slice(0, MAX_LINEUPS).map(cleanLineup).filter(Boolean);
+  const lineups = raw.lineups.slice(0, MAX_LINEUPS).map(cleanLineup).filter(l => practiceSpot(raw.map, l));
   if (!lineups.length) throw new Error("Keine gültigen Lineups im Auftrag.");
   return { version: 1, map: raw.map, lineups };
 }
@@ -100,9 +110,10 @@ export function techniqueText(l) {
   const out = [];
   const move = l.move?.length ? MOVE_WORD[[...l.move].sort().join("")] : null;
   if (l.jump) out.push("Sprungwurf");
+  else if (l.air) out.push("in der Luft ohne erfasste Sprungtaste");
   if (move) out.push(l.walk ? `${move}, gehend` : move);
   else if (l.moving) out.push("im Laufen");
-  if (!l.jump && !move && !l.moving) out.push("stehend");
+  if (!l.jump && !l.air && !move && !l.moving) out.push("stehend");
   if (l.duck) out.push("geduckt");
   if (l.click === "left") out.push("Linksklick");
   else if (l.click === "right") out.push("Rechtsklick");
@@ -223,7 +234,7 @@ export function cleanProLineups(raw) {
     for (const item of poses[map].slice(0, PRO_PER_MAP)) {
       const l = cleanLineup(item);
       const count = num(item?.count, 1, 1e6), players = num(item?.players, 1, 1e4);
-      if (!l || count === null || players === null || !Number.isInteger(count) || !Number.isInteger(players)) continue;
+      if (!practiceSpot(map, l) || count === null || players === null || !Number.isInteger(count) || !Number.isInteger(players)) continue;
       delete l.place; delete l.target;
       list.push({ ...l, count, players });
     }
@@ -323,6 +334,11 @@ export async function createLineupPractice({ dir, cfgDir = () => "", chatKeys = 
     if (!pro) proAt = 0;
   } catch { pro = null; }
   const keys = () => practiceKeys(chatKeys());
+  const atlas = createAtlas({
+    request, allowed, now, userAgent, radarUrl, radars: WEB_RADARS,
+    localRadar: (map) => radarDir ? radarFile(radarDir, map) : "",
+    readLimited, retryMs: SHOT_RETRY_MS, timeout: FETCH_TIMEOUT_MS,
+  });
 
   async function writeCfgs() {
     cfgError = "";
@@ -442,6 +458,8 @@ export async function createLineupPractice({ dir, cfgDir = () => "", chatKeys = 
   const shotReady = (id, view) => Boolean(shotImage(id, view)) && existsSync(shotTarget(id, view));
 
   const api = {
+    atlas,
+    selectThrows(map, ids) { return api.put(atlasJob(map, ids, MAX_LINEUPS)); },
     /** Für Tests: auf laufende Downloads warten. */
     async settled() { await Promise.allSettled([proLoading, radarLoading, shotLoading, queue]); },
     /** Bilder der gewählten Lineups nachladen (nur bei offener Karte aufrufen). */
@@ -535,6 +553,7 @@ export async function createLineupPractice({ dir, cfgDir = () => "", chatKeys = 
     remove() {
       return serial(async () => {
         job = null; pro = null; proAt = 0;
+        atlas.clear();
         await rm(jobFile, { force: true });
         await rm(proFile, { force: true });
         await shotLoading?.catch(() => {});
