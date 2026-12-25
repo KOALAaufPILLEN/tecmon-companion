@@ -1,9 +1,16 @@
 /* Gleiche Kartenpunkte wie im Web. Nur „Üben“ und „Liste übernehmen“ ändern die gespeicherte Übung. */
-globalThis.tecmonAtlas = function ({ el, api, visible, maps, kinds, saved }) {
-  const panel = el("details", "", "tm-atlas");
-  const title = el("summary", "Wurfkarte · Singapur 2026");
+globalThis.tecmonAtlas = function ({ el, api, visible, maps, kinds, saved, counts, selectMap }) {
+  const panel = el("div", "", "tm-atlas");
+  const menu = el("div", "", "tm-route-menu");
+  const title = el("strong");
   const box = el("div", "", "atlas-box");
-  panel.append(title, box);
+  const nav = el("div", "", "atlas-tools");
+  const filters = el("details");
+  const filterTitle = el("summary", "Filter & Suche");
+  const back = button("← Map wechseln", () => change(""));
+  nav.append(back, title);
+  panel.append(menu, box);
+  box.hidden = true;
   const tabs = el("div", "", "atlas-tools"), tools = el("div", "", "atlas-tools");
   const status = el("p", "", "muted"), warning = el("p", "", "atlas-status");
   warning.setAttribute("role", "status");
@@ -12,7 +19,9 @@ globalThis.tecmonAtlas = function ({ el, api, visible, maps, kinds, saved }) {
   radar.classList.add("atlas-radar");
   radar.setAttribute("role", "group");
   const list = el("div", "", "atlas-list"), basket = el("div", "", "atlas-basket");
-  const supported = new Set(["de_mirage","de_dust2","de_ancient","de_anubis","de_cache","de_inferno","de_nuke"]);
+  const supported = new Set(Object.keys(counts));
+  const mapName = id => id === "de_dust2" ? "Dust II" : maps[id];
+  const radarPath = id => "/lineup-maps/" + id + ".webp";
   let map = "", rows = [], area = null, narrowed = null, side = "to", selected = null, zoom = 1;
   let picIndex = 0, image = "", epoch = 0, previewId = 0, loading = false, applying = false;
   const drafts = new Map();
@@ -39,15 +48,32 @@ globalThis.tecmonAtlas = function ({ el, api, visible, maps, kinds, saved }) {
   const query = el("input");
   query.type = "search"; query.placeholder = "Ort, Nummer oder Taste"; query.setAttribute("aria-label", query.placeholder);
   query.oninput = reset;
-  tabs.append(query);
+  tabs.append(query, button("Zurücksetzen", () => {
+    kind.value = team.value = style.value = query.value = "";
+    reset();
+  }));
   left.append(tools,radar,status,list);
   columns.append(left,right);
-  box.append(tabs,columns,basket,warning);
+  filters.append(filterTitle,tabs);
+  box.append(nav,filters,columns,basket);
+  panel.append(warning);
+  globalThis.tecmonMapMenu(menu, Object.entries(counts).map(([key,count]) =>
+    ({ key, count, name: mapName(key), radar: radarPath(key) })
+  ), key => {
+    change(key);
+    selectMap(key);
+  });
   const draft = () => drafts.get(map) || [];
-  const isOpen = () => panel.open && visible();
+  const isOpen = () => !!map && visible();
   const preview = (n,view) => api("/api/lineups/atlas/preview",{map,n,view});
-  function reset() { area = narrowed = null; zoom = 1; picIndex = 0; draw(); }
+  function reset() { area = narrowed = selected = null; zoom = 1; picIndex = 0; draw(); }
   function choose(id) { selected = id; picIndex = 0; draw(); }
+  function selectPoints(ids) {
+    if (area) narrowed = ids;
+    else area = ids;
+    zoom = 1;
+    choose(ids[0]);
+  }
   async function apply(ids) {
     if (applying || !ids.length) return;
     applying = true;
@@ -112,7 +138,7 @@ globalThis.tecmonAtlas = function ({ el, api, visible, maps, kinds, saved }) {
       picture.replaceChildren(el("small","Bild gerade nicht verfügbar. Die Anleitung bleibt nutzbar. Bitte nach zehn Minuten erneut versuchen."),button("Bild erneut laden",()=>showPhoto(row)));
     };
     preview(n,picIndex).then(({url})=>{
-      if (id !== previewId || !isOpen()) return;
+      if (id !== previewId) return;
       const img = el("img");
       img.alt = row.views[picIndex] + " · " + row.point.name;
       img.onerror = fail; img.src = url;
@@ -128,7 +154,8 @@ globalThis.tecmonAtlas = function ({ el, api, visible, maps, kinds, saved }) {
       (!style.value || v.styles.includes(style.value)) &&
       (/^#?\d+$/.test(text)?v.point.id===Number(text.replace("#","")):[v.point.name,grenade(v),...v.labels,...v.keys].join(" ").toLowerCase().includes(text)));
     const shown = available.filter(v=>!narrowed||narrowed.includes(v.point.id));
-    const active = shown.find(v=>v.point.id===selected)||shown[0];
+    const active = shown.find(v=>v.point.id===selected) || (area || shown.length===1 ? shown[0] : null);
+    filterTitle.textContent = "Filter & Suche" + (text || team.value || kind.value || style.value ? " · aktiv" : "");
     const showing = area ? (side==="to"?"from":"to") : side;
     const mode = next => { side=next; reset(); };
     tools.replaceChildren(button("Ziele",()=>mode("to"),side==="to"), button("Abwürfe",()=>mode("from"),side==="from"),
@@ -137,15 +164,22 @@ globalThis.tecmonAtlas = function ({ el, api, visible, maps, kinds, saved }) {
     status.textContent = count + " · Gold = Abwurf · Lila = Ziel. " + (showing==="to"?"Wähle ein Ziel.":"Wähle einen Abwurf.");
     radar.setAttribute("aria-label",maps[map]+" · "+(showing==="to"?"Ziele":"Abwürfe"));
     globalThis.tecmonThrowMap(radar,{ image, points:available.map(v=>v.point), active:active?.point, side:showing,zoom,center:active?.point[showing],
-      select(ids){ if (area) narrowed=ids; else area=ids; zoom=1; choose(ids[0]); } });
-    list.replaceChildren(...shown.map(row=>button("#"+row.point.id+" · "+row.side.toUpperCase()+" · "+grenade(row)+" · "+row.point.name,()=>choose(row.point.id),row===active)));
+      select: selectPoints });
+    list.replaceChildren(...(active ? shown : []).map(row=>button("#"+row.point.id+" · "+row.side.toUpperCase()+" · "+grenade(row)+" · "+row.point.name,()=>choose(row.point.id),row===active)));
     const on = list.querySelector('[aria-pressed="true"]');
     if(on) {
       const a=on.getBoundingClientRect(), l=list.getBoundingClientRect();
       if(a.top<l.top||a.bottom>l.bottom)list.scrollTop+=a.top-l.top;
     }
     drawBasket();
+    basket.hidden = !draft().length;
     if (active) showPhoto(active);
+    else if (available.length) {
+      previewId++;
+      const places = el("div", "", "tm-route-points");
+      globalThis.tecmonPlaceMenu(places, available.map(v => v.point), showing, selectPoints);
+      right.replaceChildren(places);
+    }
     else { previewId++; right.replaceChildren(el("p","Keine passenden Würfe. Ändere einen Filter.")); }
   }
   async function load() {
@@ -155,32 +189,36 @@ globalThis.tecmonAtlas = function ({ el, api, visible, maps, kinds, saved }) {
     warning.textContent = "Karte wird geladen …";
     try {
       const data = await api("/api/lineups/atlas?map="+encodeURIComponent(map));
-      if(id!==epoch||!isOpen())return;
+      if(id!==epoch)return;
+      if (!isOpen()) { warning.textContent = ""; return; }
       rows = data.rows;
       warning.textContent = "";
       draw();
-      const result = await preview(0,"radar");
-      if(id!==epoch||!isOpen())return;
-      image=result.url;
-      radar.querySelector("image")?.setAttribute("href",image);
     } catch {
-      if (id===epoch) warning.textContent = "Karte nicht verfügbar. Verfügbare Würfe lassen sich über die Liste öffnen.";
+      if (id===epoch) warning.replaceChildren(el("span","Würfe konnten nicht geladen werden. "),button("Erneut versuchen",load));
     } finally { if(id===epoch)loading=false; }
   }
-  panel.addEventListener("toggle",()=>{
-    if (panel.open) load();
-    else { epoch++; previewId++; loading=false; }
-  });
-  return {panel,change(next){
-    if (next===map) {
-      if (isOpen() && !loading && !rows.length && supported.has(map)) load();
-      return;
-    }
-    epoch++;previewId++;loading=false;map=next;rows=[];area=narrowed=selected=null;picIndex=0;zoom=1;image="";
-    panel.hidden=!supported.has(map);
+  function change(next) {
+    const previous = map;
+    epoch++;previewId++;loading=false;map=next;rows=[];area=narrowed=selected=null;picIndex=0;zoom=1;side="to";
+    menu.hidden = !!map;
+    box.hidden = !map;
+    basket.hidden = true;
+    filters.open = false;
     query.value=team.value=kind.value=style.value="";
     for(const node of [left.querySelector(".atlas-tools"),radar,list,right,status,basket,warning])node.replaceChildren();
-    title.textContent="Wurfkarte · Singapur 2026 · "+(maps[map]||"");
+    if (!map) {
+      menu.querySelector('[data-map="'+previous+'"]')?.focus({preventScroll:true});
+      return;
+    }
+    image = radarPath(map);
+    title.textContent = mapName(map) + " · " + counts[map] + " Würfe";
+    back.focus({preventScroll:true});
     load();
+  }
+  return {panel,sync(next){
+    if (!map) return;
+    if (next!==map) change(supported.has(next) ? next : "");
+    else if (isOpen() && !loading && !rows.length && !warning.textContent) load();
   }};
 };

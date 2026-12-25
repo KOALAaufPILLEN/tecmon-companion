@@ -693,4 +693,59 @@ body.holo .lineup-shot-views button[aria-pressed="true"]{--edge:var(--gold);colo
 .tm-atlas .atlas-photo img{width:100%;height:auto;max-height:100vh;object-fit:contain;display:block}
 .tm-atlas .atlas-photo:fullscreen{height:100vh}
 .tm-atlas .atlas-basket{padding:12px;background:#221434;border-left:3px solid #ffd168}
+.tm-atlas [hidden]{display:none!important}
+.tm-atlas .atlas-box{margin-top:0}
+.tm-atlas .atlas-tools strong{font-size:17px;color:#ffda77}
+.tm-atlas .atlas-box details{margin:0;padding:0;border:0}
+.tm-atlas .atlas-box summary{font-size:14px;color:#ddbdfb;padding:6px 0}
+.tm-atlas .atlas-tools:has(input){margin-top:8px}
+.tm-atlas .atlas-columns .tm-route-points{align-self:start}
+.tm-atlas .atlas-list:empty{display:none}
+.tm-atlas .atlas-radar{display:block;min-width:0}
+.tm-atlas .atlas-radar image{pointer-events:none}
+/* Wurfkarte · gemeinsames Kartenmenü */
+.tm-route-menu, .tm-route-points { min-width: 0; container-type: inline-size; color: #fff7ff }
+.tm-route-menu h3, .tm-route-points h3 { margin: 0 0 12px; font-size: clamp(20px, 2.4vw, 26px); font-weight: 750; line-height: 1.24; color: #fff7ff }
+.tm-route-menu .tm-route-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px }
+.tm-route-menu .tm-route-grid button.tm-route-map {
+  position: relative; display: flex; align-items: flex-end; justify-content: space-between;
+  overflow: hidden; min-width: 0; height: auto; min-height: 148px; width: 100%; padding: 17px;
+  color: #fff; background: radial-gradient(ellipse at 75% 31%, #70449288, transparent 70%), linear-gradient(125deg,#140f20,#241433);
+  border: 1px solid #6d5086; border-radius: 9px; text-align: left; cursor: pointer; clip-path: none; isolation: isolate;
+}
+.tm-route-menu .tm-route-map img {
+  position: absolute; width: min(81%, 190px); height: auto; top: -12px; right: -5px;
+  opacity: .84; filter: saturate(.72) brightness(1.3); pointer-events: none; transition: transform .18s ease;
+}
+.tm-route-menu .tm-route-map span, .tm-route-menu .tm-route-map b { position: relative; z-index: 1 }
+.tm-route-menu .tm-route-map span { display: grid; gap: 4px; padding: 0; background: none; line-height: 1.15 }
+.tm-route-menu .tm-route-map span strong { font-size: clamp(19px, 2.1vw, 25px); color: #fff; font-weight: 750; letter-spacing: 0; text-transform: none }
+.tm-route-menu .tm-route-map span small { font-size: 13px; font-weight: 600; color: #ffda7c; letter-spacing: .3px; text-transform: none }
+.tm-route-menu .tm-route-map b { color: #ffda7c; font-size: 29px; line-height: 1 }
+.tm-route-menu .tm-route-grid button.tm-route-map::after {
+  content: ""; position: absolute; inset: 0; background: linear-gradient(25deg,#100b1b 10%,#140c20e0 32%,#170e2644 68%,transparent);
+  pointer-events: none;
+}
+.tm-route-menu .tm-route-map:is(:hover,:focus-visible) img { transform: scale(1.07) }
+.tm-route-menu .tm-route-grid button.tm-route-map:is(:hover,:focus-visible),
+.tm-route-points .tm-route-spots button.tm-route-place:is(:hover,:focus-visible) { border-color: #ffda7c; box-shadow: inset 0 0 0 1px #ffda7c; color: #ffdc80 }
+.tm-route-points { align-self: start; padding: 16px; border: 1px solid #64477c; background: linear-gradient(145deg,#241639,#120d1b 65%); border-radius: 8px }
+.tm-route-points > p { font-size: 14px; color: #d3c3e3; line-height: 1.5; margin: 0 }
+.tm-route-spots { margin-top: 16px; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 7px; max-height: 440px; overflow: auto; scrollbar-color: #8d68ad #170e24 }
+.tm-route-points .tm-route-spots button.tm-route-place {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; height: auto; min-height: 48px;
+  width: 100%; min-width: 0; padding: 9px 12px; text-align: left; text-transform: none;
+  border: 1px solid #543963; color: #f7efff; background: #1c1429; border-radius: 6px; cursor: pointer; clip-path: none;
+}
+.tm-route-place span { font-size: 15px; font-weight: 650; letter-spacing: 0; overflow-wrap: anywhere }
+.tm-route-points .tm-route-place small { font-size: 12px; color: #d7adff; white-space: nowrap; letter-spacing: 0 }
+.tm-route-spots[data-side=from] .tm-route-place small { color: #ffdb86 }
+@container (max-width: 860px) { .tm-route-menu .tm-route-grid { grid-template-columns: repeat(3,minmax(0,1fr)) } }
+@container (max-width: 610px) { .tm-route-menu .tm-route-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px }
+  .tm-route-menu .tm-route-grid button.tm-route-map { padding: 12px; min-height: 126px } }
+@container (max-width: 480px) { .tm-route-points .tm-route-spots { grid-template-columns: minmax(0,1fr); max-height: 320px } }
+@container (max-width: 330px) { .tm-route-menu .tm-route-grid button.tm-route-map { min-height: 114px; padding: 9px }
+  .tm-route-menu .tm-route-map span strong { font-size: 17px } .tm-route-menu .tm-route-map b { font-size: 22px } }
+@media (prefers-reduced-motion: reduce) { .tm-route-menu .tm-route-map img { transition: none } }
+/* Ende Kartenmenü */
 @media(max-width:860px){.tm-atlas .atlas-columns{grid-template-columns:minmax(0,1fr)}.tm-atlas .atlas-radar{max-width:510px;justify-self:center}.tm-atlas .atlas-list{max-height:150px}}

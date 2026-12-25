@@ -10,7 +10,7 @@
   <a href="tools/cs2-companion/README.md">Setup guide</a>
 </p>
 
-**Current version: 0.76.2.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
+**Current version: 0.76.3.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
 
 I live on your Windows desktop. I help turn CS2 demos into highlight videos, translate your match chat locally and keep you company between rounds. You choose my look, my voice and which tools you want to use.
 
@@ -112,7 +112,9 @@ I also have a callout quiz, a weapon-price quiz, **16 ready-made configs**, and 
 
 ### Pick a throw on the map
 
-Open **Spiele › CS2 › Lineups üben › Wurfkarte**. Pick a landing spot in violet or a throwing spot in gold. Browse 1,396 throws from the Singapore Major on seven maps. Each throw has three demo views and a sequence of movement, jump and mouse commands using the default CS2 keys. I fetch the selected photo when you open it. Browsing leaves your active practice session alone.
+Open **Spiele › CS2 › Lineups üben** and pick one of the seven radar tiles. Choose a violet landing spot or select a place by name. To start from a throwing spot, choose **Abwürfe** and pick a gold point. **Map wechseln** takes you back to the tiles. You can also open **Pro-Lineups nach Seite** for the most common throws by team.
+
+Browse 1,396 throws from the Singapore Major. Each throw has three demo views and a sequence of movement, jump and mouse commands using the default CS2 keys. The radar and places are available offline. I fetch the selected photo when you open it. Browsing leaves your active practice session alone.
 
 Choose **Einzeln üben** for one throw, or use **Zur Übungsliste** and **Liste übernehmen** for up to ten throws on one map. Two obstructed positions on Dust II are for viewing only. Practice on your own server and throw the grenade yourself.
 
