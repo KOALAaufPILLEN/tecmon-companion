@@ -1,5 +1,11 @@
 # Regeln für den TecMon Companion
 
+## Wurfkarte im CS2-Training (25.12.2026)
+
+- Im Bereich „Lineups üben“ Karte, Abwurf und Ziel zusammen anbieten. Das reine Ansehen ändert die aktive Übung nicht. Übernahme nur für einen Wurf oder die ausgewählte Reihenfolge von bis zu zehn Würfen derselben Karte. Ungeeignete Positionen sind nur zur Ansicht verfügbar.
+- Für Singapur 2026 liegen die 4.188 eigens erstellten WebPs getrennt auf `assets/lineups-singapore-2026-v1`. Keine Bilderpakete, Demos oder Rohdaten in Website, Installer oder Hauptzweig kopieren. Die Vorschau lädt ausschließlich die ausgewählte Ansicht anhand der festgelegten Revision und prüft Größe, Typ und SHA-256. Radar und Wurfdaten mit der Website synchron halten.
+- Bewegungsbefehle der Demo relativ zum Loslassen anzeigen. Die Tasten entsprechen der Standardbelegung. Luftphase und Sprungbefehl unterscheiden, fehlende Eingaben nie erfinden. Keine Tasten am PC mitlesen oder simulieren.
+
 ## Vollständige Modell-/Augenauswahl (Nutzerwunsch 15.12.2026, ab 0.75.1)
 
 - „Designs“ zeigt alle Basismodelle einschließlich früherer Revisionen als Kacheln. Original-UV-Skins bleiben über
@@ -1312,7 +1318,7 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Änderung = Version erhöhen) und genau dieses Programm vorn liegt. Pause 0,5–3 s (`INTERVAL_RANGE`), während Aufnahmen
   läuft der Helfer gar nicht (Prüfung alle 0,5 s). Doppelte Zeilen: ähnlich nur gegen das letzte Foto, ältere nur bei gleichem Text, je Spiel
   getrennt. Zeilen, die einer frischen eigenen Übersetzung gleichen oder ein Stück davon sind, verwirft `isEcho()` (Overlay im Bereich, Nutzer-PC 13.12.2026); zusätzlich schwärzt der Helfer vorher die Flächen der eigenen Fenster mit genau dem Titel „TecMon Chat“ (`OwnOverlays()`, Titel nicht ändern); solange der Wähler „TecMon Chatbereich“ sichtbar ist, liest der Helfer gar nicht (`PickerOpen()`, sonst wären seine Knöpfe Chat). Die klare Mitte des Wählers ist durchklickbar; greifen nur über Innenrand und Verschiebe-Leiste. Der Wähler holt sich beim Öffnen den Vordergrund (`TakeFocus()`: `AttachThreadInput` zum Vordergrund-Thread nur, wenn er auf WM_NULL binnen 100 ms antwortet, `ClipCursor(null)`, eine Sekunde nachfassen), sonst behält ein laufendes Spiel Maus und Tastatur (Nutzer-PC 13.12.2026). Exklusives Vollbild (`SHQueryUserNotificationState` = 3) und belegtes Strg+Alt+C sichtbar melden, nie still nichts tun. Windows-Oberflächen (`ShellHosts`: Suche, Startmenü) und unsichtbare (cloaked) Fenster nie als Spiel eintragen (`NotAGame()`). Overlays zeichnen bei 0×0-Bildschirm (schließendes Fenster) nichts; Fehler im Overlay-Takt nur ausblenden, nie als unbehandelte Ausnahme. Spielmeldungen sind kein Chat (Nutzer-PC 13.12.2026), nur im Profil mit Programm „cs2“ (`{ cs2 }`; in anderen Spielen ist „$50“ ein Preis): `parseScreenLine()` gibt `notice` für Beträge mit Vorzeichen (`GAME_NOTICE`), feste Meldungen nur in Zeilen ohne „Name:“ (`GAME_PHRASES`) und Granaten-/Bombenrufe (`RADIO_CALLS`) nur als ganzer Text mit „!“ (auch als „I“ verlesen) oder aus `BANGLESS`; mit „@Ort“ auch abgeschnittene Anfänge ab 4 Zeichen. Keine Alltagssätze („cover me“) als Ruf. `screenMessages()` verwirft sie vor der Übersetzung und hängt danach nichts an; Betragszeilen ohne Meldungswort und Zeilen ohne Namen prüft es samt ihren Umbruchzeilen als Ganzes, bevor sie an eine Nachricht gehängt werden. OCR-tolerant (`fuzzy()`, `nearCall()`); neue Meldungen nur anhängen, mit echten OCR-Zeilen und Gegenbeispielen im Test.
-- Chat-Finder (Nutzerwunsch 18.12.2026, „erkennt, was ein Chat ist, und überdeckt ihn“, ab 0.76.1): Einzige Ausnahme vom
+- Chat-Finder (Nutzerwunsch 18.12.2026, „erkennt, was ein Chat ist, und überdeckt ihn“, ab 0.76.3): Einzige Ausnahme vom
   Lesen nur des markierten Rechtecks: auf ausdrücklichen Wunsch (Knopf „Chat automatisch finden“ oder Strg+Alt+C in einem Spiel
   ohne Bereich) genau ein Foto des Bildschirms, auf dem das Spiel vorn liegt (`FIND_WORKER`, eigener Helfer ohne Schleife, endet
   danach; nur wenn genau dieses Programm vorn liegt, eigene Fenster geschwärzt, Bild nur im Arbeitsspeicher, nie während Aufnahmen,

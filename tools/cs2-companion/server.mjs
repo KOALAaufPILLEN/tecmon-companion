@@ -22,6 +22,7 @@ import { loadBrandingPack, loadMotionPack } from "./branding-assets.mjs";
 import { FILTER_V2_CAPABILITY } from "./video-filters.mjs";
 import { renderBranding } from "./video-branding.mjs";
 import { createBrowserBridge } from "./browser-bridge.mjs";
+import { atlasList } from "./lineup-atlas.mjs";
 import { browserDemos } from "./browser-demo.mjs";
 import { createGameTips, FEATURES } from "./game-tips.mjs";
 import { createDotaTips, DOTA_FEATURES } from "./dota-tips.mjs";
@@ -1398,6 +1399,8 @@ export async function createCompanion({
         "/": ["index.html", "text/html; charset=utf-8"],
         "/activity.js": ["activity.js", "text/javascript; charset=utf-8"],
         "/app.js": ["app.js", "text/javascript; charset=utf-8"],
+        "/throw-map.js": ["throw-map.js", "text/javascript; charset=utf-8"],
+        "/lineup-atlas.js": ["lineup-atlas.js", "text/javascript; charset=utf-8"],
         "/crosshair-art.js": ["crosshair-art.js", "text/javascript; charset=utf-8"],
         "/crosshair-motion.js": ["crosshair-motion.js", "text/javascript; charset=utf-8"],
         "/menu.js": ["menu.js", "text/javascript; charset=utf-8"],
@@ -1417,6 +1420,14 @@ export async function createCompanion({
         "/game-icons/fortnite.svg": ["game-icons/fortnite.svg", "image/svg+xml"],
           "/desktop-avatar.png": ["desktop-avatar.png", "image/png"],
       };
+      // Ohne Token nur bereits geprüfte Bilder aus dem kleinen Arbeitsspeicher abrufen.
+      const atlas = req.method === "GET" && /^\/lineup-atlas\/([a-z0-9_-]+\.(?:png|webp))$/.exec(url.pathname);
+      if (atlas) {
+        const bytes = games.has("cs2") && lineupPractice.atlas.bytes(atlas[1]);
+        if (!bytes) return json(res, 404, { error: "Bild noch nicht geladen." });
+        res.writeHead(200, { "Content-Type": atlas[1].endsWith(".png") ? "image/png" : "image/webp", "Cache-Control": "private, max-age=3600" });
+        return res.end(bytes);
+      }
       // Bilder zu den Lineups: nur schon geladene, geprüfte Dateien aus der festen Liste (Bild-Tags senden kein Token).
       const shotFile = req.method === "GET" && /^\/lineup-shots\/([a-z0-9-]{1,40})-([ab])\.webp$/.exec(url.pathname);
       if (shotFile) {
@@ -1512,6 +1523,10 @@ export async function createCompanion({
       if (req.method === "GET" && url.pathname === "/api/gemma/devices") return json(res, 200, { devices: await gemma.devices(), gemma: gemma.state() });
       if (req.method === "GET" && url.pathname === "/api/screen-chat")
         return json(res, 200, { screen: screenChat.state(), chat: { language: chatTranslator.state().language, languages: chatTranslator.state().languages, engine: chatTranslator.state().engine, replyLanguage: chatTranslator.state().replyLanguage, bubble: chatTranslator.state().bubble, look: chatTranslator.state().look, colors: CHAT_COLORS, textures: CHAT_TEXTURES, fonts: desktopFonts }, gemma: gemma.state(), messages: chatTranslator.messages().filter((m) => m.source === "screen") });
+      if (req.method === "GET" && url.pathname === "/api/lineups/atlas") {
+        if (!games.has("cs2")) throw new Error("Das CS2-Paket ist nicht installiert.");
+        return json(res, 200, { rows: atlasList(url.searchParams.get("map")) });
+      }
       if (req.method === "GET" && url.pathname === "/api/lineups") {
         if (!games.has("cs2")) throw new Error("Das CS2-Paket ist nicht installiert. Unter Spiele › Spiel-Pakete installieren.");
         if (url.searchParams.get("refresh") === "1") await lineupPractice.refreshPro();
@@ -1893,6 +1908,14 @@ export async function createCompanion({
       }
       if (url.pathname.startsWith("/api/lineups/")) {
         if (!games.has("cs2")) throw new Error("Das CS2-Paket ist nicht installiert. Unter Spiele › Spiel-Pakete installieren.");
+        if (url.pathname === "/api/lineups/atlas/preview") {
+          const name = await lineupPractice.atlas.preview(input);
+          return json(res, 200, { url: "/lineup-atlas/" + name });
+        }
+        if (url.pathname === "/api/lineups/atlas/apply") {
+          const result = await lineupPractice.selectThrows(input.map, input.ids);
+          return json(res, 200, { lineups: lineupPractice.state(), written: result.written, count: result.count });
+        }
         if (url.pathname === "/api/lineups/pick") {
           const result = await lineupPractice.pick({ map: String(input.map || ""), side: String(input.side || "") });
           const k = result.keys;

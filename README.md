@@ -10,7 +10,7 @@
   <a href="tools/cs2-companion/README.md">Setup guide</a>
 </p>
 
-**Current version: 0.76.1.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
+**Current version: 0.76.3.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
 
 I live on your Windows desktop. I help turn CS2 demos into highlight videos, translate your match chat locally and keep you company between rounds. You choose my look, my voice and which tools you want to use.
 
@@ -109,6 +109,12 @@ Optional standing displays include buy time, the planted-bomb timer, round balan
 I also have a callout quiz, a weapon-price quiz, **16 ready-made configs**, and a CS2 crosshair editor with preview, CFG import and export. Its „Folgt dem Rückstoß“ checkbox writes CS2's own `cl_crosshair_recoil` setting, so CS2 itself moves the crosshair with the spray of the AK-47 and every other weapon. My CFG files don't replace your sensitivity or somebody else's config.
 
 **Practising lineups.** In **Spiele › CS2 › Lineups üben** pick a map and side and I take the most common pro grenade lineups from tecmon.online, or the website's callout page sends them to me with „In CS2 üben“. I write my own practice cfgs: one key puts you on the throwing spot and turns your view to the aim point, one goes to the next lineup, one rethrows your last grenade (F5, F6 and F9 by default, because my chat translator uses F7 and F8). „Übungsserver starten“ opens CS2 through Steam on your own practice server; without it you type `exec tecmon_practice` in the console. The teleport only works on your own server with `sv_cheats`, never in matchmaking, and the keys stay as normal CS2 binds until you change them. Each lineup lists how it's thrown (standing, running forward, jump throw, left or right click); where the website has a picture from a practice server, I show the view at release with the aim point and CS2's own trajectory preview. Every few buy times I also show two common pro lineups for your side with a small map; you can turn that off under Rundentipps.
+
+### Pick a throw on the map
+
+Open **Spiele › CS2 › Lineups üben › Wurfkarte**. Pick a landing spot in violet or a throwing spot in gold. Browse 1,396 throws from the Singapore Major on seven maps. Each throw has three demo views and a sequence of movement, jump and mouse commands using the default CS2 keys. I fetch the selected photo when you open it. Browsing leaves your active practice session alone.
+
+Choose **Einzeln üben** for one throw, or use **Zur Übungsliste** and **Liste übernehmen** for up to ten throws on one map. Two obstructed positions on Dust II are for viewing only. Practice on your own server and throw the grenade yourself.
 
 ### Chat, without a translation server
 
