@@ -72,6 +72,10 @@
   Spielernamen oder Pfade direkt weitergeben. Neue Fortschrittszeilen in `renderBranding`/`recordInternal` brauchen einen
   Eintrag in `DETAILS`, sonst bleibt der vorige Text stehen. Neue Aufträge mit `trackPhase()` anlegen und Fehler als
   `job.reason` merken. Kein Abbrechen über die Bridge ohne eigenen Nutzerentscheid (CS2 nie beenden).
+- Video nach dem Upload löschen (Nutzerwunsch 26.12.2026, `job-delete-v1`, `POST /bridge/job/delete`): nur ein Auftrag
+  dieser Verbindung (`owner`) mit Status `done`, nur auf Anfrage der Webseite nach bestätigtem Upload und abgewähltem
+  „Auf dem PC behalten“. `removeJob()` (`scene-cleanup.mjs`) löscht nur den Ordner direkt unter dem Jobs-Ordner aus der
+  Auftrags-ID, keine Verknüpfungen, nie während Aufnahme oder Clip-Branding. Nie automatisch, nie ältere Aufträge.
 
 ## Freie Sprechblase, Overlay-Feld und Auswertungsanzeige (Nutzerwunsch 04.12.2026, ab 0.66.0)
 

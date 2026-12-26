@@ -20,6 +20,10 @@ fehl (Cockpit-Navigation und i18n unter Node 22 im Container, nicht durch diese 
   Schüsse, Schritte und Stimmen bleiben. Die Werte gelten nur in TecMons eigenem CS2-Konfigurationsordner der Aufnahme,
   die Einstellungen des Spielers bleiben unberührt, auch nach einem Absturz. Gilt für Querformat und Shorts; schon
   fertige Videos und der Clip-Puffer (Live-Ton) sind nicht betroffen. In echtem CS2 noch nicht nachgehört.
+- Video nach dem Upload löschen (Nutzerwunsch 26.12.2026): neue Capability `job-delete-v1`. Hat man auf der Webseite
+  „Auf dem PC behalten“ abgewählt, bittet sie nach bestätigtem YouTube-Upload, den fertigen Auftragsordner zu löschen
+  (Video, Einzelszenen, Zwischendateien). Nur Aufträge dieser Verbindung mit Status fertig, nie während einer Aufnahme
+  oder eines Clip-Brandings, keine Verknüpfungen, keine anderen Aufträge.
 - Grenze: Ein laufender Auftrag lässt sich weiter nicht von der Webseite abbrechen (dafür müsste der Companion CS2 oder
   FFmpeg beenden). CS2 selbst zu schließen beendet die Aufnahme; die Webseite meldet das dann als Abbruch mit Grund.
 
