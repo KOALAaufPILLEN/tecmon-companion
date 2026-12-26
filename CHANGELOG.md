@@ -3,6 +3,16 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## Ohne neue Version · Prüf-Agenten aus ECC (26.12.2026)
+
+Offener PR, noch nicht gemergt. Nur Dateien unter `.claude/` und `docs/`; nichts davon geht in Installer oder Update,
+deshalb keine neue Versionsnummer.
+
+- Aus [ECC](https://github.com/affaan-m/ECC) (MIT, Commit `88e768f`) umgeschrieben: Agent `code-reviewer` (`.mjs` und
+  `TecMon.cs` mit C# 5), Agent `silent-failure-hunter` und Skill `e2e-test` (Companion-Seite mit Playwright, im Container
+  bei 980 und 470 px ohne Fehler ausprobiert).
+- `security-audit` prüft zusätzlich Fehlerfälle, Gleichzeitigkeit und fremde Adressen.
+
 ## 0.76.2 · Interaktive Wurfkarte für CS2 (25.12.2026)
 
 [PR #260](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/260) wurde mit `1c7038f` gemergt und als

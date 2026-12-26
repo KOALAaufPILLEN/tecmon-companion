@@ -1588,7 +1588,8 @@ eingebaut wurde, steht im Update-Protokoll dort.
 
 - `.claude/agents/` und `.claude/skills/` enthalten für den Companion umgeschriebene Rollen aus Claude-Code-Game-Studios
   (MIT, Lizenz unter `.claude/licenses/`): Leistung, QA, Sprachen, Sicherheit sowie `perf-profile`, `playtest-report`,
-  `localize`, `security-audit`, `soak-test`. Diese Regeln gehen vor. Keine Hooks, `settings.json` oder Studio-Abläufe
+  `localize`, `security-audit`, `soak-test`. Aus ECC (MIT, Nutzerwunsch 26.12.2026) dazu `code-reviewer`,
+  `silent-failure-hunter` und `e2e-test`, ohne ECC-Hooks, -Regeln oder -Installer. Diese Regeln gehen vor. Keine Hooks, `settings.json` oder Studio-Abläufe
   ohne eigenen Nutzerentscheid. Neue Agenten/Skills nur auf Deutsch mit echten Pfaden, Fremdquellen samt Lizenz nennen,
   Übersicht in [Claude-Agenten](docs/claude-agenten.md) pflegen. Nicht in Installer oder Update packen.
 
