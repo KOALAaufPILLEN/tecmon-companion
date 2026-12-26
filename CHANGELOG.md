@@ -3,6 +3,17 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.78.0 · Skins und Agenten für Gegner in Szenen (26.12.2026, offener PR)
+
+Noch nicht gemergt und nicht veröffentlicht.
+
+- Neue Fähigkeit `skin-others-v1`: Ein Videoauftrag darf je Szene bis zu neun weitere Spieler mit eigenen Skins und
+  Agenten nennen, etwa Gegner, deren Waffen der aufgenommene Spieler aufhebt. Der eigene Rewriter tauscht sie im selben
+  Durchgang und im selben Szenenbereich. Es kommen nur SteamID, Name und Zahlen an; der aufgenommene Spieler selbst,
+  doppelte Einträge und unbekannte Nummern lehnt die Prüfung ab.
+- Die Webseite nutzt das im geführten Skin-Schritt des Demo-Managers (Schritt „Gegner“). Ältere Companions bekommen das
+  Feld nicht.
+
 ## 0.76.2 · Interaktive Wurfkarte für CS2 (25.12.2026)
 
 [PR #260](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/260) wurde mit `1c7038f` gemergt und als

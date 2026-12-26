@@ -1,7 +1,7 @@
 import { shareCode } from "./share-code.mjs";
 import { videoText } from "./public/rewind/video-text.js";
 import { filterId } from "./video-filters.mjs";
-import { cleanSkins } from "./skin-swap.mjs";
+import { cleanOthers, cleanSkins } from "./skin-swap.mjs";
 import { cleanAgents, cleanChicken, cleanChickenLook } from "./agent-swap.mjs";
 import { cleanInputs, SHORT_MAX_SECONDS } from "./input-overlay.mjs";
 /** Versioned, data-only exchange format. Never accept game commands or paths here. */
@@ -57,6 +57,7 @@ export function validateJob(value) {
     const kills = killMarks(s.kills, s.startTick, s.endTick, fail);
     const skins = cleanSkins(s.skins, fail);
     const agents = cleanAgents(s.agents, fail);
+    const others = cleanOthers(s.others, s.steamId, fail, cleanAgents);
     const chicken = cleanChicken(s.chicken, fail);
     const chickenLook = cleanChickenLook(s.chickenLook, fail);
     if (chickenLook && chicken === undefined) fail();
@@ -81,6 +82,8 @@ export function validateJob(value) {
       ...(skins.length ? { skins } : {}),
       // Agenten-Tausch (agent-swap-v1): nur Nummern aus AGENTS, je Seite.
       ...(agents ? { agents } : {}),
+      // Skins und Agenten weiterer Spieler der Szene (skin-others-v1).
+      ...(others.length ? { others } : {}),
       // Huhn-Modus (chicken-v1): Größe des Huhns für diesen Spieler.
       ...(chicken !== undefined ? { chicken } : {}),
       // Huhn-Rasse und Farbe (chicken-breed-v1).

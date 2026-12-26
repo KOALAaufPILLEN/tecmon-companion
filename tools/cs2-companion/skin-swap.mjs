@@ -157,7 +157,44 @@ export function cleanSkins(value, fail) {
   });
 }
 
-export const hasSkins = (job) => job.sequences.some((s) => s.skins?.length);
+/**
+ * Ab `skin-others-v1`: je Szene `others` mit Skins und Agenten weiterer Spieler, die in der Szene
+ * vorkommen (Gegner, deren Waffen der Spieler aufhebt). Nur SteamID (Text), Name, Agenten-Nummern
+ * und Skin-Zahlen; höchstens MAX_OTHERS, nie der aufgenommene Spieler selbst.
+ */
+export const SKIN_OTHERS_CAPABILITY = "skin-others-v1";
+export const MAX_OTHERS = 9;
+
+/** Weitere Spieler einer Szene prüfen; `cleanAgents` kommt vom Aufrufer (Kreisimport vermeiden). */
+export function cleanOthers(value, owner, fail, cleanAgents) {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > MAX_OTHERS) fail();
+  const seen = new Set([owner]);
+  return value.flatMap((o) => {
+    if (!o || typeof o !== "object" || Array.isArray(o)) fail();
+    if (typeof o.steamId !== "string" || !/^\d{17}$/.test(o.steamId) || seen.has(o.steamId)) fail();
+    const account = BigInt(o.steamId) - 76561197960265728n;
+    if (account < 1n || account > 4294967295n) fail();
+    if (o.keepStickers !== undefined && typeof o.keepStickers !== "boolean") fail();
+    seen.add(o.steamId);
+    const skins = cleanSkins(o.skins, fail);
+    const agents = cleanAgents(o.agents, fail);
+    if (!skins.length && !agents) return [];
+    const name = typeof o.playerName === "string" ? o.playerName.replace(/[\x00-\x1f<>]/g, "").slice(0, 64) : "";
+    return [{
+      steamId: o.steamId,
+      playerName: name || "Spieler",
+      ...(skins.length ? { skins } : {}),
+      ...(agents ? { agents } : {}),
+      ...(o.keepStickers === true && skins.length ? { keepStickers: true } : {}),
+    }];
+  });
+}
+
+/** Aufgenommener Spieler und weitere Spieler einer Szene mit ihren Wünschen. */
+export const sceneWishes = (s) => [s, ...(s.others || [])];
+
+export const hasSkins = (job) => job.sequences.some((s) => sceneWishes(s).some((w) => w.skins?.length));
 
 /**
  * Skin-Wünsche je Spieler für den TecMon-Demo-Rewriter (`skins` im Spieler-Auftrag).
@@ -167,7 +204,7 @@ export const hasSkins = (job) => job.sequences.some((s) => s.skins?.length);
  */
 export function skinPlan(job) {
   const players = new Map();
-  for (const s of job.sequences) {
+  for (const s of job.sequences.flatMap(sceneWishes)) {
     if (!s.skins?.length) continue;
     const items = players.get(s.steamId) || new Map();
     for (const skin of s.skins) {
