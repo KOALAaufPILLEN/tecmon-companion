@@ -1761,5 +1761,9 @@
  "Unbekanntes Format der Pro-Lineups.": "Unknown format of the pro lineups.",
  "Die Übungs-Dateien ließen sich nicht in den CS{0}-Ordner schreiben.": "The practice files could not be written to the CS{0} folder.",
  "Pro-Lineups in der Kaufzeit (zwei Granaten mit Karte, zum Üben)": "Pro lineups during buy time (two grenades with a map, for practice)",
- "Daten vom {0}": "Data from {0}"
+ "Daten vom {0}": "Data from {0}",
+ "Chat automatisch finden": "Find chat automatically",
+ "TecMon macht einmal ein Foto des Spielbildschirms, sucht mit der Texterkennung den Block, der wie ein Chat aussieht (Zeilen wie „Name: Text“), und zeigt ihn dir als Rahmen zum Prüfen. Das Foto bleibt im Arbeitsspeicher. Danach liest TecMon nur den bestätigten Bereich.": "TecMon takes one screenshot of the game screen, uses text recognition to find the block that looks like a chat (lines like “Name: text”) and shows it to you as a frame to check. The screenshot stays in memory. Afterwards TecMon only reads the confirmed area.",
+ "Nach dem Speichern legt TecMon die Übersetzung direkt über den gefundenen Chat (wie „Originalchat verdecken“).": "After saving, TecMon places the translation directly over the found chat (like “Cover original chat”).",
+ "Gefundenen Chat überdecken": "Cover the found chat"
 }
