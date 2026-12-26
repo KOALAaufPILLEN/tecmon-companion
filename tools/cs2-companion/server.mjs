@@ -42,6 +42,9 @@ import { createFigurePaint } from "./figure-paint.mjs";
 import { createFigureSkinPacks } from "./figure-skin-packs.mjs";
 import { createFigureEyePacks } from "./figure-eye-packs.mjs";
 import { createFigureModel, FIGURE_BASE_MODELS } from "./figure-model.mjs";
+import { JOB_PROGRESS_CAPABILITY, cleanReason, jobProgress, trackPhase } from "./job-progress.mjs";
+/** Fertigen Auftrag nach bestätigtem Upload löschen (POST /bridge/job/delete). */
+const JOB_DELETE_CAPABILITY = "job-delete-v1";
 import { workState } from "./work-status.mjs";
 import { createSkinSwap, hasSkins, SKIN_CAPABILITY, SKIN_KNIFE_CAPABILITY, SKIN_SETUP_CAPABILITY, SKIN_SIDE_CAPABILITY, SKIN_LEGACY_CAPABILITY, SKIN_STICKER_CAPABILITY, SKIN_OTHERS_CAPABILITY } from "./skin-swap.mjs";
 import { AGENT_CAPABILITY, CHICKEN_BREED_CAPABILITY, CHICKEN_CAPABILITY, createAgentSwap, hasAgents } from "./agent-swap.mjs";
@@ -989,6 +992,8 @@ export async function createCompanion({
     if (cameras.length && !installation)
       throw new Error("Freecam-Kamerapunkte benötigen den installierten Windows-Companion.");
     const recording = recordingConfig(job.job, recordDemo, output, input.quality, cameras);
+    job.rawDir = recording.outputFolderPath;
+    job.sceneCount = recording.sequences.length;
     if (branding) recording.concatenateSequences = false; // Keep exact scene boundaries for player labels.
     if (installation)
       recording.ffmpegSettings = {
@@ -1124,7 +1129,7 @@ export async function createCompanion({
       return json(res, 200, {
         version: VERSION,
         active,
-        capabilities: ["browser-demo-v1","xray-v1","insights-v1","insights-v2",DEMO_FETCH_CAPABILITY,...(games.has("cs2") ? [LINEUP_PRACTICE_CAPABILITY] : []),...(games.has("fortnite") ? [FORTNITE_REPLAYS_CAPABILITY] : []),...(installation ? [CLIP_CAPABILITY,"video-branding-v1","video-style-v1","video-filter-v1",FILTER_V2_CAPABILITY,"kill-badge-v1","deathcam-label-v1","shorts-v1","input-overlay-v1","camera-points-v1",ENGINE_CAPABILITY,SCRIPT_CAPABILITY,SESSION_CAPABILITY,ANGLE_CAPABILITY,AUTO_CAPABILITY,...(games.has("cs2") ? [BACKLOG_CAPABILITY,STATS_PROGRESS_CAPABILITY] : []),SKIN_SETUP_CAPABILITY,...(skinSwap.enabled && agentSwap.available ? [SKIN_CAPABILITY,SKIN_KNIFE_CAPABILITY,SKIN_SIDE_CAPABILITY,SKIN_LEGACY_CAPABILITY,SKIN_STICKER_CAPABILITY] : []),...(agentSwap.available ? [AGENT_CAPABILITY,CHICKEN_CAPABILITY,CHICKEN_BREED_CAPABILITY,SKIN_OTHERS_CAPABILITY] : [])] : [])],
+        capabilities: ["browser-demo-v1",JOB_PROGRESS_CAPABILITY,...(installation ? [JOB_DELETE_CAPABILITY] : []),"xray-v1","insights-v1","insights-v2",DEMO_FETCH_CAPABILITY,...(games.has("cs2") ? [LINEUP_PRACTICE_CAPABILITY] : []),...(games.has("fortnite") ? [FORTNITE_REPLAYS_CAPABILITY] : []),...(installation ? [CLIP_CAPABILITY,"video-branding-v1","video-style-v1","video-filter-v1",FILTER_V2_CAPABILITY,"kill-badge-v1","deathcam-label-v1","shorts-v1","input-overlay-v1","camera-points-v1",ENGINE_CAPABILITY,SCRIPT_CAPABILITY,SESSION_CAPABILITY,ANGLE_CAPABILITY,AUTO_CAPABILITY,...(games.has("cs2") ? [BACKLOG_CAPABILITY,STATS_PROGRESS_CAPABILITY] : []),SKIN_SETUP_CAPABILITY,...(skinSwap.enabled && agentSwap.available ? [SKIN_CAPABILITY,SKIN_KNIFE_CAPABILITY,SKIN_SIDE_CAPABILITY,SKIN_LEGACY_CAPABILITY,SKIN_STICKER_CAPABILITY] : []),...(agentSwap.available ? [AGENT_CAPABILITY,SKIN_OTHERS_CAPABILITY,CHICKEN_CAPABILITY,CHICKEN_BREED_CAPABILITY] : [])] : [])],
       });
     // Skin-Tausch von der Webseite ein- und ausschalten (skin-swap-setup-v1); Einschalten nur mit bestätigtem Hinweis.
     if (url.pathname === "/bridge/skins" && (req.method === "GET" || req.method === "POST")) {
@@ -1223,12 +1228,29 @@ export async function createCompanion({
         id: job.id,
         status: job.status,
         files: job.files.length,
+        progress: jobProgress(job),
         ...(job.marks ? { marks: job.marks } : {}),
         error:
           job.status === "error"
-            ? "Lokaler Auftrag fehlgeschlagen. Protokoll im Companion prüfen (z. B. abgelaufene Demo oder Steam nicht angemeldet)."
+            ? cleanReason(job.reason) ||
+              "Lokaler Auftrag fehlgeschlagen. Protokoll im Companion prüfen (z. B. abgelaufene Demo oder Steam nicht angemeldet)."
             : undefined,
       });
+    }
+    if (req.method === "POST" && url.pathname === "/bridge/job/delete") {
+      const input = await readInput(req, 1024);
+      const job = jobs.get(typeof input?.id === "string" ? input.id : "");
+      if (!job || job.owner !== owner) return json(res, 404, { error: "Auftrag nicht vorhanden." });
+      if (job.status !== "done") return json(res, 409, { error: "Nur fertige Videos lassen sich löschen." });
+      try {
+        await scenes.removeJob(job.id);
+      } catch (error) {
+        return json(res, 409, { error: cleanReason(error.message) || "Video konnte nicht gelöscht werden." });
+      }
+      job.files = [];
+      job.deleted = true;
+      console.log(`Auftrag ${job.id}: Video nach dem Upload auf Wunsch gelöscht.`);
+      return json(res, 200, { deleted: true });
     }
     if (req.method === "POST" && url.pathname === "/bridge/camera") return cameraRequest(req, res, owner);
     if (req.method !== "POST" || !["/bridge/download", "/bridge/capture"].includes(url.pathname))
@@ -1253,6 +1275,7 @@ export async function createCompanion({
       log: "",
       files: [],
     };
+    trackPhase(job);
     if (capture) {
       const problem = await recordingProblem(specification);
       if (problem) throw new Error(problem);
@@ -1287,6 +1310,7 @@ export async function createCompanion({
           if (capture) await record(job, { demo, quality: input.quality });
           else job.status = "done";
         } catch (error) {
+          job.reason = error.message;
           job.status = "error";
           job.log += `\n${error.message}`;
         } finally {
@@ -1321,6 +1345,7 @@ export async function createCompanion({
       log: "",
       files: [],
     };
+    trackPhase(job);
     active = true;
     try {
       const browserDemo = code ? null : browserFiles.consume(owner, input.demoId);
@@ -1353,6 +1378,7 @@ export async function createCompanion({
           });
           job.status = "done";
         } catch (error) {
+          job.reason = error.message;
           job.status = "error";
           job.log += `\n${error.message}`;
         } finally {

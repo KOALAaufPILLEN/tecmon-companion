@@ -14,6 +14,29 @@ Prüfungen unter Windows und Ubuntu bestanden. Eine echte Aufnahme mit Gegner-Sk
   doppelte Einträge und unbekannte Nummern lehnt die Prüfung ab.
 - Die Webseite nutzt das im geführten Skin-Schritt des Demo-Managers (Schritt „Gegner“). Ältere Companions bekommen das
   Feld nicht.
+## 0.76.3 · Fortschritt eines Videoauftrags auf der Webseite (26.12.2026)
+
+Offener PR, noch nicht gemergt und nicht veröffentlicht. `npm test`: 467 bestanden, 2 schlagen auch auf `main`
+fehl (Cockpit-Navigation und i18n unter Node 22 im Container, nicht durch diese Änderung). Auf Windows nicht geprüft.
+
+- Anlass (Nutzermeldung 26.12.2026): Nach der Aufnahme schließt sich CS2 absichtlich, danach rendert der Companion das
+  Branding noch einige Minuten. Die Webseite zeigte in dieser Zeit nur „CS2-Auftrag läuft …“; das sah wie ein Absturz aus.
+- Neue Capability `job-progress-v1`: `/bridge/job` liefert zusätzlich `progress` mit Schritt (1–5), festem Text zum
+  aktuellen Teilschritt, „Szene x von y“ (während der Aufnahme aus den fertigen Rohszenen, im Branding aus dem
+  Fortschritt), Sekunden im Schritt und insgesamt. Spielernamen aus Fortschrittszeilen gehen nicht hinaus.
+- Bei einem Fehler nennt `progress` den Schritt, in dem er auftrat, und die eigene Fehlermeldung (eine Zeile, ohne Pfade).
+  Auch das bisherige Feld `error` zeigt jetzt diesen Grund statt eines allgemeinen Satzes, ältere Webseiten profitieren mit.
+- Musik-Kits in Aufnahmen stumm (Nutzerwunsch 26.12.2026, wegen Copyright-Ansprüchen auf YouTube): MVP-Hymne,
+  Rundenstart und -ende, Bomben- und Zehn-Sekunden-Musik, Deathcam- und Menümusik stehen während der Aufnahme auf 0,
+  Schüsse, Schritte und Stimmen bleiben. Die Werte gelten nur in TecMons eigenem CS2-Konfigurationsordner der Aufnahme,
+  die Einstellungen des Spielers bleiben unberührt, auch nach einem Absturz. Gilt für Querformat und Shorts; schon
+  fertige Videos und der Clip-Puffer (Live-Ton) sind nicht betroffen. In echtem CS2 noch nicht nachgehört.
+- Video nach dem Upload löschen (Nutzerwunsch 26.12.2026): neue Capability `job-delete-v1`. Hat man auf der Webseite
+  „Auf dem PC behalten“ abgewählt, bittet sie nach bestätigtem YouTube-Upload, den fertigen Auftragsordner zu löschen
+  (Video, Einzelszenen, Zwischendateien). Nur Aufträge dieser Verbindung mit Status fertig, nie während einer Aufnahme
+  oder eines Clip-Brandings, keine Verknüpfungen, keine anderen Aufträge.
+- Grenze: Ein laufender Auftrag lässt sich weiter nicht von der Webseite abbrechen (dafür müsste der Companion CS2 oder
+  FFmpeg beenden). CS2 selbst zu schließen beendet die Aufnahme; die Webseite meldet das dann als Abbruch mit Grund.
 
 ## 0.76.2 · Interaktive Wurfkarte für CS2 (25.12.2026)
 
