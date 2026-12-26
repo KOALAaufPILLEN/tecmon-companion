@@ -19,6 +19,16 @@ Stand: lokal, PR offen, nicht gemergt. Nutzerwunsch 18.12.2026: „Chat-Finder, 
 - Grenzen: braucht mindestens zwei Chatzeilen mit Namen (oder eine plus zwei weitere Zeilen darunter), ein leerer Chat wird nicht
   gefunden. Chats ohne „Name:“-Form (etwa nur Sprechblasen) erkennt der Finder nicht. Nur unter Linux/Mono gebaut und mit
   Node-Tests geprüft (Erkennung mit nachgebauten OCR-Zeilen); echtes Windows mit echten Spielen offen.
+## Ohne neue Version · Prüf-Agenten aus ECC (26.12.2026)
+
+Gemergt am 26.12.2026 (PR #266). Nur Dateien unter `.claude/` und `docs/`; nichts davon geht in Installer oder Update,
+deshalb keine neue Versionsnummer.
+
+- Aus [ECC](https://github.com/affaan-m/ECC) (MIT, Commit `88e768f`) umgeschrieben: Agent `code-reviewer` (`.mjs` und
+  `TecMon.cs` mit C# 5), Agent `silent-failure-hunter` und Skill `e2e-test` (Companion-Seite mit Playwright, im Container
+  bei 980 und 470 px ohne Fehler ausprobiert).
+- `security-audit` prüft zusätzlich Fehlerfälle, Gleichzeitigkeit und fremde Adressen.
+
 ## 0.78.0 · Skins und Agenten für Gegner in Szenen (26.12.2026)
 
 [PR #265](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/265), Merge am 26.12.2026 freigegeben, zusammen mit tecmon PR #330.
