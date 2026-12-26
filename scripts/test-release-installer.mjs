@@ -47,17 +47,26 @@ try{
     const {verifyBrandingPack}=await import(pathToFileURL(path.join(root,'branding-assets.mjs')));
     const {renderBranding,sequenceFile,probeVideo}=await import(pathToFileURL(path.join(root,'video-branding.mjs')));
     const assets=verifyBrandingPack(await readFile(path.resolve(process.argv[5])));
-    const directory=path.join(base,'synthetic-recording');await mkdir(directory);
+    // Intro und Outro sind seit 0.77.0 immer dabei: Szenen und Spielerwechsel deshalb relativ prüfen.
+    const render=async(name,sequences,seconds)=>{
+      const directory=path.join(base,'synthetic-'+name);await mkdir(directory);
+      const job={format:'tecmon-cs2-job',version:1,map:'de_dust2',tickRate:64,sequences,branding:{enabled:true,intro:false,outro:false}};
+      const fixture=path.join(directory,'synthetic.mp4');
+      await api.runTool(config.ffmpegExe,['-hide_banner','-loglevel','error','-y','-f','lavfi','-i','testsrc2=size=1280x720:rate=30','-t',String(seconds),'-c:v','libx264','-preset','ultrafast',fixture]);
+      for(let i=0;i<sequences.length;i++)await copyFile(fixture,path.join(directory,sequenceFile(sequences[i],i)));
+      const video=await renderBranding({job,directory,assets,ffmpeg:config.ffmpegExe,launcher:path.join(root,'TecMon Companion.exe')});
+      return (await probeVideo(config.ffmpegExe,video)).duration;
+    };
     const first={startTick:64,endTick:96,steamId:'76561198000000000',playerName:'Alpha'};
     const second={startTick:128,endTick:160,steamId:'76561198000000001',playerName:'Beta'};
     const third={...second,startTick:192,endTick:224};
-    const job={format:'tecmon-cs2-job',version:1,map:'de_dust2',tickRate:64,sequences:[first,second,third],branding:{enabled:true,intro:false,outro:false}};
-    const fixture=path.join(directory,'synthetic.mp4');
-    await api.runTool(config.ffmpegExe,['-hide_banner','-loglevel','error','-y','-f','lavfi','-i','testsrc2=size=1280x720:rate=30','-t','0.6','-c:v','libx264','-preset','ultrafast',fixture]);
-    for(let i=0;i<job.sequences.length;i++)await copyFile(fixture,path.join(directory,sequenceFile(job.sequences[i],i)));
-    const video=await renderBranding({job,directory,assets,ffmpeg:config.ffmpegExe,launcher:path.join(root,'TecMon Companion.exe')});
-    const info=await probeVideo(config.ffmpegExe,video);
-    if(Math.abs(info.duration-2.9)>0.12)throw Error('Stinger did not preserve full scenes or appeared on repeated POV');
+    const fourth={...third,steamId:'76561198000000002',playerName:'Gamma'};
+    const repeated=await render('repeated',[first,second,third],0.6);
+    const longer=await render('longer',[first,second,third],1.2);
+    const switched=await render('switched',[first,second,fourth],0.6);
+    console.log('Branding durations: repeated '+repeated.toFixed(2)+' s, longer scenes '+longer.toFixed(2)+' s, three players '+switched.toFixed(2)+' s');
+    if(Math.abs(longer-repeated-1.8)>0.15)throw Error('Branding did not preserve full scene durations');
+    if(Math.abs(switched-repeated-1.1)>0.15)throw Error('Stinger missing between players or appeared on repeated POV');
     console.log('PASS: real native-locked FFmpeg render, persistent cyber HUD, one animated player switch, repeated POV without extra stinger, complete scene durations.');
   }
   console.log('PASS: pristine installer without CS Demo Manager and PostgreSQL, fresh setup, repeated setup and FFmpeg. No game recording performed.');
