@@ -18,6 +18,11 @@ deshalb keine neue Versionsnummer.
 [PR #265](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/265), Merge am 26.12.2026 freigegeben, zusammen mit tecmon PR #330.
 Prüfungen unter Windows und Ubuntu bestanden. Eine echte Aufnahme mit Gegner-Skins in CS2 ist noch nicht geprüft.
 
+Release-Bau 26.12.2026: Der Installer-Test erwartete noch ein Video ohne Intro und Outro (feste 2,9 s) und brach deshalb
+den Bau von 0.77.0 und 0.78.0 ab. Er prüft jetzt relativ: längere Szenen verlängern das Video um genau diese Zeit, ein
+neuer Spieler fügt einen Wechsel von 1,1 s ein, ein wiederholter POV keinen. 0.77.0 wurde dadurch nie veröffentlicht;
+sein Inhalt kommt mit 0.78.0.
+
 - Neue Fähigkeit `skin-others-v1`: Ein Videoauftrag darf je Szene bis zu neun weitere Spieler mit eigenen Skins und
   Agenten nennen, etwa Gegner, deren Waffen der aufgenommene Spieler aufhebt. Der eigene Rewriter tauscht sie im selben
   Durchgang und im selben Szenenbereich. Es kommen nur SteamID, Name und Zahlen an; der aufgenommene Spieler selbst,
@@ -27,7 +32,7 @@ Prüfungen unter Windows und Ubuntu bestanden. Eine echte Aufnahme mit Gegner-Sk
 
 ## 0.77.0 · Profil-Badges und kürzere Spielerwechsel (24.12.2026, ergänzt 26.12.2026)
 
-Entwicklungszweig, noch nicht veröffentlicht. Stand 26.12.2026: PR #264 = Codex-PR #259 mit `main` zusammengeführt (zuerst 0.76.2, dann 0.76.3 aus #263; Konflikte nur bei Versionsnummer, CHANGELOG, README und der Capability-Liste in `server.mjs`). Lokal 501 Tests bestanden. Der FFmpeg-Ersatz zeigt die englischen Namen der Badges.
+Gemergt 26.12.2026 als PR #264 (Commit `1818788`), nicht einzeln veröffentlicht (Release-Bau brach ab, siehe 0.78.0), ausgeliefert mit 0.78.0. PR #264 = Codex-PR #259 mit `main` zusammengeführt (zuerst 0.76.2, dann 0.76.3 aus #263; Konflikte nur bei Versionsnummer, CHANGELOG, README und der Capability-Liste in `server.mjs`). Lokal 501 Tests bestanden. Der FFmpeg-Ersatz zeigt die englischen Namen der Badges.
 
 - CS2-Demovideos enthalten immer Wasserzeichen, Intro und Outro. Auch alte Aufträge mit deaktivierten Schaltern werden mit allen drei Elementen ausgegeben. Shorts lassen für die Szenen 2:50 zu. Überlange Aufträge werden abgewiesen.
 - Der FFmpeg-Ersatz verwendet im Hochformat eigene Titelbilder und zeigt die optionalen Demo-Eingaben auch im Querformat. Deathcams bleiben ohne Eingaben.
