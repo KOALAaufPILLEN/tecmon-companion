@@ -15,7 +15,8 @@ deshalb keine neue Versionsnummer.
 
 ## 0.78.0 · Skins und Agenten für Gegner in Szenen (26.12.2026)
 
-[PR #265](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/265), Merge am 26.12.2026 freigegeben, zusammen mit tecmon PR #330.
+[PR #265](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/265), gemergt 26.12.2026 (Commit `cd95f05`), zusammen mit tecmon PR #330 (Commit `a5bb11e`).
+Veröffentlicht als [v0.78.0](https://github.com/KOALAaufPILLEN/tecmon-companion/releases/tag/v0.78.0) am 26.12.2026 nach dem Release-Test-Fix PR #267 (Commit `8a3f5c9`).
 Prüfungen unter Windows und Ubuntu bestanden. Eine echte Aufnahme mit Gegner-Skins in CS2 ist noch nicht geprüft.
 
 Release-Bau 26.12.2026: Der Installer-Test erwartete noch ein Video ohne Intro und Outro (feste 2,9 s) und brach deshalb

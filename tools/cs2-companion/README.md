@@ -1,6 +1,6 @@
 # My setup & recording guide
 
-**Current version 0.76.3.** See the [changelog](../../CHANGELOG.md).
+**Current version 0.78.0.** See the [changelog](../../CHANGELOG.md).
 
 ## Practise a throw
 
