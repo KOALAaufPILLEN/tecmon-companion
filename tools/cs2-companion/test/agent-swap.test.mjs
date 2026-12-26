@@ -196,3 +196,34 @@ test("swapped weapon skins lose the real weapon's stickers (clear_stickers)", ()
   assert.equal(agentRequest(keep, { input: "a", output: "b", original: "a", cache: "c", skins: true }).players[0].clear_stickers, undefined);
   assert.throws(() => validateJob({ ...j, sequences: [{ ...j.sequences[1], keepStickers: "ja" }] }));
 });
+
+test("skin-others-v1: Gegner der Szene bekommen eigene Skins und Agenten im selben Szenenbereich", () => {
+  const ak = { weapon: 7, paintKit: 44, wear: 0.1, seed: 3 };
+  const base = {
+    format: "tecmon-cs2-job", version: 1, title: "Test", map: "de_mirage", tickRate: 64, branding: { enabled: false },
+    sequences: [{
+      startTick: 1000, endTick: 1640, steamId: STEAM, playerName: "Eins",
+      others: [{ steamId: OTHER, playerName: "Gegner<", skins: [ak], agents: { t: 4613 } }, { steamId: "76561198000000003" }],
+    }],
+  };
+  const j = validateJob(base);
+  // Leere Einträge fallen weg, Namen werden bereinigt, SteamID bleibt Text.
+  assert.deepEqual(j.sequences[0].others, [{ steamId: OTHER, playerName: "Gegner", skins: [ak], agents: { t: 4613 } }]);
+  assert.equal(hasAgents(j), true);
+  const request = agentRequest(j, { input: "a", output: "b", original: "a", cache: "c", skins: true });
+  assert.deepEqual(request.scenes, [{ steamid: OTHER, start: 1000, end: 1640 }]);
+  assert.deepEqual(request.players, [{
+    steamid: OTHER, t: AGENTS[4613][1], clear_stickers: [7],
+    skins: [{ kind: "weapon", def: 7, paint_kit: 44, seed: 3, wear: 0.1 }],
+  }]);
+  // Ohne Skin-Addon nur der Agent.
+  assert.deepEqual(agentRequest(j, { input: "a", output: "b", original: "a", cache: "c" }).players, [{ steamid: OTHER, t: AGENTS[4613][1] }]);
+
+  const bad = (others) => () => validateJob({ ...base, sequences: [{ ...base.sequences[0], others }] });
+  assert.throws(bad([{ steamId: STEAM, skins: [ak] }]), /Ungültiger/);
+  assert.throws(bad([{ steamId: OTHER, skins: [ak] }, { steamId: OTHER, skins: [ak] }]), /Ungültiger/);
+  assert.throws(bad([{ steamId: 76561198000000002 }]), /Ungültiger/);
+  assert.throws(bad([{ steamId: OTHER, agents: { t: 99999 } }]), /Ungültiger/);
+  assert.throws(bad(Array.from({ length: 10 }, (_, i) => ({ steamId: String(76561198000000010n + BigInt(i)) }))), /Ungültiger/);
+  assert.throws(bad({ steamId: OTHER }), /Ungültiger/);
+});

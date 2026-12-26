@@ -1149,6 +1149,12 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 - `skin-legacy-v1`: Waffen-Skins optional mit `legacy` (0/1, nicht bei Messer/Handschuh). Dann geht
   `m_MeshGroupMask` auf 2 (altes) bzw. 1 (neues Waffenmodell) und `m_nBodyGroupChoices.0000` auf 1
   bzw. 0 (wie in echten Demos; ohne die Bodygroup zeigt CS2 das neue Modell); ohne Angabe nichts.
+- `skin-others-v1` (Nutzerwunsch 26.12.2026, „auch die Gegner auswählen … es sollte aber natürlich in den Szenen vorkommen“):
+  je Szene optional `others` mit höchstens `MAX_OTHERS` (9) weiteren Spielern (`cleanOthers()`): SteamID als Text, nie
+  der aufgenommene Spieler, keine Dubletten, nur Name, Agenten-Nummern (`cleanAgents()`) und Skin-Zahlen (`cleanSkins()`),
+  leere Einträge fallen weg. `sceneWishes()` behandelt sie in `skinPlan()`/`agentRequest()` wie den aufgenommenen Spieler,
+  mit demselben Szenenbereich; Regeln „ein Skin je Spieler und Waffe“, „ein Agent je Seite“ gelten über alle Szenen.
+  Kein Huhn-Modus für weitere Spieler. Angeboten, sobald der Agenten-Tausch läuft; Skins nur mit eingeschaltetem Addon.
 - Sticker der echten Waffe entfernt der eigene Rewriter (`clear_stickers` je Spieler: Item-Definitionen
   der Waffen mit getauschtem Skin). Er setzt nur die Sticker-ID-Attribute (113, 117, …) auf 0, sonst nichts;
   `compare` ignoriert diese Werte und die Skin-Felder (`is_skin_field()`). Mit `keepStickers: true` je Szene (`skin-stickers-v1`) bleiben sie.
