@@ -5,7 +5,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## Ohne neue Version · Prüf-Agenten aus ECC (26.12.2026)
 
-Offener PR, noch nicht gemergt. Nur Dateien unter `.claude/` und `docs/`; nichts davon geht in Installer oder Update,
+Gemergt am 26.12.2026 (PR #266). Nur Dateien unter `.claude/` und `docs/`; nichts davon geht in Installer oder Update,
 deshalb keine neue Versionsnummer.
 
 - Aus [ECC](https://github.com/affaan-m/ECC) (MIT, Commit `88e768f`) umgeschrieben: Agent `code-reviewer` (`.mjs` und
