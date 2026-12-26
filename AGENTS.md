@@ -52,14 +52,21 @@
 ## Rewind, Deathcam und Shorts (24.12.2026)
 
 - Für YouTube bestimmte feste Videotexte sind unabhängig von der Menüsprache englisch. Gemeinsame Formulierungen und Zeitangaben in `public/rewind/video-text.js` pflegen. Spielernamen und selbst gewählte Titel bleiben in der Originalsprache.
+- Spielerwechsel dem Rewind-Intro anpassen, mit Filmstreifen, Gold und Violett. Nur Bilder der eigenen Aufnahme verwenden.
+- Unter der Spielerkarte die URL gold umranden und zugeordnete Badges darunter anzeigen. Profil-Badges nur über bekannte Kennungen aus dem Auftrag zeichnen. Keine Webabfragen aus dem Renderer.
+- Badges im Video animiert nur über `paintBadges()` in `public/rewind/badges.js` (Nutzerwunsch 26.12.2026): Zeitpunkte allein aus Szenenzeit und `kills` (`badgeTimes()`), Serien-Badges (Triple/Quad/Ace) erst beim passenden Kill, `reduced` zeigt den Endzustand. Kein GIF und keine Bilddateien, nur Canvas auf der durchsichtigen Overlay-Ebene.
+- „TecMon Admin“ nie in der Badge-Reihe (`rowBadges()`), sondern als eigenes Goldschild, das unter der Badge-Reihe an der Unterkante der Karte hängt (`paintAdminTab(…, down)`, im Short unter der Badge-Reihe; Nutzerwunsch 26.12.2026). Die Kill-Anzeige (HEADSHOT bis ACE) bleibt oben über dem Namensschild. Der goldene Seitenstreifen rechts läuft bündig bis zur Unterkante der Karte.
 - Ein Overlay für beide Bildformate. Die feste Grafik `www.TecMon.Online` unter HIGHLIGHTS, unter der Spielerkarte bzw. im Short unter dem Schriftzug und im Outro erhalten. Keine Auswahl „Kompakt“.
 - Rewind verwendet nur die gesperrten Quellen des aktuellen Auftrags. Keine Demo, Standbilder oder Eingabespuren in Git oder Release. Geprüfte Module und Grafiken unter `public/rewind`, Three.js 0.185.1 mit MIT-Lizenz. Nach Änderungen `node scripts/rewind-manifest.mjs` ausführen. Renderprofil und Loopback-Zugriff nur für die lokale Ebene, keine Benutzerprofile oder externen Inhalte.
 - Kameras über die Nummer der Szene auswählen. Vor der Montage die Bilddauer mit den Demo-Ticks vergleichen. Bei Deathcams keine überlappende Blende und keinen zusätzlichen Spielerwechsel einfügen. Namen nur als Text auf der lokalen Zeichenfläche oder aus gesperrten Textdateien verwenden.
 
 - `shorts-v1`: Auftrag `short: true` ergibt 1080 × 1920 (Kopfzeile, mittig zugeschnittenes Gameplay, Eingabe-Panel),
-  höchstens `SHORT_MAX_SECONDS` (180), Branding immer an. Bei Zeitmangel Titel weglassen. Hochkant-Animation und Overlay in `public/rewind`, FFmpeg-Ersatz in `input-overlay.mjs`.
+  höchstens `SHORT_MAX_SECONDS` (180). In beiden Formaten immer Wasserzeichen, Intro und Outro rendern,
+  auch bei alten Aufträgen mit deaktivierten Schaltern. 170 Sekunden für Spielszenen und eigene Kamera-Intros.
+  Überlange Shorts ablehnen, weder Gameplay noch Titel abschneiden. Hochkant-Animation und Overlay in
+  `public/rewind`, FFmpeg-Ersatz in `input-overlay.mjs` und `video-branding.mjs`.
 - `input-overlay-v1`: Eingaben kommen nur als Zahlen von der Webseite (`cleanInputs()`); sie stammen aus der Demo.
-  Für Shorts nie Tastatur oder Maus am PC mitlesen. `KEYS` (Bitliste) muss zu `INPUT_KEYS` in
+  Nur auf Wunsch in Querformat und Shorts anzeigen, auch mit FFmpeg. Nie Tastatur oder Maus am PC mitlesen. `KEYS` (Bitliste) muss zu `INPUT_KEYS` in
   `lib/demoReplay/inputTrack.ts` der Webseite passen, nur anhängen. Beschriftungen nur aus festen Wörtern, Namen nur
   der Zeichenfläche oder gesperrten Textdateien. Mausweg als Schätzung aus der Blickrichtung beschriften, nie als gemessene Maus.
 - Das Panel geht als geprüfte PNG-Folge oder als APNG aus `renderInputPanel()` an den Sperr-Helfer. Kein stdin-Rohvideo.

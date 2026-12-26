@@ -2,9 +2,9 @@
 async function draw() {
   const { kind, width, height, fps, frames, scene } = await (await fetch("./plan")).json();
   const { boot } = await import(
-    kind === "hud" ? "./deck.js" : kind === "intro" ? "./intro.js" : "./outro.js"
+    kind === "hud" ? "./deck.js" : kind === "intro" || kind === "switch" ? "./intro.js" : "./outro.js"
   );
-  const paint = await boot(width, height, scene);
+  const paint = await boot(width, height, scene, kind);
   const type = kind === "hud" ? "image/png" : "image/jpeg";
   for (let i = 0; i < frames; i++) {
     const canvas = paint(i / fps, "signature");

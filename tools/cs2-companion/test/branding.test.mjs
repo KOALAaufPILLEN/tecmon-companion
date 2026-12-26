@@ -137,7 +137,7 @@ test("renderer locks/hash-checks assets, literal text, graphs and scene inputs; 
         const graph = await readFile(path.join(request.cwd, request.args[index + 1]), "utf8");
         assert.ok(graph.includes("expansion=none"));
         assert.equal(await readFile(path.join(request.cwd, "outro.txt"), "utf8"), "YOUR MATCH. YOUR MOMENTS.");
-        assert.match(await readFile(path.join(request.cwd, "switch-footer.txt"), "utf8"), /YOUR MATCH\. YOUR MOMENTS\.$/);
+        assert.equal(await readFile(path.join(request.cwd, "switch-label.txt"), "utf8"), "NEXT PLAYER");
         assert.ok(!graph.includes("movie=private"));
         if(path.basename(request.args.at(-1)).startsWith('scene-')){
           assert.ok(graph.includes('[2:v]scale='));
@@ -258,7 +258,7 @@ test("motion pack is pinned: offline falls back to null, changed bytes always fa
   assert.deepEqual(await readdir(path.join(dir, "evil")), []);
 });
 
-test("animated intro leads into the esports title card and player switches use the checked stinger", async (t) => {
+test("animated intro leads into the esports title card and player switches use the local filmstrip", async (t) => {
   const dir = await mkdtemp(path.join(os.tmpdir(), "tecmon-brand-motion-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const spec = validateJob({ ...job, branding: { enabled: true, intro: true, outro: true } });
@@ -292,8 +292,9 @@ test("animated intro leads into the esports title card and player switches use t
   });
   assert.deepEqual(finalInputs, ["intro-film.mp4", "intro.mp4", "scene-0.mp4", "switch-1.mp4", "scene-1.mp4", "outro.mp4"]);
   const final = graphs["tecmon-highlight.mp4"];
-  assert.equal(final.match(/xfade=/g).length, 5);
-  assert.equal(final.match(/acrossfade=/g).length, 5);
+  assert.equal(final.match(/xfade=/g).length, 3);
+  assert.equal(final.match(/concat=n=2:v=1/g).length, 2, "player switches preserve both cuts");
+  assert.equal(final.match(/acrossfade=/g).length, 3);
   assert.ok(graphs["outro.mp4"].includes("[site]overlay") && graphs["outro.mp4"].includes("textfile=channel.txt"));
   assert.ok(graphs["intro.mp4"].includes("[site]overlay"));
   for (const part of ["intro.mp4", "switch-1.mp4"]) {
@@ -307,7 +308,8 @@ test("animated intro leads into the esports title card and player switches use t
   assert.ok(!graphs["scene-0.mp4"].includes("textfile=title.txt"));
   assert.ok(graphs["switch-1.mp4"].includes("textfile=name-1.txt"));
   assert.ok(graphs["switch-1.mp4"].includes("expansion=none"));
-  assert.ok(graphs["switch-1.mp4"].includes("colorkey="), "green screen stinger is keyed over the gameplay");
+  assert.match(graphs["switch-1.mp4"], /hstack=inputs=6/);
+  assert.match(graphs["switch-1.mp4"], /\[branded\]\[url\]overlay/);
   assert.ok(graphs["switch-1.mp4"].includes("xfade="), "gameplay underneath switches softly under the cover");
   const changed = verifyMotionPack(motionPacked);
   changed["switch.mp4"][10] ^= 1;
@@ -345,7 +347,7 @@ test("style b uses the hologram intro and outro; unknown styles fall back to a",
       await writeFile(request.args.at(-1), "encoded fixture");
     },
   });
-  assert.deepEqual([...used].sort(), ["motion-hud-v2.png", "motion-intro-b.mp4", "motion-outro-b.mp4", "motion-switch.mp4", "motion-title.mp4"]);
+  assert.deepEqual([...used].sort(), ["motion-hud-v2.png", "motion-intro-b.mp4", "motion-outro-b.mp4", "motion-title.mp4"]);
 });
 
 test("filters: only known ids pass, scene filter hits only the gameplay, branding filter is optional", async (t) => {
