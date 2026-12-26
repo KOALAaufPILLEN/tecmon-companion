@@ -3,9 +3,10 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## 0.78.0 · Skins und Agenten für Gegner in Szenen (26.12.2026, offener PR)
+## 0.78.0 · Skins und Agenten für Gegner in Szenen (26.12.2026)
 
-Noch nicht gemergt und nicht veröffentlicht.
+[PR #265](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/265), Merge am 26.12.2026 freigegeben, zusammen mit tecmon PR #330.
+Prüfungen unter Windows und Ubuntu bestanden. Eine echte Aufnahme mit Gegner-Skins in CS2 ist noch nicht geprüft.
 
 - Neue Fähigkeit `skin-others-v1`: Ein Videoauftrag darf je Szene bis zu neun weitere Spieler mit eigenen Skins und
   Agenten nennen, etwa Gegner, deren Waffen der aufgenommene Spieler aufhebt. Der eigene Rewriter tauscht sie im selben
