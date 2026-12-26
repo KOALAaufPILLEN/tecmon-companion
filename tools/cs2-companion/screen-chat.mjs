@@ -669,6 +669,200 @@ export function compactScript(script) {
   return String(script).replace(/\/\*[\s\S]*?\*\//g, "").split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#")).join("\n");
 }
 
+/* ---------- Chat-Finder (Nutzerwunsch 18.12.2026: „erkennt, was ein Chat ist, und überdeckt ihn“) ---------- */
+
+/**
+ * Einmaliger Helfer, nur auf ausdrücklichen Wunsch (Knopf „Chat automatisch finden“ oder Strg+Alt+C bei einem Spiel
+ * ohne Bereich): ein Foto des Bildschirms, auf dem das Spiel vorn liegt, Windows-Texterkennung, Ausgabe nur Zeilentexte
+ * mit Lage in Pixeln. Bild nur im Arbeitsspeicher, danach beendet sich der Helfer. Laufend gelesen wird weiter nur der
+ * Bereich, den der Nutzer im Wähler bestätigt. Werte nur über TECMON_CHAT_FIND (JSON: Programm, Eltern-PID).
+ */
+export const FIND_WORKER = String.raw`$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
+$cfg = ConvertFrom-Json $env:TECMON_CHAT_FIND
+Add-Type -AssemblyName System.Runtime.WindowsRuntime
+Add-Type -AssemblyName System.Drawing
+Add-Type -TypeDefinition @'
+using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Text;
+public static class TecMonChatFind {
+  public delegate bool EnumProc(IntPtr window, IntPtr data);
+  [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc proc, IntPtr data);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr window);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr window, StringBuilder text, int max);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out Rect rect);
+  /* Eigene Fenster (Chat-Overlay, Chat-Fenster, Bereichswähler): nur Titel und Lage, im Foto schwärzen. */
+  public static Rect[] OwnOverlays() {
+    var list = new List<Rect>();
+    EnumWindows(delegate(IntPtr w, IntPtr d) {
+      if (!IsWindowVisible(w)) return true;
+      var text = new StringBuilder(32);
+      GetWindowText(w, text, 32);
+      Rect r;
+      string t = text.ToString();
+      if ((t == "TecMon Chat" || t == "TecMon Chatbereich") && GetWindowRect(w, out r)) list.Add(r);
+      return true;
+    }, IntPtr.Zero);
+    return list.ToArray();
+  }
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, out uint pid);
+  [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll")] public static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
+  [DllImport("user32.dll")] public static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
+  [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
+  [StructLayout(LayoutKind.Sequential)] public struct MonitorInfo { public int Size; public Rect Monitor; public Rect Work; public uint Flags; }
+}
+'@
+[void][TecMonChatFind]::SetProcessDPIAware()
+$null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType = WindowsRuntime]
+$null = [Windows.Graphics.Imaging.BitmapDecoder, Windows.Graphics, ContentType = WindowsRuntime]
+$null = [Windows.Globalization.Language, Windows.Globalization, ContentType = WindowsRuntime]
+$asTask = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation` + "`" + String.raw`1' })[0]
+function Wait-Op($op, [Type]$type) { $task = $asTask.MakeGenericMethod($type).Invoke($null, @($op)); $task.Wait() | Out-Null; $task.Result }
+$window = [TecMonChatFind]::GetForegroundWindow()
+$procId = [uint32]0
+[void][TecMonChatFind]::GetWindowThreadProcessId($window, [ref]$procId)
+$app = ''
+if ($procId -ne 0) { try { $app = (Get-Process -Id $procId -ErrorAction Stop).ProcessName.ToLowerInvariant() } catch { $app = '' } }
+# Nur das Spiel, für das der Nutzer gerade sucht: liegt etwas anderes vorn, nichts fotografieren.
+if ($app -ne [string]$cfg.app) { [Console]::Out.WriteLine((ConvertTo-Json -Compress @{ error = 'front'; front = $app })); exit 0 }
+$info = New-Object TecMonChatFind+MonitorInfo
+$info.Size = [System.Runtime.InteropServices.Marshal]::SizeOf($info)
+if (-not [TecMonChatFind]::GetMonitorInfo([TecMonChatFind]::MonitorFromWindow($window, 2), [ref]$info)) { [Console]::Out.WriteLine((ConvertTo-Json -Compress @{ error = 'capture' })); exit 0 }
+$x = $info.Monitor.Left; $y = $info.Monitor.Top
+$w = $info.Monitor.Right - $x; $h = $info.Monitor.Bottom - $y
+$engine = $null
+if ($cfg.ocrLang) { try { $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage([Windows.Globalization.Language]::new([string]$cfg.ocrLang)) } catch { $engine = $null } }
+if (-not $engine) { $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages() }
+if (-not $engine) { [Console]::Out.WriteLine((ConvertTo-Json -Compress @{ error = 'no-ocr' })); exit 0 }
+$shot = New-Object System.Drawing.Bitmap $w, $h
+$source = $shot
+$png = New-Object System.IO.MemoryStream
+try {
+  $g = [System.Drawing.Graphics]::FromImage($shot)
+  try {
+    $g.CopyFromScreen($x, $y, 0, 0, $shot.Size)
+    foreach ($o in [TecMonChatFind]::OwnOverlays()) {
+      $ox = [Math]::Max($o.Left, $x) - $x; $oy = [Math]::Max($o.Top, $y) - $y
+      $ow = [Math]::Min($o.Right, $x + $w) - $x - $ox; $oh = [Math]::Min($o.Bottom, $y + $h) - $y - $oy
+      if ($ow -gt 0 -and $oh -gt 0) { $g.FillRectangle([System.Drawing.Brushes]::Black, $ox, $oy, $ow, $oh) }
+    }
+  } finally { $g.Dispose() }
+  # Kleine Chatschrift: doppelt so groß lesen, solange das Bild unter der Grenze der Texterkennung bleibt.
+  $limit = [int][Windows.Media.Ocr.OcrEngine]::MaxImageDimension
+  $scale = if ($w * 2 -le $limit -and $h * 2 -le $limit -and $h -le 1600) { 2 } else { 1 }
+  if ($scale -gt 1) {
+    $source = New-Object System.Drawing.Bitmap ($w * $scale), ($h * $scale)
+    $g = [System.Drawing.Graphics]::FromImage($source)
+    try { $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic; $g.DrawImage($shot, 0, 0, $w * $scale, $h * $scale) } finally { $g.Dispose() }
+  }
+  $source.Save($png, [System.Drawing.Imaging.ImageFormat]::Png)
+  $png.Position = 0
+  $stream = [System.IO.WindowsRuntimeStreamExtensions]::AsRandomAccessStream($png)
+  $decoder = Wait-Op ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
+  $bitmap = Wait-Op ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+  $result = Wait-Op ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
+  $bitmap.Dispose()
+  # Je Zeile nur Text und umschließendes Rechteck in Bildschirmpixeln.
+  $lines = @(foreach ($line in $result.Lines) {
+    $l = 1e9; $t = 1e9; $r = -1e9; $b = -1e9
+    foreach ($word in $line.Words) { $q = $word.BoundingRect; $l = [Math]::Min($l, $q.X); $t = [Math]::Min($t, $q.Y); $r = [Math]::Max($r, $q.X + $q.Width); $b = [Math]::Max($b, $q.Y + $q.Height) }
+    if ($r -gt $l) { @{ t = $line.Text; x = [int]($l / $scale); y = [int]($t / $scale); w = [int][Math]::Ceiling(($r - $l) / $scale); h = [int][Math]::Ceiling(($b - $t) / $scale) } }
+  })
+  [Console]::Out.WriteLine((ConvertTo-Json -Compress -Depth 4 @{ front = $app; width = $w; height = $h; lines = $lines }))
+} catch {
+  [Console]::Out.WriteLine((ConvertTo-Json -Compress @{ error = 'capture'; detail = $_.Exception.Message }))
+} finally { $png.Dispose(); if ($source -ne $shot) { $source.Dispose() }; $shot.Dispose() }
+`;
+
+/** Ausgabe des Chat-Finders lesen: nur Zahlen und gekürzte Zeilentexte. */
+export function parseFindOutput(text) {
+  for (const raw of String(text || "").split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line.startsWith("{")) continue;
+    try {
+      const data = JSON.parse(line);
+      if (typeof data.error === "string") return { error: data.error.slice(0, 20) };
+      const n = (v) => Math.round(Number(v));
+      const width = n(data.width), height = n(data.height);
+      if (!(width > 0 && height > 0)) return { error: "capture" };
+      const list = Array.isArray(data.lines) ? data.lines : data.lines && typeof data.lines === "object" ? [data.lines] : [];
+      const lines = list.slice(0, FIND_MAX_LINES).map((l) => ({ t: String(l?.t || "").replace(/[\x00-\x1f]/g, " ").slice(0, 300), x: n(l?.x), y: n(l?.y), w: n(l?.w), h: n(l?.h) }))
+        .filter((l) => l.t && [l.x, l.y, l.w, l.h].every(Number.isFinite) && l.w > 0 && l.h > 0);
+      return { width, height, lines };
+    } catch { /* nächste Zeile */ }
+  }
+  return { error: "capture" };
+}
+const FIND_MAX_LINES = 400;
+export const FIND_TIMEOUT_MS = 25000;
+
+const median = (list) => { const s = [...list].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; };
+
+/**
+ * Wo ist der Chat? Aus den Zeilen eines Fotos (Pixel, oben links = 0) den Block wählen, der am meisten nach Chat aussieht:
+ * linksbündig untereinander, ähnliche Schriftgröße, möglichst viele Zeilen „Name: Text“ (dieselbe Erkennung wie beim Lesen,
+ * also auch Kanäle und Uhrzeiten). Ergebnis als Bereich in Zehntausendsteln mit etwas Platz nach oben für ältere Zeilen,
+ * oder null, wenn nichts eindeutig nach Chat aussieht. Nur ein Vorschlag: übernommen wird erst im Wähler.
+ */
+export function findChatRegion(shot, { rules = DEFAULT_RULES, cs2 = false } = {}) {
+  const { width, height, lines } = shot || {};
+  const W = Number(width), H = Number(height);
+  if (!(W > 0 && H > 0) || !Array.isArray(lines)) return null;
+  const items = [];
+  for (const l of lines) {
+    if (!l || !(l.h >= H * 0.006 && l.h <= H * 0.06) || l.w < l.h) continue;
+    const p = parseScreenLine(l.t, rules, { cs2 });
+    if (!p) continue;
+    const words = String(l.t).split(/\s+/).filter((w) => /\p{L}/u.test(w)).length;
+    let weight = p.notice ? 0.5 : p.named ? 3 : p.channel ? 2 : words >= 2 ? 0.5 : 0.2;
+    const named = !p.notice && (p.named || Boolean(p.channel)) ? 1 : 0;
+    // Mitte des Bildes (Fadenkreuz, Spielmenüs, Untertitel) ist fast nie der Chat.
+    const cx = (l.x + l.w / 2) / W, cy = (l.y + l.h / 2) / H;
+    if (cx > 0.3 && cx < 0.7 && cy > 0.25 && cy < 0.7) weight *= 0.3;
+    items.push({ ...l, weight, named });
+  }
+  items.sort((a, b) => a.y - b.y || a.x - b.x);
+  const clusters = [];
+  for (const it of items) {
+    let best = null;
+    for (const c of clusters) {
+      const lh = c.lh;
+      const gap = it.y - c.bottom;
+      if (gap > 2.6 * lh || gap < -0.6 * lh) continue; // nur direkt darunter
+      if (Math.abs(it.x - c.left) > Math.max(W * 0.035, 3 * lh)) continue; // linksbündig
+      if (it.h > lh * 1.8 || it.h < lh / 1.8) continue; // ähnliche Schriftgröße
+      if (!best || c.score > best.score) best = c;
+    }
+    if (best) {
+      best.items.push(it); best.bottom = it.y + it.h; best.score += it.weight; best.named += it.named;
+      best.lh = median(best.items.map((q) => q.h));
+    } else clusters.push({ items: [it], left: it.x, bottom: it.y + it.h, score: it.weight, named: it.named, lh: it.h });
+  }
+  const valid = clusters.filter((c) => c.named >= 2 || (c.named >= 1 && c.items.length >= 3));
+  if (!valid.length) return null;
+  const c = valid.sort((a, b) => b.score - a.score || b.items.length - a.items.length)[0];
+  const lh = c.lh;
+  const tops = c.items.map((q) => q.y);
+  const steps = tops.slice(1).map((t, i) => t - tops[i]).filter((d) => d > 0);
+  const pitch = steps.length ? median(steps) : lh * 1.5;
+  let left = Math.min(...c.items.map((q) => q.x)) - lh * 0.6;
+  let right = Math.max(...c.items.map((q) => q.x + q.w)) + lh * 0.6;
+  let top = Math.min(...tops) - pitch * 0.4;
+  let bottom = Math.max(...c.items.map((q) => q.y + q.h)) + lh * 0.5;
+  // Kurze Nachrichten: Platz für längere lassen; wenige Zeilen: Platz nach oben für den Verlauf (Chats wachsen nach oben).
+  const minWidth = Math.min(W * 0.32, Math.max(W * 0.2, 28 * lh));
+  if (right - left < minWidth) { if (left + minWidth <= W) right = left + minWidth; else left = right - minWidth; }
+  const minHeight = pitch * 7;
+  if (bottom - top < minHeight) top = bottom - minHeight;
+  left = Math.max(0, left); top = Math.max(0, top); right = Math.min(W, right); bottom = Math.min(H, bottom);
+  const region = cleanRegion({
+    x: Math.floor((left / W) * REGION_MAX), y: Math.floor((top / H) * REGION_MAX),
+    w: Math.max(200, Math.floor(((right - left) / W) * REGION_MAX)), h: Math.max(150, Math.floor(((bottom - top) / H) * REGION_MAX)),
+  }) || cleanRegion({ x: Math.min(REGION_MAX - 200, Math.floor((left / W) * REGION_MAX)), y: Math.min(REGION_MAX - 150, Math.floor((top / H) * REGION_MAX)), w: 200, h: 150 });
+  return region ? { region, lines: c.items.length, named: c.named } : null;
+}
+
 /** Wie lange und wie viele gemessene Spielfarben gemerkt werden (Nachricht über mehrere Fotos). */
 export const INK_MS = 60000;
 const INK_MAX = 200;
@@ -801,6 +995,8 @@ export async function createScreenChat({
     return trackers.get(app);
   };
   let child = null, front = "", active = false, langs = [], error = "", restartAt = 0, pickRequest = 0, paused = false;
+  /** Letzter Knopfdruck: nur markieren oder erst den Chat suchen (find) und danach überdecken (cover). */
+  let pickFind = false, pickCover = false, finding = null;
   /** Zuletzt erkannter Text (nur Arbeitsspeicher), damit man auf der Seite sieht, ob der Bereich passt. */
   let seen = null;
   const available = () => platform === "win32" && Boolean(powershell);
@@ -938,6 +1134,9 @@ export async function createScreenChat({
       notice: SCREEN_CHAT_NOTICE,
       noticeVersion: SCREEN_CHAT_NOTICE_VERSION,
       pick: pickRequest,
+      pickFind,
+      pickCover,
+      finding: Boolean(finding),
       seen,
       rules: settings.rules,
       defaultRules: DEFAULT_RULES,
@@ -1065,6 +1264,8 @@ export async function createScreenChat({
       const others = settings.profiles.filter((p) => p.app !== app);
       if (!old && others.length >= MAX_PROFILES) throw new Error(`Höchstens ${MAX_PROFILES} Spiele.`);
       settings.profiles = [...others, profile];
+      // Vom Chat-Finder mit Häkchen „Mit Übersetzung überdecken“: Abdeckung einschalten (sonst bleibt sie, wie sie ist).
+      if (input.cover === true) settings.cover = true;
       await persist();
       restart();
       return profile;
@@ -1077,10 +1278,45 @@ export async function createScreenChat({
       return api.state();
     },
     /** Knopf „Bereich markieren“: die Figur öffnet den Wähler nach kurzer Wartezeit über dem Spiel im Vordergrund. */
-    requestPick() {
+    requestPick({ find = false, cover = false } = {}) {
       if (!available()) throw new Error("Bereich markieren geht nur mit dem installierten Windows-Companion.");
+      if (find && !settings.enabled) throw new Error("Erst den Chat-Übersetzer für alle Spiele einschalten.");
+      pickFind = find === true;
+      pickCover = pickFind && cover === true;
       pickRequest += 1;
       return pickRequest;
+    },
+    /**
+     * Chat-Finder: einmal das Spiel im Vordergrund fotografieren und den Chat suchen (nur auf Anfrage der Figur, direkt
+     * vor dem Bereichswähler). Gibt nur den vorgeschlagenen Bereich und Zählwerte zurück, keine Chattexte.
+     */
+    async findChat(input = {}) {
+      const app = cleanApp(input.app);
+      if (!app) throw new Error("Kein Spiel im Vordergrund erkannt.");
+      if (!settings.enabled || settings.accepted !== SCREEN_CHAT_NOTICE_VERSION) throw new Error("Erst den Chat-Übersetzer für alle Spiele einschalten.");
+      if (!available()) throw new Error("Der Chat-Finder braucht den installierten Windows-Companion.");
+      if (busy()) throw new Error("Während einer Aufnahme sucht TecMon keinen Chat.");
+      if (finding) throw new Error("TecMon sucht gerade schon.");
+      const profile = settings.profiles.find((p) => p.app === app);
+      const config = JSON.stringify({ parent: process.pid, app, ocrLang: profile?.ocrLang || "" });
+      finding = new Promise((resolve, reject) => {
+        const proc = spawnProcess(powershell, powershellArgs(compactScript(FIND_WORKER)), { windowsHide: true, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, TECMON_CHAT_FIND: config } });
+        let out = "", done = false;
+        const finish = (fn, v) => { if (done) return; done = true; clearTimeout(timer); fn(v); };
+        const timer = setTimeout(() => { try { proc.kill(); } catch { /* weg */ } finish(reject, new Error("Die Texterkennung hat zu lange gebraucht. Bitte erneut versuchen.")); }, FIND_TIMEOUT_MS);
+        proc.stdout?.setEncoding?.("utf8");
+        proc.stdout?.on("data", (d) => { out += d; if (out.length > 4 * 1024 * 1024) { try { proc.kill(); } catch { /* weg */ } } });
+        proc.on("error", (e) => finish(reject, e));
+        proc.on("close", () => finish(resolve, out));
+      });
+      let text;
+      try { text = await finding; } finally { finding = null; }
+      const shot = parseFindOutput(text);
+      if (shot.error === "front") throw new Error("Das Spiel lag beim Suchen nicht mehr vorn. Bitte im Spiel erneut versuchen.");
+      if (shot.error === "no-ocr") throw new Error("Windows hat keine Texterkennung für diese Sprache. In den Windows-Einstellungen ein Sprachpaket mit Texterkennung hinzufügen.");
+      if (shot.error) throw new Error("Das Foto für die Suche hat nicht geklappt. Bitte erneut versuchen.");
+      const found = findChatRegion(shot, { rules: rulesFor(profile), cs2: app === "cs2" });
+      return found ? { found: true, ...found, read: shot.lines.length } : { found: false, read: shot.lines.length };
     },
     /** Während einer Demo-Aufnahme nichts lesen. */
     pause(value) { const next = Boolean(value); if (next !== paused) { paused = next; if (paused) stop(); else start(); } },
