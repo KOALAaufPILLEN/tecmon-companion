@@ -12,6 +12,7 @@ deshalb keine neue Versionsnummer.
   `TecMon.cs` mit C# 5), Agent `silent-failure-hunter` und Skill `e2e-test` (Companion-Seite mit Playwright, im Container
   bei 980 und 470 px ohne Fehler ausprobiert).
 - `security-audit` prüft zusätzlich Fehlerfälle, Gleichzeitigkeit und fremde Adressen.
+
 ## 0.77.0 · Profil-Badges und kürzere Spielerwechsel (24.12.2026, ergänzt 26.12.2026)
 
 Entwicklungszweig, noch nicht veröffentlicht. Stand 26.12.2026: PR #264 = Codex-PR #259 mit `main` zusammengeführt (zuerst 0.76.2, dann 0.76.3 aus #263; Konflikte nur bei Versionsnummer, CHANGELOG, README und der Capability-Liste in `server.mjs`). Lokal 501 Tests bestanden. Der FFmpeg-Ersatz zeigt die englischen Namen der Badges.
