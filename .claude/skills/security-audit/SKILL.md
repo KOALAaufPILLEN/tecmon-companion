@@ -5,7 +5,8 @@ argument-hint: "[full | bridge | downloads | prozesse | spiele | <datei>]"
 ---
 
 <!-- Angepasst aus „security-audit“ von Claude-Code-Game-Studios (MIT, © 2026 Donchitos),
-     siehe .claude/licenses/claude-code-game-studios-MIT.txt. Für den TecMon Companion umgeschrieben. -->
+     siehe .claude/licenses/claude-code-game-studios-MIT.txt. Für den TecMon Companion umgeschrieben.
+     Punkte 8–10 ergänzt nach „security-reviewer“ von ECC (MIT, © 2026 Affaan Mustafa), .claude/licenses/ecc-MIT.txt. -->
 
 # Sicherheitsprüfung
 
@@ -25,6 +26,11 @@ Prozessstarts (`spawn`, `execFile`), Downloads, Dateischreibzugriffe, native Tei
 5. **Spiele:** GSI-Blöcke unverändert, keine Eingaben, Tastenabfragen nur in den Ausnahmen, Overlays nie aktiviert.
 6. **Datenschutz:** Protokolle ohne Chattexte, Pfade des Nutzers oder Tokens.
 7. **Abhängigkeiten:** `npm audit --omit=dev`, feste Integrität der Engine-Pakete, Manifest-Versionen.
+8. **Fehlerfälle (fail closed):** schlägt eine Prüfung fehl (Hash, Signatur, Token, Prozessabfrage), wird abgelehnt
+   bzw. als „läuft“ gewertet, nie durchgelassen; Antworten an die Webseite ohne Stacktraces oder Pfade.
+9. **Gleichzeitigkeit:** zwei Anfragen auf dieselbe Datei oder Sperre (Speichern, Downloads, Updates), Wiederholungen
+   ohne Grenze, Sperren, die nach Fehlern hängen bleiben.
+10. **Fremde Adressen:** jede Anfrage des Dienstes nur an feste Hosts, ohne Weiterleitung, wo `AGENTS.md` das verlangt.
 
 Schutz-Tests (`game-tips`, `dota-tips`, `chat-translate`, `powershell`, `screen-chat`) laufen lassen und nie lockern.
 

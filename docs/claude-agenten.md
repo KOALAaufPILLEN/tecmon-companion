@@ -6,6 +6,10 @@ Quelle: Commit `abc0de7` vom 09.11.2026, Lizenz MIT (© 2026 Donchitos), Text in
 `.claude/licenses/claude-code-game-studios-MIT.txt`. Die Dateien sind **für den Companion umgeschrieben**, nicht
 unverändert kopiert; jede nennt ihre Vorlage im Kopf. Sie werden nicht ausgeliefert (weder Installer noch Update).
 
+Seit 26.12.2026 (Nutzerwunsch: aus [ECC](https://github.com/affaan-m/ECC) übernehmen, was wir nutzen können) kommen
+drei Dateien und eine Ergänzung aus ECC dazu, Commit `88e768f` vom 23.12.2026, Lizenz MIT (© 2026 Affaan Mustafa), Text
+in `.claude/licenses/ecc-MIT.txt`. Ebenfalls umgeschrieben; der Installer von ECC wurde nicht benutzt.
+
 ## Was es gibt
 
 | Art | Name | Wofür |
@@ -17,8 +21,11 @@ unverändert kopiert; jede nennt ihre Vorlage im Kopf. Sie werden nicht ausgelie
 | Skill | `perf-profile` | Messablauf mit Budget-Tabelle und PC-Anleitung |
 | Skill | `playtest-report` | PC-Rückmeldungen ordnen bzw. Testrunde nach einem Release vorbereiten |
 | Skill | `localize` | Fest eingebaute Texte finden, Kataloge prüfen, Stand je Sprache |
-| Skill | `security-audit` | Sicherheitsprüfung mit Befundliste nach Schwere |
+| Skill | `security-audit` | Sicherheitsprüfung mit Befundliste nach Schwere (Punkte 8–10 seit 26.12.2026 aus ECC) |
 | Skill | `soak-test` | Langzeittest auf Lecks in Dienst, Figur, Übersetzer und Clip-Puffer |
+| Agent | `code-reviewer` | Prüft `.mjs` und `TecMon.cs` (C# 5) vor dem Merge gegen `AGENTS.md` (seit 26.12.2026, aus ECC) |
+| Agent | `silent-failure-hunter` | Findet still verschluckte Fehler, hängende Sperren, Startwege ohne Rückmeldung (seit 26.12.2026, aus ECC) |
+| Skill | `e2e-test` | Companion-Seite mit Playwright im unsichtbaren Browser bei 980 und 470 px prüfen (seit 26.12.2026, aus ECC) |
 
 ## Bewusst weggelassen
 
@@ -28,6 +35,11 @@ unverändert kopiert; jede nennt ihre Vorlage im Kopf. Sie werden nicht ausgelie
 - **Engine-Spezialisten**, Erzählung, Audio, Live-Ops, Community, Release-Manager: kein Bedarf; Releases laufen
   über `BUILDING.md` und die CI.
 - Trainer-Rollen (Bots, Gameplay, Wirtschaft, 3D-Optik) gehören zur Webseite und liegen dort.
+
+Aus ECC zusätzlich weggelassen (geprüft 26.12.2026): Hooks, `rules/` und Installer (würden jede Sitzung laden oder
+Abläufe ändern), `security-reviewer` als eigener Agent (deckt `security-engineer` ab), `windows-desktop-e2e` (die
+nativen Selbsttests prüfen die Figur genauer), `rust-reviewer` (der Rewriter ändert sich selten; bei Bedarf
+nachholen), `/astra-review` (schickt Code an Dritte) und Sprachen, die der Companion nicht nutzt.
 
 ## Regeln für diese Dateien
 
