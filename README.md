@@ -10,7 +10,7 @@
   <a href="tools/cs2-companion/README.md">Setup guide</a>
 </p>
 
-**Current version: 0.76.2.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
+**Current version: 0.76.3.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
 
 I live on your Windows desktop. I help turn CS2 demos into highlight videos, translate your match chat locally and keep you company between rounds. You choose my look, my voice and which tools you want to use.
 
@@ -298,11 +298,11 @@ npm start
 
 Source mode opens my local web page. Native file dialogs, the desktop figure and a managed installation require the Windows build. See [BUILDING.md](BUILDING.md) for packaging and [AGENTS.md](AGENTS.md) for contribution rules. Merging a new app version to `main` automatically triggers a release.
 
-The website checks `/bridge/state` before using a feature. Existing capability identifiers are kept stable:
+The website checks `/bridge/state` before using a feature. Existing capability identifiers are kept stable. With `job-progress-v1`, `/bridge/job` also reports the current step, "scene x of y" while recording and branding, elapsed time and, after a failure, the step and my own error message without file paths, so the website can show what a video job is doing even after CS2 has closed:
 
 | Available when | Capabilities |
 | --- | --- |
-| Always | `browser-demo-v1`, `xray-v1`, `insights-v1`, `insights-v2`, `demo-fetch-v1` |
+| Always | `browser-demo-v1`, `xray-v1`, `insights-v1`, `insights-v2`, `demo-fetch-v1`, `job-progress-v1` |
 | Managed installation | `clips-v1`, `video-branding-v1`, `video-style-v1`, `video-filter-v1`, `video-filter-v2`, `kill-badge-v1`, `deathcam-label-v1`, `shorts-v1`, `input-overlay-v1`, `camera-points-v1`, `recorder-internal-v1` |
 | Managed installation (camera, highlights and skin setup) | `camera-script-v1`, `camera-session-v1`, `camera-angle-v1`, `auto-highlights-v1`, `skin-swap-setup-v1` |
 | Managed installation with CS2 package | `recent-matches-v1`, `stats-progress-v1` |

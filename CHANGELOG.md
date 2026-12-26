@@ -3,6 +3,21 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.76.3 · Fortschritt eines Videoauftrags auf der Webseite (26.12.2026)
+
+Offener PR, noch nicht gemergt und nicht veröffentlicht. `npm test`: 467 bestanden, 2 schlagen auch auf `main`
+fehl (Cockpit-Navigation und i18n unter Node 22 im Container, nicht durch diese Änderung). Auf Windows nicht geprüft.
+
+- Anlass (Nutzermeldung 26.12.2026): Nach der Aufnahme schließt sich CS2 absichtlich, danach rendert der Companion das
+  Branding noch einige Minuten. Die Webseite zeigte in dieser Zeit nur „CS2-Auftrag läuft …“; das sah wie ein Absturz aus.
+- Neue Capability `job-progress-v1`: `/bridge/job` liefert zusätzlich `progress` mit Schritt (1–5), festem Text zum
+  aktuellen Teilschritt, „Szene x von y“ (während der Aufnahme aus den fertigen Rohszenen, im Branding aus dem
+  Fortschritt), Sekunden im Schritt und insgesamt. Spielernamen aus Fortschrittszeilen gehen nicht hinaus.
+- Bei einem Fehler nennt `progress` den Schritt, in dem er auftrat, und die eigene Fehlermeldung (eine Zeile, ohne Pfade).
+  Auch das bisherige Feld `error` zeigt jetzt diesen Grund statt eines allgemeinen Satzes, ältere Webseiten profitieren mit.
+- Grenze: Ein laufender Auftrag lässt sich weiter nicht von der Webseite abbrechen (dafür müsste der Companion CS2 oder
+  FFmpeg beenden). CS2 selbst zu schließen beendet die Aufnahme; die Webseite meldet das dann als Abbruch mit Grund.
+
 ## 0.76.2 · Interaktive Wurfkarte für CS2 (25.12.2026)
 
 [PR #260](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/260) wurde mit `1c7038f` gemergt und als

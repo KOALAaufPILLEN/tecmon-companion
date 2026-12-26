@@ -65,6 +65,14 @@
 - Das Panel geht als geprüfte PNG-Folge oder als APNG aus `renderInputPanel()` an den Sperr-Helfer. Kein stdin-Rohvideo.
   Ohne `keys` nur die Blickrichtung zeigen. Während der Deathcam die Eingabespur ausblenden.
 
+## Fortschritt von Videoaufträgen (`job-progress.mjs`, Nutzermeldung 26.12.2026, ab 0.76.3)
+
+- `/bridge/job` gibt mit `job-progress-v1` nur `progress` aus `jobProgress()` heraus: Schritt, feste Texte aus `DETAILS`,
+  Zähler, Sekunden, bei Fehler `failedIn` und `reason` über `cleanReason()` (eine Zeile, keine Pfade). Nie Protokollzeilen,
+  Spielernamen oder Pfade direkt weitergeben. Neue Fortschrittszeilen in `renderBranding`/`recordInternal` brauchen einen
+  Eintrag in `DETAILS`, sonst bleibt der vorige Text stehen. Neue Aufträge mit `trackPhase()` anlegen und Fehler als
+  `job.reason` merken. Kein Abbrechen über die Bridge ohne eigenen Nutzerentscheid (CS2 nie beenden).
+
 ## Freie Sprechblase, Overlay-Feld und Auswertungsanzeige (Nutzerwunsch 04.12.2026, ab 0.66.0)
 
 - Die TecMon-Sprechblase darf nie auf oder hinter der Figur liegen: `BubbleSpot()` wertet die Figur (`anchor`) als
