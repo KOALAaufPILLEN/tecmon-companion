@@ -5,7 +5,7 @@ import os from "node:os";
 import { mkdtemp } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { validateJob } from "../job.mjs";
-import { createSkinSwap, skinPlan, hasSkins, SKIN_NOTICE, SKIN_NOTICE_VERSION, MAX_SKINS } from "../skin-swap.mjs";
+import { createSkinSwap, skinPlan, hasSkins, SKIN_NOTICE, SKIN_NOTICE_VERSION, MAX_SKINS, SKIN_VANILLA_CAPABILITY } from "../skin-swap.mjs";
 
 const STEAM = "76561198000000001";
 const OTHER = "76561198000000002";
@@ -37,7 +37,8 @@ test("Auftrag übernimmt nur geprüfte Skin-Zahlen", () => {
     [{ weapon: 507, paintKit: 0, wear: 0, seed: 0 }, { weapon: 515, paintKit: 0, wear: 0, seed: 0 }], // nur ein Messer
     [{ ...ak, from: 42 }], // from nur bei Messern
     [{ ...ak, weapon: "7" }],
-    [{ ...ak, paintKit: 0 }],
+    [{ ...ak, paintKit: -1 }],
+    [{ ...ak, paintKit: 0, legacy: 1 }], // Ohne Skin gibt es kein altes oder neues Skin-Modell
     [{ ...ak, paintKit: 1.5 }],
     [{ ...ak, wear: 1.2 }],
     [{ ...ak, wear: Number.NaN }],
@@ -47,6 +48,12 @@ test("Auftrag übernimmt nur geprüfte Skin-Zahlen", () => {
     "ak",
   ];
   for (const skins of bad) assert.throws(() => validateJob(job(skins)), /Ungültiger TecMon-Auftrag/);
+});
+
+test("Waffe ohne Skin (skin-vanilla-v1) bleibt Paintkit 0", () => {
+  const vanilla = { ...ak, paintKit: 0, wear: 0, seed: 0 };
+  assert.deepEqual(validateJob(job([vanilla])).sequences[0].skins, [vanilla]);
+  assert.equal(SKIN_VANILLA_CAPABILITY, "skin-vanilla-v1");
 });
 
 test("Skin-Plan behält SteamID64 als Text und übergibt nur Zahlen", () => {
