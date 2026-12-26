@@ -86,7 +86,6 @@ export async function makePortrait(src, canvas, track, meta) {
     letters(c, 798, 90, 211);
     address(c, 798, 137, 224);
     c.restore();
-    if (isAdmin(meta.badges)) paintAdminTab(c, 178, 58, t);
     if (rowBadges(meta.badges).length) {
       c.save();
       c.translate(476, 331);
@@ -94,6 +93,8 @@ export async function makePortrait(src, canvas, track, meta) {
       paintBadges(c, meta.badges, 0, 0, 652, t, hits);
       c.restore();
     }
+    // TecMon Admin hangs under the badge row, like on the landscape card.
+    if (isAdmin(meta.badges)) paintAdminTab(c, 409, rowBadges(meta.badges).length ? 368 : 310, t, false, true);
     const accel = 1 - ease(t / 0.205);
     c.save();
     c.translate(56 - 24 * accel, 220);

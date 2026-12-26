@@ -179,21 +179,26 @@ export const ADMIN_TAB = { w: 262, h: 32 };
  * Gold "TECMON ADMIN" tab whose bottom edge sits on (x, y). It rises out of the plate,
  * then a sheen crosses it every 5 s and the crown sparkles. `reduced` draws it still.
  */
-export function paintAdminTab(c, x, y, t, reduced = false) {
+// `down` hangs the tab from (x, y) below a card edge instead of standing on it.
+export function paintAdminTab(c, x, y, t, reduced = false, down = false) {
   const { w, h } = ADMIN_TAB;
+  const s = down ? -1 : 1;
   const age = reduced ? 9 : t - 0.38;
   if (age < 0) return;
   const rise = reduced ? 1 : out3(clamp(age / 0.34));
   c.save();
   c.translate(x, y);
   c.beginPath();
-  c.rect(-20, -h - 30, w + 60, h + 30);
+  if (down) c.rect(-20, 0, w + 60, h + 30);
+  else c.rect(-20, -h - 30, w + 60, h + 30);
   c.clip();
-  c.translate(0, h * (1 - rise));
+  c.translate(0, s * h * (1 - rise));
+  c.save();
+  c.scale(1, s);
   const tab = new Path2D("M0 0L13 " + -h + "H" + (w - 13) + "L" + w + " 0Z");
   c.shadowColor = "#f5b94a";
   c.shadowBlur = reduced ? 8 : 10 + 6 * (0.5 + 0.5 * Math.sin(t * 2.4));
-  const fill = c.createLinearGradient(0, -h, 0, 0);
+  const fill = down ? c.createLinearGradient(0, 0, 0, -h) : c.createLinearGradient(0, -h, 0, 0);
   fill.addColorStop(0, "#fff1b8");
   fill.addColorStop(0.45, "#f2c25a");
   fill.addColorStop(1, "#b97a2c");
@@ -221,6 +226,7 @@ export function paintAdminTab(c, x, y, t, reduced = false) {
     c.fillRect(sx - 30, -h, 60, h);
     c.restore();
   }
+  c.restore();
   c.font = "21px TM";
   c.letterSpacing = "2.2px";
   c.textAlign = "left";
@@ -231,19 +237,19 @@ export function paintAdminTab(c, x, y, t, reduced = false) {
   const tw = c.measureText(label).width;
   const left = (w - tw - 34) / 2;
   c.save();
-  c.translate(left, -h / 2 - 12);
+  c.translate(left, (s * -h) / 2 - 12);
   c.strokeStyle = "#2a1640";
   c.lineWidth = 2.6;
   c.stroke(new Path2D(CROWN));
   c.restore();
   c.fillStyle = "#24113a";
-  c.fillText(label, left + 32, -h / 2 + 1);
+  c.fillText(label, left + 32, (s * -h) / 2 + 1);
   // Two sparkles hop around the crown.
   if (!reduced) {
     for (let k = 0; k < 2; k++) {
       const u = ((t * 0.9 + k * 0.5) % 1);
       const a = Math.sin(u * Math.PI);
-      const sx = left + 3 + k * 20, sy = -h - 2 + k * 4;
+      const sx = left + 3 + k * 20, sy = down ? h + 2 - k * 4 : -h - 2 + k * 4;
       c.save();
       c.translate(sx, sy);
       c.globalAlpha = a;

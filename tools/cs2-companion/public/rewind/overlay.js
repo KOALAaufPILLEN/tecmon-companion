@@ -185,7 +185,8 @@ export async function makeHud(src, canvas, track, info) {
       grad(0, 0, 0, edge, ["#ffe497", "#eab45a", "#d59745"]),
     );
     // TecMon Admin is a special badge: its own gold tab on top of the plate, not a slot in the row.
-    if (isAdmin(info.badges)) paintAdminTab(c, 150, 1, t, calm);
+    // TecMon Admin hangs below the card, under the badge strip, so the kill banner keeps the top.
+    if (isAdmin(info.badges)) paintAdminTab(c, 150, edge - 1, t, calm, true);
     // The drone reads the real event. No extra attention cues while aiming.
     const img =
       active && age < 0.52
@@ -234,9 +235,7 @@ export async function makeHud(src, canvas, track, info) {
     if (enter > 0) {
       c.save();
       c.globalAlpha = enter;
-      // The kill banner slides out to the right of the plate, beside the gold edge, so the
-      // TecMon Admin tab keeps the top edge to itself.
-      c.translate(W + 30 - 26 * (1 - enter), 36);
+      c.translate(142, -40 * enter);
       const label = head && n === 1 ? "HEADSHOT" : names[n] || n + " KILLS";
       const full = 205 + Math.max(0, label.length - 8) * 9 + (head && n > 1 ? 30 : 0);
       poly("M11 0H" + full + "l-11 38H0Z", grad(0, 0, full, 32, ["#ffbd50", "#fff0ba", "#efaf40"]));
