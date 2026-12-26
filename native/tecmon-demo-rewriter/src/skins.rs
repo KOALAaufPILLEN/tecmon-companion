@@ -183,7 +183,8 @@ pub fn player_skins(steamid: &str, list: &[crate::SkinRequest]) -> Result<Player
         };
         match s.kind.as_str() {
             "weapon" => {
-                if !WEAPONS.contains(&s.def) || s.paint_kit == 0 || s.side.is_some() {
+                // Paintkit 0 = Waffe ohne Skin (skin-vanilla-v1), dann ohne altes/neues Skin-Modell.
+                if !WEAPONS.contains(&s.def) || s.side.is_some() || (s.paint_kit == 0 && s.legacy.is_some()) {
                     bail!("ungültige Waffe");
                 }
                 if let Some(l) = s.legacy {
@@ -230,7 +231,7 @@ fn paint_attributes(entity: &Entity, prefix: &str, paint: &Paint, out: &mut Vec<
         let slot = match slot {
             Some(slot) => slot,
             None => {
-                // Vanilla-Messer (Paintkit 0) braucht keine neuen Attribute.
+                // Vanilla-Messer und Waffen ohne Skin (Paintkit 0) brauchen keine neuen Attribute.
                 if paint.paint == 0 {
                     continue;
                 }
@@ -591,7 +592,10 @@ mod tests {
         assert!(ok.knife[0].is_some() && ok.knife[1].is_none());
         assert!(ok.glove[0].is_some() && ok.glove[1].is_some());
         assert!(player_skins(id, &[req("weapon", 500, None, 1)]).is_err());
-        assert!(player_skins(id, &[req("weapon", 7, None, 0)]).is_err());
+        // Waffe ohne Skin (skin-vanilla-v1) ist erlaubt, aber nicht mit altem/neuem Skin-Modell.
+        assert_eq!(player_skins(id, &[req("weapon", 7, None, 0)]).unwrap().weapons[&7].paint, 0);
+        let vanilla_legacy = crate::SkinRequest { legacy: Some(1), ..req("weapon", 7, None, 0) };
+        assert!(player_skins(id, &[vanilla_legacy]).is_err());
         assert!(player_skins(id, &[req("knife", 7, None, 0)]).is_err());
         assert!(player_skins(id, &[req("glove", 5030, Some("x"), 1)]).is_err());
         assert!(player_skins(id, &[req("sticker", 1, None, 1)]).is_err());

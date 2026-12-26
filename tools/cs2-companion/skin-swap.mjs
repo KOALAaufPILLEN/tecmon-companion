@@ -138,12 +138,13 @@ export function cleanSkins(value, fail) {
     const glove = isGlove(weapon);
     const slot = knife ? "knife" : glove ? "glove" : weapon;
     if (!Number.isSafeInteger(weapon) || !(SKIN_WEAPONS[weapon] || knife || glove) || seen.has(slot)) fail();
-    if (!Number.isSafeInteger(paintKit) || paintKit < (knife ? 0 : 1) || paintKit > 100000) fail();
+    // Paintkit 0 = ohne Skin (Messer seit skin-swap-v2, Waffen seit skin-vanilla-v1); Handschuhe brauchen immer einen.
+    if (!Number.isSafeInteger(paintKit) || paintKit < (glove ? 1 : 0) || paintKit > 100000) fail();
     if (typeof wear !== "number" || !Number.isFinite(wear) || wear < 0 || wear > 1) fail();
     if (!Number.isSafeInteger(seed) || seed < 0 || seed > 1000) fail();
     if (from !== undefined && !(knife && Number.isSafeInteger(from) && (DEFAULT_KNIVES.includes(from) || isKnife(from)))) fail();
     if (side !== undefined && !((knife || glove) && SKIN_SIDES.includes(side))) fail();
-    if (legacy !== undefined && (knife || glove || (legacy !== 0 && legacy !== 1))) fail();
+    if (legacy !== undefined && (knife || glove || paintKit === 0 || (legacy !== 0 && legacy !== 1))) fail();
     seen.add(slot);
     return {
       weapon,
@@ -156,6 +157,12 @@ export function cleanSkins(value, fail) {
     };
   });
 }
+
+/**
+ * Ab `skin-vanilla-v1` (Nutzerwunsch 26.12.2026, „No-money-Skin“): Waffen dürfen Paintkit 0 tragen. Dann zeigt
+ * das Video die Waffe ohne Skin statt des Skins aus der Demo; Namensschild und markierte Item-ID bleiben.
+ */
+export const SKIN_VANILLA_CAPABILITY = "skin-vanilla-v1";
 
 /**
  * Ab `skin-others-v1`: je Szene `others` mit Skins und Agenten weiterer Spieler, die in der Szene

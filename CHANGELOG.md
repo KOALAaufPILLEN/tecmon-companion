@@ -3,6 +3,15 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.78.2 · Waffen ohne Skin im Video (26.12.2026)
+
+Stand: offener PR, noch nicht gemergt. Gehört zum Website-PR „Demo-Manager aufgeräumt“. Rust- und Node-Tests bestanden;
+mit einer echten CS2-Aufnahme noch nicht geprüft.
+
+- Neue Capability `skin-vanilla-v1`: Waffen-Skins mit Paintkit 0 sind erlaubt und zeigen die Standardlackierung
+  („No-money-Skin“, Nutzerwunsch 26.12.2026). Handschuhe brauchen weiter einen Skin, `legacy` ist dabei verboten.
+  Der eigene Rewriter nimmt solche Einträge an; ohne Eintrag bleibt wie bisher der Skin aus der Demo.
+
 ## 0.78.1 · Chat-Finder: Chat automatisch finden und überdecken (18.12.2026)
 
 Stand: gemergt am 26.12.2026 (PR #249) nach Freigabe des Nutzers; mit echten Spielen auf Windows noch ungetestet. Nutzerwunsch 18.12.2026: „Chat-Finder, der erkennt, was ein Chat ist, und diesen Chat auch
