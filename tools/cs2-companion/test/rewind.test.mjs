@@ -3,7 +3,11 @@ import assert from "node:assert/strict";
 import { readFile, writeFile, readdir, mkdtemp } from "node:fs/promises";
 import path from "node:path";
 import { tmpdir } from "node:os";
-import { verifyBrandingPack, sha256 } from "../branding-assets.mjs";
+import { cyberHud } from "../cyber-hud.mjs";
+import { shortScene } from "../input-overlay.mjs";
+import { validateJob } from "../job.mjs";
+import { badgeTimes, isAdmin, profileBadgeIds, rowBadges, visibleBadges } from "../public/rewind/badges.js";
+import { verifyBrandingPack, verifyMotionPack, sha256 } from "../branding-assets.mjs";
 import { renderBranding, sequenceFile } from "../video-branding.mjs";
 import { readRewindFiles } from "../rewind-renderer.mjs";
 import { planRewind, rewindCuts, renderRewind } from "../rewind.mjs";
@@ -16,6 +20,7 @@ test("YouTube text stays English across both aspect ratios and uses decimal poin
   assert.equal(videoText.clipOutro, "YOUR GAME. YOUR MOMENTS.");
   assert.equal(killTime(5.6875 - 2), "IN 3.69s");
   assert.equal(videoText.scene, "SCENE");
+  assert.equal(videoText.nextPlayer, "NEXT PLAYER");
   assert.equal(videoText.mouse, "MOUSE");
   for (const file of ["intro.js", "outro.js", "overlay.js", "short.js", "panel.js"]) {
     assert.doesNotMatch(bundle.get(file).toString(), /DEIN MATCH|DEINE MOMENTE|SZENE |"STRG"|"MAUS"|"BLICK"/);
@@ -35,6 +40,7 @@ const job = {
       startTick: 176,
       endTick: 304,
       playerName: "Player%{text}",
+      badges: ["ace", "deadeye", "trade"],
       steamId: "76561198000000001",
       kills: [
         [192, 1, 1],
@@ -44,6 +50,47 @@ const job = {
     { startTick: 280, endTick: 312, playerName: "Other", steamId: "76561198000000002", deathcam: "Opfer" },
   ],
 };
+
+test("profile badges allow only known local artwork with three stable display positions", async () => {
+  const withBadges = (badges) => validateJob({ ...job, sequences: [{ ...job.sequences[0], badges }] }).sequences[0];
+  assert.ok((await readRewindFiles()).has("badges.js"));
+  assert.equal(profileBadgeIds.length, 18);
+  assert.deepEqual(visibleBadges(undefined), []);
+  assert.equal(withBadges([]).badges, undefined);
+  const known = withBadges(["trade", "admin", "verified", "admin", "ace", "banned"]);
+  assert.deepEqual(known.badges, ["banned", "admin", "verified", "ace", "trade"]);
+  assert.deepEqual(visibleBadges(known.badges), ["banned", "admin", "verified"]);
+  for (const bad of [false, null, "admin", ["unknown"], ["__proto__"], ["https://example.com"],
+    [{}], ["verified", 0], Array(19).fill("ace")]) assert.throws(() => withBadges(bad), /Auftrag/);
+});
+
+test("animated badges arrive in order and streak badges wait for the matching kill", () => {
+  const kills = [[1, 1, 0], [1.6, 2, 1], [2.2, 3, 0], [2.8, 4, 0], [3.4, 5, 1]];
+  const row = badgeTimes(["ace", "admin", "verified"], kills);
+  // TecMon Admin gets its own tab above the plate, so it never takes a slot in the row.
+  assert.equal(isAdmin(["ace", "admin"]), true);
+  assert.deepEqual(rowBadges(["admin", "verified"]), ["verified"]);
+  assert.deepEqual(row.map((b) => b.id), ["verified", "ace"]);
+  assert.ok(row[0].at < 1, "roles arrive right after the strip unfolds");
+  assert.equal(row[1].stamp, true);
+  assert.ok(Math.abs(row[1].at - 3.45) < 1e-9, "ACE stamps in at the fifth kill");
+  // Without the streak in this scene the badge simply joins the row.
+  const plain = badgeTimes(["quad"], [[1, 1, 0], [2, 2, 0]]);
+  assert.equal(plain[0].stamp, false);
+  assert.ok(plain[0].at < 1);
+});
+
+test("FFmpeg fallback only prints built-in profile badge labels", () => {
+  const size = { width: 1920, height: 1080, fps: 60 };
+  const names = { playerFile: "player.txt", mapFile: "map.txt", profileBadges: ["trade", "ace", "ignored"] };
+  for (const graph of [
+    cyberHud({ ...size, ...names, sceneFile: "name.txt", playerLength: 10 }),
+    shortScene({ source: size, fps: 60, ...names }),
+  ]) {
+    assert.match(graph, /ACE +\/ +TRADE/);
+    assert.doesNotMatch(graph, /ignored|undefined|NaN/);
+  }
+});
 
 test("Rewind packs only checked assets, no footage, tracks or demo jobs", async () => {
   const bundle = await readRewindFiles();
@@ -78,22 +125,16 @@ test("Rewind selects a multikill from this job, keeps overlapping cuts and elaps
   assert.doesNotMatch(cuts.graph, /xfade|acrossfade/);
 });
 
-test("Shorts preserve gameplay before five-second titles and respect explicit opt-outs", () => {
-  for (const [duration, a, b] of [
-    [170, true, true],
-    [171, true, false],
-    [180, false, false],
-  ]) {
-    const plan = planRewind({ ...job, short: true }, [{ info: { duration } }], 30);
-    assert.deepEqual([plan.intro, plan.outro], [a, b]);
-    assert.equal(plan.scenes[0].duration, duration);
+test("Shorts reserve both titles and refuse overlong gameplay instead of cutting it", () => {
+  const optedOut = { ...job, branding: { enabled: false, intro: false, outro: false } };
+  for (const short of [true, false]) {
+    const plan = planRewind({ ...optedOut, short }, [{ info: { duration: 170 } }], 30);
+    assert.deepEqual([plan.intro, plan.outro], [true, true]);
+    assert.equal(plan.scenes[0].duration, 170);
   }
-  const plan = planRewind(
-    { ...job, branding: { intro: false, outro: false } },
-    [{ info: { duration: 2 } }],
-    60,
-  );
-  assert.ok(!plan.intro && !plan.outro);
+  for (const duration of [170 + 1 / 30, 171, 180]) {
+    assert.throws(() => planRewind({ ...job, short: true }, [{ info: { duration } }], 30), /2:50/);
+  }
 });
 
 test("Rewind uses locked frames and source files, first and last scene, isolated data and identical timing", async () => {
@@ -159,6 +200,8 @@ test("Rewind uses locked frames and source files, first and last scene, isolated
     plans.map((p) => p.frames),
     [300, 60, 120, 30, 300],
   );
+  assert.deepEqual(plans[2].scene.meta.badges, ["ace", "deadeye", "trade"]);
+  assert.deepEqual(plans[3].scene.meta.badges, []);
   assert.equal(plans[3].scene.meta.death, "Opfer");
   assert.equal(plans[3].scene.track, null);
   assert.deepEqual(durations, [5, 1, 2, 0.5, 5, 13.5]);
@@ -168,36 +211,57 @@ test("Rewind uses locked frames and source files, first and last scene, isolated
 test("team video preserves all three scenes and adds one transition except on a deathcam", async () => {
   const directory = await mkdtemp(path.join(tmpdir(), "tm-team-"));
   const assets = verifyBrandingPack(await readFile(new URL("../branding/TecMon-Branding-v3.json", import.meta.url)));
+  const motion = verifyMotionPack(await readFile(new URL("../branding/TecMon-Motion-v4.json", import.meta.url)));
   const [a, b] = job.sequences;
   const sequences = [a, b, { ...b, startTick: 320, endTick: 448, kills: [] }];
   for (const [i, s] of sequences.entries()) {
     await writeFile(path.join(directory, sequenceFile(s, i)), "mock-source");
   }
-  const draw = async ({ output }) => {
+  const draw = async ({ output, plan, resources }) => {
+    if (plan.kind === "switch") {
+      assert.equal(plan.frames, 33);
+      assert.equal(plan.scene.nextPlayer, "Player text");
+      assert.doesNotMatch(JSON.stringify(plan), /765611|sequence-.*mp4/);
+      for (const name of ["outgoing.jpg", "example.jpg", "spool.jpg", "address.png", "logo.webp"])
+        assert.ok(resources.has("assets/" + name));
+    }
     await writeFile(output, "checked");
     return { path: output, sha256: sha256("checked") };
   };
   for (const deathcam of ["", "Alpha"]) {
-    const parts = [];
+    const parts = [], stills = [];
     await renderBranding({
       job: {
         ...job, branding: { intro: false, outro: false },
         sequences: [a, { ...b, deathcam }, sequences[2]],
       },
-      directory, assets,
+      directory, assets, motion,
       rewind: (options) => renderRewind({ ...options, edge: "fixture", draw }),
       probe: async () => ({ width: 1280, height: 720, duration: 0.6, fps: 30, audio: false }),
       progress: (message) => assert.doesNotMatch(message, /nicht verfügbar/),
       execute: async ({ args, files }) => {
         const output = args.at(-1);
+        if (output.endsWith(".jpg")) {
+          assert.equal(files.length, 1);
+          assert.equal(files[0].sha256, sha256("mock-source"));
+          stills.push(path.basename(files[0].path));
+          const jpeg = Buffer.alloc(64, 0xff);
+          jpeg[1] = 0xd8;
+          return writeFile(output, jpeg);
+        }
         if (path.basename(output).startsWith("switch-")) {
-          assert.ok(files.some(f => f.path.endsWith("rewind-name-1.txt")));
-          assert.ok(files.some(f => f.path.endsWith("cyber-stinger.png")));
+          assert.ok(files.some((f) => f.path.endsWith("switch-rewind-1.frames")));
+          assert.ok(!files.some((f) => /cyber-stinger|motion-switch/.test(f.path)));
+          assert.ok(args.includes("1:a:0"), "silence keeps the original game sound on its own timeline");
         }
         parts.push(Number(args[args.indexOf("-t") + 1]));
         await writeFile(output, "mp4");
       },
     });
-    assert.deepEqual(parts, deathcam ? [0.6, 0.6, 0.6, 1.8] : [0.6, 1.1, 0.6, 0.6, 2.9]);
+    const transition = deathcam ? [] : [sequenceFile(a, 0), sequenceFile(b, 1), sequenceFile(b, 1)];
+    const opener = deathcam ? sequenceFile(a, 0) : sequenceFile(b, 1);
+    const last = sequenceFile(sequences[2], 2);
+    assert.deepEqual(stills, [opener, opener, ...transition, last, last]);
+    assert.deepEqual(parts, deathcam ? [5, 0.6, 0.6, 0.6, 5, 11.8] : [5, 0.6, 1.1, 0.6, 0.6, 5, 12.9]);
   }
 });

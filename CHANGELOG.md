@@ -3,7 +3,7 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## 0.76.4 · Chat-Finder: Chat automatisch finden und überdecken (18.12.2026)
+## 0.77.1 · Chat-Finder: Chat automatisch finden und überdecken (18.12.2026)
 
 Stand: lokal, PR offen, nicht gemergt. Nutzerwunsch 18.12.2026: „Chat-Finder, der erkennt, was ein Chat ist, und diesen Chat auch
 überdeckt, im Prinzip Google Translate für einen Bereich, ein universeller Gaming-Übersetzer“.
@@ -19,11 +19,20 @@ Stand: lokal, PR offen, nicht gemergt. Nutzerwunsch 18.12.2026: „Chat-Finder, 
 - Grenzen: braucht mindestens zwei Chatzeilen mit Namen (oder eine plus zwei weitere Zeilen darunter), ein leerer Chat wird nicht
   gefunden. Chats ohne „Name:“-Form (etwa nur Sprechblasen) erkennt der Finder nicht. Nur unter Linux/Mono gebaut und mit
   Node-Tests geprüft (Erkennung mit nachgebauten OCR-Zeilen); echtes Windows mit echten Spielen offen.
+## 0.77.0 · Profil-Badges und kürzere Spielerwechsel (24.12.2026, ergänzt 26.12.2026)
+
+Entwicklungszweig, noch nicht veröffentlicht. Stand 26.12.2026: PR #264 = Codex-PR #259 mit `main` zusammengeführt (zuerst 0.76.2, dann 0.76.3 aus #263; Konflikte nur bei Versionsnummer, CHANGELOG, README und der Capability-Liste in `server.mjs`). Lokal 501 Tests bestanden. Der FFmpeg-Ersatz zeigt die englischen Namen der Badges.
+
+- CS2-Demovideos enthalten immer Wasserzeichen, Intro und Outro. Auch alte Aufträge mit deaktivierten Schaltern werden mit allen drei Elementen ausgegeben. Shorts lassen für die Szenen 2:50 zu. Überlange Aufträge werden abgewiesen.
+- Der FFmpeg-Ersatz verwendet im Hochformat eigene Titelbilder und zeigt die optionalen Demo-Eingaben auch im Querformat. Deathcams bleiben ohne Eingaben.
+- Rewind zeigt unter der goldumrandeten Adresse bis zu drei Badges je Spieler, in Shorts unter der Zeitlinie. Aufträge mit `profile-badges-v1` verwenden ausschließlich feste Kennungen für sechs Profil-Badges und zwölf automatisch berechnete Leistungen. Die Grafik nutzt ausschließlich geprüfte lokale Symbole.
+- Badges sind animiert (Nutzerwunsch 26.12.2026): Die Leiste klappt nach dem Namensschild auf, die Badges springen nacheinander mit Ring, Funken und Glanzstreifen hinein, der Glanz wiederholt sich alle sechs Sekunden. Admin trägt einen wandernden Goldschimmer. Triple, Quad und Ace warten als gestrichelter Platz und erscheinen erst beim passenden Kill der Szene. Bewegung reduziert zeigt den Endzustand ohne Animation.
+- TecMon Admin ist ein besonderes Badge (Nutzerwunsch 26.12.2026): eigenes goldenes Schild mit Krone, das unter der Badge-Reihe an der Unterkante der Karte herausfährt, funkelt und alle fünf Sekunden glänzt; es belegt keinen Platz mehr in der Reihe. Die Kill-Anzeige (HEADSHOT, DOUBLE KILL bis ACE) bleibt oben über dem Namensschild. Im Short hängt das Schild ebenfalls unter der Badge-Reihe. Der goldene Streifen rechts läuft jetzt bündig bis zur Unterkante der ganzen Karte.
+- Der POV-Wechsel zeigt den nächsten Spielernamen im violett-goldenen Filmstreifen des Intros. Rewind nutzt Bilder der nächsten Perspektive. Im FFmpeg-Ersatz stammen die Standbilder aus den beiden benachbarten Szenen. Beide Wechsel dauern 1,1 Sekunden. Die Spielzeit bleibt vollständig erhalten. Beim gleichen Spieler und bei Deathcams entfällt der Übergang.
 
 ## 0.76.3 · Fortschritt eines Videoauftrags auf der Webseite (26.12.2026)
 
-Offener PR, noch nicht gemergt und nicht veröffentlicht. `npm test`: 467 bestanden, 2 schlagen auch auf `main`
-fehl (Cockpit-Navigation und i18n unter Node 22 im Container, nicht durch diese Änderung). Auf Windows nicht geprüft.
+Gemergt 26.12.2026 als PR #263 (Commit `091a5ff`), zusammen mit Webseiten-PR #328 (Commit `ad27349`). Auf Windows nicht geprüft.
 
 - Anlass (Nutzermeldung 26.12.2026): Nach der Aufnahme schließt sich CS2 absichtlich, danach rendert der Companion das
   Branding noch einige Minuten. Die Webseite zeigte in dieser Zeit nur „CS2-Auftrag läuft …“; das sah wie ein Absturz aus.

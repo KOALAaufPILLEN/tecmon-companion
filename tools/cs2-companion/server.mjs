@@ -206,6 +206,7 @@ export async function createCompanion({
   verifyGame = verifyCs2,
   loadAssets = loadBrandingPack,
   loadMotion = loadMotionPack,
+  renderVideo = renderBranding,
   openPath = openInExplorer,
   onUpdateExit,
   now,
@@ -955,23 +956,13 @@ export async function createCompanion({
     } finally {
       await handle.close();
     }
-    const branding = job.job.branding.enabled;
-    let assets;
-    if (branding) {
-      if (!installation)
-        throw new Error(
-          "Video-Branding benötigt den installierten Windows-Companion 0.6 oder neuer. Alternativ Branding im Auftrag deaktivieren.",
-        );
-      job.status = "preparing";
-      job.log += "\nVersionierte TecMon-Visuals laden und feste SHA-256-Prüfsummen prüfen …";
-      assets = await loadAssets(path.join(installation.profileDir, "Branding"));
-      if (job.job.branding.intro || new Set(job.job.sequences.map((s) => s.steamId)).size > 1) {
-        // Animiertes Intro und Spielerwechsel: Netzfehler -> statische Variante, falsche Prüfsumme -> Abbruch.
-        const motion = await loadMotion(path.join(installation.profileDir, "Branding"));
-        if (motion) assets = { ...assets, motion };
-        else job.log += "\nAnimiertes Intro nicht erreichbar, statisches TecMon-Intro wird genutzt.";
-      }
-    }
+    if (!installation) throw new Error("Für CS2-Videos wird der installierte Windows-Companion benötigt.");
+    job.status = "preparing";
+    job.log += "\nVersionierte TecMon-Visuals laden und feste SHA-256-Prüfsummen prüfen …";
+    let assets = await loadAssets(path.join(installation.profileDir, "Branding"));
+    const motion = await loadMotion(path.join(installation.profileDir, "Branding"));
+    if (motion) assets = { ...assets, motion };
+    else job.log += "\nAnimiertes Intro nicht erreichbar, statisches TecMon-Intro wird genutzt.";
     const output = path.join(dataDir, job.id);
     await mkdir(output, { recursive: true });
     // Agenten- und Skin-Tausch: Aufnahme aus einer umgeschriebenen Kopie, das Original bleibt unverändert.
@@ -994,7 +985,7 @@ export async function createCompanion({
     const recording = recordingConfig(job.job, recordDemo, output, input.quality, cameras);
     job.rawDir = recording.outputFolderPath;
     job.sceneCount = recording.sequences.length;
-    if (branding) recording.concatenateSequences = false; // Keep exact scene boundaries for player labels.
+    recording.concatenateSequences = false; // Keep exact scene boundaries for player labels.
     if (installation)
       recording.ffmpegSettings = {
         ...recording.ffmpegSettings,
@@ -1044,30 +1035,28 @@ export async function createCompanion({
       } finally {
         await agentSwap.cleanup(swapCopy);
       }
-      return finishRecording(job, output, branding, assets);
+      return finishRecording(job, output, assets);
     }
   }
-  async function finishRecording(job, output, branding, assets) {
+  async function finishRecording(job, output, assets) {
     // /bridge/video liest die fertige MP4 aus diesem Ordner.
     job.output = output;
-    if (branding) {
-      job.status = "branding";
-      const final = await renderBranding({
-        job: job.job,
-        directory: output,
-        assets,
-        motion: assets.motion || null,
-        ffmpeg: installation.ffmpegExe,
-        launcher: path.join(root, "TecMon Companion.exe"),
-        progress: (message) => {
-          job.log += `\n${message}`;
-        },
-      });
-      job.files = [path.relative(output, final)];
-    } else job.files = await mp4s(output);
+    job.status = "branding";
+    const final = await renderVideo({
+      job: job.job,
+      directory: output,
+      assets,
+      motion: assets.motion || null,
+      ffmpeg: installation.ffmpegExe,
+      launcher: path.join(root, "TecMon Companion.exe"),
+      progress: (message) => {
+        job.log += `\n${message}`;
+      },
+    });
+    job.files = [path.relative(output, final)];
     if (!job.files.length) throw new Error("Keine MP4 erzeugt. Protokoll im Companion prüfen.");
     job.status = "done";
-    if (branding) job.scenes = await scenes.finished(job.id).catch(() => null);
+    job.scenes = await scenes.finished(job.id).catch(() => null);
   }
   async function readInput(req, limit = 65536) {
     if (req.method !== "POST" || req.headers["content-type"] !== "application/json")
@@ -1129,7 +1118,7 @@ export async function createCompanion({
       return json(res, 200, {
         version: VERSION,
         active,
-        capabilities: ["browser-demo-v1",JOB_PROGRESS_CAPABILITY,...(installation ? [JOB_DELETE_CAPABILITY] : []),"xray-v1","insights-v1","insights-v2",DEMO_FETCH_CAPABILITY,...(games.has("cs2") ? [LINEUP_PRACTICE_CAPABILITY] : []),...(games.has("fortnite") ? [FORTNITE_REPLAYS_CAPABILITY] : []),...(installation ? [CLIP_CAPABILITY,"video-branding-v1","video-style-v1","video-filter-v1",FILTER_V2_CAPABILITY,"kill-badge-v1","deathcam-label-v1","shorts-v1","input-overlay-v1","camera-points-v1",ENGINE_CAPABILITY,SCRIPT_CAPABILITY,SESSION_CAPABILITY,ANGLE_CAPABILITY,AUTO_CAPABILITY,...(games.has("cs2") ? [BACKLOG_CAPABILITY,STATS_PROGRESS_CAPABILITY] : []),SKIN_SETUP_CAPABILITY,...(skinSwap.enabled && agentSwap.available ? [SKIN_CAPABILITY,SKIN_KNIFE_CAPABILITY,SKIN_SIDE_CAPABILITY,SKIN_LEGACY_CAPABILITY,SKIN_STICKER_CAPABILITY] : []),...(agentSwap.available ? [AGENT_CAPABILITY,CHICKEN_CAPABILITY,CHICKEN_BREED_CAPABILITY] : [])] : [])],
+        capabilities: ["browser-demo-v1",JOB_PROGRESS_CAPABILITY,...(installation ? [JOB_DELETE_CAPABILITY] : []),"xray-v1","insights-v1","insights-v2",DEMO_FETCH_CAPABILITY,...(games.has("cs2") ? [LINEUP_PRACTICE_CAPABILITY] : []),...(games.has("fortnite") ? [FORTNITE_REPLAYS_CAPABILITY] : []),...(installation ? [CLIP_CAPABILITY,"video-branding-v1","video-style-v1","video-filter-v1",FILTER_V2_CAPABILITY,"kill-badge-v1","profile-badges-v1","deathcam-label-v1","shorts-v1","input-overlay-v1","camera-points-v1",ENGINE_CAPABILITY,SCRIPT_CAPABILITY,SESSION_CAPABILITY,ANGLE_CAPABILITY,AUTO_CAPABILITY,...(games.has("cs2") ? [BACKLOG_CAPABILITY,STATS_PROGRESS_CAPABILITY] : []),SKIN_SETUP_CAPABILITY,...(skinSwap.enabled && agentSwap.available ? [SKIN_CAPABILITY,SKIN_KNIFE_CAPABILITY,SKIN_SIDE_CAPABILITY,SKIN_LEGACY_CAPABILITY,SKIN_STICKER_CAPABILITY] : []),...(agentSwap.available ? [AGENT_CAPABILITY,CHICKEN_CAPABILITY,CHICKEN_BREED_CAPABILITY] : [])] : [])],
       });
     // Skin-Tausch von der Webseite ein- und ausschalten (skin-swap-setup-v1); Einschalten nur mit bestätigtem Hinweis.
     if (url.pathname === "/bridge/skins" && (req.method === "GET" || req.method === "POST")) {

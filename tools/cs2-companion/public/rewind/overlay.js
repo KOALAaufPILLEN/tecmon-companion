@@ -1,3 +1,4 @@
+import { isAdmin, paintAdminTab, paintBadges, rowBadges } from "./badges.js";
 import { paintInputs } from "./panel.js";
 import { videoText } from "./video-text.js";
 import { letters, loadWordmark, address } from "./word.js";
@@ -24,6 +25,7 @@ export async function makeHud(src, canvas, track, info) {
     }),
   );
   const [logo, normal, blink, happy, wink, focus] = is;
+  let calm = false;
   const font = await new FontFace("TM", "url(" + src("font.ttf") + ")").load();
   document.fonts.add(font);
   const poly = (path, fill, stroke, width = 1) => {
@@ -124,9 +126,26 @@ export async function makeHud(src, canvas, track, info) {
     const W = Math.round(186 + sw + 105),
       end = W - 92;
     const center = (W - 20) / 2;
+    const gold = grad(16, 110, W - 23, 110, ["#ffda88", "#b57837", "#fff1ad", "#d39742", "#ffe29a"]);
+    if (rowBadges(info.badges).length) {
+      // The strip unfolds after the name plate, then the badges arrive one by one.
+      const open = calm ? 1 : 1 - (1 - f((t - 0.32) / 0.28)) ** 3;
+      c.save();
+      c.translate(16, 0);
+      c.scale(Math.max(0.001, open), 1);
+      c.translate(-16, 0);
+      poly(
+        "M16 148H" + (W - 31) + "l-9 43H30l-14-14Z",
+        grad(16, 148, W - 31, 191, ["#1c1033fa", "#090715fa", "#211038fa"]),
+        gold, 2,
+      );
+      c.restore();
+      if (open > 0.98) paintBadges(c, info.badges, center - 2, 169, W - 82, t, info.kills, calm);
+    }
     poly(
       "M16 109H" + (W - 23) + "l-8 39H16Z",
       grad(16, 109, W - 23, 109, ["#1b0e2fec", "#0a0818f7", "#1c0c31eb"]),
+      gold, 2.4,
     );
     for (const sign of [-1, 1]) {
       const x = center + sign * 148,
@@ -158,7 +177,16 @@ export async function makeHud(src, canvas, track, info) {
     c.restore();
     poly(plate, null, grad(0, 0, W, 0, ["#ecc070", "#aa72fc", "#f5bf5d"]), 1.6);
     poly("M1 26L26 0H143L142 4H28L5 28V90L0 88Z", grad(0, 0, 145, 0, ["#faf0af", "#eda84b", "#eeb45900"]));
-    poly("M" + (W + 6) + " 0h6l-23 110h-6Z", grad(0, 0, 0, 110, ["#ffe497", "#d59745"]));
+    // The gold edge runs flush down the whole card: plate, address row and, when shown, the badge strip.
+    const edge = rowBadges(info.badges).length ? 191 : 148;
+    const drop = (23 * edge) / 110;
+    poly(
+      "M" + (W + 6) + " 0h6l" + -drop + " " + edge + "h-6Z",
+      grad(0, 0, 0, edge, ["#ffe497", "#eab45a", "#d59745"]),
+    );
+    // TecMon Admin is a special badge: its own gold tab on top of the plate, not a slot in the row.
+    // TecMon Admin hangs below the card, under the badge strip, so the kill banner keeps the top.
+    if (isAdmin(info.badges)) paintAdminTab(c, 150, edge - 1, t, calm, true);
     // The drone reads the real event. No extra attention cues while aiming.
     const img =
       active && age < 0.52
@@ -232,6 +260,7 @@ export async function makeHud(src, canvas, track, info) {
     showKeys = false,
     opacity = 0.42,
   ) => {
+    calm = reduced;
     let [tick, n, hs] = [...info.kills].reverse().find(([s]) => t >= s) || [-5, 0, 0];
     let age = t - tick;
     c.setTransform(canvas.width / 1920, 0, 0, canvas.height / 1080, 0, 0);

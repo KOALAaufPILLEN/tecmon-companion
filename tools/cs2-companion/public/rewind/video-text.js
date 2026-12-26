@@ -4,6 +4,7 @@ export const videoText = Object.freeze({
   matchOutro: "YOUR MATCH. YOUR MOMENTS.",
   clipOutro: "YOUR GAME. YOUR MOMENTS.",
   teamHighlights: "TEAM HIGHLIGHTS",
+  nextPlayer: "NEXT PLAYER",
   player: "Player",
   scene: "SCENE",
   control: "CTRL",
