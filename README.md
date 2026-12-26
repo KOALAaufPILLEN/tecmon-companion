@@ -295,7 +295,7 @@ npm start
 
 Source mode opens my local web page. Native file dialogs, the desktop figure and a managed installation require the Windows build. See [BUILDING.md](BUILDING.md) for packaging and [AGENTS.md](AGENTS.md) for contribution rules. Merging a new app version to `main` automatically triggers a release.
 
-The website checks `/bridge/state` before using a feature. Existing capability identifiers are kept stable. With `job-progress-v1`, `/bridge/job` also reports the current step, "scene x of y" while recording and branding, elapsed time and, after a failure, the step and my own error message without file paths, so the website can show what a video job is doing even after CS2 has closed. With `job-delete-v1`, the website can ask me to delete a finished job folder (video, single scenes and temporary files of that job) once its upload is confirmed and you chose not to keep the video on your PC; I refuse while I'm working on a video and never touch other jobs:
+The website checks `/bridge/state` before using a feature. Existing capability identifiers are kept stable. With `job-progress-v1`, `/bridge/job` also reports the current step, "scene x of y" while recording and branding, elapsed time and, after a failure, the step and my own error message without file paths, so the website can show what a video job is doing even after CS2 has closed. With `job-delete-v1`, the website can ask me to delete a finished job folder (video, single scenes and temporary files of that job) once its upload is confirmed and you chose not to keep the video on your PC; I refuse while I'm working on a video and never touch other jobs. With `cs2-running-v1`, the website can ask me whether `cs2.exe` is still open, so it can remind you to close the game before a recording starts; I only look at the Windows process list and answer yes, no or unknown:
 
 | Available when | Capabilities |
 | --- | --- |
@@ -304,6 +304,7 @@ The website checks `/bridge/state` before using a feature. Existing capability i
 | Managed installation (camera, highlights and skin setup) | `camera-script-v1`, `camera-session-v1`, `camera-angle-v1`, `auto-highlights-v1`, `skin-swap-setup-v1` |
 | Managed installation with CS2 package | `recent-matches-v1`, `stats-progress-v1` |
 | CS2 package installed | `lineup-practice-v1` |
+| CS2 package installed, on Windows | `cs2-running-v1` |
 | Fortnite package installed | `fortnite-replays-v1` |
 | Bundled `tecmon-demo-rewriter.exe` also available | `agent-swap-v1`, `chicken-v1`, `chicken-breed-v1` |
 | Skin swapping enabled and rewriter present (including scene-based weapon selection and knife animation checks) | `skin-swap-v1`, `skin-swap-v2`, `skin-side-v1`, `skin-legacy-v1`, `skin-stickers-v1`, `skin-vanilla-v1` |

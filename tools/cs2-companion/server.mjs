@@ -45,6 +45,7 @@ import { createFigureModel, FIGURE_BASE_MODELS } from "./figure-model.mjs";
 import { JOB_PROGRESS_CAPABILITY, cleanReason, jobProgress, trackPhase } from "./job-progress.mjs";
 /** Fertigen Auftrag nach bestätigtem Upload löschen (POST /bridge/job/delete). */
 const JOB_DELETE_CAPABILITY = "job-delete-v1";
+const CS2_RUNNING_CAPABILITY = "cs2-running-v1";
 import { workState } from "./work-status.mjs";
 import { createSkinSwap, hasSkins, SKIN_CAPABILITY, SKIN_KNIFE_CAPABILITY, SKIN_SETUP_CAPABILITY, SKIN_SIDE_CAPABILITY, SKIN_LEGACY_CAPABILITY, SKIN_STICKER_CAPABILITY, SKIN_OTHERS_CAPABILITY, SKIN_VANILLA_CAPABILITY } from "./skin-swap.mjs";
 import { AGENT_CAPABILITY, CHICKEN_BREED_CAPABILITY, CHICKEN_CAPABILITY, createAgentSwap, hasAgents } from "./agent-swap.mjs";
@@ -1118,8 +1119,14 @@ export async function createCompanion({
       return json(res, 200, {
         version: VERSION,
         active,
-        capabilities: ["browser-demo-v1",JOB_PROGRESS_CAPABILITY,...(installation ? [JOB_DELETE_CAPABILITY] : []),"xray-v1","insights-v1","insights-v2",DEMO_FETCH_CAPABILITY,...(games.has("cs2") ? [LINEUP_PRACTICE_CAPABILITY] : []),...(games.has("fortnite") ? [FORTNITE_REPLAYS_CAPABILITY] : []),...(installation ? [CLIP_CAPABILITY,"video-branding-v1","video-style-v1","video-filter-v1",FILTER_V2_CAPABILITY,"kill-badge-v1","profile-badges-v1","deathcam-label-v1","shorts-v1","input-overlay-v1","camera-points-v1",ENGINE_CAPABILITY,SCRIPT_CAPABILITY,SESSION_CAPABILITY,ANGLE_CAPABILITY,AUTO_CAPABILITY,...(games.has("cs2") ? [BACKLOG_CAPABILITY,STATS_PROGRESS_CAPABILITY] : []),SKIN_SETUP_CAPABILITY,...(skinSwap.enabled && agentSwap.available ? [SKIN_CAPABILITY,SKIN_KNIFE_CAPABILITY,SKIN_SIDE_CAPABILITY,SKIN_LEGACY_CAPABILITY,SKIN_STICKER_CAPABILITY,SKIN_VANILLA_CAPABILITY] : []),...(agentSwap.available ? [AGENT_CAPABILITY,SKIN_OTHERS_CAPABILITY,CHICKEN_CAPABILITY,CHICKEN_BREED_CAPABILITY] : [])] : [])],
+        capabilities: ["browser-demo-v1",JOB_PROGRESS_CAPABILITY,...(installation ? [JOB_DELETE_CAPABILITY] : []),"xray-v1","insights-v1","insights-v2",DEMO_FETCH_CAPABILITY,...(games.has("cs2") ? [LINEUP_PRACTICE_CAPABILITY] : []),...(games.has("cs2") && cs2ProcessCheck() ? [CS2_RUNNING_CAPABILITY] : []),...(games.has("fortnite") ? [FORTNITE_REPLAYS_CAPABILITY] : []),...(installation ? [CLIP_CAPABILITY,"video-branding-v1","video-style-v1","video-filter-v1",FILTER_V2_CAPABILITY,"kill-badge-v1","profile-badges-v1","deathcam-label-v1","shorts-v1","input-overlay-v1","camera-points-v1",ENGINE_CAPABILITY,SCRIPT_CAPABILITY,SESSION_CAPABILITY,ANGLE_CAPABILITY,AUTO_CAPABILITY,...(games.has("cs2") ? [BACKLOG_CAPABILITY,STATS_PROGRESS_CAPABILITY] : []),SKIN_SETUP_CAPABILITY,...(skinSwap.enabled && agentSwap.available ? [SKIN_CAPABILITY,SKIN_KNIFE_CAPABILITY,SKIN_SIDE_CAPABILITY,SKIN_LEGACY_CAPABILITY,SKIN_STICKER_CAPABILITY,SKIN_VANILLA_CAPABILITY] : []),...(agentSwap.available ? [AGENT_CAPABILITY,SKIN_OTHERS_CAPABILITY,CHICKEN_CAPABILITY,CHICKEN_BREED_CAPABILITY] : [])] : [])],
       });
+    // „CS2 ist noch offen“ im Startklar-Check der Webseite (cs2-running-v1): nur ja/nein, null = Prüfung nicht möglich.
+    if (req.method === "GET" && url.pathname === "/bridge/cs2") {
+      if (!games.has("cs2")) return json(res, 409, { error: "Das CS2-Paket ist im Companion nicht installiert." });
+      const check = cs2ProcessCheck();
+      return json(res, 200, { running: check ? await Promise.resolve(check("cs2.exe")).then(Boolean, () => null) : null });
+    }
     // Skin-Tausch von der Webseite ein- und ausschalten (skin-swap-setup-v1); Einschalten nur mit bestätigtem Hinweis.
     if (url.pathname === "/bridge/skins" && (req.method === "GET" || req.method === "POST")) {
       if (!installation)
@@ -2308,8 +2315,12 @@ export async function createCompanion({
    * ob CS2 läuft: Der Companion verschwand dann mitten im Match für den Neustart.
    * Prozessabfragefehler verschieben das Update (wie bei externalBlocked()).
    */
+  /** Prozessabfrage für cs2.exe (nur Prozessliste, kein Zugriff auf das Spiel); null, wo es sie nicht gibt. */
+  function cs2ProcessCheck() {
+    return engineSystem.auto?.isRunning || (process.platform === "win32" ? processQuery : null);
+  }
   async function gameRunning() {
-    const check = engineSystem.auto?.isRunning || (process.platform === "win32" ? processQuery : null);
+    const check = cs2ProcessCheck();
     if (!check) return false;
     try { return await check("cs2.exe"); } catch { return true; }
   }

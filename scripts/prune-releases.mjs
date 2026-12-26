@@ -31,14 +31,25 @@ export function planRetention(releases, latestId) {
   return {keep, remove};
 }
 
-export async function verifyRepositoryAssets(request = fetch) {
+// raw.githubusercontent.com antwortet der CI zeitweise mit 429/5xx. Nur solche Antworten begrenzt wiederholen;
+// Größe und Prüfsumme bleiben Pflicht, jeder andere Fehler bricht sofort ab.
+const RETRY_WAITS = [5000, 15000, 45000];
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+export async function verifyRepositoryAssets(request = fetch, wait = sleep) {
   for (const [url, limit, verify] of [
     [BRANDING_URL, 1024 * 1024, verifyBrandingPack],
     [MOTION_URL, 32 * 1024 * 1024, verifyMotionPack],
     [FIGURE_MODEL_URL, FIGURE_MODEL.size, verifyFigureModel],
   ]) {
     if (!/^https:\/\/raw\.githubusercontent\.com\/KOALAaufPILLEN\/tecmon-companion\/[a-f0-9]{40}\//.test(url)) throw Error('Asset source must be a fixed repository commit');
-    const response = await request(url, {signal: AbortSignal.timeout(180000)});
+    let response = await request(url, {signal: AbortSignal.timeout(180000)});
+    for (const ms of RETRY_WAITS) {
+      if (response.status !== 429 && !(response.status >= 500)) break;
+      await response.body?.cancel?.();
+      await wait(ms);
+      response = await request(url, {signal: AbortSignal.timeout(180000)});
+    }
     if (!response.ok || !response.body) throw Error(`Repository asset unavailable: ${response.status}`);
     const chunks = []; let size = 0;
     for await (const chunk of response.body) {

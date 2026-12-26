@@ -3,9 +3,20 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.78.3 · Webseite sieht, ob CS2 noch offen ist (26.12.2026)
+
+Stand: gemergt am 26.12.2026 (PR #270) nach Freigabe des Nutzers. Gehört zum Website-PR #337 „Demo-Manager in fünf Schritten“. Node-Tests bestanden; auf
+echtem Windows noch nicht geprüft.
+
+- Neue Capability `cs2-running-v1` (`GET /bridge/cs2`): Der Startklar-Check im Demo-Manager zeigt damit vor der Aufnahme
+  „CS2 ist noch offen“. Der Companion schaut dafür nur in die Prozessliste von Windows und antwortet ja, nein oder
+  unbekannt. Er beendet CS2 nie; die eigene Prüfung direkt vor der Aufnahme bleibt.
+- Release-Bau: Antwortet GitHub bei der Prüfung der Ersatzdateien mit 429 oder 5xx, wird sie höchstens dreimal wiederholt.
+  Prüfsummen und Größen bleiben Pflicht.
+
 ## 0.78.2 · Waffen ohne Skin im Video (26.12.2026)
 
-Stand: offener PR, noch nicht gemergt. Gehört zum Website-PR „Demo-Manager aufgeräumt“. Rust- und Node-Tests bestanden;
+Stand: gemergt am 26.12.2026 (PR #269, a4de9da) nach Freigabe des Nutzers. Gehört zu Website-PR #336. Rust- und Node-Tests bestanden;
 mit einer echten CS2-Aufnahme noch nicht geprüft.
 
 - Neue Capability `skin-vanilla-v1`: Waffen-Skins mit Paintkit 0 sind erlaubt und zeigen die Standardlackierung
