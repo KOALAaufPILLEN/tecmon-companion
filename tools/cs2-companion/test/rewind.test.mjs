@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { cyberHud } from "../cyber-hud.mjs";
 import { shortScene } from "../input-overlay.mjs";
 import { validateJob } from "../job.mjs";
-import { badgeTimes, profileBadgeIds, visibleBadges } from "../public/rewind/badges.js";
+import { badgeTimes, isAdmin, profileBadgeIds, rowBadges, visibleBadges } from "../public/rewind/badges.js";
 import { verifyBrandingPack, verifyMotionPack, sha256 } from "../branding-assets.mjs";
 import { renderBranding, sequenceFile } from "../video-branding.mjs";
 import { readRewindFiles } from "../rewind-renderer.mjs";
@@ -67,10 +67,13 @@ test("profile badges allow only known local artwork with three stable display po
 test("animated badges arrive in order and streak badges wait for the matching kill", () => {
   const kills = [[1, 1, 0], [1.6, 2, 1], [2.2, 3, 0], [2.8, 4, 0], [3.4, 5, 1]];
   const row = badgeTimes(["ace", "admin", "verified"], kills);
-  assert.deepEqual(row.map((b) => b.id), ["admin", "verified", "ace"]);
-  assert.ok(row[0].at < row[1].at && row[1].at < 1, "roles arrive right after the strip unfolds");
-  assert.equal(row[2].stamp, true);
-  assert.ok(Math.abs(row[2].at - 3.45) < 1e-9, "ACE stamps in at the fifth kill");
+  // TecMon Admin gets its own tab above the plate, so it never takes a slot in the row.
+  assert.equal(isAdmin(["ace", "admin"]), true);
+  assert.deepEqual(rowBadges(["admin", "verified"]), ["verified"]);
+  assert.deepEqual(row.map((b) => b.id), ["verified", "ace"]);
+  assert.ok(row[0].at < 1, "roles arrive right after the strip unfolds");
+  assert.equal(row[1].stamp, true);
+  assert.ok(Math.abs(row[1].at - 3.45) < 1e-9, "ACE stamps in at the fifth kill");
   // Without the streak in this scene the badge simply joins the row.
   const plain = badgeTimes(["quad"], [[1, 1, 0], [2, 2, 0]]);
   assert.equal(plain[0].stamp, false);

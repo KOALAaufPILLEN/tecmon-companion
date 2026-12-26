@@ -1,5 +1,5 @@
 import { letters, loadWordmark, address } from "./word.js";
-import { paintBadges } from "./badges.js";
+import { isAdmin, paintAdminTab, paintBadges, rowBadges } from "./badges.js";
 import { paintInputs } from "./panel.js";
 import { killTime } from "./video-text.js";
 // Portrait overlay for a centre crop. The source remains on its original timeline.
@@ -86,7 +86,8 @@ export async function makePortrait(src, canvas, track, meta) {
     letters(c, 798, 90, 211);
     address(c, 798, 137, 224);
     c.restore();
-    if (meta.badges?.length) {
+    if (isAdmin(meta.badges)) paintAdminTab(c, 178, 58, t);
+    if (rowBadges(meta.badges).length) {
       c.save();
       c.translate(476, 331);
       c.scale(1.25, 1.25);

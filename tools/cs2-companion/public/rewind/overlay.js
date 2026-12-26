@@ -1,4 +1,4 @@
-import { paintBadges } from "./badges.js";
+import { ADMIN_TAB, isAdmin, paintAdminTab, paintBadges, rowBadges } from "./badges.js";
 import { paintInputs } from "./panel.js";
 import { videoText } from "./video-text.js";
 import { letters, loadWordmark, address } from "./word.js";
@@ -127,7 +127,7 @@ export async function makeHud(src, canvas, track, info) {
       end = W - 92;
     const center = (W - 20) / 2;
     const gold = grad(16, 110, W - 23, 110, ["#ffda88", "#b57837", "#fff1ad", "#d39742", "#ffe29a"]);
-    if (info.badges?.length) {
+    if (rowBadges(info.badges).length) {
       // The strip unfolds after the name plate, then the badges arrive one by one.
       const open = calm ? 1 : 1 - (1 - f((t - 0.32) / 0.28)) ** 3;
       c.save();
@@ -177,7 +177,15 @@ export async function makeHud(src, canvas, track, info) {
     c.restore();
     poly(plate, null, grad(0, 0, W, 0, ["#ecc070", "#aa72fc", "#f5bf5d"]), 1.6);
     poly("M1 26L26 0H143L142 4H28L5 28V90L0 88Z", grad(0, 0, 145, 0, ["#faf0af", "#eda84b", "#eeb45900"]));
-    poly("M" + (W + 6) + " 0h6l-23 110h-6Z", grad(0, 0, 0, 110, ["#ffe497", "#d59745"]));
+    // The gold edge runs flush down the whole card: plate, address row and, when shown, the badge strip.
+    const edge = rowBadges(info.badges).length ? 191 : 148;
+    const drop = (23 * edge) / 110;
+    poly(
+      "M" + (W + 6) + " 0h6l" + -drop + " " + edge + "h-6Z",
+      grad(0, 0, 0, edge, ["#ffe497", "#eab45a", "#d59745"]),
+    );
+    // TecMon Admin is a special badge: its own gold tab on top of the plate, not a slot in the row.
+    if (isAdmin(info.badges)) paintAdminTab(c, 150, 1, t, calm);
     // The drone reads the real event. No extra attention cues while aiming.
     const img =
       active && age < 0.52
@@ -226,7 +234,7 @@ export async function makeHud(src, canvas, track, info) {
     if (enter > 0) {
       c.save();
       c.globalAlpha = enter;
-      c.translate(142, -40 * enter);
+      c.translate(142, -40 * enter - (isAdmin(info.badges) ? ADMIN_TAB.h + 4 : 0));
       const label = head && n === 1 ? "HEADSHOT" : names[n] || n + " KILLS";
       const full = 205 + Math.max(0, label.length - 8) * 9 + (head && n > 1 ? 30 : 0);
       poly("M11 0H" + full + "l-11 38H0Z", grad(0, 0, full, 32, ["#ffbd50", "#fff0ba", "#efaf40"]));

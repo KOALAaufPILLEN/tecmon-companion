@@ -25,6 +25,10 @@ export function visibleBadges(ids) {
   return profileBadgeIds.filter((id) => ids?.includes(id)).slice(0, 3);
 }
 
+/** TecMon Admin is special: it gets its own gold tab above the name plate instead of a slot in the row. */
+export const isAdmin = (ids) => visibleBadges(ids).includes("admin");
+export const rowBadges = (ids) => visibleBadges(ids).filter((id) => id !== "admin");
+
 // Restricted FFmpeg fallback without a browser canvas.
 export function badgeText(ids) {
   return visibleBadges(ids).map((id) => badges[id][0]).join("   /   ");
@@ -38,7 +42,7 @@ const out3 = (u) => 1 - (1 - u) ** 3;
 
 /** When each badge arrives: in order after the strip unfolds, streaks (3K/4K/ACE) at the matching kill of this scene. */
 export function badgeTimes(ids, kills = []) {
-  return visibleBadges(ids).map((id, i) => {
+  return rowBadges(ids).map((id, i) => {
     const need = STREAK[id];
     const hit = need && kills.find((k) => k[1] >= need);
     return { id, at: hit ? hit[0] + 0.05 : 0.62 + 0.16 * i, stamp: !!hit };
@@ -164,6 +168,93 @@ export function paintBadges(c, ids, x, y, width, t, kills, reduced = false) {
       c.restore();
     }
     left += w + 7;
+  }
+  c.restore();
+}
+
+const CROWN = "M4 17h16M5 17 3.5 8l5 4L12 5l3.5 7 5-4L19 17";
+/** Width of the admin tab, so callers can keep other banners clear of it. */
+export const ADMIN_TAB = { w: 262, h: 32 };
+/**
+ * Gold "TECMON ADMIN" tab whose bottom edge sits on (x, y). It rises out of the plate,
+ * then a sheen crosses it every 5 s and the crown sparkles. `reduced` draws it still.
+ */
+export function paintAdminTab(c, x, y, t, reduced = false) {
+  const { w, h } = ADMIN_TAB;
+  const age = reduced ? 9 : t - 0.38;
+  if (age < 0) return;
+  const rise = reduced ? 1 : out3(clamp(age / 0.34));
+  c.save();
+  c.translate(x, y);
+  c.beginPath();
+  c.rect(-20, -h - 30, w + 60, h + 30);
+  c.clip();
+  c.translate(0, h * (1 - rise));
+  const tab = new Path2D("M0 0L13 " + -h + "H" + (w - 13) + "L" + w + " 0Z");
+  c.shadowColor = "#f5b94a";
+  c.shadowBlur = reduced ? 8 : 10 + 6 * (0.5 + 0.5 * Math.sin(t * 2.4));
+  const fill = c.createLinearGradient(0, -h, 0, 0);
+  fill.addColorStop(0, "#fff1b8");
+  fill.addColorStop(0.45, "#f2c25a");
+  fill.addColorStop(1, "#b97a2c");
+  c.fillStyle = fill;
+  c.fill(tab);
+  c.shadowBlur = 0;
+  c.strokeStyle = "#fff6d0";
+  c.lineWidth = 1.4;
+  c.stroke(tab);
+  // Inner violet rule, matching the plate's gold-violet edge.
+  c.strokeStyle = "#7a3fd6aa";
+  c.lineWidth = 1;
+  c.stroke(new Path2D("M16 -4L25 " + (-h + 5) + "H" + (w - 25) + "L" + (w - 16) + " -4Z"));
+  const cycle = age < 1 ? age - 0.2 : ((age - 1) % 5) - 0.1;
+  if (!reduced && cycle > 0 && cycle < 0.6) {
+    const sx = -40 + (w + 80) * (cycle / 0.6);
+    c.save();
+    c.clip(tab);
+    const g = c.createLinearGradient(sx - 30, 0, sx + 30, 0);
+    g.addColorStop(0, "#ffffff00");
+    g.addColorStop(0.5, "#ffffffd8");
+    g.addColorStop(1, "#ffffff00");
+    c.fillStyle = g;
+    c.transform(1, 0, -0.4, 1, 0, 0);
+    c.fillRect(sx - 30, -h, 60, h);
+    c.restore();
+  }
+  c.font = "21px TM";
+  c.letterSpacing = "2.2px";
+  c.textAlign = "left";
+  c.textBaseline = "middle";
+  c.lineJoin = "round";
+  c.lineCap = "round";
+  const label = "TECMON ADMIN";
+  const tw = c.measureText(label).width;
+  const left = (w - tw - 34) / 2;
+  c.save();
+  c.translate(left, -h / 2 - 12);
+  c.strokeStyle = "#2a1640";
+  c.lineWidth = 2.6;
+  c.stroke(new Path2D(CROWN));
+  c.restore();
+  c.fillStyle = "#24113a";
+  c.fillText(label, left + 32, -h / 2 + 1);
+  // Two sparkles hop around the crown.
+  if (!reduced) {
+    for (let k = 0; k < 2; k++) {
+      const u = ((t * 0.9 + k * 0.5) % 1);
+      const a = Math.sin(u * Math.PI);
+      const sx = left + 3 + k * 20, sy = -h - 2 + k * 4;
+      c.save();
+      c.translate(sx, sy);
+      c.globalAlpha = a;
+      c.fillStyle = "#ffffff";
+      const d = 3 + 4 * a;
+      c.beginPath();
+      c.moveTo(0, -d); c.lineTo(d * 0.3, 0); c.lineTo(0, d); c.lineTo(-d * 0.3, 0); c.closePath();
+      c.moveTo(-d, 0); c.lineTo(0, d * 0.3); c.lineTo(d, 0); c.lineTo(0, -d * 0.3); c.closePath();
+      c.fill();
+      c.restore();
+    }
   }
   c.restore();
 }
