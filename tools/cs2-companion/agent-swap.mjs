@@ -19,7 +19,7 @@ import path from "node:path";
 import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { access, readFile, writeFile, rm } from "node:fs/promises";
-import { SKIN_KNIVES, SKIN_WEAPONS, hasSkins, skinPlan } from "./skin-swap.mjs";
+import { SKIN_KNIVES, SKIN_WEAPONS, hasSkins, sceneWishes, skinPlan } from "./skin-swap.mjs";
 
 export const AGENT_CAPABILITY = "agent-swap-v1";
 /** Huhn-Modus (Experiment): Spieler als Huhn in wählbarer Größe, über denselben Rewriter. */
@@ -140,7 +140,7 @@ export function cleanChickenLook(value, fail) {
   return { breed: value.breed, coat };
 }
 
-export const hasAgents = (job) => job.sequences.some((s) => s.agents || s.chicken !== undefined);
+export const hasAgents = (job) => job.sequences.some((s) => s.chicken !== undefined || sceneWishes(s).some((w) => w.agents));
 /** Waffen (keine Messer/Handschuhe) mit getauschtem Skin: ihre echten Sticker entfernt der Rewriter. */
 const skinWeapons = (s) =>
   s.keepStickers ? [] : (s.skins || []).map((skin) => skin.weapon).filter((id) => SKIN_WEAPONS[id]);
@@ -153,7 +153,8 @@ const skinWeapons = (s) =>
 export function agentRequest(job, { input, output, original, cache, skins = false }) {
   const players = new Map();
   const plan = skins ? skinPlan(job) : new Map();
-  for (const s of job.sequences) {
+  // Weitere Spieler der Szene (skin-others-v1) laufen wie der aufgenommene Spieler mit.
+  for (const s of job.sequences.flatMap(sceneWishes)) {
     const weapons = skins ? skinWeapons(s) : [];
     if (!s.agents && s.chicken === undefined && !plan.has(s.steamId)) continue;
     const known = players.get(s.steamId) || {};
@@ -186,8 +187,10 @@ export function agentRequest(job, { input, output, original, cache, skins = fals
     // Die aktive Waffe kann von einem anderen Spieler gekauft worden sein.
     // Tickbereiche nur lokal aus den schon geprüften Szenen übernehmen.
     ...(plan.size ? { scenes: job.sequences
-      .filter((s) => plan.has(s.steamId) && Number.isSafeInteger(s.startTick) && Number.isSafeInteger(s.endTick))
-      .map((s) => ({ steamid: s.steamId, start: s.startTick, end: s.endTick })) } : {}),
+      .filter((s) => Number.isSafeInteger(s.startTick) && Number.isSafeInteger(s.endTick))
+      .flatMap((s) => sceneWishes(s)
+        .filter((w) => plan.has(w.steamId))
+        .map((w) => ({ steamid: w.steamId, start: s.startTick, end: s.endTick }))) } : {}),
     // Alle Agenten-Pfade: Für unbekannte Modelle nimmt der Rewriter die Handschuh-Bodygroup
     // eines bekannten Modells aus demselben Ordner (etwa bei unbekannten Varianten).
     known_models: [...new Set(Object.values(AGENTS).map((a) => a[1]))],

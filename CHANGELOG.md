@@ -13,6 +13,18 @@ deshalb keine neue Versionsnummer.
   bei 980 und 470 px ohne Fehler ausprobiert).
 - `security-audit` prüft zusätzlich Fehlerfälle, Gleichzeitigkeit und fremde Adressen.
 
+## 0.78.0 · Skins und Agenten für Gegner in Szenen (26.12.2026)
+
+[PR #265](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/265), Merge am 26.12.2026 freigegeben, zusammen mit tecmon PR #330.
+Prüfungen unter Windows und Ubuntu bestanden. Eine echte Aufnahme mit Gegner-Skins in CS2 ist noch nicht geprüft.
+
+- Neue Fähigkeit `skin-others-v1`: Ein Videoauftrag darf je Szene bis zu neun weitere Spieler mit eigenen Skins und
+  Agenten nennen, etwa Gegner, deren Waffen der aufgenommene Spieler aufhebt. Der eigene Rewriter tauscht sie im selben
+  Durchgang und im selben Szenenbereich. Es kommen nur SteamID, Name und Zahlen an; der aufgenommene Spieler selbst,
+  doppelte Einträge und unbekannte Nummern lehnt die Prüfung ab.
+- Die Webseite nutzt das im geführten Skin-Schritt des Demo-Managers (Schritt „Gegner“). Ältere Companions bekommen das
+  Feld nicht.
+
 ## 0.77.0 · Profil-Badges und kürzere Spielerwechsel (24.12.2026, ergänzt 26.12.2026)
 
 Entwicklungszweig, noch nicht veröffentlicht. Stand 26.12.2026: PR #264 = Codex-PR #259 mit `main` zusammengeführt (zuerst 0.76.2, dann 0.76.3 aus #263; Konflikte nur bei Versionsnummer, CHANGELOG, README und der Capability-Liste in `server.mjs`). Lokal 501 Tests bestanden. Der FFmpeg-Ersatz zeigt die englischen Namen der Badges.
