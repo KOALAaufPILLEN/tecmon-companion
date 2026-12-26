@@ -25,6 +25,7 @@ export async function makeHud(src, canvas, track, info) {
     }),
   );
   const [logo, normal, blink, happy, wink, focus] = is;
+  let calm = false;
   const font = await new FontFace("TM", "url(" + src("font.ttf") + ")").load();
   document.fonts.add(font);
   const poly = (path, fill, stroke, width = 1) => {
@@ -127,12 +128,19 @@ export async function makeHud(src, canvas, track, info) {
     const center = (W - 20) / 2;
     const gold = grad(16, 110, W - 23, 110, ["#ffda88", "#b57837", "#fff1ad", "#d39742", "#ffe29a"]);
     if (info.badges?.length) {
+      // The strip unfolds after the name plate, then the badges arrive one by one.
+      const open = calm ? 1 : 1 - (1 - f((t - 0.32) / 0.28)) ** 3;
+      c.save();
+      c.translate(16, 0);
+      c.scale(Math.max(0.001, open), 1);
+      c.translate(-16, 0);
       poly(
         "M16 148H" + (W - 31) + "l-9 43H30l-14-14Z",
         grad(16, 148, W - 31, 191, ["#1c1033fa", "#090715fa", "#211038fa"]),
         gold, 2,
       );
-      paintBadges(c, info.badges, center - 2, 169, W - 82);
+      c.restore();
+      if (open > 0.98) paintBadges(c, info.badges, center - 2, 169, W - 82, t, info.kills, calm);
     }
     poly(
       "M16 109H" + (W - 23) + "l-8 39H16Z",
@@ -243,6 +251,7 @@ export async function makeHud(src, canvas, track, info) {
     showKeys = false,
     opacity = 0.42,
   ) => {
+    calm = reduced;
     let [tick, n, hs] = [...info.kills].reverse().find(([s]) => t >= s) || [-5, 0, 0];
     let age = t - tick;
     c.setTransform(canvas.width / 1920, 0, 0, canvas.height / 1080, 0, 0);

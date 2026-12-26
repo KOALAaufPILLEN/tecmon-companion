@@ -90,7 +90,7 @@ export async function makePortrait(src, canvas, track, meta) {
       c.save();
       c.translate(476, 331);
       c.scale(1.25, 1.25);
-      paintBadges(c, meta.badges, 0, 0, 652);
+      paintBadges(c, meta.badges, 0, 0, 652, t, hits);
       c.restore();
     }
     const accel = 1 - ease(t / 0.205);

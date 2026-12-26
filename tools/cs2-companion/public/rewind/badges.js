@@ -30,9 +30,24 @@ export function badgeText(ids) {
   return visibleBadges(ids).map((id) => badges[id][0]).join("   /   ");
 }
 
-/** Shared 24-unit TecMon profile glyphs, laid out after the player name has been measured. */
-export function paintBadges(c, ids, x, y, width) {
-  const row = visibleBadges(ids);
+const ROLE = new Set(["banned", "admin", "staff", "verified", "alpha", "beta"]);
+const STREAK = { triple: 3, quad: 4, ace: 5 };
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const back = (u) => { const s = 1.9; u -= 1; return 1 + u * u * ((s + 1) * u + s); };
+const out3 = (u) => 1 - (1 - u) ** 3;
+
+/** When each badge arrives: in order after the strip unfolds, streaks (3K/4K/ACE) at the matching kill of this scene. */
+export function badgeTimes(ids, kills = []) {
+  return visibleBadges(ids).map((id, i) => {
+    const need = STREAK[id];
+    const hit = need && kills.find((k) => k[1] >= need);
+    return { id, at: hit ? hit[0] + 0.05 : 0.62 + 0.16 * i, stamp: !!hit };
+  });
+}
+
+/** Shared 24-unit TecMon glyphs, animated over scene time `t`. `reduced` draws the final state without motion. */
+export function paintBadges(c, ids, x, y, width, t, kills, reduced = false) {
+  const row = badgeTimes(ids, kills);
   if (!row.length) return;
   c.save();
   c.translate(x, y);
@@ -40,34 +55,115 @@ export function paintBadges(c, ids, x, y, width) {
   c.textAlign = "left";
   c.textBaseline = "middle";
   c.letterSpacing = "0.7px";
-  c.lineWidth = 2;
   c.lineJoin = "round";
   c.lineCap = "round";
-  const sizes = row.map((id) => Math.ceil(c.measureText(badges[id][0]).width) + 52);
+  const sizes = row.map(({ id }) => Math.ceil(c.measureText(badges[id][0]).width) + 52);
   const span = sizes.reduce((n, w) => n + w, 0) + 7 * (row.length - 1);
   c.scale(Math.min(1, width / span), 1);
   c.translate(-span / 2, 0);
-  for (const [i, id] of row.entries()) {
+  let left = 0;
+  for (const [i, { id, at, stamp }] of row.entries()) {
     const [label, ink, glyph] = badges[id];
     const w = sizes[i];
+    const age = reduced ? (t >= at ? 9 : -1) : t - at;
+    if (age < 0) {
+      // Dashed placeholder so the row does not jump when a streak badge arrives.
+      c.save();
+      c.translate(left, 0);
+      c.setLineDash([4, 5]);
+      c.strokeStyle = "#ffffff26";
+      c.lineWidth = 1.2;
+      c.stroke(new Path2D("M7 -15H" + w + "l-6 30H0Z"));
+      c.restore();
+      left += w + 7;
+      continue;
+    }
+    const pop = stamp ? 1 + 1.3 * (1 - out3(clamp(age / 0.26))) : 0.45 + 0.55 * back(clamp(age / 0.32));
+    const alpha = clamp(age / (stamp ? 0.06 : 0.16));
+    c.save();
+    c.translate(left + w / 2, stamp ? 0 : -9 * (1 - out3(clamp(age / 0.3))));
+    c.scale(pop, pop);
+    c.translate(-w / 2, 0);
+    c.globalAlpha = alpha;
     const tile = new Path2D("M7 -15H" + w + "l-6 30H0Z");
+    // Roles are filled stronger; admin carries a travelling gold shimmer.
     const fill = c.createLinearGradient(0, 0, w, 0);
-    fill.addColorStop(0, ink + "48");
-    fill.addColorStop(1, ink + "09");
+    if (id === "admin") {
+      const p = (t * 0.35) % 1;
+      fill.addColorStop(0, "#f5cb5c55");
+      fill.addColorStop(clamp(p - 0.15), "#f5cb5c30");
+      fill.addColorStop(p, "#fff3c288");
+      fill.addColorStop(clamp(p + 0.15), "#f5cb5c30");
+      fill.addColorStop(1, "#f5cb5c18");
+    } else {
+      fill.addColorStop(0, ink + (ROLE.has(id) ? "58" : "48"));
+      fill.addColorStop(1, ink + "0c");
+    }
     c.fillStyle = fill;
     c.fill(tile);
-    c.strokeStyle = ink + "bf";
-    c.lineWidth = 1.4;
+    c.strokeStyle = ink + "d0";
+    c.lineWidth = 1.5;
     c.stroke(tile);
+    // Sheen on arrival, then every 6 s, staggered per badge.
+    const cycle = age < 1.2 ? age - 0.12 : ((age - 1.2 + i * 0.5) % 6) - 0.1;
+    if (!reduced && cycle > 0 && cycle < 0.55) {
+      const sx = -30 + (w + 60) * (cycle / 0.55);
+      c.save();
+      c.clip(tile);
+      const g = c.createLinearGradient(sx - 22, 0, sx + 22, 0);
+      g.addColorStop(0, "#ffffff00");
+      g.addColorStop(0.5, "#ffffffb0");
+      g.addColorStop(1, "#ffffff00");
+      c.fillStyle = g;
+      c.transform(1, 0, -0.35, 1, 0, 0);
+      c.fillRect(sx - 22, -16, 44, 32);
+      c.restore();
+    }
+    // Glyph glow; roles pulse gently.
     c.save();
     c.translate(10, -12);
+    c.shadowColor = ink;
+    c.shadowBlur = reduced ? 4 : (ROLE.has(id) ? 6 + 5 * (0.5 + 0.5 * Math.sin(t * 3.2 + i)) : 5);
     c.strokeStyle = ink;
     c.lineWidth = 2.3;
     c.stroke(new Path2D(glyph));
     c.restore();
-    c.fillStyle = ink;
+    c.fillStyle = id === "admin" ? "#ffe9a6" : ink;
+    c.shadowColor = "#000000aa";
+    c.shadowBlur = 3;
     c.fillText(label, 39, 1);
-    c.translate(w + 7, 0);
+    c.restore();
+    // Ring and sparks on arrival, larger for streaks.
+    if (!reduced && age < 0.5) {
+      const u = age / 0.5;
+      c.save();
+      c.translate(left + w / 2, 0);
+      c.globalAlpha = (1 - u) * (stamp ? 1 : 0.7);
+      c.strokeStyle = ink;
+      c.lineWidth = 2.4 * (1 - u) + 0.6;
+      const s = 1 + u * (stamp ? 0.9 : 0.45);
+      c.scale(s, s);
+      c.translate(-w / 2, 0);
+      c.stroke(tile);
+      c.restore();
+      c.save();
+      c.translate(left + w / 2, 0);
+      c.fillStyle = ink;
+      c.globalAlpha = 1 - u;
+      const n = stamp ? 10 : 6;
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2 + i;
+        const r = (w * 0.45 + 10) * out3(u) * (stamp ? 1.5 : 1);
+        c.save();
+        c.translate(Math.cos(a) * r, Math.sin(a) * r * 0.55);
+        c.rotate(Math.PI / 4);
+        const d = (stamp ? 6 : 4) * (1 - u);
+        c.fillRect(-d / 2, -d / 2, d, d);
+        c.restore();
+      }
+      c.restore();
+    }
+    left += w + 7;
   }
   c.restore();
 }
