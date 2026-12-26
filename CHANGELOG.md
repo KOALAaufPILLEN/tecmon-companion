@@ -3,6 +3,20 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.78.4 · Alte Aufnahmen und Demos selbst aufräumen (26.12.2026)
+
+Stand: gemergt mit PR #271 nach Freigabe des Nutzers (26.12.2026). Node-Tests bestanden, Karte im Browser bei
+980 und 470 px geprüft; auf echtem Windows noch nicht geprüft.
+
+- TecMon löscht jetzt selbst, was bisher liegen blieb (Nutzerwunsch 26.12.2026): Reste abgebrochener Aufnahmen nach
+  24 Stunden, Einzelszenen ohne Antwort nach 7 Tagen und geladene Demos 14 Tage nach der letzten Nutzung.
+- Fertige Highlights, bewusst behaltene Szenen, Clips aus dem Clip-Puffer und eigene Demos bleiben immer. Während einer
+  Aufnahme oder eines Clip-Brandings löscht TecMon nichts.
+- Alle Fristen beginnen frühestens mit dem ersten Start dieser Version. Direkt nach dem Update verschwindet also nichts.
+- Karte „Letzte Videos“: abgebrochene Aufnahmen und ältere Highlights stehen mit Größe und Löschzeitpunkt in der Liste,
+  dazu „Jetzt löschen“ und „Behalten“. Der Schalter „Alte Aufnahmen und Demos selbst aufräumen“ ist standardmäßig an.
+- Neue Texte in allen acht Sprachen.
+
 ## 0.78.3 · Webseite sieht, ob CS2 noch offen ist (26.12.2026)
 
 Stand: gemergt am 26.12.2026 (PR #270) nach Freigabe des Nutzers. Gehört zum Website-PR #337 „Demo-Manager in fünf Schritten“. Node-Tests bestanden; auf

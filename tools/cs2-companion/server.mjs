@@ -1,6 +1,6 @@
 import { CROSSHAIR_GAMES } from "./game-crosshairs.mjs";
 import http from "node:http";
-import { readFile, writeFile, mkdir, readdir, stat, open, realpath, rm } from "node:fs/promises";
+import { readFile, writeFile, mkdir, readdir, stat, open, realpath, rm, utimes } from "node:fs/promises";
 import { createReadStream, existsSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
@@ -292,7 +292,7 @@ export async function createCompanion({
   const detected = await detectTools();
   const bridge = await createBrowserBridge(installation?.profileDir || dataDir);
   // Einzelszenen nach dem Highlight: fragen, temporär halten oder behalten (Nutzerwunsch 13.12.2026).
-  const scenes = await createSceneCleanup({ jobsDir: dataDir, settingsDir: installation?.profileDir || dataDir, busy: () => active || clipBranding });
+  const scenes = await createSceneCleanup({ jobsDir: dataDir, settingsDir: installation?.profileDir || dataDir, busy: () => active || clipBranding, log: (message) => console.log(message) });
   if (installation) detected.cs2 = installation.cs2Exe || detected.cs2;
   /*
    * Radarbilder für die Rundentipps: einmalig aus einem vorhandenen CS-Demo-Manager-Ordner
@@ -921,6 +921,8 @@ export async function createCompanion({
   async function fetchJobDemo({ code, directory, entry }) {
     const known = await knownDemo(code);
     if (known) {
+      // Die Löschfrist geladener Demos (scene-cleanup.mjs) zählt ab der letzten Nutzung.
+      await utimes(known, new Date(), new Date()).catch(() => {});
       entry.log += "\nDemo dieses Matches liegt schon auf dem PC.";
       entry.engine = "tecmon";
       return known;
@@ -1058,6 +1060,7 @@ export async function createCompanion({
     if (!job.files.length) throw new Error("Keine MP4 erzeugt. Protokoll im Companion prüfen.");
     job.status = "done";
     job.scenes = await scenes.finished(job.id).catch(() => null);
+    job.scenesAuto = scenes.state().auto;
   }
   async function readInput(req, limit = 65536) {
     if (req.method !== "POST" || req.headers["content-type"] !== "application/json")
@@ -1569,7 +1572,7 @@ export async function createCompanion({
       if (req.method === "GET" && url.pathname === "/api/videos")
         return json(res, 200, { videos: await recentVideos(), folder: dataDir });
       if (req.method === "GET" && url.pathname === "/api/scenes")
-        return json(res, 200, { ...scenes.state(), jobs: await scenes.list() });
+        return json(res, 200, { ...scenes.state(), jobs: await scenes.list(), demos: await scenes.demos() });
       if (req.method === "GET" && url.pathname === "/api/video")
         return await video(
           res,
@@ -1598,6 +1601,15 @@ export async function createCompanion({
       if (url.pathname === "/api/scenes/remember") {
         await scenes.setRemember(input.remember);
         return json(res, 200, { ok: true, ...scenes.state() });
+      }
+      if (url.pathname === "/api/scenes/auto") {
+        await scenes.setAuto(input.auto);
+        return json(res, 200, { ok: true, ...scenes.state(), jobs: await scenes.list(), demos: await scenes.demos() });
+      }
+      if (url.pathname === "/api/scenes/leftover") {
+        const result = await scenes.leftover(input.job, { keep: input.keep });
+        const message = input.keep ? "Die Reste dieser Aufnahme bleiben." : result.failed ? "Einige Dateien waren gesperrt und werden später gelöscht." : "Reste der abgebrochenen Aufnahme gelöscht.";
+        return json(res, 200, { ok: true, message, ...scenes.state(), jobs: await scenes.list(), demos: await scenes.demos() });
       }
       if (url.pathname === "/api/scenes/review") {
         const count = await scenes.review();

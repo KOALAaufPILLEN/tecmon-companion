@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, writeFile, readdir, symlink, readFile } from "node:fs/promises";
+import { mkdtemp, mkdir, writeFile, readdir, symlink, readFile, utimes } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { createSceneCleanup, SCENE_FILE, FINAL, TEMP_HOURS } from "../scene-cleanup.mjs";
+import { createSceneCleanup, SCENE_FILE, FINAL, TEMP_HOURS, ABORTED_HOURS, UNANSWERED_DAYS, DEMO_DAYS } from "../scene-cleanup.mjs";
 import { workState } from "../work-status.mjs";
 
 const ID = "11111111-2222-4333-8444-555555555555";
@@ -26,7 +26,7 @@ test("Szenendateien nur nach festem Muster", () => {
     assert.ok(!SCENE_FILE.test(bad), bad);
 });
 
-test("Nach dem Highlight wird nur gefragt, ohne Antwort bleibt alles", async () => {
+test("Nach dem Highlight wird nur gefragt, bis zur Frist bleibt alles", async () => {
   const { jobs, dir } = await setup();
   let now = 1_000;
   const c = await createSceneCleanup({ jobsDir: jobs, now: () => now });
@@ -114,6 +114,7 @@ test("Ohne fertiges Highlight nichts fragen und nichts löschen; falsche IDs abg
 test("Ältere Aufträge nur auf Wunsch zur Prüfung holen, ohne zu löschen", async () => {
   const { jobs, dir } = await setup();
   const c = await createSceneCleanup({ jobsDir: jobs });
+  await c.setAuto(false);
   assert.deepEqual(await c.list(), []);
   assert.equal(await c.review(), 1);
   assert.equal(await c.review(), 0);
@@ -157,4 +158,202 @@ test("Auftrag nach dem Upload löschen: nur der eigene Ordner, nie während der 
   assert.ok(!left.includes(ID));
   assert.equal(await readFile(path.join(other, FINAL), "utf8"), "anderes-video", "ältere Videos bleiben");
   void dir;
+});
+
+/* Selbst aufräumen (Nutzerwunsch 26.12.2026). Feste Uhr, Dateizeiten werden passend gesetzt. */
+const HOUR = 3600_000, DAY = 24 * HOUR;
+const START = Date.UTC(2026, 11, 26, 12);
+const age = async (file, ms) => utimes(file, new Date(ms), new Date(ms));
+/** Alle Dateien und Ordner unter dir auf eine Zeit setzen, innen zuerst. */
+async function ageAll(dir, ms) {
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) await ageAll(full, ms); else if (entry.isFile()) await age(full, ms);
+  }
+  await age(dir, ms);
+}
+async function aborted(jobs, id = OTHER, ms = START) {
+  const dir = path.join(jobs, id);
+  await mkdir(path.join(dir, "1-sequence", "take0000"), { recursive: true });
+  await writeFile(path.join(dir, "1-sequence", "take0000", "video.mp4"), "r".repeat(500));
+  await writeFile(path.join(dir, "1-sequence", "take0000", "audio.wav"), "a".repeat(100));
+  await mkdir(path.join(dir, "branding-work"));
+  await writeFile(path.join(dir, "branding-work", "part.mp4"), "b".repeat(50));
+  await writeFile(path.join(dir, "sequence-1-tick-100-to-150.mp4"), "s".repeat(10));
+  await writeFile(path.join(dir, "recording-diagnostics.txt"), "Protokoll");
+  await writeFile(path.join(dir, "tecmon-job.json"), "{}");
+  await ageAll(dir, ms);
+  return dir;
+}
+async function cleaner(jobs, options = {}) {
+  const clock = { now: START, busy: false };
+  const c = await createSceneCleanup({ jobsDir: jobs, now: () => clock.now, busy: () => clock.busy, ...options });
+  return { c, clock };
+}
+
+test("Abgebrochene Aufnahme verschwindet nach 24 Stunden, Auftrag und Diagnose bleiben", async () => {
+  const { jobs, dir: ready } = await setup({ scenes: 0 });
+  const dir = await aborted(jobs);
+  const logs = [];
+  const { c, clock } = await cleaner(jobs, { log: (m) => logs.push(m) });
+  const [job] = await c.list();
+  assert.deepEqual({ ...job, scenes: 0 }, { job: OTHER, state: "aborted", deleteAt: START + ABORTED_HOURS * HOUR, time: START, size: 660, scenes: 0 });
+  assert.ok(!JSON.stringify(job).includes(jobs), "keine Pfade");
+  clock.now += ABORTED_HOURS * HOUR - 1;
+  await c.tick();
+  assert.equal((await files(dir)).length, 5);
+  clock.now += 11 * 60_000;
+  await c.tick();
+  assert.deepEqual(await files(dir), ["recording-diagnostics.txt", "tecmon-job.json", "tecmon-scenes.json"]);
+  assert.ok((await files(ready)).includes(FINAL));
+  assert.equal(logs.length, 1);
+  assert.ok(!logs[0].includes(jobs), "keine Pfade im Protokoll");
+  assert.deepEqual(await c.list(), []);
+});
+
+test("Alte Reste verschwinden nicht sofort nach dem Update", async () => {
+  const { jobs } = await setup({ scenes: 0 });
+  const dir = await aborted(jobs, OTHER, START - 60 * DAY);
+  const { c, clock } = await cleaner(jobs);
+  await c.tick();
+  assert.ok((await files(dir)).includes("1-sequence"));
+  // Ein Neustart verlängert die Frist nicht.
+  const again = await createSceneCleanup({ jobsDir: jobs, now: () => clock.now });
+  clock.now += ABORTED_HOURS * HOUR;
+  await again.tick();
+  assert.ok(!(await files(dir)).includes("1-sequence"));
+});
+
+test("Einzelszenen ohne Antwort nach 7 Tagen löschen, Highlight und fremde Dateien bleiben", async () => {
+  const { jobs, dir } = await setup();
+  await ageAll(dir, START);
+  const { c, clock } = await cleaner(jobs);
+  await c.finished(ID);
+  assert.equal((await c.list())[0].deleteAt, START + UNANSWERED_DAYS * DAY);
+  clock.now += UNANSWERED_DAYS * DAY - 1;
+  await c.tick();
+  assert.equal((await files(dir)).filter((f) => SCENE_FILE.test(f)).length, 3);
+  clock.now += 11 * 60_000;
+  await c.tick();
+  assert.deepEqual(await files(dir), ["notes.mp4", "recording.json", FINAL, "tecmon-scenes.json"]);
+});
+
+test("„Alle behalten“ und „Behalten“ schützen auch vor dem Aufräumen", async () => {
+  const { jobs, dir } = await setup();
+  const rest = await aborted(jobs);
+  const { c, clock } = await cleaner(jobs);
+  await c.decide(ID, { mode: "all" });
+  await c.leftover(OTHER, { keep: true });
+  await assert.rejects(() => c.leftover(ID, { keep: false }), /Keine Reste/);
+  await assert.rejects(() => c.leftover("../x", { keep: false }), /Auftrag nicht gefunden/);
+  await assert.rejects(() => c.leftover(OTHER, {}), /Unbekannte Auswahl/);
+  assert.deepEqual(await c.list(), []);
+  clock.now += 400 * DAY;
+  await c.tick();
+  assert.equal((await files(dir)).filter((f) => SCENE_FILE.test(f)).length, 3);
+  assert.ok((await files(rest)).includes("1-sequence"));
+});
+
+test("Gemerktes „alle behalten“ gilt auch für ältere Highlights ohne Antwort", async () => {
+  const { jobs, dir } = await setup();
+  const { c, clock } = await cleaner(jobs);
+  await c.setRemember("all");
+  clock.now += 400 * DAY;
+  await c.tick();
+  assert.equal((await files(dir)).filter((f) => SCENE_FILE.test(f)).length, 3);
+});
+
+test("Reste sofort löschen; laufende Aufnahme wird nie angezeigt oder gelöscht", async () => {
+  const { jobs } = await setup({ scenes: 0 });
+  const dir = await aborted(jobs);
+  const { c, clock } = await cleaner(jobs);
+  clock.busy = true;
+  assert.deepEqual(await c.list(), []);
+  for (const keep of [true, false]) await assert.rejects(() => c.leftover(OTHER, { keep }), /arbeitet gerade/);
+  clock.now += 100 * DAY;
+  await c.tick();
+  assert.ok((await files(dir)).includes("1-sequence"));
+  clock.busy = false;
+  const result = await c.leftover(OTHER, { keep: false });
+  assert.deepEqual(result, { failed: 0, freed: 660 });
+  assert.deepEqual(await files(dir), ["recording-diagnostics.txt", "tecmon-job.json", "tecmon-scenes.json"]);
+});
+
+test("Geladene Demos 14 Tage nach der letzten Nutzung löschen, Fremdes bleibt", async () => {
+  const { jobs } = await setup({ scenes: 0 });
+  const make = async (parent, id, names) => {
+    const dir = path.join(jobs, parent, id);
+    await mkdir(dir, { recursive: true });
+    for (const name of names) await writeFile(path.join(dir, name), "d".repeat(100));
+    await ageAll(dir, START);
+    return dir;
+  };
+  const base = "match730_003712345678901234567_0123456789_123";
+  const own = await make("Downloads", ID, [`${base}.dem`, `${base}.tecmon-swap.dem`, `${base}.tecmon-swap.request.json`]);
+  const mixed = await make("Auto-Demos", ID, [`${base}.dem`, "meine-notizen.txt"]);
+  const used = await make("Browser-Demos", ID, ["match.dem"]);
+  const foreign = await make("Downloads", "Meine Demos", ["match.dem"]);
+  await writeFile(path.join(jobs, "match.dem"), "eigene Demo daneben");
+  const { c, clock } = await cleaner(jobs);
+  assert.deepEqual(await c.demos(), { count: 3, size: 500, deleteAt: START + DEMO_DAYS * DAY });
+  clock.now += DEMO_DAYS * DAY - 1;
+  await c.tick();
+  assert.equal((await files(own)).length, 3);
+  await age(path.join(used, "match.dem"), clock.now); // wieder benutzt
+  clock.now += 11 * 60_000;
+  await c.tick();
+  assert.deepEqual(await files(path.join(jobs, "Downloads")), ["Meine Demos"]);
+  assert.deepEqual(await files(mixed), ["meine-notizen.txt"]);
+  assert.deepEqual(await files(used), ["match.dem"]);
+  assert.deepEqual(await files(foreign), ["match.dem"]);
+  assert.ok((await files(jobs)).includes("match.dem"));
+  assert.equal((await c.demos()).count, 1);
+});
+
+test("Ausgeschaltet löscht TecMon nichts von selbst; Wiedereinschalten beginnt alle Fristen neu", async () => {
+  const { jobs, dir } = await setup();
+  const rest = await aborted(jobs);
+  const demo = path.join(jobs, "Downloads", ID);
+  await mkdir(demo, { recursive: true });
+  await writeFile(path.join(demo, "match.dem"), "d");
+  const { c, clock } = await cleaner(jobs);
+  await c.setAuto(false);
+  await assert.rejects(() => c.setAuto("ja"), /Unbekannte Auswahl/);
+  clock.now += 100 * DAY;
+  const again = await createSceneCleanup({ jobsDir: jobs, now: () => clock.now });
+  assert.equal(again.state().auto, false);
+  await again.tick();
+  assert.deepEqual(await again.list(), []);
+  assert.equal((await again.demos()).deleteAt, null);
+  await again.setAuto(true);
+  await again.tick();
+  assert.equal((await files(dir)).filter((f) => SCENE_FILE.test(f)).length, 3);
+  assert.ok((await files(rest)).includes("1-sequence"));
+  assert.deepEqual(await files(demo), ["match.dem"]);
+  assert.equal((await again.list()).find((j) => j.state === "aborted").deleteAt, clock.now + ABORTED_HOURS * HOUR);
+});
+
+test("Aufräumen folgt keinen Verknüpfungen", { skip: process.platform === "win32" }, async () => {
+  const { jobs } = await setup({ scenes: 0 });
+  const dir = await aborted(jobs);
+  const outside = await mkdtemp(path.join(tmpdir(), "tecmon-outside-"));
+  await writeFile(path.join(outside, "match.dem"), "fremd");
+  await symlink(outside, path.join(dir, "2-sequence"));
+  await symlink(outside, path.join(dir, "1-sequence", "link"));
+  await symlink(outside, path.join(jobs, "22222222-2222-4333-8444-555555555555"));
+  await symlink(outside, path.join(jobs, "Auto-Demos"));
+  await mkdir(path.join(jobs, "Downloads"));
+  await symlink(outside, path.join(jobs, "Downloads", ID));
+  const { c, clock } = await cleaner(jobs);
+  assert.equal((await c.demos()).count, 0);
+  clock.now += 100 * DAY;
+  await c.tick();
+  assert.ok(!(await files(dir)).includes("1-sequence"));
+  assert.deepEqual(await files(outside), ["match.dem"]);
+});
+
+test("Sprechblase nennt die Frist nur mit eingeschaltetem Aufräumen", () => {
+  const job = (scenesAuto) => new Map([["a", { id: "a", status: "done", scenes: "ask", scenesAuto, job: { sequences: [{}] } }]]);
+  assert.match(workState(job(true)).text, /nach 7 Tagen/);
+  assert.doesNotMatch(workState(job(false)).text, /7 Tagen/);
 });
