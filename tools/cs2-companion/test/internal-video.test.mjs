@@ -4,6 +4,7 @@ import { mkdtemp, mkdir, readdir, readFile, writeFile, rm } from "node:fs/promis
 import { EventEmitter, once } from "node:events";
 import os from "node:os";
 import path from "node:path";
+import { renderBranding } from "../video-branding.mjs";
 import { createCompanion } from "../server.mjs";
 import { gsiConfigPath } from "../gsi-config.mjs";
 
@@ -68,12 +69,28 @@ async function scenario(t, mode) {
       });
       return child;
     },
-    ffmpeg: async (_exe, args) => writeFile(args.at(-1), "fertiges video"),
+    ffmpeg: async (_exe, args) => writeFile(args.at(-1), "Rohaufnahme"),
   };
   const { server, token } = await createCompanion({
     verifyGame: async (file) => ({ ok: true, reason: "", path: file }),
     installation,
     detectTools: async () => ({ cs2: cs2Exe }),
+    loadMotion: async () => null,
+    renderVideo: async (options) => {
+      const { enabled, intro, outro } = options.job.branding;
+      assert.deepEqual([enabled, intro, outro], [true, true, true]);
+      const seen = [];
+      const file = await renderBranding({
+        ...options,
+        probe: async () => ({ width: 1920, height: 1080, fps: 60, duration: 2, audio: true }),
+        execute: async ({ args }) => {
+          seen.push(path.basename(args.at(-1)));
+          await writeFile(args.at(-1), "fertiges video");
+        },
+      });
+      assert.deepEqual(seen.slice(0, 3), ["intro.mp4", "scene-0.mp4", "outro.mp4"]);
+      return file;
+    },
     webFetch: async () => new Response(null, { status: 404 }),
     engineSystem: {
       recorder: system,

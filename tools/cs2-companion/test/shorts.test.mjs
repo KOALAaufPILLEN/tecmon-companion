@@ -63,6 +63,10 @@ test("short job: forces branding, both formats accept demo inputs, no inputs on 
   const short = validateJob(base({ short: true, branding: { enabled: false } }));
   assert.equal(short.short, true);
   assert.equal(short.branding.enabled, true);
+  for (const short of [true, false]) {
+    const { branding } = validateJob(base({ short, branding: { enabled: false, intro: false, outro: false } }));
+    assert.ok(branding.enabled && branding.intro && branding.outro);
+  }
   assert.equal(short.sequences[0].inputs.every, 4);
   const normal = validateJob(base());
   assert.equal(normal.short, undefined);
@@ -73,6 +77,10 @@ test("short job: forces branding, both formats accept demo inputs, no inputs on 
   const long = base({ short: true });
   long.sequences = [{ startTick: 0, endTick: 64 * 181, steamId: "76561198000000000", playerName: "KOALA" }];
   assert.throws(() => validateJob(long), /3 Minuten/);
+  long.sequences[0].endTick = 64 * 170;
+  assert.equal(validateJob(long).sequences[0].endTick, 64 * 170);
+  long.sequences[0].endTick++;
+  assert.throws(() => validateJob(long), /2:50/);
   // Revalidation (recordingConfig) keeps the cleaned job unchanged.
   assert.deepEqual(validateJob(short), short);
 });
@@ -123,7 +131,7 @@ test("short scene graph: cropped gameplay, panel input, names only from locked f
   assert.match(noPanel, /\[2:v\]scale=208:-1:flags=lanczos\[brand\]/);
 });
 
-test("renderBranding short: vertical scenes with hashed APNG panels, no 16:9 films", async (t) => {
+test("renderBranding short: vertical titles and scenes with hashed APNG panels", async (t) => {
   const dir = await mkdtemp(path.join(os.tmpdir(), "tecmon-short-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const job = base({ short: true, branding: { enabled: true, intro: true, outro: true } });
@@ -157,6 +165,34 @@ test("renderBranding short: vertical scenes with hashed APNG panels, no 16:9 fil
       await writeFile(request.args.at(-1), "encoded fixture");
     },
   });
-  assert.deepEqual(seen, ["scene-0.mp4", "scene-1.mp4", "tecmon-short.mp4"]);
+  assert.deepEqual(seen, ["intro.mp4", "scene-0.mp4", "scene-1.mp4", "outro.mp4", "tecmon-highlight.mp4"]);
   assert.equal(path.basename(final), "tecmon-highlight.mp4");
+});
+
+test("landscape fallback protects the input layer, keeps silent audio mapped and omits deathcam inputs", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "tecmon-inputs-"));
+  const job = base();
+  job.sequences.push({ ...job.sequences[0], deathcam: "Other" });
+  for (const [i, s] of job.sequences.entries()) await writeFile(path.join(directory, sequenceFile(s, i)), "fixture");
+  const checked = [];
+  await renderBranding({
+    job, directory, assets: verifyBrandingPack(packed), ffmpeg: "fixture",
+    probe: async () => ({ width: 1920, height: 1080, fps: 60, duration: 5, audio: false }),
+    execute: async ({ files, args, cwd }) => {
+      const out = path.basename(args.at(-1));
+      if (out.startsWith("scene-")) {
+        const panel = out === "scene-0.mp4";
+        const graph = await readFile(path.join(cwd, args[args.indexOf("-/filter_complex") + 1]), "utf8");
+        assert.equal(graph.includes("[5:v]setsar=1"), panel);
+        assert.equal(graph.includes("DEMO INPUTS"), panel);
+        assert.equal(args.includes("apng"), panel);
+        assert.ok(args.includes(panel ? "6:a:0" : "5:a:0"));
+        assert.equal(files.some(f => f.path.endsWith(".apng")), panel);
+        for (const f of files) assert.equal(sha256(await readFile(f.path)), f.sha256);
+        checked.push(out);
+      }
+      await writeFile(args.at(-1), "encoded");
+    },
+  });
+  assert.deepEqual(checked, ["scene-0.mp4", "scene-1.mp4"]);
 });
