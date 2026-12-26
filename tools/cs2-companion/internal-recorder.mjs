@@ -312,7 +312,7 @@ export function checkCaptureTiming(sequence, index, tickRate, { duration, fps })
   const detail = `${label} · Ticks ${sequence.startTick}–${sequence.endTick} · Soll ${expected.toFixed(3)} s · Bildspur ${duration.toFixed(3)} s`;
   if (missing || Math.abs(duration - expected) > tolerance)
     throw new Error(detail + (missing ? ` · Treffer bei Tick ${missing[0]} fehlt.` : " · Dauer weicht vom Demo-Auftrag ab.") +
-      " Die Rohaufnahmen bleiben zur Prüfung erhalten.");
+      " Die Rohaufnahmen bleiben zur Prüfung mindestens 24 Stunden erhalten.");
   return detail;
 }
 

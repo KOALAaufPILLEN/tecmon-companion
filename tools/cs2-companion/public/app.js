@@ -448,16 +448,26 @@ async function loadVideos(){
     const actions=el('div','','actions');actions.append(play,show);item.append(text,actions);list.append(item);
   }
 }
-/* Einzelszenen nach dem Highlight (scene-cleanup.mjs): nichts wird ohne Wahl gelöscht, das Highlight bleibt immer. */
+/* Einzelszenen und Reste abgebrochener Aufnahmen (scene-cleanup.mjs): Löschfrist sichtbar, das Highlight bleibt immer. */
 let sceneSignature='';
 function sceneJobs(data,force){
-  const next=JSON.stringify(data.jobs);if(!force&&next===sceneSignature)return;sceneSignature=next;
+  const next=JSON.stringify([data.jobs,data.auto,data.remember,data.demos]);if(!force&&next===sceneSignature)return;sceneSignature=next;
   const box=$('scene-jobs');if(!box)return;box.replaceChildren();
   if(document.activeElement!==$('scene-remember'))$('scene-remember').value=data.remember||'';
+  if($('scene-auto'))$('scene-auto').checked=data.auto===true;
+  if($('scene-demos')&&data.demos)$('scene-demos').textContent=!data.demos.count?'Keine geladenen Demos auf dem PC.':`Geladene Demos: ${data.demos.count} · ${sizeLabel(data.demos.size)}${data.demos.deleteAt?` · die nächste wird am ${timeLabel(data.demos.deleteAt)} gelöscht`:''}`;
   for(const job of data.jobs){
     const card=el('div','','scene-job');const mb=n=>(n/1e6).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' MB';
+    if(job.state==='aborted'){
+      card.append(el('b',`Abgebrochene Aufnahme vom ${timeLabel(job.time)}`),el('small',`${mb(job.size)} · wird am ${timeLabel(job.deleteAt)} gelöscht`));
+      const send=keep=>api('/api/scenes/leftover',{job:job.job,keep}).then(r=>{$('scene-status').textContent=r.message;sceneJobs(r,true);}).catch(notice);
+      const drop=el('button','Jetzt löschen','danger');drop.type='button';let sure=false;
+      drop.addEventListener('click',()=>{if(!sure){sure=true;drop.textContent='Wirklich löschen?';return;}send(false);});
+      const stay=el('button','Behalten','subtle');stay.type='button';stay.addEventListener('click',()=>send(true));
+      const row=el('div','','actions');row.append(drop,stay);card.append(row);box.append(card);continue;
+    }
     const total=job.scenes.reduce((n,s)=>n+s.size,0);
-    card.append(el('b',`Highlight vom ${timeLabel(job.final.time)}`),el('small',job.state==='temp'?`${job.scenes.length} Szenen (${mb(total)}) · werden ${timeLabel(job.deleteAt)} gelöscht`:`${job.scenes.length} Einzelszenen · ${mb(total)} · Highlight ${mb(job.final.size)} bleibt`));
+    card.append(el('b',`Highlight vom ${timeLabel(job.final.time)}`),el('small',job.state==='temp'?`${job.scenes.length} Szenen (${mb(total)}) · werden ${timeLabel(job.deleteAt)} gelöscht`:`${job.scenes.length} Einzelszenen · ${mb(total)} · Highlight ${mb(job.final.size)} bleibt${job.deleteAt?` · ohne Antwort werden die Szenen am ${timeLabel(job.deleteAt)} gelöscht`:''}`));
     const list=el('ul','','scene-list');const boxes=[];
     const pick=el('button','','danger');pick.type='button';
     // Bestätigung gilt nur für genau die Auswahl beim ersten Klick; jede Änderung der Haken setzt sie zurück (PC-Test 13.12.2026).
@@ -478,10 +488,11 @@ function sceneJobs(data,force){
     const actions=el('div','','actions');actions.append(pick);if(job.state!=='temp')actions.append(temp);actions.append(all);
     card.append(list,actions);box.append(card);
   }
-  if(!data.jobs.length)box.append(el('small','Keine offenen Einzelszenen.'));
+  if(!data.jobs.length)box.append(el('small','Keine offenen Aufnahmen.'));
 }
 async function loadScenes(){if(!$('scene-jobs'))return;sceneJobs(await api('/api/scenes'));}
 $('scene-remember')?.addEventListener('change',e=>api('/api/scenes/remember',{remember:e.target.value}).then(()=>{$('scene-status').textContent=e.target.value?'Gemerkt. Gilt für die nächsten Highlights.':'TecMon fragt nach jedem Highlight.';}).catch(notice));
+$('scene-auto')?.addEventListener('change',e=>api('/api/scenes/auto',{auto:e.target.checked}).then(r=>{$('scene-status').textContent=r.auto?'TecMon räumt alte Aufnahmen und Demos selbst auf. Alle Fristen beginnen jetzt neu.':'TecMon löscht nichts mehr von selbst.';sceneJobs(r,true);}).catch(e2=>{e.target.checked=!e.target.checked;notice(e2);}));
 $('scene-review')?.addEventListener('click',()=>api('/api/scenes/review',{}).then(r=>{$('scene-status').textContent=r.message;loadScenes().catch(()=>{});}).catch(notice));
 const openFolder=event=>{event?.preventDefault();api('/api/videos/folder',{}).catch(notice);};
 $('folder-open').addEventListener('click',openFolder);$('folder-open-side').addEventListener('click',openFolder);

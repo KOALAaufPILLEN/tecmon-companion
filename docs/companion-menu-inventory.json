@@ -2097,6 +2097,12 @@
           ]
         },
         {
+          "id": "scene-auto",
+          "kind": "checkbox",
+          "label": "Alte Aufnahmen und Demos selbst aufräumen",
+          "options": []
+        },
+        {
           "id": "scene-review",
           "kind": "button",
           "label": "Ältere Einzelszenen prüfen",

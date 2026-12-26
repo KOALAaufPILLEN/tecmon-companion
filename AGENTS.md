@@ -1205,12 +1205,21 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   (nur `temp`/`all`) in `scene-cleanup.json` im Profil. Zustand je Auftrag in `tecmon-scenes.json` im Auftragsordner.
   Frage als fester Text in der Sprechblase (`workState()`, `scenes: "ask"`), Auswahl in der Karte Letzte Videos; kein
   Fenster, das den Fokus nimmt.
-- Nie das fertige Highlight löschen, nie ohne Antwort, nie während Aufnahme oder Clip-Branding (`busy`, später erneut).
+- Nie das fertige Highlight löschen, nie während Aufnahme oder Clip-Branding (`busy`, später erneut).
   Gelöscht werden nur Dateien nach `SCENE_FILE` direkt im eigenen Auftragsordner (Auftrags-ID nach `JOB_DIR`, realpath
   direkt unter dem Jobs-Ordner, keine Verknüpfungen); die Anfrage liefert nur Auftrags-ID und Szenennamen, nie Pfade.
-  Ältere Aufträge ohne Zustand nur über „Ältere Einzelszenen prüfen“ (`review()`), das selbst nichts löscht.
+  „Ältere Einzelszenen prüfen“ (`review()`) holt ältere Aufträge ohne Zustand in die Liste und löscht selbst nichts.
   Löschen per Auswahl braucht einen zweiten Klick, der nur für genau die Haken beim ersten Klick gilt (jede Änderung setzt
   zurück); ohne Haken heißt der Knopf „Alle Szenen löschen“. Jede Szene hat „Ansehen“ (`/api/videos/open`, kein neuer Weg).
+- Selbst aufräumen (Nutzerentscheid 26.12.2026, „dann auch die abgebrochenen clips usw“ und „Auch alte Demos“, ab 0.78.4,
+  ersetzt „nie ohne Antwort“): Schalter `auto` in `scene-cleanup.json`, Standard an. Reste abgebrochener Aufnahmen
+  (`RAW_DIR`, `branding-work`, Einzelszenen ohne fertiges Highlight) nach `ABORTED_HOURS` (24 h), Einzelszenen ohne Antwort
+  oder ohne Rohordner und Highlight nach `UNANSWERED_DAYS` (7), geladene Demos `DEMO_DAYS` (14) nach der letzten Nutzung (Dateizeit, beim Wiederverwenden
+  erneuert). Fristen zählen frühestens ab `since` (erster Start damit, neu beim Wiedereinschalten), damit nach einem
+  Update nie sofort etwas verschwindet. Längere Fristen sind erlaubt, kürzere nur mit neuem Nutzerentscheid.
+- Bleiben immer: fertige Highlights, „alle behalten“ (auch gemerkt), „Behalten“, Clips aus dem Clip-Puffer, Auftrags- und
+  Diagnosetexte, Demos außerhalb von `DEMO_DIRS` und jede Datei, die nicht zu `DEMO_FILE` passt. Neue Arbeitsdateien neben
+  einer Demo dort eintragen. Jede Löschfrist steht sichtbar in der Karte Letzte Videos; Protokoll nur mit Größe, ohne Pfade.
 
 ## Highlight-Video nach dem Match (`auto-highlights.mjs`)
 
