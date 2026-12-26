@@ -53,6 +53,23 @@ export function jobSlots(job) {
 }
 
 /**
+ * Musik-Kits stumm (Nutzerwunsch 26.12.2026, „führt zu Copyright-Strikes“): MVP-Hymne, Rundenstart
+ * und -ende, Bomben- und Zehn-Sekunden-Musik, Deathcam- und Menümusik. Schüsse, Schritte und
+ * Stimmen bleiben (`volume`, `snd_gamevolume` unverändert). Die Werte gelten nur in TecMons eigenem
+ * CS2-Konfigurationsordner (USRLOCALCSGO, `configDir()`): die Einstellungen des Spielers bleiben
+ * unberührt, auch wenn CS2 während der Aufnahme abstürzt.
+ */
+const MUSIC_BASE = [
+  "snd_musicvolume", "snd_menumusic_volume", "snd_mvp_volume", "snd_roundstart_volume", "snd_roundend_volume",
+  "snd_roundaction_volume", "snd_mapobjective_volume", "snd_tensecondwarning_volume", "snd_deathcamera_volume",
+];
+const MUSIC_MODES = ["", "_armsrace", "_casual", "_deathmatch", "_rush"];
+export const MUTE_MUSIC = [
+  ...MUSIC_BASE.flatMap((name) => (name === "snd_musicvolume" ? [name] : MUSIC_MODES.map((m) => name + m))).map((n) => `${n} 0`),
+  "snd_mute_mvp_music_live_players 1",
+];
+
+/**
  * Aktionsdatei für das CS2-Plugin. Gleiche Befehlsfolge wie
  * createCs2VideoJsonFile() in CSDM 3.20.1 für HLAE + FFmpeg + Video.
  */
@@ -77,6 +94,7 @@ export function buildActions(recording, { tickRate, slots, cameras = [], script 
       "r_show_build_info 0",
       "mirv_streams record screen enabled 1",
       "cl_demo_predict 0",
+      ...MUTE_MUSIC,
     ])
       add(1, cmd);
     // Das Kameraskript bleibt nach dem ersten Laden aktiv, auch über go_to_next_sequence.
