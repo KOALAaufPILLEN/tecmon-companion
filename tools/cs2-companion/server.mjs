@@ -46,7 +46,7 @@ import { JOB_PROGRESS_CAPABILITY, cleanReason, jobProgress, trackPhase } from ".
 /** Fertigen Auftrag nach bestätigtem Upload löschen (POST /bridge/job/delete). */
 const JOB_DELETE_CAPABILITY = "job-delete-v1";
 import { workState } from "./work-status.mjs";
-import { createSkinSwap, hasSkins, SKIN_CAPABILITY, SKIN_KNIFE_CAPABILITY, SKIN_SETUP_CAPABILITY, SKIN_SIDE_CAPABILITY, SKIN_LEGACY_CAPABILITY, SKIN_STICKER_CAPABILITY } from "./skin-swap.mjs";
+import { createSkinSwap, hasSkins, SKIN_CAPABILITY, SKIN_KNIFE_CAPABILITY, SKIN_SETUP_CAPABILITY, SKIN_SIDE_CAPABILITY, SKIN_LEGACY_CAPABILITY, SKIN_STICKER_CAPABILITY, SKIN_OTHERS_CAPABILITY } from "./skin-swap.mjs";
 import { AGENT_CAPABILITY, CHICKEN_BREED_CAPABILITY, CHICKEN_CAPABILITY, createAgentSwap, hasAgents } from "./agent-swap.mjs";
 import { renderClipBranding, clipLabels } from "./clip-branding.mjs";
 import { createScopeGsi } from "./scope-gsi.mjs";
@@ -1118,7 +1118,7 @@ export async function createCompanion({
       return json(res, 200, {
         version: VERSION,
         active,
-        capabilities: ["browser-demo-v1",JOB_PROGRESS_CAPABILITY,...(installation ? [JOB_DELETE_CAPABILITY] : []),"xray-v1","insights-v1","insights-v2",DEMO_FETCH_CAPABILITY,...(games.has("cs2") ? [LINEUP_PRACTICE_CAPABILITY] : []),...(games.has("fortnite") ? [FORTNITE_REPLAYS_CAPABILITY] : []),...(installation ? [CLIP_CAPABILITY,"video-branding-v1","video-style-v1","video-filter-v1",FILTER_V2_CAPABILITY,"kill-badge-v1","profile-badges-v1","deathcam-label-v1","shorts-v1","input-overlay-v1","camera-points-v1",ENGINE_CAPABILITY,SCRIPT_CAPABILITY,SESSION_CAPABILITY,ANGLE_CAPABILITY,AUTO_CAPABILITY,...(games.has("cs2") ? [BACKLOG_CAPABILITY,STATS_PROGRESS_CAPABILITY] : []),SKIN_SETUP_CAPABILITY,...(skinSwap.enabled && agentSwap.available ? [SKIN_CAPABILITY,SKIN_KNIFE_CAPABILITY,SKIN_SIDE_CAPABILITY,SKIN_LEGACY_CAPABILITY,SKIN_STICKER_CAPABILITY] : []),...(agentSwap.available ? [AGENT_CAPABILITY,CHICKEN_CAPABILITY,CHICKEN_BREED_CAPABILITY] : [])] : [])],
+        capabilities: ["browser-demo-v1",JOB_PROGRESS_CAPABILITY,...(installation ? [JOB_DELETE_CAPABILITY] : []),"xray-v1","insights-v1","insights-v2",DEMO_FETCH_CAPABILITY,...(games.has("cs2") ? [LINEUP_PRACTICE_CAPABILITY] : []),...(games.has("fortnite") ? [FORTNITE_REPLAYS_CAPABILITY] : []),...(installation ? [CLIP_CAPABILITY,"video-branding-v1","video-style-v1","video-filter-v1",FILTER_V2_CAPABILITY,"kill-badge-v1","profile-badges-v1","deathcam-label-v1","shorts-v1","input-overlay-v1","camera-points-v1",ENGINE_CAPABILITY,SCRIPT_CAPABILITY,SESSION_CAPABILITY,ANGLE_CAPABILITY,AUTO_CAPABILITY,...(games.has("cs2") ? [BACKLOG_CAPABILITY,STATS_PROGRESS_CAPABILITY] : []),SKIN_SETUP_CAPABILITY,...(skinSwap.enabled && agentSwap.available ? [SKIN_CAPABILITY,SKIN_KNIFE_CAPABILITY,SKIN_SIDE_CAPABILITY,SKIN_LEGACY_CAPABILITY,SKIN_STICKER_CAPABILITY] : []),...(agentSwap.available ? [AGENT_CAPABILITY,SKIN_OTHERS_CAPABILITY,CHICKEN_CAPABILITY,CHICKEN_BREED_CAPABILITY] : [])] : [])],
       });
     // Skin-Tausch von der Webseite ein- und ausschalten (skin-swap-setup-v1); Einschalten nur mit bestätigtem Hinweis.
     if (url.pathname === "/bridge/skins" && (req.method === "GET" || req.method === "POST")) {

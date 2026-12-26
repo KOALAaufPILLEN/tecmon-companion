@@ -10,7 +10,7 @@
   <a href="tools/cs2-companion/README.md">Setup guide</a>
 </p>
 
-**Current version: 0.77.1.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
+**Current version: 0.78.1.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
 
 I live on your Windows desktop. I help turn CS2 demos into highlight videos, translate your match chat locally and keep you company between rounds. You choose my look, my voice and which tools you want to use.
 
@@ -307,6 +307,7 @@ The website checks `/bridge/state` before using a feature. Existing capability i
 | Fortnite package installed | `fortnite-replays-v1` |
 | Bundled `tecmon-demo-rewriter.exe` also available | `agent-swap-v1`, `chicken-v1`, `chicken-breed-v1` |
 | Skin swapping enabled and rewriter present (including scene-based weapon selection and knife animation checks) | `skin-swap-v1`, `skin-swap-v2`, `skin-side-v1`, `skin-legacy-v1`, `skin-stickers-v1` |
+| Agent swapping available: skins and agents for other players who appear in a scene (opponents whose guns get picked up) | `skin-others-v1` |
 
 `npm test` covers local flows, GSI restrictions, config allowlists, translation and more. Windows CI adds native checks; releases add an isolated setup test. Passing these checks doesn't prove every demo will record on every CS2 build.
 
