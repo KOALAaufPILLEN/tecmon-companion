@@ -1,9 +1,10 @@
 import { shareCode } from "./share-code.mjs";
+import { profileBadgeIds } from "./public/rewind/badges.js";
 import { videoText } from "./public/rewind/video-text.js";
 import { filterId } from "./video-filters.mjs";
 import { cleanOthers, cleanSkins } from "./skin-swap.mjs";
 import { cleanAgents, cleanChicken, cleanChickenLook } from "./agent-swap.mjs";
-import { cleanInputs, SHORT_MAX_SECONDS } from "./input-overlay.mjs";
+import { cleanInputs, SHORT_GAMEPLAY_SECONDS } from "./input-overlay.mjs";
 /** Versioned, data-only exchange format. Never accept game commands or paths here. */
 export function validateJob(value) {
   const fail = () => {
@@ -20,9 +21,10 @@ export function validateJob(value) {
   for (const field of ["enabled", "intro", "outro"])
     if (style[field] !== undefined && typeof style[field] !== "boolean") fail();
   const branding = {
-    enabled: style.enabled !== false,
-    intro: style.intro !== false,
-    outro: style.outro === true,
+    // Alte Aufträge dürfen die Felder noch enthalten, die Videoteile sind jetzt fest.
+    enabled: true,
+    intro: true,
+    outro: true,
     subtitle: text(style.subtitle, 100),
     // Video-Stil aus dem geprüften Paket: "a" (Neon-Raster) oder "b" (Hologramm). Unbekannt = "a".
     style: style.style === "b" ? "b" : "a",
@@ -35,7 +37,6 @@ export function validateJob(value) {
   // YouTube Short (shorts-v1): Hochkant-Video 1080 × 1920; braucht das Branding (Schrift, Logo).
   if (value.short !== undefined && typeof value.short !== "boolean") fail();
   const short = value.short === true;
-  if (short) branding.enabled = true;
   let ticks = 0;
   const sequences = value.sequences.map((s) => {
     if (
@@ -55,6 +56,10 @@ export function validateJob(value) {
     ticks += s.endTick - s.startTick;
     const cuts = cameraCuts(s.cuts, s.startTick, s.endTick, fail);
     const kills = killMarks(s.kills, s.startTick, s.endTick, fail);
+    // Only the website's fixed badge keys. No user-provided artwork, labels or URLs.
+    if (s.badges !== undefined && (!Array.isArray(s.badges) || s.badges.length > profileBadgeIds.length ||
+        s.badges.some((id) => !profileBadgeIds.includes(id)))) fail();
+    const badges = profileBadgeIds.filter((id) => s.badges?.includes(id));
     const skins = cleanSkins(s.skins, fail);
     const agents = cleanAgents(s.agents, fail);
     const others = cleanOthers(s.others, s.steamId, fail, cleanAgents);
@@ -76,6 +81,7 @@ export function validateJob(value) {
       ...(filterId(s.filter) ? { filter: s.filter } : {}),
       // Mehrfach-Kill-Anzeige (kill-badge-v1): [Tick, Kill-Nummer in der Runde, Kopfschuss 0/1].
       ...(kills.length ? { kills } : {}),
+      ...(badges.length ? { badges } : {}),
       // Deathcam (deathcam-label-v1): Name des Sterbenden für „DEATHCAM: Name“ oben im Video.
       ...(deathcam ? { deathcam } : {}),
       // Skin-Tausch (skin-swap-v1): nur Zahlen, Waffe aus SKIN_WEAPONS.
@@ -96,8 +102,8 @@ export function validateJob(value) {
   });
   if (ticks / value.tickRate > 1200)
     throw new Error("Ein Auftrag darf höchstens 20 Minuten enthalten.");
-  if (short && ticks / value.tickRate > SHORT_MAX_SECONDS)
-    throw new Error("Ein YouTube Short darf höchstens 3 Minuten lang sein. Bitte Szenen kürzen oder entfernen.");
+  if (short && ticks / value.tickRate > SHORT_GAMEPLAY_SECONDS)
+    throw new Error("Ein YouTube Short darf inklusive Intro und Outro höchstens 3 Minuten lang sein. Bitte höchstens 2:50 Spielszenen auswählen.");
   return {
     format: "tecmon-cs2-job",
     version: 1,

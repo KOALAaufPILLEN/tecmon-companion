@@ -10,7 +10,7 @@
   <a href="tools/cs2-companion/README.md">Setup guide</a>
 </p>
 
-**Current version: 0.76.3.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
+**Current version: 0.77.0.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
 
 I live on your Windows desktop. I help turn CS2 demos into highlight videos, translate your match chat locally and keep you company between rounds. You choose my look, my voice and which tools you want to use.
 
@@ -62,12 +62,14 @@ Keep Steam signed in and close CS2 before recording. I won't end a running game 
 | --- | --- |
 | Camera | First person, fixed free-camera cuts, smooth paths through up to eight points, follow camera, front-facing player intro and camera points saved in CS2 with **F8**. |
 | Video style | Rewind uses a filmstrip from your own highlight, a single gold and violet player overlay and optional five-second intro and outro animations. Pick from **36 gameplay filters** and apply a separate look to titles. |
+| Profile badges | Up to three animated English badges under the gold-framed address or below the progress line in Shorts. They pop in one by one with a sheen; Triple, Quad and ACE stamp in at the matching kill. TecMon Admin gets its own gold tab hanging below the badges. The website selects earned badges from match counters and can include public profile badges on request. The renderer uses only built-in symbols. |
 | Match moments | Kill badges from **1K** to **ACE**, headshot markers and a named deathcam intro. |
 | Video language | Built-in titles and captions use English regardless of menu language. Player names and custom titles keep their original language. |
-| Team videos | Several players share the scene budget. Rewind keeps each shot at its original length. Regular player changes in landscape get a separate animation. Repeated perspectives and deathcams cut directly. |
-| YouTube Shorts | Vertical **1080×1920** video with a full-height centre crop, header and optional demo input display. Intro and outro have their own vertical layout. Gameplay takes priority within the **3-minute** limit. |
+| Team videos | Several players share the scene budget. Rewind keeps each shot at its original length. Landscape player changes use a 1.1-second gold and violet filmstrip with the incoming player’s name. The FFmpeg fallback uses stills from the adjacent shots. Repeated perspectives and deathcams cut directly. |
+| CS2 demo branding | Every recording includes the TecMon watermark, intro and outro. Older jobs with disabled branding also receive all three. Oversized Shorts are rejected before recording. |
+| YouTube Shorts | Vertical **1080×1920** video with a full-height centre crop, header and optional demo input display. Intro and outro have their own vertical layout. Rewind reserves five seconds for each title, leaving **2:50** of gameplay within the **3-minute** limit. |
 | Music | Music kits stay silent in every recording: MVP anthem, round start and end, bomb and ten-second music, deathcam and menu music. Shots, footsteps and voices stay. The setting only applies to my own CS2 config folder for recordings, so your normal CS2 volume stays as it is. My clip buffer records the live game sound, so set music to 0 in CS2 yourself there. |
-| Demo inputs | The overlay shows keys and buttons when the job supplies them. The trail estimates changes in viewing direction. Deathcams hide inputs. I never record keyboard or mouse activity for these displays. |
+| Demo inputs | The optional overlay in both formats shows keys and buttons when the job supplies them, including with the FFmpeg fallback. The trail estimates changes in viewing direction. Deathcams hide inputs. I never record keyboard or mouse activity for these displays. |
 | Demo cosmetics | Optional skins follow the player holding a picked-up weapon in the recorded scenes. Gloves follow the agent and defuse kit. Knives use a skeleton present in the demo. When needed, the log reports a matching finish on another model or the original knife. Agent swaps and experimental chicken mode also run on the local demo copy. |
 
 Cosmetic swapping is an optional add-on, off until you acknowledge its notice. Your original demo and live inventory stay unchanged; swapped weapons in the video carry the `www.TecMon.Online` name tag.
@@ -110,12 +112,6 @@ Optional standing displays include buy time, the planted-bomb timer, round balan
 I also have a callout quiz, a weapon-price quiz, **16 ready-made configs**, and a CS2 crosshair editor with preview, CFG import and export. Its „Folgt dem Rückstoß“ checkbox writes CS2's own `cl_crosshair_recoil` setting, so CS2 itself moves the crosshair with the spray of the AK-47 and every other weapon. My CFG files don't replace your sensitivity or somebody else's config.
 
 **Practising lineups.** In **Spiele › CS2 › Lineups üben** pick a map and side and I take the most common pro grenade lineups from tecmon.online, or the website's callout page sends them to me with „In CS2 üben“. I write my own practice cfgs: one key puts you on the throwing spot and turns your view to the aim point, one goes to the next lineup, one rethrows your last grenade (F5, F6 and F9 by default, because my chat translator uses F7 and F8). „Übungsserver starten“ opens CS2 through Steam on your own practice server; without it you type `exec tecmon_practice` in the console. The teleport only works on your own server with `sv_cheats`, never in matchmaking, and the keys stay as normal CS2 binds until you change them. Each lineup lists how it's thrown (standing, running forward, jump throw, left or right click); where the website has a picture from a practice server, I show the view at release with the aim point and CS2's own trajectory preview. Every few buy times I also show two common pro lineups for your side with a small map; you can turn that off under Rundentipps.
-
-### Pick a throw on the map
-
-Open **Spiele › CS2 › Lineups üben › Wurfkarte**. Pick a landing spot in violet or a throwing spot in gold. Browse 1,396 throws from the Singapore Major on seven maps. Each throw has three demo views and a sequence of movement, jump and mouse commands using the default CS2 keys. I fetch the selected photo when you open it. Browsing leaves your active practice session alone.
-
-Choose **Einzeln üben** for one throw, or use **Zur Übungsliste** and **Liste übernehmen** for up to ten throws on one map. Two obstructed positions on Dust II are for viewing only. Practice on your own server and throw the grenade yourself.
 
 ### Chat, without a translation server
 
@@ -304,7 +300,7 @@ The website checks `/bridge/state` before using a feature. Existing capability i
 | Available when | Capabilities |
 | --- | --- |
 | Always | `browser-demo-v1`, `xray-v1`, `insights-v1`, `insights-v2`, `demo-fetch-v1`, `job-progress-v1` |
-| Managed installation | `job-delete-v1`, `clips-v1`, `video-branding-v1`, `video-style-v1`, `video-filter-v1`, `video-filter-v2`, `kill-badge-v1`, `deathcam-label-v1`, `shorts-v1`, `input-overlay-v1`, `camera-points-v1`, `recorder-internal-v1` |
+| Managed installation | `job-delete-v1`, `clips-v1`, `video-branding-v1`, `video-style-v1`, `video-filter-v1`, `video-filter-v2`, `kill-badge-v1`, `profile-badges-v1`, `deathcam-label-v1`, `shorts-v1`, `input-overlay-v1`, `camera-points-v1`, `recorder-internal-v1` |
 | Managed installation (camera, highlights and skin setup) | `camera-script-v1`, `camera-session-v1`, `camera-angle-v1`, `auto-highlights-v1`, `skin-swap-setup-v1` |
 | Managed installation with CS2 package | `recent-matches-v1`, `stats-progress-v1` |
 | CS2 package installed | `lineup-practice-v1` |

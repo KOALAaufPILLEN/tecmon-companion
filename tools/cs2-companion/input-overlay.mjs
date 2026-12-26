@@ -1,3 +1,4 @@
+import { badgeText } from "./public/rewind/badges.js";
 /**
  * YouTube Shorts (shorts-v1) und Eingabe-Anzeige (input-overlay-v1).
  *
@@ -37,6 +38,8 @@ export const MAX_LOOK = 1800;
 export const MAX_SAMPLES = 6000;
 /** YouTube nimmt Shorts bis 3 Minuten an. */
 export const SHORT_MAX_SECONDS = 180;
+export const TITLE_SECONDS = 5;
+export const SHORT_GAMEPLAY_SECONDS = SHORT_MAX_SECONDS - 2 * TITLE_SECONDS;
 
 /**
  * Eingaben einer Szene prüfen: `every` Ticks je Messpunkt, gleich lange Listen aus Ganzzahlen,
@@ -353,9 +356,8 @@ const esc = (s) => s.replace(/[\\':]/g, (c) => "\\" + c);
 const label = (text, x, y, size, color, border = 2) =>
   `drawtext=fontfile=font.ttf:text='${esc(text)}':fontsize=${size}:fontcolor=${color}:borderw=${border}:bordercolor=black@0.7:x=${Math.round(x)}-text_w/2:y=${Math.round(y)}-text_h/2`;
 
-/** Feste Beschriftungen des Panels (y bereits im Video). */
-export function panelLabels(withKeys) {
-  const y0 = SHORT.panelY;
+/** Feste Beschriftungen, wahlweise für die fertige Short-Fläche oder direkt für das Panel. */
+export function panelLabels(withKeys, y0 = SHORT.panelY) {
   const list = [];
   if (withKeys) {
     for (const [id, b] of Object.entries(KEY_BOXES)) {
@@ -371,12 +373,28 @@ export function panelLabels(withKeys) {
   return list;
 }
 
+/** Eingaben im Querformat, wenn der Rewind-Renderer fehlt. Das Panel liegt oberhalb der Munition. */
+export function landscapeInputs(graph, stream, width, height, withKeys) {
+  if (!graph.endsWith("[v]")) throw new Error("Der Videoausgang für die Eingabeanzeige fehlt.");
+  const w = Math.round(width * (withKeys ? 0.238 : 0.066) / 2) * 2;
+  const left = Math.round(width * 0.905) - w;
+  const labels = withKeys ? panelLabels(true, 0) : [
+    label(videoText.aimTrail, PAD.x + PAD.w / 2, PAD.y + PAD.h + 30, 20, "white"),
+    "crop=254:430:804:0",
+  ];
+  return graph.slice(0, -3) + "[withHud];" +
+    `[${stream}:v]setsar=1,${labels.join(",")},scale=${w}:-2:flags=lanczos,` +
+    "format=rgba,colorchannelmixer=aa=0.76[controls];" +
+    `[withHud][controls]overlay=${left}:${Math.round(height * 0.897)}-h:eof_action=repeat[v]`;
+}
+
 /**
  * Szene im Hochkant-Format. Aufnahme, Logo, optionales Panel-APNG, dann Schriftzug.
  * Das Gameplay wird mittig auf 1080 × 1200 zugeschnitten (Radar und Lebensanzeige liegen außerhalb).
  * `filter` = fertiger Teilgraph [game0] → [game] (video-filters.mjs), nur aufs Gameplay.
  */
-export function shortScene({ source, fps, playerFile, mapFile, inputs = null, filter = null, kills = [] }) {
+export function shortScene({ source, fps, playerFile, mapFile, inputs = null, filter = null, kills = [], profileBadges = [] }) {
+  const titles = badgeText(profileBadges);
   const { width: W, height: H, header, gameY, gameH, panelY } = SHORT;
   const cropW = Math.min(source.width, Math.round((source.height * W) / gameH / 2) * 2);
   const crop = `crop=${cropW}:${source.height}:${Math.round((source.width - cropW) / 2)}:0,scale=${W}:${gameH},setsar=1,fps=${fps}`;
@@ -403,6 +421,7 @@ export function shortScene({ source, fps, playerFile, mapFile, inputs = null, fi
     `drawbox=x=0:y=${panelY - 4}:w=iw:h=4:color=0x8b4dff:t=fill`,
     text(playerFile, 52, 166, 96, "white"),
     text(mapFile, 24, 166, 162, "0x9cefff"),
+    ...(titles ? [label(titles, 561, 194, 23, "0xefc96d")] : []),
     ...(inputs ? [] : [label("www.TecMon.Online", W / 2, panelY + 250, 40, "0xefc96d")]),
     ...(inputs ? panelLabels(Boolean(inputs.keys)) : []),
   ];

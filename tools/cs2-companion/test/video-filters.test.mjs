@@ -40,11 +40,16 @@ test("Every new look survives job validation and runs before the TecMon HUD, wit
   for(let i=0;i<clean.sequences.length;i++) await writeFile(path.join(directory,sequenceFile(clean.sequences[i],i)),"source"+i);
   const assets=verifyBrandingPack(await readFile(new URL("../branding/TecMon-Branding-v3.json",import.meta.url)));
   let scenes=0;
+  const titles=[];
   await renderBranding({job,directory,assets,ffmpeg:"unused",probe:async()=>({width:1280,height:720,fps:60,duration:1,audio:true}),
     execute:async(request)=>{
       for(const item of request.files) assert.equal(sha256(await readFile(item.path)),item.sha256);
       const i=request.args.indexOf("-/filter_complex");
-      if(i!==-1){
+      const part=path.basename(request.args.at(-1));
+      if (part==="intro.mp4" || part==="outro.mp4") {
+        assert.ok(i!==-1 && request.files.some(f=>f.path.endsWith("address.png")));
+        titles.push(part);
+      } else if(i!==-1){
         const graph=await readFile(path.join(request.cwd,request.args[i+1]),"utf8");
         assert.ok(graph.indexOf("curves=")<graph.indexOf("[2:v]"));
         assert.equal(request.args[request.args.indexOf("-t")+1],"1.000000");
@@ -55,6 +60,7 @@ test("Every new look survives job validation and runs before the TecMon HUD, wit
       await writeFile(request.args.at(-1),"encoded");
     }});
   assert.equal(scenes,FILTER_V2_IDS.length);
+  assert.deepEqual(titles,["intro.mp4","outro.mp4"]);
 });
 
 
