@@ -1,4 +1,4 @@
-import { readFile, writeFile, rename, mkdir, readdir, lstat, unlink, realpath } from "node:fs/promises";
+import { readFile, writeFile, rename, mkdir, readdir, lstat, unlink, realpath, rm } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 
@@ -90,6 +90,22 @@ export async function createSceneCleanup({ jobsDir, settingsDir = jobsDir, now =
   }
 
   return {
+    /**
+     * Ganzen Auftragsordner löschen (Nutzerwunsch 26.12.2026, „wenn man es nicht lokal speichern möchte, nach dem
+     * Upload löschen“): nur auf ausdrücklichen Wunsch der Webseite nach bestätigtem Upload, nur ein Ordner direkt unter
+     * jobsDir aus einer Auftrags-ID, nie während einer Aufnahme oder eines Clip-Brandings.
+     */
+    removeJob(id) {
+      return queue(async () => {
+        const dir = await jobDir(id);
+        // Verknüpfungen nie folgen: der Eintrag selbst muss ein echter Ordner sein.
+        const own = await lstat(path.join(jobsDir, id)).catch(() => null);
+        if (!own?.isDirectory() || own.isSymbolicLink() || path.basename(dir) !== id) throw new Error("Auftrag nicht gefunden.");
+        if (busy()) throw new Error("TecMon arbeitet gerade an einem Video. Bitte später erneut versuchen.");
+        await rm(dir, { recursive: true, force: true });
+        return true;
+      });
+    },
     state: () => ({ remember, tempHours: TEMP_HOURS }),
     /** Nach einem fertigen Highlight: fragen oder die gemerkte Wahl anwenden. Ohne fertiges Highlight oder Szenen nichts. */
     finished(id) {

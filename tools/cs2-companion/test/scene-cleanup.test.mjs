@@ -138,3 +138,23 @@ test("Sprechblase nennt die Frage nach den Einzelszenen", () => {
   assert.match(workState(job("temp")).text, /24 Stunden/);
   assert.doesNotMatch(workState(job(null)).text, /Einzelszenen/);
 });
+
+test("Auftrag nach dem Upload löschen: nur der eigene Ordner, nie während der Arbeit", async () => {
+  const { jobs, dir } = await setup();
+  const other = path.join(jobs, OTHER);
+  await mkdir(other);
+  await writeFile(path.join(other, FINAL), "anderes-video");
+  let busy = true;
+  const cleanup = await createSceneCleanup({ jobsDir: jobs, busy: () => busy });
+  await assert.rejects(cleanup.removeJob(ID), /arbeitet gerade/);
+  assert.ok((await readdir(jobs)).includes(ID));
+  busy = false;
+  for (const bad of ["../x", "..", "", OTHER + "/..", 42]) await assert.rejects(cleanup.removeJob(bad));
+  await symlink(other, path.join(jobs, "22222222-2222-4333-8444-555555555555"), "dir");
+  await assert.rejects(cleanup.removeJob("22222222-2222-4333-8444-555555555555"), /nicht gefunden/);
+  assert.equal(await cleanup.removeJob(ID), true);
+  const left = await readdir(jobs);
+  assert.ok(!left.includes(ID));
+  assert.equal(await readFile(path.join(other, FINAL), "utf8"), "anderes-video", "ältere Videos bleiben");
+  void dir;
+});

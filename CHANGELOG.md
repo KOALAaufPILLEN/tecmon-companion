@@ -3,7 +3,7 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## 0.76.3 · Chat-Finder: Chat automatisch finden und überdecken (18.12.2026)
+## 0.76.4 · Chat-Finder: Chat automatisch finden und überdecken (18.12.2026)
 
 Stand: lokal, PR offen, nicht gemergt. Nutzerwunsch 18.12.2026: „Chat-Finder, der erkennt, was ein Chat ist, und diesen Chat auch
 überdeckt, im Prinzip Google Translate für einen Bereich, ein universeller Gaming-Übersetzer“.
@@ -20,7 +20,42 @@ Stand: lokal, PR offen, nicht gemergt. Nutzerwunsch 18.12.2026: „Chat-Finder, 
   gefunden. Chats ohne „Name:“-Form (etwa nur Sprechblasen) erkennt der Finder nicht. Nur unter Linux/Mono gebaut und mit
   Node-Tests geprüft (Erkennung mit nachgebauten OCR-Zeilen); echtes Windows mit echten Spielen offen.
 
+## 0.76.3 · Fortschritt eines Videoauftrags auf der Webseite (26.12.2026)
+
+Offener PR, noch nicht gemergt und nicht veröffentlicht. `npm test`: 467 bestanden, 2 schlagen auch auf `main`
+fehl (Cockpit-Navigation und i18n unter Node 22 im Container, nicht durch diese Änderung). Auf Windows nicht geprüft.
+
+- Anlass (Nutzermeldung 26.12.2026): Nach der Aufnahme schließt sich CS2 absichtlich, danach rendert der Companion das
+  Branding noch einige Minuten. Die Webseite zeigte in dieser Zeit nur „CS2-Auftrag läuft …“; das sah wie ein Absturz aus.
+- Neue Capability `job-progress-v1`: `/bridge/job` liefert zusätzlich `progress` mit Schritt (1–5), festem Text zum
+  aktuellen Teilschritt, „Szene x von y“ (während der Aufnahme aus den fertigen Rohszenen, im Branding aus dem
+  Fortschritt), Sekunden im Schritt und insgesamt. Spielernamen aus Fortschrittszeilen gehen nicht hinaus.
+- Bei einem Fehler nennt `progress` den Schritt, in dem er auftrat, und die eigene Fehlermeldung (eine Zeile, ohne Pfade).
+  Auch das bisherige Feld `error` zeigt jetzt diesen Grund statt eines allgemeinen Satzes, ältere Webseiten profitieren mit.
+- Musik-Kits in Aufnahmen stumm (Nutzerwunsch 26.12.2026, wegen Copyright-Ansprüchen auf YouTube): MVP-Hymne,
+  Rundenstart und -ende, Bomben- und Zehn-Sekunden-Musik, Deathcam- und Menümusik stehen während der Aufnahme auf 0,
+  Schüsse, Schritte und Stimmen bleiben. Die Werte gelten nur in TecMons eigenem CS2-Konfigurationsordner der Aufnahme,
+  die Einstellungen des Spielers bleiben unberührt, auch nach einem Absturz. Gilt für Querformat und Shorts; schon
+  fertige Videos und der Clip-Puffer (Live-Ton) sind nicht betroffen. In echtem CS2 noch nicht nachgehört.
+- Video nach dem Upload löschen (Nutzerwunsch 26.12.2026): neue Capability `job-delete-v1`. Hat man auf der Webseite
+  „Auf dem PC behalten“ abgewählt, bittet sie nach bestätigtem YouTube-Upload, den fertigen Auftragsordner zu löschen
+  (Video, Einzelszenen, Zwischendateien). Nur Aufträge dieser Verbindung mit Status fertig, nie während einer Aufnahme
+  oder eines Clip-Brandings, keine Verknüpfungen, keine anderen Aufträge.
+- Grenze: Ein laufender Auftrag lässt sich weiter nicht von der Webseite abbrechen (dafür müsste der Companion CS2 oder
+  FFmpeg beenden). CS2 selbst zu schließen beendet die Aufnahme; die Webseite meldet das dann als Abbruch mit Grund.
+
 ## 0.76.2 · Interaktive Wurfkarte für CS2 (25.12.2026)
+
+[PR #260](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/260) wurde mit `1c7038f` gemergt und als
+[v0.76.2](https://github.com/KOALAaufPILLEN/tecmon-companion/releases/tag/v0.76.2) veröffentlicht. Das Tag
+entspricht dem geprüften Quellstand. Die PR-Prüfungen unter Windows und Ubuntu sowie die isolierte Erstinstallation
+bestanden. Die Updateprüfung von 0.76.0 erkannte das Paket mit 18.024.448 Bytes. Die Prüfsumme des Downloads
+und die enthaltenen Dateien der Wurfkarte stimmen mit dem freigegebenen Stand überein.
+
+Für den [Bilderzweig](https://github.com/KOALAaufPILLEN/tecmon-companion/tree/3f27b716dfb733f5c2809a9bb40a6fb8be8285c1)
+stimmen alle 4.188 Prüfsummen mit dem Index überein. Je drei Ansichten von jeder Karte wurden öffentlich abgerufen
+und verglichen. Im Testprofil wurden Einzelübung und Listenwechsel mit eigenen Übungsdateien geprüft. Eine
+In-Game-Prüfung aller Würfe war kein Bestandteil des Freigabetests.
 
 - Unter „Spiele › CS2 › Lineups üben“ lassen sich 1.396 Würfe auf sieben Karten am Abwurf oder Ziel auswählen. Filter, Zoom und drei Demoansichten helfen bei der Vorbereitung.
 - Die Anleitung zeigt Bewegung, Ducken, Gehen, Sprung und Maustasten je nach gemessener Eingabe. Die Zeit bezieht sich auf das Loslassen. Hinweise kennzeichnen eingeschränkte Sicht und fehlende Bestätigung des Brandbeginns.

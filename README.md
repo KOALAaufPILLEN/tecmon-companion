@@ -10,7 +10,7 @@
   <a href="tools/cs2-companion/README.md">Setup guide</a>
 </p>
 
-**Current version: 0.76.3.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
+**Current version: 0.76.4.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
 
 I live on your Windows desktop. I help turn CS2 demos into highlight videos, translate your match chat locally and keep you company between rounds. You choose my look, my voice and which tools you want to use.
 
@@ -66,6 +66,7 @@ Keep Steam signed in and close CS2 before recording. I won't end a running game 
 | Video language | Built-in titles and captions use English regardless of menu language. Player names and custom titles keep their original language. |
 | Team videos | Several players share the scene budget. Rewind keeps each shot at its original length. Regular player changes in landscape get a separate animation. Repeated perspectives and deathcams cut directly. |
 | YouTube Shorts | Vertical **1080×1920** video with a full-height centre crop, header and optional demo input display. Intro and outro have their own vertical layout. Gameplay takes priority within the **3-minute** limit. |
+| Music | Music kits stay silent in every recording: MVP anthem, round start and end, bomb and ten-second music, deathcam and menu music. Shots, footsteps and voices stay. The setting only applies to my own CS2 config folder for recordings, so your normal CS2 volume stays as it is. My clip buffer records the live game sound, so set music to 0 in CS2 yourself there. |
 | Demo inputs | The overlay shows keys and buttons when the job supplies them. The trail estimates changes in viewing direction. Deathcams hide inputs. I never record keyboard or mouse activity for these displays. |
 | Demo cosmetics | Optional skins follow the player holding a picked-up weapon in the recorded scenes. Gloves follow the agent and defuse kit. Knives use a skeleton present in the demo. When needed, the log reports a matching finish on another model or the original knife. Agent swaps and experimental chicken mode also run on the local demo copy. |
 
@@ -298,12 +299,12 @@ npm start
 
 Source mode opens my local web page. Native file dialogs, the desktop figure and a managed installation require the Windows build. See [BUILDING.md](BUILDING.md) for packaging and [AGENTS.md](AGENTS.md) for contribution rules. Merging a new app version to `main` automatically triggers a release.
 
-The website checks `/bridge/state` before using a feature. Existing capability identifiers are kept stable:
+The website checks `/bridge/state` before using a feature. Existing capability identifiers are kept stable. With `job-progress-v1`, `/bridge/job` also reports the current step, "scene x of y" while recording and branding, elapsed time and, after a failure, the step and my own error message without file paths, so the website can show what a video job is doing even after CS2 has closed. With `job-delete-v1`, the website can ask me to delete a finished job folder (video, single scenes and temporary files of that job) once its upload is confirmed and you chose not to keep the video on your PC; I refuse while I'm working on a video and never touch other jobs:
 
 | Available when | Capabilities |
 | --- | --- |
-| Always | `browser-demo-v1`, `xray-v1`, `insights-v1`, `insights-v2`, `demo-fetch-v1` |
-| Managed installation | `clips-v1`, `video-branding-v1`, `video-style-v1`, `video-filter-v1`, `video-filter-v2`, `kill-badge-v1`, `deathcam-label-v1`, `shorts-v1`, `input-overlay-v1`, `camera-points-v1`, `recorder-internal-v1` |
+| Always | `browser-demo-v1`, `xray-v1`, `insights-v1`, `insights-v2`, `demo-fetch-v1`, `job-progress-v1` |
+| Managed installation | `job-delete-v1`, `clips-v1`, `video-branding-v1`, `video-style-v1`, `video-filter-v1`, `video-filter-v2`, `kill-badge-v1`, `deathcam-label-v1`, `shorts-v1`, `input-overlay-v1`, `camera-points-v1`, `recorder-internal-v1` |
 | Managed installation (camera, highlights and skin setup) | `camera-script-v1`, `camera-session-v1`, `camera-angle-v1`, `auto-highlights-v1`, `skin-swap-setup-v1` |
 | Managed installation with CS2 package | `recent-matches-v1`, `stats-progress-v1` |
 | CS2 package installed | `lineup-practice-v1` |

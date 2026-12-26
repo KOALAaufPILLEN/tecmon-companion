@@ -65,6 +65,18 @@
 - Das Panel geht als geprüfte PNG-Folge oder als APNG aus `renderInputPanel()` an den Sperr-Helfer. Kein stdin-Rohvideo.
   Ohne `keys` nur die Blickrichtung zeigen. Während der Deathcam die Eingabespur ausblenden.
 
+## Fortschritt von Videoaufträgen (`job-progress.mjs`, Nutzermeldung 26.12.2026, ab 0.76.3)
+
+- `/bridge/job` gibt mit `job-progress-v1` nur `progress` aus `jobProgress()` heraus: Schritt, feste Texte aus `DETAILS`,
+  Zähler, Sekunden, bei Fehler `failedIn` und `reason` über `cleanReason()` (eine Zeile, keine Pfade). Nie Protokollzeilen,
+  Spielernamen oder Pfade direkt weitergeben. Neue Fortschrittszeilen in `renderBranding`/`recordInternal` brauchen einen
+  Eintrag in `DETAILS`, sonst bleibt der vorige Text stehen. Neue Aufträge mit `trackPhase()` anlegen und Fehler als
+  `job.reason` merken. Kein Abbrechen über die Bridge ohne eigenen Nutzerentscheid (CS2 nie beenden).
+- Video nach dem Upload löschen (Nutzerwunsch 26.12.2026, `job-delete-v1`, `POST /bridge/job/delete`): nur ein Auftrag
+  dieser Verbindung (`owner`) mit Status `done`, nur auf Anfrage der Webseite nach bestätigtem Upload und abgewähltem
+  „Auf dem PC behalten“. `removeJob()` (`scene-cleanup.mjs`) löscht nur den Ordner direkt unter dem Jobs-Ordner aus der
+  Auftrags-ID, keine Verknüpfungen, nie während Aufnahme oder Clip-Branding. Nie automatisch, nie ältere Aufträge.
+
 ## Freie Sprechblase, Overlay-Feld und Auswertungsanzeige (Nutzerwunsch 04.12.2026, ab 0.66.0)
 
 - Die TecMon-Sprechblase darf nie auf oder hinter der Figur liegen: `BubbleSpot()` wertet die Figur (`anchor`) als
@@ -1318,7 +1330,7 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Änderung = Version erhöhen) und genau dieses Programm vorn liegt. Pause 0,5–3 s (`INTERVAL_RANGE`), während Aufnahmen
   läuft der Helfer gar nicht (Prüfung alle 0,5 s). Doppelte Zeilen: ähnlich nur gegen das letzte Foto, ältere nur bei gleichem Text, je Spiel
   getrennt. Zeilen, die einer frischen eigenen Übersetzung gleichen oder ein Stück davon sind, verwirft `isEcho()` (Overlay im Bereich, Nutzer-PC 13.12.2026); zusätzlich schwärzt der Helfer vorher die Flächen der eigenen Fenster mit genau dem Titel „TecMon Chat“ (`OwnOverlays()`, Titel nicht ändern); solange der Wähler „TecMon Chatbereich“ sichtbar ist, liest der Helfer gar nicht (`PickerOpen()`, sonst wären seine Knöpfe Chat). Die klare Mitte des Wählers ist durchklickbar; greifen nur über Innenrand und Verschiebe-Leiste. Der Wähler holt sich beim Öffnen den Vordergrund (`TakeFocus()`: `AttachThreadInput` zum Vordergrund-Thread nur, wenn er auf WM_NULL binnen 100 ms antwortet, `ClipCursor(null)`, eine Sekunde nachfassen), sonst behält ein laufendes Spiel Maus und Tastatur (Nutzer-PC 13.12.2026). Exklusives Vollbild (`SHQueryUserNotificationState` = 3) und belegtes Strg+Alt+C sichtbar melden, nie still nichts tun. Windows-Oberflächen (`ShellHosts`: Suche, Startmenü) und unsichtbare (cloaked) Fenster nie als Spiel eintragen (`NotAGame()`). Overlays zeichnen bei 0×0-Bildschirm (schließendes Fenster) nichts; Fehler im Overlay-Takt nur ausblenden, nie als unbehandelte Ausnahme. Spielmeldungen sind kein Chat (Nutzer-PC 13.12.2026), nur im Profil mit Programm „cs2“ (`{ cs2 }`; in anderen Spielen ist „$50“ ein Preis): `parseScreenLine()` gibt `notice` für Beträge mit Vorzeichen (`GAME_NOTICE`), feste Meldungen nur in Zeilen ohne „Name:“ (`GAME_PHRASES`) und Granaten-/Bombenrufe (`RADIO_CALLS`) nur als ganzer Text mit „!“ (auch als „I“ verlesen) oder aus `BANGLESS`; mit „@Ort“ auch abgeschnittene Anfänge ab 4 Zeichen. Keine Alltagssätze („cover me“) als Ruf. `screenMessages()` verwirft sie vor der Übersetzung und hängt danach nichts an; Betragszeilen ohne Meldungswort und Zeilen ohne Namen prüft es samt ihren Umbruchzeilen als Ganzes, bevor sie an eine Nachricht gehängt werden. OCR-tolerant (`fuzzy()`, `nearCall()`); neue Meldungen nur anhängen, mit echten OCR-Zeilen und Gegenbeispielen im Test.
-- Chat-Finder (Nutzerwunsch 18.12.2026, „erkennt, was ein Chat ist, und überdeckt ihn“, ab 0.76.3): Einzige Ausnahme vom
+- Chat-Finder (Nutzerwunsch 18.12.2026, „erkennt, was ein Chat ist, und überdeckt ihn“, ab 0.76.4): Einzige Ausnahme vom
   Lesen nur des markierten Rechtecks: auf ausdrücklichen Wunsch (Knopf „Chat automatisch finden“ oder Strg+Alt+C in einem Spiel
   ohne Bereich) genau ein Foto des Bildschirms, auf dem das Spiel vorn liegt (`FIND_WORKER`, eigener Helfer ohne Schleife, endet
   danach; nur wenn genau dieses Programm vorn liegt, eigene Fenster geschwärzt, Bild nur im Arbeitsspeicher, nie während Aufnahmen,
@@ -1699,6 +1711,10 @@ eingebaut wurde, steht im Update-Protokoll dort.
   `appmanifest_730.acf`, gültige Authenticode-Signatur von Valve. Keine feste
   Prüfsumme der cs2.exe (bricht bei jedem Update). Neue Stellen, die CS2 starten,
   prüfen direkt davor erneut; nicht lockern.
+- Musik-Kits in Aufnahmen stumm (Nutzerwunsch 26.12.2026, „führt zu Copyright-Strikes“): `buildActions()` setzt
+  `MUTE_MUSIC` (`internal-recorder.mjs`: Musik, MVP, Rundenstart/-ende, Bombe, Zehn Sekunden, Deathcam, Menü, je Modus)
+  auf 0; `volume` und `snd_gamevolume` bleiben. Gilt nur im eigenen Konfigurationsordner (`USRLOCALCSGO`), nie die
+  cfg des Spielers ändern. Neue Musik-Regler nur anhängen. Der Clip-Puffer nimmt den Live-Ton auf und bleibt davon unberührt.
 - CS2 nie beenden: Läuft CS2 schon, bricht die Aufnahme ab. In `gameinfo.gi`
   nur die eigene Zeile ergänzen und wieder entfernen.
 - Befehle in der Aktionsdatei entstehen nur aus geprüften Zahlen und
