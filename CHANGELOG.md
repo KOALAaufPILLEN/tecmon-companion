@@ -5,7 +5,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.77.0 · Profil-Badges und kürzere Spielerwechsel (24.12.2026, ergänzt 26.12.2026)
 
-Entwicklungszweig, noch nicht veröffentlicht. Stand 26.12.2026: Codex-PR #259 mit `main` (0.76.2) zusammengeführt, Konflikte nur bei Versionsnummer und CHANGELOG. Lokal 501 Tests bestanden. Der FFmpeg-Ersatz zeigt die englischen Namen der Badges.
+Entwicklungszweig, noch nicht veröffentlicht. Stand 26.12.2026: PR #264 = Codex-PR #259 mit `main` zusammengeführt (zuerst 0.76.2, dann 0.76.3 aus #263; Konflikte nur bei Versionsnummer, CHANGELOG, README und der Capability-Liste in `server.mjs`). Lokal 501 Tests bestanden. Der FFmpeg-Ersatz zeigt die englischen Namen der Badges.
 
 - CS2-Demovideos enthalten immer Wasserzeichen, Intro und Outro. Auch alte Aufträge mit deaktivierten Schaltern werden mit allen drei Elementen ausgegeben. Shorts lassen für die Szenen 2:50 zu. Überlange Aufträge werden abgewiesen.
 - Der FFmpeg-Ersatz verwendet im Hochformat eigene Titelbilder und zeigt die optionalen Demo-Eingaben auch im Querformat. Deathcams bleiben ohne Eingaben.
@@ -13,6 +13,30 @@ Entwicklungszweig, noch nicht veröffentlicht. Stand 26.12.2026: Codex-PR #259 m
 - Badges sind animiert (Nutzerwunsch 26.12.2026): Die Leiste klappt nach dem Namensschild auf, die Badges springen nacheinander mit Ring, Funken und Glanzstreifen hinein, der Glanz wiederholt sich alle sechs Sekunden. Admin trägt einen wandernden Goldschimmer. Triple, Quad und Ace warten als gestrichelter Platz und erscheinen erst beim passenden Kill der Szene. Bewegung reduziert zeigt den Endzustand ohne Animation.
 - TecMon Admin ist ein besonderes Badge (Nutzerwunsch 26.12.2026): eigenes goldenes Schild mit Krone, das unter der Badge-Reihe an der Unterkante der Karte herausfährt, funkelt und alle fünf Sekunden glänzt; es belegt keinen Platz mehr in der Reihe. Die Kill-Anzeige (HEADSHOT, DOUBLE KILL bis ACE) bleibt oben über dem Namensschild. Im Short hängt das Schild ebenfalls unter der Badge-Reihe. Der goldene Streifen rechts läuft jetzt bündig bis zur Unterkante der ganzen Karte.
 - Der POV-Wechsel zeigt den nächsten Spielernamen im violett-goldenen Filmstreifen des Intros. Rewind nutzt Bilder der nächsten Perspektive. Im FFmpeg-Ersatz stammen die Standbilder aus den beiden benachbarten Szenen. Beide Wechsel dauern 1,1 Sekunden. Die Spielzeit bleibt vollständig erhalten. Beim gleichen Spieler und bei Deathcams entfällt der Übergang.
+
+## 0.76.3 · Fortschritt eines Videoauftrags auf der Webseite (26.12.2026)
+
+Gemergt 26.12.2026 als PR #263 (Commit `091a5ff`), zusammen mit Webseiten-PR #328 (Commit `ad27349`). Auf Windows nicht geprüft.
+
+- Anlass (Nutzermeldung 26.12.2026): Nach der Aufnahme schließt sich CS2 absichtlich, danach rendert der Companion das
+  Branding noch einige Minuten. Die Webseite zeigte in dieser Zeit nur „CS2-Auftrag läuft …“; das sah wie ein Absturz aus.
+- Neue Capability `job-progress-v1`: `/bridge/job` liefert zusätzlich `progress` mit Schritt (1–5), festem Text zum
+  aktuellen Teilschritt, „Szene x von y“ (während der Aufnahme aus den fertigen Rohszenen, im Branding aus dem
+  Fortschritt), Sekunden im Schritt und insgesamt. Spielernamen aus Fortschrittszeilen gehen nicht hinaus.
+- Bei einem Fehler nennt `progress` den Schritt, in dem er auftrat, und die eigene Fehlermeldung (eine Zeile, ohne Pfade).
+  Auch das bisherige Feld `error` zeigt jetzt diesen Grund statt eines allgemeinen Satzes, ältere Webseiten profitieren mit.
+- Musik-Kits in Aufnahmen stumm (Nutzerwunsch 26.12.2026, wegen Copyright-Ansprüchen auf YouTube): MVP-Hymne,
+  Rundenstart und -ende, Bomben- und Zehn-Sekunden-Musik, Deathcam- und Menümusik stehen während der Aufnahme auf 0,
+  Schüsse, Schritte und Stimmen bleiben. Die Werte gelten nur in TecMons eigenem CS2-Konfigurationsordner der Aufnahme,
+  die Einstellungen des Spielers bleiben unberührt, auch nach einem Absturz. Gilt für Querformat und Shorts; schon
+  fertige Videos und der Clip-Puffer (Live-Ton) sind nicht betroffen. In echtem CS2 noch nicht nachgehört.
+- Video nach dem Upload löschen (Nutzerwunsch 26.12.2026): neue Capability `job-delete-v1`. Hat man auf der Webseite
+  „Auf dem PC behalten“ abgewählt, bittet sie nach bestätigtem YouTube-Upload, den fertigen Auftragsordner zu löschen
+  (Video, Einzelszenen, Zwischendateien). Nur Aufträge dieser Verbindung mit Status fertig, nie während einer Aufnahme
+  oder eines Clip-Brandings, keine Verknüpfungen, keine anderen Aufträge.
+- Grenze: Ein laufender Auftrag lässt sich weiter nicht von der Webseite abbrechen (dafür müsste der Companion CS2 oder
+  FFmpeg beenden). CS2 selbst zu schließen beendet die Aufnahme; die Webseite meldet das dann als Abbruch mit Grund.
+
 ## 0.76.2 · Interaktive Wurfkarte für CS2 (25.12.2026)
 
 [PR #260](https://github.com/KOALAaufPILLEN/tecmon-companion/pull/260) wurde mit `1c7038f` gemergt und als

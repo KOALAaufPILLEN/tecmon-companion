@@ -7,7 +7,7 @@ import { EventEmitter } from "node:events";
 import { mkdtemp, mkdir, writeFile, readFile, rm, appendFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import { validateJob, recordingConfig, jobCameras, needsScript } from "../job.mjs";
-import { buildActions, jobSlots, cameraSession } from "../internal-recorder.mjs";
+import { buildActions, jobSlots, cameraSession, MUTE_MUSIC } from "../internal-recorder.mjs";
 import { scriptPlan, scriptSource, parseMarks, MARK_COMMAND } from "../camera-script.mjs";
 
 const STEAM = "76561198000000001";
@@ -262,4 +262,16 @@ test("Kamera im Spiel setzen: Demo anhalten, Punkte aus neuen Konsolenzeilen les
   assert.ok(!existsSync(path.join(csgo, "csdm")));
   assert.match(await readFile(consoleLog, "utf8"), /"x":9/, "console.log des Nutzers bleibt erhalten");
   await rm(dir, { recursive: true, force: true });
+});
+
+test("Musik-Kits sind in jeder Aufnahme stumm, Spielton bleibt", () => {
+  const spec = job([{ tick: 1000, kind: "path", keys: [key(1000, 0), key(1300, 300)] }]);
+  const recording = recordingConfig(spec, "C:/a.dem", "C:/out", "1080p60");
+  const cmds = buildActions(recording, { tickRate: 64, slots: jobSlots(spec) }).flatMap((a) => a.actions.map((x) => x.cmd));
+  for (const name of ["snd_musicvolume", "snd_mvp_volume", "snd_roundstart_volume", "snd_roundend_volume", "snd_mapobjective_volume", "snd_tensecondwarning_volume", "snd_deathcamera_volume", "snd_menumusic_volume", "snd_mvp_volume_casual"])
+    assert.ok(cmds.includes(`${name} 0`), name);
+  assert.ok(cmds.includes("volume 1"), "Gesamtlautstärke bleibt");
+  assert.ok(!cmds.some((c) => /^snd_gamevolume|^volume 0/.test(c)), "Spielton nicht stumm");
+  // Nur feste Wörter, keine Zeichen für weitere Befehle.
+  for (const cmd of MUTE_MUSIC) assert.match(cmd, /^snd_[a-z_]+ [01]$/);
 });

@@ -72,6 +72,18 @@
 - Das Panel geht als geprüfte PNG-Folge oder als APNG aus `renderInputPanel()` an den Sperr-Helfer. Kein stdin-Rohvideo.
   Ohne `keys` nur die Blickrichtung zeigen. Während der Deathcam die Eingabespur ausblenden.
 
+## Fortschritt von Videoaufträgen (`job-progress.mjs`, Nutzermeldung 26.12.2026, ab 0.76.3)
+
+- `/bridge/job` gibt mit `job-progress-v1` nur `progress` aus `jobProgress()` heraus: Schritt, feste Texte aus `DETAILS`,
+  Zähler, Sekunden, bei Fehler `failedIn` und `reason` über `cleanReason()` (eine Zeile, keine Pfade). Nie Protokollzeilen,
+  Spielernamen oder Pfade direkt weitergeben. Neue Fortschrittszeilen in `renderBranding`/`recordInternal` brauchen einen
+  Eintrag in `DETAILS`, sonst bleibt der vorige Text stehen. Neue Aufträge mit `trackPhase()` anlegen und Fehler als
+  `job.reason` merken. Kein Abbrechen über die Bridge ohne eigenen Nutzerentscheid (CS2 nie beenden).
+- Video nach dem Upload löschen (Nutzerwunsch 26.12.2026, `job-delete-v1`, `POST /bridge/job/delete`): nur ein Auftrag
+  dieser Verbindung (`owner`) mit Status `done`, nur auf Anfrage der Webseite nach bestätigtem Upload und abgewähltem
+  „Auf dem PC behalten“. `removeJob()` (`scene-cleanup.mjs`) löscht nur den Ordner direkt unter dem Jobs-Ordner aus der
+  Auftrags-ID, keine Verknüpfungen, nie während Aufnahme oder Clip-Branding. Nie automatisch, nie ältere Aufträge.
+
 ## Freie Sprechblase, Overlay-Feld und Auswertungsanzeige (Nutzerwunsch 04.12.2026, ab 0.66.0)
 
 - Die TecMon-Sprechblase darf nie auf oder hinter der Figur liegen: `BubbleSpot()` wertet die Figur (`anchor`) als
@@ -1697,6 +1709,10 @@ eingebaut wurde, steht im Update-Protokoll dort.
   `appmanifest_730.acf`, gültige Authenticode-Signatur von Valve. Keine feste
   Prüfsumme der cs2.exe (bricht bei jedem Update). Neue Stellen, die CS2 starten,
   prüfen direkt davor erneut; nicht lockern.
+- Musik-Kits in Aufnahmen stumm (Nutzerwunsch 26.12.2026, „führt zu Copyright-Strikes“): `buildActions()` setzt
+  `MUTE_MUSIC` (`internal-recorder.mjs`: Musik, MVP, Rundenstart/-ende, Bombe, Zehn Sekunden, Deathcam, Menü, je Modus)
+  auf 0; `volume` und `snd_gamevolume` bleiben. Gilt nur im eigenen Konfigurationsordner (`USRLOCALCSGO`), nie die
+  cfg des Spielers ändern. Neue Musik-Regler nur anhängen. Der Clip-Puffer nimmt den Live-Ton auf und bleibt davon unberührt.
 - CS2 nie beenden: Läuft CS2 schon, bricht die Aufnahme ab. In `gameinfo.gi`
   nur die eigene Zeile ergänzen und wieder entfernen.
 - Befehle in der Aktionsdatei entstehen nur aus geprüften Zahlen und
