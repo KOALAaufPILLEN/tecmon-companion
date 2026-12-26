@@ -4,7 +4,7 @@ export const REWIND_FILES = Object.freeze({
   "intro.js": "05fa4171f1f8af9dc438db51b780d77184223d0832246c57905ddc4e0adf6413",
   "outro.js": "2558438edd10f9cef1f0d80dfbd56ab84138e9bbd937a3e445738a78a65468fa",
   "deck.js": "c439855e64bb6aa6bd82c71be14d218882d19ce01ddec944bf7b7b9fdbe3b8fb",
-  "overlay.js": "4edd53f1686cdee7216549ba3c4dc1cdb8277c395e70eba5e7ed52a3916effe8",
+  "overlay.js": "5f2c4eba2ecf62a02c448127b08e512d3eb7ac20aa496b4d89250d553441d493",
   "badges.js": "04b789527d3043dab9010c9fff50efc2a96dc15ecac37ae6d1dcff15798f081d",
   "panel.js": "80ca69bb6e1c64dd4531b98e8fe3b30ceea144ec3891e47205e32b12e4ff0851",
   "short.js": "725c96f7a80533cfc7a3720026a8edf4d8363184ec7fc832d23b33a4e444e961",

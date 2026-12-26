@@ -1,4 +1,4 @@
-import { ADMIN_TAB, isAdmin, paintAdminTab, paintBadges, rowBadges } from "./badges.js";
+import { isAdmin, paintAdminTab, paintBadges, rowBadges } from "./badges.js";
 import { paintInputs } from "./panel.js";
 import { videoText } from "./video-text.js";
 import { letters, loadWordmark, address } from "./word.js";
@@ -234,7 +234,9 @@ export async function makeHud(src, canvas, track, info) {
     if (enter > 0) {
       c.save();
       c.globalAlpha = enter;
-      c.translate(142, -40 * enter - (isAdmin(info.badges) ? ADMIN_TAB.h + 4 : 0));
+      // The kill banner slides out to the right of the plate, beside the gold edge, so the
+      // TecMon Admin tab keeps the top edge to itself.
+      c.translate(W + 30 - 26 * (1 - enter), 36);
       const label = head && n === 1 ? "HEADSHOT" : names[n] || n + " KILLS";
       const full = 205 + Math.max(0, label.length - 8) * 9 + (head && n > 1 ? 30 : 0);
       poly("M11 0H" + full + "l-11 38H0Z", grad(0, 0, full, 32, ["#ffbd50", "#fff0ba", "#efaf40"]));
