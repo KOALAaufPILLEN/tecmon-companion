@@ -5,7 +5,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.78.4 · Alte Aufnahmen und Demos selbst aufräumen (26.12.2026)
 
-Stand: Freigabe des Nutzers liegt vor (26.12.2026), Merge nach grünen Prüfungen. Node-Tests bestanden, Karte im Browser bei
+Stand: gemergt mit PR #271 nach Freigabe des Nutzers (26.12.2026). Node-Tests bestanden, Karte im Browser bei
 980 und 470 px geprüft; auf echtem Windows noch nicht geprüft.
 
 - TecMon löscht jetzt selbst, was bisher liegen blieb (Nutzerwunsch 26.12.2026): Reste abgebrochener Aufnahmen nach
