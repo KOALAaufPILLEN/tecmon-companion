@@ -88,4 +88,15 @@ test('Repository replacement files must match the pinned branding, animation and
   await verifyRepositoryAssets(request);
   await assert.rejects(verifyRepositoryAssets(async()=>new Response('changed')),/Prüfsumme/);
   await assert.rejects(verifyRepositoryAssets(async()=>new Response(null,{status:404})),/unavailable/);
+  // 503 wird begrenzt wiederholt, 404 und falsche Prüfsummen nie.
+  const waits = [], wait = async ms => { waits.push(ms); };
+  let busy = 2;
+  await verifyRepositoryAssets(async (...args) => busy-- > 0 ? new Response('busy',{status:503}) : request(...args), wait);
+  assert.deepEqual(waits,[5000,15000]);
+  waits.length = 0;
+  await assert.rejects(verifyRepositoryAssets(async()=>new Response(null,{status:503}),wait),/unavailable: 503/);
+  assert.equal(waits.length,3);
+  waits.length = 0;
+  await assert.rejects(verifyRepositoryAssets(async()=>new Response(null,{status:404}),wait),/unavailable: 404/);
+  assert.equal(waits.length,0);
 });
