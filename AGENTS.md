@@ -83,6 +83,9 @@
   dieser Verbindung (`owner`) mit Status `done`, nur auf Anfrage der Webseite nach bestätigtem Upload und abgewähltem
   „Auf dem PC behalten“. `removeJob()` (`scene-cleanup.mjs`) löscht nur den Ordner direkt unter dem Jobs-Ordner aus der
   Auftrags-ID, keine Verknüpfungen, nie während Aufnahme oder Clip-Branding. Nie automatisch, nie ältere Aufträge.
+- „CS2 ist noch offen“ (`cs2-running-v1`, `GET /bridge/cs2`, 26.12.2026): antwortet der Webseite nur `running` true/false
+  aus der Prozessliste, `null` bei fehlgeschlagener Prüfung (nie als „geschlossen“ ausgeben). Kein Zugriff auf den
+  Spielprozess, CS2 nie beenden; die eigene Prüfung direkt vor der Aufnahme bleibt.
 
 ## Freie Sprechblase, Overlay-Feld und Auswertungsanzeige (Nutzerwunsch 04.12.2026, ab 0.66.0)
 
