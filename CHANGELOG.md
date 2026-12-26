@@ -5,7 +5,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.78.3 · Webseite sieht, ob CS2 noch offen ist (26.12.2026)
 
-Stand: offener PR #270, noch nicht gemergt. Gehört zum Website-PR #337 „Demo-Manager in fünf Schritten“. Node-Tests bestanden; auf
+Stand: gemergt am 26.12.2026 (PR #270) nach Freigabe des Nutzers. Gehört zum Website-PR #337 „Demo-Manager in fünf Schritten“. Node-Tests bestanden; auf
 echtem Windows noch nicht geprüft.
 
 - Neue Capability `cs2-running-v1` (`GET /bridge/cs2`): Der Startklar-Check im Demo-Manager zeigt damit vor der Aufnahme
