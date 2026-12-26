@@ -15,6 +15,11 @@ fehl (Cockpit-Navigation und i18n unter Node 22 im Container, nicht durch diese 
   Fortschritt), Sekunden im Schritt und insgesamt. Spielernamen aus Fortschrittszeilen gehen nicht hinaus.
 - Bei einem Fehler nennt `progress` den Schritt, in dem er auftrat, und die eigene Fehlermeldung (eine Zeile, ohne Pfade).
   Auch das bisherige Feld `error` zeigt jetzt diesen Grund statt eines allgemeinen Satzes, ältere Webseiten profitieren mit.
+- Musik-Kits in Aufnahmen stumm (Nutzerwunsch 26.12.2026, wegen Copyright-Ansprüchen auf YouTube): MVP-Hymne,
+  Rundenstart und -ende, Bomben- und Zehn-Sekunden-Musik, Deathcam- und Menümusik stehen während der Aufnahme auf 0,
+  Schüsse, Schritte und Stimmen bleiben. Die Werte gelten nur in TecMons eigenem CS2-Konfigurationsordner der Aufnahme,
+  die Einstellungen des Spielers bleiben unberührt, auch nach einem Absturz. Gilt für Querformat und Shorts; schon
+  fertige Videos und der Clip-Puffer (Live-Ton) sind nicht betroffen. In echtem CS2 noch nicht nachgehört.
 - Grenze: Ein laufender Auftrag lässt sich weiter nicht von der Webseite abbrechen (dafür müsste der Companion CS2 oder
   FFmpeg beenden). CS2 selbst zu schließen beendet die Aufnahme; die Webseite meldet das dann als Abbruch mit Grund.
 

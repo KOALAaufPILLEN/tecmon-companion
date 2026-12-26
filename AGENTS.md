@@ -1698,6 +1698,10 @@ eingebaut wurde, steht im Update-Protokoll dort.
   `appmanifest_730.acf`, gültige Authenticode-Signatur von Valve. Keine feste
   Prüfsumme der cs2.exe (bricht bei jedem Update). Neue Stellen, die CS2 starten,
   prüfen direkt davor erneut; nicht lockern.
+- Musik-Kits in Aufnahmen stumm (Nutzerwunsch 26.12.2026, „führt zu Copyright-Strikes“): `buildActions()` setzt
+  `MUTE_MUSIC` (`internal-recorder.mjs`: Musik, MVP, Rundenstart/-ende, Bombe, Zehn Sekunden, Deathcam, Menü, je Modus)
+  auf 0; `volume` und `snd_gamevolume` bleiben. Gilt nur im eigenen Konfigurationsordner (`USRLOCALCSGO`), nie die
+  cfg des Spielers ändern. Neue Musik-Regler nur anhängen. Der Clip-Puffer nimmt den Live-Ton auf und bleibt davon unberührt.
 - CS2 nie beenden: Läuft CS2 schon, bricht die Aufnahme ab. In `gameinfo.gi`
   nur die eigene Zeile ergänzen und wieder entfernen.
 - Befehle in der Aktionsdatei entstehen nur aus geprüften Zahlen und
