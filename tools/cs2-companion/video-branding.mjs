@@ -4,6 +4,7 @@ import { createReadStream } from "node:fs";
 import { createHash } from "node:crypto";
 import { sha256, BRANDING_FILES, MOTION_FILES, WORDMARK_SHA256, ADDRESS_SHA256 } from "./branding-assets.mjs";
 import { renderRewind, rewindCuts } from "./rewind.mjs";
+import { mixMusic, musicScenes, renderVideoMusic } from "./music-mix.mjs";
 import { validateJob } from "./job.mjs";
 import { videoText } from "./public/rewind/video-text.js";
 import { runTool } from "./managed-installation.mjs";
@@ -247,7 +248,8 @@ export async function renderBranding({
         ],
       });
       const kind = name === "intro-film" ? "film" : name === "intro" ? "title" : name.replace(/-\d+$/, "");
-      parts.push({ path: output, sha256: await fileHash(output), kind, duration });
+      const scene = /^scene-(?:rewind-)?(\d+)$/.exec(name);
+      parts.push({ path: output, sha256: await fileHash(output), kind, duration, ...(scene ? { scene: Number(scene[1]) } : {}) });
     }
     // Keep optional layer indices stable. Both verified brand assets precede silence.
     async function encodeScene(i, source, layers, graph, files, panel = null) {
@@ -503,20 +505,36 @@ export async function renderBranding({
     return await finish(hasDeathcam);
     async function finish(exactCuts) {
       const partial = path.join(work, "tecmon-highlight.mp4");
-      if (exactCuts || motion) {
-        progress(exactCuts ? "Szenen werden bildgenau zusammengefügt …" : "Intro, Szenen und Übergänge werden weich überblendet …");
-        const { graph, duration } = exactCuts ? rewindCuts(parts, fps) : crossfadeGraph(parts, fps);
+      const music = job.branding.music;
+      if (exactCuts || motion || music) {
+        const hard = exactCuts || !motion;
+        const { graph: cut, duration, starts } = hard ? rewindCuts(parts, fps) : crossfadeGraph(parts, fps);
+        let graph = cut;
+        let track = null;
+        if (music) {
+          progress("Musik passend zu Schnitten und Kills wird berechnet …");
+          try {
+            track = await artifact("music.wav", await renderVideoMusic(music, musicScenes(parts, starts, job)));
+            graph = mixMusic(cut, parts.length, music.level);
+          } catch (error) {
+            // Das Video ist wichtiger als die Musik; der Grund steht sichtbar im Protokoll.
+            track = null;
+            progress("Musik konnte nicht berechnet werden, das Video entsteht ohne Musik. " + error.message);
+          }
+        }
+        progress(hard ? "Szenen werden bildgenau zusammengefügt …" : "Intro, Szenen und Übergänge werden weich überblendet …");
         const graphName = await artifact("final.graph", graph);
         await execute({
           launcher,
           exe: ffmpeg,
           cwd: work,
-          files: [artifacts.get(graphName), ...parts.map(lockedFile)],
+          files: [artifacts.get(graphName), ...parts.map(lockedFile), ...(track ? [artifacts.get(track)] : [])],
           args: [
             "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
             ...parts.flatMap((p) => ["-i", path.basename(p.path)]),
+            ...(track ? ["-i", track] : []),
             "-/filter_complex", graphName,
-            "-map", "[v]", "-map", "[a]",
+            "-map", "[v]", "-map", track ? "[mix]" : "[a]",
             "-t", duration.toFixed(6), "-r", String(fps),
             "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", ...COLOR_TAGS,
             "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",

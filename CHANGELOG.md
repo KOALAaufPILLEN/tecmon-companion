@@ -3,6 +3,19 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.79.0 · Musik passend zum Video (27.12.2026)
+
+Stand: offener PR, noch nicht gemergt. Node-Tests und ein echter FFmpeg-Schnitt mit nachgestellten Szenen bestanden; mit einer
+echten CS2-Aufnahme unter Windows noch nicht geprüft.
+
+- Neue Capability `video-music-v1` (Nutzerwunsch 26.12.2026): Highlight-Videos und Shorts bekommen auf Wunsch Musik. Vier
+  Stile (Drum & Bass, Phonk, Synthwave, Trap), drei Lautstärken und beliebig viele Varianten.
+- Der Companion berechnet jedes Stück selbst für genau diesen Schnitt. Es gibt keine Audiodateien oder Samples, also auch
+  keine fremde Lizenz. Der Höhepunkt beginnt auf einem Kill, jeder Kill bekommt einen Akzent, der Schluss sitzt am Ende der
+  letzten Szene.
+- Schüsse drücken die Musik kurz weg, ein Limiter verhindert Übersteuern. Ohne Auswahl bleibt das Video wie bisher.
+- Der Fortschritt auf der Webseite zeigt den neuen Schritt „Musik wird passend zu Schnitten und Kills berechnet“.
+
 ## 0.78.4 · Alte Aufnahmen und Demos selbst aufräumen (26.12.2026)
 
 Stand: gemergt mit PR #271 nach Freigabe des Nutzers (26.12.2026). Node-Tests bestanden, Karte im Browser bei
@@ -19,7 +32,7 @@ Stand: gemergt mit PR #271 nach Freigabe des Nutzers (26.12.2026). Node-Tests be
 
 ## 0.78.3 · Webseite sieht, ob CS2 noch offen ist (26.12.2026)
 
-Stand: gemergt am 26.12.2026 (PR #270) nach Freigabe des Nutzers. Gehört zum Website-PR #337 „Demo-Manager in fünf Schritten“. Node-Tests bestanden; auf
+Stand: gemergt am 26.12.2026 (PR #270, cc5ca60) nach Freigabe des Nutzers. Gehört zum Website-PR #337 „Demo-Manager in fünf Schritten“. Node-Tests bestanden; auf
 echtem Windows noch nicht geprüft.
 
 - Neue Capability `cs2-running-v1` (`GET /bridge/cs2`): Der Startklar-Check im Demo-Manager zeigt damit vor der Aufnahme

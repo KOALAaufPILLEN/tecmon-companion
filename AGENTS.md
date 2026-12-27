@@ -72,6 +72,16 @@
 - Das Panel geht als geprüfte PNG-Folge oder als APNG aus `renderInputPanel()` an den Sperr-Helfer. Kein stdin-Rohvideo.
   Ohne `keys` nur die Blickrichtung zeigen. Während der Deathcam die Eingabespur ausblenden.
 
+## Musik im Video (`video-music.mjs`, `music-mix.mjs`, Nutzerwunsch 26.12.2026, ab 0.79.0)
+
+- `video-music-v1`: `branding.music` nur als `{ track, level, seed }` über `cleanMusic()`; Unbekanntes = ohne Musik. Musik nur
+  berechnet, nie Audiodateien, Samples, Downloads, fremde Stücke oder nachgebaute Melodien. Keine Garantie gegen
+  Content-ID-Meldungen versprechen. Stile nur anhängen; Details in [Musik in CS2-Videos](docs/video-music.md).
+- `video-music.mjs` ist dieselbe Datei wie `lib/videoMusic/engine.mjs` der Webseite (Hörprobe): keine Importe, gleiche
+  Prüfsumme in beiden Tests, nur gemeinsam ändern. Zeiten kommen immer aus den `starts` des Endschnitts, nie geschätzt.
+- Spielton bleibt vorn (`mixMusic()`: Ducking und Limiter). Musik-Kits aus CS2 bleiben stumm (`MUTE_MUSIC`). Scheitert die
+  Musik, entsteht das Video ohne sie und das Protokoll nennt den Grund. Ohne Auswahl bleibt der Schnitt unverändert.
+
 ## Fortschritt von Videoaufträgen (`job-progress.mjs`, Nutzermeldung 26.12.2026, ab 0.76.3)
 
 - `/bridge/job` gibt mit `job-progress-v1` nur `progress` aus `jobProgress()` heraus: Schritt, feste Texte aus `DETAILS`,
