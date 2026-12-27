@@ -5,7 +5,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.79.0 · Videostil mit Zeitlupe und Effekten (27.12.2026)
 
-Stand: offener PR #272 (Webseite: tecmon #339), noch nicht gemergt. Node-Tests bestanden, Beispielvideo aus einer echten
+Stand: gemergt am 27.12.2026 (PR #272, Webseite: tecmon #339) nach Freigabe des Nutzers. Node-Tests bestanden, Beispielvideo aus einer echten
 Demo (TecMon-3D-Ansicht statt CS2) mit dem echten Renderer erstellt. Mit einer echten CS2-Aufnahme unter Windows noch nicht
 geprüft.
 
