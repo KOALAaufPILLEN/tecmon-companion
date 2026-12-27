@@ -42,13 +42,11 @@ export function planRewind(job, sources, fps) {
 // Concatenate on the frame grid, with exactly the same number of audio samples.
 // A crossfade would eat the first or last ticks of short deathcam cuts.
 export function rewindCuts(parts, fps, { width, height } = {}) {
-  const starts = [];
   let total = 0,
     graph = "",
     inputs = "";
   parts.forEach(({ duration, overlay }, i) => {
     const frames = Math.round(duration * fps);
-    starts.push(total / fps);
     total += frames;
     graph += `[${overlay ? `${i}:v:0` : `${i}:v`}]trim=end_frame=${frames},setpts=PTS-STARTPTS,setsar=1[${overlay ? "g" : "v"}${i}];`;
     if (overlay)
@@ -58,7 +56,7 @@ export function rewindCuts(parts, fps, { width, height } = {}) {
     graph += `[${i}:a]apad,atrim=end_sample=${(frames * 48000) / fps},asetpts=N/SR/TB[a${i}];`;
     inputs += `[v${i}][a${i}]`;
   });
-  return { graph: graph + inputs + `concat=n=${parts.length}:v=1:a=1[v][a]`, duration: total / fps, starts };
+  return { graph: graph + inputs + `concat=n=${parts.length}:v=1:a=1[v][a]`, duration: total / fps };
 }
 
 export async function renderRewind({

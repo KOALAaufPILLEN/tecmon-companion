@@ -9,5 +9,3 @@ tools/cs2-companion/public/rewind/*.min.js -text -whitespace linguist-vendored
 tools/cs2-companion/public/rewind/*.bin -text
 tools/cs2-companion/public/rewind/*.m4a -text
 tools/cs2-companion/public/rewind/*.webp -text
-# Gleiche Bytes wie lib/videoMusic/engine.mjs der Webseite, auch unter Windows (Prüfsumme in beiden Tests).
-tools/cs2-companion/video-music.mjs text eol=lf

@@ -72,31 +72,19 @@
 - Das Panel geht als geprüfte PNG-Folge oder als APNG aus `renderInputPanel()` an den Sperr-Helfer. Kein stdin-Rohvideo.
   Ohne `keys` nur die Blickrichtung zeigen. Während der Deathcam die Eingabespur ausblenden.
 
-## Musik im Video (`video-music.mjs`, `music-mix.mjs`, Nutzerwunsch 26.12.2026, ab 0.79.0)
+## Videostil (`video-edit.mjs`, Nutzerwunsch 27.12.2026, ab 0.79.0)
 
-- `video-music-v1`: `branding.music` nur als `{ track, level, seed }` über `cleanMusic()`; Unbekanntes = ohne Musik. Diese Musik
-  ist nur berechnet, ohne Samples, fremde Stücke oder nachgebaute Melodien. Keine Garantie gegen
-  Content-ID-Meldungen versprechen. Stile nur anhängen; Details in [Musik in CS2-Videos](docs/video-music.md).
-- `video-music.mjs` ist dieselbe Datei wie `lib/videoMusic/engine.mjs` der Webseite (Hörprobe): keine Importe, gleiche
-  Prüfsumme in beiden Tests, nur gemeinsam ändern. Zeiten kommen immer aus den `starts` des Endschnitts, nie geschätzt.
-- Spielton bleibt vorn (`mixMusic()`: Ducking und Limiter). Musik-Kits aus CS2 bleiben stumm (`MUTE_MUSIC`). Scheitert die
-  Musik, entsteht das Video ohne sie und das Protokoll nennt den Grund. Ohne Auswahl bleibt der Schnitt unverändert.
-
-## Freie Songs und Videostil im Takt (`video-songs.mjs`, `song-beats.mjs`, `video-edit.mjs`, Nutzerwunsch 27.12.2026, ab 0.79.0)
-
-- `video-songs-v1`: `branding.song` nur als `{ source, id, level }` über `cleanSong()`. Ein Song ersetzt die berechnete Musik.
-  Katalog `VIDEO_SONGS` nur mit Titeln, deren Lizenz Weitergabe, Bearbeitung und Monetarisierung erlaubt (zurzeit CC BY 4.0,
-  Kevin MacLeod). Kein NCS: erlaubt keine Weitergabe über Software. Songs nur anhängen, Dateien unter
-  `assets/video-songs-v1/` nie ersetzen, Laden nur bei Auswahl vom festen Commit mit Größe und SHA-256, nie in Installer
-  oder Update packen. Quelle und Lizenz im README des Ordners und in den Drittanbieterhinweisen nennen.
-- Eigene Songs (`POST /bridge/song`, höchstens `SONG_MAX_BYTES`) bleiben auf dem PC, die letzten `SONG_KEEP` werden behalten.
-  Nie hochladen, nie an Musikdienste schicken, Dateinamen nie in Filterausdrücke oder Protokolle übernehmen.
+- **Keine Musik in TecMon-Videos** (Nutzerentscheid 27.12.2026: „wir lassen das mit der Musik bitte weg“): weder freie Songs
+  noch berechnete Stücke, eigene Dateien oder Streamingdienste. Wer Musik will, legt sie später selbst unter das fertige
+  Video. Musik nur mit neuem Nutzerentscheid einbauen. Musik-Kits aus CS2 bleiben stumm (`MUTE_MUSIC`).
 - `video-edit-v1`: `branding.edit` nur als `{ style, slow }` aus `EDIT_STYLES`/`SLOW_LEVELS` (nur anhängen). Kills nie
-  wegschneiden, nur Vor- und Nachlauf kürzen; Tempo nur zwischen `SLOWEST` und `FASTEST`. Ohne Stil bleibt der Schnitt gleich.
+  wegschneiden; nur „Hart“ kürzt Vor- und Nachlauf (`HEAD`/`TAIL`), nie bei Deathcams oder eigenem Kamera-Intro. Ohne Stil
+  bleibt der Schnitt gleich. Scheitert der Stil, entsteht das Video im normalen Schnitt.
 - Das TecMon-Overlay (Spielerkarte, `www.TecMon.Online`, Logo) läuft dabei als eigene Videospur mit und wird zuletzt
   unverändert über Zoom, Farben und Kinobalken gelegt. Effekte nie auf das Overlay anwenden (Test in `video-edit.test.mjs`).
-- Vorbild für den Stil ist expose.gg: nur die Schnittidee, nie Grafiken, Namen, Texte oder Musik von dort. Nachtkarten, andere
-  Himmel und farbiger Rauch brauchen einen eigenen Nutzerentscheid. Details in [Musik in CS2-Videos](docs/video-music.md).
+- Höchstens drei Blitze je Sekunde (`FLASH_GAP`, Schutz bei Lichtempfindlichkeit), nicht lockern.
+- Vorbild für den Stil ist expose.gg: nur die Schnittidee, nie Grafiken, Namen oder Texte von dort. Nachtkarten, andere
+  Himmel und farbiger Rauch brauchen einen eigenen Nutzerentscheid. Details in [Videostil](docs/video-edit.md).
 
 ## Fortschritt von Videoaufträgen (`job-progress.mjs`, Nutzermeldung 26.12.2026, ab 0.76.3)
 

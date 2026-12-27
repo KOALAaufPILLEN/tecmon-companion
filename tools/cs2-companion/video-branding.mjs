@@ -4,9 +4,7 @@ import { createReadStream } from "node:fs";
 import { createHash } from "node:crypto";
 import { sha256, BRANDING_FILES, MOTION_FILES, WORDMARK_SHA256, ADDRESS_SHA256 } from "./branding-assets.mjs";
 import { renderRewind, rewindCuts } from "./rewind.mjs";
-import { editedScenes, mixMusic, musicScenes, renderVideoMusic } from "./music-mix.mjs";
-import { editGraph, editScenes, mixSong, planEdit } from "./video-edit.mjs";
-import { songInput } from "./video-songs.mjs";
+import { editGraph, editScenes, planEdit } from "./video-edit.mjs";
 import { validateJob } from "./job.mjs";
 import { videoText } from "./public/rewind/video-text.js";
 import { runTool } from "./managed-installation.mjs";
@@ -111,7 +109,6 @@ export async function renderBranding({
   execute = lockedFfmpeg,
   probe = probeVideo,
   motion = null,
-  song = null,
   rewind = execute === lockedFfmpeg ? renderRewind : null,
 }) {
   job = validateJob(job);
@@ -508,20 +505,19 @@ export async function renderBranding({
       );
     }
     return await finish(hasDeathcam);
-    /** Letzter Schritt: alle Teile durch einen Graphen, dazu höchstens eine Tonspur (Musik oder Song). */
-    async function assemble({ name, graph, duration, sound, input = [], files = [], output }) {
+    /** Letzter Schritt: alle Teile durch einen Graphen. */
+    async function assemble({ name, graph, duration, output }) {
       const graphName = await artifact(name, graph);
       await execute({
         launcher,
         exe: ffmpeg,
         cwd: work,
-        files: [artifacts.get(graphName), ...parts.map(lockedFile), ...files],
+        files: [artifacts.get(graphName), ...parts.map(lockedFile)],
         args: [
           "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
           ...parts.flatMap((p) => ["-i", path.basename(p.path)]),
-          ...input,
           "-/filter_complex", graphName,
-          "-map", "[v]", "-map", sound,
+          "-map", "[v]", "-map", "[a]",
           "-t", duration.toFixed(6), "-r", String(fps),
           "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", ...COLOR_TAGS,
           "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
@@ -530,44 +526,25 @@ export async function renderBranding({
         ],
       });
     }
-    /** Auf den Song und die Treffer geschnitten. `false`: Dieser Weg ging nicht, das Video entsteht ohne ihn. */
+    /** Zeitlupe und Effekte auf den Treffern. `false`: Dieser Weg ging nicht, das Video entsteht ohne ihn. */
     async function finishEdited(output) {
-      const { edit = null, music } = job.branding;
+      const { edit } = job.branding;
       const width = job.short ? SHORT.width : w;
       const height = job.short ? SHORT.height : h;
       const scenes = editScenes(job);
       const attempts = [edit];
       // Zeitlupe verlängert das Video; ein Short darf dadurch nicht über drei Minuten kommen.
-      if (job.short && edit && edit.slow !== "off") attempts.push({ ...edit, slow: "off" });
-      if (song && edit) attempts.push(null);
+      if (job.short && edit.slow !== "off") attempts.push({ ...edit, slow: "off" });
       for (const [k, style] of attempts.entries()) {
         try {
-          const plan = planEdit({ parts, scenes, fps, edit: style, song: song?.analysis ?? null });
+          const plan = planEdit({ parts, scenes, fps, edit: style });
           if (job.short && plan.duration > SHORT_MAX_SECONDS) {
             progress("Mit Zeitlupe wäre das Short länger als drei Minuten. Neuer Versuch ohne …");
             continue;
           }
           const { graph, duration } = editGraph(plan, parts, { edit: style, width, height });
-          const target = { name: `edit-${k}.graph`, duration, output };
-          if (song) {
-            const hits = plan.parts.flatMap((p) => p.hits);
-            const count = (list) => list.filter((h) => h.onBeat).length;
-            progress(`Edit-Stil: ${count(hits)} von ${hits.length} Kills liegen auf einem Schlag des Songs.`);
-            await assemble({
-              ...target, graph: mixSong(graph, parts.length, song.analysis, plan, job.branding.song.level), sound: "[mix]",
-              input: songInput(song), files: [{ path: song.file, sha256: song.sha256 }],
-            });
-          } else if (music) {
-            progress("Edit-Stil: Musik passend zu Schnitten und Kills wird berechnet …");
-            const track = await artifact(`edit-${k}.wav`, await renderVideoMusic(music, editedScenes(plan, parts)));
-            await assemble({
-              ...target, graph: mixMusic(graph, parts.length, music.level), sound: "[mix]",
-              input: ["-i", track], files: [artifacts.get(track)],
-            });
-          } else {
-            progress("Edit-Stil: Zeitlupe und Effekte auf den Kills …");
-            await assemble({ ...target, graph, sound: "[a]" });
-          }
+          progress("Edit-Stil: Zeitlupe und Effekte auf den Kills …");
+          await assemble({ name: `edit-${k}.graph`, graph, duration, output });
           return true;
         } catch (error) {
           progress("Dieser Schnitt ließ sich nicht erstellen, einfacherer Versuch folgt. " + error.message);
@@ -577,35 +554,17 @@ export async function renderBranding({
     }
     async function finish(exactCuts) {
       const partial = path.join(work, "tecmon-highlight.mp4");
-      const music = job.branding.music;
       const final = path.join(directory, "tecmon-highlight.mp4");
-      if ((job.branding.edit || song) && (await finishEdited(partial))) {
+      if (job.branding.edit && (await finishEdited(partial))) {
         await rename(partial, final);
         return final;
       }
-      if (exactCuts || motion || music) {
-        const hard = exactCuts || !motion;
-        const { graph: cut, duration, starts } = hard
+      if (exactCuts || motion) {
+        progress(exactCuts ? "Szenen werden bildgenau zusammengefügt …" : "Intro, Szenen und Übergänge werden weich überblendet …");
+        const { graph, duration } = exactCuts
           ? rewindCuts(parts, fps, { width: job.short ? SHORT.width : w, height: job.short ? SHORT.height : h })
           : crossfadeGraph(parts, fps);
-        let graph = cut;
-        let track = null;
-        if (music) {
-          progress("Musik passend zu Schnitten und Kills wird berechnet …");
-          try {
-            track = await artifact("music.wav", await renderVideoMusic(music, musicScenes(parts, starts, job)));
-            graph = mixMusic(cut, parts.length, music.level);
-          } catch (error) {
-            // Das Video ist wichtiger als die Musik; der Grund steht sichtbar im Protokoll.
-            track = null;
-            progress("Musik konnte nicht berechnet werden, das Video entsteht ohne Musik. " + error.message);
-          }
-        }
-        progress(hard ? "Szenen werden bildgenau zusammengefügt …" : "Intro, Szenen und Übergänge werden weich überblendet …");
-        await assemble({
-          name: "final.graph", graph, duration, sound: track ? "[mix]" : "[a]", output: partial,
-          ...(track ? { input: ["-i", track], files: [artifacts.get(track)] } : {}),
-        });
+        await assemble({ name: "final.graph", graph, duration, output: partial });
       } else {
         const list = await artifact(
           "parts.txt",

@@ -71,22 +71,6 @@ async function scenario(t, mode) {
     },
     ffmpeg: async (_exe, args) => writeFile(args.at(-1), "Rohaufnahme"),
   };
-  // Eigener Song (video-songs-v1): Die Ablage ist ersetzt, die Bridge und der Auftrag laufen echt.
-  const ownSongs = new Set();
-  const openedSongs = [];
-  const songs = () => ({
-    has: async ({ source, id }) => source === "catalog" || ownSongs.has(id),
-    put: async (bytes) => {
-      if (bytes.toString("latin1", 0, 3) !== "ID3") throw new Error("Bitte eine MP3-, M4A-, WAV-, OGG- oder FLAC-Datei wählen.");
-      const id = "b".repeat(64);
-      ownSongs.add(id);
-      return { id, duration: 60, bpm: 128, drops: [30] };
-    },
-    open: async (song) => {
-      openedSongs.push(song);
-      throw new Error("Platte weg");
-    },
-  });
   const { server, token } = await createCompanion({
     verifyGame: async (file) => ({ ok: true, reason: "", path: file }),
     installation,
@@ -110,7 +94,6 @@ async function scenario(t, mode) {
     webFetch: async () => new Response(null, { status: 404 }),
     engineSystem: {
       recorder: system,
-      songs,
       hlaeUpdate,
       download: { isRunning: async () => false },
       auto: {
@@ -230,23 +213,8 @@ async function scenario(t, mode) {
     return;
   }
   if (mode === "browser") {
-    const caps = (await (await fetch(base + "/bridge/state", { headers })).json()).capabilities;
-    for (const name of ["video-music-v1", "video-songs-v1", "video-edit-v1"]) assert.ok(caps.includes(name), name);
-    job.branding = { song: { source: "own", id: "b".repeat(64) }, edit: { style: "hard", slow: "few" } };
-    // Fehlt der eigene Song, sagt der Companion das vor der langen Aufnahme.
-    const missing = await post("/bridge/capture", { job, ...source, confirm: true });
-    assert.equal(missing.ok, false);
-    assert.match((await missing.json()).error, /eigene Song liegt nicht mehr/);
-    const keep = grant;
-    grant = "falsch";
-    assert.equal((await post("/bridge/song", Buffer.from("ID3"))).status, 401);
-    grant = keep;
-    assert.equal((await post("/bridge/song", { url: "https://example.com/x.mp3" })).status, 415);
-    const wrong = await post("/bridge/song", Buffer.from("MZ kein Song"));
-    assert.equal(wrong.status, 400);
-    assert.match((await wrong.json()).error, /MP3-/);
-    assert.equal((await post("/bridge/song", Buffer.alloc(25 * 1024 * 1024 + 1))).status, 413);
-    assert.deepEqual((await (await post("/bridge/song", Buffer.from("ID3 Song"))).json()).song, { id: "b".repeat(64), duration: 60, bpm: 128, drops: [30] });
+    const { capabilities } = await (await fetch(base + "/bridge/state", { headers })).json();
+    assert.ok(capabilities.includes("video-edit-v1"));
   }
   const started = await (await post("/bridge/capture", { job, ...source, confirm: true })).json();
   assert.ok(started.id, JSON.stringify(started));
@@ -266,11 +234,7 @@ async function scenario(t, mode) {
   assert.deepEqual(hlaeCalls, [installation.hlaeExe]);
   if (mode === "browser") {
     const all = await (await fetch(base + "/api/state", { headers: { "x-tecmon-token": token } })).json();
-    const { log } = all.jobs.find((j) => j.id === started.id);
-    assert.match(log, /HLAE-Update fehlgeschlagen \(offline\)/);
-    // Ein Song, der sich nicht mehr öffnen lässt, kostet nie das Video.
-    assert.deepEqual(openedSongs, [{ source: "own", id: "b".repeat(64), level: "normal" }]);
-    assert.match(log, /Der Song fehlt, das Video entsteht ohne ihn\. Platte weg/);
+    assert.match(all.jobs.find((j) => j.id === started.id).log, /HLAE-Update fehlgeschlagen \(offline\)/);
   }
 }
 

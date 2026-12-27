@@ -154,7 +154,6 @@ export function crossfadeGraph(parts,fps){
   `[${i}:a]aresample=48000,aformat=channel_layouts=stereo,apad,atrim=end_sample=${samples(frames[i])},asetpts=N/SR/TB[a${i}];`
  ).join('');
  let video='v0',audio='a0',length=frames[0],chain='';
- const starts=[0];
  for(let i=1;i<parts.length;i++){
   const d=Math.round(fps*blendSeconds(parts[i-1],parts[i]));
   const last=i===parts.length-1;
@@ -164,8 +163,8 @@ export function crossfadeGraph(parts,fps){
   }else{
    chain+=`[${video}][v${i}]xfade=transition=fade:duration=${(d/fps).toFixed(7)}:offset=${((length-d)/fps).toFixed(7)}[${vo}];[${audio}][a${i}]acrossfade=ns=${samples(d)}[${ao}];`;
   }
-  video=vo;audio=ao;starts.push((length-d)/fps);length+=frames[i]-d;
+  video=vo;audio=ao;length+=frames[i]-d;
  }
  if(parts.length===1) chain='[v0]null[v];[a0]anull[a];';
- return {graph:(prep+chain).replace(/;$/,''),duration:length/fps,starts};
+ return {graph:(prep+chain).replace(/;$/,''),duration:length/fps};
 }
