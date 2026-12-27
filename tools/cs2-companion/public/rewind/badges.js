@@ -33,6 +33,16 @@ export const rowBadges = (ids) => visibleBadges(ids).filter((id) => id !== "admi
 export function badgeText(ids) {
   return visibleBadges(ids).map((id) => badges[id][0]).join("   /   ");
 }
+/** Fallback text per time span: [seconds, text]. A badge is missing until its moment (`at`). */
+export function badgeTexts(ids, at) {
+  const shown = visibleBadges(ids);
+  const steps = [...new Set([0, ...shown.map((id) => Math.max(0, at?.[id] ?? 0))])].sort((a, b) => a - b);
+  return steps.map((t) => [t, badgeText(shown.filter((id) => (at?.[id] ?? 0) <= t))]).filter(([, text]) => text);
+}
+
+/** Fixed `enable` option for such a span; empty when the text stays for the whole scene. */
+export const badgeSpan = (from, to) => from <= 0 && to === undefined ? ""
+  : `:enable='${to === undefined ? `gte(t,${from.toFixed(7)})` : `gte(t,${from.toFixed(7)})*lt(t,${to.toFixed(7)})`}'`;
 
 const ROLE = new Set(["banned", "admin", "staff", "verified", "alpha", "beta"]);
 const STREAK = { triple: 3, quad: 4, ace: 5 };
@@ -40,18 +50,29 @@ const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const back = (u) => { const s = 1.9; u -= 1; return 1 + u * u * ((s + 1) * u + s); };
 const out3 = (u) => 1 - (1 - u) ** 3;
 
-/** When each badge arrives: in order after the strip unfolds, streaks (3K/4K/ACE) at the matching kill of this scene. */
-export function badgeTimes(ids, kills = []) {
-  return rowBadges(ids).map((id, i) => {
+/**
+ * When each badge arrives. `at` (badge-times-v1) maps a badge to the second it was earned in this scene: it stamps in there,
+ * all others were earned earlier and simply join the row. Without `at` only streaks (3K/4K/ACE) wait for their kill.
+ */
+export function badgeTimes(ids, kills = [], at = null) {
+  let early = 0;
+  return rowBadges(ids).map((id) => {
     const need = STREAK[id];
-    const hit = need && kills.find((k) => k[1] >= need);
-    return { id, at: hit ? hit[0] + 0.05 : 0.62 + 0.16 * i, stamp: !!hit };
+    const hit = at ? at[id] : need && kills.find((k) => k[1] >= need)?.[0];
+    return Number.isFinite(hit) ? { id, at: hit + 0.05, stamp: true } : { id, at: 0.62 + 0.16 * early++, stamp: false };
   });
 }
+/** How far the strip is open (0-1). With nothing earned yet it stays shut until just before the first badge. */
+export function badgeOpen(ids, t, kills, at, still = false) {
+  const row = badgeTimes(ids, kills, at);
+  if (!row.length) return 0;
+  const start = row.some((b) => !b.stamp) ? 0.32 : Math.max(0.32, Math.min(...row.map((b) => b.at)) - 0.3);
+  return still ? Number(t >= start) : 1 - (1 - clamp((t - start) / 0.28)) ** 3;
+}
 
-/** Shared 24-unit TecMon glyphs, animated over scene time `t`. `reduced` draws the final state without motion. */
-export function paintBadges(c, ids, x, y, width, t, kills, reduced = false) {
-  const row = badgeTimes(ids, kills);
+/** Shared 24-unit TecMon glyphs, animated over scene time `t`. `reduced` shows each badge from its moment on without motion. */
+export function paintBadges(c, ids, x, y, width, t, kills, reduced = false, earnedAt = null) {
+  const row = badgeTimes(ids, kills, earnedAt);
   if (!row.length) return;
   c.save();
   c.translate(x, y);
@@ -62,7 +83,9 @@ export function paintBadges(c, ids, x, y, width, t, kills, reduced = false) {
   c.lineJoin = "round";
   c.lineCap = "round";
   const sizes = row.map(({ id }) => Math.ceil(c.measureText(badges[id][0]).width) + 52);
-  const span = sizes.reduce((n, w) => n + w, 0) + 7 * (row.length - 1);
+  // A badge earned in this scene stays out of the row; just before its moment the others make room.
+  const room = row.map((b) => (!b.stamp ? 1 : reduced ? Number(t >= b.at) : out3(clamp((t - b.at + 0.2) / 0.2))));
+  const span = Math.max(1, sizes.reduce((n, w, i) => n + (w + 7) * room[i], -7));
   c.scale(Math.min(1, width / span), 1);
   c.translate(-span / 2, 0);
   let left = 0;
@@ -70,8 +93,12 @@ export function paintBadges(c, ids, x, y, width, t, kills, reduced = false) {
     const [label, ink, glyph] = badges[id];
     const w = sizes[i];
     const age = reduced ? (t >= at ? 9 : -1) : t - at;
+    if (age < 0 && stamp) {
+      left += (w + 7) * room[i];
+      continue;
+    }
     if (age < 0) {
-      // Dashed placeholder so the row does not jump when a streak badge arrives.
+      // Dashed placeholder while the badges of earlier scenes drop in one by one.
       c.save();
       c.translate(left, 0);
       c.setLineDash([4, 5]);

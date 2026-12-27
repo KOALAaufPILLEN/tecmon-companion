@@ -1,5 +1,6 @@
 import path from "node:path";
 import { readFile, rm } from "node:fs/promises";
+import { badgeSeconds } from "./job.mjs";
 import { filterGraph } from "./video-filters.mjs";
 import { needsPlayerSwitch, SWITCH_SECONDS } from "./cyber-hud.mjs";
 import { SHORT, SHORT_GAMEPLAY_SECONDS, TITLE_SECONDS } from "./input-overlay.mjs";
@@ -22,6 +23,7 @@ export function planRewind(job, sources, fps) {
       index,
       duration,
       kills,
+      badgeAt: badgeSeconds(s, job.tickRate, duration - 1 / fps),
       death: !!s.deathcam,
       focus: Math.max(0, Math.min(duration - 0.1, focus)),
     };
@@ -232,7 +234,7 @@ export async function renderRewind({
   }
 
   await title("intro", featured);
-  for (const { index, duration, kills } of scenes) {
+  for (const { index, duration, kills, badgeAt } of scenes) {
     await switchPlayer(index);
     const sequence = job.sequences[index],
       source = sources[index];
@@ -242,6 +244,7 @@ export async function renderRewind({
       meta: {
         actor: displayName(sequence.playerName),
         badges: sequence.badges ?? [],
+        badgeAt,
         map,
         scene: index + 1,
         total: scenes.length,

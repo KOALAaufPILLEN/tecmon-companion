@@ -14,6 +14,8 @@ geprüft.
   Szenen). Dazu Zeitlupe für den letzten Kill, Kopfschüsse oder alle Kills.
 - Nur „Hart“ kürzt Vor- und Nachlauf einer Szene, nie einen Kill. Ohne Auswahl bleibt das Video wie bisher.
 - Spielerkarte, Webadresse und Logo liegen über allen Effekten und bleiben auch mit Kinobalken lesbar.
+- Neue Capability `badge-times-v1` (Nutzerwunsch): Badges erscheinen erst bei dem Kill, mit dem sie verdient wurden, und bleiben danach
+  stehen. Vorher ist weder ein Platzhalter noch eine leere Leiste zu sehen. Aufträge älterer Webseiten laufen wie bisher.
 - Musik ist nicht dabei (Nutzerentscheid 27.12.2026). Wer welche möchte, legt sie selbst unter das fertige Video.
 - Grenzen: Die Zeitlupe wiederholt Bilder der Aufnahme mit 60 Bildern je Sekunde. Die Kamera hinter dem Spieler kann an engen
   Stellen kurz in einer Wand stecken.

@@ -64,6 +64,7 @@ export function validateJob(value) {
     if (s.badges !== undefined && (!Array.isArray(s.badges) || s.badges.length > profileBadgeIds.length ||
         s.badges.some((id) => !profileBadgeIds.includes(id)))) fail();
     const badges = profileBadgeIds.filter((id) => s.badges?.includes(id));
+    const badgeAt = badgeMarks(s.badgeAt, badges, s.startTick, s.endTick, fail);
     const skins = cleanSkins(s.skins, fail);
     const agents = cleanAgents(s.agents, fail);
     const others = cleanOthers(s.others, s.steamId, fail, cleanAgents);
@@ -86,6 +87,8 @@ export function validateJob(value) {
       // Mehrfach-Kill-Anzeige (kill-badge-v1): [Tick, Kill-Nummer in der Runde, Kopfschuss 0/1].
       ...(kills.length ? { kills } : {}),
       ...(badges.length ? { badges } : {}),
+      // Erst in dieser Szene verdient (badge-times-v1): [Kennung, Tick]. Fehlt das Feld, warten nur Serien auf ihren Kill.
+      ...(badges.length && badgeAt ? { badgeAt } : {}),
       // Deathcam (deathcam-label-v1): Name des Sterbenden für „DEATHCAM: Name“ oben im Video.
       ...(deathcam ? { deathcam } : {}),
       // Skin-Tausch (skin-swap-v1): nur Zahlen, Waffe aus SKIN_WEAPONS.
@@ -124,6 +127,27 @@ export function validateJob(value) {
 
 /** Kills des Szenen-Spielers für die Anzeige im Video: nur Zahlen, aufsteigend, höchstens 10. */
 export const MAX_KILLS = 10;
+/** Sekunden ab Szenenbeginn, zu denen eine Badge verdient wird; null ohne badge-times-v1. */
+export const badgeSeconds = (sequence, tickRate, last = Infinity) => sequence.badgeAt
+  ? Object.fromEntries(sequence.badgeAt.map(([id, tick]) => [id, Math.min(last, (tick - sequence.startTick) / tickRate)]))
+  : null;
+
+/** Capability: Badges erscheinen erst ab ihrem Moment in der Szene. */
+export const BADGE_TIMES_CAPABILITY = "badge-times-v1";
+function badgeMarks(value, badges, startTick, endTick, fail) {
+  if (value === undefined) return null;
+  if (!Array.isArray(value) || value.length > badges.length) fail();
+  const seen = new Set();
+  return value.map((mark) => {
+    if (!Array.isArray(mark) || mark.length !== 2) fail();
+    const [id, tick] = mark;
+    if (!badges.includes(id) || seen.has(id)) fail();
+    if (!Number.isSafeInteger(tick) || tick < startTick || tick > endTick) fail();
+    seen.add(id);
+    return [id, tick];
+  });
+}
+
 function killMarks(value, startTick, endTick, fail) {
   if (value === undefined) return [];
   if (!Array.isArray(value) || value.length > MAX_KILLS) fail();

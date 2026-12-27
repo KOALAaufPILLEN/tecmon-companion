@@ -5,8 +5,8 @@ import path from "node:path";
 import { tmpdir } from "node:os";
 import { cyberHud } from "../cyber-hud.mjs";
 import { shortScene } from "../input-overlay.mjs";
-import { validateJob } from "../job.mjs";
-import { badgeTimes, isAdmin, profileBadgeIds, rowBadges, visibleBadges } from "../public/rewind/badges.js";
+import { badgeSeconds, validateJob } from "../job.mjs";
+import { badgeOpen, badgeTexts, badgeTimes, isAdmin, profileBadgeIds, rowBadges, visibleBadges } from "../public/rewind/badges.js";
 import { verifyBrandingPack, verifyMotionPack, sha256 } from "../branding-assets.mjs";
 import { renderBranding, sequenceFile } from "../video-branding.mjs";
 import { readRewindFiles } from "../rewind-renderer.mjs";
@@ -78,6 +78,36 @@ test("animated badges arrive in order and streak badges wait for the matching ki
   const plain = badgeTimes(["quad"], [[1, 1, 0], [2, 2, 0]]);
   assert.equal(plain[0].stamp, false);
   assert.ok(plain[0].at < 1);
+});
+
+test("a badge earned in a scene waits for its moment, earlier ones are there from the start (badge-times-v1)", async () => {
+  const kills = [[1, 3, 0], [5, 4, 0]];
+  const at = { blind: 4 };
+  const row = badgeTimes(["verified", "triple", "blind"], kills, at);
+  assert.deepEqual(row.map((b) => [b.id, b.stamp]), [["verified", false], ["blind", true], ["triple", false]]);
+  assert.ok(Math.abs(row[1].at - 4.05) < 1e-9 && row[0].at < 1 && row[2].at < 1);
+  // Nothing earned yet: the strip stays shut and does not give the badge away.
+  assert.equal(badgeOpen(["blind"], 3.5, kills, at), 0);
+  assert.ok(badgeOpen(["blind"], 4.05, kills, at) === 1);
+  assert.equal(badgeOpen(["blind"], 3.5, kills, at, true), 0);
+  assert.equal(badgeOpen(["verified", "blind"], 1, kills, at), 1);
+  assert.equal(badgeOpen(["admin"], 9, kills, {}), 0);
+  assert.deepEqual(badgeTexts(["blind", "trade"], at), [[0, "TRADE"], [4, "BLINDED   /   TRADE"]]);
+  assert.deepEqual(badgeTexts(["blind"], at), [[4, "BLINDED"]]);
+  assert.deepEqual(badgeTexts(["blind"], null), [[0, "BLINDED"]]);
+
+  const mark = (badgeAt, badges = ["blind", "trade"]) =>
+    validateJob({ ...job, sequences: [{ ...job.sequences[1], badges, badgeAt }] }).sequences[0];
+  assert.deepEqual(mark([["blind", 192]]).badgeAt, [["blind", 192]]);
+  assert.deepEqual(mark([]).badgeAt, []);
+  assert.equal(mark(undefined).badgeAt, undefined);
+  assert.deepEqual(badgeSeconds(mark([["blind", 192]]), 64), { blind: 0.25 });
+  for (const bad of [false, {}, [["ace", 192]], [["blind", 1]], [["blind", 305]], [["blind", 192.5]], [["blind", 192, 1]],
+    [["blind", 192], ["blind", 193]], ["blind"]]) assert.throws(() => mark(bad), /Auftrag/);
+  const size = { width: 1920, height: 1080, fps: 60 };
+  const names = { playerFile: "player.txt", mapFile: "map.txt", profileBadges: ["blind"], badgeAt: at };
+  for (const graph of [cyberHud({ ...size, ...names, sceneFile: "n.txt", playerLength: 6 }), shortScene({ source: size, fps: 60, ...names })])
+    assert.match(graph, /text='BLINDED'[^,]*enable='gte\(t,4\.0+\)'/);
 });
 
 test("FFmpeg fallback only prints built-in profile badge labels", () => {

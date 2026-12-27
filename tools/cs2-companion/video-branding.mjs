@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { sha256, BRANDING_FILES, MOTION_FILES, WORDMARK_SHA256, ADDRESS_SHA256 } from "./branding-assets.mjs";
 import { renderRewind, rewindCuts } from "./rewind.mjs";
 import { editGraph, editScenes, planEdit } from "./video-edit.mjs";
-import { validateJob } from "./job.mjs";
+import { badgeSeconds, validateJob } from "./job.mjs";
 import { videoText } from "./public/rewind/video-text.js";
 import { runTool } from "./managed-installation.mjs";
 import { filterGraph, withFilter } from "./video-filters.mjs";
@@ -340,7 +340,7 @@ export async function renderBranding({
         progress(`YouTube Short (9:16): Szene ${i + 1}/${sources.length} …`);
         await encodeScene(
           i, source, panel ? [["-f", "apng", "-i", panel]] : [],
-          shortScene({ source: source.info, fps, playerFile: label, mapFile: caption, inputs, filter, kills, profileBadges: sequence.badges }),
+          shortScene({ source: source.info, fps, playerFile: label, mapFile: caption, inputs, filter, kills, profileBadges: sequence.badges, badgeAt: badgeSeconds(sequence, job.tickRate) }),
           [label, caption, ...(panel ? [panel] : [])],
         );
       }
@@ -454,7 +454,7 @@ export async function renderBranding({
       const deathName=sequence.deathcam?visualPlayerName(sequence.deathcam):'';
       const deathLabel=deathName.length>30?deathName.slice(0,29)+"…":deathName;
       const deathcamFile=deathName?await artifact(`deathcam-${i}.txt`,deathLabel):null;
-      let graph=cyberHud({width:w,height:h,fps,playerFile:label,mapFile:caption,sceneFile:counter,playerLength:displayName.length,hud2,filter,kills,deathcamFile,profileBadges:sequence.badges});
+      let graph=cyberHud({width:w,height:h,fps,playerFile:label,mapFile:caption,sceneFile:counter,playerLength:displayName.length,hud2,filter,kills,deathcamFile,profileBadges:sequence.badges,badgeAt:badgeSeconds(sequence,job.tickRate)});
       progress(`Cyberpunk-HUD mit dauerhaftem Spielername: Szene ${i + 1}/${sources.length} …`);
       await encodeScene(
         i, source, layers.map(file => ["-loop", "1", "-i", file]), graph,
