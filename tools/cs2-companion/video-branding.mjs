@@ -4,12 +4,14 @@ import { createReadStream } from "node:fs";
 import { createHash } from "node:crypto";
 import { sha256, BRANDING_FILES, MOTION_FILES, WORDMARK_SHA256, ADDRESS_SHA256 } from "./branding-assets.mjs";
 import { renderRewind, rewindCuts } from "./rewind.mjs";
-import { mixMusic, musicScenes, renderVideoMusic } from "./music-mix.mjs";
+import { editedScenes, mixMusic, musicScenes, renderVideoMusic } from "./music-mix.mjs";
+import { editGraph, editScenes, mixSong, planEdit } from "./video-edit.mjs";
+import { songInput } from "./video-songs.mjs";
 import { validateJob } from "./job.mjs";
 import { videoText } from "./public/rewind/video-text.js";
 import { runTool } from "./managed-installation.mjs";
 import { filterGraph, withFilter } from "./video-filters.mjs";
-import { landscapeInputs, renderInputPanel, shortScene, SHORT, SHORT_GAMEPLAY_SECONDS, TITLE_SECONDS } from "./input-overlay.mjs";
+import { landscapeInputs, renderInputPanel, shortScene, SHORT, SHORT_GAMEPLAY_SECONDS, SHORT_MAX_SECONDS, TITLE_SECONDS } from "./input-overlay.mjs";
 import { cyberHud, needsPlayerSwitch, playerSwitch, SWITCH_SECONDS, MOTION_STYLES, crossfadeGraph, keyColor, unmixGreen } from "./cyber-hud.mjs";
 /** Farbraum-Kennzeichnung: Alle Umrechnungen hier laufen nach BT.601 (Standard von FFmpeg);
  * ohne Kennzeichnung nimmt YouTube bei HD BT.709 an und das Bild wirkt blasser. */
@@ -109,6 +111,7 @@ export async function renderBranding({
   execute = lockedFfmpeg,
   probe = probeVideo,
   motion = null,
+  song = null,
   rewind = execute === lockedFfmpeg ? renderRewind : null,
 }) {
   job = validateJob(job);
@@ -503,9 +506,81 @@ export async function renderBranding({
       );
     }
     return await finish(hasDeathcam);
+    /** Letzter Schritt: alle Teile durch einen Graphen, dazu höchstens eine Tonspur (Musik oder Song). */
+    async function assemble({ name, graph, duration, sound, input = [], files = [], output }) {
+      const graphName = await artifact(name, graph);
+      await execute({
+        launcher,
+        exe: ffmpeg,
+        cwd: work,
+        files: [artifacts.get(graphName), ...parts.map(lockedFile), ...files],
+        args: [
+          "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
+          ...parts.flatMap((p) => ["-i", path.basename(p.path)]),
+          ...input,
+          "-/filter_complex", graphName,
+          "-map", "[v]", "-map", sound,
+          "-t", duration.toFixed(6), "-r", String(fps),
+          "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", ...COLOR_TAGS,
+          "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
+          "-movflags", "+faststart",
+          output,
+        ],
+      });
+    }
+    /** Auf den Song und die Treffer geschnitten. `false`: Dieser Weg ging nicht, das Video entsteht ohne ihn. */
+    async function finishEdited(output) {
+      const { edit = null, music } = job.branding;
+      const width = job.short ? SHORT.width : w;
+      const height = job.short ? SHORT.height : h;
+      const scenes = editScenes(job);
+      const attempts = [edit];
+      // Zeitlupe verlängert das Video; ein Short darf dadurch nicht über drei Minuten kommen.
+      if (job.short && edit && edit.slow !== "off") attempts.push({ ...edit, slow: "off" });
+      if (song && edit) attempts.push(null);
+      for (const [k, style] of attempts.entries()) {
+        try {
+          const plan = planEdit({ parts, scenes, fps, edit: style, song: song?.analysis ?? null });
+          if (job.short && plan.duration > SHORT_MAX_SECONDS) {
+            progress("Mit Zeitlupe wäre das Short länger als drei Minuten. Neuer Versuch ohne …");
+            continue;
+          }
+          const { graph, duration } = editGraph(plan, parts, { edit: style, width, height });
+          const target = { name: `edit-${k}.graph`, duration, output };
+          if (song) {
+            const hits = plan.parts.flatMap((p) => p.hits);
+            const count = (list) => list.filter((h) => h.onBeat).length;
+            progress(`Edit-Stil: ${count(hits)} von ${hits.length} Kills liegen auf einem Schlag des Songs.`);
+            await assemble({
+              ...target, graph: mixSong(graph, parts.length, song.analysis, plan, job.branding.song.level), sound: "[mix]",
+              input: songInput(song), files: [{ path: song.file, sha256: song.sha256 }],
+            });
+          } else if (music) {
+            progress("Edit-Stil: Musik passend zu Schnitten und Kills wird berechnet …");
+            const track = await artifact(`edit-${k}.wav`, await renderVideoMusic(music, editedScenes(plan, parts)));
+            await assemble({
+              ...target, graph: mixMusic(graph, parts.length, music.level), sound: "[mix]",
+              input: ["-i", track], files: [artifacts.get(track)],
+            });
+          } else {
+            progress("Edit-Stil: Zeitlupe und Effekte auf den Kills …");
+            await assemble({ ...target, graph, sound: "[a]" });
+          }
+          return true;
+        } catch (error) {
+          progress("Dieser Schnitt ließ sich nicht erstellen, einfacherer Versuch folgt. " + error.message);
+        }
+      }
+      return false;
+    }
     async function finish(exactCuts) {
       const partial = path.join(work, "tecmon-highlight.mp4");
       const music = job.branding.music;
+      const final = path.join(directory, "tecmon-highlight.mp4");
+      if ((job.branding.edit || song) && (await finishEdited(partial))) {
+        await rename(partial, final);
+        return final;
+      }
       if (exactCuts || motion || music) {
         const hard = exactCuts || !motion;
         const { graph: cut, duration, starts } = hard ? rewindCuts(parts, fps) : crossfadeGraph(parts, fps);
@@ -523,24 +598,9 @@ export async function renderBranding({
           }
         }
         progress(hard ? "Szenen werden bildgenau zusammengefügt …" : "Intro, Szenen und Übergänge werden weich überblendet …");
-        const graphName = await artifact("final.graph", graph);
-        await execute({
-          launcher,
-          exe: ffmpeg,
-          cwd: work,
-          files: [artifacts.get(graphName), ...parts.map(lockedFile), ...(track ? [artifacts.get(track)] : [])],
-          args: [
-            "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
-            ...parts.flatMap((p) => ["-i", path.basename(p.path)]),
-            ...(track ? ["-i", track] : []),
-            "-/filter_complex", graphName,
-            "-map", "[v]", "-map", track ? "[mix]" : "[a]",
-            "-t", duration.toFixed(6), "-r", String(fps),
-            "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", ...COLOR_TAGS,
-            "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
-            "-movflags", "+faststart",
-            partial,
-          ],
+        await assemble({
+          name: "final.graph", graph, duration, sound: track ? "[mix]" : "[a]", output: partial,
+          ...(track ? { input: ["-i", track], files: [artifacts.get(track)] } : {}),
         });
       } else {
         const list = await artifact(
@@ -573,7 +633,6 @@ export async function renderBranding({
           ],
         });
       }
-      const final = path.join(directory, "tecmon-highlight.mp4");
       await rename(partial, final);
       return final;
     }

@@ -25,6 +25,15 @@ export function musicScenes(parts, starts, job) {
   });
 }
 
+/** Dieselben Angaben aus einem Schnittplan (`planEdit`), dessen Szenen gekürzt oder verlangsamt sind. */
+export function editedScenes(plan, parts) {
+  return plan.parts.flatMap(({ start, duration, hits }, i) =>
+    parts[i].scene === undefined
+      ? []
+      : [{ start, end: start + duration, kills: hits.map(({ t, count }) => [start + t, count]) }],
+  );
+}
+
 /** WAV ab Videosekunde 0, passend zu genau diesem Schnitt. */
 export async function renderVideoMusic(music, scenes) {
   const wav = await musicWav(planMusic({ track: music.track, seed: music.seed, scenes }), { rate: MUSIC_RATE });

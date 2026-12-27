@@ -22,6 +22,8 @@ import { loadBrandingPack, loadMotionPack } from "./branding-assets.mjs";
 import { FILTER_V2_CAPABILITY } from "./video-filters.mjs";
 import { renderBranding } from "./video-branding.mjs";
 import { MUSIC_CAPABILITY } from "./music-mix.mjs";
+import { EDIT_CAPABILITY } from "./video-edit.mjs";
+import { createSongLibrary, SONG_CAPABILITY, SONG_MAX_BYTES } from "./video-songs.mjs";
 import { createBrowserBridge } from "./browser-bridge.mjs";
 import { atlasList } from "./lineup-atlas.mjs";
 import { browserDemos } from "./browser-demo.mjs";
@@ -675,6 +677,10 @@ export async function createCompanion({
     return json(res, 200, { ok: true });
   }
   /* Eigene TecMon-Engine: Download und Aufnahme ohne CS Demo Manager und ohne Datenbank. */
+  // Songs für Videos: freie Titel erst bei Auswahl, eigene Dateien nur auf diesem PC.
+  const songs = installation
+    ? (engineSystem.songs || createSongLibrary)({ directory: path.join(installation.profileDir, "Songs"), ffmpeg: installation.ffmpegExe })
+    : null;
   const engineCache = installation ? path.join(path.dirname(installation.profileDir), "engine") : path.join(dataDir, "engine");
   // CS2-Chat-Übersetzer: liest nur console.log (-condebug), übersetzt lokal (Bergamot), nichts verlässt den PC.
   // Genauer Übersetzer (Nutzerentscheid 12.12.2026): Gemma über llama.cpp, nur als freiwilliger Download, sonst Bergamot.
@@ -1046,8 +1052,19 @@ export async function createCompanion({
     // /bridge/video liest die fertige MP4 aus diesem Ordner.
     job.output = output;
     job.status = "branding";
+    const wanted = job.job.branding.song;
+    let song = null;
+    if (wanted) {
+      job.log += "\nSong wird geladen und ausgewertet …";
+      // Das Video ist wichtiger als der Song; der Grund steht im Protokoll.
+      song = await songs.open(wanted).catch((error) => {
+        job.log += `\nDer Song fehlt, das Video entsteht ohne ihn. ${error.message}`;
+        return null;
+      });
+    }
     const final = await renderVideo({
       job: job.job,
+      song,
       directory: output,
       assets,
       motion: assets.motion || null,
@@ -1088,6 +1105,7 @@ export async function createCompanion({
       .on("error", () => res.destroy())
       .pipe(res);
   }
+  let receivingSong = false;
   async function bridgeRequest(req, res, url) {
     const source = req.headers.origin;
     if (!bridge.allowed(source)) return json(res, 403, { error: "Webseite nicht freigegeben." });
@@ -1123,7 +1141,7 @@ export async function createCompanion({
       return json(res, 200, {
         version: VERSION,
         active,
-        capabilities: ["browser-demo-v1",JOB_PROGRESS_CAPABILITY,...(installation ? [JOB_DELETE_CAPABILITY] : []),"xray-v1","insights-v1","insights-v2",DEMO_FETCH_CAPABILITY,...(games.has("cs2") ? [LINEUP_PRACTICE_CAPABILITY] : []),...(games.has("cs2") && cs2ProcessCheck() ? [CS2_RUNNING_CAPABILITY] : []),...(games.has("fortnite") ? [FORTNITE_REPLAYS_CAPABILITY] : []),...(installation ? [CLIP_CAPABILITY,"video-branding-v1","video-style-v1","video-filter-v1",FILTER_V2_CAPABILITY,"kill-badge-v1",MUSIC_CAPABILITY,"profile-badges-v1","deathcam-label-v1","shorts-v1","input-overlay-v1","camera-points-v1",ENGINE_CAPABILITY,SCRIPT_CAPABILITY,SESSION_CAPABILITY,ANGLE_CAPABILITY,AUTO_CAPABILITY,...(games.has("cs2") ? [BACKLOG_CAPABILITY,STATS_PROGRESS_CAPABILITY] : []),SKIN_SETUP_CAPABILITY,...(skinSwap.enabled && agentSwap.available ? [SKIN_CAPABILITY,SKIN_KNIFE_CAPABILITY,SKIN_SIDE_CAPABILITY,SKIN_LEGACY_CAPABILITY,SKIN_STICKER_CAPABILITY,SKIN_VANILLA_CAPABILITY] : []),...(agentSwap.available ? [AGENT_CAPABILITY,SKIN_OTHERS_CAPABILITY,CHICKEN_CAPABILITY,CHICKEN_BREED_CAPABILITY] : [])] : [])],
+        capabilities: ["browser-demo-v1",JOB_PROGRESS_CAPABILITY,...(installation ? [JOB_DELETE_CAPABILITY] : []),"xray-v1","insights-v1","insights-v2",DEMO_FETCH_CAPABILITY,...(games.has("cs2") ? [LINEUP_PRACTICE_CAPABILITY] : []),...(games.has("cs2") && cs2ProcessCheck() ? [CS2_RUNNING_CAPABILITY] : []),...(games.has("fortnite") ? [FORTNITE_REPLAYS_CAPABILITY] : []),...(installation ? [CLIP_CAPABILITY,"video-branding-v1","video-style-v1","video-filter-v1",FILTER_V2_CAPABILITY,"kill-badge-v1",MUSIC_CAPABILITY,SONG_CAPABILITY,EDIT_CAPABILITY,"profile-badges-v1","deathcam-label-v1","shorts-v1","input-overlay-v1","camera-points-v1",ENGINE_CAPABILITY,SCRIPT_CAPABILITY,SESSION_CAPABILITY,ANGLE_CAPABILITY,AUTO_CAPABILITY,...(games.has("cs2") ? [BACKLOG_CAPABILITY,STATS_PROGRESS_CAPABILITY] : []),SKIN_SETUP_CAPABILITY,...(skinSwap.enabled && agentSwap.available ? [SKIN_CAPABILITY,SKIN_KNIFE_CAPABILITY,SKIN_SIDE_CAPABILITY,SKIN_LEGACY_CAPABILITY,SKIN_STICKER_CAPABILITY,SKIN_VANILLA_CAPABILITY] : []),...(agentSwap.available ? [AGENT_CAPABILITY,SKIN_OTHERS_CAPABILITY,CHICKEN_CAPABILITY,CHICKEN_BREED_CAPABILITY] : [])] : [])],
       });
     // „CS2 ist noch offen“ im Startklar-Check der Webseite (cs2-running-v1): nur ja/nein, null = Prüfung nicht möglich.
     if (req.method === "GET" && url.pathname === "/bridge/cs2") {
@@ -1154,6 +1172,28 @@ export async function createCompanion({
         return json(res, 200, result);
       } catch (error) {
         return json(res, 400, { error: error.message || "Ungültige Lineups." });
+      }
+    }
+    // Eigener Song für ein Video (video-songs-v1): Rohbytes aus dem Browser, Antwort nur Kennung, Länge, Tempo und Drops.
+    if (req.method === "POST" && url.pathname === "/bridge/song") {
+      if (!songs) return json(res, 409, { error: "Eigene Songs brauchen den installierten Windows-Companion." });
+      if (req.headers["content-type"] !== "application/octet-stream") return json(res, 415, { error: "Songdatei erwartet." });
+      if (Number(req.headers["content-length"] || 0) > SONG_MAX_BYTES) return json(res, 413, { error: "Der Song darf höchstens 25 MB groß sein." });
+      if (receivingSong) return json(res, 409, { error: "Es wird gerade schon ein Song übertragen." });
+      receivingSong = true;
+      try {
+        const chunks = [];
+        let size = 0;
+        for await (const chunk of req) {
+          size += chunk.length;
+          if (size > SONG_MAX_BYTES) return json(res, 413, { error: "Der Song darf höchstens 25 MB groß sein." });
+          chunks.push(chunk);
+        }
+        return json(res, 200, { song: await songs.put(Buffer.concat(chunks)) });
+      } catch (error) {
+        return json(res, 400, { error: error.message || "Der Song lässt sich nicht lesen." });
+      } finally {
+        receivingSong = false;
       }
     }
     if (req.method === "GET" && url.pathname === "/bridge/clips") {
@@ -1279,6 +1319,10 @@ export async function createCompanion({
     if (capture) {
       const problem = await recordingProblem(specification);
       if (problem) throw new Error(problem);
+      // Vor der langen Aufnahme sagen, wenn der eigene Song hier nicht mehr liegt.
+      const song = specification.branding.song;
+      if (song && songs && !(await songs.has(song)))
+        throw new Error("Der eigene Song liegt nicht mehr im Companion. Bitte auf der Webseite neu auswählen.");
     } else if (!ownDownload()) throw new Error("Demo-Downloads brauchen den installierten Windows-Companion.");
     // Während der Prüfung kann ein Update `active` reserviert haben.
     if (active) throw new Error("Auf deinem PC läuft bereits eine Aufnahme, ein Download oder ein Update.");

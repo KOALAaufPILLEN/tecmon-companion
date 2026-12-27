@@ -1,4 +1,6 @@
 import { cleanMusic } from "./video-music.mjs";
+import { cleanEdit } from "./video-edit.mjs";
+import { cleanSong } from "./video-songs.mjs";
 import { shareCode } from "./share-code.mjs";
 import { profileBadgeIds } from "./public/rewind/badges.js";
 import { videoText } from "./public/rewind/video-text.js";
@@ -22,6 +24,8 @@ export function validateJob(value) {
   for (const field of ["enabled", "intro", "outro"])
     if (style[field] !== undefined && typeof style[field] !== "boolean") fail();
   const music = cleanMusic(style.music);
+  const song = cleanSong(style.song);
+  const edit = cleanEdit(style.edit);
   const branding = {
     // Alte Aufträge dürfen die Felder noch enthalten, die Videoteile sind jetzt fest.
     enabled: true,
@@ -33,7 +37,11 @@ export function validateJob(value) {
     // Filter für Intro, Titel, Spielerwechsel und Outro (video-filter-v1); unbekannt = keiner.
     ...(filterId(style.filter) ? { filter: style.filter } : {}),
     // Eigene, im Companion berechnete Musik (video-music-v1); unbekannt = ohne Musik.
-    ...(music ? { music } : {}),
+    ...(music && !song ? { music } : {}),
+    // Echter Song aus der festen Auswahl oder eigene Datei (video-songs-v1); er ersetzt die berechnete Musik.
+    ...(song ? { song } : {}),
+    // Edit-Stil (video-edit-v1): Schnitt auf die Schläge, Zeitlupe und Effekte auf Treffern.
+    ...(edit ? { edit } : {}),
   };
   // X-Ray (Gegner durch Waende) ist Standard; nur ein ausdrueckliches false schaltet es ab.
   if (value.xray !== undefined && typeof value.xray !== "boolean") fail();
