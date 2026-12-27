@@ -5,7 +5,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.79.0 · Musik passend zum Video (27.12.2026)
 
-Stand: offener PR, noch nicht gemergt. Node-Tests und ein echter FFmpeg-Schnitt mit nachgestellten Szenen bestanden; mit einer
+Stand: offener PR #272 (Webseite: tecmon #339), noch nicht gemergt. Node-Tests und ein echter FFmpeg-Schnitt mit nachgestellten Szenen bestanden; mit einer
 echten CS2-Aufnahme unter Windows noch nicht geprüft.
 
 - Neue Capability `video-music-v1` (Nutzerwunsch 26.12.2026): Highlight-Videos und Shorts bekommen auf Wunsch Musik. Vier
