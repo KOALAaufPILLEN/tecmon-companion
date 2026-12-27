@@ -190,11 +190,12 @@ export async function renderBranding({
     await artifact("switch-label.txt", videoText.nextPlayer);
     const parts = [];
     const hud2 = Boolean(motion && motion["hud-v2.png"]);
-    async function encode(name, inputs, graph, audio, duration, files) {
+    /** `overlay` legt das TecMon-Overlay als zweite Bildspur daneben, damit Edit-Effekte nur das Spiel treffen. */
+    async function encode(name, inputs, graph, audio, duration, files, overlay = null) {
       // Branding-Teile (Intro, Titel, Spielerwechsel, Outro) nur mit Filter, wenn er gewählt ist.
       if (job.branding.filter && !name.startsWith("scene-")) graph = withFilter(graph, job.branding.filter, job.short ? SHORT.width : w, job.short ? SHORT.height : h);
       const graphName = await artifact(name + ".graph", graph);
-      const output = path.join(work, name + ".mp4");
+      const output = path.join(work, name + (overlay ? ".mov" : ".mp4"));
       const required = [
         "logo.webp",
         "font.ttf",
@@ -224,18 +225,19 @@ export async function renderBranding({
           "[v]",
           "-map",
           audio,
+          ...(overlay ? ["-map", overlay, "-c:v:1", "copy"] : []),
           "-t",
           duration.toFixed(6),
-          "-r",
+          overlay ? "-r:v:0" : "-r",
           String(fps),
-          "-c:v",
+          overlay ? "-c:v:0" : "-c:v",
           "libx264",
           "-preset",
           "fast",
           "-crf",
           "16",
           ...COLOR_TAGS,
-          "-pix_fmt",
+          overlay ? "-pix_fmt:v:0" : "-pix_fmt",
           "yuv420p",
           "-c:a",
           "aac",
@@ -252,7 +254,7 @@ export async function renderBranding({
       });
       const kind = name === "intro-film" ? "film" : name === "intro" ? "title" : name.replace(/-\d+$/, "");
       const scene = /^scene-(?:rewind-)?(\d+)$/.exec(name);
-      parts.push({ path: output, sha256: await fileHash(output), kind, duration, ...(scene ? { scene: Number(scene[1]) } : {}) });
+      parts.push({ path: output, sha256: await fileHash(output), kind, duration, ...(scene ? { scene: Number(scene[1]) } : {}), ...(overlay ? { overlay: true } : {}) });
     }
     // Keep optional layer indices stable. Both verified brand assets precede silence.
     async function encodeScene(i, source, layers, graph, files, panel = null) {
@@ -583,7 +585,9 @@ export async function renderBranding({
       }
       if (exactCuts || motion || music) {
         const hard = exactCuts || !motion;
-        const { graph: cut, duration, starts } = hard ? rewindCuts(parts, fps) : crossfadeGraph(parts, fps);
+        const { graph: cut, duration, starts } = hard
+          ? rewindCuts(parts, fps, { width: job.short ? SHORT.width : w, height: job.short ? SHORT.height : h })
+          : crossfadeGraph(parts, fps);
         let graph = cut;
         let track = null;
         if (music) {

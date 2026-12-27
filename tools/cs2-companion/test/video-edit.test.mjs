@@ -4,6 +4,7 @@ import path from "node:path";
 import { tmpdir } from "node:os";
 import { mkdir, mkdtemp, readdir, readFile, utimes, writeFile } from "node:fs/promises";
 import { analyzeSong, SONG_RATE } from "../song-beats.mjs";
+import { rewindCuts } from "../rewind.mjs";
 import { cleanEdit, editEffects, editGraph, editScenes, mixSong, planEdit, EDIT_STYLES, SLOW_LEVELS } from "../video-edit.mjs";
 import { cleanSong, createSongLibrary, songFormat, SONG_KEEP, VIDEO_SONGS } from "../video-songs.mjs";
 import { validateJob } from "../job.mjs";
@@ -150,6 +151,23 @@ test("Der Graph besteht nur aus festen Filtern; Blitze kommen höchstens dreimal
   const { filters } = editEffects({ part: close, style: "hard", fps: 60, width: 1920, height: 1080, index: 0 });
   const flash = filters.match(/eq=brightness='min\(0\.6,(.*?)\)':eval/)[1].match(/gte\(t,([\d.]+)\)/g).map((x) => Number(x.slice(6, -1)));
   assert.ok(flash.every((t, i) => !i || t - flash[i - 1] >= 0.33));
+});
+
+test("TecMon-Overlay läuft im Takt mit und liegt unverändert über Effekten und Kinobalken", () => {
+  const song = steady(128, 150, [64]);
+  const layered = parts.map((p) => (p.kind === "scene" ? { ...p, overlay: true } : p));
+  const at = layered.findIndex((p) => p.overlay);
+  const edit = { style: "hard", slow: "all" };
+  const plan = planEdit({ parts: layered, scenes, fps: 60, edit, song });
+  const { graph } = editGraph(plan, layered, { edit, width: 1920, height: 1080 });
+  const steps = graph.split(";");
+  const layer = steps.find((s) => s.startsWith(`[${at}:v:1]`));
+  assert.doesNotMatch(layer, /perspective|eq=|hue|vignette|gblur/);
+  const clock = (step) => step.match(/setpts='([^']+)'/)[1];
+  assert.equal(clock(layer), clock(steps.find((s) => s.startsWith(`[${at}:v:0]`))), "gleiches Tempo wie das Spiel");
+  assert.ok(steps.includes(`[g${at}][h${at}]overlay=0:0:eof_action=repeat,format=yuv420p[v${at}]`), "zuletzt aufgelegt");
+  // Scheitert der Edit, setzt auch der einfache Schnitt das Overlay wieder ein.
+  assert.match(rewindCuts(layered, 60, { width: 1920, height: 1080 }).graph, new RegExp(`\\[g${at}\\]\\[h${at}\\]overlay=0:0`));
 });
 
 test("Kills und Vorlauf kommen aus dem geprüften Auftrag", () => {

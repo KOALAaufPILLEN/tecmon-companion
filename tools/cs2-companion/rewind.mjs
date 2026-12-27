@@ -41,16 +41,20 @@ export function planRewind(job, sources, fps) {
 
 // Concatenate on the frame grid, with exactly the same number of audio samples.
 // A crossfade would eat the first or last ticks of short deathcam cuts.
-export function rewindCuts(parts, fps) {
+export function rewindCuts(parts, fps, { width, height } = {}) {
   const starts = [];
   let total = 0,
     graph = "",
     inputs = "";
-  parts.forEach(({ duration }, i) => {
+  parts.forEach(({ duration, overlay }, i) => {
     const frames = Math.round(duration * fps);
     starts.push(total / fps);
     total += frames;
-    graph += `[${i}:v]trim=end_frame=${frames},setpts=PTS-STARTPTS,setsar=1[v${i}];`;
+    graph += `[${overlay ? `${i}:v:0` : `${i}:v`}]trim=end_frame=${frames},setpts=PTS-STARTPTS,setsar=1[${overlay ? "g" : "v"}${i}];`;
+    if (overlay)
+      graph +=
+        `[${i}:v:1]setpts=PTS-STARTPTS,scale=${width}:${height},setsar=1,format=yuva420p[h${i}];` +
+        `[g${i}][h${i}]overlay=0:0:eof_action=repeat,format=yuv420p[v${i}];`;
     graph += `[${i}:a]apad,atrim=end_sample=${(frames * 48000) / fps},asetpts=N/SR/TB[a${i}];`;
     inputs += `[v${i}][a${i}]`;
   });
@@ -253,16 +257,19 @@ export async function renderRewind({
     const fit = job.short
       ? `scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h}`
       : `scale=${w}:${h}`;
-    const graph =
+    // Mit Edit-Stil bleibt das Overlay eine eigene Bildspur: Zoom, Farben und Balken treffen so nur das Spiel.
+    const separate = Boolean(job.branding.edit);
+    const game =
       `[0:v]setpts=PTS-STARTPTS,${fit},setsar=1,fps=${fps}[game0];` +
       filterGraph(sequence.filter, "game0", "game", w, h) +
-      ";" +
+      ";";
+    const graph = separate ? game + "[game]format=yuv420p[v]" : game +
       `[1:v]scale=${w}:${h},format=yuva420p[overlay];[game][overlay]overlay=0:0:eof_action=repeat,format=yuv420p[v]`;
     await layer(name, "hud", scene, duration, base, (stream, args) =>
       encode(name, ["-i", source.file, ...args], graph, source.info.audio ? "0:a:0" : "2:a:0", duration, [
         locked(source),
         stream,
-      ]),
+      ], separate ? "1:v" : null),
     );
   }
   await title("outro", scenes.at(-1));

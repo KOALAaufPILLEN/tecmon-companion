@@ -420,22 +420,29 @@ export function editGraph(plan, parts, { edit = null, width, height }) {
     const from = segments[0].from;
     const to = segments.at(-1).to;
     const untouched = segments.length === 1 && from === 0 && Math.abs((to * fps) / frames - 1) < 1e-3;
-    const base = untouched
-      ? `[${i}:v]trim=end_frame=${frames},setpts=PTS-STARTPTS`
-      : `[${i}:v]trim=start=${n(from)}:end=${n(to)},setpts=PTS-STARTPTS,setpts='${clock(segments, fps)}',fps=${fps}`;
-    const video = `${base},tpad=stop_mode=clone:stop=${fps},trim=end_frame=${frames},setpts=PTS-STARTPTS,setsar=1,format=yuv420p`;
+    const timed = untouched
+      ? `trim=end_frame=${frames},setpts=PTS-STARTPTS`
+      : `trim=start=${n(from)}:end=${n(to)},setpts=PTS-STARTPTS,setpts='${clock(segments, fps)}',fps=${fps}`;
+    const steady = `tpad=stop_mode=clone:stop=${fps},trim=end_frame=${frames},setpts=PTS-STARTPTS,setsar=1`;
+    const video = `[${i}:v:0]${timed},${steady},format=yuv420p`;
+    const done = parts[i].overlay ? `g${i}` : `v${i}`;
     const effects =
       edit && parts[i].scene !== undefined
         ? editEffects({ part, style: edit.style, fps, width, height, index: scene++ })
         : { filters: "", bars: null };
-    const label = effects.bars ? `e${i}` : `v${i}`;
+    const label = effects.bars ? `e${i}` : done;
     chains.push(`${video}${effects.filters ? "," + effects.filters : ""},format=yuv420p[${label}]`);
     if (effects.bars) {
       const { height: bar, open } = effects.bars;
       const strip = `color=c=black:s=${width}x${bar}:r=${fps}:d=${n(part.duration + 1)},format=yuv420p`;
       chains.push(`${strip}[t${i}]`, `${strip}[b${i}]`);
       chains.push(`[e${i}][t${i}]overlay=x=0:y='-h+h*(${open})':eval=frame:eof_action=pass[o${i}]`);
-      chains.push(`[o${i}][b${i}]overlay=x=0:y='H-h*(${open})':eval=frame:eof_action=pass,format=yuv420p[v${i}]`);
+      chains.push(`[o${i}][b${i}]overlay=x=0:y='H-h*(${open})':eval=frame:eof_action=pass,format=yuv420p[${done}]`);
+    }
+    // Das TecMon-Overlay läuft im selben Tempo mit, liegt aber unverändert über Effekten und Kinobalken.
+    if (parts[i].overlay) {
+      chains.push(`[${i}:v:1]fps=${fps},${timed},${steady},scale=${width}:${height},format=yuva420p[h${i}]`);
+      chains.push(`[g${i}][h${i}]overlay=0:0:eof_action=repeat,format=yuv420p[v${i}]`);
     }
     // Jeder Tonabschnitt bekommt genau die Länge seiner Bilder.
     const samples = (f) => Math.round((f * 48000) / fps);

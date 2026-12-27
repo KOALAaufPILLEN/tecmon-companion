@@ -3,14 +3,24 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## 0.79.0 · Musik passend zum Video (27.12.2026)
+## 0.79.0 · Freie Songs, Schnitt im Takt und Musik passend zum Video (27.12.2026)
 
-Stand: offener PR #272 (Webseite: tecmon #339), noch nicht gemergt. Node-Tests und ein echter FFmpeg-Schnitt mit nachgestellten Szenen bestanden; mit einer
-echten CS2-Aufnahme unter Windows noch nicht geprüft.
+Stand: offener PR #272 (Webseite: tecmon #339), noch nicht gemergt. Node-Tests bestanden. Drei Szenen aus einer echten
+Demo (TecMon-3D-Ansicht statt CS2) mit dem echten Renderer fertig geschnitten: 8 von 8 Kills lagen auf einem Schlag. Mit
+einer echten CS2-Aufnahme unter Windows noch nicht geprüft.
 
+- Neue Capability `video-songs-v1` (Nutzerwunsch 27.12.2026, Vorbild expose.gg): acht freie Songs von Kevin MacLeod
+  (CC BY 4.0) oder eine eigene Audiodatei bis 25 MB. TecMon lädt einen freien Song erst bei Auswahl und prüft Größe und
+  SHA-256. Tempo, Schläge und Höhepunkte wertet der PC selbst aus, eigene Dateien verlassen ihn nicht.
+- Neue Capability `video-edit-v1`: Das Video wird auf den Song geschnitten. Schnitte und Kills liegen möglichst auf einem
+  Schlag, nach Kills gibt es auf Wunsch Zeitlupe. Drei Stile: „Im Takt“, „Kino“ (Balken, Filmlook) und „Hart“ (Zoom, Blitz,
+  Farbwechsel). Gekürzt werden nur Vor- und Nachlauf, nie ein Kill.
+- Spielerkarte, Webadresse und Logo liegen über allen Effekten und bleiben auch mit Kinobalken lesbar.
+- Grenzen: Die Zeitlupe wiederholt Bilder der Aufnahme mit 60 Bildern je Sekunde. Die Kamera hinter dem Spieler kann an engen
+  Stellen kurz in einer Wand stecken. YouTube kann jeden Song automatisch melden, eine Garantie gibt es nicht.
 - Neue Capability `video-music-v1` (Nutzerwunsch 26.12.2026): Highlight-Videos und Shorts bekommen auf Wunsch Musik. Vier
   Stile (Drum & Bass, Phonk, Synthwave, Trap), drei Lautstärken und beliebig viele Varianten.
-- Der Companion berechnet jedes Stück selbst für genau diesen Schnitt. Es gibt keine Audiodateien oder Samples, also auch
+- Diese vier Stile berechnet der Companion selbst für genau diesen Schnitt. Es gibt keine Audiodateien oder Samples, also auch
   keine fremde Lizenz. Der Höhepunkt beginnt auf einem Kill, jeder Kill bekommt einen Akzent, der Schluss sitzt am Ende der
   letzten Szene.
 - Schüsse drücken die Musik kurz weg, ein Limiter verhindert Übersteuern. Ohne Auswahl bleibt das Video wie bisher.

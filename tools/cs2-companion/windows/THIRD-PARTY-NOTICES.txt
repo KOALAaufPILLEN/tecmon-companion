@@ -75,3 +75,10 @@ Optional precise chat translation (downloaded only on request, never part of the
 - llama.cpp release b12418 (llama-server, Vulkan build for Windows x64) by the ggml authors: MIT licence,
   https://github.com/ggml-org/llama.cpp/blob/master/LICENSE
 All files are used unchanged; URLs and SHA-256 checksums are fixed in chat-gemma.mjs.
+
+Songs for highlight videos (downloaded only when a user selects one, never part of the TecMon executables):
+Blown Away, Club Diver, Exhilarate, Furious Freak, MTA, Neolith, Raving Energy (faster), Voltaic
+by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Changes: converted from MP3 to AAC. Sources per title:
+https://github.com/KOALAaufPILLEN/tecmon-companion/tree/main/assets/video-songs-v1
