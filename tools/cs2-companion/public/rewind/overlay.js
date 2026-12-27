@@ -1,4 +1,4 @@
-import { isAdmin, paintAdminTab, paintBadges, rowBadges } from "./badges.js";
+import { badgeOpen, isAdmin, paintAdminTab, paintBadges } from "./badges.js";
 import { paintInputs } from "./panel.js";
 import { videoText } from "./video-text.js";
 import { letters, loadWordmark, address } from "./word.js";
@@ -127,9 +127,9 @@ export async function makeHud(src, canvas, track, info) {
       end = W - 92;
     const center = (W - 20) / 2;
     const gold = grad(16, 110, W - 23, 110, ["#ffda88", "#b57837", "#fff1ad", "#d39742", "#ffe29a"]);
-    if (rowBadges(info.badges).length) {
-      // The strip unfolds after the name plate, then the badges arrive one by one.
-      const open = calm ? 1 : 1 - (1 - f((t - 0.32) / 0.28)) ** 3;
+    // The strip unfolds after the name plate, or with the first badge if this player has none yet.
+    const open = badgeOpen(info.badges, t, info.kills, info.badgeAt, calm);
+    if (open > 0) {
       c.save();
       c.translate(16, 0);
       c.scale(Math.max(0.001, open), 1);
@@ -140,7 +140,7 @@ export async function makeHud(src, canvas, track, info) {
         gold, 2,
       );
       c.restore();
-      if (open > 0.98) paintBadges(c, info.badges, center - 2, 169, W - 82, t, info.kills, calm);
+      if (open > 0.98) paintBadges(c, info.badges, center - 2, 169, W - 82, t, info.kills, calm, info.badgeAt);
     }
     poly(
       "M16 109H" + (W - 23) + "l-8 39H16Z",
@@ -178,7 +178,7 @@ export async function makeHud(src, canvas, track, info) {
     poly(plate, null, grad(0, 0, W, 0, ["#ecc070", "#aa72fc", "#f5bf5d"]), 1.6);
     poly("M1 26L26 0H143L142 4H28L5 28V90L0 88Z", grad(0, 0, 145, 0, ["#faf0af", "#eda84b", "#eeb45900"]));
     // The gold edge runs flush down the whole card: plate, address row and, when shown, the badge strip.
-    const edge = rowBadges(info.badges).length ? 191 : 148;
+    const edge = 148 + 43 * open;
     const drop = (23 * edge) / 110;
     poly(
       "M" + (W + 6) + " 0h6l" + -drop + " " + edge + "h-6Z",

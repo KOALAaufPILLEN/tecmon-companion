@@ -212,6 +212,11 @@ async function scenario(t, mode) {
     assert.deepEqual(hlaeCalls, [installation.hlaeExe]);
     return;
   }
+  if (mode === "browser") {
+    const { capabilities } = await (await fetch(base + "/bridge/state", { headers })).json();
+    assert.ok(capabilities.includes("video-edit-v1"));
+    assert.ok(capabilities.includes("badge-times-v1"));
+  }
   const started = await (await post("/bridge/capture", { job, ...source, confirm: true })).json();
   assert.ok(started.id, JSON.stringify(started));
   let result;

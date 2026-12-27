@@ -1,5 +1,5 @@
 import { letters, loadWordmark, address } from "./word.js";
-import { isAdmin, paintAdminTab, paintBadges, rowBadges } from "./badges.js";
+import { badgeOpen, isAdmin, paintAdminTab, paintBadges, rowBadges } from "./badges.js";
 import { paintInputs } from "./panel.js";
 import { killTime } from "./video-text.js";
 // Portrait overlay for a centre crop. The source remains on its original timeline.
@@ -90,11 +90,11 @@ export async function makePortrait(src, canvas, track, meta) {
       c.save();
       c.translate(476, 331);
       c.scale(1.25, 1.25);
-      paintBadges(c, meta.badges, 0, 0, 652, t, hits);
+      paintBadges(c, meta.badges, 0, 0, 652, t, hits, false, meta.badgeAt);
       c.restore();
     }
     // TecMon Admin hangs under the badge row, like on the landscape card.
-    if (isAdmin(meta.badges)) paintAdminTab(c, 409, rowBadges(meta.badges).length ? 368 : 310, t, false, true);
+    if (isAdmin(meta.badges)) paintAdminTab(c, 409, 310 + 58 * badgeOpen(meta.badges, t, hits, meta.badgeAt), t, false, true);
     const accel = 1 - ease(t / 0.205);
     c.save();
     c.translate(56 - 24 * accel, 220);

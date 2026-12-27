@@ -4,11 +4,12 @@ import { createReadStream } from "node:fs";
 import { createHash } from "node:crypto";
 import { sha256, BRANDING_FILES, MOTION_FILES, WORDMARK_SHA256, ADDRESS_SHA256 } from "./branding-assets.mjs";
 import { renderRewind, rewindCuts } from "./rewind.mjs";
-import { validateJob } from "./job.mjs";
+import { editGraph, editScenes, planEdit } from "./video-edit.mjs";
+import { badgeSeconds, validateJob } from "./job.mjs";
 import { videoText } from "./public/rewind/video-text.js";
 import { runTool } from "./managed-installation.mjs";
 import { filterGraph, withFilter } from "./video-filters.mjs";
-import { landscapeInputs, renderInputPanel, shortScene, SHORT, SHORT_GAMEPLAY_SECONDS, TITLE_SECONDS } from "./input-overlay.mjs";
+import { landscapeInputs, renderInputPanel, shortScene, SHORT, SHORT_GAMEPLAY_SECONDS, SHORT_MAX_SECONDS, TITLE_SECONDS } from "./input-overlay.mjs";
 import { cyberHud, needsPlayerSwitch, playerSwitch, SWITCH_SECONDS, MOTION_STYLES, crossfadeGraph, keyColor, unmixGreen } from "./cyber-hud.mjs";
 /** Farbraum-Kennzeichnung: Alle Umrechnungen hier laufen nach BT.601 (Standard von FFmpeg);
  * ohne Kennzeichnung nimmt YouTube bei HD BT.709 an und das Bild wirkt blasser. */
@@ -186,11 +187,12 @@ export async function renderBranding({
     await artifact("switch-label.txt", videoText.nextPlayer);
     const parts = [];
     const hud2 = Boolean(motion && motion["hud-v2.png"]);
-    async function encode(name, inputs, graph, audio, duration, files) {
+    /** `overlay` legt das TecMon-Overlay als zweite Bildspur daneben, damit Edit-Effekte nur das Spiel treffen. */
+    async function encode(name, inputs, graph, audio, duration, files, overlay = null) {
       // Branding-Teile (Intro, Titel, Spielerwechsel, Outro) nur mit Filter, wenn er gewählt ist.
       if (job.branding.filter && !name.startsWith("scene-")) graph = withFilter(graph, job.branding.filter, job.short ? SHORT.width : w, job.short ? SHORT.height : h);
       const graphName = await artifact(name + ".graph", graph);
-      const output = path.join(work, name + ".mp4");
+      const output = path.join(work, name + (overlay ? ".mov" : ".mp4"));
       const required = [
         "logo.webp",
         "font.ttf",
@@ -220,18 +222,19 @@ export async function renderBranding({
           "[v]",
           "-map",
           audio,
+          ...(overlay ? ["-map", overlay, "-c:v:1", "copy"] : []),
           "-t",
           duration.toFixed(6),
-          "-r",
+          overlay ? "-r:v:0" : "-r",
           String(fps),
-          "-c:v",
+          overlay ? "-c:v:0" : "-c:v",
           "libx264",
           "-preset",
           "fast",
           "-crf",
           "16",
           ...COLOR_TAGS,
-          "-pix_fmt",
+          overlay ? "-pix_fmt:v:0" : "-pix_fmt",
           "yuv420p",
           "-c:a",
           "aac",
@@ -247,7 +250,8 @@ export async function renderBranding({
         ],
       });
       const kind = name === "intro-film" ? "film" : name === "intro" ? "title" : name.replace(/-\d+$/, "");
-      parts.push({ path: output, sha256: await fileHash(output), kind, duration });
+      const scene = /^scene-(?:rewind-)?(\d+)$/.exec(name);
+      parts.push({ path: output, sha256: await fileHash(output), kind, duration, ...(scene ? { scene: Number(scene[1]) } : {}), ...(overlay ? { overlay: true } : {}) });
     }
     // Keep optional layer indices stable. Both verified brand assets precede silence.
     async function encodeScene(i, source, layers, graph, files, panel = null) {
@@ -336,7 +340,7 @@ export async function renderBranding({
         progress(`YouTube Short (9:16): Szene ${i + 1}/${sources.length} …`);
         await encodeScene(
           i, source, panel ? [["-f", "apng", "-i", panel]] : [],
-          shortScene({ source: source.info, fps, playerFile: label, mapFile: caption, inputs, filter, kills, profileBadges: sequence.badges }),
+          shortScene({ source: source.info, fps, playerFile: label, mapFile: caption, inputs, filter, kills, profileBadges: sequence.badges, badgeAt: badgeSeconds(sequence, job.tickRate) }),
           [label, caption, ...(panel ? [panel] : [])],
         );
       }
@@ -450,7 +454,7 @@ export async function renderBranding({
       const deathName=sequence.deathcam?visualPlayerName(sequence.deathcam):'';
       const deathLabel=deathName.length>30?deathName.slice(0,29)+"…":deathName;
       const deathcamFile=deathName?await artifact(`deathcam-${i}.txt`,deathLabel):null;
-      let graph=cyberHud({width:w,height:h,fps,playerFile:label,mapFile:caption,sceneFile:counter,playerLength:displayName.length,hud2,filter,kills,deathcamFile,profileBadges:sequence.badges});
+      let graph=cyberHud({width:w,height:h,fps,playerFile:label,mapFile:caption,sceneFile:counter,playerLength:displayName.length,hud2,filter,kills,deathcamFile,profileBadges:sequence.badges,badgeAt:badgeSeconds(sequence,job.tickRate)});
       progress(`Cyberpunk-HUD mit dauerhaftem Spielername: Szene ${i + 1}/${sources.length} …`);
       await encodeScene(
         i, source, layers.map(file => ["-loop", "1", "-i", file]), graph,
@@ -501,29 +505,66 @@ export async function renderBranding({
       );
     }
     return await finish(hasDeathcam);
+    /** Letzter Schritt: alle Teile durch einen Graphen. */
+    async function assemble({ name, graph, duration, output }) {
+      const graphName = await artifact(name, graph);
+      await execute({
+        launcher,
+        exe: ffmpeg,
+        cwd: work,
+        files: [artifacts.get(graphName), ...parts.map(lockedFile)],
+        args: [
+          "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
+          ...parts.flatMap((p) => ["-i", path.basename(p.path)]),
+          "-/filter_complex", graphName,
+          "-map", "[v]", "-map", "[a]",
+          "-t", duration.toFixed(6), "-r", String(fps),
+          "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", ...COLOR_TAGS,
+          "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
+          "-movflags", "+faststart",
+          output,
+        ],
+      });
+    }
+    /** Zeitlupe und Effekte auf den Treffern. `false`: Dieser Weg ging nicht, das Video entsteht ohne ihn. */
+    async function finishEdited(output) {
+      const { edit } = job.branding;
+      const width = job.short ? SHORT.width : w;
+      const height = job.short ? SHORT.height : h;
+      const scenes = editScenes(job);
+      const attempts = [edit];
+      // Zeitlupe verlängert das Video; ein Short darf dadurch nicht über drei Minuten kommen.
+      if (job.short && edit.slow !== "off") attempts.push({ ...edit, slow: "off" });
+      for (const [k, style] of attempts.entries()) {
+        try {
+          const plan = planEdit({ parts, scenes, fps, edit: style });
+          if (job.short && plan.duration > SHORT_MAX_SECONDS) {
+            progress("Mit Zeitlupe wäre das Short länger als drei Minuten. Neuer Versuch ohne …");
+            continue;
+          }
+          const { graph, duration } = editGraph(plan, parts, { edit: style, width, height });
+          progress("Edit-Stil: Zeitlupe und Effekte auf den Kills …");
+          await assemble({ name: `edit-${k}.graph`, graph, duration, output });
+          return true;
+        } catch (error) {
+          progress("Dieser Schnitt ließ sich nicht erstellen, einfacherer Versuch folgt. " + error.message);
+        }
+      }
+      return false;
+    }
     async function finish(exactCuts) {
       const partial = path.join(work, "tecmon-highlight.mp4");
+      const final = path.join(directory, "tecmon-highlight.mp4");
+      if (job.branding.edit && (await finishEdited(partial))) {
+        await rename(partial, final);
+        return final;
+      }
       if (exactCuts || motion) {
         progress(exactCuts ? "Szenen werden bildgenau zusammengefügt …" : "Intro, Szenen und Übergänge werden weich überblendet …");
-        const { graph, duration } = exactCuts ? rewindCuts(parts, fps) : crossfadeGraph(parts, fps);
-        const graphName = await artifact("final.graph", graph);
-        await execute({
-          launcher,
-          exe: ffmpeg,
-          cwd: work,
-          files: [artifacts.get(graphName), ...parts.map(lockedFile)],
-          args: [
-            "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
-            ...parts.flatMap((p) => ["-i", path.basename(p.path)]),
-            "-/filter_complex", graphName,
-            "-map", "[v]", "-map", "[a]",
-            "-t", duration.toFixed(6), "-r", String(fps),
-            "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", ...COLOR_TAGS,
-            "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
-            "-movflags", "+faststart",
-            partial,
-          ],
-        });
+        const { graph, duration } = exactCuts
+          ? rewindCuts(parts, fps, { width: job.short ? SHORT.width : w, height: job.short ? SHORT.height : h })
+          : crossfadeGraph(parts, fps);
+        await assemble({ name: "final.graph", graph, duration, output: partial });
       } else {
         const list = await artifact(
           "parts.txt",
@@ -555,7 +596,6 @@ export async function renderBranding({
           ],
         });
       }
-      const final = path.join(directory, "tecmon-highlight.mp4");
       await rename(partial, final);
       return final;
     }

@@ -1,4 +1,4 @@
-import { badgeText } from "./public/rewind/badges.js";
+import { badgeSpan, badgeTexts } from "./public/rewind/badges.js";
 /**
  * YouTube Shorts (shorts-v1) und Eingabe-Anzeige (input-overlay-v1).
  *
@@ -393,8 +393,8 @@ export function landscapeInputs(graph, stream, width, height, withKeys) {
  * Das Gameplay wird mittig auf 1080 × 1200 zugeschnitten (Radar und Lebensanzeige liegen außerhalb).
  * `filter` = fertiger Teilgraph [game0] → [game] (video-filters.mjs), nur aufs Gameplay.
  */
-export function shortScene({ source, fps, playerFile, mapFile, inputs = null, filter = null, kills = [], profileBadges = [] }) {
-  const titles = badgeText(profileBadges);
+export function shortScene({ source, fps, playerFile, mapFile, inputs = null, filter = null, kills = [], profileBadges = [], badgeAt = null }) {
+  const titles = badgeTexts(profileBadges, badgeAt);
   const { width: W, height: H, header, gameY, gameH, panelY } = SHORT;
   const cropW = Math.min(source.width, Math.round((source.height * W) / gameH / 2) * 2);
   const crop = `crop=${cropW}:${source.height}:${Math.round((source.width - cropW) / 2)}:0,scale=${W}:${gameH},setsar=1,fps=${fps}`;
@@ -421,7 +421,7 @@ export function shortScene({ source, fps, playerFile, mapFile, inputs = null, fi
     `drawbox=x=0:y=${panelY - 4}:w=iw:h=4:color=0x8b4dff:t=fill`,
     text(playerFile, 52, 166, 96, "white"),
     text(mapFile, 24, 166, 162, "0x9cefff"),
-    ...(titles ? [label(titles, 561, 194, 23, "0xefc96d")] : []),
+    ...titles.map(([from, title], i) => label(title, 561, 194, 23, "0xefc96d") + badgeSpan(from, titles[i + 1]?.[0])),
     ...(inputs ? [] : [label("www.TecMon.Online", W / 2, panelY + 250, 40, "0xefc96d")]),
     ...(inputs ? panelLabels(Boolean(inputs.keys)) : []),
   ];

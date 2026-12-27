@@ -21,6 +21,7 @@ const DETAILS = [
   [/Eingabe-Panel/, "Eingabe-Panel wird gezeichnet …"],
   [/Overlay für Szene|HUD mit dauerhaftem|YouTube Short/, "Overlay wird auf die Szenen gelegt …"],
   [/Outro/, "Outro wird erstellt …"],
+  [/^Edit-Stil/, "Zeitlupe und Effekte kommen auf die Kills, dann entsteht das fertige Video …"],
   [/zusammengefügt|überblendet|bildgenau angefügt/, "Alles wird zum fertigen Video zusammengefügt …"],
 ];
 const COUNT = /Szene (\d+)(?: von |\/)(\d+)/;

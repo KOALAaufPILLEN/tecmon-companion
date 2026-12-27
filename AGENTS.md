@@ -54,7 +54,7 @@
 - Für YouTube bestimmte feste Videotexte sind unabhängig von der Menüsprache englisch. Gemeinsame Formulierungen und Zeitangaben in `public/rewind/video-text.js` pflegen. Spielernamen und selbst gewählte Titel bleiben in der Originalsprache.
 - Spielerwechsel dem Rewind-Intro anpassen, mit Filmstreifen, Gold und Violett. Nur Bilder der eigenen Aufnahme verwenden.
 - Unter der Spielerkarte die URL gold umranden und zugeordnete Badges darunter anzeigen. Profil-Badges nur über bekannte Kennungen aus dem Auftrag zeichnen. Keine Webabfragen aus dem Renderer.
-- Badges im Video animiert nur über `paintBadges()` in `public/rewind/badges.js` (Nutzerwunsch 26.12.2026): Zeitpunkte allein aus Szenenzeit und `kills` (`badgeTimes()`), Serien-Badges (Triple/Quad/Ace) erst beim passenden Kill, `reduced` zeigt den Endzustand. Kein GIF und keine Bilddateien, nur Canvas auf der durchsichtigen Overlay-Ebene.
+- Badges im Video animiert nur über `paintBadges()` in `public/rewind/badges.js` (Nutzerwunsch 26.12.2026): Zeitpunkte allein aus Szenenzeit, `kills` und `badgeAt` (`badgeTimes()`). Ein Badge erscheint erst im Moment, in dem es verdient wurde (`badge-times-v1`, Nutzerwunsch 27.12.2026), vorher weder Platzhalter noch leere Leiste; ohne Zeitpunkt steht es von Anfang an da, Serien-Badges (Triple/Quad/Ace) weiter erst beim passenden Kill. `badgeAt` nur als geprüfte Paare aus bekannter Kennung und Tick innerhalb der Szene (`badgeMarks()`). `reduced` zeigt Badges ohne Bewegung. Kein GIF und keine Bilddateien, nur Canvas auf der durchsichtigen Overlay-Ebene.
 - „TecMon Admin“ nie in der Badge-Reihe (`rowBadges()`), sondern als eigenes Goldschild, das unter der Badge-Reihe an der Unterkante der Karte hängt (`paintAdminTab(…, down)`, im Short unter der Badge-Reihe; Nutzerwunsch 26.12.2026). Die Kill-Anzeige (HEADSHOT bis ACE) bleibt oben über dem Namensschild. Der goldene Seitenstreifen rechts läuft bündig bis zur Unterkante der Karte.
 - Ein Overlay für beide Bildformate. Die feste Grafik `www.TecMon.Online` unter HIGHLIGHTS, unter der Spielerkarte bzw. im Short unter dem Schriftzug und im Outro erhalten. Keine Auswahl „Kompakt“.
 - Rewind verwendet nur die gesperrten Quellen des aktuellen Auftrags. Keine Demo, Standbilder oder Eingabespuren in Git oder Release. Geprüfte Module und Grafiken unter `public/rewind`, Three.js 0.185.1 mit MIT-Lizenz. Nach Änderungen `node scripts/rewind-manifest.mjs` ausführen. Renderprofil und Loopback-Zugriff nur für die lokale Ebene, keine Benutzerprofile oder externen Inhalte.
@@ -71,6 +71,20 @@
   der Zeichenfläche oder gesperrten Textdateien. Mausweg als Schätzung aus der Blickrichtung beschriften, nie als gemessene Maus.
 - Das Panel geht als geprüfte PNG-Folge oder als APNG aus `renderInputPanel()` an den Sperr-Helfer. Kein stdin-Rohvideo.
   Ohne `keys` nur die Blickrichtung zeigen. Während der Deathcam die Eingabespur ausblenden.
+
+## Videostil (`video-edit.mjs`, Nutzerwunsch 27.12.2026, ab 0.79.0)
+
+- **Keine Musik in TecMon-Videos** (Nutzerentscheid 27.12.2026: „wir lassen das mit der Musik bitte weg“): weder freie Songs
+  noch berechnete Stücke, eigene Dateien oder Streamingdienste. Wer Musik will, legt sie später selbst unter das fertige
+  Video. Musik nur mit neuem Nutzerentscheid einbauen. Musik-Kits aus CS2 bleiben stumm (`MUTE_MUSIC`).
+- `video-edit-v1`: `branding.edit` nur als `{ style, slow }` aus `EDIT_STYLES`/`SLOW_LEVELS` (nur anhängen). Kills nie
+  wegschneiden; nur „Hart“ kürzt Vor- und Nachlauf (`HEAD`/`TAIL`), nie bei Deathcams oder eigenem Kamera-Intro. Ohne Stil
+  bleibt der Schnitt gleich. Scheitert der Stil, entsteht das Video im normalen Schnitt.
+- Das TecMon-Overlay (Spielerkarte, `www.TecMon.Online`, Logo) läuft dabei als eigene Videospur mit und wird zuletzt
+  unverändert über Zoom, Farben und Kinobalken gelegt. Effekte nie auf das Overlay anwenden (Test in `video-edit.test.mjs`).
+- Höchstens drei Blitze je Sekunde (`FLASH_GAP`, Schutz bei Lichtempfindlichkeit), nicht lockern.
+- Vorbild für den Stil ist expose.gg: nur die Schnittidee, nie Grafiken, Namen oder Texte von dort. Nachtkarten, andere
+  Himmel und farbiger Rauch brauchen einen eigenen Nutzerentscheid. Details in [Videostil](docs/video-edit.md).
 
 ## Fortschritt von Videoaufträgen (`job-progress.mjs`, Nutzermeldung 26.12.2026, ab 0.76.3)
 

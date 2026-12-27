@@ -3,6 +3,23 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.79.0 · Videostil mit Zeitlupe und Effekten (27.12.2026)
+
+Stand: gemergt am 27.12.2026 (PR #272, Webseite: tecmon #339) nach Freigabe des Nutzers. Node-Tests bestanden, Beispielvideo aus einer echten
+Demo (TecMon-3D-Ansicht statt CS2) mit dem echten Renderer erstellt. Mit einer echten CS2-Aufnahme unter Windows noch nicht
+geprüft.
+
+- Neue Capability `video-edit-v1` (Nutzerwunsch, Vorbild expose.gg): drei Stile für Highlight-Videos und Shorts. „Ruhig“ (kleiner
+  Akzent auf Treffern), „Kino“ (Balken, Filmlook, sanfte Fahrt) und „Hart“ (Zoom, Blitz, Wackeln, Farbwechsel, knappere
+  Szenen). Dazu Zeitlupe für den letzten Kill, Kopfschüsse oder alle Kills.
+- Nur „Hart“ kürzt Vor- und Nachlauf einer Szene, nie einen Kill. Ohne Auswahl bleibt das Video wie bisher.
+- Spielerkarte, Webadresse und Logo liegen über allen Effekten und bleiben auch mit Kinobalken lesbar.
+- Neue Capability `badge-times-v1` (Nutzerwunsch): Badges erscheinen erst bei dem Kill, mit dem sie verdient wurden, und bleiben danach
+  stehen. Vorher ist weder ein Platzhalter noch eine leere Leiste zu sehen. Aufträge älterer Webseiten laufen wie bisher.
+- Musik ist nicht dabei (Nutzerentscheid 27.12.2026). Wer welche möchte, legt sie selbst unter das fertige Video.
+- Grenzen: Die Zeitlupe wiederholt Bilder der Aufnahme mit 60 Bildern je Sekunde. Die Kamera hinter dem Spieler kann an engen
+  Stellen kurz in einer Wand stecken.
+
 ## 0.78.4 · Alte Aufnahmen und Demos selbst aufräumen (26.12.2026)
 
 Stand: gemergt mit PR #271 nach Freigabe des Nutzers (26.12.2026). Node-Tests bestanden, Karte im Browser bei
@@ -19,7 +36,7 @@ Stand: gemergt mit PR #271 nach Freigabe des Nutzers (26.12.2026). Node-Tests be
 
 ## 0.78.3 · Webseite sieht, ob CS2 noch offen ist (26.12.2026)
 
-Stand: gemergt am 26.12.2026 (PR #270) nach Freigabe des Nutzers. Gehört zum Website-PR #337 „Demo-Manager in fünf Schritten“. Node-Tests bestanden; auf
+Stand: gemergt am 26.12.2026 (PR #270, cc5ca60) nach Freigabe des Nutzers. Gehört zum Website-PR #337 „Demo-Manager in fünf Schritten“. Node-Tests bestanden; auf
 echtem Windows noch nicht geprüft.
 
 - Neue Capability `cs2-running-v1` (`GET /bridge/cs2`): Der Startklar-Check im Demo-Manager zeigt damit vor der Aufnahme

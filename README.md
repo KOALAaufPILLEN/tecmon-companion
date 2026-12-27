@@ -10,7 +10,7 @@
   <a href="tools/cs2-companion/README.md">Setup guide</a>
 </p>
 
-**Current version: 0.78.1.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
+**Current version: 0.79.0.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
 
 I live on your Windows desktop. I help turn CS2 demos into highlight videos, translate your match chat locally and keep you company between rounds. You choose my look, my voice and which tools you want to use.
 
@@ -62,7 +62,8 @@ Keep Steam signed in and close CS2 before recording. I won't end a running game 
 | --- | --- |
 | Camera | First person, fixed free-camera cuts, smooth paths through up to eight points, follow camera, front-facing player intro and camera points saved in CS2 with **F8**. |
 | Video style | Rewind uses a filmstrip from your own highlight, a single gold and violet player overlay and optional five-second intro and outro animations. Pick from **36 gameplay filters** and apply a separate look to titles. |
-| Profile badges | Up to three animated English badges under the gold-framed address or below the progress line in Shorts. They pop in one by one with a sheen; Triple, Quad and ACE stamp in at the matching kill. TecMon Admin gets its own gold tab hanging below the badges. The website selects earned badges from match counters and can include public profile badges on request. The renderer uses only built-in symbols. |
+| Profile badges | Up to three animated English badges under the gold-framed address or below the progress line in Shorts. Each badge stamps in at the kill that earned it and stays from then on; roles are there from the start. TecMon Admin gets its own gold tab hanging below the badges. The website selects earned badges from match counters and can include public profile badges on request. The renderer uses only built-in symbols. |
+| Edit style | Effects and optional slow motion right on your kills. **Calm** adds a small accent, **Cinema** adds bars and a film look, **Hard** adds zoom punches, flashes, colour changes and tighter scenes. I never cut a kill, and the player card and address stay readable above every effect. Off unless you choose it on the website. I don't add music; put your own under the finished file if you like. See [how it works](docs/video-edit.md). |
 | Match moments | Kill badges from **1K** to **ACE**, headshot markers and a named deathcam intro. |
 | Video language | Built-in titles and captions use English regardless of menu language. Player names and custom titles keep their original language. |
 | Team videos | Several players share the scene budget. Rewind keeps each shot at its original length. Landscape player changes use a 1.1-second gold and violet filmstrip with the incoming player’s name. The FFmpeg fallback uses stills from the adjacent shots. Repeated perspectives and deathcams cut directly. |
@@ -301,7 +302,7 @@ The website checks `/bridge/state` before using a feature. Existing capability i
 | Available when | Capabilities |
 | --- | --- |
 | Always | `browser-demo-v1`, `xray-v1`, `insights-v1`, `insights-v2`, `demo-fetch-v1`, `job-progress-v1` |
-| Managed installation | `job-delete-v1`, `clips-v1`, `video-branding-v1`, `video-style-v1`, `video-filter-v1`, `video-filter-v2`, `kill-badge-v1`, `profile-badges-v1`, `deathcam-label-v1`, `shorts-v1`, `input-overlay-v1`, `camera-points-v1`, `recorder-internal-v1` |
+| Managed installation | `job-delete-v1`, `clips-v1`, `video-branding-v1`, `video-style-v1`, `video-filter-v1`, `video-filter-v2`, `kill-badge-v1`, `video-edit-v1`, `profile-badges-v1`, `badge-times-v1`, `deathcam-label-v1`, `shorts-v1`, `input-overlay-v1`, `camera-points-v1`, `recorder-internal-v1` |
 | Managed installation (camera, highlights and skin setup) | `camera-script-v1`, `camera-session-v1`, `camera-angle-v1`, `auto-highlights-v1`, `skin-swap-setup-v1` |
 | Managed installation with CS2 package | `recent-matches-v1`, `stats-progress-v1` |
 | CS2 package installed | `lineup-practice-v1` |
