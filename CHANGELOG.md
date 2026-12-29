@@ -5,7 +5,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.80.3 · Videos entstehen schneller, zwölf neue Videostile, Zeitlupe an den Höhepunkten, Gefallene bleiben liegen (29.12.2026)
 
-Stand: offene PRs #275 und #277, noch nicht gemergt; 0.80.1 wurde nicht einzeln veröffentlicht. Node-Tests bestanden. Alter und neuer
+Stand: mit diesem Eintrag gemergt (PR #277, enthält #275); 0.80.1 wurde nicht einzeln veröffentlicht. Node-Tests bestanden. Alter und neuer
 Schnitt mit denselben Testszenen Bild für Bild verglichen: gleiche Bildzahl, gleiche Zeitlupe, gleicher Ton. Am 29.12.2026 mit einer neuen
 CS2-Aufnahme unter Windows geprüft (10 Szenen, Dust II): Gefallene liegen ab dem ersten Bild.
 
@@ -19,6 +19,8 @@ CS2-Aufnahme unter Windows geprüft (10 Szenen, Dust II): Gefallene liegen ab de
 - Geht der Videostil bei einer Szene nicht, entsteht das ganze Video wie bisher im normalen Schnitt.
 - Fehlt nach der Aufnahme eine Rohdatei, bleiben jetzt alle Rohaufnahmen liegen, statt dass schon ein Teil umgewandelt ist.
 - Das Protokoll nennt am Ende, wie lange Branding und Schnitt gedauert haben.
+- Gemessen am 29.12.2026 auf dem PC des Nutzers (i9-13900HX, RTX 4080 Laptop) mit denselben zehn Szenen: Branding und Schnitt 80 statt
+  300 Sekunden, ohne die Aufnahme in CS2.
 - Grenze: Die Aufnahme in CS2 läuft in Echtzeit und wird dadurch nicht kürzer. Beim Schneiden ist der PC stärker ausgelastet
   als vorher, dafür kürzer.
 
