@@ -5,7 +5,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.80.0 · Granaten-Pakete: Standard-Smokes mit Bild (29.12.2026)
 
-Stand: offener PR, noch nicht gemergt. Node-Tests bestanden, Karte und echter Paket-Download im Browser bei 980 und 460 px geprüft,
+Stand: gemergt am 29.12.2026 (PR #273, Webseite: tecmon #351) nach Freigabe des Nutzers. Node-Tests bestanden, Karte und echter Paket-Download im Browser bei 980 und 460 px geprüft,
 Sprechblase mit Mono gezeichnet; im echten CS2 und auf echtem Windows noch nicht geprüft.
 
 - Neue Karte „Granaten-Pakete“ unter Spiele › CS2 (Nutzerwunsch 29.12.2026): je Karte ein kleines Paket (1,6 bis 2,8 MB) mit
