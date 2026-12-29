@@ -54,6 +54,24 @@ class AppearanceSelfTest {
           bubble.SetLook(new Dictionary<string,object>{{"bubbleStyle","unknown"}});
           using(var image=bubble.Preview("TecMon","Fallback"))Require(image.GetPixel(image.Width/2,image.Height-40).A==255,"Unknown style or default opacity broken");
         }
+        /* Standard-Smoke mit Bild: Zielbild oben, Radar und fertige Smoke darunter, spätere Tipps als Text; ohne Datei nur Text. */
+        string aim=Path.Combine(args[0],"photo-aim.png"),done=Path.Combine(args[0],"photo-target.png"),map=Path.Combine(args[0],"photo-radar.png");
+        foreach(var part in new[]{new KeyValuePair<string,Color>(aim,Color.Red),new KeyValuePair<string,Color>(done,Color.Lime),new KeyValuePair<string,Color>(map,Color.Blue)})using(var image=new Bitmap(96,54)){using(var g=Graphics.FromImage(image))g.Clear(part.Value);image.Save(part.Key);}
+        using(var bubble=new TipBubble()){
+          var anchor=new Rectangle(-15000,-15000,144,164);var draw=typeof(TipBubble).GetMethod("Draw",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance);
+          Func<string,Bitmap> shot=name=>{var image=new Bitmap(bubble.ClientSize.Width,bubble.ClientSize.Height);using(var g=Graphics.FromImage(image))draw.Invoke(bubble,new object[]{g});image.Save(Path.Combine(args[0],name));return image;};
+          Func<Bitmap,Color,int> count=(image,color)=>{int hits=0;for(int yy=0;yy<image.Height;yy+=4)for(int xx=0;xx<image.Width;xx+=4){var c=image.GetPixel(xx,yy);if(c.A>200&&Math.Abs(c.R-color.R)<40&&Math.Abs(c.G-color.G)<40&&Math.Abs(c.B-color.B)<40)hits++;}return hits;};
+          var picture=new Dictionary<string,object>{{"type","photo"},{"image",aim},{"target",done},{"radar",map},{"line",new Dictionary<string,object>{{"x1",0.4},{"y1",0.9},{"x2",0.5},{"y2",0.2}}}};
+          bubble.Present("Standard-Smoke","Testsmoke\nStehen: Spawn\nZielen: Kante\nWurf: Linksklick",anchor,picture,1,true,true);
+          int alone;using(var image=shot("bubble-photo.png")){alone=image.Height;Require(count(image,Color.Red)>1000&&count(image,Color.Lime)>200&&count(image,Color.Blue)>200,"Smoke card misses a picture");}
+          bubble.Present("Kauf-Check","Weste und Granaten sind da.",anchor,null,1,true,true);
+          using(var image=shot("bubble-photo-stacked.png"))Require(image.Height>alone&&count(image,Color.Red)>1000,"Later tip replaced the smoke card");
+          bubble.Present("Kauf-Check","Neue Runde.",anchor,null,2,true,true);
+          using(var image=shot("bubble-photo-gone.png"))Require(count(image,Color.Red)==0,"Smoke card survived its round");
+          bubble.Present("Standard-Smoke","Ohne Datei",anchor,new Dictionary<string,object>{{"type","photo"},{"image",Path.Combine(args[0],"missing.png")}},3,true,true);
+          using(var image=shot("bubble-photo-missing.png"))Require(image.Height<alone,"Missing picture left an empty area");
+          bubble.Quiet();
+        }
         /* Overlay-Feld: leer, mit Meldungen, Live-Wert und Auswertung. */
         using(var info=new InfoOverlay()){
           info.SetLook(new Dictionary<string,object>{{"bubbleAccent","E8C573"}});

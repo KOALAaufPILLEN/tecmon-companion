@@ -2,6 +2,12 @@
 
 **Current version 0.79.0.** See the [changelog](../../CHANGELOG.md).
 
+## Standard smokes with pictures
+
+In **Spiele › CS2 › Granaten-Pakete**, press **Paket laden** for the maps you play. I check the size and SHA-256 of every picture before saving it on your PC. **Ansehen** shows the smokes for T and CT, **In CS2 üben** sends one to your practice server, **Löschen** removes the pack again.
+
+With a pack on your PC, I show one smoke of your side during buy time and hide it when the round starts. Turn this off under **Rundentipps › Standard-Smokes in der Kaufzeit**.
+
 ## Practise a throw
 
 In **Spiele › CS2 › Lineups üben**, choose a map and expand **Wurfkarte · Singapur 2026**. Filter by grenade, side or location. Select a violet target to see throwing positions, or switch to **Abwürfe** to start with a gold throwing position. The line connects the two locations. It does not predict the flight path.

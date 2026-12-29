@@ -32,6 +32,7 @@ import { createInsightsStore } from "./insights.mjs";
 import { createGamePackages } from "./games.mjs";
 import { createClips, CLIP_CAPABILITY } from "./clips.mjs";
 import { createChatTranslator, cs2ChatShown, nativeLook, consoleLogPath, CHAT_COLORS, CHAT_TEXTURES, FONT_FACE } from "./chat-translate.mjs";
+import { createGrenadePacks } from "./grenade-packs.mjs";
 import { createLineupPractice, LINEUP_PRACTICE_CAPABILITY } from "./lineup-practice.mjs";
 import { createScreenChat } from "./screen-chat.mjs";
 import { createGameScoreboard, GAME_SCOREBOARD_PAUSED } from "./game-scoreboard.mjs";
@@ -492,6 +493,14 @@ export async function createCompanion({
     request: webFetch,
     ...(engineSystem.lineups || {}),
   });
+  /* Granaten-Pakete (Nutzerwunsch 29.12.2026): Standard-Smokes je Karte, nur auf Wunsch geladen, in der Kaufzeit mit Bild. */
+  const grenadePacks = await createGrenadePacks({
+    dir: installation?.profileDir || dataDir,
+    allowed: () => games.has("cs2"),
+    userAgent: `TecMon-Companion/${VERSION}`,
+    request: webFetch,
+    ...(engineSystem.grenades || {}),
+  });
   const radarPath = (map) => lineupPractice.radarPath(map) || radarFile(radarDir, map);
   const insights = await createInsightsStore(installation?.profileDir || dataDir);
   const pet = await createPet(installation?.profileDir || dataDir, now ? { now } : {});
@@ -502,6 +511,7 @@ export async function createCompanion({
     enabled: (id) => gsi.feature(id),
     insights: (steamId) => insights.get(steamId),
     lineups: (map, side) => (games.has("cs2") ? lineupPractice.proLineups(map, side) : []),
+    grenades: grenadePacks,
   });
   // Dota 2: eigene GSI-Einstellungen (eigenes Token) im Unterordner, gleiche Regeln wie CS2.
   const dotaDir = path.join(installation?.profileDir || dataDir, "dota2");
@@ -1426,6 +1436,7 @@ export async function createCompanion({
         "/activity.js": ["activity.js", "text/javascript; charset=utf-8"],
         "/app.js": ["app.js", "text/javascript; charset=utf-8"],
         "/throw-map.js": ["throw-map.js", "text/javascript; charset=utf-8"],
+        "/grenade-packs.js": ["grenade-packs.js", "text/javascript; charset=utf-8"],
         "/lineup-atlas.js": ["lineup-atlas.js", "text/javascript; charset=utf-8"],
         "/crosshair-art.js": ["crosshair-art.js", "text/javascript; charset=utf-8"],
         "/crosshair-motion.js": ["crosshair-motion.js", "text/javascript; charset=utf-8"],
@@ -1458,6 +1469,14 @@ export async function createCompanion({
       const shotFile = req.method === "GET" && /^\/lineup-shots\/([a-z0-9-]{1,40})-([ab])\.webp$/.exec(url.pathname);
       if (shotFile) {
         const bytes = games.has("cs2") ? await lineupPractice.shotBytes(shotFile[1], shotFile[2]) : null;
+        if (!bytes) return json(res, 404, { error: "Bild noch nicht geladen." });
+        res.writeHead(200, { "Content-Type": "image/webp", "Cache-Control": "private, max-age=3600" });
+        return res.end(bytes);
+      }
+      // Bilder der Granaten-Pakete: nur geladene, beim Lesen erneut geprüfte Dateien aus der festen Liste.
+      const packFile = req.method === "GET" && /^\/grenade-packs\/([a-z0-9-]{1,40}\.webp)$/.exec(url.pathname);
+      if (packFile) {
+        const bytes = await grenadePacks.bytes(packFile[1]);
         if (!bytes) return json(res, 404, { error: "Bild noch nicht geladen." });
         res.writeHead(200, { "Content-Type": "image/webp", "Cache-Control": "private, max-age=3600" });
         return res.end(bytes);
@@ -1549,6 +1568,10 @@ export async function createCompanion({
       if (req.method === "GET" && url.pathname === "/api/gemma/devices") return json(res, 200, { devices: await gemma.devices(), gemma: gemma.state() });
       if (req.method === "GET" && url.pathname === "/api/screen-chat")
         return json(res, 200, { screen: screenChat.state(), chat: { language: chatTranslator.state().language, languages: chatTranslator.state().languages, engine: chatTranslator.state().engine, replyLanguage: chatTranslator.state().replyLanguage, bubble: chatTranslator.state().bubble, look: chatTranslator.state().look, colors: CHAT_COLORS, textures: CHAT_TEXTURES, fonts: desktopFonts }, gemma: gemma.state(), messages: chatTranslator.messages().filter((m) => m.source === "screen") });
+      if (req.method === "GET" && url.pathname === "/api/grenades") {
+        if (!games.has("cs2")) throw new Error("Das CS2-Paket ist nicht installiert. Unter Spiele › Spiel-Pakete installieren.");
+        return json(res, 200, { grenades: grenadePacks.state(), feature: gsi.feature("grenades"), tips: gsiState().enabled });
+      }
       if (req.method === "GET" && url.pathname === "/api/lineups/atlas") {
         if (!games.has("cs2")) throw new Error("Das CS2-Paket ist nicht installiert.");
         return json(res, 200, { rows: atlasList(url.searchParams.get("map")) });
@@ -1695,6 +1718,7 @@ export async function createCompanion({
           await cfgs.reset(detected.cs2);
           await chatTranslator.reset();
           await lineupPractice.remove();
+          await grenadePacks.removeAll();
         }
         await games.remove(id);
         if (id === "cs2" && detected.cs2) await syncGsiConfig();
@@ -1940,6 +1964,19 @@ export async function createCompanion({
         if (!screen.enabled && !chatOverlayState().enabled) throw new Error("Das Overlay ist gerade aus (etwa CS2 im Fenstermodus statt randlos). Erst einschalten, dann verschieben.");
         chatMoveRequest += 1;
         return json(res, 200, { message: "Das Overlay steht jetzt auf dem Bildschirm: mit der Maus ziehen, auch auf einen zweiten Bildschirm. Rechtsklick oder Doppelklick speichert." });
+      }
+      if (url.pathname.startsWith("/api/grenades/")) {
+        if (!games.has("cs2")) throw new Error("Das CS2-Paket ist nicht installiert. Unter Spiele › Spiel-Pakete installieren.");
+        const map = String(input.map || "");
+        if (url.pathname === "/api/grenades/install") return json(res, 200, { grenades: grenadePacks.install(map), message: "Granaten-Paket wird geladen …" });
+        if (url.pathname === "/api/grenades/remove") return json(res, 200, { grenades: await grenadePacks.remove(map), message: "Granaten-Paket gelöscht." });
+        if (url.pathname === "/api/grenades/practice") {
+          const ids = grenadePacks.practice(map, input.side === "ct" ? "ct" : "t", input.n);
+          const result = await lineupPractice.selectThrows(map, ids);
+          const k = result.keys;
+          return json(res, 200, { count: result.count, message: result.written ? `${result.count} Granaten bereit · ${k.jump}: zum Abwurf · ${k.next}: nächste · ${k.rethrow}: letzte Granate nochmal` : "Granaten gemerkt, aber der CS2-Ordner wurde nicht gefunden." });
+        }
+        throw new Error("Unbekannte Aktion.");
       }
       if (url.pathname.startsWith("/api/lineups/")) {
         if (!games.has("cs2")) throw new Error("Das CS2-Paket ist nicht installiert. Unter Spiele › Spiel-Pakete installieren.");

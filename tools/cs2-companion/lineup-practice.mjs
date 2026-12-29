@@ -244,9 +244,9 @@ export function cleanProLineups(raw) {
   return { version: 1, updatedAt, maps };
 }
 
-const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
+export const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
-async function readLimited(response, limit) {
+export async function readLimited(response, limit) {
   const chunks = [];
   let size = 0;
   for await (const chunk of response.body) {
@@ -257,7 +257,7 @@ async function readLimited(response, limit) {
   return Buffer.concat(chunks);
 }
 
-async function writeAtomic(file, data) {
+export async function writeAtomic(file, data) {
   const temporary = `${file}.${randomUUID()}.tmp`;
   try {
     await writeFile(temporary, data, { flag: "wx" });
@@ -306,7 +306,7 @@ export function shotImage(id, view) {
   return image;
 }
 
-const isWebp = (bytes) => bytes.subarray(0, 4).toString("latin1") === "RIFF" && bytes.subarray(8, 12).toString("latin1") === "WEBP";
+export const isWebp = (bytes) => bytes.subarray(0, 4).toString("latin1") === "RIFF" && bytes.subarray(8, 12).toString("latin1") === "WEBP";
 
 /* ---------- Dienst ---------- */
 
