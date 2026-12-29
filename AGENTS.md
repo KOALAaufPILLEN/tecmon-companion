@@ -82,6 +82,9 @@
   bleibt der Schnitt gleich. Scheitert der Stil, entsteht das Video im normalen Schnitt.
 - Das TecMon-Overlay (Spielerkarte, `www.TecMon.Online`, Logo) läuft dabei als eigene Videospur mit und wird zuletzt
   unverändert über Zoom, Farben und Kinobalken gelegt. Effekte nie auf das Overlay anwenden (Test in `video-edit.test.mjs`).
+- Zeitlupe (Nutzerwunsch 29.12.2026, „nur am Ende der Szene … oder wenn mehrere Kills nacheinander kommen, nicht nach jedem Kill“):
+  `few` nur am Ende eines Spielzugs, `some` (Vorwahl) dazu bei schnellen Kill-Serien, jeder Kill nur bei `all`. Gerechnet je
+  Spieler und Runde über Szenen hinweg (`highlights()`), nie je Szene und nie nach Kopfschuss. Tests nicht lockern.
 - Höchstens drei Blitze je Sekunde (`FLASH_GAP`, Schutz bei Lichtempfindlichkeit), nicht lockern.
 - Vorbild für den Stil ist expose.gg: nur die Schnittidee, nie Grafiken, Namen oder Texte von dort. Nachtkarten, andere
   Himmel und farbiger Rauch brauchen einen eigenen Nutzerentscheid. Details in [Videostil](docs/video-edit.md).
@@ -1739,6 +1742,9 @@ eingebaut wurde, steht im Update-Protokoll dort.
 
 ## Eigene TecMon-Engine (`internal-recorder.mjs`, `valve-download.mjs`)
 
+- Vorlauf nach jedem Demo-Sprung mindestens `SETTLE` (3 s, Nutzermeldung 29.12.2026 „Ragdolls springen wieder hoch“): CS2 baut
+  Gefallene nach einem Sprung neu auf und lässt sie noch einmal umfallen. Nicht verkürzen, auch nicht zum Beschleunigen,
+  außer eine echte Aufnahme zeigt, dass am Szenenanfang alle Toten liegen.
 - Download und Aufnahme laufen nur über die eigene Engine, ohne
   CS-Demo-Manager-Programm und ohne PostgreSQL (seit 0.40 kein Rückfall mehr,
   kein Passwort im Setup). Keinen CSDM- oder Datenbank-Weg wieder einbauen.

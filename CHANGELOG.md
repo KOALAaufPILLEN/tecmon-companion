@@ -3,6 +3,19 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.80.1 · Zeitlupe nur an den Höhepunkten, Gefallene bleiben liegen (29.12.2026)
+
+Stand: offener PR, noch nicht gemergt. Node-Tests bestanden, Zeitlupe mit dem echten Auftrag des Nutzers nachgerechnet. Eine neue
+CS2-Aufnahme unter Windows ist noch nicht geprüft.
+
+- Zeitlupe (Nutzerwunsch): Sie läuft nur noch am Ende eines Spielzugs, also beim letzten von mehreren Kills einer Runde und beim
+  letzten Kill im Video, und bei schnellen Kill-Serien. Vorher bekam der letzte Kill jeder Szene Zeitlupe. Weil fast jeder
+  Kill eine eigene Szene ist, lief sie dadurch nach fast jedem Kill. Im Video des Nutzers sind es jetzt 17 statt 32 von 34 Kills.
+- Kopfschüsse allein lösen keine Zeitlupe mehr aus. Wer sie überall möchte, wählt „Alle Kills“.
+- Behoben: Am Anfang einer Szene richteten sich schon getötete Spieler noch einmal auf und fielen erneut um. CS2 baut sie nach dem Sprung in der
+  Demo neu auf. Der Companion springt jetzt 3 Sekunden statt 1 Sekunde vor die Szene und zeigt schon dort die richtige Sicht.
+- Grenze: Die Aufnahme dauert dadurch je Szene etwa 2 Sekunden länger.
+
 ## 0.80.0 · Granaten-Pakete: Standard-Smokes mit Bild (29.12.2026)
 
 Stand: gemergt am 29.12.2026 (PR #273, Webseite: tecmon #351) nach Freigabe des Nutzers. Node-Tests bestanden, Karte und echter Paket-Download im Browser bei 980 und 460 px geprüft,

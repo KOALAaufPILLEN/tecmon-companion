@@ -10,12 +10,21 @@ Kennungen durch. Ohne Angabe bleibt der Endschnitt unverändert.
 | `cinema` „Kino“ | dazu Balken und Filmfarben in der Zeitlupe, langsame Fahrt, dunkler Rand |
 | `hard` „Hart“ | dazu starker Zoom, Wackeln, Unschärfe, wechselnde Farben und knappere Szenen |
 
-Zeitlupe: `off`, `few` (letzter Kill je Szene), `some` (dazu Kopfschüsse), `all`. Sie wiederholt Bilder der Aufnahme mit 60 Bildern
-je Sekunde. Wird ein Short dadurch länger als 3 Minuten, entsteht er ohne Zeitlupe.
+Zeitlupe (seit 0.80.1, Nutzerwunsch 29.12.2026 „nicht nach jedem Kill“):
+
+| Stufe | Wo Zeitlupe läuft |
+| --- | --- |
+| `off` | nirgends |
+| `few` | am Ende eines Spielzugs: letzter von mehreren Kills eines Spielers in einer Runde, dazu der letzte Kill im Video |
+| `some` (Vorwahl der Webseite) | wie `few`, dazu beim letzten Kill einer schnellen Serie (höchstens 5 Sekunden zwischen zwei Kills) |
+| `all` | bei jedem Kill mit genug Platz |
+
+Der Spielzug zählt über Szenen hinweg, weil der Demo-Manager für fast jeden Kill eine eigene Szene anlegt. Kopfschüsse allein lösen
+keine Zeitlupe mehr aus. Sie wiederholt Bilder der Aufnahme mit 60 Bildern je Sekunde. Wird ein Short dadurch länger als 3 Minuten, entsteht er ohne Zeitlupe.
 
 ## Ablauf
 
-1. `editScenes()` rechnet die Kills je Szene aus dem geprüften Auftrag in Sekunden um.
+1. `editScenes()` rechnet die Kills je Szene aus dem geprüften Auftrag in Sekunden um und markiert Serien und Enden (`series`, `finale`).
 2. `planEdit()` legt Zeitlupe und Schnitt fest. Nur „Hart“ kürzt: höchstens 2,6 Sekunden Vorlauf vor dem ersten und
    2,4 Sekunden nach dem letzten Kill. Deathcams und Szenen mit eigenem Kamera-Intro behalten ihren Vorlauf.
 3. `editGraph()` baut daraus feste FFmpeg-Filter. Zwischen zwei Blitzen liegen mindestens 0,36 Sekunden.

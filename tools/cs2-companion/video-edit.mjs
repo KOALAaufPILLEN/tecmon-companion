@@ -20,31 +20,62 @@ export function cleanEdit(value) {
   return { style: value.style, slow: SLOW_LEVELS.includes(value.slow) ? value.slow : "off" };
 }
 
+/** Folgen Kills eines Spielers so dicht (Sekunden) aufeinander, sind sie eine Serie. */
+const SERIES = 5;
+/** So weit können zwei Kills derselben Runde höchstens auseinanderliegen (Rundenzeit plus Bombe). */
+const ROUND = 160;
+
+/**
+ * Wo Zeitlupe hingehört (Nutzerwunsch 29.12.2026: „nur am Ende der Szene … oder wenn mehrere Kills nacheinander kommen“).
+ * Der Demo-Manager legt für fast jeden Kill eine eigene Szene an, deshalb zählt der ganze Spielzug: `finale` ist der letzte
+ * von mehreren Kills einer Runde und der letzte Kill im Video, `series` der letzte Kill einer schnellen Serie.
+ */
+function highlights(job) {
+  const all = job.sequences.flatMap((s, scene) => (s.kills || []).map(([tick, count], i) => ({ steamId: s.steamId, tick, count, key: `${scene}:${i}` })));
+  const finale = new Set(all.length ? [all.at(-1).key] : []);
+  const series = new Set();
+  for (const steamId of new Set(all.map((k) => k.steamId))) {
+    const own = all.filter((k) => k.steamId === steamId).sort((a, b) => a.tick - b.tick);
+    const gap = (a, b) => (b.tick - a.tick) / job.tickRate;
+    const sameRound = (a, b) => Boolean(a && b) && b.count > a.count && gap(a, b) <= ROUND;
+    const quick = (a, b) => sameRound(a, b) && gap(a, b) <= SERIES;
+    own.forEach((k, i) => {
+      if (sameRound(own[i - 1], k) && !sameRound(k, own[i + 1])) finale.add(k.key);
+      if (quick(own[i - 1], k) && !quick(k, own[i + 1])) series.add(k.key);
+    });
+  }
+  return { finale, series };
+}
+
 /**
  * Kills je Szene in Sekunden ab Szenenbeginn. Der Vorlauf bleibt ganz, wenn vor dem ersten Kill eine eigene Kamera
  * läuft (Spieler-Intro, Kamerafahrt) oder die Szene eine Deathcam ist.
  */
-export const editScenes = (job) =>
-  job.sequences.map((s) => ({
-    kills: (s.kills || []).map(([tick, count, hs]) => ({ t: (tick - s.startTick) / job.tickRate, count, headshot: hs === 1 })),
+export function editScenes(job) {
+  const { finale, series } = highlights(job);
+  return job.sequences.map((s, scene) => ({
+    kills: (s.kills || []).map(([tick, count], i) => ({
+      t: (tick - s.startTick) / job.tickRate, count, series: series.has(`${scene}:${i}`), finale: finale.has(`${scene}:${i}`),
+    })),
     keepHead: Boolean(s.deathcam) || (s.cuts || []).some((c) => c.kind !== "player" && c.tick < (s.kills?.[0]?.[0] ?? Infinity)),
   }));
+}
 
 /** Zeitlupe direkt ab dem Treffer: [Sekunden der Aufnahme, Tempo]. */
 const SLOW = [[0.3, 0.34], [0.14, 0.55], [0.14, 0.8]];
 const SLOW_FINAL = [[0.42, 0.32], [0.16, 0.5], [0.16, 0.8]];
 const length = (steps) => steps.reduce((sum, [seconds]) => sum + seconds, 0);
 
-/** Welche Kills Zeitlupe bekommen: `few` nur der letzte je Szene, `some` dazu Kopfschüsse, `all` jeder mit genug Platz. */
+/** Welche Kills Zeitlupe bekommen: `few` nur das Ende eines Spielzugs, `some` dazu schnelle Kill-Serien, `all` jeder mit genug Platz. */
 function slowKills(kills, duration, level) {
   if (level === "off") return new Map();
   const picked = new Map();
-  kills.forEach(({ t, headshot }, i) => {
-    const last = i === kills.length - 1;
-    if (!last && !(level === "all" || (level === "some" && headshot))) return;
-    const steps = last ? SLOW_FINAL : SLOW;
+  kills.forEach(({ t, series, finale }, i) => {
+    const peak = finale || (series && level !== "few");
+    if (!peak && level !== "all") return;
+    const steps = peak ? SLOW_FINAL : SLOW;
     // Bis zum nächsten Kill bleibt Luft, damit dieser wieder in normalem Tempo fällt.
-    const room = (last ? duration - 0.05 : kills[i + 1].t - 0.18) - t;
+    const room = (i === kills.length - 1 ? duration - 0.05 : kills[i + 1].t - 0.18) - t;
     if (room < 0.35) return;
     const scale = Math.min(1, room / length(steps));
     picked.set(i, steps.map(([seconds, speed]) => [seconds * scale, speed]));

@@ -36,8 +36,8 @@ const parts = [
   { kind: "outro", duration: 5 },
 ];
 const scenes = [
-  { kills: [{ t: 5.3, count: 1, headshot: true }, { t: 7.9, count: 2, headshot: false }, { t: 8.1, count: 3, headshot: false }], keepHead: false },
-  { kills: [{ t: 3.3, count: 1, headshot: false }], keepHead: true },
+  { kills: [{ t: 5.3, count: 1 }, { t: 7.9, count: 2 }, { t: 8.1, count: 3, series: true, finale: true }], keepHead: false },
+  { kills: [{ t: 3.3, count: 1, finale: true }], keepHead: true },
   { kills: [], keepHead: false },
 ];
 
@@ -70,6 +70,33 @@ test("Zeitlupe gibt es nur auf Wunsch und an den gewählten Kills", () => {
   const few = planEdit({ parts, scenes, fps: 60, edit: { style: "clean", slow: "few" } });
   assert.ok(few.duration > off.duration + 0.8);
   assert.deepEqual(few.parts.flatMap((p) => p.hits.map((h) => h.slow > 0)), [false, false, true, true]);
+});
+
+/** Kills je Szene als `[Sekunde, Nummer in der Runde, Kopfschuss]`; Szenen laufen 2 s vor bis 1,25 s nach den Kills. */
+const slowIn = (list, slow) => {
+  const spec = { tickRate: 64, sequences: list.map(({ who = "1", kills }) => {
+    const start = Math.round((kills[0][0] - 2) * 64);
+    return { steamId: who, startTick: start, endTick: Math.round((kills.at(-1)[0] + 1.25) * 64), kills: kills.map(([s, n, hs = 0]) => [Math.round(s * 64), n, hs]) };
+  }) };
+  const own = spec.sequences.map((s, i) => ({ kind: "scene", scene: i, duration: (s.endTick - s.startTick) / 64 }));
+  return planEdit({ parts: own, scenes: editScenes(spec), fps: 60, edit: { style: "hard", slow } }).parts.map((p) => p.hits.map((h) => (h.slow > 0 ? 1 : 0)).join(""));
+};
+
+test("Zeitlupe kommt am Ende eines Spielzugs und bei schnellen Kill-Serien, nicht nach jedem Kill", () => {
+  // Vier Kills einer Runde als einzelne Szenen, dann eine Runde mit nur einem Kill, dann das Videoende.
+  const round = [{ kills: [[100, 1, 1]] }, { kills: [[110, 2, 1]] }, { kills: [[125, 3, 1]] }, { kills: [[140, 4]] }];
+  const lone = { kills: [[300, 1, 1]] }, end = { kills: [[500, 1]] };
+  for (const level of ["few", "some"]) assert.deepEqual(slowIn([...round, lone, end], level), ["0", "0", "0", "1", "0", "1"], level);
+  assert.deepEqual(slowIn([...round, lone, end], "all"), ["1", "1", "1", "1", "1", "1"]);
+  // Drei schnelle Kills in einer Szene, der vierte erst viel später: Serie und Rundenende.
+  const spray = [{ kills: [[100, 1, 1], [101.5, 2, 1], [104, 3]] }, { kills: [[130, 4]] }];
+  assert.deepEqual(slowIn(spray, "some"), ["001", "1"]);
+  assert.deepEqual(slowIn(spray, "few"), ["000", "1"]);
+  // Dieselbe Serie auf zwei Szenen verteilt zählt genauso, die Reihenfolge im Video ist egal.
+  assert.deepEqual(slowIn([{ kills: [[130, 3]] }, { kills: [[103, 2]] }, { kills: [[100, 1]] }], "some"), ["1", "1", "1"]);
+  assert.deepEqual(slowIn([{ kills: [[100, 1]] }, { kills: [[103, 2]] }, { kills: [[130, 3]] }], "some"), ["0", "1", "1"]);
+  // Kills verschiedener Spieler bilden keinen gemeinsamen Spielzug.
+  assert.deepEqual(slowIn([{ who: "1", kills: [[100, 1]] }, { who: "2", kills: [[102, 2]] }, { who: "1", kills: [[300, 1]] }], "some"), ["0", "0", "1"]);
 });
 
 test("Der Graph besteht nur aus festen Filtern; Blitze kommen höchstens dreimal je Sekunde", () => {
@@ -107,7 +134,7 @@ test("TecMon-Overlay läuft im selben Tempo mit und liegt unverändert über Eff
 
 test("Kills und Vorlauf kommen aus dem geprüften Auftrag", () => {
   const list = editScenes(validateJob(job));
-  assert.deepEqual(list[0].kills.map((k) => [k.t, k.count, k.headshot]), [[4.125, 1, true], [5.78125, 2, false]]);
+  assert.deepEqual(list[0].kills.map((k) => [k.t, k.count, k.series, k.finale]), [[4.125, 1, false, false], [5.78125, 2, true, true]]);
   assert.equal(list[0].keepHead, false);
   const cut = (tick) => editScenes({ tickRate: 64, sequences: [{ startTick: 0, kills: [[200, 1, 0]], cuts: [{ kind: "follow", tick }] }] })[0].keepHead;
   assert.deepEqual([cut(0), cut(210)], [true, false], "nur eine Kamera vor dem ersten Kill hält den Vorlauf");

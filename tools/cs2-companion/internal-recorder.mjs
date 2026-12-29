@@ -29,6 +29,11 @@ const MIN_TICK = 96; // CSDM #1343: Befehle in den ersten ~1,5 s nach demo_gotot
 const PLUGIN_FOLDER = "csdm"; // Name, unter dem das Plugin seine Aktionsdatei und csdm.log nutzt.
 const GAMEINFO_LINE = "Game\tcsgo/csdm";
 const tick = (t) => Math.max(MIN_TICK, Math.round(t));
+/**
+ * Sekunden zwischen Demo-Sprung und Aufnahme. CS2 baut nach einem Sprung alle Gefallenen der Runde neu auf und lässt sie noch
+ * einmal umfallen; bei einer Sekunde Vorlauf war das am Szenenanfang zu sehen (Nutzervideo 29.12.2026, sie lagen nach rund 1,5 s).
+ */
+const SETTLE = 3;
 const unix = (p) => p.replaceAll("\\", "/");
 /** Eigene Dateipfade in Befehlen: keine Anführungszeichen, Trenner oder Zeilenumbrüche. */
 const safePath = (p) => {
@@ -121,7 +126,8 @@ export function buildActions(recording, { tickRate, slots, cameras = [], script 
     add(setup, `mirv_streams record fps ${recording.framerate}`);
     add(Math.max(1, s.startTick - 4), "pause_playback");
     // CSDM #1238: erst zum Setup-Tick springen, dann spec_player, nie im selben Tick.
-    add(1, `demo_gototick ${tick(Math.max(1, setup - 1))}`);
+    const seek = tick(Math.max(1, s.startTick - SETTLE * rate - 1));
+    add(1, `demo_gototick ${seek}`);
     // Nach dem Sprung die Auftragsnummer setzen. Die chronologische Reihenfolge der
     // Aufnahmen kann von der Reihenfolge des Schnitts auf der Website abweichen.
     const ready = Math.max(MIN_TICK + 1, setup + 1);
@@ -138,6 +144,12 @@ export function buildActions(recording, { tickRate, slots, cameras = [], script 
       // einen Respawn beibehalten. Spätere Schnitte niemals vorziehen.
       const preselect = Math.max(ready, s.startTick - Math.ceil(tickRate / 2));
       if (c === s.playerCameras[0] && c.tick === s.startTick && preselect < s.startTick - 4) {
+        // Schon im Vorlauf dieselbe Sicht, damit sich die Gefallenen dort beruhigen, wo die Szene hinsieht.
+        const early = seek + 2;
+        if (early > MIN_TICK + 1 && early < preselect) {
+          add(early, "spec_mode 1");
+          add(early, `spec_player ${slot}`);
+        }
         add(preselect, "spec_mode 1");
         add(preselect, `spec_player ${slot}`);
       }
