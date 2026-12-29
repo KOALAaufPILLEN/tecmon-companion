@@ -825,6 +825,11 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 - Demo-Download für die Webseite (`demo-fetch-v1`, `demo-fetch.mjs`): nur Links, die
   `REPLAY_URL` erfüllen, ohne Weiterleitungen, höchstens `MAX_PARALLEL` gleichzeitig und
   `MAX_FETCH_BYTES` groß. Nichts speichern; die Webseite entpackt selbst.
+- Schon geladene Demos wiederverwenden (`demo-reuse-v1`, Nutzerwunsch 29.12.2026: „nur kurz überprüft … nicht nochmal
+  runtergeladen“): `GET /bridge/demo/known?code=` antwortet nur `known` true/false, nie Pfade oder Dateinamen. Zugeordnet wird
+  allein über die Match-ID aus dem Sharecode, nie über Datum oder Namen. `usableDemo()` prüft Größe und Dateianfang; was
+  nicht passt, gilt als nicht vorhanden. Eine Browser-Demo mit Sharecode zieht nach `Downloads/<Auftrag>/match730_<Match-ID>.dem`
+  um (`fetchJobDemo()`), es bleibt immer nur eine Kopie. Test `test/demo-reuse.test.mjs` nicht lockern.
 
 ## Windows-Figur (`windows/TecMon.cs`)
 
@@ -1130,7 +1135,7 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 - Filter kommen nur als Kennung aus `VIDEO_FILTERS`; `filterId()` verwirft alles
   andere. Keine Filterketten oder Ausdrücke aus dem Auftrag übernehmen. Die Liste
   muss zu `lib/videoFilters.ts` der Webseite passen (Capability `video-filter-v1`).
-- `video-filter-v2`: zusätzliche IDs aus `FILTER_V2_IDS` (14 Pro/Intense Looks). Die Webseite darf sie nur mit dieser Capability senden; v1 und alle bisherigen IDs bleiben erhalten. Öffentliche Vorschaubilder stammen nur aus dem vorhandenen Website-Testbild, nie aus privaten Nutzeraufnahmen.
+- `video-filter-v2`: zusätzliche IDs aus `FILTER_V2_IDS` (14 Pro/Intense Looks). Die Webseite darf sie nur mit dieser Capability senden; v1 und alle bisherigen IDs bleiben erhalten. Öffentliche Vorschauen stammen seit dem Nutzerwunsch vom 29.12.2026 aus einer eigenen echten CS2-Szene des Betreibers, vorher zugeschnitten: kein HUD, keine Namen, kein Chat, kein Killfeed, kein Ton. Nie Aufnahmen anderer Nutzer. Erzeugen nur mit `scripts/generate-filter-preview-videos.mjs`; neuer Ausschnitt = neuer Ordner. Weitere Spiele bekommen später eigene echte Bilder.
 - Szenenfilter wirken nur auf das Gameplay vor dem HUD; `branding.filter` nur auf
   Intro, Titelbild, Spielerwechsel und Outro.
 - HUD v2 nur, wenn das geprüfte Video-Paket `hud-v2.png` enthält.

@@ -3,6 +3,19 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.80.2 · Schon geladene Demos nicht noch einmal laden (29.12.2026)
+
+Stand: mit diesem Eintrag gemergt (Webseite: „Demo-Manager ohne Umwege“ vom 29.12.2026). Geprüft mit Node-Tests samt nachgestellter
+Übergabe aus dem Browser; eine echte CS2-Aufnahme mit übernommener Demo steht noch aus.
+
+- Nutzerwunsch 29.12.2026: Liegt die Demo eines Matches schon auf dem PC, prüfe ich sie nur kurz (Größe und Dateianfang) und
+  benutze sie. Kein zweiter Download bei Valve, keine zweite Übertragung aus dem Browser (`demo-reuse-v1`).
+- Kommt eine Demo aus dem Browser, lege ich sie unter ihrer Match-ID ab. Das nächste Video aus demselben Match startet damit
+  direkt. Kaputte oder abgeschnittene Dateien zählen nicht als vorhanden und werden neu geladen.
+- Es bleibt bei der bisherigen Frist: Geladene Demos räume ich 14 Tage nach der letzten Nutzung auf.
+- Für die Webseite: Die Beispielbilder der 50 Filter entstehen jetzt aus einer echten CS2-Szene statt aus einer Zeichnung
+  (`scripts/generate-filter-preview-videos.mjs`). Am Aussehen der Filter ändert sich nichts.
+
 ## 0.80.0 · Granaten-Pakete: Standard-Smokes mit Bild (29.12.2026)
 
 Stand: gemergt am 29.12.2026 (PR #273, Webseite: tecmon #351) nach Freigabe des Nutzers. Node-Tests bestanden, Karte und echter Paket-Download im Browser bei 980 und 460 px geprüft,
