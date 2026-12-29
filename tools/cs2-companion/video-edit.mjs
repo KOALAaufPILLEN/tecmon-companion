@@ -490,11 +490,14 @@ const INSETS = {
       `[${id}c][${id}d]blend=c0_mode=multiply:c1_mode=normal:c1_opacity=1:c2_mode=normal:c2_opacity=1:${on},drawbox=x=0:y=0:w=iw:h=ih:t=${px(10)}:c=0xefc96d:${on},format=yuv420p[${to}]`,
     ];
   },
-  /** Lupe: fährt kurz vor dem Kill von der Seite herein und zeigt das Fadenkreuz groß, nie während der Außenkamera. */
+  /**
+   * Lupe: fährt kurz vor dem Kill von der Seite herein und zeigt das Fadenkreuz groß, nie während der Außenkamera. Sie geht
+   * 0,2 Sekunden früher hinaus als nötig, weil CS2 die Kamera in der Aufnahme ein paar Bilder vor dem Tick wechselt.
+   */
   lens({ hits, width, height, px }) {
     const windows = merged(hits.map((h) => {
       const from = Math.max(0.2, h.t - 0.35);
-      return { t: from, duration: Math.min(h.t + Math.max(h.slow, 0.8), (h.view ?? Infinity) - 0.2) - from };
+      return { t: from, duration: Math.min(h.t + Math.max(h.slow, 0.8), (h.view ?? Infinity) - 0.4) - from };
     }).filter((w) => w.duration > 0.3));
     if (!windows.length) return null;
     const wide = width > height;
