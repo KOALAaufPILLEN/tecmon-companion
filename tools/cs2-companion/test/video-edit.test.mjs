@@ -47,14 +47,18 @@ test("Kein Kill fällt weg, die Bilder gehen genau auf und nur Vor- und Nachlauf
       const plan = planEdit({ parts, scenes, fps: 60, edit: { style, slow } });
       const hits = plan.parts.flatMap((p) => p.hits);
       assert.equal(hits.length, 4, "jeder Kill bleibt im Video");
-      assert.equal(hits.some((h) => h.slow > 0), slow !== "off");
+      assert.equal(plan.parts.some((p) => p.slows.length > 0), slow !== "off");
       for (const [i, p] of plan.parts.entries()) {
         assert.equal(p.segments.reduce((s, x) => s + x.frames, 0), p.frames);
-        for (const [k, s] of p.segments.entries()) {
-          assert.ok(s.from >= -1e-9 && s.to <= parts[i].duration + 1e-6 && s.to > s.from);
-          if (k) assert.ok(Math.abs(s.from - p.segments[k - 1].to) < 1e-6, "in der Szene fehlt nichts");
-        }
         const first = p.segments[0].from, last = p.segments.at(-1).to;
+        let shown = first;
+        for (const s of p.segments) {
+          assert.ok(s.from >= -1e-9 && s.to <= parts[i].duration + 1e-6 && s.to > s.from);
+          // Wiederholungen dürfen zurückspringen, aber nie etwas überspringen.
+          assert.ok(s.from <= shown + 1e-6, "in der Szene fehlt nichts");
+          if (!EDIT_STYLES[style].trick) assert.ok(Math.abs(s.from - shown) < 1e-6, "ohne Wiederholung läuft alles genau einmal");
+          shown = Math.max(shown, s.to);
+        }
         const kills = parts[i].scene === undefined ? [] : scenes[parts[i].scene].kills;
         for (const { t } of kills) assert.ok(t > first && t < last);
         if (!EDIT_STYLES[style].tight || !kills.length) assert.ok(first === 0 && Math.abs(last - parts[i].duration) < 1e-6, "ungekürzt");
@@ -118,14 +122,82 @@ test("Der Graph besteht nur aus festen Filtern; Blitze kommen höchstens dreimal
 
 test("Jeder Stil hat ein eigenes Bild; Pixelwerte wachsen mit der Bildhöhe", () => {
   // Muss zu EDIT_STYLES in lib/videoEdit.ts der Webseite passen.
-  assert.deepEqual(Object.keys(EDIT_STYLES), ["clean", "cinema", "hard", "quick", "neon", "mono", "retro", "gold", "focus"]);
+  assert.deepEqual(Object.keys(EDIT_STYLES), ["clean", "cinema", "hard", "quick", "neon", "mono", "retro", "gold", "focus", "tempo", "replay", "comic", "stutter", "lens", "split"]);
   const part = { hits: [{ t: 1, count: 1, slow: 0.8 }], duration: 4 };
   const render = (style, height = 1080) => editEffects({ part, style, fps: 60, width: (height * 16) / 9, height, index: 0 }).filters;
-  assert.equal(new Set(Object.keys(EDIT_STYLES).map((s) => render(s))).size, 9);
+  // Die letzten sechs unterscheiden sich im Schnitt; dafür gibt es einen eigenen Test.
+  assert.equal(new Set(Object.keys(EDIT_STYLES).slice(0, 9).map((s) => render(s))).size, 9);
   assert.match(render("retro"), /chromashift=cbh=3:crh=-3,/);
   assert.match(render("retro", 2160), /chromashift=cbh=6:crh=-6,/);
   assert.match(render("mono"), /hue=s='min\(1,if\(gte\(t,1\)/, "Farbe erst ab dem Treffer");
   assert.equal(editEffects({ part: { hits: [], duration: 4 }, style: "mono", fps: 60, width: 1920, height: 1080, index: 0 }).filters.includes("hue=s='min(1,0)'"), true);
+});
+
+/** Szene des Nutzers vom 29.12.2026: zwei Kills kurz nacheinander, der dritte knapp vier Sekunden später. */
+const clip = [{ kind: "scene", scene: 0, duration: 7.78 }];
+const clipScenes = [{ kills: [{ t: 2, count: 1 }, { t: 2.83, count: 2 }, { t: 6.53, count: 3, series: true, finale: true }], keepHead: false }];
+const cutClip = (style, slow = "some", scenes = clipScenes) => planEdit({ parts: clip, scenes, fps: 60, edit: { style, slow } }).parts[0];
+/** Tempo an einer Stelle der Aufnahme (erster Durchgang). */
+const paceAt = (part, t) => {
+  const s = part.segments.find((x) => !x.hold && t >= x.from && t < x.to);
+  return (s.to - s.from) / (s.frames / 60);
+};
+
+test("Eine Zeitlupe läuft über beide schnellen Kills, danach kurz schneller und beim letzten Kill wieder langsam", () => {
+  for (const style of ["clean", "cinema", "hard", "lens", "tempo"]) {
+    const part = cutClip(style);
+    for (const t of [2.02, 2.4, 2.8, 2.9]) assert.ok(paceAt(part, t) < 0.75, `${style}: langsam bei ${t}`);
+    assert.ok(paceAt(part, 4.5) > 1.4, `${style}: dazwischen schneller`);
+    assert.ok(paceAt(part, 6.4) < 1.05, `${style}: nie im Zeitraffer durch einen Kill`);
+    assert.ok(paceAt(part, 6.6) < 0.5, `${style}: langsam beim letzten Kill`);
+    assert.equal(part.slows.length, 2);
+  }
+  assert.equal(cutClip("clean", "few").slows.length, 1, "wenig: nur das Ende des Spielzugs");
+});
+
+test("Tempo läuft durchgehend schnell und nur bei jedem Kill normal, auf Wunsch mit Zeitlupe", () => {
+  const off = cutClip("tempo", "off");
+  for (const t of [0.8, 4.5, 7.4]) assert.ok(paceAt(off, t) > 2);
+  for (const { t } of clipScenes[0].kills) for (const near of [-0.1, 0, 0.3]) assert.ok(Math.abs(paceAt(off, t + near) - 1) < 0.05, "Kill in normalem Tempo");
+  assert.ok(off.duration < 5.2);
+  assert.equal(off.slows.length, 0);
+  // Eigene Kamera vor dem ersten Kill und Szenen ohne Kill bleiben in normalem Tempo.
+  assert.ok(Math.abs(paceAt(cutClip("tempo", "off", [{ ...clipScenes[0], keepHead: true }]), 0.8) - 1) < 0.05);
+  assert.ok(Math.abs(cutClip("tempo", "off", [{ kills: [], keepHead: false }]).duration - 7.78) < 0.02);
+});
+
+test("Rückspulen, Comic, Stakkato, Lupe und Splitscreen schneiden wirklich anders", () => {
+  const graph = (style, slow = "some", [width, height] = [1920, 1080]) => {
+    const own = [{ ...clip[0], overlay: true }];
+    const edit = { style, slow };
+    return editGraph(planEdit({ parts: own, scenes: clipScenes, fps: 60, edit }), own, { edit, width, height }).graph;
+  };
+  const replay = cutClip("replay");
+  assert.equal(replay.backs.length, 1);
+  assert.equal(replay.hits.length, 3);
+  assert.equal(replay.echoes.length, 1, "der letzte Kill kommt noch einmal");
+  assert.match(graph("replay"), /,reverse,/);
+  assert.match(graph("replay"), /,areverse,/);
+  const comic = cutClip("comic");
+  assert.equal(comic.holds.length, 3, "jeder Kill hält kurz an");
+  for (const hold of comic.holds) assert.ok(Math.abs(hold.duration - 0.45) < 0.03);
+  assert.match(graph("comic"), /edgedetect=.*mode=colormix/);
+  const stutter = cutClip("stutter");
+  assert.deepEqual(stutter.beats.map((b) => b.zoom), [0, 0.16, 0.34, 0, 0.16, 0.34]);
+  assert.equal(stutter.echoes.length, 4);
+  // Dicht hintereinander, aber nie mehr als drei Lichtblitze je Sekunde: Stakkato blitzt gar nicht.
+  assert.equal(EDIT_STYLES.stutter.flash, 0);
+  assert.match(graph("lens"), /alphamerge/);
+  assert.match(graph("split"), /split=4/);
+  for (const style of ["replay", "comic", "stutter", "lens", "split"])
+    for (const size of [[1920, 1080], [1080, 1920]])
+      for (const slow of SLOW_LEVELS) {
+        const text = graph(style, slow, size);
+        assert.doesNotMatch(text, /NaN|undefined|Infinity/);
+        // Jeder Eingang der Aufnahme darf im Graphen nur einmal vorkommen, sonst bricht FFmpeg ab.
+        for (const input of ["[0:v:0]", "[0:v:1]"]) assert.equal(text.split(input).length, 2, `${style} ${input}`);
+        assert.match(text, /\[g0\]\[h0\]overlay=0:0:eof_action=repeat/, "TecMon-Overlay zuletzt");
+      }
 });
 
 test("TecMon-Overlay läuft im selben Tempo mit und liegt unverändert über Effekten und Kinobalken", () => {

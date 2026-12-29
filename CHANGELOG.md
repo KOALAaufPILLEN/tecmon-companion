@@ -3,15 +3,22 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## 0.80.1 · Sechs neue Videostile, Zeitlupe nur an den Höhepunkten, Gefallene bleiben liegen (29.12.2026)
+## 0.80.1 · Zwölf neue Videostile, Zeitlupe nur an den Höhepunkten, Gefallene bleiben liegen (29.12.2026)
 
-Stand: offener PR, noch nicht gemergt. Node-Tests bestanden, Zeitlupe mit dem echten Auftrag des Nutzers nachgerechnet. Eine neue
-CS2-Aufnahme unter Windows ist noch nicht geprüft.
+Stand: offener PR, noch nicht gemergt. Node-Tests bestanden, Zeitlupe mit dem echten Auftrag des Nutzers nachgerechnet.
+Am 29.12.2026 mit einer neuen CS2-Aufnahme unter Windows geprüft (10 Szenen, Dust II): Gefallene liegen ab dem ersten Bild.
 
 - Sechs neue Videostile (Nutzerwunsch): „Schnell“ mit knappen Szenen ohne Farblook, „Neon“ in Violett und Pink, „Schwarz-Weiß“ mit Farbe nur nach
   Treffern, „Retro“ mit blassen Farben und Bildkorn, „Gold“ mit warmen Farben und „Fokus“ mit Heranfahren und dunklem Rand. Neue Capability
   `video-edit-v2`. Alle Stile sind als ganze Szene mit
   Overlay gerendert und angesehen. „Neon“, „Gold“, „Retro“ und „Fokus“ brauchen im Endschnitt bis zu einem Drittel länger als „Kino“.
+- Sechs weitere Stile, die anders schneiden statt nur anders zu färben (Nutzerwunsch): „Tempo“ läuft durchgehend mit 2,4-facher
+  Geschwindigkeit und nur bei jedem Kill kurz normal, mit eingeschalteter Zeitlupe werden Kill-Serien und das Ende langsam. „Rückspulen“
+  zeigt den letzten Kill eines Spielzugs noch einmal nah und langsam. „Comic“ zeichnet Konturen und hält bei Treffern kurz an. „Stakkato“ wiederholt den
+  Treffer dreimal. „Lupe“ vergrößert das Fadenkreuz in einem Fenster. „Splitscreen“ teilt das Bild kurz in drei Streifen. Alle sind an
+  einer echten CS2-Szene gerendert und angesehen, der Ton nur gemessen.
+- Fallen Kills höchstens 1,2 Sekunden nacheinander, läuft jetzt eine Zeitlupe über beide. Bis zur nächsten geht es kurz schneller weiter
+  (Nutzerwunsch).
 - Zeitlupe (Nutzerwunsch): Sie läuft nur noch am Ende eines Spielzugs, also beim letzten von mehreren Kills einer Runde und beim
   letzten Kill im Video, und bei schnellen Kill-Serien. Vorher bekam der letzte Kill jeder Szene Zeitlupe. Weil fast jeder
   Kill eine eigene Szene ist, lief sie dadurch nach fast jedem Kill. Im Video des Nutzers sind es jetzt 17 statt 32 von 34 Kills.

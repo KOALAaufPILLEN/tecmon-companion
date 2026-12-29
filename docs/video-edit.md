@@ -15,6 +15,12 @@ Kennungen durch. Ohne Angabe bleibt der Endschnitt unverändert.
 | `retro` „Retro“ | blasse Farben, Bildkorn, feine Zeilen und leichter Farbversatz, keine Blitze |
 | `gold` „Gold“ | ganze Szene warm und golden, Balken in der Zeitlupe |
 | `focus` „Fokus“ | nach dem Treffer nah heran, dunkler Rand, etwas schärfer |
+| `tempo` „Tempo“ | die ganze Szene läuft 2,4-fach, jeder Kill 0,45 Sekunden davor und danach normal oder in Zeitlupe |
+| `replay` „Rückspulen“ | nach dem letzten Kill eines Spielzugs zurückspulen und noch einmal nah und langsam zeigen |
+| `comic` „Comic“ | wenige Farben, dunkle Konturen, goldener Rahmen, kurzes Standbild auf Treffern |
+| `stutter` „Stakkato“ | der Treffer läuft dreimal hintereinander, jedes Mal näher, dazu knappere Szenen |
+| `lens` „Lupe“ | nach dem Treffer ein kleines Fenster mit dem vergrößerten Fadenkreuz |
+| `split` „Splitscreen“ | auf Treffern kurz drei Bildstreifen mit eigenen Farben |
 
 Die Stile ab `quick` brauchen `video-edit-v2` (Nutzerwunsch 29.12.2026). Vorschaubilder für die Webseite rechnet
 `scripts/preview-video-edit.mjs` mit denselben Filtern aus dem Testbild der Webseite.
@@ -25,8 +31,12 @@ Zeitlupe (seit 0.80.1, Nutzerwunsch 29.12.2026 „nicht nach jedem Kill“):
 | --- | --- |
 | `off` | nirgends |
 | `few` | am Ende eines Spielzugs: letzter von mehreren Kills eines Spielers in einer Runde, dazu der letzte Kill im Video |
-| `some` (Vorwahl der Webseite) | wie `few`, dazu beim letzten Kill einer schnellen Serie (höchstens 5 Sekunden zwischen zwei Kills) |
+| `some` (Vorwahl der Webseite) | wie `few`, dazu beim letzten Kill einer schnellen Serie (höchstens 5 Sekunden zwischen zwei Kills) und bei Kills, die höchstens 1,2 Sekunden auseinanderliegen |
 | `all` | bei jedem Kill mit genug Platz |
+
+Liegen Kills höchstens 1,2 Sekunden auseinander, läuft eine Zeitlupe über beide, höchstens über drei. Zwischen zwei Zeitlupen einer
+Szene geht es mit 1,6-facher Geschwindigkeit weiter, vor dem nächsten Treffer wieder normal (Nutzerwunsch 29.12.2026). Vorgespult
+wird nie durch einen Kill.
 
 Der Spielzug zählt über Szenen hinweg, weil der Demo-Manager für fast jeden Kill eine eigene Szene anlegt. Kopfschüsse allein lösen
 keine Zeitlupe mehr aus. Sie wiederholt Bilder der Aufnahme mit 60 Bildern je Sekunde. Wird ein Short dadurch länger als 3 Minuten, entsteht er ohne Zeitlupe.
@@ -34,7 +44,7 @@ keine Zeitlupe mehr aus. Sie wiederholt Bilder der Aufnahme mit 60 Bildern je Se
 ## Ablauf
 
 1. `editScenes()` rechnet die Kills je Szene aus dem geprüften Auftrag in Sekunden um und markiert Serien und Enden (`series`, `finale`).
-2. `planEdit()` legt Zeitlupe und Schnitt fest. Nur „Hart“ und „Schnell“ kürzen: höchstens 2,6 Sekunden Vorlauf vor dem ersten und
+2. `planEdit()` legt Zeitlupe und Schnitt fest. Nur „Hart“, „Schnell“ und „Stakkato“ kürzen: höchstens 2,6 Sekunden Vorlauf vor dem ersten und
    2,4 Sekunden nach dem letzten Kill. Deathcams und Szenen mit eigenem Kamera-Intro behalten ihren Vorlauf.
 3. `editGraph()` baut daraus feste FFmpeg-Filter. Zwischen zwei Blitzen liegen mindestens 0,36 Sekunden.
 4. Das TecMon-Overlay liegt als zweite Videospur in den Szenen und wird nach allen Effekten aufgelegt. Karte, Webadresse und Logo

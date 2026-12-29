@@ -78,16 +78,20 @@
   noch berechnete Stücke, eigene Dateien oder Streamingdienste. Wer Musik will, legt sie später selbst unter das fertige
   Video. Musik nur mit neuem Nutzerentscheid einbauen. Musik-Kits aus CS2 bleiben stumm (`MUTE_MUSIC`).
 - `video-edit-v1`: `branding.edit` nur als `{ style, slow }` aus `EDIT_STYLES`/`SLOW_LEVELS` (nur anhängen). Kills nie
-  wegschneiden; nur „Hart“ und „Schnell“ (`tight`) kürzen Vor- und Nachlauf (`HEAD`/`TAIL`), nie bei Deathcams oder eigenem Kamera-Intro. Ohne Stil
+  wegschneiden; nur „Hart“, „Schnell“ und „Stakkato“ (`tight`) kürzen Vor- und Nachlauf (`HEAD`/`TAIL`), nie bei Deathcams oder eigenem Kamera-Intro. Ohne Stil
   bleibt der Schnitt gleich. Scheitert der Stil, entsteht das Video im normalen Schnitt.
 - `video-edit-v2` (Nutzerwunsch 29.12.2026, „ein wenig mehr Auswahl“): Stile ab `quick`. Nur feste Filter und Zahlen in `EDIT_STYLES`, `LOOKS`
-  und `GRADES`; Pixelwerte mit der Bildhöhe rechnen. Weitere Stile brauchen wieder eine neue Capability und Vorschaubilder für die
+  und `GRADES`; Pixelwerte mit der Bildhöhe rechnen. Stile ab `tempo` machen etwas anderes statt nur anderer Farben (Nutzerwunsch
+  29.12.2026): eigener Schnitt (`run`, `trick`) oder zweites Bild (`inset`). Vorgespult wird nie durch einen Kill. „Tempo“ (Nutzerwunsch: „nur wenn ein
+  Kill kommt kurz normal“) läuft durchgehend schnell und bleibt mit der Zeitlupe kombinierbar. Nach dem Release von v2 brauchen weitere Stile wieder eine neue Capability und Vorschaubilder für die
   Webseite (`scripts/preview-video-edit.mjs`, nur aus deren Testbild).
 - Das TecMon-Overlay (Spielerkarte, `www.TecMon.Online`, Logo) läuft dabei als eigene Videospur mit und wird zuletzt
   unverändert über Zoom, Farben und Kinobalken gelegt. Effekte nie auf das Overlay anwenden (Test in `video-edit.test.mjs`).
 - Zeitlupe (Nutzerwunsch 29.12.2026, „nur am Ende der Szene … oder wenn mehrere Kills nacheinander kommen, nicht nach jedem Kill“):
   `few` nur am Ende eines Spielzugs, `some` (Vorwahl) dazu bei schnellen Kill-Serien, jeder Kill nur bei `all`. Gerechnet je
-  Spieler und Runde über Szenen hinweg (`highlights()`), nie je Szene und nie nach Kopfschuss. Tests nicht lockern.
+  Spieler und Runde über Szenen hinweg (`highlights()`), nie je Szene und nie nach Kopfschuss. Liegen Kills höchstens
+  `PAIR` auseinander, läuft eine Zeitlupe über beide (höchstens drei), zwischen zwei Zeitlupen einer Szene geht es kurz schneller weiter
+  (Nutzerwunsch 29.12.2026). Tests nicht lockern.
 - Höchstens drei Blitze je Sekunde (`FLASH_GAP`, Schutz bei Lichtempfindlichkeit), nicht lockern.
 - Vorbild für den Stil ist expose.gg: nur die Schnittidee, nie Grafiken, Namen oder Texte von dort. Nachtkarten, andere
   Himmel und farbiger Rauch brauchen einen eigenen Nutzerentscheid. Details in [Videostil](docs/video-edit.md).
