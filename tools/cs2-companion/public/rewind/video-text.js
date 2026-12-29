@@ -1,6 +1,9 @@
 // Text burned into exported videos is independent of the Companion UI locale.
 // Player names and custom titles are supplied by the recording job.
 export const videoText = Object.freeze({
+  highlights: "HIGHLIGHTS",
+  searching: "SEARCHING",
+  locked: "TARGET LOCKED",
   matchOutro: "YOUR MATCH. YOUR MOMENTS.",
   clipOutro: "YOUR GAME. YOUR MOMENTS.",
   teamHighlights: "TEAM HIGHLIGHTS",

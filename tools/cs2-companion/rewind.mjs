@@ -3,7 +3,8 @@ import { readFile, rm } from "node:fs/promises";
 import { badgeSeconds } from "./job.mjs";
 import { filterGraph } from "./video-filters.mjs";
 import { needsPlayerSwitch, SWITCH_SECONDS } from "./cyber-hud.mjs";
-import { SHORT, SHORT_GAMEPLAY_SECONDS, TITLE_SECONDS } from "./input-overlay.mjs";
+import { SHORT, SHORT_GAMEPLAY_SECONDS } from "./input-overlay.mjs";
+import { titleLook, titleSeconds, titleSound } from "./title-looks.mjs";
 import { drawRewind, readRewindFiles, systemEdge } from "./rewind-renderer.mjs";
 import { inParallel } from "./parallel.mjs";
 
@@ -96,6 +97,11 @@ export async function renderRewind({
   // Mit Edit-Stil bleibt das Overlay eine eigene Bildspur: Zoom, Farben und Balken treffen so nur das Spiel.
   const separate = Boolean(job.branding.edit);
   const switchSeconds = snap(SWITCH_SECONDS, fps);
+  // Intro und Outro sind Pflicht, gewählt wird nur ihr Aussehen (title-looks-v1).
+  const titles = Object.fromEntries(["intro", "outro"].map((kind) => {
+    const look = titleLook(job.branding, kind);
+    return [kind, { look, duration: snap(titleSeconds(look, kind), fps), sound: titleSound(look, kind) }];
+  }));
   const files = await readRewindFiles();
   const base = new Map([
     ["assets/logo.webp", assets["logo.webp"]],
@@ -220,20 +226,22 @@ export async function renderRewind({
     );
     if (!end && job.short)
       resources.set("assets/start.jpg", await picture("first", sources[0], [], frame(1920, 1080)));
-    const audio = await artifact("rewind-" + kind + ".m4a", files.get(kind + ".m4a"));
+    const { look, duration, sound } = titles[kind];
+    const audio = await artifact("rewind-" + kind + ".m4a", files.get(sound));
     const scene = {
+      look,
       focus: clip.focus,
       duration: clip.duration,
       fps,
       subtitle: job.branding.subtitle || (/^(highlights|team-highlights)$/i.test(job.title) ? "" : job.title),
     };
-    await layer("rewind-" + kind, kind, scene, TITLE_SECONDS, resources, (stream, args) =>
+    await layer("rewind-" + kind, kind, scene, duration, resources, (stream, args) =>
       encode(
         "rewind-" + kind,
         [...args, "-i", audio],
         `[0:v]scale=${w}:${h}:out_range=tv,setsar=1,format=yuv420p[v]`,
         "1:a:0",
-        TITLE_SECONDS,
+        duration,
         [stream, audio],
       ),
     );
@@ -279,14 +287,14 @@ export async function renderRewind({
 
   const last = scenes.at(-1);
   const steps = [
-    { name: "rewind-intro", kind: "rewind-intro", duration: TITLE_SECONDS, run: () => title("intro", featured) },
+    { name: "rewind-intro", kind: "rewind-intro", duration: titles.intro.duration, run: () => title("intro", featured) },
     ...scenes.flatMap((scene) => [
       ...(needsPlayerSwitch(job, scene.index)
         ? [{ name: "switch-rewind-" + scene.index, kind: "switch-rewind", duration: switchSeconds, run: () => switchPlayer(scene.index) }]
         : []),
       { name: "scene-rewind-" + scene.index, kind: "scene-rewind", duration: scene.duration, scene: scene.index, ...(separate ? { overlay: true } : {}), run: () => overlay(scene) },
     ]),
-    { name: "rewind-outro", kind: "rewind-outro", duration: TITLE_SECONDS, run: () => title("outro", last) },
+    { name: "rewind-outro", kind: "rewind-outro", duration: titles.outro.duration, run: () => title("outro", last) },
   ];
   prepare(steps.map(({ run, ...part }) => part));
   progress(`TecMon-Overlay für Szenen und Titel: bis zu ${Math.min(slots, steps.length)} gleichzeitig …`);

@@ -3,6 +3,21 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.81.0 · Intro und Outro zur Auswahl (29.12.2026)
+
+Nutzerwunsch vom 29.12.2026 („ein neues intro und outro video … das man da auch eine auswahl hat“).
+Stand: offener PR, dazu gehört der PR der Webseite mit der Auswahl im Demo-Manager.
+Geprüft mit Node-Tests und einem ganzen Schnittlauf mit echtem Browser und FFmpeg (Querformat und Short). Nicht geprüft: neue
+CS2-Aufnahme unter Windows mit Edge.
+
+- Drei neue Looks neben dem bisherigen „Rewind“, je mit Intro und Outro und getrennt wählbar: **Visier** (Zielfernrohr sucht, rastet
+  ein, das Glas splittert und gibt den Titel frei), **Hologramm** (TecMon und deine Szenen entstehen aus Licht) und **Kurz** (nur
+  2,6 und 3,2 Sekunden). Alle zeigen Bilder aus der eigenen Aufnahme, im Querformat und als Short.
+- Eigene Toneffekte zu jedem Look, berechnet mit `scripts/build-title-sounds.mjs`. Keine Musik.
+- Neue Capability `title-looks-v1`, Auftrag `branding.titles` mit `{ intro, outro }`. Ohne Auswahl bleibt „Rewind“, auch für ältere
+  Webseiten. Intro und Outro lassen sich weiter nicht abschalten.
+- Grenze: Ohne Microsoft Edge oder WebGL entsteht wie bisher das einfache Intro mit fünf Sekunden, egal welcher Look gewählt ist.
+
 ## 0.80.3 · Videos entstehen schneller, zwölf neue Videostile, Zeitlupe an den Höhepunkten, Gefallene bleiben liegen (29.12.2026)
 
 Stand: mit diesem Eintrag gemergt (PR #277, enthält #275); 0.80.1 wurde nicht einzeln veröffentlicht. Node-Tests bestanden. Alter und neuer
