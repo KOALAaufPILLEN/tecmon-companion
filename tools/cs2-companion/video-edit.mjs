@@ -5,12 +5,25 @@
  * weggeschnitten; gekürzt wird nur Vor- und Nachlauf. Musik gehört nicht dazu (Nutzerentscheid 27.12.2026).
  */
 export const EDIT_CAPABILITY = "video-edit-v1";
+/** Weitere Stile (Nutzerwunsch 29.12.2026: „ein wenig mehr Auswahl“); ältere Companions kennen nur die ersten drei. */
+export const EDIT_V2_CAPABILITY = "video-edit-v2";
 
-/** Stile und Zeitlupen-Stufen; nur anhängen, die Webseite kennt dieselben Kennungen. */
+/**
+ * Stile und Zeitlupen-Stufen; nur anhängen, die Webseite kennt dieselben Kennungen.
+ * `looks` färbt nur die Zeitlupe, `grade` die ganze Szene. `colour`: Farbe nur nach Treffern. `split`: Farbversatz auf
+ * Treffern. `tunnel`: dunkler Rand um die Bildmitte nach Treffern.
+ */
 export const EDIT_STYLES = Object.freeze({
   clean: { punch: 0.035, flash: 0.1, shake: 0, bars: false, push: 0, looks: [], vignette: false, blur: false, tight: false },
   cinema: { punch: 0.05, flash: 0.22, shake: 0, bars: true, push: 0.07, looks: ["teal"], vignette: true, blur: false, tight: false },
   hard: { punch: 0.12, flash: 0.42, shake: 7, bars: true, push: 0.1, looks: ["mono", "red", "teal", "violet"], vignette: true, blur: true, tight: true },
+  // Ab hier video-edit-v2.
+  quick: { punch: 0.05, flash: 0.12, shake: 0, bars: false, push: 0, looks: [], vignette: false, blur: true, tight: true },
+  neon: { punch: 0.07, flash: 0.2, shake: 3, bars: false, push: 0.07, looks: ["pink", "cyan"], vignette: true, blur: false, tight: false, grade: "neon", split: 7 },
+  mono: { punch: 0.05, flash: 0.2, shake: 0, bars: true, push: 0.07, looks: [], vignette: true, blur: false, tight: false, grade: "mono", colour: true },
+  retro: { punch: 0.03, flash: 0, shake: 2, bars: false, push: 0.05, looks: [], vignette: true, blur: false, tight: false, grade: "retro", split: 5 },
+  gold: { punch: 0.045, flash: 0.16, shake: 0, bars: true, push: 0.07, looks: ["amber"], vignette: true, blur: false, tight: false, grade: "gold" },
+  focus: { punch: 0.09, flash: 0.08, shake: 0, bars: false, push: 0.2, looks: [], vignette: false, blur: false, tight: false, grade: "crisp", tunnel: true },
 });
 export const SLOW_LEVELS = Object.freeze(["off", "few", "some", "all"]);
 
@@ -103,7 +116,7 @@ function natural(from, to, kills, slow) {
   return out;
 }
 
-/** Harter Stil: höchstens so viele Sekunden der Aufnahme vor dem ersten und nach dem letzten Kill. */
+/** Knappe Stile („Hart“, „Schnell“): höchstens so viele Sekunden der Aufnahme vor dem ersten und nach dem letzten Kill. */
 const HEAD = 2.6;
 const TAIL = 2.4;
 
@@ -190,6 +203,19 @@ const LOOKS = {
   red: "colorbalance=rs=0.2:gs=-0.06:bs=-0.06:rm=0.14:gm=-0.05:bm=-0.05",
   violet: "colorbalance=rs=0.08:gs=-0.1:bs=0.2:rm=0.06:gm=-0.06:bm=0.1",
   mono: "hue=s=0.12",
+  pink: "colorbalance=rs=0.05:gs=-0.02:bs=0.04:rm=0.12:gm=-0.06:bm=0.06",
+  cyan: "colorbalance=rs=-0.06:gs=0.03:bs=0.05:rm=-0.14:gm=0.08:bm=0.1",
+  amber: "colorbalance=rs=0.07:bs=-0.04:rm=0.1:bm=-0.1",
+};
+/** Farben der ganzen Szene; `px` rechnet Pixelwerte aus 1080 Zeilen auf die Bildhöhe um. */
+const GRADES = {
+  neon: () => "colorbalance=rs=0.02:gs=-0.03:bs=0.08:rm=0.02:gm=-0.1:bm=0.2:rh=-0.03:gh=-0.04:bh=0.12,eq=saturation=1.3:contrast=1.08",
+  mono: () => "eq=contrast=1.14:gamma=0.97",
+  retro: (px) =>
+    `curves=r='0/0.07 0.5/0.54 1/0.97':g='0/0.05 0.5/0.5 1/0.92':b='0/0.09 0.5/0.46 1/0.82',eq=saturation=0.85:gamma=1.12:contrast=1.05,` +
+    `chromashift=cbh=${px(3)}:crh=${-px(3)},drawgrid=w=0:h=${px(6)}:t=${px(2)}:c=black@0.1,noise=alls=9:allf=t`,
+  gold: () => "colorbalance=rs=0.05:bs=-0.04:rm=0.08:gm=0.01:bm=-0.09:rh=0.05:gh=0.02:bh=-0.08,eq=saturation=1.08:contrast=1.04",
+  crisp: () => "unsharp=5:5:0.5:5:5:0,eq=contrast=1.05",
 };
 /** Höchstens drei Blitze je Sekunde (Schutz bei Lichtempfindlichkeit). */
 const FLASH_GAP = 0.36;
@@ -236,10 +262,24 @@ export function editEffects({ part, style: name, fps, width, height, index }) {
     if (!style.looks.length) return;
     filters.push(`${LOOKS[style.looks[(index + i) % style.looks.length]]}:enable='between(t,${n(h.t)},${n(h.t + h.slow)})'`);
   });
+  if (style.grade) filters.push(GRADES[style.grade]((value) => Math.max(1, Math.round((value * height) / 1080))));
+  // Farbe kommt mit dem Treffer zurück, bleibt in der Zeitlupe und verblasst danach.
+  if (style.colour) {
+    const back = part.hits.map((h) => `if(gte(t,${n(h.t)}),exp(-2*max(0,t-${n(h.t + Math.max(h.slow, 0.5))})),0)`);
+    filters.push(`hue=s='min(1,${sum(back)})'`);
+  }
+  if (style.split) {
+    const shift = Math.max(1, Math.round((style.split * height) / 1080));
+    part.hits.forEach((h) => filters.push(`chromashift=cbh=${shift}:crh=${-shift}:enable='between(t,${n(h.t)},${n(h.t + 0.16)})'`));
+  }
   // Kurzer Wischer am harten Schnitt. `tmix` ginge auch, verschluckt aber die ersten Bilder.
   if (style.blur) filters.push("gblur=sigma=16:sigmaV=1:enable='lt(t,0.05)'", "gblur=sigma=6:sigmaV=0.6:enable='between(t,0.05,0.1)'");
   if (flashes.length) filters.push(`eq=brightness='min(0.6,${sum(flashes)})':eval=frame`);
   if (style.vignette) filters.push("vignette=angle=PI/6");
+  if (style.tunnel && part.hits.length) {
+    const dark = part.hits.map((h) => `if(gte(t,${n(h.t)}),min(1,(t-${n(h.t)})/0.12)*exp(-3*max(0,t-${n(h.t + Math.max(h.slow, 0.35))})),0)`);
+    filters.push(`vignette=angle='PI/12+PI/5.5*min(1,${sum(dark)})':eval=frame`);
+  }
   if (style.bars && slow.length && width > height) {
     // Kinobalken fahren zur Zeitlupe ein und danach wieder heraus.
     const bar = 2 * Math.round((height * 0.105) / 2);

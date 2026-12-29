@@ -57,10 +57,10 @@ test("Kein Kill fällt weg, die Bilder gehen genau auf und nur Vor- und Nachlauf
         const first = p.segments[0].from, last = p.segments.at(-1).to;
         const kills = parts[i].scene === undefined ? [] : scenes[parts[i].scene].kills;
         for (const { t } of kills) assert.ok(t > first && t < last);
-        if (style !== "hard" || !kills.length) assert.ok(first === 0 && Math.abs(last - parts[i].duration) < 1e-6, "ungekürzt");
+        if (!EDIT_STYLES[style].tight || !kills.length) assert.ok(first === 0 && Math.abs(last - parts[i].duration) < 1e-6, "ungekürzt");
       }
       assert.equal(plan.parts[3].segments[0].from, 0, "ein Kamera-Intro bleibt ganz");
-      if (style === "hard") assert.ok(Math.abs(plan.parts[1].segments[0].from - 2.7) < 1e-6 && Math.abs(plan.parts[1].segments.at(-1).to - 10.5) < 1e-6);
+      if (EDIT_STYLES[style].tight) assert.ok(Math.abs(plan.parts[1].segments[0].from - 2.7) < 1e-6 && Math.abs(plan.parts[1].segments.at(-1).to - 10.5) < 1e-6);
     }
 });
 
@@ -114,6 +114,18 @@ test("Der Graph besteht nur aus festen Filtern; Blitze kommen höchstens dreimal
   const { filters } = editEffects({ part: close, style: "hard", fps: 60, width: 1920, height: 1080, index: 0 });
   const flash = filters.match(/eq=brightness='min\(0\.6,(.*?)\)':eval/)[1].match(/gte\(t,([\d.]+)\)/g).map((x) => Number(x.slice(6, -1)));
   assert.ok(flash.every((t, i) => !i || t - flash[i - 1] >= 0.33));
+});
+
+test("Jeder Stil hat ein eigenes Bild; Pixelwerte wachsen mit der Bildhöhe", () => {
+  // Muss zu EDIT_STYLES in lib/videoEdit.ts der Webseite passen.
+  assert.deepEqual(Object.keys(EDIT_STYLES), ["clean", "cinema", "hard", "quick", "neon", "mono", "retro", "gold", "focus"]);
+  const part = { hits: [{ t: 1, count: 1, slow: 0.8 }], duration: 4 };
+  const render = (style, height = 1080) => editEffects({ part, style, fps: 60, width: (height * 16) / 9, height, index: 0 }).filters;
+  assert.equal(new Set(Object.keys(EDIT_STYLES).map((s) => render(s))).size, 9);
+  assert.match(render("retro"), /chromashift=cbh=3:crh=-3,/);
+  assert.match(render("retro", 2160), /chromashift=cbh=6:crh=-6,/);
+  assert.match(render("mono"), /hue=s='min\(1,if\(gte\(t,1\)/, "Farbe erst ab dem Treffer");
+  assert.equal(editEffects({ part: { hits: [], duration: 4 }, style: "mono", fps: 60, width: 1920, height: 1080, index: 0 }).filters.includes("hue=s='min(1,0)'"), true);
 });
 
 test("TecMon-Overlay läuft im selben Tempo mit und liegt unverändert über Effekten und Kinobalken", () => {

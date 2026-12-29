@@ -9,6 +9,15 @@ Kennungen durch. Ohne Angabe bleibt der Endschnitt unverändert.
 | `clean` „Ruhig“ | kleiner Zoom und kurzer Blitz beim Kill |
 | `cinema` „Kino“ | dazu Balken und Filmfarben in der Zeitlupe, langsame Fahrt, dunkler Rand |
 | `hard` „Hart“ | dazu starker Zoom, Wackeln, Unschärfe, wechselnde Farben und knappere Szenen |
+| `quick` „Schnell“ | knappere Szenen wie „Hart“, nur ein kurzer Akzent, keine Farben |
+| `neon` „Neon“ | ganze Szene violett und kräftig, Farbversatz auf Treffern, Zeitlupe pink oder cyan |
+| `mono` „Schwarz-Weiß“ | ganze Szene schwarz-weiß, nach jedem Treffer kommt die Farbe kurz zurück, Balken in der Zeitlupe |
+| `retro` „Retro“ | blasse Farben, Bildkorn, feine Zeilen und leichter Farbversatz, keine Blitze |
+| `gold` „Gold“ | ganze Szene warm und golden, Balken in der Zeitlupe |
+| `focus` „Fokus“ | nach dem Treffer nah heran, dunkler Rand, etwas schärfer |
+
+Die Stile ab `quick` brauchen `video-edit-v2` (Nutzerwunsch 29.12.2026). Vorschaubilder für die Webseite rechnet
+`scripts/preview-video-edit.mjs` mit denselben Filtern aus dem Testbild der Webseite.
 
 Zeitlupe (seit 0.80.1, Nutzerwunsch 29.12.2026 „nicht nach jedem Kill“):
 
@@ -25,7 +34,7 @@ keine Zeitlupe mehr aus. Sie wiederholt Bilder der Aufnahme mit 60 Bildern je Se
 ## Ablauf
 
 1. `editScenes()` rechnet die Kills je Szene aus dem geprüften Auftrag in Sekunden um und markiert Serien und Enden (`series`, `finale`).
-2. `planEdit()` legt Zeitlupe und Schnitt fest. Nur „Hart“ kürzt: höchstens 2,6 Sekunden Vorlauf vor dem ersten und
+2. `planEdit()` legt Zeitlupe und Schnitt fest. Nur „Hart“ und „Schnell“ kürzen: höchstens 2,6 Sekunden Vorlauf vor dem ersten und
    2,4 Sekunden nach dem letzten Kill. Deathcams und Szenen mit eigenem Kamera-Intro behalten ihren Vorlauf.
 3. `editGraph()` baut daraus feste FFmpeg-Filter. Zwischen zwei Blitzen liegen mindestens 0,36 Sekunden.
 4. Das TecMon-Overlay liegt als zweite Videospur in den Szenen und wird nach allen Effekten aufgelegt. Karte, Webadresse und Logo

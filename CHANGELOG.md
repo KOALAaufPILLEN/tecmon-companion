@@ -3,11 +3,15 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## 0.80.1 · Zeitlupe nur an den Höhepunkten, Gefallene bleiben liegen (29.12.2026)
+## 0.80.1 · Sechs neue Videostile, Zeitlupe nur an den Höhepunkten, Gefallene bleiben liegen (29.12.2026)
 
 Stand: offener PR, noch nicht gemergt. Node-Tests bestanden, Zeitlupe mit dem echten Auftrag des Nutzers nachgerechnet. Eine neue
 CS2-Aufnahme unter Windows ist noch nicht geprüft.
 
+- Sechs neue Videostile (Nutzerwunsch): „Schnell“ mit knappen Szenen ohne Farblook, „Neon“ in Violett und Pink, „Schwarz-Weiß“ mit Farbe nur nach
+  Treffern, „Retro“ mit blassen Farben und Bildkorn, „Gold“ mit warmen Farben und „Fokus“ mit Heranfahren und dunklem Rand. Neue Capability
+  `video-edit-v2`. Alle Stile sind als ganze Szene mit
+  Overlay gerendert und angesehen. „Neon“, „Gold“, „Retro“ und „Fokus“ brauchen im Endschnitt bis zu einem Drittel länger als „Kino“.
 - Zeitlupe (Nutzerwunsch): Sie läuft nur noch am Ende eines Spielzugs, also beim letzten von mehreren Kills einer Runde und beim
   letzten Kill im Video, und bei schnellen Kill-Serien. Vorher bekam der letzte Kill jeder Szene Zeitlupe. Weil fast jeder
   Kill eine eigene Szene ist, lief sie dadurch nach fast jedem Kill. Im Video des Nutzers sind es jetzt 17 statt 32 von 34 Kills.
