@@ -3,7 +3,7 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## 0.80.1 · Schon geladene Demos nicht noch einmal laden (29.12.2026)
+## 0.80.2 · Schon geladene Demos nicht noch einmal laden (29.12.2026)
 
 Stand: mit diesem Eintrag gemergt (Webseite: „Demo-Manager ohne Umwege“ vom 29.12.2026). Geprüft mit Node-Tests samt nachgestellter
 Übergabe aus dem Browser; eine echte CS2-Aufnahme mit übernommener Demo steht noch aus.
