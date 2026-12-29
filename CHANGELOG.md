@@ -6,7 +6,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 ## 0.81.0 · Intro und Outro zur Auswahl (29.12.2026)
 
 Nutzerwunsch vom 29.12.2026 („ein neues intro und outro video … das man da auch eine auswahl hat“).
-Stand: offener PR, dazu gehört der PR der Webseite mit der Auswahl im Demo-Manager.
+Stand: mit diesem Eintrag gemergt (PR #278, Webseite: tecmon #365) nach Freigabe des Nutzers.
 Geprüft mit Node-Tests und einem ganzen Schnittlauf mit echtem Browser und FFmpeg (Querformat und Short). Nicht geprüft: neue
 CS2-Aufnahme unter Windows mit Edge.
 
