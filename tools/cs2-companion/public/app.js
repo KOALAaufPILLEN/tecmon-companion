@@ -1784,6 +1784,12 @@ const lineupMapNames={de_mirage:'Mirage',de_dust2:'Dust2',de_inferno:'Inferno',d
 const lineupKinds={smoke:'Smoke',flash:'Flash',molotov:'Molotov',he:'HE-Granate'};
 let lineupState=null,lineupMapTouched=false;
 function lineupsOpen(){const card=$('cs2-lineups');if(!card||card.hidden||!card.isConnected)return false;const fold=card.closest('details');return (!fold||fold.open)&&!card.closest('[data-menu-page]')?.hidden;}
+/* Granaten-Pakete (Nutzerwunsch 29.12.2026): Oberfläche in grenade-packs.js; abgefragt nur bei offener Karte. */
+function grenadesOpen(){const card=$('cs2-grenades');if(!card||card.hidden||!card.isConnected)return false;const fold=card.closest('details');return (!fold||fold.open)&&!card.closest('[data-menu-page]')?.hidden;}
+const loadGrenades=globalThis.tecmonGrenades?.({$,el,api,notice,open:grenadesOpen})||(async()=>{});
+document.addEventListener('toggle',e=>{if(e.target instanceof HTMLDetailsElement&&e.target.open&&e.target.querySelector(':scope>#cs2-grenades'))loadGrenades().catch(()=>{});},true);
+window.addEventListener('hashchange',()=>{if(location.hash==='#cs2-grenades')setTimeout(()=>loadGrenades().catch(()=>{}),0);});
+poll(()=>loadGrenades().catch(()=>{}),1500);
 function lineupKey(key,text){const li=el('li');li.append(el('kbd',key),document.createTextNode(' '),el('span',text));return li;}
 const lineupView=new Map();let lineupListKey='';
 let lineupAtlas;

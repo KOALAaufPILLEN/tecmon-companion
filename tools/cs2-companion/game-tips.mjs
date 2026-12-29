@@ -50,6 +50,8 @@ export const FEATURES = [
   { id: "summary", label: "Aufwärmen, Halbzeit- und Match-Bilanz", categories: ["summary", "warmup"] },
   /* Nutzerentscheid 20.12.2026: zwei häufige Pro-Lineups je Kaufzeit (zählt zum BRIEFING_LIMIT), Liste von tecmon.online. */
   { id: "lineups", label: "Pro-Lineups in der Kaufzeit (zwei Granaten mit Karte, zum Üben)", categories: ["lineup"] },
+  /* Nutzerwunsch 29.12.2026: je Kaufzeit eine Standard-Smoke mit Bild, nur mit geladenem Granaten-Paket der Karte. */
+  { id: "grenades", label: "Standard-Smokes in der Kaufzeit (mit Bild aus dem Granaten-Paket der Karte)", categories: ["grenade"] },
   /* Anzeige statt Tipp-Art: Tipps derselben Runde in einer größeren Sprechblase sammeln. */
   { id: "stack", label: "Mehrere Tipps zusammen in einer großen Sprechblase", categories: [] },
 ];
@@ -464,6 +466,8 @@ export function createGameTips({
   flavor = (_category, text) => text,
   /* Häufigste Pro-Lineups einer Karte und Seite ("t"/"ct"), häufigste zuerst (lineup-practice.mjs). */
   lineups = () => [],
+  /* Granaten-Pakete (grenade-packs.mjs): fertige Karten einer Seite, Vorbereiten beim Kartenwechsel, Größe eines noch nicht geladenen Pakets. */
+  grenades = { cards: () => [], prepare: () => {}, offer: () => 0 },
 } = {}) {
   let tipId = 0;
   let current = null;
@@ -479,6 +483,8 @@ export function createGameTips({
   let quiet = false;
   /* Stehende Live-Anzeige (z. B. Bomben-Vorschau): wird aktualisiert, löst keinen neuen Tipp aus. */
   let live = null;
+  /* Karten, für die der Hinweis auf das Granaten-Paket in dieser Sitzung schon zu sehen war. */
+  const offered = new Set();
 
   function newMatch(map) {
     return {
@@ -512,6 +518,9 @@ export function createGameTips({
       endShown: new Set(),
       mapTip: 0,
       lineupTip: 0,
+      grenadeTip: { t: 0, ct: 0 },
+      mapLater: false,
+      started: false,
       economy: "",
       flags: new Set(),
     };
@@ -519,13 +528,15 @@ export function createGameTips({
 
   const allowed = (category) => enabled(FEATURE_OF[category] || category) !== false;
 
-  function push(text, { priority = 1, category = "info", round = 0, visual = null } = {}) {
+  function push(text, { priority = 1, category = "info", round = 0, visual = null, offer = "" } = {}) {
     if (!text || !allowed(category)) return;
-    queue.push({ text, priority, category, round, visual, queuedAt: now() });
+    queue.push({ text, priority, category, round, visual, offer, queuedAt: now() });
   }
 
   function publish(entry) {
-    current = { id: ++tipId, text: flavor(entry.category, entry.text), category: entry.category, round: entry.round, at: now() };
+    if (entry.offer) offered.add(entry.offer);
+    /* Die Anleitung zu einer Smoke bleibt kurz: ohne Einstieg der Persönlichkeit. */
+    current = { id: ++tipId, text: entry.category === "grenade" ? entry.text : flavor(entry.category, entry.text), category: entry.category, round: entry.round, at: now() };
     if (entry.visual) current.visual = entry.visual;
     /* Bilder brauchen länger zum Lesen als ein Satz. */
     gap = entry.visual ? VISUAL_GAP : MIN_GAP;
@@ -687,6 +698,36 @@ export function createGameTips({
       category: "lineup",
       round,
       visual: image ? { type: "map", map: mapName, image, side, lines } : null,
+    });
+    return true;
+  }
+
+  /**
+   * Eine Standard-Smoke der Seite mit Bild (Nutzerwunsch 29.12.2026): Name, wo man steht, wohin man zielt, wie man wirft.
+   * Der Reihe nach durch das Paket, je Match wieder von vorn, damit die wichtigsten Smokes zuerst kommen. Dazu der
+   * Ausschnitt des Radars mit Standpunkt und Ziel; ohne Radarbild (oder auf einer unteren Etage) nur die Bilder.
+   */
+  function grenadeTip(mapName, side, round) {
+    if (!allowed("grenade")) return false;
+    const key = side === "CT" ? "ct" : "t";
+    const cards = grenades.cards(mapName, key);
+    if (!cards.length) {
+      const bytes = offered.has(mapName) ? 0 : grenades.offer(mapName);
+      if (bytes)
+        push(`Für ${mapTitle(mapName)} gibt es ein Granaten-Paket mit den Standard-Smokes (${(bytes / 1e6).toFixed(1).replace(".", ",")} MB). Laden: Spiele › CS2 › Granaten-Pakete.`, { priority: 1, category: "grenade", round, offer: mapName });
+      return false;
+    }
+    const card = cards[match.grenadeTip[key]++ % cards.length];
+    const spots = MAP_SPOTS[mapName], lower = LOWER_BELOW[mapName];
+    const upper = lower === undefined || card.from[2] >= lower;
+    const from = spots?.radar && upper ? radarPoint(spots.radar, card.from[0], card.from[1]) : null;
+    const to = spots?.radar && upper ? radarPoint(spots.radar, card.to[0], card.to[1]) : null;
+    const radar = from && to ? radarPath(mapName) : "";
+    push(`${card.title}\nStehen: ${card.stand}\nZielen: ${card.aim}\nWurf: ${card.technique}`, {
+      priority: 4,
+      category: "grenade",
+      round,
+      visual: { type: "photo", map: mapName, side, image: card.image, target: card.target, ...(radar ? { radar, line: { x1: from.x, y1: from.y, x2: to.x, y2: to.y } } : {}) },
     });
     return true;
   }
@@ -1155,6 +1196,7 @@ export function createGameTips({
     if (!match || match.name !== map.name || (last && round < last.round)) {
       match = newMatch(map);
       queue = [];
+      if (allowed("grenade")) grenades.prepare(map.name);
     }
     const own =
       player && provider?.steamid && player.steamid === provider.steamid && player.team ? player : null;
@@ -1232,9 +1274,14 @@ export function createGameTips({
         const show = tip.text && (!["rich", "eco", "tight"].includes(tip.key) || tip.key !== match.economy);
         match.economy = tip.key;
         const kind = roundKind(round, half);
-        const firstOfSide = kind === "pistol" || kind === "overtime-start" || !match.mapShown.size;
+        const firstOfSide = kind === "pistol" || kind === "overtime-start" || !match.started;
+        match.started = true;
+        /* Die Standard-Smoke kommt zuerst; die Callout-Karte rückt dann in die nächste Kaufzeit, die dafür ohne Smoke bleibt. */
+        const overviewNow = match.mapLater;
+        const smoke = !overviewNow && grenadeTip(map.name, side, round);
+        match.mapLater = firstOfSide && smoke && allowed("map");
+        if (firstOfSide ? !smoke : overviewNow) mapOverview(map.name, side, round);
         if (firstOfSide) {
-          mapOverview(map.name, side, round);
           historyTips(map.name, side, round, own.steamid);
           habitTips(map.name, side, round, own.steamid);
         }
@@ -1243,7 +1290,7 @@ export function createGameTips({
         /* Zwischendurch eine weitere Erinnerung aus deinen Matches, jede nur einmal pro Match. */
         if (!firstOfSide && round % 4 === 2) habitTips(map.name, side, round, own.steamid, 1);
         /* Jede dritte Kaufzeit zwei Pro-Lineups der Seite, nacheinander durch die Liste. */
-        if (!firstOfSide && round % 3 === 0) lineupTip(map.name, side, round);
+        if (!firstOfSide && !smoke && round % 3 === 0) lineupTip(map.name, side, round);
         if (!firstOfSide && !show && round % 3 === 1) {
           const pool = MAP_TIPS[map.name]?.[side] || GENERIC_TIPS[side];
           if (pool?.length) push(pool[match.mapTip++ % pool.length], { priority: 0, category: "map", round });

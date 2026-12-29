@@ -738,6 +738,24 @@ unbedenklich bleiben. Diese Grenzen sind verbindlich:
   1024er-Radars. Spray-Muster in `spray-patterns.mjs` stammen aus
   `lib/recoilProfiles.ts` der Webseite.
 
+## Granaten-Pakete (`grenade-packs.mjs`, Nutzerwunsch 29.12.2026, ab 0.80.0)
+
+- „Wenn man Dust 2 als T anfängt, sollen bestimmte Smokes automatisch angezeigt werden, mit Bild“: je Kaufzeit höchstens eine
+  Standard-Smoke der eigenen Seite (`grenadeTip()`, Funktion `grenades`, zählt zum `BRIEFING_LIMIT`), in der ersten Kaufzeit einer
+  Seite vor allen anderen Tipps; die Map-Übersicht rückt dann eine Kaufzeit weiter. Nur in der Kaufzeit, nie im laufenden Match,
+  keine Zielhilfe, kein `player_position`. Ohne Paket ein Hinweis je Karte und Sitzung, mehr nicht.
+- Auswahl nur in `grenade-pack-data.mjs`: Nummern aus dem Wurf-Atlas (nur Smokes der passenden Seite, nie gesperrte
+  Standpunkte), Name, Standort und Zielpunkt kurz in eigenen Worten nach Ansicht beider Bilder. Neue Karten brauchen eigene Aufnahmen
+  aus dem Übungsserver; bis dahin stehen sie in `GRENADE_PACKS_MISSING`. Nichts von Guide-Seiten übernehmen, nichts erfinden.
+- Bilder nur per Knopf „Paket laden“ von der festen Atlas-Revision (`atlasPhoto()`), jedes Bild mit fester Größe und SHA-256, beim
+  Lesen erneut geprüft, atomar geschrieben, abbrechbar, immer nur ein Paket gleichzeitig. Nie in Installer, Update oder Repo packen.
+  `/grenade-packs/<name>.webp` liefert ohne Token nur geprüfte Dateien der festen Liste.
+- WebP wandelt der Dienst selbst in PNG um (`webp-decoder.mjs`, unveränderter Decoder aus `@jsquash/webp`, erzeugt mit
+  `scripts/build-webp-decoder.mjs`, Lizenzen in `third_party/jsquash-webp`), weil GDI+ WebP nicht auf jedem PC liest. Die PNGs sind
+  Zwischenstände (`anzeige/`) und entstehen bei jedem Start neu.
+- Die Bild-Sprechblase (`TipBubble.PreparePhoto()`) lädt und skaliert Bilder einmal, nie je Bild der Anzeige; fehlt eine Datei, bleibt
+  der Text. Gehört zum CS2-Paket: Entfernen löscht alle Pakete (`removeAll()`). Tests `test/grenade-packs.test.mjs` nicht lockern.
+
 ## Lineups üben (`lineup-practice.mjs`, Nutzerentscheid 20.12.2026, ab 0.75.6)
 
 - Nutzerentscheid „Lineups üben und Kaufzeit-Tipps“, alles wie im Entwurf empfohlen. Karte Spiele › CS2 › Lineups üben

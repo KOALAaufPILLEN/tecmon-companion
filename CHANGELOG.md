@@ -3,6 +3,25 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.80.0 · Granaten-Pakete: Standard-Smokes mit Bild (29.12.2026)
+
+Stand: gemergt am 29.12.2026 (PR #273, Webseite: tecmon #351) nach Freigabe des Nutzers. Node-Tests bestanden, Karte und echter Paket-Download im Browser bei 980 und 460 px geprüft,
+Sprechblase mit Mono gezeichnet; im echten CS2 und auf echtem Windows noch nicht geprüft.
+
+- Neue Karte „Granaten-Pakete“ unter Spiele › CS2 (Nutzerwunsch 29.12.2026): je Karte ein kleines Paket (1,6 bis 2,8 MB) mit
+  den Standard-Smokes für T und CT laden, ansehen und löschen. Pakete gibt es für Dust II, Mirage, Inferno, Ancient, Anubis,
+  Cache und Nuke, zusammen 78 Smokes. Geladen wird nur per Knopf.
+- In der Kaufzeit zeigt TecMon von selbst eine Smoke der eigenen Seite mit Bild: wo man steht, wohin man zielt, wie man
+  wirft, dazu ein Radarausschnitt und wie die Smoke liegt. In der ersten Runde kommt sie vor allen anderen Tipps, danach der
+  Reihe nach. Sobald die Runde läuft, verschwindet sie. Abschaltbar unter Rundentipps.
+- Fehlt das Paket der gespielten Karte, weist TecMon einmal je Sitzung darauf hin.
+- „In CS2 üben“ schickt eine Smoke oder alle einer Seite in den eigenen Übungsserver (wie „Lineups üben“).
+- Fehler behoben: Die „Wurfkarte · Singapur 2026“ unter „Lineups üben“ war seit 0.77.0 nicht mehr zu sehen, weil die
+  Seite ihre Skripte nicht mehr lud. Ein Test hält das jetzt fest.
+- Fehler behoben: Die Map-Übersicht konnte zu Beginn einer Seite mehrfach kommen, wenn sie abgeschaltet oder leer war.
+- Grenzen: Für Office, Overpass, Train und Vertigo gibt es noch keine Bilder. Namen und Anleitungen der Smokes sind
+  deutsch, die Bedienung gibt es in allen acht Sprachen.
+
 ## 0.79.0 · Videostil mit Zeitlupe und Effekten (27.12.2026)
 
 Stand: gemergt am 27.12.2026 (PR #272, Webseite: tecmon #339) nach Freigabe des Nutzers. Node-Tests bestanden, Beispielvideo aus einer echten
