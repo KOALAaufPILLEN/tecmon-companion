@@ -22,8 +22,8 @@ Kennungen durch. Ohne Angabe bleibt der Endschnitt unverändert.
 | `lens` „Lupe“ | kurz vor dem Treffer fährt ein kleines Fenster mit dem vergrößerten Fadenkreuz herein und verschwindet vor der Außenkamera |
 | `split` „Splitscreen“ | auf Treffern kurz drei Bildstreifen mit eigenen Farben |
 
-Die Stile ab `quick` brauchen `video-edit-v2` (Nutzerwunsch 29.12.2026). Vorschaubilder für die Webseite rechnet
-`scripts/preview-video-edit.mjs` mit denselben Filtern aus dem Testbild der Webseite.
+Die Stile ab `quick` brauchen `video-edit-v2` (Nutzerwunsch 29.12.2026). Bild und kurzen Clip je Stil für die
+Webseite rechnet `scripts/preview-video-edit.mjs` mit demselben Schnitt aus einer bereinigten CS2-Szene des Betreibers.
 
 Zeitlupe (seit 0.80.3, Nutzerwunsch 29.12.2026 „nicht nach jedem Kill“):
 
