@@ -275,3 +275,17 @@ test("Musik-Kits sind in jeder Aufnahme stumm, Spielton bleibt", () => {
   // Nur feste Wörter, keine Zeichen für weitere Befehle.
   for (const cmd of MUTE_MUSIC) assert.match(cmd, /^snd_[a-z_]+ [01]$/);
 });
+
+test("Vor jeder Szene bleibt Zeit, bis nach dem Demo-Sprung alle Toten wieder liegen", () => {
+  const spec = job();
+  const start = spec.sequences[0].startTick;
+  const recording = recordingConfig(spec, "C:/a.dem", "C:/out", "1080p60");
+  const actions = buildActions(recording, { tickRate: 64, slots: jobSlots(spec) })[0].actions;
+  const at = (re) => actions.filter((a) => re.test(a.cmd)).map((a) => a.tick);
+  const seek = Number(actions.find((a) => a.cmd.startsWith("demo_gototick")).cmd.split(" ")[1]);
+  assert.ok(start - seek >= 3 * 64, "CS2 lässt Gefallene nach einem Sprung neu umfallen, das darf nicht im Bild sein");
+  const views = at(/^spec_player/);
+  assert.ok(views[0] > seek && views[0] <= seek + 32, "schon im Vorlauf die Sicht der Szene");
+  assert.ok(views.includes(start), "der Startbefehl bleibt als Rückversicherung");
+  assert.ok(at(/^mirv_deathmsg clear/)[0] >= start - 64, "Killfeed aus dem Vorlauf bleibt draußen");
+});
