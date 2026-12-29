@@ -22,6 +22,7 @@ import { needsScript } from "./job.mjs";
 import { verifyCs2 } from "./cs2-verify.mjs";
 import { scriptPlan, scriptSource, parseMarks, MARK_COMMAND } from "./camera-script.mjs";
 import { probeVideo } from "./video-branding.mjs";
+import { inParallel, workSlots } from "./parallel.mjs";
 
 export const ENGINE_CAPABILITY = "recorder-internal-v1";
 const MIN_TICK = 96; // CSDM #1343: Befehle in den ersten ~1,5 s nach demo_gototick 0 gehen verloren.
@@ -329,25 +330,24 @@ export function checkCaptureTiming(sequence, index, tickRate, { duration, fps })
 }
 
 /** Je Szene HLAE-Video mit Spielton zusammenführen (wie generateVideoWithFFmpeg in CSDM). */
-export async function encodeSequences(recording, ffmpegExe, log = () => {}, ffmpeg = runFfmpeg) {
-  const files = [];
+export async function encodeSequences(recording, ffmpegExe, log = () => {}, ffmpeg = runFfmpeg, slots = workSlots()) {
   const ff = recording.ffmpegSettings;
-  for (const s of recording.sequences) {
+  // Erst alle Rohdateien prüfen, bevor die erste Szene fertig wird und ihren Rohordner verliert.
+  const takes = await inParallel(slots, recording.sequences, async (s) => {
     const folder = path.join(recording.outputFolderPath, sequenceName(s));
     const video = path.join(folder, `video.${ff.videoContainer}`);
     if (!existsSync(video)) throw new Error("Raw files not found: Szene ohne Video.");
-    const output = sequenceOutputFile(recording.outputFolderPath, s);
-    if (s.recordAudio) {
-      const take = await lastTake(folder);
-      const wav = path.join(take, "audio.wav");
-      if (!existsSync(wav)) throw new Error("Raw files not found: Szene ohne Ton.");
-      const audio = path.join(take, "audio.m4a");
-      await ffmpeg(ffmpegExe, ["-y", "-i", wav, "-acodec", ff.audioCodec, "-b:a", `${ff.audioBitrate}K`, audio], log);
-      await ffmpeg(ffmpegExe, ["-y", "-i", video, "-i", audio, "-c", "copy", "-map", "0:v:0", "-map", "1:a:0", output], log);
-    } else await ffmpeg(ffmpegExe, ["-y", "-i", video, "-c", "copy", "-map", "0:v:0", output], log);
+    const wav = s.recordAudio ? path.join(await lastTake(folder), "audio.wav") : "";
+    if (wav && !existsSync(wav)) throw new Error("Raw files not found: Szene ohne Ton.");
+    return { folder, video, wav, output: sequenceOutputFile(recording.outputFolderPath, s) };
+  });
+  const files = await inParallel(slots, takes, async ({ folder, video, wav, output }) => {
+    await ffmpeg(ffmpegExe, wav
+      ? ["-y", "-i", video, "-i", wav, "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", ff.audioCodec, "-b:a", `${ff.audioBitrate}K`, output]
+      : ["-y", "-i", video, "-c", "copy", "-map", "0:v:0", output], log);
     await rm(folder, { recursive: true, force: true });
-    files.push(output);
-  }
+    return output;
+  });
   if (!recording.concatenateSequences || files.length < 2) return files;
   const list = path.join(recording.outputFolderPath, "videos.txt");
   await writeFile(list, files.map((f) => `file '${f.replaceAll("'", "'\\''")}'`).join("\n"), "utf8");
@@ -440,12 +440,12 @@ export async function recordInternal({
   const probe = system.probeVideo ??
     (existsSync(path.join(path.dirname(installation.ffmpegExe), "ffprobe.exe")) ? probeVideo : null);
   if (probe) {
-    for (const s of recording.sequences) {
+    const infos = await inParallel(workSlots(), recording.sequences, async (s) => {
       const file = path.join(recording.outputFolderPath, sequenceName(s), "video." + recording.ffmpegSettings.videoContainer);
       if (!existsSync(file)) throw new Error(`Raw files not found: Szene ${s.number} ohne Video.`);
-      const info = await probe(installation.ffmpegExe, file);
-      log(checkCaptureTiming(job.sequences[s.number - 1], s.number - 1, job.tickRate, info));
-    }
+      return probe(installation.ffmpegExe, file);
+    });
+    recording.sequences.forEach((s, i) => log(checkCaptureTiming(job.sequences[s.number - 1], s.number - 1, job.tickRate, infos[i])));
   } else log("Kein FFprobe verfügbar. Die Bilddauer konnte nicht mit den Demo-Ticks verglichen werden.");
   log("Szenen mit FFmpeg zusammenführen …");
   return encodeSequences(recording, installation.ffmpegExe, log, system.ffmpeg);

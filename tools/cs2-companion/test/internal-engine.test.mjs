@@ -140,14 +140,21 @@ test("Szenen werden mit Ton zusammengeführt und verbunden", async () => {
   };
   const files = await encodeSequences(recording, "ffmpeg.exe", () => {}, ffmpeg);
   assert.deepEqual(files, [path.join(output, "tecmon-highlight.mp4")]);
-  assert.equal(calls.length, 5, "je Szene Ton + Zusammenführen, dann Verbinden");
-  assert.deepEqual(calls[1].slice(-6, -1), ["copy", "-map", "0:v:0", "-map", "1:a:0"]);
-  assert.equal(calls[4][calls[4].indexOf("-f") + 1], "concat");
+  assert.equal(calls.length, 3, "je Szene ein Aufruf für Bild und Ton, dann Verbinden");
+  assert.deepEqual(calls[0].slice(5, 13), ["-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "libmp3lame"].map((v) => v === "libmp3lame" ? recording.ffmpegSettings.audioCodec : v));
+  assert.equal(calls[2][calls[2].indexOf("-f") + 1], "concat");
   assert.deepEqual(await readdir(output), ["tecmon-highlight.mp4"]);
   recording.concatenateSequences = false;
   await fakeRecording(output, recording.sequences);
   const separate = await encodeSequences(recording, "ffmpeg.exe", () => {}, ffmpeg);
   assert.deepEqual(separate.map((f) => path.basename(f)), ["sequence-1-tick-9000-to-9640.mp4", "sequence-2-tick-3000-to-3640.mp4"]);
+  // Fehlt eine Rohdatei, bleibt jede Rohaufnahme liegen.
+  await fakeRecording(output, recording.sequences);
+  await rm(path.join(output, "2-sequence", "take0000", "audio.wav"));
+  const before = calls.length;
+  await assert.rejects(encodeSequences(recording, "ffmpeg.exe", () => {}, ffmpeg), /Szene ohne Ton/);
+  assert.equal(calls.length, before);
+  assert.ok(existsSync(path.join(output, "1-sequence", "video.mp4")));
   await rm(output, { recursive: true, force: true });
 });
 

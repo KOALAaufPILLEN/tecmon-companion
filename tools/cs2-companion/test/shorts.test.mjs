@@ -146,6 +146,7 @@ test("renderBranding short: vertical titles and scenes with hashed APNG panels",
     motion: null,
     ffmpeg: "unused",
     launcher: "unused",
+    slots: 1,
     probe: async () => ({ width: 1920, height: 1080, fps: 60, duration: 5, audio: true }),
     execute: async (request) => {
       for (const file of request.files) assert.equal(sha256(await readFile(file.path)), file.sha256);
@@ -165,7 +166,10 @@ test("renderBranding short: vertical titles and scenes with hashed APNG panels",
       await writeFile(request.args.at(-1), "encoded fixture");
     },
   });
-  assert.deepEqual(seen, ["intro.mp4", "scene-0.mp4", "scene-1.mp4", "outro.mp4", "tecmon-highlight.mp4"]);
+  assert.deepEqual(seen, [
+    "intro.mp4", "scene-0.mp4", "scene-1.mp4", "outro.mp4",
+    "cut-0-0.mov", "cut-0-1.mov", "cut-0-2.mov", "cut-0-3.mov", "tecmon-highlight.mp4",
+  ]);
   assert.equal(path.basename(final), "tecmon-highlight.mp4");
 });
 

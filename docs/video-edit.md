@@ -25,7 +25,7 @@ Kennungen durch. Ohne Angabe bleibt der Endschnitt unverändert.
 Die Stile ab `quick` brauchen `video-edit-v2` (Nutzerwunsch 29.12.2026). Vorschaubilder für die Webseite rechnet
 `scripts/preview-video-edit.mjs` mit denselben Filtern aus dem Testbild der Webseite.
 
-Zeitlupe (seit 0.80.1, Nutzerwunsch 29.12.2026 „nicht nach jedem Kill“):
+Zeitlupe (seit 0.80.3, Nutzerwunsch 29.12.2026 „nicht nach jedem Kill“):
 
 | Stufe | Wo Zeitlupe läuft |
 | --- | --- |
@@ -49,6 +49,9 @@ keine Zeitlupe mehr aus. Sie wiederholt Bilder der Aufnahme mit 60 Bildern je Se
 3. `editGraph()` baut daraus feste FFmpeg-Filter. Zwischen zwei Blitzen liegen mindestens 0,36 Sekunden.
 4. Das TecMon-Overlay liegt als zweite Videospur in den Szenen und wird nach allen Effekten aufgelegt. Karte, Webadresse und Logo
    bleiben so immer scharf, farbig und über den Balken.
+
+Seit 0.80.3 läuft das je Szene in einem eigenen FFmpeg-Lauf, mehrere gleichzeitig. Das Spielbild wird dabei nur einmal komprimiert;
+die fertigen Teile werden ohne neues Komprimieren aneinandergehängt und der Ton einmal am Stück umgewandelt.
 
 Scheitert dieser Weg, entsteht das Video im normalen Schnitt und das Protokoll nennt den Grund.
 

@@ -1,6 +1,6 @@
 import { CROSSHAIR_GAMES } from "./game-crosshairs.mjs";
 import http from "node:http";
-import { readFile, writeFile, mkdir, readdir, stat, open, realpath, rm, utimes } from "node:fs/promises";
+import { readFile, writeFile, mkdir, readdir, stat, open, realpath, rename, rm, utimes } from "node:fs/promises";
 import { createReadStream, existsSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
@@ -48,6 +48,8 @@ import { JOB_PROGRESS_CAPABILITY, cleanReason, jobProgress, trackPhase } from ".
 /** Fertigen Auftrag nach bestätigtem Upload löschen (POST /bridge/job/delete). */
 const JOB_DELETE_CAPABILITY = "job-delete-v1";
 const CS2_RUNNING_CAPABILITY = "cs2-running-v1";
+/** Schon vorhandene Demos wiederverwenden: GET /bridge/demo/known und Aufträge mit Sharecode plus Originaldemo. */
+const DEMO_REUSE_CAPABILITY = "demo-reuse-v1";
 import { workState } from "./work-status.mjs";
 import { createSkinSwap, hasSkins, SKIN_CAPABILITY, SKIN_KNIFE_CAPABILITY, SKIN_SETUP_CAPABILITY, SKIN_SIDE_CAPABILITY, SKIN_LEGACY_CAPABILITY, SKIN_STICKER_CAPABILITY, SKIN_OTHERS_CAPABILITY, SKIN_VANILLA_CAPABILITY } from "./skin-swap.mjs";
 import { AGENT_CAPABILITY, CHICKEN_BREED_CAPABILITY, CHICKEN_CAPABILITY, createAgentSwap, hasAgents } from "./agent-swap.mjs";
@@ -913,11 +915,27 @@ export async function createCompanion({
         : jobSlots(spec)
           ? ""
           : SLOTS_MISSING;
+  const demoName = (code) => `match730_${decodeShareCode(code).matchId}.dem`;
+  /** Kurze Prüfung statt neuem Download: vorhanden, nicht leer und wirklich eine entpackte CS2-Demo. */
+  async function usableDemo(file) {
+    const handle = await open(file, "r").catch(() => null);
+    if (!handle) return false;
+    try {
+      const info = await handle.stat();
+      const head = Buffer.alloc(8);
+      const { bytesRead } = await handle.read(head, 0, 8, 0);
+      return info.isFile() && info.size > 1024 && bytesRead === 8 && head.equals(Buffer.from("PBDEMS2\0"));
+    } catch {
+      return false;
+    } finally {
+      await handle.close().catch(() => {});
+    }
+  }
   /** Schon geladene Valve-Demo desselben Matches wiederverwenden (gleicher Dateiname aus der Match-ID). */
   async function knownDemo(code) {
     let name;
     try {
-      name = `match730_${decodeShareCode(code).matchId}.dem`;
+      name = demoName(code);
     } catch {
       return "";
     }
@@ -925,18 +943,30 @@ export async function createCompanion({
     for (const entry of await readdir(root, { withFileTypes: true }).catch(() => [])) {
       if (!entry.isDirectory() || !JOB_DIR.test(entry.name)) continue;
       const file = path.join(root, entry.name, name);
-      if (await stat(file).then((s) => s.isFile() && s.size > 1024, () => false)) return file;
+      if (await usableDemo(file)) return file;
     }
     return "";
   }
-  async function fetchJobDemo({ code, directory, entry }) {
+  /** `browserDemo`: Originaldemo, die die Webseite zum Sharecode mitgeschickt hat (demo-reuse-v1). */
+  async function fetchJobDemo({ code, directory, entry, browserDemo = "" }) {
     const known = await knownDemo(code);
     if (known) {
+      if (browserDemo) await rm(path.dirname(browserDemo), { recursive: true, force: true }).catch(() => {});
       // Die Löschfrist geladener Demos (scene-cleanup.mjs) zählt ab der letzten Nutzung.
       await utimes(known, new Date(), new Date()).catch(() => {});
       entry.log += "\nDemo dieses Matches liegt schon auf dem PC.";
       entry.engine = "tecmon";
       return known;
+    }
+    if (browserDemo) {
+      // Unter der Match-ID ablegen: Der nächste Auftrag zu diesem Match findet sie dann ohne Übertragung.
+      await mkdir(directory, { recursive: true });
+      const file = path.join(directory, demoName(code));
+      await rename(browserDemo, file);
+      await rm(path.dirname(browserDemo), { recursive: true, force: true }).catch(() => {});
+      entry.log += "\nDemo aus dem Browser übernommen, kein neuer Download.";
+      entry.engine = "tecmon";
+      return file;
     }
     if (!ownDownload()) throw new Error("Demo-Downloads brauchen den installierten Windows-Companion.");
     const demo = await downloadDemo({
@@ -1133,8 +1163,11 @@ export async function createCompanion({
       return json(res, 200, {
         version: VERSION,
         active,
-        capabilities: ["browser-demo-v1",JOB_PROGRESS_CAPABILITY,...(installation ? [JOB_DELETE_CAPABILITY] : []),"xray-v1","insights-v1","insights-v2",DEMO_FETCH_CAPABILITY,...(games.has("cs2") ? [LINEUP_PRACTICE_CAPABILITY] : []),...(games.has("cs2") && cs2ProcessCheck() ? [CS2_RUNNING_CAPABILITY] : []),...(games.has("fortnite") ? [FORTNITE_REPLAYS_CAPABILITY] : []),...(installation ? [CLIP_CAPABILITY,"video-branding-v1","video-style-v1","video-filter-v1",FILTER_V2_CAPABILITY,"kill-badge-v1",EDIT_CAPABILITY,EDIT_V2_CAPABILITY,"profile-badges-v1",BADGE_TIMES_CAPABILITY,"deathcam-label-v1","shorts-v1","input-overlay-v1","camera-points-v1",ENGINE_CAPABILITY,SCRIPT_CAPABILITY,SESSION_CAPABILITY,ANGLE_CAPABILITY,AUTO_CAPABILITY,...(games.has("cs2") ? [BACKLOG_CAPABILITY,STATS_PROGRESS_CAPABILITY] : []),SKIN_SETUP_CAPABILITY,...(skinSwap.enabled && agentSwap.available ? [SKIN_CAPABILITY,SKIN_KNIFE_CAPABILITY,SKIN_SIDE_CAPABILITY,SKIN_LEGACY_CAPABILITY,SKIN_STICKER_CAPABILITY,SKIN_VANILLA_CAPABILITY] : []),...(agentSwap.available ? [AGENT_CAPABILITY,SKIN_OTHERS_CAPABILITY,CHICKEN_CAPABILITY,CHICKEN_BREED_CAPABILITY] : [])] : [])],
+        capabilities: ["browser-demo-v1",DEMO_REUSE_CAPABILITY,JOB_PROGRESS_CAPABILITY,...(installation ? [JOB_DELETE_CAPABILITY] : []),"xray-v1","insights-v1","insights-v2",DEMO_FETCH_CAPABILITY,...(games.has("cs2") ? [LINEUP_PRACTICE_CAPABILITY] : []),...(games.has("cs2") && cs2ProcessCheck() ? [CS2_RUNNING_CAPABILITY] : []),...(games.has("fortnite") ? [FORTNITE_REPLAYS_CAPABILITY] : []),...(installation ? [CLIP_CAPABILITY,"video-branding-v1","video-style-v1","video-filter-v1",FILTER_V2_CAPABILITY,"kill-badge-v1",EDIT_CAPABILITY,EDIT_V2_CAPABILITY,"profile-badges-v1",BADGE_TIMES_CAPABILITY,"deathcam-label-v1","shorts-v1","input-overlay-v1","camera-points-v1",ENGINE_CAPABILITY,SCRIPT_CAPABILITY,SESSION_CAPABILITY,ANGLE_CAPABILITY,AUTO_CAPABILITY,...(games.has("cs2") ? [BACKLOG_CAPABILITY,STATS_PROGRESS_CAPABILITY] : []),SKIN_SETUP_CAPABILITY,...(skinSwap.enabled && agentSwap.available ? [SKIN_CAPABILITY,SKIN_KNIFE_CAPABILITY,SKIN_SIDE_CAPABILITY,SKIN_LEGACY_CAPABILITY,SKIN_STICKER_CAPABILITY,SKIN_VANILLA_CAPABILITY] : []),...(agentSwap.available ? [AGENT_CAPABILITY,SKIN_OTHERS_CAPABILITY,CHICKEN_CAPABILITY,CHICKEN_BREED_CAPABILITY] : [])] : [])],
       });
+    // Liegt die Demo dieses Matches schon hier? Nur ja/nein, keine Pfade (demo-reuse-v1).
+    if (req.method === "GET" && url.pathname === "/bridge/demo/known")
+      return json(res, 200, { known: !!(await knownDemo(shareCode(url.searchParams.get("code")))) });
     // „CS2 ist noch offen“ im Startklar-Check der Webseite (cs2-running-v1): nur ja/nein, null = Prüfung nicht möglich.
     if (req.method === "GET" && url.pathname === "/bridge/cs2") {
       if (!games.has("cs2")) return json(res, 409, { error: "Das CS2-Paket ist im Companion nicht installiert." });
@@ -1294,8 +1327,9 @@ export async function createCompanion({
     if (active) throw new Error("Auf deinem PC läuft bereits eine Aufnahme, ein Download oder ein Update.");
     active = true;
     try {
-      const browserDemo = !capture || specification.shareCode ? null
-        : typeof input.autoId === "string" ? auto.consume(input.autoId) : browserFiles.consume(owner,input.demoId);
+      const withCode = capture && !!specification.shareCode;
+      const browserDemo = !capture || (withCode && typeof input.demoId !== "string") ? null
+        : !withCode && typeof input.autoId === "string" ? auto.consume(input.autoId) : browserFiles.consume(owner,input.demoId);
       jobs.set(job.id, job);
       void (async () => {
         try {
@@ -1308,6 +1342,7 @@ export async function createCompanion({
                 code,
                 directory: path.join(dataDir, "Downloads", entry.id),
                 entry,
+                browserDemo: withCode ? browserDemo : "",
               });
               entry.demo = demo;
               entry.status = "done";
@@ -1358,7 +1393,7 @@ export async function createCompanion({
     trackPhase(job);
     active = true;
     try {
-      const browserDemo = code ? null : browserFiles.consume(owner, input.demoId);
+      const browserDemo = code && typeof input.demoId !== "string" ? null : browserFiles.consume(owner, input.demoId);
       jobs.set(job.id, job);
       void (async () => {
         try {
@@ -1366,7 +1401,7 @@ export async function createCompanion({
           if (code) {
             const entry = { id: randomUUID(), code, status: "downloading", log: "", demo: "" };
             downloads.set(entry.id, entry);
-            demo = await fetchJobDemo({ code, directory: path.join(dataDir, "Downloads", entry.id), entry });
+            demo = await fetchJobDemo({ code, directory: path.join(dataDir, "Downloads", entry.id), entry, browserDemo });
             entry.demo = demo;
             entry.status = "done";
           }
