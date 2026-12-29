@@ -127,10 +127,11 @@ test("Branding nutzt den Edit-Stil und fällt bei Fehlern auf den normalen Schni
       execute: async (request) => {
         const g = request.args.indexOf("-/filter_complex");
         for (const file of request.files) assert.equal(sha256(await readFile(file.path)), file.sha256);
-        if (path.basename(request.args.at(-1)) === "tecmon-highlight.mp4") {
+        const out = path.basename(request.args.at(-1));
+        if (out === "tecmon-highlight.mp4" || out.endsWith(".mov")) {
           const name = g > 0 ? request.args[g + 1] : "concat";
-          finals.push({ name, args: request.args, files: request.files, graph: g > 0 ? await readFile(path.join(request.cwd, name), "utf8") : "" });
           if (fail(name)) throw new Error("Filter fehlt");
+          finals.push({ name, args: request.args, files: request.files, graph: g > 0 ? await readFile(path.join(request.cwd, name), "utf8") : "" });
         }
         await writeFile(request.args.at(-1), "encoded fixture");
       },
@@ -138,13 +139,15 @@ test("Branding nutzt den Edit-Stil und fällt bei Fehlern auf den normalen Schni
     return { log, finals };
   }
   const good = await run({ edit: { style: "hard", slow: "few" } });
-  assert.deepEqual(good.finals.map((x) => x.name), ["edit-0.graph"]);
+  assert.deepEqual(good.finals.map((x) => x.name).sort(), ["concat", ...[0, 1, 2, 3, 4].map((i) => `cut-edit-0-${i}.graph`)], "Intro, Szenen, Wechsel und Outro einzeln, dann aneinanderhängen");
+  assert.equal(good.finals.at(-1).name, "concat");
   assert.ok(good.finals[0].args.includes("[a]"));
-  assert.match(good.finals[0].graph, /perspective=/);
-  assert.match(jobProgress({ status: "branding", log: good.log.at(-1) }).detail, /Zeitlupe und Effekte/);
-  const plain = await run({ edit: { style: "hard", slow: "few" } }, { fail: (name) => name.startsWith("edit-") });
-  assert.equal(plain.finals.length, 2);
-  assert.doesNotMatch(plain.finals.at(-1).name, /^edit-/, "das Video entsteht in jedem Fall");
+  assert.equal(good.finals.filter((x) => /perspective=/.test(x.graph)).length, 2, "Effekte nur auf den Szenen");
+  assert.match(jobProgress({ status: "branding", log: good.log.find((m) => /^Edit-Stil/.test(m)) }).detail, /Zeitlupe und Effekte/);
+  assert.match(jobProgress({ status: "branding", log: good.log.join("\n") }).detail, /fertigen Video zusammengefügt/);
+  const plain = await run({ edit: { style: "hard", slow: "few" } }, { fail: (name) => name.startsWith("cut-edit-") });
+  assert.deepEqual(plain.finals.map((x) => x.name), ["concat"], "das Video entsteht in jedem Fall");
+  assert.ok(plain.log.some((m) => /Filter fehlt/.test(m)));
   const old = await run({});
   assert.equal(old.finals[0].name, "concat");
   assert.ok(!old.log.some((m) => /Edit-Stil/.test(m)));

@@ -5,6 +5,7 @@ import { filterGraph } from "./video-filters.mjs";
 import { needsPlayerSwitch, SWITCH_SECONDS } from "./cyber-hud.mjs";
 import { SHORT, SHORT_GAMEPLAY_SECONDS, TITLE_SECONDS } from "./input-overlay.mjs";
 import { drawRewind, readRewindFiles, systemEdge } from "./rewind-renderer.mjs";
+import { inParallel } from "./parallel.mjs";
 
 const locked = (source) => ({ path: source.file, sha256: source.sha256 });
 const snap = (seconds, fps) => Math.max(1, Math.round(seconds * fps)) / fps;
@@ -47,20 +48,26 @@ export function rewindCuts(parts, fps, { width, height } = {}) {
   let total = 0,
     graph = "",
     inputs = "";
-  parts.forEach(({ duration, overlay }, i) => {
+  parts.forEach(({ duration, overlay, from }, i) => {
     const frames = Math.round(duration * fps);
+    const feed = from ?? { video: overlay ? `[${i}:v:0]` : `[${i}:v]`, overlay: `[${i}:v:1]`, audio: `[${i}:a]` };
     total += frames;
-    graph += `[${overlay ? `${i}:v:0` : `${i}:v`}]trim=end_frame=${frames},setpts=PTS-STARTPTS,setsar=1[${overlay ? "g" : "v"}${i}];`;
+    // Fehlt am Ende ein Bild, steht das letzte stehen. So passen Bild und Ton auch einzeln geschnittener Teile genau.
+    graph += `${feed.video}trim=end_frame=${frames},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop=${fps},trim=end_frame=${frames},setsar=1[${overlay ? "g" : "v"}${i}];`;
     if (overlay)
       graph +=
-        `[${i}:v:1]setpts=PTS-STARTPTS,scale=${width}:${height},setsar=1,format=yuva420p[h${i}];` +
+        `${feed.overlay}setpts=PTS-STARTPTS,scale=${width}:${height},setsar=1,format=yuva420p[h${i}];` +
         `[g${i}][h${i}]overlay=0:0:eof_action=repeat,format=yuv420p[v${i}];`;
-    graph += `[${i}:a]apad,atrim=end_sample=${(frames * 48000) / fps},asetpts=N/SR/TB[a${i}];`;
+    graph += `${feed.audio}apad,atrim=end_sample=${(frames * 48000) / fps},asetpts=N/SR/TB[a${i}];`;
     inputs += `[v${i}][a${i}]`;
   });
   return { graph: graph + inputs + `concat=n=${parts.length}:v=1:a=1[v][a]`, duration: total / fps };
 }
 
+/**
+ * Zeichnet und schneidet alle Teile, höchstens `slots` gleichzeitig. `prepare` bekommt vorher die fertige Liste der Teile
+ * in der Reihenfolge des Videos und kann damit den Schnitt planen; `encode` findet jeden Teil über seinen Namen wieder.
+ */
 export async function renderRewind({
   job,
   sources,
@@ -76,6 +83,8 @@ export async function renderRewind({
   progress,
   displayName,
   map,
+  slots = 1,
+  prepare = () => {},
   draw = drawRewind,
   edge = systemEdge(),
 }) {
@@ -84,6 +93,9 @@ export async function renderRewind({
   const w = job.short ? SHORT.width : width;
   const h = job.short ? SHORT.height : height;
   const { scenes, featured } = planRewind(job, sources, fps);
+  // Mit Edit-Stil bleibt das Overlay eine eigene Bildspur: Zoom, Farben und Balken treffen so nur das Spiel.
+  const separate = Boolean(job.branding.edit);
+  const switchSeconds = snap(SWITCH_SECONDS, fps);
   const files = await readRewindFiles();
   const base = new Map([
     ["assets/logo.webp", assets["logo.webp"]],
@@ -157,7 +169,8 @@ export async function renderRewind({
       ];
       await render(file, args);
     } finally {
-      await rm(output, { force: true });
+      // Mit Edit-Stil bleiben die Bilder bis zum Ende: Geht der Stil nicht, entsteht daraus der normale Schnitt.
+      if (!separate) await rm(output, { force: true });
     }
   }
   const frame = (x, y) =>
@@ -165,11 +178,9 @@ export async function renderRewind({
   // Three still resources from locked local sources. The web renderer only
   // receives the display name and pictures, never an ID, a path or a movie.
   async function switchPlayer(index) {
-    if (!needsPlayerSwitch(job, index)) return;
     const source = sources[index], previous = sources[index - 1];
     const name = "switch-rewind-" + index;
     const nextPlayer = displayName(job.sequences[index].playerName);
-    progress(`Spielerwechsel zu ${nextPlayer} …`);
     const resources = new Map(base);
     resources.set("assets/outgoing.jpg", await picture(
       name + "-last", previous, ["-sseof", "-1"], "reverse," + frame(1920, 1080),
@@ -179,18 +190,13 @@ export async function renderRewind({
       name + "-film", source, [],
       frame(480, 270) + ",tpad=stop_mode=clone:stop_duration=4,fps=8:round=up,tile=4x7",
     ));
-    const duration = snap(SWITCH_SECONDS, fps);
+    const duration = switchSeconds;
     await layer(name, "switch", { nextPlayer, fps, duration }, duration, resources, (stream, args) =>
       encode(name, args, `[0:v]scale=${w}:${h}:out_range=tv,setsar=1,format=yuv420p[v]`, "1:a:0", duration, [stream]),
     );
   }
   async function title(kind, clip) {
     const end = kind === "outro";
-    progress(
-      end
-        ? "TecMon-Outro mit dem letzten Bild der Aufnahme …"
-        : `TecMon-Intro mit Filmstreifen aus Szene ${clip.index + 1} …`,
-    );
     const source = sources[clip.index];
     const resources = new Map(base);
     const start = Math.max(0, end ? clip.duration - 7 : clip.focus - 5.75);
@@ -233,13 +239,11 @@ export async function renderRewind({
     );
   }
 
-  await title("intro", featured);
-  for (const { index, duration, kills, badgeAt } of scenes) {
-    await switchPlayer(index);
+  let finished = 0;
+  async function overlay({ index, duration, kills, badgeAt }) {
     const sequence = job.sequences[index],
       source = sources[index];
     const name = "scene-rewind-" + index;
-    progress(`TecMon-Overlay für Szene ${index + 1} von ${scenes.length} …`);
     const scene = {
       meta: {
         actor: displayName(sequence.playerName),
@@ -258,8 +262,6 @@ export async function renderRewind({
     const fit = job.short
       ? `scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h}`
       : `scale=${w}:${h}`;
-    // Mit Edit-Stil bleibt das Overlay eine eigene Bildspur: Zoom, Farben und Balken treffen so nur das Spiel.
-    const separate = Boolean(job.branding.edit);
     const game =
       `[0:v]setpts=PTS-STARTPTS,${fit},setsar=1,fps=${fps}[game0];` +
       filterGraph(sequence.filter, "game0", "game", w, h) +
@@ -272,6 +274,22 @@ export async function renderRewind({
         stream,
       ], separate ? "1:v" : null),
     );
+    progress(`TecMon-Overlay für Szene ${++finished} von ${scenes.length} fertig …`);
   }
-  await title("outro", scenes.at(-1));
+
+  const last = scenes.at(-1);
+  const steps = [
+    { name: "rewind-intro", kind: "rewind-intro", duration: TITLE_SECONDS, run: () => title("intro", featured) },
+    ...scenes.flatMap((scene) => [
+      ...(needsPlayerSwitch(job, scene.index)
+        ? [{ name: "switch-rewind-" + scene.index, kind: "switch-rewind", duration: switchSeconds, run: () => switchPlayer(scene.index) }]
+        : []),
+      { name: "scene-rewind-" + scene.index, kind: "scene-rewind", duration: scene.duration, scene: scene.index, ...(separate ? { overlay: true } : {}), run: () => overlay(scene) },
+    ]),
+    { name: "rewind-outro", kind: "rewind-outro", duration: TITLE_SECONDS, run: () => title("outro", last) },
+  ];
+  prepare(steps.map(({ run, ...part }) => part));
+  progress(`TecMon-Overlay für Szenen und Titel: bis zu ${Math.min(slots, steps.length)} gleichzeitig …`);
+  // Lange Teile zuerst, damit am Ende nicht alle auf einen einzelnen warten.
+  await inParallel(slots, [...steps].sort((a, b) => b.duration - a.duration), (step) => step.run());
 }

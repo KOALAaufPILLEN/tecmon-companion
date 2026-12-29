@@ -227,12 +227,14 @@ function sound(speed) {
   return `,asetrate=${Math.round(48000 * speed)},aresample=48000`;
 }
 
-/** Fertiger Graph aus dem Plan: [v] und [a], gleiche Form wie `rewindCuts()`. */
+/**
+ * Fertiger Graph aus dem Plan: [v] und [a], gleiche Form wie `rewindCuts()`. Jeder Teil steht für sich, darum lässt sich
+ * auch ein einzelner Teil schneiden. `from` nennt dann seine Eingänge, sonst gilt die Nummer in der Liste.
+ */
 export function editGraph(plan, parts, { edit, width, height }) {
   const { fps } = plan;
   const chains = [];
   let inputs = "";
-  let scene = 0;
   plan.parts.forEach((part, i) => {
     const { segments, frames } = part;
     const from = segments[0].from;
@@ -242,11 +244,12 @@ export function editGraph(plan, parts, { edit, width, height }) {
       ? `trim=end_frame=${frames},setpts=PTS-STARTPTS`
       : `trim=start=${n(from)}:end=${n(to)},setpts=PTS-STARTPTS,setpts='${clock(segments, fps)}',fps=${fps}`;
     const steady = `tpad=stop_mode=clone:stop=${fps},trim=end_frame=${frames},setpts=PTS-STARTPTS,setsar=1`;
-    const video = `[${i}:v:0]${timed},${steady},format=yuv420p`;
+    const feed = parts[i].from ?? { video: `[${i}:v:0]`, overlay: `[${i}:v:1]`, audio: `[${i}:a]` };
+    const video = `${feed.video}${timed},${steady},format=yuv420p`;
     const done = parts[i].overlay ? `g${i}` : `v${i}`;
     const effects =
       parts[i].scene !== undefined
-        ? editEffects({ part, style: edit.style, fps, width, height, index: scene++ })
+        ? editEffects({ part, style: edit.style, fps, width, height, index: parts[i].scene })
         : { filters: "", bars: null };
     const label = effects.bars ? `e${i}` : done;
     chains.push(`${video}${effects.filters ? "," + effects.filters : ""},format=yuv420p[${label}]`);
@@ -259,12 +262,12 @@ export function editGraph(plan, parts, { edit, width, height }) {
     }
     // Das TecMon-Overlay läuft im selben Tempo mit, liegt aber unverändert über Effekten und Kinobalken.
     if (parts[i].overlay) {
-      chains.push(`[${i}:v:1]fps=${fps},${timed},${steady},scale=${width}:${height},format=yuva420p[h${i}]`);
+      chains.push(`${feed.overlay}fps=${fps},${timed},${steady},scale=${width}:${height},format=yuva420p[h${i}]`);
       chains.push(`[g${i}][h${i}]overlay=0:0:eof_action=repeat,format=yuv420p[v${i}]`);
     }
     // Jeder Tonabschnitt bekommt genau die Länge seiner Bilder.
     const samples = (f) => Math.round((f * 48000) / fps);
-    const source = `[${i}:a]aresample=48000,aformat=channel_layouts=stereo,apad=pad_dur=2`;
+    const source = `${feed.audio}aresample=48000,aformat=channel_layouts=stereo,apad=pad_dur=2`;
     const cuts = segments.length > 1 ? segments.map((_, k) => `[s${i}_${k}]`).join("") : "";
     if (cuts) chains.push(`${source},asplit=${segments.length}${cuts}`);
     segments.forEach((s, k) => {

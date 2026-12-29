@@ -8,6 +8,7 @@ import { editGraph, editScenes, planEdit } from "./video-edit.mjs";
 import { badgeSeconds, validateJob } from "./job.mjs";
 import { videoText } from "./public/rewind/video-text.js";
 import { runTool } from "./managed-installation.mjs";
+import { inParallel, workSlots } from "./parallel.mjs";
 import { filterGraph, withFilter } from "./video-filters.mjs";
 import { landscapeInputs, renderInputPanel, shortScene, SHORT, SHORT_GAMEPLAY_SECONDS, SHORT_MAX_SECONDS, TITLE_SECONDS } from "./input-overlay.mjs";
 import { cyberHud, needsPlayerSwitch, playerSwitch, SWITCH_SECONDS, MOTION_STYLES, crossfadeGraph, keyColor, unmixGreen } from "./cyber-hud.mjs";
@@ -110,8 +111,10 @@ export async function renderBranding({
   probe = probeVideo,
   motion = null,
   rewind = execute === lockedFfmpeg ? renderRewind : null,
+  slots = workSlots(),
 }) {
   job = validateJob(job);
+  const startedAt = Date.now();
   const workingRoot = path.join(directory, "branding-work");
   await mkdir(workingRoot, { recursive: true });
   const work = await mkdtemp(path.join(workingRoot, "render-"));
@@ -143,16 +146,15 @@ export async function renderBranding({
       }
     }
     const directoryReal = await realpath(directory);
-    const sources = [];
-    for (let i = 0; i < job.sequences.length; i++) {
-      const file = path.join(directory, sequenceFile(job.sequences[i], i));
+    const sources = await inParallel(slots, job.sequences, async (sequence, i) => {
+      const file = path.join(directory, sequenceFile(sequence, i));
       if (!(await lstat(file)).isFile())
         throw new Error("Aufnahmesequenz fehlt oder ist keine reguläre Datei.");
       const relative = path.relative(directoryReal, await realpath(file));
       if (relative.startsWith("..") || path.isAbsolute(relative))
         throw new Error("Aufnahmesequenz liegt außerhalb des Auftrags.");
-      sources.push({ file, sha256: await fileHash(file), info: await probe(ffmpeg, file) });
-    }
+      return { file, sha256: await fileHash(file), info: await probe(ffmpeg, file) };
+    });
     const { width: w, height: h, fps } = sources[0].info;
     if (job.short && sources.reduce((sum, s) => sum + Math.round(s.info.duration * fps), 0) > SHORT_GAMEPLAY_SECONDS * fps)
       throw new Error("Die aufgenommenen Szenen überschreiten das Short-Limit von 2:50. Bitte die Auswahl kürzen.");
@@ -187,10 +189,35 @@ export async function renderBranding({
     await artifact("switch-label.txt", videoText.nextPlayer);
     const parts = [];
     const hud2 = Boolean(motion && motion["hud-v2.png"]);
+    const cutSize = { width: job.short ? SHORT.width : w, height: job.short ? SHORT.height : h };
+    /** Geplanter Schnitt der Rewind-Teile: `{ list, attempts, takes, error }`, sonst null. */
+    let planned = null;
+    /** Vorsatz für Dateinamen, damit der FFmpeg-Weg nach einem Rewind-Fehler nichts Altes trifft. */
+    let stage = "cut";
     /** `overlay` legt das TecMon-Overlay als zweite Bildspur daneben, damit Edit-Effekte nur das Spiel treffen. */
     async function encode(name, inputs, graph, audio, duration, files, overlay = null) {
       // Branding-Teile (Intro, Titel, Spielerwechsel, Outro) nur mit Filter, wenn er gewählt ist.
-      if (job.branding.filter && !name.startsWith("scene-")) graph = withFilter(graph, job.branding.filter, job.short ? SHORT.width : w, job.short ? SHORT.height : h);
+      if (job.branding.filter && !name.startsWith("scene-")) graph = withFilter(graph, job.branding.filter, cutSize.width, cutSize.height);
+      const place = planned ? planned.list.findIndex((part) => part.name === name) : -1;
+      if (place >= 0) {
+        // Direkt aus der Aufnahme in den fertigen Schnitt: Das Bild wird so nur einmal komprimiert.
+        const take = {
+          inputs, files,
+          // Feine Zeitbasis wie in einer Videodatei: Sonst rundet die Zeitlupe jedes Bild auf ganze Bilder der Aufnahme.
+          before: graph.replace(/\[v\]$/, "[ready];[ready]settb=1/15360[game_in];"),
+          part: { ...planned.list[place], from: { video: "[game_in]", overlay: `[${overlay}]`, audio: `[${audio}]` } },
+        };
+        planned.takes[place] = take;
+        // Geht der Stil bei einem Teil nicht, entstehen danach alle Teile gemeinsam im nächsten Versuch.
+        if (planned.error) return;
+        try {
+          take.cut = await cutPart(planned.attempts[0], take, place, 0);
+        } catch (error) {
+          if (planned.attempts.length < 2) throw error;
+          planned.error = error;
+        }
+        return;
+      }
       const graphName = await artifact(name + ".graph", graph);
       const output = path.join(work, name + (overlay ? ".mov" : ".mp4"));
       const required = [
@@ -290,14 +317,19 @@ export async function renderBranding({
       try {
         await rewind({
           job, sources, work, assets, address, wordmark, execute, ffmpeg, launcher,
-          artifact, encode, progress, displayName: visualPlayerName, map: mapLabel(job.map),
+          artifact, encode, progress, displayName: visualPlayerName, map: mapLabel(job.map), slots,
+          prepare: (list) => (planned = { list, attempts: cutAttempts(list), takes: [], error: null }),
         });
+        const cuts = planned.error
+          ? await cutAll(planned.takes, planned.attempts, 1, planned.error)
+          : planned.takes.map((take) => take.cut);
+        return await finish(cuts);
       } catch (error) {
         // Never mix incomplete Rewind parts into a fallback render.
-        parts.length = 0;
+        planned = null;
+        stage = "plain";
         progress("Rewind nicht verfügbar. Verwende das geprüfte FFmpeg-Branding. " + error.message);
       }
-      if (parts.length) return await finish(true);
     }
     async function inputFile(i, source, inputs) {
       if (!inputs) return null;
@@ -345,7 +377,7 @@ export async function renderBranding({
         );
       }
       await portraitTitle(true);
-      return await finish(true);
+      return await finishParts(true);
     }
     const background = `color=c=0x0d0d16:s=${w}x${h}:r=${fps}`;
     const chrome = `drawbox=x=0:y=ih*0.85:w=iw:h=${n(5)}:color=0x8b4dff:t=fill,drawbox=x=iw*0.08:y=ih*0.92:w=iw*0.84:h=${n(2)}:color=0xefc96d:t=fill,drawbox=x=0:y=ih*0.94:w=iw*0.35:h=ih*0.06:color=0x8b4dff@0.35:t=fill`;
@@ -504,72 +536,141 @@ export async function renderBranding({
         ["outro.txt", "address.png", "channel.txt"],
       );
     }
-    return await finish(hasDeathcam);
-    /** Letzter Schritt: alle Teile durch einen Graphen. */
-    async function assemble({ name, graph, duration, output }) {
-      const graphName = await artifact(name, graph);
+    return await finishParts(hasDeathcam);
+    /** Pläne in der Reihenfolge, in der sie versucht werden; `null` ist der normale Schnitt ohne Edit-Stil. */
+    function cutAttempts(list) {
+      const { edit } = job.branding;
+      if (!edit) return [null];
+      const styles = [edit];
+      // Zeitlupe verlängert das Video; ein Short darf dadurch nicht über drei Minuten kommen.
+      if (job.short && edit.slow !== "off") styles.push({ ...edit, slow: "off" });
+      const attempts = [];
+      for (const style of styles) {
+        try {
+          const plan = planEdit({ parts: list, scenes: editScenes(job), fps, edit: style });
+          if (job.short && plan.duration > SHORT_MAX_SECONDS) progress("Mit Zeitlupe wäre das Short länger als drei Minuten. Neuer Versuch ohne …");
+          else attempts.push({ style, plan });
+        } catch (error) {
+          progress("Dieser Schnitt ließ sich nicht planen, einfacherer Versuch folgt. " + error.message);
+        }
+      }
+      return [...attempts, null];
+    }
+    /**
+     * Ein Teil im fertigen Schnitt, mit denselben Einstellungen wie alle anderen. Der Ton bleibt unkomprimiert und genau
+     * so lang wie das Bild, damit `join()` die Teile ohne Lücke aneinanderhängen kann.
+     */
+    async function cutPart(attempt, { inputs, files, before, part }, i, round) {
+      const { graph, duration } = attempt
+        ? editGraph({ parts: [attempt.plan.parts[i]], fps, duration: attempt.plan.parts[i].duration }, [part], { edit: attempt.style, ...cutSize })
+        : rewindCuts([part], fps, cutSize);
+      const graphName = await artifact(`${stage}-${attempt ? "edit" : "exact"}-${round}-${i}.graph`, before + graph);
+      const output = path.join(work, `${stage}-${round}-${i}.mov`);
       await execute({
         launcher,
         exe: ffmpeg,
         cwd: work,
-        files: [artifacts.get(graphName), ...parts.map(lockedFile)],
+        files: ["logo.webp", "font.ttf", graphName, ...files].map((f) => (typeof f === "string" ? artifacts.get(f) : f)),
         args: [
           "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
-          ...parts.flatMap((p) => ["-i", path.basename(p.path)]),
+          ...inputs,
+          "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000",
           "-/filter_complex", graphName,
           "-map", "[v]", "-map", "[a]",
           "-t", duration.toFixed(6), "-r", String(fps),
           "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", ...COLOR_TAGS,
-          "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
-          "-movflags", "+faststart",
+          "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2",
           output,
         ],
       });
+      return { path: output, sha256: await fileHash(output) };
     }
-    /** Zeitlupe und Effekte auf den Treffern. `false`: Dieser Weg ging nicht, das Video entsteht ohne ihn. */
-    async function finishEdited(output) {
-      const { edit } = job.branding;
-      const width = job.short ? SHORT.width : w;
-      const height = job.short ? SHORT.height : h;
-      const scenes = editScenes(job);
-      const attempts = [edit];
-      // Zeitlupe verlängert das Video; ein Short darf dadurch nicht über drei Minuten kommen.
-      if (job.short && edit.slow !== "off") attempts.push({ ...edit, slow: "off" });
-      for (const [k, style] of attempts.entries()) {
+    /** Alle Teile noch einmal ab Versuch `first`; der letzte Versuch meldet seinen Fehler nach außen. */
+    async function cutAll(takes, attempts, first = 0, error = null) {
+      for (let k = first; k < attempts.length; k++) {
+        if (error) progress("Dieser Schnitt ließ sich nicht erstellen, einfacherer Versuch folgt. " + error.message);
+        if (attempts[k]) progress("Edit-Stil: Zeitlupe und Effekte auf den Kills …");
         try {
-          const plan = planEdit({ parts, scenes, fps, edit: style });
-          if (job.short && plan.duration > SHORT_MAX_SECONDS) {
-            progress("Mit Zeitlupe wäre das Short länger als drei Minuten. Neuer Versuch ohne …");
-            continue;
-          }
-          const { graph, duration } = editGraph(plan, parts, { edit: style, width, height });
-          progress("Edit-Stil: Zeitlupe und Effekte auf den Kills …");
-          await assemble({ name: `edit-${k}.graph`, graph, duration, output });
-          return true;
+          return await inParallel(slots, takes, (take, i) => cutPart(attempts[k], take, i, k));
+        } catch (reason) {
+          error = reason;
+        }
+      }
+      throw error;
+    }
+    async function publish(run) {
+      const partial = path.join(work, "tecmon-highlight.mp4");
+      const final = path.join(directory, "tecmon-highlight.mp4");
+      await run(partial);
+      await rename(partial, final);
+      progress(`Branding und Schnitt fertig nach ${Math.round((Date.now() - startedAt) / 1000)} Sekunden (bis zu ${slots} Szenen gleichzeitig).`);
+      return final;
+    }
+    /** Fertige Teile aneinanderhängen: Bild unverändert übernehmen, Ton einmal am Stück komprimieren. */
+    function finish(cuts) {
+      progress("Szenen werden bildgenau zusammengefügt …");
+      return publish(async (output) => {
+        const list = await artifact(`${stage}.txt`, cuts.map((c) => `file '${path.basename(c.path)}'`).join("\n"));
+        await execute({
+          launcher,
+          exe: ffmpeg,
+          cwd: work,
+          files: [artifacts.get(list), ...cuts],
+          args: [
+            "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
+            "-f", "concat", "-safe", "1", "-i", list,
+            "-map", "0:v:0", "-map", "0:a:0", "-c:v", "copy",
+            "-af", "asetpts=N/SR/TB", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
+            "-movflags", "+faststart",
+            output,
+          ],
+        });
+      });
+    }
+    /** FFmpeg-Weg ohne Rewind: Hier sind die Teile schon gerendert. */
+    async function finishParts(exactCuts) {
+      if (exactCuts || job.branding.edit) {
+        const takes = parts.map((part) => ({
+          inputs: ["-i", path.basename(part.path)],
+          files: [lockedFile(part)],
+          before: "",
+          part: { ...part, from: { video: "[0:v:0]", overlay: "[0:v:1]", audio: "[0:a]" } },
+        }));
+        const attempts = cutAttempts(parts);
+        // Ohne Deathcam blendet der normale Schnitt weich über, das geht nur mit allen Teilen zusammen.
+        if (!exactCuts) attempts.pop();
+        try {
+          if (attempts.length) return await finish(await cutAll(takes, attempts));
         } catch (error) {
+          if (exactCuts) throw error;
           progress("Dieser Schnitt ließ sich nicht erstellen, einfacherer Versuch folgt. " + error.message);
         }
       }
-      return false;
-    }
-    async function finish(exactCuts) {
-      const partial = path.join(work, "tecmon-highlight.mp4");
-      const final = path.join(directory, "tecmon-highlight.mp4");
-      if (job.branding.edit && (await finishEdited(partial))) {
-        await rename(partial, final);
-        return final;
-      }
-      if (exactCuts || motion) {
-        progress(exactCuts ? "Szenen werden bildgenau zusammengefügt …" : "Intro, Szenen und Übergänge werden weich überblendet …");
-        const { graph, duration } = exactCuts
-          ? rewindCuts(parts, fps, { width: job.short ? SHORT.width : w, height: job.short ? SHORT.height : h })
-          : crossfadeGraph(parts, fps);
-        await assemble({ name: "final.graph", graph, duration, output: partial });
-      } else {
-        const list = await artifact(
-          "parts.txt",
-          parts.map((p) => `file '${path.basename(p.path)}'`).join("\n"),
-        );
+      return publish(async (output) => {
+        if (motion) {
+          progress("Intro, Szenen und Übergänge werden weich überblendet …");
+          const { graph, duration } = crossfadeGraph(parts, fps);
+          const graphName = await artifact("final.graph", graph);
+          await execute({
+            launcher,
+            exe: ffmpeg,
+            cwd: work,
+            files: [artifacts.get(graphName), ...parts.map(lockedFile)],
+            args: [
+              "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
+              ...parts.flatMap((p) => ["-i", path.basename(p.path)]),
+              "-/filter_complex", graphName,
+              "-map", "[v]", "-map", "[a]",
+              "-t", duration.toFixed(6), "-r", String(fps),
+              "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", ...COLOR_TAGS,
+              "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
+              "-movflags", "+faststart",
+              output,
+            ],
+          });
+          return;
+        }
+        const list = await artifact("parts.txt", parts.map((p) => `file '${path.basename(p.path)}'`).join("\n"));
         progress("Intro und Highlight-Szenen werden zusammengefügt …");
         await execute({
           launcher,
@@ -577,27 +678,13 @@ export async function renderBranding({
           cwd: work,
           files: [artifacts.get(list), ...parts.map(lockedFile)],
           args: [
-            "-hide_banner",
-            "-loglevel",
-            "error",
-            "-nostdin",
-            "-y",
-            "-f",
-            "concat",
-            "-safe",
-            "1",
-            "-i",
-            list,
-            "-c",
-            "copy",
-            "-movflags",
-            "+faststart",
-            partial,
+            "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
+            "-f", "concat", "-safe", "1", "-i", list,
+            "-c", "copy", "-movflags", "+faststart",
+            output,
           ],
         });
-      }
-      await rename(partial, final);
-      return final;
+      });
     }
   } finally {
     // Only remove the freshly generated work directory underneath this job's own branding-work folder.
