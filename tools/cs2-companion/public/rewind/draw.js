@@ -1,8 +1,10 @@
 // Called only by the isolated renderer. No device input or access to the user's profile.
 async function draw() {
   const { kind, width, height, fps, frames, scene } = await (await fetch("./plan")).json();
+  // Selectable titles: only these fixed modules, anything else keeps the first look.
+  const look = kind === "intro" || kind === "outro" ? { scope: "./scope.js", holo: "./holo.js", flash: "./flash.js" }[scene.look] : null;
   const { boot } = await import(
-    kind === "hud" ? "./deck.js" : kind === "intro" || kind === "switch" ? "./intro.js" : "./outro.js"
+    look ?? (kind === "hud" ? "./deck.js" : kind === "intro" || kind === "switch" ? "./intro.js" : "./outro.js")
   );
   const paint = await boot(width, height, scene, kind);
   const type = kind === "hud" ? "image/png" : "image/jpeg";

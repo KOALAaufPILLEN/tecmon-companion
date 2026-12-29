@@ -1,4 +1,5 @@
 import { cleanEdit } from "./video-edit.mjs";
+import { cleanTitles } from "./title-looks.mjs";
 import { shareCode } from "./share-code.mjs";
 import { profileBadgeIds } from "./public/rewind/badges.js";
 import { videoText } from "./public/rewind/video-text.js";
@@ -22,6 +23,7 @@ export function validateJob(value) {
   for (const field of ["enabled", "intro", "outro"])
     if (style[field] !== undefined && typeof style[field] !== "boolean") fail();
   const edit = cleanEdit(style.edit);
+  const titles = cleanTitles(style.titles);
   const branding = {
     // Alte Aufträge dürfen die Felder noch enthalten, die Videoteile sind jetzt fest.
     enabled: true,
@@ -34,6 +36,8 @@ export function validateJob(value) {
     ...(filterId(style.filter) ? { filter: style.filter } : {}),
     // Edit-Stil (video-edit-v1): Zeitlupe und Effekte auf Treffern; unbekannt = normaler Schnitt.
     ...(edit ? { edit } : {}),
+    // Aussehen von Intro und Outro (title-looks-v1), einzeln gewählt; unbekannt = Rewind. Weglassen geht nicht.
+    ...(titles ? { titles } : {}),
   };
   // X-Ray (Gegner durch Waende) ist Standard; nur ein ausdrueckliches false schaltet es ab.
   if (value.xray !== undefined && typeof value.xray !== "boolean") fail();

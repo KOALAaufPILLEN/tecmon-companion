@@ -96,6 +96,16 @@
 - Vorbild für den Stil ist expose.gg: nur die Schnittidee, nie Grafiken, Namen oder Texte von dort. Nachtkarten, andere
   Himmel und farbiger Rauch brauchen einen eigenen Nutzerentscheid. Details in [Videostil](docs/video-edit.md).
 
+## Intro und Outro zur Auswahl (`title-looks.mjs`, Nutzerwunsch 29.12.2026, ab 0.81.0)
+
+- `title-looks-v1`: `branding.titles` nur als `{ intro, outro }` aus `TITLE_LOOKS` (`rewind`, `scope`, `holo`, `flash`), getrennt wählbar,
+  ohne Angabe `rewind`. Wählbar ist nur der Look; Intro, Outro und Wasserzeichen lassen sich nie abschalten, auch nicht über eine
+  neue Kennung. Kennungen nur anhängen, neue Looks brauchen eine neue Capability und Vorschauen auf der Webseite.
+- Jeder Look zeigt Bilder der eigenen Aufnahme, TecMon-Logo und `www.TecMon.Online`, in Quer- und Hochformat, höchstens
+  `TITLE_SECONDS` lang und mit höchstens drei Blitzen je Sekunde. Neue Looks sollen etwas anderes machen, nicht nur anders färben.
+- Töne nur Effekte aus `scripts/build-title-sounds.mjs`, nie Musik oder fremde Aufnahmen. Nach Änderungen unter `public/rewind`
+  `node scripts/rewind-manifest.mjs`. Details in [Intro und Outro](docs/title-looks.md), Test `test/title-looks.test.mjs`.
+
 ## Tempo beim Schneiden (`parallel.mjs`, Nutzerwunsch 29.12.2026, ab 0.80.3)
 
 - Szenen, Titel und Spielerwechsel entstehen gleichzeitig, höchstens `workSlots()` (1 bis 6 nach Threads und Arbeitsspeicher),
