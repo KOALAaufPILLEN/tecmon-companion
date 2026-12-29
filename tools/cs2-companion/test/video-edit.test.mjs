@@ -181,7 +181,8 @@ test("Rückspulen, Comic, Stakkato, Lupe und Splitscreen schneiden wirklich ande
   const comic = cutClip("comic");
   assert.equal(comic.holds.length, 3, "jeder Kill hält kurz an");
   for (const hold of comic.holds) assert.ok(Math.abs(hold.duration - 0.45) < 0.03);
-  assert.match(graph("comic"), /edgedetect=.*mode=colormix/);
+  assert.match(graph("comic"), /edgedetect=.*mode=wires.*blend=c0_mode=multiply/);
+  assert.doesNotMatch(graph("comic", "some", [1920, 1080]).split(";").find((s) => s.includes("[h0]")), /blend|edgedetect/);
   const stutter = cutClip("stutter");
   assert.deepEqual(stutter.beats.map((b) => b.zoom), [0, 0.16, 0.34, 0, 0.16, 0.34]);
   assert.equal(stutter.echoes.length, 4);
@@ -198,6 +199,22 @@ test("Rückspulen, Comic, Stakkato, Lupe und Splitscreen schneiden wirklich ande
         for (const input of ["[0:v:0]", "[0:v:1]"]) assert.equal(text.split(input).length, 2, `${style} ${input}`);
         assert.match(text, /\[g0\]\[h0\]overlay=0:0:eof_action=repeat/, "TecMon-Overlay zuletzt");
       }
+});
+
+test("Lupe verschwindet, bevor die Außenkamera den Spieler selbst zeigt", () => {
+  const seen = [{ ...clipScenes[0], outside: [3.05, 6.7] }];
+  const part = cutClip("lens", "some", seen);
+  const views = part.hits.map((h) => h.view);
+  // Kill 1 und 2 enden an derselben Außenkamera, Kill 3 an seiner eigenen.
+  assert.ok(views[0] === views[1] && views[1] > part.hits[1].t && views[2] > part.hits[2].t);
+  const own = [{ ...clip[0], overlay: true }];
+  const edit = { style: "lens", slow: "some" };
+  const windows = (scenes) =>
+    editEffects({ part: cutClip("lens", "some", scenes), style: "lens", fps: 60, width: 1920, height: 1080, index: 0 }).inset("a", "b", "z", 60).at(-1);
+  assert.notEqual(windows(seen), windows(clipScenes));
+  assert.doesNotMatch(editGraph(planEdit({ parts: own, scenes: seen, fps: 60, edit }), own, { edit, width: 1920, height: 1080 }).graph, /NaN|undefined|Infinity/);
+  const cuts = [{ kind: "follow", tick: 240 }, { kind: "player", tick: 300 }];
+  assert.deepEqual(editScenes({ tickRate: 64, sequences: [{ startTick: 0, kills: [[200, 1, 0]], cuts }] })[0].outside, [3.75]);
 });
 
 test("TecMon-Overlay läuft im selben Tempo mit und liegt unverändert über Effekten und Kinobalken", () => {

@@ -30,7 +30,7 @@ export const EDIT_STYLES = Object.freeze({
   // Eigener Schnitt statt nur anderer Farben (Nutzerwunsch 29.12.2026: „die unterschiedliche Sachen machen“).
   tempo: { punch: 0.06, flash: 0.1, shake: 0, bars: false, push: 0.06, looks: [], vignette: false, blur: true, tight: false, rush: 2.4, run: 2.4, calm: 0.45, depth: 0.8, streak: true },
   replay: { punch: 0.04, flash: 0.1, shake: 0, bars: false, push: 0.12, looks: [], vignette: false, blur: false, tight: false, trick: "replay" },
-  comic: { punch: 0.05, flash: 0, shake: 0, bars: false, push: 0, looks: [], vignette: false, blur: false, tight: false, trick: "freeze" },
+  comic: { punch: 0.05, flash: 0, shake: 0, bars: false, push: 0, looks: [], vignette: false, blur: false, tight: false, trick: "freeze", inset: "comic" },
   stutter: { punch: 0.02, flash: 0, shake: 4, bars: false, push: 0.05, looks: [], vignette: false, blur: false, tight: true, trick: "stutter" },
   lens: { punch: 0.02, flash: 0.08, shake: 0, bars: false, push: 0, looks: [], vignette: false, blur: false, tight: false, inset: "lens" },
   split: { punch: 0.05, flash: 0.12, shake: 0, bars: false, push: 0, looks: [], vignette: false, blur: false, tight: false, inset: "split" },
@@ -80,6 +80,8 @@ export function editScenes(job) {
     kills: (s.kills || []).map(([tick, count], i) => ({
       t: (tick - s.startTick) / job.tickRate, count, series: series.has(`${scene}:${i}`), finale: finale.has(`${scene}:${i}`),
     })),
+    // Beginn jeder Außenkamera: dort steht in der Bildmitte der Spieler selbst, nicht mehr der Gegner.
+    outside: (s.cuts || []).filter((c) => c.kind !== "player").map((c) => (c.tick - s.startTick) / job.tickRate),
     keepHead: Boolean(s.deathcam) || (s.cuts || []).some((c) => c.kind !== "player" && c.tick < (s.kills?.[0]?.[0] ?? Infinity)),
   }));
 }
@@ -282,6 +284,12 @@ export function planEdit({ parts, scenes, fps, edit }) {
       }
       return null;
     };
+    const outside = (part.scene !== undefined && scenes[part.scene].outside) || [];
+    /** Ab wann nach diesem Kill die Außenkamera zu sehen ist (Videozeit), sonst `null`. */
+    const leaves = (kill, pass) => {
+      const cut = outside.filter((x) => x >= kill).sort((a, b) => a - b)[0];
+      return cut === undefined ? null : place(cut, pass);
+    };
     // Zusammenhängende Abschnitte einer Art als Zeitfenster für die Effekte.
     const spans = [];
     let y = 0;
@@ -296,7 +304,7 @@ export function planEdit({ parts, scenes, fps, edit }) {
     const passes = [...Array(take + 1).keys()];
     // Jeder Durchgang durch einen Kill ist ein Treffer; `echo` sind Wiederholungen desselben Kills.
     const shown = kills
-      .flatMap((k) => passes.map((pass) => ({ t: place(k.t, pass), count: k.count })).filter((h) => h.t !== null).map((h, i) => ({ ...h, echo: i > 0 })))
+      .flatMap((k) => passes.map((pass) => ({ t: place(k.t, pass), count: k.count, view: leaves(k.t, pass) })).filter((h) => h.t !== null).map((h, i) => ({ ...h, echo: i > 0 })))
       .sort((a, b) => a.t - b.t);
     const strikes = shown.map((h, i) => {
       const span = slow.find((s) => h.t >= s.t - 1e-6 && h.t < s.t + s.duration);
@@ -308,7 +316,7 @@ export function planEdit({ parts, scenes, fps, edit }) {
       duration: (last - at) / fps,
       frames: last - at,
       // Treffer in Sekunden ab Beginn dieses Teils im fertigen Video.
-      hits: strikes.filter((h) => !h.echo).map(({ t, count, slow }) => ({ t, count, slow })),
+      hits: strikes.filter((h) => !h.echo).map(({ t, count, slow, view }) => ({ t, count, slow, ...(view === null ? {} : { view }) })),
       echoes: strikes.filter((h) => h.echo).map(({ t, count, slow }) => ({ t, count, slow })),
       slows: slow, rushes: windows("rush"), backs: windows("back"), holds: windows("hold"), beats: windows("beat"),
     });
@@ -411,14 +419,6 @@ export function editEffects({ part, style: name, fps, width, height, index }) {
     const on = during(part.backs);
     filters.push(`hue=s=0.2:${on}`, `chromashift=cbh=${px(8)}:crh=${-px(8)}:${on}`, `drawgrid=w=0:h=${px(8)}:t=${px(3)}:c=black@0.28:${on}`, `noise=alls=16:allf=t:${on}`, ...rewindMark(px, width, height, on));
   }
-  // Standbild als Comic: wenige Farbstufen, kräftige Farben und dunkle Umrisse.
-  if (part.holds?.length) {
-    const on = during(part.holds);
-    // `colormix` mischt das Kantenbild zur Hälfte ein und halbiert dabei Helligkeit und Farbe; beides danach zurückholen.
-    filters.push(`lutyuv=y='floor(val/36)*36+18':${on}`, `edgedetect=low=0.06:high=0.18:mode=colormix:${on}`, `eq=saturation=1.7:contrast=1.5:brightness=0.24:${on}`, "format=yuv420p");
-    const line = px(10);
-    filters.push(`drawbox=x=0:y=0:w=iw:h=ih:t=${line}:c=0xefc96d:${on}`);
-  }
   if (style.grade) filters.push(GRADES[style.grade](px));
   // Farbe kommt mit dem Treffer zurück, bleibt in der Zeitlupe und verblasst danach.
   if (style.colour) {
@@ -437,7 +437,7 @@ export function editEffects({ part, style: name, fps, width, height, index }) {
     const dark = hits.map((h) => `if(gte(t,${n(h.t)}),min(1,(t-${n(h.t)})/0.12)*exp(-3*max(0,t-${n(h.t + Math.max(h.slow, 0.35))})),0)`);
     filters.push(`vignette=angle='PI/12+PI/5.5*min(1,${sum(dark)})':eval=frame`);
   }
-  const inset = style.inset ? INSETS[style.inset]({ hits, slows, width, height, px }) : null;
+  const inset = style.inset ? INSETS[style.inset]({ hits, slows, holds: part.holds ?? [], during, width, height, px }) : null;
   if (style.bars && slows.length && width > height) {
     // Kinobalken fahren zur Zeitlupe ein und danach wieder heraus.
     const bar = 2 * Math.round((height * 0.105) / 2);
@@ -477,9 +477,25 @@ function merged(windows) {
 }
 /** Zweites Bild aus der Bildmitte, denn dort liegt das Fadenkreuz. Ergebnis: Filterkette von `[from]` nach `[to]`. */
 const INSETS = {
-  /** Lupe: fährt kurz vor dem Kill von der Seite herein und zeigt das Fadenkreuz groß. */
+  /** Standbild als Comic: wenige Farbstufen, kräftige Farben, dunkle Umrisse und ein goldener Rahmen. */
+  comic({ holds, during, px }) {
+    if (!holds.length) return null;
+    const on = during(holds);
+    const soft = `gblur=sigma=${px(3)}:${on}`;
+    return (from, to, id) => [
+      `[${from}]split[${id}a][${id}b]`,
+      `[${id}a]${soft},lutyuv=y='min(235,floor(val/32)*32+30)':${on},eq=saturation=1.45:contrast=1.1:${on},format=yuv420p[${id}c]`,
+      `[${id}b]format=gray,gblur=sigma=${px(2)}:${on},edgedetect=low=0.03:high=0.08:mode=wires:${on},${`dilation=${on},`.repeat(px(2))}negate=${on},format=yuv420p,lutyuv=y='min(255,val*1.09)':${on}[${id}d]`,
+      // Nur die Helligkeit malnehmen; außerhalb des Standbilds geht das Bild unverändert durch.
+      `[${id}c][${id}d]blend=c0_mode=multiply:c1_mode=normal:c1_opacity=1:c2_mode=normal:c2_opacity=1:${on},drawbox=x=0:y=0:w=iw:h=ih:t=${px(10)}:c=0xefc96d:${on},format=yuv420p[${to}]`,
+    ];
+  },
+  /** Lupe: fährt kurz vor dem Kill von der Seite herein und zeigt das Fadenkreuz groß, nie während der Außenkamera. */
   lens({ hits, width, height, px }) {
-    const windows = merged(hits.map((h) => ({ t: Math.max(0.2, h.t - 0.35), duration: Math.max(h.slow, 0.8) + 0.35 })));
+    const windows = merged(hits.map((h) => {
+      const from = Math.max(0.2, h.t - 0.35);
+      return { t: from, duration: Math.min(h.t + Math.max(h.slow, 0.8), (h.view ?? Infinity) - 0.2) - from };
+    }).filter((w) => w.duration > 0.3));
     if (!windows.length) return null;
     const wide = width > height;
     const side = even(wide ? height * 0.4 : width * 0.46);

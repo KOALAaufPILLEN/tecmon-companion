@@ -17,9 +17,9 @@ Kennungen durch. Ohne Angabe bleibt der Endschnitt unverändert.
 | `focus` „Fokus“ | nach dem Treffer nah heran, dunkler Rand, etwas schärfer |
 | `tempo` „Tempo“ | die ganze Szene läuft 2,4-fach, jeder Kill 0,45 Sekunden davor und danach normal oder in Zeitlupe |
 | `replay` „Rückspulen“ | nach dem letzten Kill eines Spielzugs zurückspulen und noch einmal nah und langsam zeigen |
-| `comic` „Comic“ | wenige Farben, dunkle Konturen, goldener Rahmen, kurzes Standbild auf Treffern |
+| `comic` „Comic“ | bei jedem Treffer kurzes Standbild wie gezeichnet: wenige kräftige Farben, dunkle Konturen, goldener Rahmen |
 | `stutter` „Stakkato“ | der Treffer läuft dreimal hintereinander, jedes Mal näher, dazu knappere Szenen |
-| `lens` „Lupe“ | nach dem Treffer ein kleines Fenster mit dem vergrößerten Fadenkreuz |
+| `lens` „Lupe“ | kurz vor dem Treffer fährt ein kleines Fenster mit dem vergrößerten Fadenkreuz herein und verschwindet vor der Außenkamera |
 | `split` „Splitscreen“ | auf Treffern kurz drei Bildstreifen mit eigenen Farben |
 
 Die Stile ab `quick` brauchen `video-edit-v2` (Nutzerwunsch 29.12.2026). Vorschaubilder für die Webseite rechnet
