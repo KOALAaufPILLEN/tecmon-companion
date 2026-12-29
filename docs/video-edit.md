@@ -9,18 +9,49 @@ Kennungen durch. Ohne Angabe bleibt der Endschnitt unverändert.
 | `clean` „Ruhig“ | kleiner Zoom und kurzer Blitz beim Kill |
 | `cinema` „Kino“ | dazu Balken und Filmfarben in der Zeitlupe, langsame Fahrt, dunkler Rand |
 | `hard` „Hart“ | dazu starker Zoom, Wackeln, Unschärfe, wechselnde Farben und knappere Szenen |
+| `quick` „Schnell“ | knappere Szenen wie „Hart“, nur ein kurzer Akzent, keine Farben |
+| `neon` „Neon“ | ganze Szene violett und kräftig, Farbversatz auf Treffern, Zeitlupe pink oder cyan |
+| `mono` „Schwarz-Weiß“ | ganze Szene schwarz-weiß, nach jedem Treffer kommt die Farbe kurz zurück, Balken in der Zeitlupe |
+| `retro` „Retro“ | blasse Farben, Bildkorn, feine Zeilen und leichter Farbversatz, keine Blitze |
+| `gold` „Gold“ | ganze Szene warm und golden, Balken in der Zeitlupe |
+| `focus` „Fokus“ | nach dem Treffer nah heran, dunkler Rand, etwas schärfer |
+| `tempo` „Tempo“ | die ganze Szene läuft 2,4-fach, jeder Kill 0,45 Sekunden davor und danach normal oder in Zeitlupe |
+| `replay` „Rückspulen“ | nach dem letzten Kill eines Spielzugs zurückspulen und noch einmal nah und langsam zeigen |
+| `comic` „Comic“ | bei jedem Treffer kurzes Standbild wie gezeichnet: wenige kräftige Farben, dunkle Konturen, goldener Rahmen |
+| `stutter` „Stakkato“ | der Treffer läuft dreimal hintereinander, jedes Mal näher, dazu knappere Szenen |
+| `lens` „Lupe“ | kurz vor dem Treffer fährt ein kleines Fenster mit dem vergrößerten Fadenkreuz herein und verschwindet vor der Außenkamera |
+| `split` „Splitscreen“ | auf Treffern kurz drei Bildstreifen mit eigenen Farben |
 
-Zeitlupe: `off`, `few` (letzter Kill je Szene), `some` (dazu Kopfschüsse), `all`. Sie wiederholt Bilder der Aufnahme mit 60 Bildern
-je Sekunde. Wird ein Short dadurch länger als 3 Minuten, entsteht er ohne Zeitlupe.
+Die Stile ab `quick` brauchen `video-edit-v2` (Nutzerwunsch 29.12.2026). Vorschaubilder für die Webseite rechnet
+`scripts/preview-video-edit.mjs` mit denselben Filtern aus dem Testbild der Webseite.
+
+Zeitlupe (seit 0.80.3, Nutzerwunsch 29.12.2026 „nicht nach jedem Kill“):
+
+| Stufe | Wo Zeitlupe läuft |
+| --- | --- |
+| `off` | nirgends |
+| `few` | am Ende eines Spielzugs: letzter von mehreren Kills eines Spielers in einer Runde, dazu der letzte Kill im Video |
+| `some` (Vorwahl der Webseite) | wie `few`, dazu beim letzten Kill einer schnellen Serie (höchstens 5 Sekunden zwischen zwei Kills) und bei Kills, die höchstens 1,2 Sekunden auseinanderliegen |
+| `all` | bei jedem Kill mit genug Platz |
+
+Liegen Kills höchstens 1,2 Sekunden auseinander, läuft eine Zeitlupe über beide, höchstens über drei. Zwischen zwei Zeitlupen einer
+Szene geht es mit 1,6-facher Geschwindigkeit weiter, vor dem nächsten Treffer wieder normal (Nutzerwunsch 29.12.2026). Vorgespult
+wird nie durch einen Kill.
+
+Der Spielzug zählt über Szenen hinweg, weil der Demo-Manager für fast jeden Kill eine eigene Szene anlegt. Kopfschüsse allein lösen
+keine Zeitlupe mehr aus. Sie wiederholt Bilder der Aufnahme mit 60 Bildern je Sekunde. Wird ein Short dadurch länger als 3 Minuten, entsteht er ohne Zeitlupe.
 
 ## Ablauf
 
-1. `editScenes()` rechnet die Kills je Szene aus dem geprüften Auftrag in Sekunden um.
-2. `planEdit()` legt Zeitlupe und Schnitt fest. Nur „Hart“ kürzt: höchstens 2,6 Sekunden Vorlauf vor dem ersten und
+1. `editScenes()` rechnet die Kills je Szene aus dem geprüften Auftrag in Sekunden um und markiert Serien und Enden (`series`, `finale`).
+2. `planEdit()` legt Zeitlupe und Schnitt fest. Nur „Hart“, „Schnell“ und „Stakkato“ kürzen: höchstens 2,6 Sekunden Vorlauf vor dem ersten und
    2,4 Sekunden nach dem letzten Kill. Deathcams und Szenen mit eigenem Kamera-Intro behalten ihren Vorlauf.
 3. `editGraph()` baut daraus feste FFmpeg-Filter. Zwischen zwei Blitzen liegen mindestens 0,36 Sekunden.
 4. Das TecMon-Overlay liegt als zweite Videospur in den Szenen und wird nach allen Effekten aufgelegt. Karte, Webadresse und Logo
    bleiben so immer scharf, farbig und über den Balken.
+
+Seit 0.80.3 läuft das je Szene in einem eigenen FFmpeg-Lauf, mehrere gleichzeitig. Das Spielbild wird dabei nur einmal komprimiert;
+die fertigen Teile werden ohne neues Komprimieren aneinandergehängt und der Ton einmal am Stück umgewandelt.
 
 Scheitert dieser Weg, entsteht das Video im normalen Schnitt und das Protokoll nennt den Grund.
 

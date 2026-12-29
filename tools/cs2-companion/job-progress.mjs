@@ -19,7 +19,7 @@ const DETAILS = [
   [/Intro/, "Intro wird erstellt …"],
   [/^Spielerwechsel/, "Spielerwechsel wird eingefügt …"],
   [/Eingabe-Panel/, "Eingabe-Panel wird gezeichnet …"],
-  [/Overlay für Szene|HUD mit dauerhaftem|YouTube Short/, "Overlay wird auf die Szenen gelegt …"],
+  [/Overlay für Szene|HUD mit dauerhaftem|YouTube Short/, "Szenen bekommen Spielerkarte und Schnitt …"],
   [/Outro/, "Outro wird erstellt …"],
   [/^Edit-Stil/, "Zeitlupe und Effekte kommen auf die Kills, dann entsteht das fertige Video …"],
   [/zusammengefügt|überblendet|bildgenau angefügt/, "Alles wird zum fertigen Video zusammengefügt …"],

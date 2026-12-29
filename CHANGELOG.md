@@ -3,6 +3,48 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.80.3 · Videos entstehen schneller, zwölf neue Videostile, Zeitlupe an den Höhepunkten, Gefallene bleiben liegen (29.12.2026)
+
+Stand: mit diesem Eintrag gemergt (PR #277, enthält #275); 0.80.1 wurde nicht einzeln veröffentlicht. Node-Tests bestanden. Alter und neuer
+Schnitt mit denselben Testszenen Bild für Bild verglichen: gleiche Bildzahl, gleiche Zeitlupe, gleicher Ton. Am 29.12.2026 mit einer neuen
+CS2-Aufnahme unter Windows geprüft (10 Szenen, Dust II): Gefallene liegen ab dem ersten Bild.
+
+**Schneller**
+
+- Nutzerwunsch 29.12.2026 („es dauert extrem lange“): Ich zeichne Spielerkarten und schneide Szenen jetzt gleichzeitig statt
+  nacheinander. Wie viele, richtet sich nach Prozessor und Arbeitsspeicher (1 bis 6).
+- Jede Szene wird nur noch einmal komprimiert. Vorher entstand erst eine Zwischendatei und dann noch einmal das ganze Video am
+  Stück. Das spart Zeit und erhält etwas mehr Bildqualität.
+- Den Ton nach der Aufnahme und die Prüfung der Szenen erledige ich ebenfalls gleichzeitig.
+- Geht der Videostil bei einer Szene nicht, entsteht das ganze Video wie bisher im normalen Schnitt.
+- Fehlt nach der Aufnahme eine Rohdatei, bleiben jetzt alle Rohaufnahmen liegen, statt dass schon ein Teil umgewandelt ist.
+- Das Protokoll nennt am Ende, wie lange Branding und Schnitt gedauert haben.
+- Gemessen am 29.12.2026 auf dem PC des Nutzers (i9-13900HX, RTX 4080 Laptop) mit denselben zehn Szenen: Branding und Schnitt 80 statt
+  300 Sekunden, ohne die Aufnahme in CS2.
+- Grenze: Die Aufnahme in CS2 läuft in Echtzeit und wird dadurch nicht kürzer. Beim Schneiden ist der PC stärker ausgelastet
+  als vorher, dafür kürzer.
+
+**Videostile und Zeitlupe**
+
+- Sechs neue Videostile (Nutzerwunsch): „Schnell“ mit knappen Szenen ohne Farblook, „Neon“ in Violett und Pink, „Schwarz-Weiß“ mit Farbe nur nach
+  Treffern, „Retro“ mit blassen Farben und Bildkorn, „Gold“ mit warmen Farben und „Fokus“ mit Heranfahren und dunklem Rand. Neue Capability
+  `video-edit-v2`. Alle Stile sind als ganze Szene mit
+  Overlay gerendert und angesehen. „Neon“, „Gold“, „Retro“ und „Fokus“ brauchen im Endschnitt bis zu einem Drittel länger als „Kino“.
+- Sechs weitere Stile, die anders schneiden statt nur anders zu färben (Nutzerwunsch): „Tempo“ läuft durchgehend mit 2,4-facher
+  Geschwindigkeit und nur bei jedem Kill kurz normal, mit eingeschalteter Zeitlupe werden Kill-Serien und das Ende langsam. „Rückspulen“
+  zeigt den letzten Kill eines Spielzugs noch einmal nah und langsam. „Comic“ zeichnet Konturen und hält bei Treffern kurz an. „Stakkato“ wiederholt den
+  Treffer dreimal. „Lupe“ vergrößert das Fadenkreuz in einem Fenster. „Splitscreen“ teilt das Bild kurz in drei Streifen. Alle sind an
+  einer echten CS2-Szene gerendert und angesehen, der Ton nur gemessen.
+- Fallen Kills höchstens 1,2 Sekunden nacheinander, läuft jetzt eine Zeitlupe über beide. Bis zur nächsten geht es kurz schneller weiter
+  (Nutzerwunsch).
+- Zeitlupe (Nutzerwunsch): Sie läuft nur noch am Ende eines Spielzugs, also beim letzten von mehreren Kills einer Runde und beim
+  letzten Kill im Video, und bei schnellen Kill-Serien. Vorher bekam der letzte Kill jeder Szene Zeitlupe. Weil fast jeder
+  Kill eine eigene Szene ist, lief sie dadurch nach fast jedem Kill. Im Video des Nutzers sind es jetzt 17 statt 32 von 34 Kills.
+- Kopfschüsse allein lösen keine Zeitlupe mehr aus. Wer sie überall möchte, wählt „Alle Kills“.
+- Behoben: Am Anfang einer Szene richteten sich schon getötete Spieler noch einmal auf und fielen erneut um. CS2 baut sie nach dem Sprung in der
+  Demo neu auf. Der Companion springt jetzt 3 Sekunden statt 1 Sekunde vor die Szene und zeigt schon dort die richtige Sicht.
+- Grenze: Die Aufnahme dauert dadurch je Szene etwa 2 Sekunden länger.
+
 ## 0.80.2 · Schon geladene Demos nicht noch einmal laden (29.12.2026)
 
 Stand: mit diesem Eintrag gemergt (Webseite: „Demo-Manager ohne Umwege“ vom 29.12.2026). Geprüft mit Node-Tests samt nachgestellter

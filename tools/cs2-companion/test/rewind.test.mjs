@@ -177,6 +177,7 @@ test("Rewind uses locked frames and source files, first and last scene, isolated
   const plans = [],
     pictures = [],
     durations = [];
+  let order = "";
   const image = Buffer.alloc(64, 0xff);
   image[1] = 0xd8;
   const draw = async ({ plan, resources, output }) => {
@@ -192,6 +193,7 @@ test("Rewind uses locked frames and source files, first and last scene, isolated
     job: { ...job, short: true },
     directory,
     assets,
+    slots: 3,
     rewind: (options) => renderRewind({ ...options, edge: "fixture", draw }),
     probe: async (_, file) => ({
       width: 1920,
@@ -209,19 +211,26 @@ test("Rewind uses locked frames and source files, first and last scene, isolated
         pictures.push(paths.indexOf(files[0].path));
         return writeFile(output, image);
       }
+      if (args.includes("concat")) {
+        order = await readFile(path.join(cwd, args[args.indexOf("-i") + 1]), "utf8");
+        assert.deepEqual(files.slice(1).map((f) => path.basename(f.path)), order.match(/cut-[\d-]+\.mov/g));
+        assert.equal(args[args.indexOf("-c:v") + 1], "copy");
+        return writeFile(output, "mp4");
+      }
       const graph = await readFile(path.join(cwd, args[args.indexOf("-/filter_complex") + 1]), "utf8");
       assert.doesNotMatch(graph, /Player|Opfer|765611/);
-      if (!graph.includes("concat=")) {
-        assert.ok(files.some((f) => f.path.endsWith(".frames")));
-        if (graph.includes("overlay=")) assert.match(graph, /crop=1080:1920/);
-        else assert.ok(files.some((f) => f.path.endsWith(".m4a")));
-      }
+      assert.ok(files.some((f) => f.path.endsWith(".frames")));
+      if (graph.includes("overlay=")) assert.match(graph, /crop=1080:1920/);
+      else assert.ok(files.some((f) => f.path.endsWith(".m4a")));
+      assert.ok(args.includes("pcm_s16le"), "Ton erst am Ende komprimieren");
       durations.push(Number(args[args.indexOf("-t") + 1]));
       await writeFile(output, "mp4");
     },
   });
   assert.equal(await readFile(file, "utf8"), "mp4");
-  assert.deepEqual(pictures, [1, 1, 0, 2, 2]);
+  assert.deepEqual(pictures.sort(), [0, 1, 1, 2, 2]);
+  const place = (p) => (p.kind === "intro" ? 0 : p.kind === "outro" ? 9 : p.scene.meta.scene);
+  plans.sort((a, b) => place(a) - place(b));
   assert.deepEqual(
     plans.map((p) => p.kind),
     ["intro", "hud", "hud", "hud", "outro"],
@@ -234,7 +243,8 @@ test("Rewind uses locked frames and source files, first and last scene, isolated
   assert.deepEqual(plans[3].scene.meta.badges, []);
   assert.equal(plans[3].scene.meta.death, "Opfer");
   assert.equal(plans[3].scene.track, null);
-  assert.deepEqual(durations, [5, 1, 2, 0.5, 5, 13.5]);
+  assert.deepEqual(durations.sort(), [0.5, 1, 2, 5, 5]);
+  assert.deepEqual(order.split("\n"), [0, 1, 2, 3, 4].map((i) => `file 'cut-0-${i}.mov'`), "Reihenfolge des Videos, egal was zuerst fertig war");
   assert.deepEqual(await readdir(path.join(directory, "branding-work")), []);
 });
 
@@ -259,7 +269,8 @@ test("team video preserves all three scenes and adds one transition except on a 
     return { path: output, sha256: sha256("checked") };
   };
   for (const deathcam of ["", "Alpha"]) {
-    const parts = [], stills = [];
+    const parts = new Map(), stills = [];
+    let order = [];
     await renderBranding({
       job: {
         ...job, branding: { intro: false, outro: false },
@@ -269,8 +280,12 @@ test("team video preserves all three scenes and adds one transition except on a 
       rewind: (options) => renderRewind({ ...options, edge: "fixture", draw }),
       probe: async () => ({ width: 1280, height: 720, duration: 0.6, fps: 30, audio: false }),
       progress: (message) => assert.doesNotMatch(message, /nicht verfügbar/),
-      execute: async ({ args, files }) => {
+      execute: async ({ args, files, cwd }) => {
         const output = args.at(-1);
+        if (args.includes("concat")) {
+          order = (await readFile(path.join(cwd, args[args.indexOf("-i") + 1]), "utf8")).match(/cut-[\d-]+\.mov/g);
+          return writeFile(output, "mp4");
+        }
         if (output.endsWith(".jpg")) {
           assert.equal(files.length, 1);
           assert.equal(files[0].sha256, sha256("mock-source"));
@@ -279,19 +294,19 @@ test("team video preserves all three scenes and adds one transition except on a 
           jpeg[1] = 0xd8;
           return writeFile(output, jpeg);
         }
-        if (path.basename(output).startsWith("switch-")) {
-          assert.ok(files.some((f) => f.path.endsWith("switch-rewind-1.frames")));
+        if (files.some((f) => f.path.endsWith("switch-rewind-1.frames"))) {
           assert.ok(!files.some((f) => /cyber-stinger|motion-switch/.test(f.path)));
-          assert.ok(args.includes("1:a:0"), "silence keeps the original game sound on its own timeline");
+          const graph = await readFile(path.join(cwd, args[args.indexOf("-/filter_complex") + 1]), "utf8");
+          assert.match(graph, /\[1:a:0\]apad/, "silence keeps the original game sound on its own timeline");
         }
-        parts.push(Number(args[args.indexOf("-t") + 1]));
+        parts.set(path.basename(output), Number(args[args.indexOf("-t") + 1]));
         await writeFile(output, "mp4");
       },
     });
     const transition = deathcam ? [] : [sequenceFile(a, 0), sequenceFile(b, 1), sequenceFile(b, 1)];
     const opener = deathcam ? sequenceFile(a, 0) : sequenceFile(b, 1);
     const last = sequenceFile(sequences[2], 2);
-    assert.deepEqual(stills, [opener, opener, ...transition, last, last]);
-    assert.deepEqual(parts, deathcam ? [5, 0.6, 0.6, 0.6, 5, 11.8] : [5, 0.6, 1.1, 0.6, 0.6, 5, 12.9]);
+    assert.deepEqual(stills.sort(), [opener, opener, ...transition, last, last].sort());
+    assert.deepEqual(order.map((name) => parts.get(name)), deathcam ? [5, 0.6, 0.6, 0.6, 5] : [5, 0.6, 1.1, 0.6, 0.6, 5]);
   }
 });

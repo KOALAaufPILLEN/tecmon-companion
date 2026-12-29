@@ -78,13 +78,36 @@
   noch berechnete Stücke, eigene Dateien oder Streamingdienste. Wer Musik will, legt sie später selbst unter das fertige
   Video. Musik nur mit neuem Nutzerentscheid einbauen. Musik-Kits aus CS2 bleiben stumm (`MUTE_MUSIC`).
 - `video-edit-v1`: `branding.edit` nur als `{ style, slow }` aus `EDIT_STYLES`/`SLOW_LEVELS` (nur anhängen). Kills nie
-  wegschneiden; nur „Hart“ kürzt Vor- und Nachlauf (`HEAD`/`TAIL`), nie bei Deathcams oder eigenem Kamera-Intro. Ohne Stil
+  wegschneiden; nur „Hart“, „Schnell“ und „Stakkato“ (`tight`) kürzen Vor- und Nachlauf (`HEAD`/`TAIL`), nie bei Deathcams oder eigenem Kamera-Intro. Ohne Stil
   bleibt der Schnitt gleich. Scheitert der Stil, entsteht das Video im normalen Schnitt.
+- `video-edit-v2` (Nutzerwunsch 29.12.2026, „ein wenig mehr Auswahl“): Stile ab `quick`. Nur feste Filter und Zahlen in `EDIT_STYLES`, `LOOKS`
+  und `GRADES`; Pixelwerte mit der Bildhöhe rechnen. Stile ab `tempo` machen etwas anderes statt nur anderer Farben (Nutzerwunsch
+  29.12.2026): eigener Schnitt (`run`, `trick`) oder zweites Bild (`inset`). Vorgespult wird nie durch einen Kill. „Tempo“ (Nutzerwunsch: „nur wenn ein
+  Kill kommt kurz normal“) läuft durchgehend schnell und bleibt mit der Zeitlupe kombinierbar. Nach dem Release von v2 brauchen weitere Stile wieder eine neue Capability und Vorschaubilder für die
+  Webseite (`scripts/preview-video-edit.mjs`, nur aus deren Testbild).
 - Das TecMon-Overlay (Spielerkarte, `www.TecMon.Online`, Logo) läuft dabei als eigene Videospur mit und wird zuletzt
   unverändert über Zoom, Farben und Kinobalken gelegt. Effekte nie auf das Overlay anwenden (Test in `video-edit.test.mjs`).
+- Zeitlupe (Nutzerwunsch 29.12.2026, „nur am Ende der Szene … oder wenn mehrere Kills nacheinander kommen, nicht nach jedem Kill“):
+  `few` nur am Ende eines Spielzugs, `some` (Vorwahl) dazu bei schnellen Kill-Serien, jeder Kill nur bei `all`. Gerechnet je
+  Spieler und Runde über Szenen hinweg (`highlights()`), nie je Szene und nie nach Kopfschuss. Liegen Kills höchstens
+  `PAIR` auseinander, läuft eine Zeitlupe über beide (höchstens drei), zwischen zwei Zeitlupen einer Szene geht es kurz schneller weiter
+  (Nutzerwunsch 29.12.2026). Tests nicht lockern.
 - Höchstens drei Blitze je Sekunde (`FLASH_GAP`, Schutz bei Lichtempfindlichkeit), nicht lockern.
 - Vorbild für den Stil ist expose.gg: nur die Schnittidee, nie Grafiken, Namen oder Texte von dort. Nachtkarten, andere
   Himmel und farbiger Rauch brauchen einen eigenen Nutzerentscheid. Details in [Videostil](docs/video-edit.md).
+
+## Tempo beim Schneiden (`parallel.mjs`, Nutzerwunsch 29.12.2026, ab 0.80.3)
+
+- Szenen, Titel und Spielerwechsel entstehen gleichzeitig, höchstens `workSlots()` (1 bis 6 nach Threads und Arbeitsspeicher),
+  nur über `inParallel()`: Ergebnisse in fester Reihenfolge, ein Fehler erst, wenn nichts mehr läuft. Nichts in fester
+  Reihenfolge erwarten, was in `renderRewind()` je Teil passiert.
+- Das Spielbild wird nur einmal komprimiert: Aufnahme, Filter, Effekte und Overlay in einem FFmpeg-Lauf je Teil (`cutPart()`),
+  danach hängt `finish()` die Teile ohne neues Komprimieren aneinander. Ton bis dahin unkomprimiert, je Teil genau so lang wie sein
+  Bild. Alle Teile brauchen dieselben Encoder-Werte; keinen zweiten Durchlauf über das ganze Video einbauen.
+- Scheitert ein Teil im Edit-Stil, entstehen alle Teile gemeinsam im nächsten einfacheren Schnitt, nie gemischt.
+- Vor dem eigentlichen Schnitt feine Zeitbasis (`settb=1/15360`), sonst springt die Zeitlupe um ein Bild. Änderungen an diesem Weg
+  Bild für Bild gegen den vorigen Stand vergleichen (Bildzahl, SSIM je Bild, Tonlänge und Versatz).
+- Den Vorlauf vor einer Szene (`SETTLE`) nicht fürs Tempo kürzen. Zeiten nur aus Messungen auf dem PC nennen.
 
 ## Fortschritt von Videoaufträgen (`job-progress.mjs`, Nutzermeldung 26.12.2026, ab 0.76.3)
 
@@ -1744,6 +1767,9 @@ eingebaut wurde, steht im Update-Protokoll dort.
 
 ## Eigene TecMon-Engine (`internal-recorder.mjs`, `valve-download.mjs`)
 
+- Vorlauf nach jedem Demo-Sprung mindestens `SETTLE` (3 s, Nutzermeldung 29.12.2026 „Ragdolls springen wieder hoch“): CS2 baut
+  Gefallene nach einem Sprung neu auf und lässt sie noch einmal umfallen. Nicht verkürzen, auch nicht zum Beschleunigen,
+  außer eine echte Aufnahme zeigt, dass am Szenenanfang alle Toten liegen.
 - Download und Aufnahme laufen nur über die eigene Engine, ohne
   CS-Demo-Manager-Programm und ohne PostgreSQL (seit 0.40 kein Rückfall mehr,
   kein Passwort im Setup). Keinen CSDM- oder Datenbank-Weg wieder einbauen.
