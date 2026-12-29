@@ -31,6 +31,9 @@ keine Zeitlupe mehr aus. Sie wiederholt Bilder der Aufnahme mit 60 Bildern je Se
 4. Das TecMon-Overlay liegt als zweite Videospur in den Szenen und wird nach allen Effekten aufgelegt. Karte, Webadresse und Logo
    bleiben so immer scharf, farbig und über den Balken.
 
+Seit 0.80.3 läuft das je Szene in einem eigenen FFmpeg-Lauf, mehrere gleichzeitig. Das Spielbild wird dabei nur einmal komprimiert;
+die fertigen Teile werden ohne neues Komprimieren aneinandergehängt und der Ton einmal am Stück umgewandelt.
+
 Scheitert dieser Weg, entsteht das Video im normalen Schnitt und das Protokoll nennt den Grund.
 
 ## Keine Musik

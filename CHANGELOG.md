@@ -3,6 +3,35 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.80.3 · Videos entstehen schneller (29.12.2026)
+
+Stand: offener PR, noch nicht gemergt. Enthält 0.80.1 und 0.80.2. Alter und neuer Schnitt wurden mit denselben Testszenen Bild für
+Bild verglichen: gleiche Bildzahl, gleiche Zeitlupe, gleicher Ton. Auf dem PC des Nutzers ist die neue Fassung noch nicht gemessen.
+
+- Nutzerwunsch 29.12.2026 („es dauert extrem lange“): Ich zeichne Spielerkarten und schneide Szenen jetzt gleichzeitig statt
+  nacheinander. Wie viele, richtet sich nach Prozessor und Arbeitsspeicher (1 bis 6).
+- Jede Szene wird nur noch einmal komprimiert. Vorher entstand erst eine Zwischendatei und dann noch einmal das ganze Video am
+  Stück. Das spart Zeit und erhält etwas mehr Bildqualität.
+- Den Ton nach der Aufnahme und die Prüfung der Szenen erledige ich ebenfalls gleichzeitig.
+- Geht der Videostil bei einer Szene nicht, entsteht das ganze Video wie bisher im normalen Schnitt.
+- Fehlt nach der Aufnahme eine Rohdatei, bleiben jetzt alle Rohaufnahmen liegen, statt dass schon ein Teil umgewandelt ist.
+- Das Protokoll nennt am Ende, wie lange Branding und Schnitt gedauert haben.
+- Grenze: Die Aufnahme in CS2 läuft in Echtzeit und wird dadurch nicht kürzer. Beim Schneiden ist der PC stärker ausgelastet
+  als vorher, dafür kürzer.
+
+## 0.80.2 · Schon geladene Demos nicht noch einmal laden (29.12.2026)
+
+Stand: mit diesem Eintrag gemergt (Webseite: „Demo-Manager ohne Umwege“ vom 29.12.2026). Geprüft mit Node-Tests samt nachgestellter
+Übergabe aus dem Browser; eine echte CS2-Aufnahme mit übernommener Demo steht noch aus.
+
+- Nutzerwunsch 29.12.2026: Liegt die Demo eines Matches schon auf dem PC, prüfe ich sie nur kurz (Größe und Dateianfang) und
+  benutze sie. Kein zweiter Download bei Valve, keine zweite Übertragung aus dem Browser (`demo-reuse-v1`).
+- Kommt eine Demo aus dem Browser, lege ich sie unter ihrer Match-ID ab. Das nächste Video aus demselben Match startet damit
+  direkt. Kaputte oder abgeschnittene Dateien zählen nicht als vorhanden und werden neu geladen.
+- Es bleibt bei der bisherigen Frist: Geladene Demos räume ich 14 Tage nach der letzten Nutzung auf.
+- Für die Webseite: Die Beispielbilder der 50 Filter entstehen jetzt aus einer echten CS2-Szene statt aus einer Zeichnung
+  (`scripts/generate-filter-preview-videos.mjs`). Am Aussehen der Filter ändert sich nichts.
+
 ## 0.80.1 · Zeitlupe nur an den Höhepunkten, Gefallene bleiben liegen (29.12.2026)
 
 Stand: offener PR, noch nicht gemergt. Node-Tests bestanden, Zeitlupe mit dem echten Auftrag des Nutzers nachgerechnet. Eine neue

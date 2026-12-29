@@ -56,7 +56,7 @@ Versioned files, the update manifest and `SHA256SUMS.txt` are in the [latest rel
 
 Choose players and scenes on TecMon.online. I can fetch the demo through your signed-in Steam account, accept it directly from your browser, record the scenes in CS2 and render a branded MP4. The website shows progress and receives the finished video; my bubble keeps you posted too.
 
-Keep Steam signed in and close CS2 before recording. I won't end a running game to make room. Each job supports up to **40 scenes and 20 minutes of gameplay**.
+Keep Steam signed in and close CS2 before recording. I won't end a running game to make room. Each job supports up to **40 scenes and 20 minutes of gameplay**. CS2 records in real time. Afterwards I brand and cut up to six scenes at once, depending on your processor and memory, and compress the picture only once. You can close the website once the recording has started; the finished video then waits under **Letzte Videos**.
 
 | Make it yours | Available tools |
 | --- | --- |
@@ -299,11 +299,11 @@ npm start
 
 Source mode opens my local web page. Native file dialogs, the desktop figure and a managed installation require the Windows build. See [BUILDING.md](BUILDING.md) for packaging and [AGENTS.md](AGENTS.md) for contribution rules. Merging a new app version to `main` automatically triggers a release.
 
-The website checks `/bridge/state` before using a feature. Existing capability identifiers are kept stable. With `job-progress-v1`, `/bridge/job` also reports the current step, "scene x of y" while recording and branding, elapsed time and, after a failure, the step and my own error message without file paths, so the website can show what a video job is doing even after CS2 has closed. With `job-delete-v1`, the website can ask me to delete a finished job folder (video, single scenes and temporary files of that job) once its upload is confirmed and you chose not to keep the video on your PC; I refuse while I'm working on a video and never touch other jobs. With `cs2-running-v1`, the website can ask me whether `cs2.exe` is still open, so it can remind you to close the game before a recording starts; I only look at the Windows process list and answer yes, no or unknown:
+The website checks `/bridge/state` before using a feature. Existing capability identifiers are kept stable. With `job-progress-v1`, `/bridge/job` also reports the current step, "scene x of y" while recording and branding, elapsed time and, after a failure, the step and my own error message without file paths, so the website can show what a video job is doing even after CS2 has closed. With `job-delete-v1`, the website can ask me to delete a finished job folder (video, single scenes and temporary files of that job) once its upload is confirmed and you chose not to keep the video on your PC; I refuse while I'm working on a video and never touch other jobs. With `cs2-running-v1`, the website can ask me whether `cs2.exe` is still open, so it can remind you to close the game before a recording starts; I only look at the Windows process list and answer yes, no or unknown. With `demo-reuse-v1`, I tell the website whether the demo of a match is already on your PC, so it is only checked briefly instead of being downloaded or transferred again:
 
 | Available when | Capabilities |
 | --- | --- |
-| Always | `browser-demo-v1`, `xray-v1`, `insights-v1`, `insights-v2`, `demo-fetch-v1`, `job-progress-v1` |
+| Always | `browser-demo-v1`, `demo-reuse-v1`, `xray-v1`, `insights-v1`, `insights-v2`, `demo-fetch-v1`, `job-progress-v1` |
 | Managed installation | `job-delete-v1`, `clips-v1`, `video-branding-v1`, `video-style-v1`, `video-filter-v1`, `video-filter-v2`, `kill-badge-v1`, `video-edit-v1`, `profile-badges-v1`, `badge-times-v1`, `deathcam-label-v1`, `shorts-v1`, `input-overlay-v1`, `camera-points-v1`, `recorder-internal-v1` |
 | Managed installation (camera, highlights and skin setup) | `camera-script-v1`, `camera-session-v1`, `camera-angle-v1`, `auto-highlights-v1`, `skin-swap-setup-v1` |
 | Managed installation with CS2 package | `recent-matches-v1`, `stats-progress-v1` |
