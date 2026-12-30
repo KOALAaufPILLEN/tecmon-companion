@@ -7,7 +7,7 @@ import os from "node:os";
 import { verifyBrandingPack, sha256 } from "../branding-assets.mjs";
 import { renderBranding, sequenceFile } from "../video-branding.mjs";
 import { validateJob } from "../job.mjs";
-import { SHORT_FRAME, SHORT_HEADER, SHORT_KEYS, SHORT_SAFE_BOTTOM, shortZones } from "../public/rewind/short-layout.js";
+import { SHORT_FRAME, SHORT_HEADER, SHORT_SAFE_BOTTOM, shortZones } from "../public/rewind/short-layout.js";
 import { composeShort, shortViews } from "../short-stage.mjs";
 import { EDIT_STYLES, editGraph, planEdit } from "../video-edit.mjs";
 import { cleanInputs, renderInputPanel, mousePath, shortScene, KEYS, KEY_MASK, SHORT, PAD } from "../input-overlay.mjs";
@@ -210,8 +210,8 @@ test("landscape fallback protects the input layer, keeps silent audio mapped and
 
 test("Shorts: feste Zonen, das Bild läuft bis zum Rand, Wichtiges bleibt über den Bedienelementen von YouTube", () => {
   const free = SHORT_FRAME.height - SHORT_SAFE_BOTTOM;
-  for (const keys of [true, false]) {
-    const { game, view, radar } = shortZones(keys);
+  for (const [keys, enemy] of [[true, false], [false, false], [true, true], [false, true]]) {
+    const { game, view, radar, keys: panel } = shortZones(keys, enemy);
     assert.equal(game.y, SHORT_HEADER, "die eigene Sicht beginnt unter der Kopfzeile");
     for (const zone of [game, view]) {
       assert.equal(zone.w, SHORT_FRAME.width);
@@ -224,13 +224,14 @@ test("Shorts: feste Zonen, das Bild läuft bis zum Rand, Wichtiges bleibt über 
     assert.ok(view.y + view.aim + 80 <= free, "Fadenkreuz der zweiten Ansicht frei von Titel und Knöpfen");
     // Der Ausschnitt der Nahaufnahme bleibt innerhalb der Aufnahme.
     assert.ok(view.aim / view.zoom <= 540 && (view.h - view.aim) / view.zoom <= 540);
-    // Die Rundenanzeige von CS2 reicht bis Pixel 1290 von 1920, das Radar steht rechts daneben.
-    assert.ok(radar.x >= game.w / 2 + (330 * game.h) / 1080);
+    // Die Rundenanzeige von CS2 beginnt bei Pixel 630 von 1920, das Radar steht wie im Spiel links daneben.
+    assert.ok(radar.x + radar.size <= game.w / 2 - (330 * game.h) / 1080);
     assert.ok(radar.y >= game.y && radar.x + radar.size <= game.w && radar.size <= SHORT_HEADER);
+    assert.equal(Boolean(panel), keys);
+    if (!keys) continue;
+    assert.ok(panel.y >= game.y + game.h && panel.y + panel.width * 0.26 <= view.y, "Tasten liegen nie über einer Ansicht");
+    assert.ok(panel.x + panel.width <= SHORT_FRAME.width - 120);
   }
-  const { game, view } = shortZones(true);
-  assert.ok(SHORT_KEYS.y >= game.y + game.h && SHORT_KEYS.y + SHORT_KEYS.width / 4 < view.y, "Tasten liegen nie über einer Ansicht");
-  assert.ok(SHORT_KEYS.x + SHORT_KEYS.width <= SHORT_FRAME.width - 120);
 });
 
 test("Shorts: Videostile bleiben in ihrer Ansicht, Radar, Kopfzeile und Tasten liegen unverändert darüber", () => {

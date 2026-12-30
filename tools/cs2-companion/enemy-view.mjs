@@ -34,12 +34,38 @@ export function cleanEnemies(value, scene, fail) {
   return list.sort((a, b) => a.tick - b.tick);
 }
 
+/** Short: Kills, die näher beieinander liegen, stehen nebeneinander; sonst folgt nach dieser Pause der nächste Gegner. */
+const TOGETHER = 2;
+const HANDOVER = 0.9;
+
+/**
+ * Short (Nutzerwunsch 30.12.2026: „oben meine ansicht … und dann unten die des gegners“): Der untere Platz zeigt die ganze
+ * Szene über einen Gegner, immer den, der als Nächstes fällt. `hits` sind die Kills in Sekunden der Szene, aufsteigend; je
+ * Kill kommt zurück, ab wann die Sicht läuft und welches von höchstens zwei Feldern sie bekommt. Sie bleibt, bis die nächste sie ablöst.
+ */
+export function enemyTurns(hits) {
+  const groups = [];
+  for (const t of hits) {
+    if (groups.length && t - groups.at(-1).at(-1) < TOGETHER) groups.at(-1).push(t);
+    else groups.push([t]);
+  }
+  return groups.flatMap((group, g) => {
+    const from = g ? groups[g - 1].at(-1) + HANDOVER : 0;
+    // Ab dem dritten schnellen Kill übernimmt der nächste Gegner das Feld des zuerst Gefallenen.
+    return group.map((_, k) => ({ from: k < 2 ? from : group[k - 2] + 0.4, field: k % 2, fields: Math.min(2, group.length) }));
+  });
+}
+
 /** Zusätzliche Aufnahmen des Auftrags; ihre Nummern folgen auf die der Szenen, die sich dadurch nicht verschieben. */
 export function enemyTakes(job) {
   const takes = [];
   job.sequences.forEach((s, scene) => {
-    for (const e of s.enemies || []) {
-      const startTick = Math.max(s.startTick, Math.round(e.tick - BEFORE * job.tickRate));
+    const list = s.enemies || [];
+    // Im Short läuft die Sicht durchgehend, sonst nur kurz um den Kill.
+    const turns = job.short ? enemyTurns(list.map((e) => (e.tick - s.startTick) / job.tickRate)) : null;
+    for (const [k, e] of list.entries()) {
+      const first = turns ? s.startTick + turns[k].from * job.tickRate : e.tick - BEFORE * job.tickRate;
+      const startTick = Math.max(s.startTick, Math.round(first));
       const endTick = Math.min(s.endTick, Math.round(e.tick + AFTER * job.tickRate));
       if (endTick - startTick < LEAST * job.tickRate) continue;
       takes.push({ ...e, scene, number: job.sequences.length + takes.length + 1, startTick, endTick });
@@ -60,15 +86,13 @@ export function placeIn(segments, fps, x, pass) {
 
 /** So lange vor dem Kill ist die Sicht im Video zu sehen, und so lange danach mindestens und höchstens. */
 const LEAD = 0.9;
-/** Im Short hat sie ihren eigenen Platz, verdeckt also nichts und darf früher anfangen. */
-const ZONE_LEAD = 1.5;
 const TAIL = [0.55, 1.8];
 
 /**
  * Zeitfenster in Videozeit: Gruppen `{ from, to, shows: [{ enemy, from, hit }] }`. Sichten, die sich überschneiden (Double
  * Kill), stehen gemeinsam im Bild. Läuft ein Kill mehrmals (Rückspulen, Stakkato), ist auch die Sicht wieder dabei.
  */
-export function enemyWindows({ enemies, segments, fps, slows = [], zone = null }) {
+export function enemyWindows({ enemies, segments, fps, slows = [] }) {
   const duration = segments.reduce((sum, s) => sum + s.frames, 0) / fps;
   const passes = [...new Set(segments.map((s) => s.take))];
   const shows = enemies.flatMap((e, enemy) => passes.flatMap((pass) => {
@@ -79,7 +103,7 @@ export function enemyWindows({ enemies, segments, fps, slows = [], zone = null }
     // Mit der Außenkamera endet auch die Gegner-Sicht, sonst stünde der Spieler neben einem Standbild.
     const leave = (e.view === undefined ? null : placeIn(segments, fps, e.view, pass)) ?? Infinity;
     const end = Math.min(Math.max(hit + 0.35, leave), Math.max(hit + TAIL[0], after, slow ? slow.t + slow.duration : 0));
-    return [{ enemy, hit, from: Math.max(0, hit - (zone ? ZONE_LEAD : LEAD)), to: Math.min(duration, hit + TAIL[1], end) }];
+    return [{ enemy, hit, from: Math.max(0, hit - LEAD), to: Math.min(duration, hit + TAIL[1], end) }];
   })).sort((a, b) => a.hit - b.hit || a.enemy - b.enemy);
   const groups = [];
   for (const { enemy, hit, from, to } of shows) {
@@ -98,12 +122,7 @@ const even = (value) => 2 * Math.round(value / 2);
 const GOLD = "0xefc96d";
 
 /** Bildfelder einer Gruppe: im Splitscreen Spieler und Gegner nebeneinander, sonst kleine Fenster am Rand. */
-function layout({ count, split, side, width, height, zone }) {
-  if (zone) {
-    // Short: eigene Sicht oben, Gegner unten (Nutzerentscheid 30.12.2026); zwei Gegner teilen sich den Platz.
-    const views = Math.min(count, 2), w = even(zone.w / views);
-    return Array.from({ length: views }, (_, k) => ({ x: zone.x + k * w, y: zone.y, w, h: zone.h, from: "bottom" }));
-  }
+function layout({ count, split, side, width, height }) {
   const px = (value) => Math.max(1, Math.round((value * height) / 1080));
   if (split) {
     const views = Math.min(count, 2);
@@ -124,12 +143,10 @@ function layout({ count, split, side, width, height, zone }) {
 
 /**
  * Filterketten von `[from]` nach `[to]`. `retime` bringt die Gegner-Aufnahme auf denselben Zeitplan wie die Szene, damit
- * Zeitlupe, Vorspulen und Standbild in beiden Bildern gleichzeitig laufen. `zone` ist im Short der Platz der zweiten Ansicht.
+ * Zeitlupe, Vorspulen und Standbild in beiden Bildern gleichzeitig laufen. Im Short setzt `shortEnemies()` die Sichten ein.
  */
-export function enemyChains({ enemies, groups, segments, frames, fps, width, height, split = false, side = "right", zone = null, from, to, id, retime, tint = "" }) {
+export function enemyChains({ enemies, groups, segments, frames, fps, width, height, split = false, side = "right", from, to, id, retime, tint = "" }) {
   if (!groups.length) return [];
-  // Im Short steht die eigene Sicht schon an ihrem Platz und muss nicht erst zur Seite.
-  if (zone) split = false;
   const chains = [];
   const uses = enemies.map(() => 0);
   groups.forEach((g) => g.shows.forEach((s) => uses[s.enemy]++));
@@ -139,9 +156,7 @@ export function enemyChains({ enemies, groups, segments, frames, fps, width, hei
     const labels = Array.from({ length: uses[k] }, (_, i) => `[${id}e${k}_${i}]`);
     const lead = Math.max(0, Math.round(e.from * fps));
     // Vor und nach der Aufnahme steht ihr erstes bzw. letztes Bild; gezeigt wird fast nur der bewegte Teil.
-    // Im Short nur die Bildmitte, so groß, dass das Fadenkreuz auf der vorgesehenen Höhe steht und der Platz ganz gefüllt ist.
-    const size = zone ? `crop=iw*0.64:ih*0.64,scale=-2:${even(2 * (zone.h - zone.aim))}` : `scale=${width}:-2`;
-    const ready = `setpts=PTS-STARTPTS,fps=${fps},${size}:flags=bicubic,setsar=1,format=yuv420p,` +
+    const ready = `setpts=PTS-STARTPTS,fps=${fps},scale=${width}:-2:flags=bicubic,setsar=1,format=yuv420p,` +
       `tpad=start=${lead}:start_mode=clone:stop=${total}:stop_mode=clone,trim=end_frame=${total},settb=1/15360`;
     chains.push(`${e.input}${ready}[${id}r${k}]`);
     chains.push(...retime(segments, frames, { fps, input: `[${id}r${k}]`, to: `${id}t${k}`, id: `${id}t${k}`, format: "format=yuv420p" }));
@@ -159,7 +174,7 @@ export function enemyChains({ enemies, groups, segments, frames, fps, width, hei
     base = next;
   };
   groups.forEach((g, i) => {
-    const fields = layout({ count: g.shows.length, split, side, width, height, zone });
+    const fields = layout({ count: g.shows.length, split, side, width, height });
     if (split) {
       const { w, h } = fields[0];
       const own = `${id}p${i}`;
@@ -176,13 +191,7 @@ export function enemyChains({ enemies, groups, segments, frames, fps, width, hei
       // Nach dem Tod verliert die Sicht ihre Farbe; so ist auf einen Blick klar, wer gefallen ist.
       const dead = `enable='gte(t,${n(show.hit + 0.08)})'`;
       // Nur das gezeigte Stück rechnen, der Rest der Szene braucht die Sicht nicht.
-      const look = `trim=start=${n(Math.max(0, start - 0.1))}:end=${n(g.to + 0.1)},${zone ? `crop=${field.w}:${field.h}:(iw-ow)/2:ih/2-${zone.aim}` : `scale=${field.w}:${field.h}:force_original_aspect_ratio=increase:flags=bicubic,crop=${field.w}:${field.h}`},setsar=1,${tint ? tint + "," : ""}hue=s=0.12:${dead},eq=brightness=-0.09:contrast=1.08:${dead}`;
-      if (zone) {
-        // Oben zeichnet das TecMon-Overlay die Kante; nur zwei Gegner nebeneinander brauchen eine dazwischen.
-        chains.push(`${feed}${look}${field.x > zone.x ? `,drawbox=x=0:y=0:w=4:h=ih:c=${GOLD}:t=fill` : ""},format=yuv420p[${label}]`);
-        put(label, field, start, g.to, field.from);
-        return;
-      }
+      const look = `trim=start=${n(Math.max(0, start - 0.1))}:end=${n(g.to + 0.1)},scale=${field.w}:${field.h}:force_original_aspect_ratio=increase:flags=bicubic,crop=${field.w}:${field.h},setsar=1,${tint ? tint + "," : ""}hue=s=0.12:${dead},eq=brightness=-0.09:contrast=1.08:${dead}`;
       if (split) {
         const line = 2 * Math.max(1, Math.round((3 * height) / 1080));
         chains.push(`${feed}${look},drawbox=x=0:y=0:w=${line}:h=ih:c=${GOLD}:t=fill,format=yuv420p[${label}]`);

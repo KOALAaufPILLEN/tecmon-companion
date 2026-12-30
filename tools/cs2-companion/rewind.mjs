@@ -9,7 +9,7 @@ import { drawRewind, readRewindFiles, systemEdge } from "./rewind-renderer.mjs";
 import { inParallel } from "./parallel.mjs";
 import { enemyChains, enemyWindows } from "./enemy-view.mjs";
 import { retime } from "./video-edit.mjs";
-import { composeShort, shortViews, shortZones } from "./short-stage.mjs";
+import { composeShort, enemyFields, shortEnemies, shortViews, shortZones } from "./short-stage.mjs";
 
 const locked = (source) => ({ path: source.file, sha256: source.sha256 });
 const snap = (seconds, fps) => Math.max(1, Math.round(seconds * fps)) / fps;
@@ -60,14 +60,16 @@ export function rewindCuts(parts, fps, { width, height } = {}) {
     total += frames;
     // Fehlt am Ende ein Bild, steht das letzte stehen. So passen Bild und Ton auch einzeln geschnittener Teile genau.
     graph += `${feed.video}trim=end_frame=${frames},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop=${fps},trim=end_frame=${frames},setsar=1[${zones ? "s" : enemies.length ? "m" : shown}${i}];`;
-    // Im Short liegen hier schon alle Ansichten auf der Fläche; die Gegner-Sicht ersetzt danach kurz die Nahaufnahme.
-    if (zones) graph += composeShort(`s${i}`, `${enemies.length ? "m" : shown}${i}`, zones, { id: `q${i}` }).join(";") + ";";
-    if (enemies.length) {
+    if (zones) {
+      // Im Short liegen hier schon alle eigenen Ansichten auf der Fläche; der Gegner kommt darunter dazu.
+      if (enemies.length) graph += shortEnemies(`s${i}`, `m${i}`, zones, enemies, { fps, id: `n${i}` }).join(";") + ";";
+      graph += composeShort(`${enemies.length ? "m" : "s"}${i}`, `${shown}${i}`, zones, { id: `q${i}` }).join(";") + ";";
+    } else if (enemies.length) {
       // Gegner-Sicht auch im normalen Schnitt: kleines Fenster am Rand, unter dem TecMon-Overlay.
       const segments = [{ from: 0, to: frames / fps, frames, take: 0 }];
-      const groups = enemyWindows({ enemies, segments, fps, zone: zones?.view });
+      const groups = enemyWindows({ enemies, segments, fps });
       const to = `${shown}${i}`;
-      const chains = enemyChains({ enemies, groups, segments, frames, fps, width, height, zone: zones?.view, from: `m${i}`, to, id: `n${i}`, retime });
+      const chains = enemyChains({ enemies, groups, segments, frames, fps, width, height, from: `m${i}`, to, id: `n${i}`, retime });
       graph += (chains.length ? chains : [`[m${i}]null[${to}]`]).join(";") + ";";
     }
     if (overlay)
@@ -264,7 +266,9 @@ export async function renderRewind({
   }
 
   const trackOf = (sequence) => !sequence.deathcam && sequence.inputs ? { ...sequence.inputs, tickRate: job.tickRate } : null;
-  const zonesOf = (index) => (job.short ? shortZones(Boolean(trackOf(job.sequences[index]))) : null);
+  // Eine Aufteilung für das ganze Video: Hat eine Szene keine Gegner-Sicht, steht dort die Nahaufnahme.
+  const duo = Boolean(job.short) && sources.some((s) => s.enemies?.length);
+  const zonesOf = (index) => (job.short ? shortZones(Boolean(trackOf(job.sequences[index])), duo) : null);
 
   let finished = 0;
   async function overlay({ index, duration, kills, badgeAt }) {
@@ -272,8 +276,10 @@ export async function renderRewind({
       source = sources[index];
     const enemies = source.enemies ?? [];
     const name = "scene-rewind-" + index;
+    const zones = zonesOf(index);
     const scene = {
       meta: {
+        ...(duo ? { duo, enemies: enemyFields(enemies, zones).map((field, k) => ({ ...field, to: Math.min(field.to, duration + 1), name: displayName(enemies[k].playerName) })) } : {}),
         actor: displayName(sequence.playerName),
         badges: sequence.badges ?? [],
         badgeAt,
@@ -287,7 +293,6 @@ export async function renderRewind({
       track: trackOf(sequence),
       opacity: 0.42,
     };
-    const zones = zonesOf(index);
     const look = (from, to, width, height) => filterGraph(sequence.filter, from, to, width, height);
     const game =
       `[0:v]setpts=PTS-STARTPTS,${zones ? "" : `scale=${w}:${h},`}setsar=1,fps=${fps}[game0];` +
@@ -300,7 +305,7 @@ export async function renderRewind({
       encode(name, ["-i", source.file, ...args, ...enemies.flatMap((e) => ["-i", e.file])], graph,
         source.info.audio ? "0:a:0" : `${2 + enemies.length}:a:0`, duration,
         [locked(source), stream, ...enemies.map(locked)], separate ? "1:v" : null,
-        enemies.map(({ t, from, view }, k) => ({ t, from, view, input: `[${2 + k}:v:0]` }))),
+        enemies.map(({ t, from, view }, k) => ({ t, from, view, filter: sequence.filter, input: `[${2 + k}:v:0]` }))),
     );
     progress(`TecMon-Overlay für Szene ${++finished} von ${scenes.length} fertig …`);
   }

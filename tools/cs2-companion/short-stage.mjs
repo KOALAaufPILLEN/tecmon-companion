@@ -1,6 +1,8 @@
+import { enemyTurns } from "./enemy-view.mjs";
+import { filterGraph } from "./video-filters.mjs";
 import { SHORT_FRAME, SHORT_HEADER, shortZones } from "./public/rewind/short-layout.js";
 
-export { SHORT_FRAME, SHORT_HEADER, SHORT_KEYS, SHORT_SAFE_BOTTOM, shortZones } from "./public/rewind/short-layout.js";
+export { SHORT_FRAME, SHORT_HEADER, SHORT_SAFE_BOTTOM, shortZones } from "./public/rewind/short-layout.js";
 
 const n = (value) => Number(value.toFixed(6)).toString();
 /** Radar von CS2 oben links in der Aufnahme, als Anteil der Bildhöhe: Rand und Kantenlänge. */
@@ -54,5 +56,47 @@ export function composeShort(from, to, zones = shortZones(true), { id = "short",
     chains.push(`[${id}b${k}][${id}${name}2]overlay=${zone.x}:${zone.y}:eof_action=repeat[${id}b${k + 1}]`);
   });
   chains.push(`[${id}b${edits.length}][${id}r]overlay=${radar.x}:${radar.y}:eof_action=repeat,format=yuv420p[${to}]`);
+  return chains;
+}
+
+/**
+ * Höhe, auf die eine Gegner-Aufnahme skaliert wird: gerade so groß, dass Radar, Punktetafel, Lebens- und Waffenanzeige des
+ * Gegners (weiter als 345 Pixel über und 440 unter der Bildmitte einer 1080er-Aufnahme) aus dem Ausschnitt fallen.
+ */
+const enemyHeight = ({ h, aim }) => 2 * Math.ceil(540 * Math.max(aim / 345, (h - aim) / 440));
+
+/** Wann und wo die vorhandenen Gegner-Sichten im unteren Platz stehen, in Sekunden und Pixeln der Szene. */
+export function enemyFields(enemies, { view }) {
+  const turns = enemyTurns(enemies.map((e) => e.t));
+  const fields = enemies.map((e, k) => {
+    const { from, field, fields } = turns[k], w = view.w / fields;
+    // Fehlt die Sicht davor, beginnt diese hier trotzdem erst mit ihrer Aufnahme; bis dahin steht die Nahaufnahme.
+    return { from: Math.max(from, e.from), hit: e.t, x: view.x + field * w, y: view.y, w, h: view.h };
+  });
+  // Jede Sicht bleibt stehen, bis die nächste denselben Platz übernimmt; so entsteht beim Wechsel keine Lücke.
+  return fields.map((f, k) => ({ ...f, to: Math.min(Infinity, ...fields.slice(k + 1).filter((o) => o.x < f.x + f.w && f.x < o.x + o.w).map((o) => o.from)) }));
+}
+
+/**
+ * Setzt die Gegner-Sichten auf die Fläche von `shortViews()`, über die Nahaufnahme. Das geschieht vor Schnitt und Zeitlupe:
+ * So laufen beide Bilder in jedem Videostil genau gleich, und die Effekte der zweiten Ansicht gelten auch für den Gegner.
+ */
+export function shortEnemies(from, to, zones, enemies, { fps, id = "foe" }) {
+  const chains = [], height = enemyHeight(zones.view);
+  let base = from;
+  enemyFields(enemies, zones).forEach(({ from: a, hit, x, y, w, h }, k) => {
+    const e = enemies[k], shown = `${id}s${k}`, next = k === enemies.length - 1 ? to : `${id}b${k}`;
+    // Nach dem Tod verliert die Sicht ihre Farbe; ihr letztes Bild bleibt stehen, bis der nächste Gegner kommt.
+    const dead = `enable='gte(t,${n(hit + 0.08)})'`;
+    chains.push(
+      `${e.input}setpts=PTS-STARTPTS+${n(e.from)}/TB,fps=${fps},scale=-2:${height}:flags=lanczos,` +
+        `crop=${w}:${h}:(iw-ow)/2:${height / 2 - zones.view.aim},setsar=1,format=yuv420p[${id}c${k}]`,
+      filterGraph(e.filter, `${id}c${k}`, `${id}l${k}`, w, h),
+      `[${id}l${k}]hue=s=0.12:${dead},eq=brightness=-0.09:contrast=1.08:${dead}` +
+        `${x > zones.view.x ? ",drawbox=x=0:y=0:w=4:h=ih:c=0xefc96d:t=fill" : ""},format=yuv420p[${shown}]`,
+      `[${base}][${shown}]overlay=${x}:${y}:eof_action=repeat:enable='gte(t,${n(a)})',format=yuv420p[${next}]`,
+    );
+    base = next;
+  });
   return chains;
 }

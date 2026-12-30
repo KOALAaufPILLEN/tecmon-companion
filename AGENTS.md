@@ -60,12 +60,12 @@
 - Rewind verwendet nur die gesperrten Quellen des aktuellen Auftrags. Keine Demo, Standbilder oder Eingabespuren in Git oder Release. Geprüfte Module und Grafiken unter `public/rewind`, Three.js 0.185.1 mit MIT-Lizenz. Nach Änderungen `node scripts/rewind-manifest.mjs` ausführen. Renderprofil und Loopback-Zugriff nur für die lokale Ebene, keine Benutzerprofile oder externen Inhalte.
 - Kameras über die Nummer der Szene auswählen. Vor der Montage die Bilddauer mit den Demo-Ticks vergleichen. Bei Deathcams keine überlappende Blende und keinen zusätzlichen Spielerwechsel einfügen. Namen nur als Text auf der lokalen Zeichenfläche oder aus gesperrten Textdateien verwenden.
 
-- Festes Short-Design (Nutzerwünsche 30.12.2026, „das design einmal für shorts bitte besser festlegst“ und „das bild format besser
-  ausnutzen … mehr views einblenden“): Zonen nur in `public/rewind/short-layout.js` (`shortZones()`), gemeinsam für Browser-Ebene, FFmpeg
-  und Tests. Von oben: Kopfzeile, eigene Sicht, Tasten (nur auf Wunsch), zweite Ansicht bis zum unteren Rand. Keine leere Fläche lassen.
-  Die eigene Sicht zeigt immer die volle Höhe der Aufnahme, damit Punktestand und Lebensanzeige von CS2 ganz sichtbar bleiben, und ist
-  immer die größte. Das Radar steht oben rechts darin, sonst fiele es im Hochformat weg. Die zweite Ansicht ist die Nahaufnahme vom
-  Fadenkreuz, rund um einen Kill die Gegner-Sicht. In die unteren `SHORT_SAFE_BOTTOM` Pixel gehört nur Bild, nie Text, Tasten oder ein
+- Festes Short-Design (Nutzerwünsche 30.12.2026, „das bild format besser ausnutzen … mehr views einblenden“ und „oben meine ansicht
+  abspielt und dann unten die des gegners“): oben läuft die eigene Sicht, unten gleichzeitig und durchgehend die des Gegners, nie getauscht. Zonen nur in `public/rewind/short-layout.js` (`shortZones()`), gemeinsam für Browser-Ebene, FFmpeg
+  und Tests. Von oben: Kopfzeile, eigene Sicht, Tasten (nur auf Wunsch), Gegner-Sicht bis zum unteren Rand. Keine leere Fläche lassen.
+  Die eigene Sicht zeigt immer die volle Höhe der Aufnahme, damit Punktestand und Lebensanzeige von CS2 ganz sichtbar bleiben, und
+  steht immer oben. Das Radar steht oben links darin, sonst fiele es im Hochformat weg. Die Nahaufnahme vom Fadenkreuz füllt den unteren
+  Platz nur, wenn es keine Gegner-Sicht gibt. Ein Video hat durchgehend dieselbe Aufteilung. In die unteren `SHORT_SAFE_BOTTOM` Pixel gehört nur Bild, nie Text, Tasten oder ein
   Fadenkreuz (dort liegen Titel und Knöpfe von YouTube).
 - Alle Ansichten eines Shorts liegen auf einem Bild (`shortViews()`), damit Schnitt und Zeitlupe gemeinsam laufen; Effekte wirken je
   Ansicht erst in `composeShort()`, nie auf Radar, Kopfzeile oder Tasten. Im FFmpeg-Ersatzweg liegen Kopfzeile und Tasten schon im Bild,
@@ -104,7 +104,8 @@
   (Nutzerwunsch 29.12.2026). Tests nicht lockern.
 - Gegner-Sicht (`enemy-view.mjs`, `enemy-view-v1`, Nutzerwunsch 30.12.2026, „die gegner view kurz zeigen … gerade beim double kill“):
   `sequences[].enemies` nur für Getötete dieser Szene (`cleanEnemies()`, höchstens `MAX_ENEMIES` je Szene und `MAX_ENEMY_TAKES` je
-  Auftrag), nie bei Deathcams. Jede Sicht ist eine eigene Aufnahme ohne Ton hinter den normalen Szenen mit vollem Vorlauf (`SETTLE`).
+  Auftrag), nie bei Deathcams. Im Querformat ist sie kurz zu sehen, im Short läuft sie
+  ab Szenenbeginn mit (`enemyTurns()`): schnelle Kills nebeneinander, sonst folgt der nächste Gegner. Jede Sicht ist eine eigene Aufnahme ohne Ton hinter den normalen Szenen mit vollem Vorlauf (`SETTLE`).
   Sie darf nie ein Video verhindern: fehlt sie oder scheitert ihr Filter, entsteht es ohne sie. Immer unter dem TecMon-Overlay, kurz,
   beim Wechsel zur Außenkamera rutscht sie hinaus (höchstens etwa 0,2 s), und sie macht das Video nicht länger. Test `test/enemy-view.test.mjs` nicht lockern.
 - Höchstens drei Blitze je Sekunde (`FLASH_GAP`, Schutz bei Lichtempfindlichkeit), nicht lockern.

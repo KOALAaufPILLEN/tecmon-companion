@@ -168,7 +168,7 @@ export async function renderBranding({
           await probe(ffmpeg, file);
           const { startTick: start, cuts = [] } = job.sequences[take.scene];
           const camera = cuts.find((c) => c.kind !== "player" && c.tick > take.tick);
-          return { scene: take.scene, file, sha256: await fileHash(file), t: (take.tick - start) / job.tickRate, from: (take.startTick - start) / job.tickRate, ...(camera ? { view: (camera.tick - start) / job.tickRate } : {}) };
+          return { scene: take.scene, file, sha256: await fileHash(file), playerName: take.playerName, t: (take.tick - start) / job.tickRate, from: (take.startTick - start) / job.tickRate, ...(camera ? { view: (camera.tick - start) / job.tickRate } : {}) };
         } catch {
           return null;
         }

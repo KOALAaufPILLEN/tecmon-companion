@@ -1,8 +1,8 @@
 import { letters, loadWordmark, address } from "./word.js";
 import { ADMIN_TAB, isAdmin, paintAdminTab, paintBadges, rowBadges } from "./badges.js";
 import { paintInputs } from "./panel.js";
-import { killTime } from "./video-text.js";
-import { SHORT_FRAME, SHORT_HEADER, SHORT_KEYS, shortZones } from "./short-layout.js";
+import { killTime, videoText } from "./video-text.js";
+import { SHORT_FRAME, SHORT_HEADER, shortZones } from "./short-layout.js";
 // Portrait overlay with fixed zones: header, the player's own view with the radar, keys, and a second view down to the edge.
 // Nothing here covers a view. The source remains on its original timeline.
 export async function makePortrait(src, canvas, track, meta) {
@@ -46,7 +46,7 @@ export async function makePortrait(src, canvas, track, meta) {
     gold = "#ffcf70";
   const hits = meta.kills;
   // Same decision as the FFmpeg graph: no key data means larger views, never an empty key display.
-  const { game: stage, radar, view } = shortZones(Boolean(track));
+  const { game: stage, radar, keys, view } = shortZones(Boolean(track), Boolean(meta.duo));
   const { width: W, height: H } = SHORT_FRAME;
   const end = stage.y + stage.h;
   const left = 58,
@@ -188,7 +188,36 @@ export async function makePortrait(src, canvas, track, meta) {
     c.restore();
 
     // The keys have a dark band of their own, so they are drawn at full strength.
-    if (showKeys && track) paintInputs(c, track, t, SHORT_KEYS.x, SHORT_KEYS.y, SHORT_KEYS.width, 1);
+    if (showKeys && track) paintInputs(c, track, t, keys.x, keys.y, keys.width, 1);
+
+    // Small tag in the corner of the enemy's view, so it is clear at once whose picture this is.
+    for (const foe of meta.enemies ?? []) {
+      if (t < foe.from || t >= foe.to) continue;
+      const fallen = t >= foe.hit;
+      const y = foe.y + 14, h = 46, tag = 112;
+      c.save();
+      c.font = "30px TM, sans-serif";
+      c.letterSpacing = "0.5px";
+      const room = Math.min(foe.w - 40 - tag - 34, 420);
+      const w = tag + 34 + Math.min(room, c.measureText(foe.name).width);
+      c.translate(foe.x + 18, y);
+      c.beginPath();
+      c.moveTo(12, 0);
+      c.lineTo(w, 0);
+      c.lineTo(w, h - 12);
+      c.lineTo(w - 12, h);
+      c.lineTo(0, h);
+      c.lineTo(0, 12);
+      c.closePath();
+      c.fillStyle = "#0d081ae0";
+      c.fill();
+      c.strokeStyle = "#8b4dff";
+      c.lineWidth = 2;
+      c.stroke();
+      print(videoText.enemy, 16, h / 2, 27, fallen ? "#a79fb8" : gold, 1.2, 0, tag - 20);
+      print(foe.name, tag + 14, h / 2, 30, fallen ? "#a79fb8" : white, 0.5, 0, room);
+      c.restore();
+    }
 
     if (pulse > 0) {
       c.save();

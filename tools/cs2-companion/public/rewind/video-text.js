@@ -10,6 +10,7 @@ export const videoText = Object.freeze({
   nextPlayer: "NEXT PLAYER",
   player: "Player",
   scene: "SCENE",
+  enemy: "ENEMY",
   control: "CTRL",
   mouse: "MOUSE",
   aimTrail: "AIM TRAIL",

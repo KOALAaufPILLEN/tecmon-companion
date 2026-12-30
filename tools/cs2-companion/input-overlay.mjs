@@ -12,7 +12,7 @@ import { badgeSpan, badgeTexts } from "./public/rewind/badges.js";
 import { deflateSync } from "node:zlib";
 import { killWords } from "./cyber-hud.mjs";
 import { videoText } from "./public/rewind/video-text.js";
-import { composeShort, SHORT_FRAME, SHORT_HEADER, SHORT_KEYS, shortViews, shortZones } from "./short-stage.mjs";
+import { composeShort, SHORT_FRAME, SHORT_HEADER, shortViews, shortZones } from "./short-stage.mjs";
 
 /** Bits im Feld `keys` (gleiche Liste wie `INPUT_KEYS` in lib/demoReplay/inputTrack.ts der Webseite). */
 export const KEYS = Object.freeze([
@@ -424,7 +424,7 @@ export function shortScene({ fps, playerFile, mapFile, inputs = null, look = nul
     const { y, h, width, height } = PANEL_CUT;
     parts.push(
       `[2:v]setsar=1,fps=${fps},${panelLabels(Boolean(inputs.keys)).join(",")},crop=${SHORT.width}:${h}:0:${y},scale=${width}:${height}:flags=lanczos[pan];` +
-        `[g1][pan]overlay=${Math.round((SHORT.width - width) / 2)}:${SHORT_KEYS.y}:eof_action=repeat[g2];`,
+        `[g1][pan]overlay=${Math.round((SHORT.width - width) / 2)}:${zones.keys.y}:eof_action=repeat[g2];`,
     );
     last = "g2";
   }

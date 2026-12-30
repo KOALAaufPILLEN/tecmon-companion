@@ -3,17 +3,20 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## 0.84.0 · Shorts mit mehreren Ansichten (30.12.2026)
+## 0.84.0 · Shorts: oben du, unten der Gegner (30.12.2026)
 
 Nutzerwünsche vom 30.12.2026 („schau mal das du das design einmal für shorts bitte besser festlegst“ und „schau mal das wir das bild
-format besser ausnutzen, gerade weil wir bei short mehr views einblenden könnten“). Stand: mit diesem Eintrag gemergt (PR #282). Geprüft mit
+format besser ausnutzen, gerade weil wir bei short mehr views einblenden könnten“, „das man oben meine ansicht abspielt und dann unten die
+des gegners“). Stand: mit diesem Eintrag gemergt (PR #282). Geprüft mit
 Node-Tests und mit Bildern aus einer echten Aufnahme des Nutzers: ohne Stil, Splitscreen, Lupe, Kino, Rückspulen mit Filter, Deathcam, mit und
-ohne Tasten und im Ersatzweg ohne Browser-Ebene. Nicht geprüft: neue CS2-Aufnahme unter Windows; Gegner-Sicht im Short nur mit Ersatzbild.
+ohne Tasten und im Ersatzweg ohne Browser-Ebene. Die Gegner-Sicht im Short ist mit echten
+CS2-Aufnahmen aus einer Demo des Nutzers gerendert. Nicht geprüft: der ganze Weg mit einer neuen Aufnahme unter Windows.
 
-- **Mehrere Ansichten:** Der Short füllt das ganze Hochformat. Oben steht die eigene Sicht, darunter Tasten und Maus, unten eine zweite Ansicht:
-  die Nahaufnahme vom Fadenkreuz. Rund um einen Kill zeigt sie die Gegner-Sicht, falls sie aufgenommen wurde, beim Double Kill beide Gegner
-  nebeneinander.
-- **Radar:** Es steht oben rechts in der eigenen Sicht. Vorher fiel es im Hochformat weg.
+- **Zwei Sichten gleichzeitig:** Der Short füllt das ganze Hochformat. Oben läuft die eigene Sicht, unten zur selben Zeit die des Gegners, den man in
+  der Szene erwischt, von Anfang an. Nach dem Kill wird sein Bild grau, dann folgt der nächste Gegner; beim schnellen Double Kill stehen beide
+  nebeneinander. Dafür nimmt der Companion die Gegner-Sicht im Short über die ganze Szene auf, das dauert länger. Fehlt sie, steht unten eine
+  Nahaufnahme vom Fadenkreuz.
+- **Radar:** Es steht oben links in der eigenen Sicht. Vorher fiel es im Hochformat weg.
 - **Eigene Sicht:** Punktestand, Lebensanzeige und Munition von CS2 sind ganz zu sehen. Vorher war das Bild stark vergrößert und seitlich
   abgeschnitten.
 - **Feste Plätze:** Kopfzeile mit Badges und Goldschild „TecMon Admin“ liegt nicht mehr über dem Spiel. Wo YouTube Titel und Knöpfe zeigt, steht

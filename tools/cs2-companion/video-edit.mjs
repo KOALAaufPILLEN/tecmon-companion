@@ -5,7 +5,7 @@
  * weggeschnitten; gekürzt wird nur Vor- und Nachlauf. Musik gehört nicht dazu (Nutzerentscheid 27.12.2026).
  */
 import { enemyChains, enemyWindows, placeIn } from "./enemy-view.mjs";
-import { composeShort } from "./short-stage.mjs";
+import { composeShort, shortEnemies } from "./short-stage.mjs";
 
 export const EDIT_CAPABILITY = "video-edit-v1";
 /** Weitere Stile (Nutzerwunsch 29.12.2026: „ein wenig mehr Auswahl“); ältere Companions kennen nur die ersten drei. */
@@ -600,9 +600,11 @@ export function editGraph(plan, parts, { edit, width: fullWidth, height: fullHei
     const { zones } = parts[i];
     const width = fullWidth, height = fullHeight;
     const done = parts[i].overlay ? `g${i}` : `v${i}`;
-    // Gegner-Sicht: eigene Fenster nach den Farben des Stils, unter Kinobalken und TecMon-Overlay.
+    // Gegner-Sicht: eigene Fenster nach den Farben des Stils, unter Kinobalken und TecMon-Overlay. Im Short steht sie schon
+    // vor dem Schnitt auf der Fläche und braucht deshalb keine eigenen Fenster.
     const enemies = feed.enemies ?? [];
-    const covered = enemies.length ? enemyWindows({ enemies, segments, fps, slows: part.slows, zone: zones?.view }) : [];
+    const covered = enemies.length && !zones ? enemyWindows({ enemies, segments, fps, slows: part.slows }) : [];
+    if (zones && enemies.length) chains.push(...shortEnemies(feed.video.slice(1, -1), `n${i}stage`, zones, enemies, { fps, id: `n${i}` }));
     // Der FFmpeg-Ersatzweg liefert das Short schon mit Kopfzeile und Tasten im Bild: dort nur Schnitt und Tempo, keine Bildeffekte.
     const baked = fullHeight > fullWidth && !zones;
     const styled = parts[i].scene !== undefined;
@@ -615,13 +617,14 @@ export function editGraph(plan, parts, { edit, width: fullWidth, height: fullHei
     const after = (step) => (steps.at(-1) === step ? done : `${step}${i}`);
     const before = (step) => (steps.indexOf(step) > 0 ? `${steps[steps.indexOf(step) - 1]}${i}` : `e${i}`);
     const label = steps.length ? `e${i}` : done;
-    chains.push(...retime(segments, frames, { fps, input: feed.video, to: `m${i}`, id: `m${i}`, format: "format=yuv420p" }));
+    chains.push(...retime(segments, frames, { fps, input: zones && enemies.length ? `[n${i}stage]` : feed.video, to: `m${i}`, id: `m${i}`, format: "format=yuv420p" }));
     if (zones) {
-      // Die Gegner-Sicht hat hier ihren eigenen Platz und verdrängt nichts vom Stil.
+      // Mit dem Gegner darunter ist das Bild schon geteilt: Die eigene Sicht bleibt dann auch im Stil „Splitscreen“ ganz.
+      const whole = edit.style === "split" && enemies.length > 0;
       const styleOf = (zone, extra) => styled && ((from, to) => {
         const { filters, inset } = editEffects({ part, style: edit.style, fps, width: zone.w, height: zone.h, index: parts[i].scene, ...extra });
         const look = `[${from}]${filters ? filters + "," : ""}format=yuv420p`;
-        return inset ? [`${look}[${from}i]`, ...inset(`${from}i`, to, `z${i}`, fps)] : [`${look}[${to}]`];
+        return inset && !whole ? [`${look}[${from}i]`, ...inset(`${from}i`, to, `z${i}`, fps)] : [`${look}[${to}]`];
       });
       chains.push(...composeShort(`m${i}`, label, zones, {
         id: `q${i}`,
@@ -632,9 +635,9 @@ export function editGraph(plan, parts, { edit, width: fullWidth, height: fullHei
     if (effects.inset) chains.push(...effects.inset(before("inset"), after("inset"), `z${i}`, fps));
     if (covered.length)
       chains.push(...enemyChains({
-        enemies, groups: covered, segments, frames, fps, width, height, zone: zones?.view, from: before("enemy"), to: after("enemy"), id: `n${i}`, retime,
+        enemies, groups: covered, segments, frames, fps, width, height, from: before("enemy"), to: after("enemy"), id: `n${i}`, retime,
         split: edit.style === "split", side: edit.style === "lens" ? "left" : "right",
-        tint: GRADES[EDIT_STYLES[edit.style].grade]?.((value) => Math.max(1, Math.round(value * (zones ? zones.view.h : height) / 1080))) ?? "",
+        tint: GRADES[EDIT_STYLES[edit.style].grade]?.((value) => Math.max(1, Math.round(value * height / 1080))) ?? "",
       }));
     if (effects.bars) {
       const { height: bar, open } = effects.bars;

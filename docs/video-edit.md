@@ -65,12 +65,16 @@ einer Deathcam.
 1. **Aufnehmen:** Jede Sicht ist eine eigene kurze Aufnahme hinter den normalen Szenen, 2 Sekunden vor bis 0,6 Sekunden nach dem
    Kill, ohne Ton, mit der Kamera beim Getöteten. CS2 springt dafür jedes Mal neu in der Demo und braucht denselben Vorlauf wie eine
    Szene. Das kostet 11 bis 12 Sekunden je Sicht (30.12.2026, Referenz-PC, neun Sichten in 1080p60).
+   Im Short beginnt die Aufnahme schon mit der Szene (oder wenn der vorige Gegner fertig ist) und endet 0,6 Sekunden nach dem Kill, sie
+   dauert also um die Länge der Szene länger.
 2. **Zeigen:** `enemyWindows()` blendet die Sicht 0,9 Sekunden vor dem Treffer ein. Kills kurz nacheinander teilen sich ein Fenster,
    beim Double Kill stehen also beide Gegner im Bild. Mit der Außenkamera ist das Fenster zu Ende. Nach dem Tod wird die Sicht grau.
-   Im Short beginnt sie schon 1,5 Sekunden vorher, weil sie dort nichts verdeckt.
+   Im Short läuft unten durchgehend der Gegner (Nutzerwunsch 30.12.2026, „oben meine ansicht … unten die des gegners“): `enemyTurns()`
+   teilt die Szene auf. Kills mit weniger als 2 Sekunden Abstand stehen nebeneinander, sonst folgt 0,9 Sekunden nach dem Treffer der
+   nächste Gegner. `shortEnemies()` legt die Bilder vor Schnitt und Zeitlupe auf, so laufen beide Sichten immer gleichzeitig.
 3. **Aussehen:** „Splitscreen“ teilt im Querformat das Bild (Spieler und ein oder zwei Gegner). Jeder andere Stil und auch
-   das Video ohne Stil bekommt kleine Fenster mit Goldrand. Im Short steht die eigene Sicht in jedem Stil oben und der Gegner unten
-   im Platz der Nahaufnahme, zwei Gegner nebeneinander. Alle Ansichten laufen in der Zeitlupe mit, das TecMon-Overlay liegt darüber.
+   das Video ohne Stil bekommt kleine Fenster mit Goldrand. Im Short steht die eigene Sicht in jedem Stil oben und der Gegner unten,
+   mit Schild „ENEMY · Name“. Ohne Gegner-Sicht steht dort eine Nahaufnahme vom Fadenkreuz. Alle Ansichten laufen in der Zeitlupe mit, das TecMon-Overlay liegt darüber.
 4. **Fehler:** Fehlt eine Sicht, ist sie zu kurz oder scheitert ihr Filter, entsteht das Video ohne sie. Das Protokoll nennt den Grund.
 
 Nach einem fertigen Video löscht TecMon die kurzen Gegner-Aufnahmen, sie sind keine eigenen Szenen.
