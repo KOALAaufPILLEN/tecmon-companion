@@ -114,17 +114,17 @@ test("Short: Der Gegner läuft unten die ganze Szene mit, nicht nur beim Kill", 
   const always = (hits, end) => {
     const turns = enemyTurns(hits);
     for (let t = 0; t < end; t += 0.05) {
-      assert.ok(turns.some((v) => v.from <= t), `bei ${t.toFixed(2)} s ist niemand zu sehen`);
+      assert.ok(turns.some((from) => from <= t), `bei ${t.toFixed(2)} s ist niemand zu sehen`);
     }
     const fields = enemyFields(hits.map((t) => ({ t, from: 0 })), shortZones(true));
-    fields.forEach((f, k) => assert.ok(f.from < hits[k] && f.to >= hits[k] + 0.4, "jeder Tod ist zu sehen"));
+    fields.forEach((f, k) => assert.ok(f.from < hits[k] && f.to >= hits[k] + 0.25, "jeder Tod ist zu sehen"));
+    fields.forEach((f, k) => assert.ok(k === 0 || f.from === fields[k - 1].to, "immer genau ein Gegner"));
+    fields.forEach((f) => assert.deepEqual([f.x, f.w], [0, 1080], "über die ganze Breite"));
     return turns;
   };
-  assert.deepEqual(always([2], 9), [{ from: 0, field: 0, fields: 1 }]);
-  // Zwei schnelle Kills nebeneinander, danach übernimmt der nächste Gegner den ganzen Platz.
-  const turns = always([2, 2.8, 7], 10);
-  assert.deepEqual(turns.map((v) => [v.field, v.fields]), [[0, 2], [1, 2], [0, 1]]);
-  assert.ok(turns[2].from > 2.8 && turns[2].from < 4);
+  assert.deepEqual(always([2], 9), [0]);
+  // Bei schnellen Kills teilen sich beide Gegner die Pause, sonst steht der Gefallene noch 0,9 Sekunden.
+  assert.deepEqual(always([2, 2.8, 7], 10).map((x) => Number(x.toFixed(3))), [0, 2.4, 3.7]);
   always([1, 1.5, 2, 2.5, 3], 6);
 
   // Die nächste Aufnahme beginnt einen Hauch später als geplant: Bis dahin bleibt die alte Sicht, nie das eigene Bild.
@@ -134,14 +134,14 @@ test("Short: Der Gegner läuft unten die ganze Szene mit, nicht nur beim Kill", 
   // Aufgenommen wird genau diese Zeit, im Querformat weiter nur kurz um den Kill.
   const all = scene({ enemies: [enemy(1128, 0), enemy(1179, 1), enemy(1448, 2)] });
   const ticks = (short) => enemyTakes(validateJob(job([all], short ? { short: true } : {}))).map((t) => [t.startTick, t.endTick]);
-  assert.deepEqual(ticks(true), [[1000, 1166], [1000, 1217], [1237, 1486]]);
+  assert.deepEqual(ticks(true), [[1000, 1166], [1154, 1217], [1237, 1486]]);
   assert.deepEqual(ticks(false), [[1000, 1166], [1051, 1217], [1320, 1486]]);
 
   // Beginnt eine Aufnahme später, steht bis dahin die Nahaufnahme statt eines falschen Bildes.
   const zones = shortZones(true);
   assert.equal(enemyFields([{ t: 2, from: 0.8 }], zones)[0].from, 0.8);
   const two = enemyFields([{ t: 2, from: 0 }, { t: 2.8, from: 0 }], zones);
-  assert.deepEqual(two.map((f) => [f.x, f.y, f.w, f.h]), [[0, zones.view.y, 540, zones.view.h], [540, zones.view.y, 540, zones.view.h]]);
+  assert.deepEqual(two.map((f) => [f.x, f.y, f.w, f.h]), [[0, zones.view.y, 1080, zones.view.h], [0, zones.view.y, 1080, zones.view.h]]);
 });
 
 test("Short: eigene Sicht oben, Gegner unten, in jedem Videostil", () => {
@@ -159,7 +159,8 @@ test("Short: eigene Sicht oben, Gegner unten, in jedem Videostil", () => {
     assert.equal(duration, run(undefined).duration, "Gegner-Sicht verlängert das Video nicht");
     const chains = graph.split(";"), at = (text) => chains.findIndex((c) => c.includes(text));
     // Entscheidung vom 30.12.2026: nicht tauschen. Die Gegner kommen vor Schnitt und Zeitlupe dazu, damit beide gleich laufen.
-    const foes = [0, 540].map((x) => at(`overlay=${x}:${zones.view.y}:eof_action=repeat`));
+    const foes = chains.flatMap((c, k) => (c.includes(`overlay=0:${zones.view.y}:eof_action=repeat`) && /\[n0\w*\]$/.test(c) ? [k] : []));
+    assert.equal(foes.length, 2, style);
     assert.ok(foes[0] > 0 && foes[1] > foes[0], style);
     assert.ok(chains[foes[1]].endsWith("[n0stage]") && chains.slice(foes[1] + 1).some((c) => c.startsWith("[n0stage]")), style);
     assert.ok(at(`overlay=0:${zones.game.y}:`) > foes[1], "eigene Sicht oben");
@@ -233,7 +234,8 @@ test("Short: Der ganze Schnitt nutzt die Aufteilung mit Gegner, auch wenn eine S
     const { graphs, metas } = await render({ short: true, branding });
     const zones = shortZones(true), [{ graph, views }] = graphs;
     assert.equal(views, 2);
-    assert.ok(graph.includes(`overlay=540:${zones.view.y}:eof_action=repeat`));
+    assert.ok(graph.includes(`overlay=0:${zones.view.y}:eof_action=repeat`));
+    assert.doesNotMatch(graph, /overlay=540:/, "nie zwei halbe Gegner nebeneinander");
     const meta = metas.find((m) => m?.enemies);
     assert.equal(meta.duo, true);
     assert.equal(meta.enemies.length, 2);

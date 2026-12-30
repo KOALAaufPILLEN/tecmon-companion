@@ -160,8 +160,8 @@ test("Tasten im Short: nur Umrisse ohne Hintergrund, gedrückte Tasten gold", ()
 test("short scene graph: cropped gameplay, panel input, names only from locked files", () => {
   const graph = shortScene({ fps: 60, playerFile: "name-0.txt", mapFile: "caption-0.txt", inputs: track(0, 320), kills: [{ t: 1, n: 2 }] });
   // Die Tasten kosten kein Bild: Beide Ansichten sind mit und ohne sie gleich groß.
-  assert.match(graph, /crop=1080:906,/);
-  assert.match(graph, /scale=1080:690:/);
+  assert.match(graph, /crop=1080:972,/);
+  assert.match(graph, /scale=1080:740:/);
   assert.match(graph, /\[2:v\]setsar=1,fps=60,format=rgba\[pan\]/);
   assert.match(graph, /\[3:v\]scale=226:-1:flags=lanczos\[brand\]/);
   assert.ok(graph.includes("[4:v]scale=240:-1:flags=lanczos[site]"));
@@ -177,8 +177,8 @@ test("short scene graph: cropped gameplay, panel input, names only from locked f
   assert.ok(!graph.includes("KOALA"));
   const noPanel = shortScene({ fps: 30, playerFile: "n.txt", mapFile: "m.txt" });
   assert.doesNotMatch(noPanel, /\[pan\]/);
-  assert.match(noPanel, /crop=1080:906,/);
-  assert.match(noPanel, /scale=1080:690:/);
+  assert.match(noPanel, /crop=1080:972,/);
+  assert.match(noPanel, /scale=1080:740:/);
   assert.match(noPanel, /\[2:v\]scale=226:-1:flags=lanczos\[brand\]/);
 });
 
@@ -266,7 +266,7 @@ test("Shorts: feste Zonen, das Bild läuft bis zum Rand, Wichtiges bleibt über 
     }
     assert.equal(view.y, game.y + game.h, "kein Band zwischen den Ansichten");
     assert.equal(view.y + view.h, SHORT_FRAME.height, "unten bleibt keine leere Fläche");
-    assert.ok(game.h > view.h, "die eigene Sicht ist immer die größere");
+    assert.ok(enemy ? game.h === view.h : game.h > view.h, "beide Sichten sind gleich groß, eine Nahaufnahme ist kleiner");
     assert.ok(game.h <= 1080, "die eigene Sicht wird nie vergrößert");
     assert.ok(view.y + view.aim + 80 <= free, "Fadenkreuz der zweiten Ansicht frei von Titel und Knöpfen");
     // Der Ausschnitt der Nahaufnahme bleibt innerhalb der Aufnahme.

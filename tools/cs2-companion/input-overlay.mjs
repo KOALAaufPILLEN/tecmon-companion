@@ -511,15 +511,16 @@ export function shortScene({ fps, playerFile, mapFile, inputs = null, look = nul
   const chrome = [
     text(playerFile, 50, 184, 44, "white"),
     text(mapFile, 25, 184, 108, "0xefc96d"),
-    ...titles.map(([from, title], i) => label(title, SHORT.width / 2, 290, 25, "0xefc96d") + badgeSpan(from, titles[i + 1]?.[0])),
+    ...titles.map(([from, title], i) => label(title, SHORT.width / 2, 172, 25, "0xefc96d") + badgeSpan(from, titles[i + 1]?.[0])),
   ];
-  // Kills in der zweiten Kopfzeile (feste Wörter aus killWords()).
+  // Kills kurz unter dem Radar in der eigenen Sicht (feste Wörter aus killWords()), wie im Rewind-Overlay.
+  const under = zones.radar.y + zones.radar.size;
   kills.forEach(({ t, n }, i) => {
     const until = kills[i + 1] ? Math.min(kills[i + 1].t, t + 2.6) : t + 2.6;
     const on = `enable='gte(t,${t.toFixed(7)})*lt(t,${until.toFixed(7)})'`;
     const [big, small] = killWords(n);
-    chrome.push(`drawtext=fontfile=font.ttf:text='${big}':fontsize=76:fontcolor=white:borderw=3:bordercolor=black@0.7:x=56:y=172:${on}`);
-    chrome.push(`drawtext=fontfile=font.ttf:text='${small}':fontsize=40:fontcolor=0xefc96d:x=w-text_w-58:y=192:${on}`);
+    chrome.push(`drawtext=fontfile=font.ttf:text='${big}':fontsize=76:fontcolor=white:borderw=3:bordercolor=black@0.7:x=24:y=${under + 20}:${on}`);
+    chrome.push(`drawtext=fontfile=font.ttf:text='${small}':fontsize=40:fontcolor=0xefc96d:borderw=2:bordercolor=black@0.7:x=26:y=${under + 100}:${on}`);
   });
   return parts.join("") + `[g4]${chrome.join(",")}[v]`;
 }

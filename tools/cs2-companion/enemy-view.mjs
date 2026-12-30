@@ -34,27 +34,15 @@ export function cleanEnemies(value, scene, fail) {
   return list.sort((a, b) => a.tick - b.tick);
 }
 
-/** Short: Kills, die näher beieinander liegen, stehen nebeneinander; sonst folgt nach dieser Pause der nächste Gegner. */
-const TOGETHER = 2;
+/** Short: So lange bleibt der gefallene Gegner höchstens stehen, bevor der nächste übernimmt. */
 const HANDOVER = 0.9;
 
 /**
  * Short (Nutzerwunsch 30.12.2026: „oben meine ansicht … und dann unten die des gegners“): Der untere Platz zeigt die ganze
- * Szene über einen Gegner, immer den, der als Nächstes fällt. `hits` sind die Kills in Sekunden der Szene, aufsteigend; je
- * Kill kommt zurück, ab wann die Sicht läuft und welches von höchstens zwei Feldern sie bekommt. Sie bleibt, bis die nächste sie ablöst.
+ * Szene über einen Gegner in voller Breite, immer den, der als Nächstes fällt. `hits` sind die Kills in Sekunden der Szene,
+ * aufsteigend; je Kill kommt zurück, ab wann seine Sicht läuft. Bei schnellen Kills teilen sich zwei Gegner die Pause.
  */
-export function enemyTurns(hits) {
-  const groups = [];
-  for (const t of hits) {
-    if (groups.length && t - groups.at(-1).at(-1) < TOGETHER) groups.at(-1).push(t);
-    else groups.push([t]);
-  }
-  return groups.flatMap((group, g) => {
-    const from = g ? groups[g - 1].at(-1) + HANDOVER : 0;
-    // Ab dem dritten schnellen Kill übernimmt der nächste Gegner das Feld des zuerst Gefallenen.
-    return group.map((_, k) => ({ from: k < 2 ? from : group[k - 2] + 0.4, field: k % 2, fields: Math.min(2, group.length) }));
-  });
-}
+export const enemyTurns = (hits) => hits.map((t, k) => (k ? hits[k - 1] + Math.min(HANDOVER, (t - hits[k - 1]) / 2) : 0));
 
 /** Zusätzliche Aufnahmen des Auftrags; ihre Nummern folgen auf die der Szenen, die sich dadurch nicht verschieben. */
 export function enemyTakes(job) {
@@ -64,7 +52,7 @@ export function enemyTakes(job) {
     // Im Short läuft die Sicht durchgehend, sonst nur kurz um den Kill.
     const turns = job.short ? enemyTurns(list.map((e) => (e.tick - s.startTick) / job.tickRate)) : null;
     for (const [k, e] of list.entries()) {
-      const first = turns ? s.startTick + turns[k].from * job.tickRate : e.tick - BEFORE * job.tickRate;
+      const first = turns ? s.startTick + turns[k] * job.tickRate : e.tick - BEFORE * job.tickRate;
       const startTick = Math.max(s.startTick, Math.round(first));
       const endTick = Math.min(s.endTick, Math.round(e.tick + AFTER * job.tickRate));
       if (endTick - startTick < LEAST * job.tickRate) continue;

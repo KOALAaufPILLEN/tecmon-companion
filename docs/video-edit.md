@@ -70,8 +70,8 @@ einer Deathcam.
 2. **Zeigen:** `enemyWindows()` blendet die Sicht 0,9 Sekunden vor dem Treffer ein. Kills kurz nacheinander teilen sich ein Fenster,
    beim Double Kill stehen also beide Gegner im Bild. Mit der Außenkamera ist das Fenster zu Ende. Nach dem Tod wird die Sicht grau.
    Im Short läuft unten durchgehend der Gegner (Nutzerwunsch 30.12.2026, „oben meine ansicht … unten die des gegners“): `enemyTurns()`
-   teilt die Szene auf. Kills mit weniger als 2 Sekunden Abstand stehen nebeneinander, sonst folgt 0,9 Sekunden nach dem Treffer der
-   nächste Gegner. `shortEnemies()` legt die Bilder vor Schnitt und Zeitlupe auf, so laufen beide Sichten immer gleichzeitig.
+   teilt die Szene auf. Es ist immer nur ein Gegner zu sehen, über die ganze Breite und so groß wie die eigene Sicht. 0,9 Sekunden nach dem
+   Treffer folgt der nächste, bei schnellen Kills schon nach der halben Pause. `shortEnemies()` legt die Bilder vor Schnitt und Zeitlupe auf, so laufen beide Sichten immer gleichzeitig.
 3. **Aussehen:** „Splitscreen“ teilt im Querformat das Bild (Spieler und ein oder zwei Gegner). Jeder andere Stil und auch
    das Video ohne Stil bekommt kleine Fenster mit Goldrand. Im Short steht die eigene Sicht in jedem Stil oben und der Gegner unten,
    mit Schild „ENEMY · Name“. Ohne Gegner-Sicht steht dort eine Nahaufnahme vom Fadenkreuz. Alle Ansichten laufen in der Zeitlupe mit, das TecMon-Overlay liegt darüber.

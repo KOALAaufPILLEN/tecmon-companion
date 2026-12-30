@@ -3,7 +3,7 @@
 // The second view is the enemy's view for the whole scene, or a close-up of the crosshair without one.
 // The key display has no area of its own: only outlines in the middle, across the border of both views.
 export const SHORT_FRAME = Object.freeze({ width: 1080, height: 1920 });
-export const SHORT_HEADER = 324;
+export const SHORT_HEADER = 208;
 /** YouTube puts title, channel and buttons over this strip: picture only, never text or keys. */
 export const SHORT_SAFE_BOTTOM = 280;
 
@@ -47,7 +47,7 @@ const zones = (end, view) => {
   const width = SHORT_FRAME.width;
   const plain = {
     game: box(0, SHORT_HEADER, width, end - SHORT_HEADER),
-    radar: Object.freeze({ x: 10, y: SHORT_HEADER + 10, size: 224 }),
+    radar: Object.freeze({ x: 10, y: SHORT_HEADER + 10, size: 200 }),
     view: Object.freeze({ x: 0, y: end, w: width, h: SHORT_FRAME.height - end, ...view }),
     keys: null,
     hud: null,
@@ -59,10 +59,10 @@ const zones = (end, view) => {
   });
 };
 
-/** Own view on top, the enemy below: both need room, so the halves are almost equal. The own view stays the larger one. */
-const ENEMY = zones(1160, { zoom: 1.8, aim: 330 });
+/** Own view on top, the enemy below: two pictures of the same size, each across the full width. */
+const ENEMY = zones(1064, { zoom: 1.8, aim: 330 });
 /** Without a single enemy view in the video the second view is only a close-up and may be smaller. */
-const ALONE = zones(1230, { zoom: 1.8, aim: 230 });
+const ALONE = zones(1180, { zoom: 1.8, aim: 230 });
 
 /** The areas are the same for the whole video; `withKeys` only says whether this scene shows the key display. */
 export const shortZones = (withEnemy = false, withKeys = false) => (withEnemy ? ENEMY : ALONE)[withKeys ? "keys" : "plain"];

@@ -50,7 +50,8 @@ export async function makePortrait(src, canvas, track, meta) {
   const end = stage.y + stage.h;
   const left = 58,
     right = 1022,
-    span = right - left;
+    span = right - left,
+    LINE = 184;
   return function portrait(t, name = meta.actor, showKeys = true, visible = true) {
     c.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
     c.clearRect(0, 0, W, H);
@@ -99,30 +100,31 @@ export async function makePortrait(src, canvas, track, meta) {
     c.shadowColor = "#04020dd4";
     c.shadowBlur = 13;
     c.shadowOffsetY = 3;
-    c.drawImage(age < 0.4 ? smile : n === total ? idle : bot, 34, 36, 140, 105);
-    print(name, 180, 77, 55, white, 0.4, 0.06, 396);
-    print((meta.map || "").replace(/^de_|^cs_/, "").toUpperCase(), 180, 122, 26, gold, 2.1, 0, 362);
-    c.drawImage(badge, 622, 48, 84, 84);
-    letters(c, 830, 73, 226);
-    address(c, 830, 122, 240);
+    c.drawImage(age < 0.4 ? smile : n === total ? idle : bot, 34, 20, 112, 84);
+    print(name, 160, 48, 50, white, 0.4, 0.06, 440);
+    const map = (meta.map || "").replace(/^de_|^cs_/, "").toUpperCase();
+    print(map, 160, 92, 26, gold, 2.1, 0, 300);
+    if (total) {
+      c.font = "26px TM, sans-serif";
+      c.letterSpacing = "2.1px";
+      const x = 160 + (map ? Math.min(300, c.measureText(map).width) + 22 : 0);
+      print(`${n} / ${total}`, x, 92, 26, white, 1, 0, 90);
+    }
+    c.drawImage(badge, 640, 20, 80, 80);
+    letters(c, 832, 45, 206);
+    address(c, 832, 92, 236);
     c.restore();
 
-    // Badge strip between timeline and game. TecMon Admin hangs from the timeline at the far end, never inside the row.
+    // Badge strip above the timeline. TecMon Admin stands on the far end of the timeline, never inside the row.
     if (rowBadges(meta.badges).length) {
       c.save();
-      c.translate(left, 294);
+      c.translate(left, 142);
       c.scale(1.12, 1.12);
       paintBadges(c, meta.badges, 0, 0, 582, t, hits, false, meta.badgeAt, 0);
       c.restore();
     }
-    if (isAdmin(meta.badges)) paintAdminTab(c, right - ADMIN_TAB.w, 270, t, false, true);
+    if (isAdmin(meta.badges)) paintAdminTab(c, right - ADMIN_TAB.w, LINE - ADMIN_TAB.h, t);
 
-    const accel = 1 - ease(t / 0.205);
-    c.save();
-    c.translate(left - 2 - 24 * accel, 201);
-    c.shadowColor = "#050512bd";
-    c.shadowBlur = 14;
-    c.shadowOffsetY = 4;
     const head = meta.death
       ? "DEATHCAM"
       : n >= 2
@@ -145,20 +147,24 @@ export async function makePortrait(src, canvas, track, meta) {
           : cue && n > 1
             ? "HEADSHOT"
             : "";
-    const fs = 78 + 6 * pulse;
-    c.font = fs + "px TM";
-    c.letterSpacing = "1px";
-    const w = Math.min(c.measureText(head).width, detail ? 500 : 740);
-    print(head, 0, 0, fs, meta.death ? "#ffb3af" : white, 1, 0.11, w);
-    if (detail) print(detail, w + 27, 11, 39, meta.death ? white : gold, 1, 0.105, 790 - w - 27);
-    if (total) {
-      print(String(n).padStart(2, "0"), 886, 4, 56, gold, 1, 0.07, 80, "right");
-      print("/ " + String(total).padStart(2, "0"), 898, 7, 34, white, 0.55, 0.06, 74);
+    // The word appears with a kill beside the radar column and leaves again; the picture itself stays free.
+    const since = n ? age : t;
+    const shown = meta.death ? 1 : ease(since / 0.1) * (1 - ease((since - 1.5) / 0.25));
+    if (shown > 0) {
+      c.save();
+      c.globalAlpha = shown;
+      c.translate(24 - 24 * (1 - ease(since / 0.16)), radar.y + radar.size + 62);
+      c.shadowColor = "#050512";
+      c.shadowBlur = 16;
+      c.shadowOffsetY = 4;
+      const fs = 74 + 8 * pulse;
+      print(head, 0, 0, fs, meta.death ? "#ffb3af" : n ? gold : white, 1, 0.11, 400);
+      if (detail) print(detail, 4, 56, 38, white, 1, 0.105, 380);
+      c.restore();
     }
-    c.restore();
 
     c.save();
-    c.translate(left, 260);
+    c.translate(left, LINE);
     rect(0, 0, span, 4, "#ffffff46");
     rect(
       0,

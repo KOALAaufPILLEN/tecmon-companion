@@ -220,7 +220,7 @@ test("Rewind uses locked frames and source files, first and last scene, isolated
       const graph = await readFile(path.join(cwd, args[args.indexOf("-/filter_complex") + 1]), "utf8");
       assert.doesNotMatch(graph, /Player|Opfer|765611/);
       assert.ok(files.some((f) => f.path.endsWith(".frames")));
-      if (graph.includes("overlay=")) assert.match(graph, /crop=1080:(836|906),/);
+      if (graph.includes("overlay=")) assert.match(graph, /crop=1080:(856|972),/);
       else assert.ok(files.some((f) => f.path.endsWith(".m4a")));
       assert.ok(args.includes("pcm_s16le"), "Ton erst am Ende komprimieren");
       durations.push(Number(args[args.indexOf("-t") + 1]));

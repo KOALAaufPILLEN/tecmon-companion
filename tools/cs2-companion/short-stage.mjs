@@ -89,13 +89,10 @@ const enemyHeight = ({ h, aim }) => 2 * Math.ceil(540 * Math.max(aim / 345, (h -
 /** Wann und wo die vorhandenen Gegner-Sichten im unteren Platz stehen, in Sekunden und Pixeln der Szene. */
 export function enemyFields(enemies, { view }) {
   const turns = enemyTurns(enemies.map((e) => e.t));
-  const fields = enemies.map((e, k) => {
-    const { from, field, fields } = turns[k], w = view.w / fields;
-    // Fehlt die Sicht davor, beginnt diese hier trotzdem erst mit ihrer Aufnahme; bis dahin steht die Nahaufnahme.
-    return { from: Math.max(from, e.from), hit: e.t, x: view.x + field * w, y: view.y, w, h: view.h };
-  });
-  // Jede Sicht bleibt stehen, bis die nächste denselben Platz übernimmt; so entsteht beim Wechsel keine Lücke.
-  return fields.map((f, k) => ({ ...f, to: Math.min(Infinity, ...fields.slice(k + 1).filter((o) => o.x < f.x + f.w && f.x < o.x + o.w).map((o) => o.from)) }));
+  // Fehlt die Sicht davor, beginnt diese hier trotzdem erst mit ihrer Aufnahme; bis dahin steht die Nahaufnahme.
+  const from = enemies.map((e, k) => Math.max(turns[k], e.from));
+  // Jede Sicht bleibt stehen, bis die nächste übernimmt; so entsteht beim Wechsel keine Lücke.
+  return enemies.map((e, k) => ({ from: from[k], to: from[k + 1] ?? Infinity, hit: e.t, x: view.x, y: view.y, w: view.w, h: view.h }));
 }
 
 /**
@@ -114,7 +111,7 @@ export function shortEnemies(from, to, zones, enemies, { fps, id = "foe" }) {
         `crop=${w}:${h}:(iw-ow)/2:${height / 2 - zones.view.aim},setsar=1,format=yuv420p[${id}c${k}]`,
       filterGraph(e.filter, `${id}c${k}`, `${id}l${k}`, w, h),
       `[${id}l${k}]hue=s=0.12:${dead},eq=brightness=-0.09:contrast=1.08:${dead}` +
-        `${x > zones.view.x ? ",drawbox=x=0:y=0:w=4:h=ih:c=0xefc96d:t=fill" : ""},format=yuv420p[${shown}]`,
+        `,format=yuv420p[${shown}]`,
       `[${base}][${shown}]overlay=${x}:${y}:eof_action=repeat:enable='gte(t,${n(a)})',format=yuv420p[${next}]`,
     );
     base = next;
