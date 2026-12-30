@@ -6,7 +6,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 ## 0.84.0 · Festes Design für Shorts (30.12.2026)
 
 Nutzerwunsch vom 30.12.2026 („schau mal das du das design einmal für shorts bitte besser festlegst“).
-Stand: mit diesem Eintrag gemergt (PR #PRNR). Geprüft mit Node-Tests und mit Bildern aus einer echten Aufnahme des Nutzers: ohne Stil, Splitscreen,
+Stand: mit diesem Eintrag gemergt (PR #282). Geprüft mit Node-Tests und mit Bildern aus einer echten Aufnahme des Nutzers: ohne Stil, Splitscreen,
 Lupe, Deathcam, mit und ohne Tasten und im Ersatzweg ohne Browser-Ebene. Nicht geprüft: neue CS2-Aufnahme unter Windows, Gegner-Sicht im Short nur
 mit Ersatzbild.
 
