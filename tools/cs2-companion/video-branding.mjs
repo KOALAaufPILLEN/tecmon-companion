@@ -12,7 +12,6 @@ import { enemyTakes } from "./enemy-view.mjs";
 import { inParallel, workSlots } from "./parallel.mjs";
 import { filterGraph, withFilter } from "./video-filters.mjs";
 import { landscapeInputs, renderInputPanel, shortScene, SHORT, SHORT_GAMEPLAY_SECONDS, SHORT_MAX_SECONDS, TITLE_SECONDS } from "./input-overlay.mjs";
-import { shortStage } from "./short-stage.mjs";
 import { cyberHud, needsPlayerSwitch, playerSwitch, SWITCH_SECONDS, MOTION_STYLES, crossfadeGraph, keyColor, unmixGreen } from "./cyber-hud.mjs";
 /** Farbraum-Kennzeichnung: Alle Umrechnungen hier laufen nach BT.601 (Standard von FFmpeg);
  * ohne Kennzeichnung nimmt YouTube bei HD BT.709 an und das Bild wirkt blasser. */
@@ -388,13 +387,12 @@ export async function renderBranding({
           : `${mapLabel(job.map)} · PLAYER POV`, 54));
         const inputs = sequence.deathcam ? null : sequence.inputs || null;
         const panel = await inputFile(i, source, inputs);
-        const area = shortStage(Boolean(inputs));
-        const filter = sequence.filter ? filterGraph(sequence.filter, "game0", "game", area.w, area.h) : null;
+        const look = sequence.filter ? (from, to, width, height) => filterGraph(sequence.filter, from, to, width, height) : null;
         const kills = (sequence.kills || []).map(([tick, count]) => ({ t: (tick - sequence.startTick) / job.tickRate, n: count }));
         progress(`YouTube Short (9:16): Szene ${i + 1}/${sources.length} …`);
         await encodeScene(
           i, source, panel ? [["-f", "apng", "-i", panel]] : [],
-          shortScene({ fps, playerFile: label, mapFile: caption, inputs, filter, kills, profileBadges: sequence.badges, badgeAt: badgeSeconds(sequence, job.tickRate) }),
+          shortScene({ fps, playerFile: label, mapFile: caption, inputs, look, kills, profileBadges: sequence.badges, badgeAt: badgeSeconds(sequence, job.tickRate) }),
           [label, caption, ...(panel ? [panel] : [])],
         );
       }

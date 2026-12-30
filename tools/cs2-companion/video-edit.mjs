@@ -5,7 +5,7 @@
  * weggeschnitten; gekürzt wird nur Vor- und Nachlauf. Musik gehört nicht dazu (Nutzerentscheid 27.12.2026).
  */
 import { enemyChains, enemyWindows, placeIn } from "./enemy-view.mjs";
-import { placeOnStage } from "./short-stage.mjs";
+import { composeShort } from "./short-stage.mjs";
 
 export const EDIT_CAPABILITY = "video-edit-v1";
 /** Weitere Stile (Nutzerwunsch 29.12.2026: „ein wenig mehr Auswahl“); ältere Companions kennen nur die ersten drei. */
@@ -361,8 +361,12 @@ const GRADES = {
 /** Höchstens drei Blitze je Sekunde (Schutz bei Lichtempfindlichkeit). */
 const FLASH_GAP = 0.36;
 
-/** Bildeffekte eines Szenenteils in Videozeit; nur feste Filter und Zahlen aus dem Plan. */
-export function editEffects({ part, style: name, fps, width, height, index }) {
+/**
+ * Bildeffekte eines Szenenteils in Videozeit; nur feste Filter und Zahlen aus dem Plan. `short`: das Spielfenster eines
+ * Shorts. Dort gibt es keine Kinobalken (sie nähmen dem schmalen Fenster nur Platz) und keine Lupe, denn darunter steht
+ * schon die Nahaufnahme. `close` rechnet für diese: Fahrten zielen auf das Fadenkreuz auf der Höhe `close` (Anteil).
+ */
+export function editEffects({ part, style: name, fps, width, height, index, short = false, close = 0 }) {
   const style = EDIT_STYLES[name];
   // Jeder Szenenbeginn ist ein harter Schnitt und bekommt denselben kurzen Akzent wie ein Treffer.
   const cuts = [0];
@@ -379,6 +383,10 @@ export function editEffects({ part, style: name, fps, width, height, index }) {
     ...(style.push ? slows.map((h) => `if(between(t,${n(h.t)},${n(h.t + h.duration)}),${n(style.push)}*(t-${n(h.t)})/${n(h.duration)},0)`) : []),
     ...(part.beats ?? []).filter((b) => b.zoom).map((b) => inside([b], n(b.zoom))),
     ...(part.holds ?? []).map((h) => inside([h], "0.1")),
+    // Stil „Lupe“: Im Short fährt die Nahaufnahme auf den Treffern noch einmal näher heran.
+    ...(close && style.inset === "lens"
+      ? merged(hits.map((h) => ({ t: h.t - 0.3, duration: 1.2 + h.slow }))).map(({ t, duration }) => inside([{ t, duration }], `0.24*min(1,min((t-${n(t)})/0.2,-(t-${n(t + duration)})/0.3))`))
+      : []),
   ];
   let lastFlash = -1;
   const flashes = [...cuts.map((t) => [t, 0.8]), ...hits.map((h) => [h.t, h.count >= 3 ? 1.15 : 1])]
@@ -395,12 +403,13 @@ export function editEffects({ part, style: name, fps, width, height, index }) {
       : "0";
     // z ist der Anteil, der links und rechts zusammen wegfällt; das Wackeln bleibt innerhalb dieses Rands.
     const mx = `(W*(${z})/2)`;
-    const my = `(H*(${z})/2)`;
+    const top = `(H*(${z})*${n(close || 0.5)})`;
+    const low = `(H*(${z})*${n(1 - (close || 0.5))})`;
     const sx = style.shake ? `+(${jolt})*sin(on*2.4)*0.8` : "";
     const sy = style.shake ? `+(${jolt})*cos(on*3.1)*0.8` : "";
     filters.push(
-      `perspective=x0='${mx}${sx}':y0='${my}${sy}':x1='W-${mx}${sx}':y1='${my}${sy}':x2='${mx}${sx}':y2='H-${my}${sy}':` +
-        `x3='W-${mx}${sx}':y3='H-${my}${sy}':interpolation=linear:sense=source:eval=frame`,
+      `perspective=x0='${mx}${sx}':y0='${top}${sy}':x1='W-${mx}${sx}':y1='${top}${sy}':x2='${mx}${sx}':y2='H-${low}${sy}':` +
+        `x3='W-${mx}${sx}':y3='H-${low}${sy}':interpolation=linear:sense=source:eval=frame`,
     );
   }
   slows.forEach((h, i) => {
@@ -413,7 +422,7 @@ export function editEffects({ part, style: name, fps, width, height, index }) {
   if (style.streak && part.rushes?.length) filters.push(`gblur=sigma=${px(7)}:sigmaV=0.5:${during(part.rushes)}`);
   if (part.backs?.length) {
     const on = during(part.backs);
-    filters.push(`hue=s=0.2:${on}`, `chromashift=cbh=${px(8)}:crh=${-px(8)}:${on}`, `drawgrid=w=0:h=${px(8)}:t=${px(3)}:c=black@0.28:${on}`, `noise=alls=16:allf=t:${on}`, ...rewindMark(px, width, height, on));
+    filters.push(`hue=s=0.2:${on}`, `chromashift=cbh=${px(8)}:crh=${-px(8)}:${on}`, `drawgrid=w=0:h=${px(8)}:t=${px(3)}:c=black@0.28:${on}`, `noise=alls=16:allf=t:${on}`, ...(close ? [] : rewindMark(px, width, height, on)));
   }
   if (style.grade) filters.push(GRADES[style.grade](px));
   // Farbe kommt mit dem Treffer zurück, bleibt in der Zeitlupe und verblasst danach.
@@ -433,8 +442,8 @@ export function editEffects({ part, style: name, fps, width, height, index }) {
     const dark = hits.map((h) => `if(gte(t,${n(h.t)}),min(1,(t-${n(h.t)})/0.12)*exp(-3*max(0,t-${n(h.t + Math.max(h.slow, 0.35))})),0)`);
     filters.push(`vignette=angle='PI/12+PI/5.5*min(1,${sum(dark)})':eval=frame`);
   }
-  const inset = style.inset ? INSETS[style.inset]({ hits, slows, covered: part.covered ?? [], holds: part.holds ?? [], during, width, height, px }) : null;
-  if (style.bars && slows.length && width > height) {
+  const inset = style.inset && !close && !(short && style.inset === "lens") ? INSETS[style.inset]({ hits, slows, covered: part.covered ?? [], holds: part.holds ?? [], during, width, height, px }) : null;
+  if (style.bars && slows.length && width > height && !short && !close) {
     // Kinobalken fahren zur Zeitlupe ein und danach wieder heraus.
     const bar = 2 * Math.round((height * 0.105) / 2);
     return { filters: filters.join(","), bars: { height: bar, open: opening(slows, 0.12, 0.25) }, inset };
@@ -490,22 +499,18 @@ const INSETS = {
    * Lupe: fährt kurz vor dem Kill von der Seite herein und zeigt das Fadenkreuz groß, nie während der Außenkamera. Sie geht
    * 0,2 Sekunden früher hinaus als nötig, weil CS2 die Kamera in der Aufnahme ein paar Bilder vor dem Tick wechselt.
    */
-  lens({ hits, covered = [], width, height, px }) {
+  lens({ hits, height, px }) {
     const windows = merged(hits.map((h) => {
       const from = Math.max(0.2, h.t - 0.35);
       return { t: from, duration: Math.min(h.t + Math.max(h.slow, 0.8), (h.view ?? Infinity) - 0.4) - from };
     }).filter((w) => w.duration > 0.3));
     if (!windows.length) return null;
-    const wide = width > height;
-    const side = even(wide ? height * 0.4 : Math.min(width * 0.46, height * 0.36));
+    const side = even(height * 0.4);
     const crop = even(side / 2.6);
     const line = 2 * px(3);
     const full = side + 2 * line;
     const cut = px(44);
     const open = opening(windows, 0.12, 0.2);
-    // Im Hochformat steht sie unter dem Fadenkreuz über der Lebensanzeige, neben einer Gegner-Sicht links.
-    const x = wide ? `W-(${full}+${px(150)})*(${open})` : covered.length ? px(32) : `(W-w)/2`;
-    const y = wide ? "(H-h)/2" : `H-(${full}+${even(height * 0.1)})*(${open})`;
     // Abgeschnittene Ecken wie im TecMon-Stil: oben links und unten rechts.
     const corner = (inner) => `gte(X+Y,${cut + inner})*gte(W-1-X+H-1-Y,${cut + inner})`;
     return (from, to, id, fps) => [
@@ -513,7 +518,7 @@ const INSETS = {
       `[${id}b]crop=${crop}:${crop},scale=${side}:${side}:flags=bicubic,unsharp=5:5:0.6:5:5:0,pad=${full}:${full}:${line}:${line}:color=0xefc96d,format=yuv420p[${id}c]`,
       `color=c=black:s=${full}x${full}:r=${fps}:d=1,trim=end_frame=1,format=gray,geq=lum='255*${corner(0)}'[${id}m]`,
       `[${id}c][${id}m]alphamerge[${id}d]`,
-      `[${id}a][${id}d]overlay=x='${x}':y='${y}':eval=frame:enable='gt(${open},0)',format=yuv420p[${to}]`,
+      `[${id}a][${id}d]overlay=x='W-(${full}+${px(150)})*(${open})':y='(H-h)/2':eval=frame:enable='gt(${open},0)',format=yuv420p[${to}]`,
     ];
   },
   /** Drei Bildstreifen mit derselben Bildmitte, jeder näher dran; sie schlagen nacheinander ein. */
@@ -522,15 +527,14 @@ const INSETS = {
     const windows = merged(slows.length ? slows : hits.map((h) => ({ t: h.t, duration: 0.9 })))
       .filter((w) => !covered.some((c) => c.from < w.t + w.duration && c.to > w.t));
     if (!windows.length) return null;
-    const wide = width > height;
     const line = 2 * px(3);
-    const w = wide ? even(width / 3) : width, h = wide ? height : even(height / 3);
+    const w = even(width / 3), h = height;
     const looks = [LOOKS.violet, "", LOOKS.amber];
     return (from, to, id) => {
       const chains = [`[${from}]split=4[${id}b0][${id}p0][${id}p1][${id}p2]`];
       [1.1, 1.6, 2.4].forEach((zoom, k) => {
         const cw = even(w / zoom), ch = even(h / zoom);
-        const edge = k === 2 ? "" : wide ? `,drawbox=x=iw-${line}:y=0:w=${line}:h=ih:c=0xefc96d:t=fill` : `,drawbox=x=0:y=ih-${line}:w=iw:h=${line}:c=0xefc96d:t=fill`;
+        const edge = k === 2 ? "" : `,drawbox=x=iw-${line}:y=0:w=${line}:h=ih:c=0xefc96d:t=fill`;
         chains.push(`[${id}p${k}]crop=${cw}:${ch},scale=${w}:${h}:flags=bicubic,setsar=1${looks[k] ? "," + looks[k] : ""}${edge},format=yuv420p[${id}s${k}]`);
         // Jeder Streifen fährt mit etwas Abstand herein, abwechselnd von beiden Seiten, und am Ende gemeinsam hinaus.
         const away = windows.map(({ t, duration }) => {
@@ -539,8 +543,7 @@ const INSETS = {
         }).join("+");
         const shown = windows.map(({ t, duration }) => `between(t,${n(t + k * 0.09)},${n(t + duration)})`).join("+");
         const sign = k % 2 ? "" : "-";
-        const pos = wide ? `x=${k * w}:y='${sign}H*(${away})'` : `x='${sign}W*(${away})':y=${k * h}`;
-        chains.push(`[${id}b${k}][${id}s${k}]overlay=${pos}:eval=frame:enable='${shown}',format=yuv420p[${k === 2 ? to : `${id}b${k + 1}`}]`);
+        chains.push(`[${id}b${k}][${id}s${k}]overlay=x=${k * w}:y='${sign}H*(${away})':eval=frame:enable='${shown}',format=yuv420p[${k === 2 ? to : `${id}b${k + 1}`}]`);
       });
       return chains;
     };
@@ -593,18 +596,18 @@ export function editGraph(plan, parts, { edit, width: fullWidth, height: fullHei
   plan.parts.forEach((part, i) => {
     const { segments, frames } = part;
     const feed = parts[i].from ?? { video: `[${i}:v:0]`, overlay: `[${i}:v:1]`, audio: `[${i}:a]` };
-    // Im Short läuft das Spiel in einem eigenen Fenster: Effekte rechnen mit dessen Größe, danach kommt es auf die Fläche.
-    const { stage } = parts[i];
-    const { width, height } = stage ? { width: stage.w, height: stage.h } : { width: fullWidth, height: fullHeight };
-    const placed = parts[i].overlay ? `g${i}` : `v${i}`;
-    const done = stage ? `w${i}` : placed;
+    // Im Short stehen mehrere Ansichten auf der Fläche: Effekte rechnen je Ansicht mit deren Größe und bleiben darin.
+    const { zones } = parts[i];
+    const width = fullWidth, height = fullHeight;
+    const done = parts[i].overlay ? `g${i}` : `v${i}`;
     // Gegner-Sicht: eigene Fenster nach den Farben des Stils, unter Kinobalken und TecMon-Overlay.
     const enemies = feed.enemies ?? [];
-    const covered = enemies.length ? enemyWindows({ enemies, segments, fps, slows: part.slows }) : [];
+    const covered = enemies.length ? enemyWindows({ enemies, segments, fps, slows: part.slows, zone: zones?.view }) : [];
     // Der FFmpeg-Ersatzweg liefert das Short schon mit Kopfzeile und Tasten im Bild: dort nur Schnitt und Tempo, keine Bildeffekte.
-    const baked = fullHeight > fullWidth && !stage;
+    const baked = fullHeight > fullWidth && !zones;
+    const styled = parts[i].scene !== undefined;
     const effects =
-      parts[i].scene !== undefined && !baked
+      styled && !baked && !zones
         ? editEffects({ part: { ...part, covered }, style: edit.style, fps, width, height, index: parts[i].scene })
         : { filters: "", bars: null, inset: null };
     // Reihenfolge: Effekte, zweites Bild des Stils, Gegner-Sicht, Kinobalken. Der letzte Schritt schreibt nach `done`.
@@ -613,13 +616,25 @@ export function editGraph(plan, parts, { edit, width: fullWidth, height: fullHei
     const before = (step) => (steps.indexOf(step) > 0 ? `${steps[steps.indexOf(step) - 1]}${i}` : `e${i}`);
     const label = steps.length ? `e${i}` : done;
     chains.push(...retime(segments, frames, { fps, input: feed.video, to: `m${i}`, id: `m${i}`, format: "format=yuv420p" }));
-    chains.push(`[m${i}]${effects.filters ? effects.filters + "," : ""}format=yuv420p[${label}]`);
+    if (zones) {
+      // Die Gegner-Sicht hat hier ihren eigenen Platz und verdrängt nichts vom Stil.
+      const styleOf = (zone, extra) => styled && ((from, to) => {
+        const { filters, inset } = editEffects({ part, style: edit.style, fps, width: zone.w, height: zone.h, index: parts[i].scene, ...extra });
+        const look = `[${from}]${filters ? filters + "," : ""}format=yuv420p`;
+        return inset ? [`${look}[${from}i]`, ...inset(`${from}i`, to, `z${i}`, fps)] : [`${look}[${to}]`];
+      });
+      chains.push(...composeShort(`m${i}`, label, zones, {
+        id: `q${i}`,
+        game: styleOf(zones.game, { short: true }),
+        view: styleOf(zones.view, { close: zones.view.aim / zones.view.h }),
+      }));
+    } else chains.push(`[m${i}]${effects.filters ? effects.filters + "," : ""}format=yuv420p[${label}]`);
     if (effects.inset) chains.push(...effects.inset(before("inset"), after("inset"), `z${i}`, fps));
     if (covered.length)
       chains.push(...enemyChains({
-        enemies, groups: covered, segments, frames, fps, width, height, from: before("enemy"), to: after("enemy"), id: `n${i}`, retime,
+        enemies, groups: covered, segments, frames, fps, width, height, zone: zones?.view, from: before("enemy"), to: after("enemy"), id: `n${i}`, retime,
         split: edit.style === "split", side: edit.style === "lens" ? "left" : "right",
-        tint: GRADES[EDIT_STYLES[edit.style].grade]?.((value) => Math.max(1, Math.round(value * (width > height ? height : width) / 1080))) ?? "",
+        tint: GRADES[EDIT_STYLES[edit.style].grade]?.((value) => Math.max(1, Math.round(value * (zones ? zones.view.h : height) / 1080))) ?? "",
       }));
     if (effects.bars) {
       const { height: bar, open } = effects.bars;
@@ -628,7 +643,6 @@ export function editGraph(plan, parts, { edit, width: fullWidth, height: fullHei
       chains.push(`[${before("bars")}][t${i}]overlay=x=0:y='-h+h*(${open})':eval=frame:eof_action=pass[o${i}]`);
       chains.push(`[o${i}][b${i}]overlay=x=0:y='H-h*(${open})':eval=frame:eof_action=pass,format=yuv420p[${done}]`);
     }
-    if (stage) chains.push(...placeOnStage(done, placed, stage, `q${i}`));
     // Das TecMon-Overlay läuft im selben Tempo mit, liegt aber unverändert über Effekten und Kinobalken.
     if (parts[i].overlay) {
       chains.push(...retime(segments, frames, { fps, input: feed.overlay, before: `fps=${fps},`, to: `h${i}`, id: `h${i}`, format: `scale=${fullWidth}:${fullHeight},format=yuva420p` }));

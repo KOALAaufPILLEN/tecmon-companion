@@ -8,7 +8,7 @@ import { buildActions, jobSlots } from "../internal-recorder.mjs";
 import { scriptPlan, scriptSource } from "../camera-script.mjs";
 import { enemyTakes, enemyWindows, MAX_ENEMIES, MAX_ENEMY_TAKES } from "../enemy-view.mjs";
 import { editGraph, editScenes, planEdit } from "../video-edit.mjs";
-import { shortStage } from "../public/rewind/short-layout.js";
+import { shortZones } from "../public/rewind/short-layout.js";
 import { renderBranding, sequenceFile } from "../video-branding.mjs";
 import { renderRewind } from "../rewind.mjs";
 import { verifyBrandingPack, sha256 } from "../branding-assets.mjs";
@@ -111,15 +111,21 @@ test("Splitscreen teilt das Bild mit dem Gegner, das TecMon-Overlay liegt darüb
 
 test("Short: eigene Sicht oben, Gegner unten", () => {
   const spec = validateJob(job([scene()], { short: true, branding: { enabled: true, edit: { style: "split", slow: "some" } } }));
-  const stage = shortStage(true);
+  const zones = shortZones(true);
   const from = { video: "[g]", overlay: "[1:v]", audio: "[0:a]", enemies: [{ t: 2, from: 0, input: "[2:v:0]" }, { t: 2.8, from: 0.8, input: "[3:v:0]" }] };
-  const part = { kind: "scene-rewind", scene: 0, duration: 10, overlay: true, stage, from };
+  const part = { kind: "scene-rewind", scene: 0, duration: 10, overlay: true, zones, from };
   const edit = { style: "split", slow: "some" };
   const { graph } = editGraph(planEdit({ parts: [part], scenes: editScenes(spec), fps: 60, edit }), [part], { edit, width: 1080, height: 1920 });
   assert.doesNotMatch(graph, /NaN|undefined|Infinity/);
-  // Entscheidung vom 30.12.2026: nicht tauschen.
-  assert.match(graph, /\[n0p0c\]overlay=x='[^']*':y='0'/, "eigene Sicht oben");
-  for (const k of [0, 1]) assert.match(graph, new RegExp(`\\[n0f0_${k}\\]overlay=x='[^']*':y='${stage.h / 2}'`), "Gegner unten");
+  // Entscheidung vom 30.12.2026: nicht tauschen. Die Gegner stehen im Platz der zweiten Ansicht und verdecken nichts anderes.
+  assert.ok(graph.includes(`overlay=0:${zones.game.y}:`), "eigene Sicht oben");
+  [0, 1].forEach((k) => {
+    assert.match(graph, new RegExp(`\\[n0f0_${k}\\]overlay=x='${k * 540}':y='${zones.view.y}\\+`), "Gegner unten nebeneinander");
+    assert.match(graph, new RegExp(`crop=540:${zones.view.h}:[^;]*\\[n0f0_${k}\\]`));
+  });
+  // Dort stört sie nicht und fängt deshalb früher an als im Querformat.
+  const segments = [{ from: 0, to: 10, frames: 600, take: 0 }], enemies = [{ t: 3, from: 1 }];
+  assert.ok(enemyWindows({ enemies, segments, fps: 60, zone: zones.view })[0].from < enemyWindows({ enemies, segments, fps: 60 })[0].from);
   const made = graph.split(";").flatMap((c) => c.match(/(\[[a-z]\w*\])+$/)?.[0].match(/\[\w+\]/g) ?? []);
   assert.equal(new Set(made).size, made.length);
 });

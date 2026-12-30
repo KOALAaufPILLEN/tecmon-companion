@@ -60,14 +60,17 @@
 - Rewind verwendet nur die gesperrten Quellen des aktuellen Auftrags. Keine Demo, Standbilder oder Eingabespuren in Git oder Release. Geprüfte Module und Grafiken unter `public/rewind`, Three.js 0.185.1 mit MIT-Lizenz. Nach Änderungen `node scripts/rewind-manifest.mjs` ausführen. Renderprofil und Loopback-Zugriff nur für die lokale Ebene, keine Benutzerprofile oder externen Inhalte.
 - Kameras über die Nummer der Szene auswählen. Vor der Montage die Bilddauer mit den Demo-Ticks vergleichen. Bei Deathcams keine überlappende Blende und keinen zusätzlichen Spielerwechsel einfügen. Namen nur als Text auf der lokalen Zeichenfläche oder aus gesperrten Textdateien verwenden.
 
-- Festes Short-Design (Nutzerwunsch 30.12.2026, „das design einmal für shorts bitte besser festlegst“): Zonen nur in
-  `public/rewind/short-layout.js` (Kopfzeile, Spielfenster, Tasten, freier Rand unten), gemeinsam für Browser-Ebene, FFmpeg und Tests.
-  Mit Tasten zeigt das Fenster die mittleren 1080 Pixel einer Full-HD-Aufnahme unverändert groß, damit Punktestand und Lebensanzeige von CS2
-  ganz sichtbar bleiben. Nichts über das Spiel legen, was in die Kopfzeile passt; unten `SHORT_SAFE_BOTTOM` frei lassen (YouTube-Titel und
-  -Knöpfe). Videostile und Gegner-Sicht rechnen mit dem Spielfenster (`stage`) und kommen erst danach mit `placeOnStage()` auf die Fläche.
-  Im FFmpeg-Ersatzweg liegen Kopfzeile und Tasten schon im Bild, dort nur Schnitt und Tempo ohne Bildeffekte. Tests in
-  `test/shorts.test.mjs` nicht lockern.
-- `shorts-v1`: Auftrag `short: true` ergibt 1080 × 1920 (Kopfzeile, mittig zugeschnittenes Gameplay, Eingabe-Panel, siehe oben),
+- Festes Short-Design (Nutzerwünsche 30.12.2026, „das design einmal für shorts bitte besser festlegst“ und „das bild format besser
+  ausnutzen … mehr views einblenden“): Zonen nur in `public/rewind/short-layout.js` (`shortZones()`), gemeinsam für Browser-Ebene, FFmpeg
+  und Tests. Von oben: Kopfzeile, eigene Sicht, Tasten (nur auf Wunsch), zweite Ansicht bis zum unteren Rand. Keine leere Fläche lassen.
+  Die eigene Sicht zeigt immer die volle Höhe der Aufnahme, damit Punktestand und Lebensanzeige von CS2 ganz sichtbar bleiben, und ist
+  immer die größte. Das Radar steht oben rechts darin, sonst fiele es im Hochformat weg. Die zweite Ansicht ist die Nahaufnahme vom
+  Fadenkreuz, rund um einen Kill die Gegner-Sicht. In die unteren `SHORT_SAFE_BOTTOM` Pixel gehört nur Bild, nie Text, Tasten oder ein
+  Fadenkreuz (dort liegen Titel und Knöpfe von YouTube).
+- Alle Ansichten eines Shorts liegen auf einem Bild (`shortViews()`), damit Schnitt und Zeitlupe gemeinsam laufen; Effekte wirken je
+  Ansicht erst in `composeShort()`, nie auf Radar, Kopfzeile oder Tasten. Im FFmpeg-Ersatzweg liegen Kopfzeile und Tasten schon im Bild,
+  dort nur Schnitt und Tempo ohne Bildeffekte. Tests in `test/shorts.test.mjs` nicht lockern.
+- `shorts-v1`: Auftrag `short: true` ergibt 1080 × 1920 (feste Zonen, siehe oben),
   höchstens `SHORT_MAX_SECONDS` (180). In beiden Formaten immer Wasserzeichen, Intro und Outro rendern,
   auch bei alten Aufträgen mit deaktivierten Schaltern. 170 Sekunden für Spielszenen und eigene Kamera-Intros.
   Überlange Shorts ablehnen, weder Gameplay noch Titel abschneiden. Hochkant-Animation und Overlay in

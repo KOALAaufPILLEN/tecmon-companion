@@ -9,7 +9,7 @@ import { drawRewind, readRewindFiles, systemEdge } from "./rewind-renderer.mjs";
 import { inParallel } from "./parallel.mjs";
 import { enemyChains, enemyWindows } from "./enemy-view.mjs";
 import { retime } from "./video-edit.mjs";
-import { placeOnStage, shortStage, stageFit } from "./short-stage.mjs";
+import { composeShort, shortViews, shortZones } from "./short-stage.mjs";
 
 const locked = (source) => ({ path: source.file, sha256: source.sha256 });
 const snap = (seconds, fps) => Math.max(1, Math.round(seconds * fps)) / fps;
@@ -52,25 +52,24 @@ export function rewindCuts(parts, fps, { width, height } = {}) {
   let total = 0,
     graph = "",
     inputs = "";
-  parts.forEach(({ duration, overlay, from, stage }, i) => {
-    // Im Short läuft das Spiel in einem eigenen Fenster; erst danach kommt es auf die ganze Fläche.
-    const game = stage ? { width: stage.w, height: stage.h } : { width, height };
-    const placed = overlay ? "g" : "v", shown = stage ? "w" : placed;
+  parts.forEach(({ duration, overlay, from, zones }, i) => {
+    const shown = overlay ? "g" : "v";
     const enemies = from?.enemies ?? [];
     const frames = Math.round(duration * fps);
     const feed = from ?? { video: overlay ? `[${i}:v:0]` : `[${i}:v]`, overlay: `[${i}:v:1]`, audio: `[${i}:a]` };
     total += frames;
     // Fehlt am Ende ein Bild, steht das letzte stehen. So passen Bild und Ton auch einzeln geschnittener Teile genau.
-    graph += `${feed.video}trim=end_frame=${frames},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop=${fps},trim=end_frame=${frames},setsar=1[${enemies.length ? "m" : shown}${i}];`;
+    graph += `${feed.video}trim=end_frame=${frames},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop=${fps},trim=end_frame=${frames},setsar=1[${zones ? "s" : enemies.length ? "m" : shown}${i}];`;
+    // Im Short liegen hier schon alle Ansichten auf der Fläche; die Gegner-Sicht ersetzt danach kurz die Nahaufnahme.
+    if (zones) graph += composeShort(`s${i}`, `${enemies.length ? "m" : shown}${i}`, zones, { id: `q${i}` }).join(";") + ";";
     if (enemies.length) {
       // Gegner-Sicht auch im normalen Schnitt: kleines Fenster am Rand, unter dem TecMon-Overlay.
       const segments = [{ from: 0, to: frames / fps, frames, take: 0 }];
-      const groups = enemyWindows({ enemies, segments, fps });
+      const groups = enemyWindows({ enemies, segments, fps, zone: zones?.view });
       const to = `${shown}${i}`;
-      const chains = enemyChains({ enemies, groups, segments, frames, fps, ...game, from: `m${i}`, to, id: `n${i}`, retime });
+      const chains = enemyChains({ enemies, groups, segments, frames, fps, width, height, zone: zones?.view, from: `m${i}`, to, id: `n${i}`, retime });
       graph += (chains.length ? chains : [`[m${i}]null[${to}]`]).join(";") + ";";
     }
-    if (stage) graph += placeOnStage(`w${i}`, `${placed}${i}`, stage, `q${i}`).join(";") + ";";
     if (overlay)
       graph +=
         `${feed.overlay}setpts=PTS-STARTPTS,scale=${width}:${height},setsar=1,format=yuva420p[h${i}];` +
@@ -265,7 +264,7 @@ export async function renderRewind({
   }
 
   const trackOf = (sequence) => !sequence.deathcam && sequence.inputs ? { ...sequence.inputs, tickRate: job.tickRate } : null;
-  const stageOf = (index) => (job.short ? shortStage(Boolean(trackOf(job.sequences[index]))) : null);
+  const zonesOf = (index) => (job.short ? shortZones(Boolean(trackOf(job.sequences[index]))) : null);
 
   let finished = 0;
   async function overlay({ index, duration, kills, badgeAt }) {
@@ -288,16 +287,15 @@ export async function renderRewind({
       track: trackOf(sequence),
       opacity: 0.42,
     };
-    const stage = stageOf(index);
-    const size = stage ?? { w, h };
-    const fit = stage ? stageFit(stage) : `scale=${w}:${h}`;
+    const zones = zonesOf(index);
+    const look = (from, to, width, height) => filterGraph(sequence.filter, from, to, width, height);
     const game =
-      `[0:v]setpts=PTS-STARTPTS,${fit},setsar=1,fps=${fps}[game0];` +
-      filterGraph(sequence.filter, "game0", "game", size.w, size.h) +
+      `[0:v]setpts=PTS-STARTPTS,${zones ? "" : `scale=${w}:${h},`}setsar=1,fps=${fps}[game0];` +
+      (zones ? shortViews("game0", "game", zones, { look }).join(";") : look("game0", "game", w, h)) +
       ";";
     const graph = separate ? game + "[game]format=yuv420p[v]" : game +
-      (stage ? placeOnStage("game", "placed", stage).join(";") + ";" : "") +
-      `[1:v]scale=${w}:${h},format=yuva420p[overlay];[${stage ? "placed" : "game"}][overlay]overlay=0:0:eof_action=repeat,format=yuv420p[v]`;
+      (zones ? composeShort("game", "placed", zones).join(";") + ";" : "") +
+      `[1:v]scale=${w}:${h},format=yuva420p[overlay];[${zones ? "placed" : "game"}][overlay]overlay=0:0:eof_action=repeat,format=yuv420p[v]`;
     await layer(name, "hud", scene, duration, base, (stream, args) =>
       encode(name, ["-i", source.file, ...args, ...enemies.flatMap((e) => ["-i", e.file])], graph,
         source.info.audio ? "0:a:0" : `${2 + enemies.length}:a:0`, duration,
@@ -314,7 +312,7 @@ export async function renderRewind({
       ...(needsPlayerSwitch(job, scene.index)
         ? [{ name: "switch-rewind-" + scene.index, kind: "switch-rewind", duration: switchSeconds, run: () => switchPlayer(scene.index) }]
         : []),
-      { name: "scene-rewind-" + scene.index, kind: "scene-rewind", duration: scene.duration, scene: scene.index, ...(separate ? { overlay: true, ...(job.short ? { stage: stageOf(scene.index) } : {}) } : {}), run: () => overlay(scene) },
+      { name: "scene-rewind-" + scene.index, kind: "scene-rewind", duration: scene.duration, scene: scene.index, ...(separate ? { overlay: true, ...(job.short ? { zones: zonesOf(scene.index) } : {}) } : {}), run: () => overlay(scene) },
     ]),
     { name: "rewind-outro", kind: "rewind-outro", duration: titles.outro.duration, run: () => title("outro", last) },
   ];

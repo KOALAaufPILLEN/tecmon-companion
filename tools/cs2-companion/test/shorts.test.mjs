@@ -7,9 +7,9 @@ import os from "node:os";
 import { verifyBrandingPack, sha256 } from "../branding-assets.mjs";
 import { renderBranding, sequenceFile } from "../video-branding.mjs";
 import { validateJob } from "../job.mjs";
-import { SHORT_FRAME, SHORT_HEADER, SHORT_KEYS, SHORT_SAFE_BOTTOM, shortStage } from "../public/rewind/short-layout.js";
-import { placeOnStage } from "../short-stage.mjs";
-import { editGraph, planEdit } from "../video-edit.mjs";
+import { SHORT_FRAME, SHORT_HEADER, SHORT_KEYS, SHORT_SAFE_BOTTOM, shortZones } from "../public/rewind/short-layout.js";
+import { composeShort, shortViews } from "../short-stage.mjs";
+import { EDIT_STYLES, editGraph, planEdit } from "../video-edit.mjs";
 import { cleanInputs, renderInputPanel, mousePath, shortScene, KEYS, KEY_MASK, SHORT, PAD } from "../input-overlay.mjs";
 
 const packed = await readFile(new URL("../branding/TecMon-Branding-v3.json", import.meta.url));
@@ -119,8 +119,9 @@ test("input panel: valid APNG, merged identical frames, mouse path stays in the 
 
 test("short scene graph: cropped gameplay, panel input, names only from locked files", () => {
   const graph = shortScene({ fps: 60, playerFile: "name-0.txt", mapFile: "caption-0.txt", inputs: track(0, 320), kills: [{ t: 1, n: 2 }] });
-  // Mit Tasten steht das Spiel quadratisch und Pixel für Pixel im Fenster, ohne Tasten reicht es weiter nach unten.
-  assert.match(graph, /crop=1080:1080,/);
+  // Eigene Sicht, Tasten und Nahaufnahme; ohne Tasten bekommen beide Ansichten den Platz.
+  assert.match(graph, /crop=1080:856,/);
+  assert.match(graph, /scale=1080:516:/);
   assert.match(graph, /\[2:v\]setsar=1,fps=60,.*\[pan\]/);
   assert.match(graph, /\[3:v\]scale=226:-1:flags=lanczos\[brand\]/);
   assert.ok(graph.includes("[4:v]scale=240:-1:flags=lanczos[site]"));
@@ -132,7 +133,8 @@ test("short scene graph: cropped gameplay, panel input, names only from locked f
   assert.ok(!graph.includes("KOALA"));
   const noPanel = shortScene({ fps: 30, playerFile: "n.txt", mapFile: "m.txt" });
   assert.doesNotMatch(noPanel, /\[pan\]/);
-  assert.match(noPanel, /crop=1080:1304,/);
+  assert.match(noPanel, /crop=1080:976,/);
+  assert.match(noPanel, /scale=1080:620:/);
   assert.match(noPanel, /\[2:v\]scale=226:-1:flags=lanczos\[brand\]/);
 });
 
@@ -206,39 +208,61 @@ test("landscape fallback protects the input layer, keeps silent audio mapped and
   assert.deepEqual(checked, ["scene-0.mp4", "scene-1.mp4"]);
 });
 
-test("Shorts: feste Zonen, unten bleibt Platz für die Bedienelemente von YouTube", () => {
+test("Shorts: feste Zonen, das Bild läuft bis zum Rand, Wichtiges bleibt über den Bedienelementen von YouTube", () => {
   const free = SHORT_FRAME.height - SHORT_SAFE_BOTTOM;
   for (const keys of [true, false]) {
-    const stage = shortStage(keys);
-    assert.equal(stage.y, SHORT_HEADER, "das Spiel beginnt unter der Kopfzeile");
-    assert.equal(stage.w, SHORT_FRAME.width);
-    for (const value of Object.values(stage)) assert.equal(value % 2, 0, "gerade Maße für yuv420p");
-    assert.ok(stage.y + stage.h <= free);
-    // Eine Aufnahme in 1080p wird nie mehr als etwa ein Fünftel vergrößert, mit Tasten gar nicht.
-    assert.ok(stage.h / 1080 <= (keys ? 1 : 1.25));
+    const { game, view, radar } = shortZones(keys);
+    assert.equal(game.y, SHORT_HEADER, "die eigene Sicht beginnt unter der Kopfzeile");
+    for (const zone of [game, view]) {
+      assert.equal(zone.w, SHORT_FRAME.width);
+      for (const key of ["x", "y", "w", "h"]) assert.equal(zone[key] % 2, 0, "gerade Maße für yuv420p");
+    }
+    assert.ok(view.y >= game.y + game.h);
+    assert.equal(view.y + view.h, SHORT_FRAME.height, "unten bleibt keine leere Fläche");
+    assert.ok(game.h > view.h, "die eigene Sicht ist immer die größere");
+    assert.ok(game.h <= 1080, "die eigene Sicht wird nie vergrößert");
+    assert.ok(view.y + view.aim + 80 <= free, "Fadenkreuz der zweiten Ansicht frei von Titel und Knöpfen");
+    // Der Ausschnitt der Nahaufnahme bleibt innerhalb der Aufnahme.
+    assert.ok(view.aim / view.zoom <= 540 && (view.h - view.aim) / view.zoom <= 540);
+    // Die Rundenanzeige von CS2 reicht bis Pixel 1290 von 1920, das Radar steht rechts daneben.
+    assert.ok(radar.x >= game.w / 2 + (330 * game.h) / 1080);
+    assert.ok(radar.y >= game.y && radar.x + radar.size <= game.w && radar.size <= SHORT_HEADER);
   }
-  const { y, h } = shortStage(true);
-  assert.ok(SHORT_KEYS.y >= y + h, "Tasten liegen nie über dem Spiel");
-  assert.ok(SHORT_KEYS.x + SHORT_KEYS.width <= SHORT_FRAME.width - 70);
+  const { game, view } = shortZones(true);
+  assert.ok(SHORT_KEYS.y >= game.y + game.h && SHORT_KEYS.y + SHORT_KEYS.width / 4 < view.y, "Tasten liegen nie über einer Ansicht");
+  assert.ok(SHORT_KEYS.x + SHORT_KEYS.width <= SHORT_FRAME.width - 120);
 });
 
-test("Shorts: Videostile bleiben im Spielfenster, Kopfzeile und Tasten liegen unverändert darüber", () => {
-  const stage = shortStage(true);
+test("Shorts: Videostile bleiben in ihrer Ansicht, Radar, Kopfzeile und Tasten liegen unverändert darüber", () => {
+  const zones = shortZones(true);
   const scenes = [{ kills: [[2, 1, 0], [5, 2, 0]].map(([t, n]) => ({ t, n })), keepHead: false }];
-  for (const style of ["split", "lens", "comic", "cinema", "hard"]) {
+  for (const style of Object.keys(EDIT_STYLES)) {
     const edit = { style, slow: "some" };
     const graph = (extra) => {
       const parts = [{ kind: "scene-rewind", scene: 0, duration: 8, ...extra }];
       return editGraph(planEdit({ parts, scenes, fps: 60, edit }), parts, { edit, width: 1080, height: 1920 }).graph;
     };
-    const chains = graph({ overlay: true, stage }).split(";");
-    const compose = chains.findIndex((c) => c.includes(`overlay=0:${stage.y}`));
-    const cover = chains.findIndex((c) => c.startsWith("[g0][h0]overlay=0:0"));
-    assert.ok(compose > 0 && cover > compose, style);
+    const chains = graph({ overlay: true, zones }).split(";");
+    const at = (text) => chains.findIndex((c) => c.includes(text));
+    const game = at(`overlay=0:${zones.game.y}:`), view = at(`overlay=0:${zones.view.y}:`);
+    const radar = at(`overlay=${zones.radar.x}:${zones.radar.y}:`), cover = at("[g0][h0]overlay=0:0");
+    assert.ok(game > 0 && view > game && radar > view && cover > radar, style);
     // Alles, was der Stil macht, steht vor dem Einsetzen auf die Fläche.
-    assert.doesNotMatch(chains.slice(compose + 1).join(";"), /zoompan|edgedetect|alphamerge|eq=/, style);
-    // Im FFmpeg-Ersatzweg sind Kopfzeile und Tasten schon im Bild: nur Schnitt und Tempo.
-    assert.doesNotMatch(graph({}), /zoompan|edgedetect|alphamerge|crop=|eq=|vignette/, style);
+    assert.doesNotMatch(chains.slice(view).join(";"), /perspective|edgedetect|alphamerge|eq=|vignette/, style);
+    // `t` gibt es in perspective nicht: ein vergessenes „t“ ließe den ganzen Stil ausfallen.
+    for (const c of chains.join(";").matchAll(/perspective=[^,]*(?:,[^=]*?)*?:interpolation/g)) assert.doesNotMatch(c[0], /[^a-z]t[^a-z]/, style);
+    assert.doesNotMatch(chains.join(";"), /color=c=black:s=1080x/, "keine Kinobalken im Short");
+    // Im FFmpeg-Ersatzweg sind alle Ansichten schon im Bild: nur Schnitt und Tempo.
+    assert.doesNotMatch(graph({}), /perspective|edgedetect|alphamerge|crop=|eq=|vignette/, style);
   }
-  assert.equal(placeOnStage("a", "b", stage).filter((c) => c.endsWith("[b]")).length, 1);
+});
+
+test("Shorts: Szenenfilter läuft je Ansicht einmal, Radar und Zeitplan bleiben gemeinsam", () => {
+  const zones = shortZones(false);
+  const sizes = [];
+  const views = shortViews("in", "out", zones, { look: (from, to, w, h) => (sizes.push([w, h]), `[${from}]hue=s=0[${to}]`) });
+  assert.deepEqual(sizes, [[zones.game.w, zones.game.h], [zones.view.w, zones.view.h]]);
+  assert.equal(views.filter((c) => c.startsWith("[in]")).length, 1);
+  assert.equal(views.filter((c) => c.endsWith("[out]")).length, 1);
+  assert.equal(composeShort("a", "b", zones).filter((c) => c.endsWith("[b]")).length, 1);
 });

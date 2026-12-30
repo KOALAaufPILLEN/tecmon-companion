@@ -3,19 +3,22 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## 0.84.0 · Festes Design für Shorts (30.12.2026)
+## 0.84.0 · Shorts mit mehreren Ansichten (30.12.2026)
 
-Nutzerwunsch vom 30.12.2026 („schau mal das du das design einmal für shorts bitte besser festlegst“).
-Stand: mit diesem Eintrag gemergt (PR #282). Geprüft mit Node-Tests und mit Bildern aus einer echten Aufnahme des Nutzers: ohne Stil, Splitscreen,
-Lupe, Deathcam, mit und ohne Tasten und im Ersatzweg ohne Browser-Ebene. Nicht geprüft: neue CS2-Aufnahme unter Windows, Gegner-Sicht im Short nur
-mit Ersatzbild.
+Nutzerwünsche vom 30.12.2026 („schau mal das du das design einmal für shorts bitte besser festlegst“ und „schau mal das wir das bild
+format besser ausnutzen, gerade weil wir bei short mehr views einblenden könnten“). Stand: mit diesem Eintrag gemergt (PR #282). Geprüft mit
+Node-Tests und mit Bildern aus einer echten Aufnahme des Nutzers: ohne Stil, Splitscreen, Lupe, Kino, Rückspulen mit Filter, Deathcam, mit und
+ohne Tasten und im Ersatzweg ohne Browser-Ebene. Nicht geprüft: neue CS2-Aufnahme unter Windows; Gegner-Sicht im Short nur mit Ersatzbild.
 
-- **Feste Plätze:** Oben die Kopfzeile, darunter das Spiel, darunter Tasten und Maus. Nichts liegt mehr über dem Spielbild. Die unteren 280 Pixel
-  bleiben frei, weil YouTube dort Titel und Knöpfe zeigt.
-- **Spielbild:** Mit Tasten zeigt der Short die Mitte der Aufnahme unverändert groß. Punktestand, Lebensanzeige und Munition von CS2 sind ganz zu sehen,
-  vorher war das Bild stark vergrößert und seitlich abgeschnitten. Ohne Tasten wird das Spielfenster höher.
-- **Badges und Goldschild „TecMon Admin“** stehen in einer Zeile in der Kopfzeile statt über dem Spiel.
-- **Videostile** (Splitscreen, Lupe, Gegner-Sicht) bleiben innerhalb des Spielfensters.
+- **Mehrere Ansichten:** Der Short füllt das ganze Hochformat. Oben steht die eigene Sicht, darunter Tasten und Maus, unten eine zweite Ansicht:
+  die Nahaufnahme vom Fadenkreuz. Rund um einen Kill zeigt sie die Gegner-Sicht, falls sie aufgenommen wurde, beim Double Kill beide Gegner
+  nebeneinander.
+- **Radar:** Es steht oben rechts in der eigenen Sicht. Vorher fiel es im Hochformat weg.
+- **Eigene Sicht:** Punktestand, Lebensanzeige und Munition von CS2 sind ganz zu sehen. Vorher war das Bild stark vergrößert und seitlich
+  abgeschnitten.
+- **Feste Plätze:** Kopfzeile mit Badges und Goldschild „TecMon Admin“ liegt nicht mehr über dem Spiel. Wo YouTube Titel und Knöpfe zeigt, steht
+  nur Bild, nie Text oder Tasten.
+- **Videostile** laufen in jeder Ansicht für sich, Radar, Kopfzeile und Tasten bleiben unverändert.
 - **Behoben:** 13 der Pro- und Intense-Filter malten graue Flecken in helle, kräftig gefärbte Wände und ins Mündungsfeuer, auch in Videos im
   Querformat. Die Vorschaubilder auf der Webseite sind dafür neu gerechnet.
 

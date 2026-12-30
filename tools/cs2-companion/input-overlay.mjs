@@ -12,7 +12,7 @@ import { badgeSpan, badgeTexts } from "./public/rewind/badges.js";
 import { deflateSync } from "node:zlib";
 import { killWords } from "./cyber-hud.mjs";
 import { videoText } from "./public/rewind/video-text.js";
-import { placeOnStage, SHORT_FRAME, SHORT_HEADER, SHORT_KEYS, shortStage, stageFit } from "./short-stage.mjs";
+import { composeShort, SHORT_FRAME, SHORT_HEADER, SHORT_KEYS, shortViews, shortZones } from "./short-stage.mjs";
 
 /** Bits im Feld `keys` (gleiche Liste wie `INPUT_KEYS` in lib/demoReplay/inputTrack.ts der Webseite). */
 export const KEYS = Object.freeze([
@@ -73,7 +73,7 @@ export function cleanInputs(value, startTick, endTick, fail) {
 
 /* ---------- Aufbau des Hochkant-Videos ---------- */
 
-/** 1080 × 1920; die Zonen (Kopfzeile, Spielfenster, Tasten) stehen in short-layout.js. `panelH` ist die Höhe des FFmpeg-Panels. */
+/** 1080 × 1920; die Zonen (Kopfzeile, eigene Sicht, Tasten, zweite Ansicht) stehen in short-layout.js. `panelH` ist die Höhe des FFmpeg-Panels. */
 export const SHORT = Object.freeze({ ...SHORT_FRAME, header: SHORT_HEADER, panelH: 500 });
 export const PANEL_FPS = 30;
 
@@ -389,33 +389,34 @@ export function landscapeInputs(graph, stream, width, height, withKeys) {
     `[withHud][controls]overlay=${left}:${Math.round(height * 0.897)}-h:eof_action=repeat[v]`;
 }
 
-/** Ausschnitt des Panels mit allen Tasten und Beschriftungen und seine Größe unter dem Spielfenster. */
-const PANEL_CUT = Object.freeze({ y: 28, h: 404, width: 700, height: 262 });
+/** Ausschnitt des Panels mit allen Tasten und Beschriftungen und seine Größe im Band zwischen den beiden Ansichten. */
+const PANEL_CUT = Object.freeze({ y: 28, h: 404, width: 572, height: 214 });
 
 /**
  * Szene im Hochkant-Format. Aufnahme, Logo, optionales Panel-APNG, dann Schriftzug.
- * Dieselben Zonen wie im Rewind-Overlay (short-layout.js): Kopfzeile, Spielfenster, Tasten, unten frei für YouTube.
- * `filter` = fertiger Teilgraph [game0] → [game] (video-filters.mjs), nur aufs Gameplay.
+ * Dieselben Zonen wie im Rewind-Overlay (short-layout.js): Kopfzeile, eigene Sicht mit Radar, Tasten, Nahaufnahme.
+ * `look(from, to, w, h)` = Szenenfilter (video-filters.mjs), nur aufs Gameplay.
  */
-export function shortScene({ fps, playerFile, mapFile, inputs = null, filter = null, kills = [], profileBadges = [], badgeAt = null }) {
+export function shortScene({ fps, playerFile, mapFile, inputs = null, look = null, kills = [], profileBadges = [], badgeAt = null }) {
   const titles = badgeTexts(profileBadges, badgeAt);
   const { header } = SHORT;
-  const stage = shortStage(Boolean(inputs));
-  const end = stage.y + stage.h;
-  const crop = `${stageFit(stage)},setsar=1,fps=${fps}`;
+  const zones = shortZones(Boolean(inputs));
+  const end = zones.game.y + zones.game.h, below = zones.view.y;
   const text = (file, size, x, y, color) =>
     `drawtext=fontfile=font.ttf:textfile=${file}:expansion=none:fontsize=${size}:fontcolor=${color}:borderw=2:bordercolor=black@0.6:x=${x}:y=${y}`;
   const box = (x, y, w, h, color) => `drawbox=x=${x}:y=${y}:w=${w}:h=${h}:color=${color}:t=fill`;
   const parts = [
-    filter ? `[0:v]${crop}[game0];${filter};` : `[0:v]${crop}[game];`,
-    ...placeOnStage("game", "placed", stage).map((line) => line + ";"),
+    `[0:v]setsar=1,fps=${fps}[game0];`,
+    ...shortViews("game0", "game", zones, { look }).map((line) => line + ";"),
+    ...composeShort("game", "placed", zones).map((line) => line + ";"),
     `[placed]${[
-      box(0, 0, "iw", header, "0x110a22@0.88"),
-      box(0, end, "iw", SHORT.height - end, "0x150c2b@0.8"),
+      box(0, 0, "iw", header, "0x110a22"),
       box(0, header - 4, "iw", 4, "0x8b4dff"),
       box(0, header - 4, 210, 4, "0xefc96d"),
       box(0, end, "iw", 4, "0x8b4dff"),
       box("iw-210", end, 210, 4, "0xefc96d"),
+      ...(below > end ? [box(0, below - 4, "iw", 4, "0x8b4dff"), box(0, below - 4, 210, 4, "0xefc96d")] : []),
+      `drawbox=x=${zones.radar.x - 3}:y=${zones.radar.y - 3}:w=${zones.radar.size + 6}:h=${zones.radar.size + 6}:color=0x8b4dff:t=3`,
     ].join(",")}[g1];`,
   ];
   let last = "g1";
@@ -423,7 +424,7 @@ export function shortScene({ fps, playerFile, mapFile, inputs = null, filter = n
     const { y, h, width, height } = PANEL_CUT;
     parts.push(
       `[2:v]setsar=1,fps=${fps},${panelLabels(Boolean(inputs.keys)).join(",")},crop=${SHORT.width}:${h}:0:${y},scale=${width}:${height}:flags=lanczos[pan];` +
-        `[g1][pan]overlay=${SHORT_KEYS.x}:${SHORT_KEYS.y}:eof_action=repeat[g2];`,
+        `[g1][pan]overlay=${Math.round((SHORT.width - width) / 2)}:${SHORT_KEYS.y}:eof_action=repeat[g2];`,
     );
     last = "g2";
   }

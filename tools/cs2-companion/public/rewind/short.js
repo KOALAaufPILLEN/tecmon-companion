@@ -2,9 +2,9 @@ import { letters, loadWordmark, address } from "./word.js";
 import { ADMIN_TAB, isAdmin, paintAdminTab, paintBadges, rowBadges } from "./badges.js";
 import { paintInputs } from "./panel.js";
 import { killTime } from "./video-text.js";
-import { SHORT_FRAME, SHORT_HEADER, SHORT_KEYS, shortStage } from "./short-layout.js";
-// Portrait overlay with fixed zones: header, game window, keys, and a strip at the bottom that stays empty for YouTube.
-// Nothing here covers the game. The source remains on its original timeline.
+import { SHORT_FRAME, SHORT_HEADER, SHORT_KEYS, shortZones } from "./short-layout.js";
+// Portrait overlay with fixed zones: header, the player's own view with the radar, keys, and a second view down to the edge.
+// Nothing here covers a view. The source remains on its original timeline.
 export async function makePortrait(src, canvas, track, meta) {
   await loadWordmark(src);
   const [badge, bot, idle, smile] = await Promise.all(
@@ -45,8 +45,8 @@ export async function makePortrait(src, canvas, track, meta) {
     lilac = "#c89dff",
     gold = "#ffcf70";
   const hits = meta.kills;
-  // Same decision as the FFmpeg graph: no key data means a taller game window, never an empty key display.
-  const stage = shortStage(Boolean(track));
+  // Same decision as the FFmpeg graph: no key data means larger views, never an empty key display.
+  const { game: stage, radar, view } = shortZones(Boolean(track));
   const { width: W, height: H } = SHORT_FRAME;
   const end = stage.y + stage.h;
   const left = 58,
@@ -64,17 +64,18 @@ export async function makePortrait(src, canvas, track, meta) {
       pulse = 1 - ease(age / 0.32),
       cue = active && active[2];
     if (!visible) return;
-    // Violet tint over the soft backdrop; the game window itself stays untouched.
+    // Opaque violet areas for header and keys; the views themselves stay untouched.
     rect(0, 0, W, SHORT_HEADER, grad(0, 0, 0, SHORT_HEADER, [
-      [0, "#0a0716f5"],
-      [0.6, "#110a22ea"],
-      [1, "#1a0f33d8"],
+      [0, "#0a0716"],
+      [0.6, "#110a22"],
+      [1, "#1a0f33"],
     ]));
-    rect(0, end, W, H - end, grad(0, end, 0, H, [
-      [0, "#1a0f33d0"],
-      [0.5, "#150c2bc0"],
-      [1, "#0a0716d8"],
-    ]));
+    if (view.y > end) {
+      rect(0, end, W, view.y - end, grad(0, end, 0, view.y, [
+        [0, "#1a0f33"],
+        [1, "#0d081a"],
+      ]));
+    }
     // Window edges: violet rule with a gold main corner, brighter on a kill.
     const edge = (y, from, to) => {
       rect(0, y, W, 4, "#8b4dff");
@@ -87,6 +88,11 @@ export async function makePortrait(src, canvas, track, meta) {
     };
     edge(SHORT_HEADER - 4, 0, 210);
     edge(end, W - 210, W);
+    if (view.y > end) edge(view.y - 4, 0, 210);
+    // The radar of CS2 sits in the corner of the own view; the frame keeps it apart from the game behind it.
+    c.strokeStyle = "#8b4dff";
+    c.lineWidth = 3;
+    c.strokeRect(radar.x - 1.5, radar.y - 1.5, radar.size + 3, radar.size + 3);
 
     c.save();
     c.shadowColor = "#04020dd4";

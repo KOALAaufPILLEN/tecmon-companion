@@ -67,9 +67,10 @@ einer Deathcam.
    Szene. Das kostet 11 bis 12 Sekunden je Sicht (30.12.2026, Referenz-PC, neun Sichten in 1080p60).
 2. **Zeigen:** `enemyWindows()` blendet die Sicht 0,9 Sekunden vor dem Treffer ein. Kills kurz nacheinander teilen sich ein Fenster,
    beim Double Kill stehen also beide Gegner im Bild. Mit der Außenkamera ist das Fenster zu Ende. Nach dem Tod wird die Sicht grau.
-3. **Aussehen:** „Splitscreen“ teilt das Bild (Spieler und ein oder zwei Gegner, im Short übereinander). Jeder andere Stil und auch
-   das Video ohne Stil bekommt kleine Fenster mit Goldrand. Im Short steht die eigene Sicht oben und der Gegner unten; kleine
-   Fenster liegen unter dem Fadenkreuz und über der Lebensanzeige. Beide laufen in der Zeitlupe mit, das TecMon-Overlay liegt darüber.
+   Im Short beginnt sie schon 1,5 Sekunden vorher, weil sie dort nichts verdeckt.
+3. **Aussehen:** „Splitscreen“ teilt im Querformat das Bild (Spieler und ein oder zwei Gegner). Jeder andere Stil und auch
+   das Video ohne Stil bekommt kleine Fenster mit Goldrand. Im Short steht die eigene Sicht in jedem Stil oben und der Gegner unten
+   im Platz der Nahaufnahme, zwei Gegner nebeneinander. Alle Ansichten laufen in der Zeitlupe mit, das TecMon-Overlay liegt darüber.
 4. **Fehler:** Fehlt eine Sicht, ist sie zu kurz oder scheitert ihr Filter, entsteht das Video ohne sie. Das Protokoll nennt den Grund.
 
 Nach einem fertigen Video löscht TecMon die kurzen Gegner-Aufnahmen, sie sind keine eigenen Szenen.
