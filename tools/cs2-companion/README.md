@@ -121,7 +121,7 @@ Use my bubble, chat window or optional chat overlay for the results. Replies can
 
 Short Romanian greetings such as “salutare”, “te pup” and “vă pup” are recognised as whole phrases, including punctuation and emoticons. In “va pup”, only that phrase gets its missing Romanian “ă” restored. Detection and model quality remain limited; unknown messages stay original. Chat text isn't stored or sent to a translation service.
 
-**Chat translation** and **interface translation** are separate. My models don't translate my menus. The main README and this guide are in English; my menus follow the interface language you pick (German by default), while tips and speech bubbles are still German. The [localisation plan](../../docs/localization.md) tracks the next small steps.
+**Chat translation** and **interface translation** are separate. My models don't translate my menus. The main README and this guide are in English; my menus follow the interface language you pick (German by default), and so do my tips and speech bubbles; only my paint studio and a few error messages are still German. The [localisation plan](../../docs/localization.md) tracks the next small steps.
 
 <img src="../../docs/readme/trust.svg" width="100%" alt="">
 

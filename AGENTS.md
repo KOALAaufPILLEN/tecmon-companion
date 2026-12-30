@@ -570,7 +570,7 @@
   autorisierte Bridge, feste Phasen/Zähler ohne freie Protokolltexte oder Dateien;
   Heartbeat-Ausfall als pausiert zeigen. Verbindungsfehler dürfen die Analyse nicht stoppen.
 
-Gilt für alle Änderungen in diesem Repository. Oberflächentexte werden auf Deutsch geschrieben (Quellsprache) und über die Sprachauswahl übersetzt (siehe „Sprachauswahl der Oberfläche“); Tipps und Sprechblasen bleiben vorerst auf Deutsch.
+Gilt für alle Änderungen in diesem Repository. Oberflächentexte werden auf Deutsch geschrieben (Quellsprache) und über die Sprachauswahl übersetzt (siehe „Sprachauswahl der Oberfläche“); das gilt seit 0.85.0 auch für Tipps, Sprüche und Sprechblasen (siehe „TecMon spricht die gewählte Sprache“).
 Geschwindigkeiten im README (Nutzerwunsch 13.12.2026, Tabellen „How fast is it, and what does it cost?“: Zeit, CPU je Kern, Speicher, Grafikspeicher) nur aus echten
 Messungen auf dem Referenz-PC des Nutzers, mit Hardware und Monat, als Richtwert ohne Versprechen; Ungemessenes so nennen.
 Sparmodus der Figur (`gameEconomy`) gilt auch für selbst markierte Spiele aus Chat aller Spiele und Scoreboard (`MarkedGame()`).
@@ -578,7 +578,7 @@ Ebenso für Unreal-Spiele mit Prozessnamen auf `-Win64-Shipping`/`-WinGDK-Shippi
 Unreal-Spiele ohne dieses Suffix (SWZeroCompany.exe) erkennt `UnrealPath()` am Exe-Pfad `\Binaries\Win64\`/`\WinGDK\`, nie unter
 `\Engine\Binaries\`; Pfad nur per `QueryFullProcessImageName` (begrenzte Leserechte), einmal je Prozess-ID, kein Spielzugriff.
 Die beiden READMEs sind auf Nutzerwunsch vom 06.12.2026 auf Englisch; Stand und nächste Schritte der UI-Übersetzung
-stehen in `docs/localization.md`. Noch deutsche Teile (Tipps, Sprechblasen, Malstudio) nicht als übersetzt beschreiben.
+stehen in `docs/localization.md`. Noch deutsche Teile (Malstudio, Deinstallations- und Update-Dateifenster) nicht als übersetzt beschreiben.
 
 ## Sprachauswahl der Oberfläche (Nutzerwunsch 13.12.2026, ab 0.71.8)
 
@@ -597,6 +597,21 @@ stehen in `docs/localization.md`. Noch deutsche Teile (Tipps, Sprechblasen, Mals
   Setup-Text über `T()`/`F()` aus den Katalogen im Installer-Paket (`TecMonPayload`, sonst `public/i18n` neben der EXE, sonst
   Deutsch). Die Wahl geht als `language` an `install-backend.mjs`, `applySetupChoices()` speichert sie nur, wenn sie in
   `UI_LANGUAGES` steht. Neue Setup-Texte brauchen Einträge in allen Katalogen (`test/i18n.test.mjs`).
+
+## TecMon spricht die gewählte Sprache (Nutzerwunsch 30.12.2026, „braucht auch in den anderen sprachen texte genauso wie der companion“, ab 0.85.0)
+
+- Alles, was der Dienst TecMon sagen lässt (Rundentipps, Live-Anzeigen, Dota-Tipps, Sprüche aller Modi, Videostatus), läuft über
+  `t("Deutscher Text {name}", { name })` aus `speech.mjs`. Der deutsche Text ist der Schlüssel, Kataloge liegen in
+  `public/i18n/speech/<lang>.json`. Nie Sätze aus Teilen zusammenkleben: ganzer Satz mit Platzhaltern, Mehrzahl als `{n:Kill|Kills}`
+  (pl/ru drei Formen), Kommazahlen über `decimal()`, Aufzählungen über `joinList()`.
+- Sprache nur über `createSpeech({ language, load }).run()` um die Stelle, die den Text erzeugt; keine Sprache in Modulvariablen
+  merken. Ein Wechsel gilt sofort. Fehlt Datei oder Eintrag, spricht TecMon Deutsch, nie leer. Kategorien, Zeitpunkte, `BRIEFING_LIMIT`
+  und gespeicherte Werte hängen nie an der Sprache.
+- Neue Tipps und Sprüche brauchen sofort einen Eintrag in allen sieben Katalogen, sinngemäß statt Wort für Wort; HUAN bleibt derb, mit
+  denselben Grenzen wie im Deutschen. Waffen-, Karten- und Ortsnamen wie im Spiel. Keine erfundenen Zusätze.
+- Texte, die `TecMon.cs` selbst zeigt (Menü, Hinweise, Fragen, Chatbereich-Wähler), nur über `UiText.T/F/Lines`, `Balloon()` bzw.
+  `TrayText()` mit Einträgen in `public/i18n/<lang>.json`. „AN“/„AUS“ im Schnellmenü haben wenig Platz: höchstens etwa sieben Zeichen.
+- `test/speech.test.mjs` verlangt lückenlose Kataloge, gleiche Platzhalter und keine deutschen Reste; nicht lockern.
 
 ## README und Übersetzungslizenzen (Nutzerentscheid 06.12.2026)
 
