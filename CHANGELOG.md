@@ -3,6 +3,22 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.84.0 · Festes Design für Shorts (30.12.2026)
+
+Nutzerwunsch vom 30.12.2026 („schau mal das du das design einmal für shorts bitte besser festlegst“).
+Stand: mit diesem Eintrag gemergt (PR #PRNR). Geprüft mit Node-Tests und mit Bildern aus einer echten Aufnahme des Nutzers: ohne Stil, Splitscreen,
+Lupe, Deathcam, mit und ohne Tasten und im Ersatzweg ohne Browser-Ebene. Nicht geprüft: neue CS2-Aufnahme unter Windows, Gegner-Sicht im Short nur
+mit Ersatzbild.
+
+- **Feste Plätze:** Oben die Kopfzeile, darunter das Spiel, darunter Tasten und Maus. Nichts liegt mehr über dem Spielbild. Die unteren 280 Pixel
+  bleiben frei, weil YouTube dort Titel und Knöpfe zeigt.
+- **Spielbild:** Mit Tasten zeigt der Short die Mitte der Aufnahme unverändert groß. Punktestand, Lebensanzeige und Munition von CS2 sind ganz zu sehen,
+  vorher war das Bild stark vergrößert und seitlich abgeschnitten. Ohne Tasten wird das Spielfenster höher.
+- **Badges und Goldschild „TecMon Admin“** stehen in einer Zeile in der Kopfzeile statt über dem Spiel.
+- **Videostile** (Splitscreen, Lupe, Gegner-Sicht) bleiben innerhalb des Spielfensters.
+- **Behoben:** 13 der Pro- und Intense-Filter malten graue Flecken in helle, kräftig gefärbte Wände und ins Mündungsfeuer, auch in Videos im
+  Querformat. Die Vorschaubilder auf der Webseite sind dafür neu gerechnet.
+
 ## 0.83.0 · Smoke-Bild bleibt nach Rundenstart stehen (30.12.2026)
 
 Nutzerwunsch vom 30.12.2026 („schau das das Bild auch nach rundenstart noch etwas angezeigt wird bzw man das einstellen kann“).

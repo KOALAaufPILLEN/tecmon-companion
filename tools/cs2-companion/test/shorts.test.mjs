@@ -7,6 +7,9 @@ import os from "node:os";
 import { verifyBrandingPack, sha256 } from "../branding-assets.mjs";
 import { renderBranding, sequenceFile } from "../video-branding.mjs";
 import { validateJob } from "../job.mjs";
+import { SHORT_FRAME, SHORT_HEADER, SHORT_KEYS, SHORT_SAFE_BOTTOM, shortStage } from "../public/rewind/short-layout.js";
+import { placeOnStage } from "../short-stage.mjs";
+import { editGraph, planEdit } from "../video-edit.mjs";
 import { cleanInputs, renderInputPanel, mousePath, shortScene, KEYS, KEY_MASK, SHORT, PAD } from "../input-overlay.mjs";
 
 const packed = await readFile(new URL("../branding/TecMon-Branding-v3.json", import.meta.url));
@@ -115,20 +118,22 @@ test("input panel: valid APNG, merged identical frames, mouse path stays in the 
 });
 
 test("short scene graph: cropped gameplay, panel input, names only from locked files", () => {
-  const graph = shortScene({ source: { width: 1920, height: 1080 }, fps: 60, playerFile: "name-0.txt", mapFile: "caption-0.txt", inputs: track(0, 320), kills: [{ t: 1, n: 2 }] });
-  assert.match(graph, /crop=972:1080:474:0,scale=1080:1200/);
-  assert.match(graph, /\[2:v\]setsar=1,fps=60\[pan\]/);
-  assert.match(graph, /\[3:v\]scale=208:-1:flags=lanczos\[brand\]/);
-  assert.ok(graph.includes("[4:v]scale=214:-1:flags=lanczos[site]"));
+  const graph = shortScene({ fps: 60, playerFile: "name-0.txt", mapFile: "caption-0.txt", inputs: track(0, 320), kills: [{ t: 1, n: 2 }] });
+  // Mit Tasten steht das Spiel quadratisch und Pixel für Pixel im Fenster, ohne Tasten reicht es weiter nach unten.
+  assert.match(graph, /crop=1080:1080,/);
+  assert.match(graph, /\[2:v\]setsar=1,fps=60,.*\[pan\]/);
+  assert.match(graph, /\[3:v\]scale=226:-1:flags=lanczos\[brand\]/);
+  assert.ok(graph.includes("[4:v]scale=240:-1:flags=lanczos[site]"));
   assert.ok(graph.includes("textfile=name-0.txt:expansion=none"));
   assert.ok(graph.includes("text='DOUBLE KILL'"));
   for (const word of ["AIM TRAIL", "CTRL", "DEMO INPUTS"]) assert.ok(graph.includes("text='" + word + "'"));
-  const noKeys = shortScene({ source: { width: 1920, height: 1080 }, fps: 60, playerFile: "n.txt", mapFile: "m.txt", inputs: track(0, 320, 4, false) });
+  const noKeys = shortScene({ fps: 60, playerFile: "n.txt", mapFile: "m.txt", inputs: track(0, 320, 4, false) });
   assert.match(noKeys, /NO KEY DATA/);
   assert.ok(!graph.includes("KOALA"));
-  const noPanel = shortScene({ source: { width: 1280, height: 720 }, fps: 30, playerFile: "n.txt", mapFile: "m.txt" });
+  const noPanel = shortScene({ fps: 30, playerFile: "n.txt", mapFile: "m.txt" });
   assert.doesNotMatch(noPanel, /\[pan\]/);
-  assert.match(noPanel, /\[2:v\]scale=208:-1:flags=lanczos\[brand\]/);
+  assert.match(noPanel, /crop=1080:1304,/);
+  assert.match(noPanel, /\[2:v\]scale=226:-1:flags=lanczos\[brand\]/);
 });
 
 test("renderBranding short: vertical titles and scenes with hashed APNG panels", async (t) => {
@@ -199,4 +204,41 @@ test("landscape fallback protects the input layer, keeps silent audio mapped and
     },
   });
   assert.deepEqual(checked, ["scene-0.mp4", "scene-1.mp4"]);
+});
+
+test("Shorts: feste Zonen, unten bleibt Platz für die Bedienelemente von YouTube", () => {
+  const free = SHORT_FRAME.height - SHORT_SAFE_BOTTOM;
+  for (const keys of [true, false]) {
+    const stage = shortStage(keys);
+    assert.equal(stage.y, SHORT_HEADER, "das Spiel beginnt unter der Kopfzeile");
+    assert.equal(stage.w, SHORT_FRAME.width);
+    for (const value of Object.values(stage)) assert.equal(value % 2, 0, "gerade Maße für yuv420p");
+    assert.ok(stage.y + stage.h <= free);
+    // Eine Aufnahme in 1080p wird nie mehr als etwa ein Fünftel vergrößert, mit Tasten gar nicht.
+    assert.ok(stage.h / 1080 <= (keys ? 1 : 1.25));
+  }
+  const { y, h } = shortStage(true);
+  assert.ok(SHORT_KEYS.y >= y + h, "Tasten liegen nie über dem Spiel");
+  assert.ok(SHORT_KEYS.x + SHORT_KEYS.width <= SHORT_FRAME.width - 70);
+});
+
+test("Shorts: Videostile bleiben im Spielfenster, Kopfzeile und Tasten liegen unverändert darüber", () => {
+  const stage = shortStage(true);
+  const scenes = [{ kills: [[2, 1, 0], [5, 2, 0]].map(([t, n]) => ({ t, n })), keepHead: false }];
+  for (const style of ["split", "lens", "comic", "cinema", "hard"]) {
+    const edit = { style, slow: "some" };
+    const graph = (extra) => {
+      const parts = [{ kind: "scene-rewind", scene: 0, duration: 8, ...extra }];
+      return editGraph(planEdit({ parts, scenes, fps: 60, edit }), parts, { edit, width: 1080, height: 1920 }).graph;
+    };
+    const chains = graph({ overlay: true, stage }).split(";");
+    const compose = chains.findIndex((c) => c.includes(`overlay=0:${stage.y}`));
+    const cover = chains.findIndex((c) => c.startsWith("[g0][h0]overlay=0:0"));
+    assert.ok(compose > 0 && cover > compose, style);
+    // Alles, was der Stil macht, steht vor dem Einsetzen auf die Fläche.
+    assert.doesNotMatch(chains.slice(compose + 1).join(";"), /zoompan|edgedetect|alphamerge|eq=/, style);
+    // Im FFmpeg-Ersatzweg sind Kopfzeile und Tasten schon im Bild: nur Schnitt und Tempo.
+    assert.doesNotMatch(graph({}), /zoompan|edgedetect|alphamerge|crop=|eq=|vignette/, style);
+  }
+  assert.equal(placeOnStage("a", "b", stage).filter((c) => c.endsWith("[b]")).length, 1);
 });

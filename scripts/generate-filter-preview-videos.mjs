@@ -8,10 +8,10 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { FILTER_IDS, filterGraph } from "../tools/cs2-companion/video-filters.mjs";
 
-const [ffmpeg, website, source] = process.argv.slice(2);
-if (!ffmpeg || !website || !source) throw Error("node scripts/generate-filter-preview-videos.mjs <ffmpeg.exe> <Website-Repo> <Ausschnitt.mp4>");
-/** Neuer Ausschnitt = neuer Ordner: die Dateien sind auf der Webseite dauerhaft gecacht. */
-const FOLDER = "cs2-v1";
+const [ffmpeg, website, source, only] = process.argv.slice(2);
+if (!ffmpeg || !website || !source) throw Error("node scripts/generate-filter-preview-videos.mjs <ffmpeg.exe> <Website-Repo> <Ausschnitt.mp4> [Kennungen mit Komma]");
+/** Neuer Ausschnitt oder geänderter Filter = neuer Ordner: die Dateien sind auf der Webseite dauerhaft gecacht. */
+const FOLDER = "cs2-v2";
 /** Bildzeitpunkt der Standbilder in Sekunden (Schuss, Himmel und Schatten im Bild). */
 const STILL_AT = "1.6";
 const run = promisify(execFile);
@@ -30,7 +30,9 @@ async function render(id) {
     "-map_metadata", "-1", "-c:v", "libwebp", "-quality", "78", path.join(out, `${id}.webp`)]);
   console.log(id);
 }
-const queue = ["original", ...FILTER_IDS];
+// Mit Kennungen nur diese neu rechnen; die übrigen vorher unverändert in den neuen Ordner verschieben.
+const queue = only ? only.split(",") : ["original", ...FILTER_IDS];
+if (queue.some((id) => id !== "original" && !FILTER_IDS.includes(id))) throw Error("Unbekannter Filter");
 await Promise.all(Array.from({ length: Math.min(4, availableParallelism()) }, async () => {
   while (queue.length) await render(queue.shift());
 }));

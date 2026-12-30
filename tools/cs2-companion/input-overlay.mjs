@@ -12,6 +12,7 @@ import { badgeSpan, badgeTexts } from "./public/rewind/badges.js";
 import { deflateSync } from "node:zlib";
 import { killWords } from "./cyber-hud.mjs";
 import { videoText } from "./public/rewind/video-text.js";
+import { placeOnStage, SHORT_FRAME, SHORT_HEADER, SHORT_KEYS, shortStage, stageFit } from "./short-stage.mjs";
 
 /** Bits im Feld `keys` (gleiche Liste wie `INPUT_KEYS` in lib/demoReplay/inputTrack.ts der Webseite). */
 export const KEYS = Object.freeze([
@@ -72,8 +73,8 @@ export function cleanInputs(value, startTick, endTick, fail) {
 
 /* ---------- Aufbau des Hochkant-Videos ---------- */
 
-/** 1080 × 1920: Kopfzeile, Gameplay (zugeschnitten), Eingabe-Panel. */
-export const SHORT = Object.freeze({ width: 1080, height: 1920, header: 220, gameY: 220, gameH: 1200, panelY: 1420, panelH: 500 });
+/** 1080 × 1920; die Zonen (Kopfzeile, Spielfenster, Tasten) stehen in short-layout.js. `panelH` ist die Höhe des FFmpeg-Panels. */
+export const SHORT = Object.freeze({ ...SHORT_FRAME, header: SHORT_HEADER, panelH: 500 });
 export const PANEL_FPS = 30;
 
 const U = 92;
@@ -356,8 +357,8 @@ const esc = (s) => s.replace(/[\\':]/g, (c) => "\\" + c);
 const label = (text, x, y, size, color, border = 2) =>
   `drawtext=fontfile=font.ttf:text='${esc(text)}':fontsize=${size}:fontcolor=${color}:borderw=${border}:bordercolor=black@0.7:x=${Math.round(x)}-text_w/2:y=${Math.round(y)}-text_h/2`;
 
-/** Feste Beschriftungen, wahlweise für die fertige Short-Fläche oder direkt für das Panel. */
-export function panelLabels(withKeys, y0 = SHORT.panelY) {
+/** Feste Beschriftungen des Panels. */
+export function panelLabels(withKeys, y0 = 0) {
   const list = [];
   if (withKeys) {
     for (const [id, b] of Object.entries(KEY_BOXES)) {
@@ -388,50 +389,59 @@ export function landscapeInputs(graph, stream, width, height, withKeys) {
     `[withHud][controls]overlay=${left}:${Math.round(height * 0.897)}-h:eof_action=repeat[v]`;
 }
 
+/** Ausschnitt des Panels mit allen Tasten und Beschriftungen und seine Größe unter dem Spielfenster. */
+const PANEL_CUT = Object.freeze({ y: 28, h: 404, width: 700, height: 262 });
+
 /**
  * Szene im Hochkant-Format. Aufnahme, Logo, optionales Panel-APNG, dann Schriftzug.
- * Das Gameplay wird mittig auf 1080 × 1200 zugeschnitten (Radar und Lebensanzeige liegen außerhalb).
+ * Dieselben Zonen wie im Rewind-Overlay (short-layout.js): Kopfzeile, Spielfenster, Tasten, unten frei für YouTube.
  * `filter` = fertiger Teilgraph [game0] → [game] (video-filters.mjs), nur aufs Gameplay.
  */
-export function shortScene({ source, fps, playerFile, mapFile, inputs = null, filter = null, kills = [], profileBadges = [], badgeAt = null }) {
+export function shortScene({ fps, playerFile, mapFile, inputs = null, filter = null, kills = [], profileBadges = [], badgeAt = null }) {
   const titles = badgeTexts(profileBadges, badgeAt);
-  const { width: W, height: H, header, gameY, gameH, panelY } = SHORT;
-  const cropW = Math.min(source.width, Math.round((source.height * W) / gameH / 2) * 2);
-  const crop = `crop=${cropW}:${source.height}:${Math.round((source.width - cropW) / 2)}:0,scale=${W}:${gameH},setsar=1,fps=${fps}`;
-  const game = filter ? `[0:v]${crop}[game0];${filter};` : `[0:v]${crop}[game];`;
+  const { header } = SHORT;
+  const stage = shortStage(Boolean(inputs));
+  const end = stage.y + stage.h;
+  const crop = `${stageFit(stage)},setsar=1,fps=${fps}`;
+  const text = (file, size, x, y, color) =>
+    `drawtext=fontfile=font.ttf:textfile=${file}:expansion=none:fontsize=${size}:fontcolor=${color}:borderw=2:bordercolor=black@0.6:x=${x}:y=${y}`;
+  const box = (x, y, w, h, color) => `drawbox=x=${x}:y=${y}:w=${w}:h=${h}:color=${color}:t=fill`;
   const parts = [
-    game,
-    `color=c=0x0b0612:s=${W}x${H}:r=${fps}[bg];`,
-    `[bg][game]overlay=0:${gameY}:shortest=1[g1];`,
+    filter ? `[0:v]${crop}[game0];${filter};` : `[0:v]${crop}[game];`,
+    ...placeOnStage("game", "placed", stage).map((line) => line + ";"),
+    `[placed]${[
+      box(0, 0, "iw", header, "0x110a22@0.88"),
+      box(0, end, "iw", SHORT.height - end, "0x150c2b@0.8"),
+      box(0, header - 4, "iw", 4, "0x8b4dff"),
+      box(0, header - 4, 210, 4, "0xefc96d"),
+      box(0, end, "iw", 4, "0x8b4dff"),
+      box("iw-210", end, 210, 4, "0xefc96d"),
+    ].join(",")}[g1];`,
   ];
   let last = "g1";
   if (inputs) {
-    parts.push(`[2:v]setsar=1,fps=${fps}[pan];[g1][pan]overlay=0:${panelY}:eof_action=repeat[g2];`);
+    const { y, h, width, height } = PANEL_CUT;
+    parts.push(
+      `[2:v]setsar=1,fps=${fps},${panelLabels(Boolean(inputs.keys)).join(",")},crop=${SHORT.width}:${h}:0:${y},scale=${width}:${height}:flags=lanczos[pan];` +
+        `[g1][pan]overlay=${SHORT_KEYS.x}:${SHORT_KEYS.y}:eof_action=repeat[g2];`,
+    );
     last = "g2";
   }
-  parts.push(`[1:v]scale=104:104[logo];[${last}][logo]overlay=40:58[g3];`);
-  parts.push(`[${inputs ? 3 : 2}:v]scale=208:-1:flags=lanczos[brand];[g3][brand]overlay=162:19:eof_action=repeat[marked];`);
-  parts.push(`[${inputs ? 4 : 3}:v]scale=214:-1:flags=lanczos[site];[marked][site]overlay=160:78-h/2:eof_action=repeat[g4];`);
-  const text = (file, size, x, y, color) =>
-    `drawtext=fontfile=font.ttf:textfile=${file}:expansion=none:fontsize=${size}:fontcolor=${color}:borderw=2:bordercolor=black@0.6:x=${x}:y=${y}`;
+  parts.push(`[1:v]scale=118:118[logo];[${last}][logo]overlay=44:32[g3];`);
+  parts.push(`[${inputs ? 3 : 2}:v]scale=226:-1:flags=lanczos[brand];[g3][brand]overlay=718:73-h/2:eof_action=repeat[marked];`);
+  parts.push(`[${inputs ? 4 : 3}:v]scale=240:-1:flags=lanczos[site];[marked][site]overlay=711:126-h/2:eof_action=repeat[g4];`);
   const chrome = [
-    `drawbox=x=0:y=0:w=iw:h=6:color=0x8b4dff:t=fill`,
-    `drawbox=x=0:y=${header - 4}:w=iw:h=4:color=0x8b4dff:t=fill`,
-    `drawbox=x=0:y=${header - 4}:w=200:h=4:color=0xefc96d:t=fill`,
-    `drawbox=x=0:y=${panelY - 4}:w=iw:h=4:color=0x8b4dff:t=fill`,
-    text(playerFile, 52, 166, 96, "white"),
-    text(mapFile, 24, 166, 162, "0x9cefff"),
-    ...titles.map(([from, title], i) => label(title, 561, 194, 23, "0xefc96d") + badgeSpan(from, titles[i + 1]?.[0])),
-    ...(inputs ? [] : [label("www.TecMon.Online", W / 2, panelY + 250, 40, "0xefc96d")]),
-    ...(inputs ? panelLabels(Boolean(inputs.keys)) : []),
+    text(playerFile, 50, 184, 44, "white"),
+    text(mapFile, 25, 184, 108, "0xefc96d"),
+    ...titles.map(([from, title], i) => label(title, SHORT.width / 2, 290, 25, "0xefc96d") + badgeSpan(from, titles[i + 1]?.[0])),
   ];
-  // Mehrfach-Kills rechts in der Kopfzeile (feste Wörter aus killWords()).
+  // Kills in der zweiten Kopfzeile (feste Wörter aus killWords()).
   kills.forEach(({ t, n }, i) => {
-    const end = kills[i + 1] ? Math.min(kills[i + 1].t, t + 2.6) : t + 2.6;
-    const on = `enable='gte(t,${t.toFixed(7)})*lt(t,${end.toFixed(7)})'`;
+    const until = kills[i + 1] ? Math.min(kills[i + 1].t, t + 2.6) : t + 2.6;
+    const on = `enable='gte(t,${t.toFixed(7)})*lt(t,${until.toFixed(7)})'`;
     const [big, small] = killWords(n);
-    chrome.push(`drawtext=fontfile=font.ttf:text='${big}':fontsize=64:fontcolor=${n >= 2 ? "0xff9bed" : "0x9cefff"}:borderw=3:bordercolor=black@0.7:x=w-text_w-44:y=52:${on}`);
-    chrome.push(`drawtext=fontfile=font.ttf:text='${small}':fontsize=22:fontcolor=0xefc96d:x=w-text_w-44:y=136:${on}`);
+    chrome.push(`drawtext=fontfile=font.ttf:text='${big}':fontsize=76:fontcolor=white:borderw=3:bordercolor=black@0.7:x=56:y=172:${on}`);
+    chrome.push(`drawtext=fontfile=font.ttf:text='${small}':fontsize=40:fontcolor=0xefc96d:x=w-text_w-58:y=192:${on}`);
   });
   return parts.join("") + `[g4]${chrome.join(",")}[v]`;
 }

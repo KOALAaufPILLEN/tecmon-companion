@@ -55,12 +55,19 @@
 - Spielerwechsel dem Rewind-Intro anpassen, mit Filmstreifen, Gold und Violett. Nur Bilder der eigenen Aufnahme verwenden.
 - Unter der Spielerkarte die URL gold umranden und zugeordnete Badges darunter anzeigen. Profil-Badges nur über bekannte Kennungen aus dem Auftrag zeichnen. Keine Webabfragen aus dem Renderer.
 - Badges im Video animiert nur über `paintBadges()` in `public/rewind/badges.js` (Nutzerwunsch 26.12.2026): Zeitpunkte allein aus Szenenzeit, `kills` und `badgeAt` (`badgeTimes()`). Ein Badge erscheint erst im Moment, in dem es verdient wurde (`badge-times-v1`, Nutzerwunsch 27.12.2026), vorher weder Platzhalter noch leere Leiste; ohne Zeitpunkt steht es von Anfang an da, Serien-Badges (Triple/Quad/Ace) weiter erst beim passenden Kill. `badgeAt` nur als geprüfte Paare aus bekannter Kennung und Tick innerhalb der Szene (`badgeMarks()`). `reduced` zeigt Badges ohne Bewegung. Kein GIF und keine Bilddateien, nur Canvas auf der durchsichtigen Overlay-Ebene.
-- „TecMon Admin“ nie in der Badge-Reihe (`rowBadges()`), sondern als eigenes Goldschild, das unter der Badge-Reihe an der Unterkante der Karte hängt (`paintAdminTab(…, down)`, im Short unter der Badge-Reihe; Nutzerwunsch 26.12.2026). Die Kill-Anzeige (HEADSHOT bis ACE) bleibt oben über dem Namensschild. Der goldene Seitenstreifen rechts läuft bündig bis zur Unterkante der Karte.
+- „TecMon Admin“ nie in der Badge-Reihe (`rowBadges()`), sondern als eigenes Goldschild, das unter der Badge-Reihe an der Unterkante der Karte hängt (`paintAdminTab(…, down)`, im Short am rechten Ende derselben Zeile in der Kopfzeile; Nutzerwunsch 26.12.2026). Die Kill-Anzeige (HEADSHOT bis ACE) bleibt oben über dem Namensschild. Der goldene Seitenstreifen rechts läuft bündig bis zur Unterkante der Karte.
 - Ein Overlay für beide Bildformate. Die feste Grafik `www.TecMon.Online` unter HIGHLIGHTS, unter der Spielerkarte bzw. im Short unter dem Schriftzug und im Outro erhalten. Keine Auswahl „Kompakt“.
 - Rewind verwendet nur die gesperrten Quellen des aktuellen Auftrags. Keine Demo, Standbilder oder Eingabespuren in Git oder Release. Geprüfte Module und Grafiken unter `public/rewind`, Three.js 0.185.1 mit MIT-Lizenz. Nach Änderungen `node scripts/rewind-manifest.mjs` ausführen. Renderprofil und Loopback-Zugriff nur für die lokale Ebene, keine Benutzerprofile oder externen Inhalte.
 - Kameras über die Nummer der Szene auswählen. Vor der Montage die Bilddauer mit den Demo-Ticks vergleichen. Bei Deathcams keine überlappende Blende und keinen zusätzlichen Spielerwechsel einfügen. Namen nur als Text auf der lokalen Zeichenfläche oder aus gesperrten Textdateien verwenden.
 
-- `shorts-v1`: Auftrag `short: true` ergibt 1080 × 1920 (Kopfzeile, mittig zugeschnittenes Gameplay, Eingabe-Panel),
+- Festes Short-Design (Nutzerwunsch 30.12.2026, „das design einmal für shorts bitte besser festlegst“): Zonen nur in
+  `public/rewind/short-layout.js` (Kopfzeile, Spielfenster, Tasten, freier Rand unten), gemeinsam für Browser-Ebene, FFmpeg und Tests.
+  Mit Tasten zeigt das Fenster die mittleren 1080 Pixel einer Full-HD-Aufnahme unverändert groß, damit Punktestand und Lebensanzeige von CS2
+  ganz sichtbar bleiben. Nichts über das Spiel legen, was in die Kopfzeile passt; unten `SHORT_SAFE_BOTTOM` frei lassen (YouTube-Titel und
+  -Knöpfe). Videostile und Gegner-Sicht rechnen mit dem Spielfenster (`stage`) und kommen erst danach mit `placeOnStage()` auf die Fläche.
+  Im FFmpeg-Ersatzweg liegen Kopfzeile und Tasten schon im Bild, dort nur Schnitt und Tempo ohne Bildeffekte. Tests in
+  `test/shorts.test.mjs` nicht lockern.
+- `shorts-v1`: Auftrag `short: true` ergibt 1080 × 1920 (Kopfzeile, mittig zugeschnittenes Gameplay, Eingabe-Panel, siehe oben),
   höchstens `SHORT_MAX_SECONDS` (180). In beiden Formaten immer Wasserzeichen, Intro und Outro rendern,
   auch bei alten Aufträgen mit deaktivierten Schaltern. 170 Sekunden für Spielszenen und eigene Kamera-Intros.
   Überlange Shorts ablehnen, weder Gameplay noch Titel abschneiden. Hochkant-Animation und Overlay in
@@ -1180,6 +1187,7 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   andere. Keine Filterketten oder Ausdrücke aus dem Auftrag übernehmen. Die Liste
   muss zu `lib/videoFilters.ts` der Webseite passen (Capability `video-filter-v1`).
 - `video-filter-v2`: zusätzliche IDs aus `FILTER_V2_IDS` (14 Pro/Intense Looks). Die Webseite darf sie nur mit dieser Capability senden; v1 und alle bisherigen IDs bleiben erhalten. Öffentliche Vorschauen stammen seit dem Nutzerwunsch vom 29.12.2026 aus einer eigenen echten CS2-Szene des Betreibers, vorher zugeschnitten: kein HUD, keine Namen, kein Chat, kein Killfeed, kein Ton. Nie Aufnahmen anderer Nutzer. Erzeugen nur mit `scripts/generate-filter-preview-videos.mjs`; neuer Ausschnitt = neuer Ordner. Weitere Spiele bekommen später eigene echte Bilder.
+- In Filtern nie `pl=1` bei `colorbalance` (30.12.2026): das malt graue Flecken in helle, kräftig gefärbte Stellen (Test).
 - Szenenfilter wirken nur auf das Gameplay vor dem HUD; `branding.filter` nur auf
   Intro, Titelbild, Spielerwechsel und Outro.
 - HUD v2 nur, wenn das geprüfte Video-Paket `hud-v2.png` enthält.

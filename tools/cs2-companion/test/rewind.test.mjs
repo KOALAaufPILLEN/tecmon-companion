@@ -22,7 +22,7 @@ test("YouTube text stays English across both aspect ratios and uses decimal poin
   assert.equal(videoText.scene, "SCENE");
   assert.equal(videoText.nextPlayer, "NEXT PLAYER");
   assert.equal(videoText.mouse, "MOUSE");
-  for (const file of ["intro.js", "outro.js", "overlay.js", "short.js", "panel.js"]) {
+  for (const file of ["intro.js", "outro.js", "overlay.js", "short.js", "short-layout.js", "panel.js"]) {
     assert.doesNotMatch(bundle.get(file).toString(), /DEIN MATCH|DEINE MOMENTE|SZENE |"STRG"|"MAUS"|"BLICK"/);
   }
 });
@@ -220,7 +220,7 @@ test("Rewind uses locked frames and source files, first and last scene, isolated
       const graph = await readFile(path.join(cwd, args[args.indexOf("-/filter_complex") + 1]), "utf8");
       assert.doesNotMatch(graph, /Player|Opfer|765611/);
       assert.ok(files.some((f) => f.path.endsWith(".frames")));
-      if (graph.includes("overlay=")) assert.match(graph, /crop=1080:1920/);
+      if (graph.includes("overlay=")) assert.match(graph, /crop=1080:(1080|1304),/);
       else assert.ok(files.some((f) => f.path.endsWith(".m4a")));
       assert.ok(args.includes("pcm_s16le"), "Ton erst am Ende komprimieren");
       durations.push(Number(args[args.indexOf("-t") + 1]));

@@ -5,6 +5,7 @@
  * weggeschnitten; gekürzt wird nur Vor- und Nachlauf. Musik gehört nicht dazu (Nutzerentscheid 27.12.2026).
  */
 import { enemyChains, enemyWindows, placeIn } from "./enemy-view.mjs";
+import { placeOnStage } from "./short-stage.mjs";
 
 export const EDIT_CAPABILITY = "video-edit-v1";
 /** Weitere Stile (Nutzerwunsch 29.12.2026: „ein wenig mehr Auswahl“); ältere Companions kennen nur die ersten drei. */
@@ -489,21 +490,22 @@ const INSETS = {
    * Lupe: fährt kurz vor dem Kill von der Seite herein und zeigt das Fadenkreuz groß, nie während der Außenkamera. Sie geht
    * 0,2 Sekunden früher hinaus als nötig, weil CS2 die Kamera in der Aufnahme ein paar Bilder vor dem Tick wechselt.
    */
-  lens({ hits, width, height, px }) {
+  lens({ hits, covered = [], width, height, px }) {
     const windows = merged(hits.map((h) => {
       const from = Math.max(0.2, h.t - 0.35);
       return { t: from, duration: Math.min(h.t + Math.max(h.slow, 0.8), (h.view ?? Infinity) - 0.4) - from };
     }).filter((w) => w.duration > 0.3));
     if (!windows.length) return null;
     const wide = width > height;
-    const side = even(wide ? height * 0.4 : width * 0.46);
+    const side = even(wide ? height * 0.4 : Math.min(width * 0.46, height * 0.36));
     const crop = even(side / 2.6);
     const line = 2 * px(3);
     const full = side + 2 * line;
     const cut = px(44);
     const open = opening(windows, 0.12, 0.2);
-    const x = wide ? `W-(${full}+${px(150)})*(${open})` : `(W-w)/2`;
-    const y = wide ? "(H-h)/2" : `H-(${full}+${even(height * 0.17)})*(${open})`;
+    // Im Hochformat steht sie unter dem Fadenkreuz über der Lebensanzeige, neben einer Gegner-Sicht links.
+    const x = wide ? `W-(${full}+${px(150)})*(${open})` : covered.length ? px(32) : `(W-w)/2`;
+    const y = wide ? "(H-h)/2" : `H-(${full}+${even(height * 0.1)})*(${open})`;
     // Abgeschnittene Ecken wie im TecMon-Stil: oben links und unten rechts.
     const corner = (inner) => `gte(X+Y,${cut + inner})*gte(W-1-X+H-1-Y,${cut + inner})`;
     return (from, to, id, fps) => [
@@ -584,19 +586,25 @@ export function retime(segments, frames, { fps, input, to, id, before = "", form
  * Fertiger Graph aus dem Plan: [v] und [a], gleiche Form wie `rewindCuts()`. Jeder Teil steht für sich, darum lässt sich
  * auch ein einzelner Teil schneiden. `from` nennt dann seine Eingänge, sonst gilt die Nummer in der Liste.
  */
-export function editGraph(plan, parts, { edit, width, height }) {
+export function editGraph(plan, parts, { edit, width: fullWidth, height: fullHeight }) {
   const { fps } = plan;
   const chains = [];
   let inputs = "";
   plan.parts.forEach((part, i) => {
     const { segments, frames } = part;
     const feed = parts[i].from ?? { video: `[${i}:v:0]`, overlay: `[${i}:v:1]`, audio: `[${i}:a]` };
-    const done = parts[i].overlay ? `g${i}` : `v${i}`;
+    // Im Short läuft das Spiel in einem eigenen Fenster: Effekte rechnen mit dessen Größe, danach kommt es auf die Fläche.
+    const { stage } = parts[i];
+    const { width, height } = stage ? { width: stage.w, height: stage.h } : { width: fullWidth, height: fullHeight };
+    const placed = parts[i].overlay ? `g${i}` : `v${i}`;
+    const done = stage ? `w${i}` : placed;
     // Gegner-Sicht: eigene Fenster nach den Farben des Stils, unter Kinobalken und TecMon-Overlay.
     const enemies = feed.enemies ?? [];
     const covered = enemies.length ? enemyWindows({ enemies, segments, fps, slows: part.slows }) : [];
+    // Der FFmpeg-Ersatzweg liefert das Short schon mit Kopfzeile und Tasten im Bild: dort nur Schnitt und Tempo, keine Bildeffekte.
+    const baked = fullHeight > fullWidth && !stage;
     const effects =
-      parts[i].scene !== undefined
+      parts[i].scene !== undefined && !baked
         ? editEffects({ part: { ...part, covered }, style: edit.style, fps, width, height, index: parts[i].scene })
         : { filters: "", bars: null, inset: null };
     // Reihenfolge: Effekte, zweites Bild des Stils, Gegner-Sicht, Kinobalken. Der letzte Schritt schreibt nach `done`.
@@ -611,7 +619,7 @@ export function editGraph(plan, parts, { edit, width, height }) {
       chains.push(...enemyChains({
         enemies, groups: covered, segments, frames, fps, width, height, from: before("enemy"), to: after("enemy"), id: `n${i}`, retime,
         split: edit.style === "split", side: edit.style === "lens" ? "left" : "right",
-        tint: GRADES[EDIT_STYLES[edit.style].grade]?.((value) => Math.max(1, Math.round((value * height) / (width > height ? 1080 : 1920)))) ?? "",
+        tint: GRADES[EDIT_STYLES[edit.style].grade]?.((value) => Math.max(1, Math.round(value * (width > height ? height : width) / 1080))) ?? "",
       }));
     if (effects.bars) {
       const { height: bar, open } = effects.bars;
@@ -620,9 +628,10 @@ export function editGraph(plan, parts, { edit, width, height }) {
       chains.push(`[${before("bars")}][t${i}]overlay=x=0:y='-h+h*(${open})':eval=frame:eof_action=pass[o${i}]`);
       chains.push(`[o${i}][b${i}]overlay=x=0:y='H-h*(${open})':eval=frame:eof_action=pass,format=yuv420p[${done}]`);
     }
+    if (stage) chains.push(...placeOnStage(done, placed, stage, `q${i}`));
     // Das TecMon-Overlay läuft im selben Tempo mit, liegt aber unverändert über Effekten und Kinobalken.
     if (parts[i].overlay) {
-      chains.push(...retime(segments, frames, { fps, input: feed.overlay, before: `fps=${fps},`, to: `h${i}`, id: `h${i}`, format: `scale=${width}:${height},format=yuva420p` }));
+      chains.push(...retime(segments, frames, { fps, input: feed.overlay, before: `fps=${fps},`, to: `h${i}`, id: `h${i}`, format: `scale=${fullWidth}:${fullHeight},format=yuva420p` }));
       chains.push(`[g${i}][h${i}]overlay=0:0:eof_action=repeat,format=yuv420p[v${i}]`);
     }
     // Jeder Tonabschnitt bekommt genau die Länge seiner Bilder.
