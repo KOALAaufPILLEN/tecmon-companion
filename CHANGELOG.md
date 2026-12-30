@@ -6,14 +6,14 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 ## 0.82.0 · Gegner-Sicht beim Kill (30.12.2026)
 
 Nutzerwunsch vom 30.12.2026 („kannst du auch bei splitscreen die gegner view kurz zeigen? oder auch allgemein … gerade beim double
-kill“). Stand: offener PR, noch nicht veröffentlicht. Geprüft mit Node-Tests und echten FFmpeg-Schnitten im Quer- und Hochformat, dort
-mit einem Ersatzbild statt einer echten Gegner-Sicht. Nicht geprüft: Aufnahme der Gegner-Sicht in CS2 unter Windows.
+kill“). Stand: offener PR, noch nicht veröffentlicht. Geprüft mit Node-Tests und mit einer echten CS2-Aufnahme unter Windows: neun
+Gegner-Sichten aus einer Demo, geschnitten in sechs Stilen und ohne Stil. Im Hochformat nur mit einem Ersatzbild geprüft.
 
 - TecMon nimmt auf Wunsch zusätzlich die letzten zwei Sekunden aus der Sicht des Getöteten auf und zeigt sie kurz neben der eigenen
   Sicht. Beim Double Kill stehen beide Gegner gleichzeitig im Bild. Nach dem Tod wird die Gegner-Sicht grau.
 - „Splitscreen“ teilt dafür das Bild (im Short übereinander). Alle anderen Stile und Videos ohne Stil zeigen kleine Fenster mit Goldrand.
 - Neue Capability `enemy-view-v1`, Feld `sequences[].enemies`, höchstens 5 je Szene und 24 je Video. Ohne Auswahl ändert sich nichts.
-- Jede Gegner-Sicht ist eine eigene kurze Aufnahme und verlängert die Aufnahme geschätzt um 6 Sekunden. Das fertige Video wird nicht
+- Jede Gegner-Sicht ist eine eigene kurze Aufnahme und verlängert die Aufnahme um 11 bis 12 Sekunden (gemessen). Das fertige Video wird nicht
   länger. Fehlt eine Sicht, entsteht das Video ohne sie.
 
 ## Ohne neue Version · Beispielvideos der Videostile (29.12.2026)

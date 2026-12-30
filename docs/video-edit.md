@@ -64,7 +64,7 @@ einer Deathcam.
 
 1. **Aufnehmen:** Jede Sicht ist eine eigene kurze Aufnahme hinter den normalen Szenen, 2 Sekunden vor bis 0,6 Sekunden nach dem
    Kill, ohne Ton, mit der Kamera beim Getöteten. CS2 springt dafür jedes Mal neu in der Demo und braucht denselben Vorlauf wie eine
-   Szene. Das kostet geschätzt 6 Sekunden je Sicht (nicht am PC gemessen).
+   Szene. Das kostet 11 bis 12 Sekunden je Sicht (30.12.2026, Referenz-PC, neun Sichten in 1080p60).
 2. **Zeigen:** `enemyWindows()` blendet die Sicht 0,9 Sekunden vor dem Treffer ein. Kills kurz nacheinander teilen sich ein Fenster,
    beim Double Kill stehen also beide Gegner im Bild. Mit der Außenkamera ist das Fenster zu Ende. Nach dem Tod wird die Sicht grau.
 3. **Aussehen:** „Splitscreen“ teilt das Bild (Spieler und ein oder zwei Gegner, im Short übereinander). Jeder andere Stil und auch
