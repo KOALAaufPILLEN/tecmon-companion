@@ -2,9 +2,9 @@ import { letters, loadWordmark, address } from "./word.js";
 import { ADMIN_TAB, isAdmin, paintAdminTab, paintBadges, rowBadges } from "./badges.js";
 import { paintShortInputs } from "./panel.js";
 import { killTime, videoText } from "./video-text.js";
-import { SHORT_FRAME, SHORT_HEADER, shortZones } from "./short-layout.js";
+import { SHORT_FRAME, SHORT_HEADER, SHORT_KEYS, shortZones } from "./short-layout.js";
 // Portrait overlay with fixed zones: header, the player's own view with the radar, and a second view down to the edge.
-// Only the key display lies over a view, as outlines without a background. The source remains on its original timeline.
+// Only the key display lies over the views, in the middle, as outlines without a background. The source remains on its original timeline.
 export async function makePortrait(src, canvas, track, meta) {
   await loadWordmark(src);
   const [badge, bot, idle, smile] = await Promise.all(
@@ -45,7 +45,7 @@ export async function makePortrait(src, canvas, track, meta) {
     lilac = "#c89dff",
     gold = "#ffcf70";
   const hits = meta.kills;
-  const { game: stage, radar, keys } = shortZones(Boolean(meta.duo));
+  const { game: stage, radar, keys } = shortZones(Boolean(meta.duo), Boolean(track));
   const { width: W, height: H } = SHORT_FRAME;
   const end = stage.y + stage.h;
   const left = 58,
@@ -80,7 +80,16 @@ export async function makePortrait(src, canvas, track, meta) {
       rect(from, y, to - from, 4, "#efc96d");
     };
     edge(SHORT_HEADER - 4, 0, 210);
-    edge(end, W - 210, W);
+    // The border of both views stops beside the keys, so no line runs through their letters.
+    c.save();
+    if (keys) {
+      const gap = new Path2D();
+      gap.rect(0, end, keys.x - 14, 4);
+      gap.rect(keys.x + SHORT_KEYS.w + 14, end, W, 4);
+      c.clip(gap);
+    }
+    edge(end, keys ? W - 146 : W - 210, W);
+    c.restore();
     // The radar of CS2 sits in the corner of the own view; the frame keeps it apart from the game behind it.
     c.strokeStyle = "#8b4dff";
     c.lineWidth = 3;
@@ -179,13 +188,13 @@ export async function makePortrait(src, canvas, track, meta) {
     });
     c.restore();
 
-    if (showKeys && track) paintShortInputs(c, track, t, keys.x, keys.y);
+    if (showKeys && keys) paintShortInputs(c, track, t, keys.x, keys.y);
 
-    // Small tag in the corner of the enemy's view, so it is clear at once whose picture this is.
+    // Small tag in the corner of the enemy's view, so it is clear at once whose picture this is. The key display keeps its own row.
     for (const foe of meta.enemies ?? []) {
       if (t < foe.from || t >= foe.to) continue;
       const fallen = t >= foe.hit;
-      const y = foe.y + 14, h = 46, tag = 112;
+      const y = keys ? keys.y + SHORT_KEYS.h + 16 : foe.y + 14, h = 46, tag = 112;
       c.save();
       c.font = "30px TM, sans-serif";
       c.letterSpacing = "0.5px";

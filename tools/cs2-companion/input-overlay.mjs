@@ -12,7 +12,7 @@ import { badgeSpan, badgeTexts } from "./public/rewind/badges.js";
 import { deflateSync } from "node:zlib";
 import { killWords } from "./cyber-hud.mjs";
 import { videoText } from "./public/rewind/video-text.js";
-import { composeShort, SHORT_FRAME, SHORT_HEADER, SHORT_KEYS, shortPad, shortViews, shortZones } from "./short-stage.mjs";
+import { composeShort, SHORT_FRAME, SHORT_HEADER, SHORT_KEYS, shortViews, shortZones } from "./short-stage.mjs";
 
 /** Bits im Feld `keys` (gleiche Liste wie `INPUT_KEYS` in lib/demoReplay/inputTrack.ts der Webseite). */
 export const KEYS = Object.freeze([
@@ -206,14 +206,26 @@ function outline(cv, b, colour = C.white) {
   cv.cut(b.x + 5, b.y + 5, b.w - 10, b.h - 10, Math.max(0, cut - 4), null);
 }
 
+/** Körper der Maus unter den beiden Tasten. */
+const { mouse, m1, pad } = SHORT_KEYS;
+const SHORT_BODY = Object.freeze({ x: mouse.x, y: m1.y + m1.h + 4, w: mouse.w, h: mouse.h - m1.h - 4 });
+/** Der Mausweg bleibt in einem Quadrat innerhalb des runden Felds. */
+const SHORT_TRAIL = Object.freeze({ x: pad.x + 24, y: pad.y + 24, w: pad.w - 48, h: pad.h - 48 });
+/** Ohne Tastendaten steht nur das Feld für den Mausweg da, dann in der Mitte. */
+const trailShift = (withKeys) => (withKeys ? 0 : SHORT_KEYS.w / 2 - pad.x - pad.w / 2);
+const moved = (b, x) => ({ ...b, x: b.x + x });
+
 /** Tastenanzeige im Short: nur Umrisse, alles andere bleibt durchsichtig. Dieselben Plätze wie im Rewind-Overlay. */
 function shortPanel(withKeys) {
   const cv = new Canvas(SHORT_KEYS.w, SHORT_KEYS.h);
   if (withKeys) {
-    for (const b of [...Object.values(SHORT_KEYS.keys), SHORT_KEYS.m1, SHORT_KEYS.m2, SHORT_KEYS.body]) outline(cv, b);
-    cv.cut(SHORT_KEYS.wheel.x, SHORT_KEYS.wheel.y, SHORT_KEYS.wheel.w, SHORT_KEYS.wheel.h, 2, C.white);
+    for (const b of [...Object.values(SHORT_KEYS.keys), m1, SHORT_KEYS.m2, SHORT_BODY]) outline(cv, b);
+    cv.cut(SHORT_KEYS.wheel.x, SHORT_KEYS.wheel.y, SHORT_KEYS.wheel.w, SHORT_KEYS.wheel.h, 6, C.edge);
   }
-  outline(cv, shortPad(withKeys));
+  const cx = pad.x + pad.w / 2 + trailShift(withKeys), cy = pad.y + pad.h / 2, r = pad.w / 2 - 4;
+  const at = (k) => [cx + r * Math.cos((k * Math.PI) / 48), cy + r * Math.sin((k * Math.PI) / 48)];
+  for (const [width, colour] of [[6, C.bg], [3, C.white]])
+    for (let k = 0; k < 96; k++) cv.line(...at(k), ...at(k + 1), width, colour, 0.9);
   return cv;
 }
 
@@ -293,7 +305,7 @@ function drawShort(cv, base, inputs, path, tickRate, t) {
       const b = SHORT_KEYS.keys[id] ?? SHORT_KEYS[id];
       if (inputs.keys[i] & BIT[id]) cv.box(b, 10, C.goldHi, C.gold);
     }
-  drawTrail(cv, shortPad(Boolean(inputs.keys)), inputs, path, tickRate, at, i);
+  drawTrail(cv, moved(SHORT_TRAIL, trailShift(inputs.keys)), inputs, path, tickRate, at, i);
 }
 
 /* ---------- APNG ---------- */
@@ -360,7 +372,7 @@ export function renderInputPanel(inputs, { tickRate, duration, fps = PANEL_FPS, 
   const draw = short ? drawShort : drawFrame;
   const cv = new Canvas(base.w, base.h);
   const prev = Buffer.from(base.px);
-  const path = mousePath(inputs, tickRate, short ? shortPad(Boolean(inputs.keys)) : LANDSCAPE_PAD);
+  const path = mousePath(inputs, tickRate, short ? SHORT_TRAIL : LANDSCAPE_PAD);
   const total = Math.max(1, Math.ceil(duration * fps));
   const frames = [];
   for (let f = 0; f < total; f++) {
@@ -421,19 +433,24 @@ export function panelLabels(withKeys, y0 = 0) {
 }
 
 /** Feste Beschriftungen der Tastenanzeige im Short, an ihrem Platz im Video. */
-function shortLabels(withKeys, { x, y }) {
+function shortLabels(inputs, { x, y }, tickRate) {
   const at = (text, b, size) => label(text, x + b.x + b.w / 2, y + b.y + b.h / 2, size, "white");
-  const pad = shortPad(withKeys);
+  // Waffenplatz als Zahl neben den Tasten, wie im Querformat; jeder Wechsel ist ein eigener Abschnitt.
+  const slots = [];
+  (inputs.gun ?? []).forEach((gun, i, list) => gun !== list[i - 1] && slots.push([i, gun]));
+  const second = (i) => ((i * inputs.every) / tickRate).toFixed(4);
   return [
-    ...(withKeys ? [
+    ...(inputs.keys ? [
       ...Object.entries(SHORT_KEYS.keys).map(([id, b]) => {
         const text = KEYS.find((k) => k.id === id).label;
-        return at(text, b, text.length > 1 ? 22 : 31);
+        return at(text, b, text.length > 1 ? 22 : 32);
       }),
-      at("L", SHORT_KEYS.m1, 26),
-      at("R", SHORT_KEYS.m2, 26),
+      at("M1", { ...m1, y: 46, h: 40 }, 21),
+      at("M2", { ...SHORT_KEYS.m2, y: 46, h: 40 }, 21),
+      ...slots.map(([i, gun], k) => gun && at(String(gun), SHORT_KEYS.gun, 30).replace("fontcolor=white", "fontcolor=0xefc96d") +
+        `:enable='gte(t,${second(i)})${slots[k + 1] ? `*lt(t,${second(slots[k + 1][0])})` : ""}'`).filter(Boolean),
     ] : []),
-    at(videoText.aimTrail, { ...pad, y: pad.y + pad.h - 27, h: 20 }, 15),
+    at(videoText.aimTrail, moved(SHORT_KEYS.label, trailShift(inputs.keys)), 19),
   ];
 }
 
@@ -454,13 +471,13 @@ export function landscapeInputs(graph, stream, width, height, withKeys) {
 
 /**
  * Szene im Hochkant-Format. Aufnahme, Logo, optionales Panel-APNG, dann Schriftzug.
- * Dieselben Zonen wie im Rewind-Overlay (short-layout.js): Kopfzeile, eigene Sicht mit Radar und Tasten, Nahaufnahme.
+ * Dieselben Zonen wie im Rewind-Overlay (short-layout.js): Kopfzeile, eigene Sicht mit Radar, Nahaufnahme, Tasten mittig über beiden.
  * `look(from, to, w, h)` = Szenenfilter (video-filters.mjs), nur aufs Gameplay.
  */
-export function shortScene({ fps, playerFile, mapFile, inputs = null, look = null, kills = [], profileBadges = [], badgeAt = null }) {
+export function shortScene({ fps, playerFile, mapFile, inputs = null, look = null, kills = [], profileBadges = [], badgeAt = null, tickRate = 64 }) {
   const titles = badgeTexts(profileBadges, badgeAt);
   const { header } = SHORT;
-  const zones = shortZones();
+  const zones = shortZones(false, Boolean(inputs));
   const end = zones.view.y;
   const text = (file, size, x, y, color) =>
     `drawtext=fontfile=font.ttf:textfile=${file}:expansion=none:fontsize=${size}:fontcolor=${color}:borderw=2:bordercolor=black@0.6:x=${x}:y=${y}`;
@@ -473,8 +490,10 @@ export function shortScene({ fps, playerFile, mapFile, inputs = null, look = nul
       box(0, 0, "iw", header, "0x110a22"),
       box(0, header - 4, "iw", 4, "0x8b4dff"),
       box(0, header - 4, 210, 4, "0xefc96d"),
-      box(0, end, "iw", 4, "0x8b4dff"),
-      box("iw-210", end, 210, 4, "0xefc96d"),
+      // Die Linie zwischen beiden Ansichten endet neben den Tasten, sonst liefe sie durch deren Beschriftung.
+      ...(zones.keys
+        ? [box(0, end, zones.keys.x - 14, 4, "0x8b4dff"), box(zones.keys.x + SHORT_KEYS.w + 14, end, "iw", 4, "0xefc96d")]
+        : [box(0, end, "iw", 4, "0x8b4dff"), box("iw-210", end, 210, 4, "0xefc96d")]),
       `drawbox=x=${zones.radar.x - 3}:y=${zones.radar.y - 3}:w=${zones.radar.size + 6}:h=${zones.radar.size + 6}:color=0x8b4dff:t=3`,
     ].join(",")}[g1];`,
   ];
@@ -482,7 +501,7 @@ export function shortScene({ fps, playerFile, mapFile, inputs = null, look = nul
   if (inputs) {
     parts.push(
       `[2:v]setsar=1,fps=${fps},format=rgba[pan];` +
-        `[g1][pan]overlay=${zones.keys.x}:${zones.keys.y}:eof_action=repeat,${shortLabels(Boolean(inputs.keys), zones.keys).join(",")}[g2];`,
+        `[g1][pan]overlay=${zones.keys.x}:${zones.keys.y}:eof_action=repeat,${shortLabels(inputs, zones.keys, tickRate).join(",")}[g2];`,
     );
     last = "g2";
   }

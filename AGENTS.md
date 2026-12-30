@@ -63,10 +63,11 @@
 - Festes Short-Design (Nutzerwünsche 30.12.2026, „das bild format besser ausnutzen … mehr views einblenden“ und „oben meine ansicht
   abspielt und dann unten die des gegners“): oben läuft die eigene Sicht, unten gleichzeitig und durchgehend die des Gegners, nie getauscht. Zonen nur in `public/rewind/short-layout.js` (`shortZones()`), gemeinsam für Browser-Ebene, FFmpeg
   und Tests. Von oben: Kopfzeile, eigene Sicht, Gegner-Sicht bis zum unteren Rand. Keine leere Fläche lassen.
-  Tasten im Short (Nutzerwunsch 30.12.2026, „mach doch die tasten einblendung wie im video und mach sie durchsichtig ohne background“): nur Umrisse
-  und Buchstaben über der eigenen Sicht, links unter dem Radar, gedrückt goldgefüllt. Nie wieder eine Fläche oder ein Band dahinter, kein eigener
-  Platz im Bild. Plätze nur in `SHORT_KEYS`; Fadenkreuz, Lebensanzeige und Gegner-Sicht bleiben frei.
-  Die eigene Sicht zeigt immer die volle Höhe der Aufnahme, damit Punktestand und Lebensanzeige von CS2 ganz sichtbar bleiben, und
+  Tasten im Short (Nutzerwünsche 30.12.2026, „mach sie durchsichtig ohne background“ und „in der mitte … über beide so das es mittig bleibt“):
+  dieselbe Anordnung wie im Querformat (Tasten, Maus, runder Mausweg nebeneinander), nur Umrisse, gedrückt goldgefüllt, waagrecht und senkrecht
+  mittig über der Grenze beider Sichten. Nie wieder eine Fläche oder ein Band dahinter, nicht an den Rand schieben, nicht untereinander umbauen.
+  Plätze nur in `SHORT_KEYS`. Schild, Leben und Munition von CS2 rücken dafür direkt über die Tasten (`hud`), das Schild „ENEMY“ darunter.
+  Punktestand und Lebensanzeige von CS2 bleiben immer ganz sichtbar; ohne Tasten zeigt die eigene Sicht die volle Höhe der Aufnahme. Sie
   steht immer oben. Das Radar steht oben links darin, sonst fiele es im Hochformat weg. Die Nahaufnahme vom Fadenkreuz füllt den unteren
   Platz nur, wenn es keine Gegner-Sicht gibt. Ein Video hat durchgehend dieselbe Aufteilung. In die unteren `SHORT_SAFE_BOTTOM` Pixel gehört nur Bild, nie Text, Tasten oder ein
   Fadenkreuz (dort liegen Titel und Knöpfe von YouTube).

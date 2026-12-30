@@ -1,5 +1,5 @@
 import { videoText } from "./video-text.js";
-import { SHORT_KEYS, shortPad } from "./short-layout.js";
+import { SHORT_KEYS } from "./short-layout.js";
 // Input display in both aspect ratios. No device hooks, no inferred buttons.
 /** Inputs of the demo at one moment, or null outside the scene. */
 function read(track, time) {
@@ -228,29 +228,32 @@ const SHORT_LABELS = Object.freeze({ tab: "TAB", w: "W", e: "E", r: "R", a: "A",
 /** Bit of each key, same order as KEYS in input-overlay.mjs. */
 const BITS = Object.freeze({ w: 0, a: 1, s: 2, d: 3, space: 4, ctrl: 5, shift: 6, e: 7, r: 8, m1: 9, m2: 10, tab: 11, f: 12 });
 
-/** Key display of a Short: outlines straight on the game, no background. A pressed key turns solid gold. */
+/** Key display of a Short: the same keyboard, mouse and trail as outlines, no background. A pressed key turns solid gold. */
 export function paintShortInputs(c, track, time, x, y) {
   const now = read(track, time);
   if (!now) return;
   const white = "#fffffff0",
     gold = "#efc96d",
-    ink = "#171222";
+    lilac = "#c89dff",
+    ink = "#171222",
+    shade = "#0a061299";
   c.save();
   c.translate(x, y);
   c.lineJoin = "round";
-  const outline = ({ x, y, w, h }, r) => {
-    c.beginPath();
-    c.roundRect(x + 1.5, y + 1.5, w - 3, h - 3, r);
+  c.lineCap = "round";
+  const round = ({ x, y, w, h }, r) => {
+    const p = new Path2D();
+    p.roundRect(x + 1.5, y + 1.5, w - 3, h - 3, r);
+    return p;
   };
-  /** The dark line under the light one keeps the outline readable on bright walls. */
-  const frame = (b, r, colour = white) => {
-    outline(b, r);
-    c.strokeStyle = "#0a061299";
-    c.lineWidth = 6;
-    c.stroke();
+  /** The dark line under the light one keeps an outline readable on bright walls. */
+  const frame = (path, colour = white, width = 2.5) => {
+    c.strokeStyle = shade;
+    c.lineWidth = width + 3.5;
+    c.stroke(path);
     c.strokeStyle = colour;
-    c.lineWidth = 2.5;
-    c.stroke();
+    c.lineWidth = width;
+    c.stroke(path);
   };
   const text = (label, b, size, colour) => {
     c.font = size + "px TM, sans-serif";
@@ -266,46 +269,67 @@ export function paintShortInputs(c, track, time, x, y) {
     c.fillStyle = colour;
     c.fillText(label, ...at);
   };
-  const button = (id, b, label, size, r = 9) => {
+  /** Gold while held, a gold outline that fades right after the release, otherwise only the outline. */
+  const press = (id, path) => {
     if (now.held(BITS[id])) {
       c.save();
       c.shadowColor = "#ffba49a0";
       c.shadowBlur = 16;
-      outline(b, r);
       c.fillStyle = gold;
-      c.fill();
+      c.fill(path);
       c.restore();
-      outline(b, r);
       c.strokeStyle = "#fff2c4";
       c.lineWidth = 2.5;
-      c.stroke();
-      text(label, b, size, ink);
-      return;
+      c.stroke(path);
+      return ink;
     }
-    frame(b, r);
+    frame(path);
     const tail = now.pulse(BITS[id]);
     if (tail > 0) {
       c.save();
       c.globalAlpha = tail;
-      frame(b, r, gold);
+      frame(path, gold);
       c.restore();
     }
-    text(label, b, size, white);
+    return white;
   };
+  const { keys, gun, mouse, m1, m2, wheel, pad, label } = SHORT_KEYS;
   if (now.has) {
-    for (const [id, b] of Object.entries(SHORT_KEYS.keys)) button(id, b, SHORT_LABELS[id], SHORT_LABELS[id].length > 1 ? 24 : 34);
-    button("m1", SHORT_KEYS.m1, "L", 28, [22, 6, 6, 6]);
-    button("m2", SHORT_KEYS.m2, "R", 28, [6, 22, 6, 6]);
-    frame(SHORT_KEYS.wheel, 3);
-    frame(SHORT_KEYS.body, [6, 6, 34, 34]);
+    for (const [id, b] of Object.entries(keys)) text(SHORT_LABELS[id], b, SHORT_LABELS[id].length > 1 ? 24 : 34, press(id, round(b, 10)));
+    if (track.gun?.[now.at]) text(String(track.gun[now.at]), gun, 30, gold);
+    // One silhouette: two buttons on top, the body below, the wheel between the buttons.
+    const { x: l, y: t, w, h } = mouse,
+      r = l + w,
+      m = l + w / 2,
+      row = t + m1.h;
+    const left = new Path2D(`M${m - 2} ${t + 1.5}Q${l + 2} ${t + 3} ${l + 1.5} ${row - 2}L${m - 2} ${row - 2}Z`);
+    const right = new Path2D(`M${m + 2} ${t + 1.5}Q${r - 2} ${t + 3} ${r - 1.5} ${row - 2}L${m + 2} ${row - 2}Z`);
+    const body = new Path2D(`M${l + 1.5} ${row + 5}L${r - 1.5} ${row + 5}L${r - 1.5} ${t + 136}Q${r - 2} ${t + h - 1.5} ${m} ${t + h - 1.5}Q${l + 2} ${t + h - 1.5} ${l + 1.5} ${t + 136}Z`);
+    frame(body);
+    const low = { y: m1.y + 48, w: 36, h: 36 };
+    const inks = [press("m1", left), press("m2", right)];
+    text("M1", { ...low, x: m1.x + 11 }, 21, inks[0]);
+    text("M2", { ...low, x: m2.x + m2.w - 47 }, 21, inks[1]);
+    const middle = round(wheel, 9);
+    c.fillStyle = "#120b24";
+    c.fill(middle);
+    frame(middle, lilac);
   }
-  const pad = shortPad(now.has);
-  frame(pad, 9);
-  text(now.command ? videoText.mouse : videoText.aimTrail, { ...pad, y: pad.y + pad.h - 25, h: 20 }, 16, white);
-  c.translate(pad.x + pad.w / 2, pad.y + pad.h / 2 - 8);
-  const points = now.path(0.35, 46, 0.7);
-  c.lineCap = "round";
-  for (const [grow, colour] of [[4, "#0a0612"], [0, gold]]) {
+  // Without key data only the trail is shown, then in the middle.
+  else c.translate(SHORT_KEYS.w / 2 - pad.x - pad.w / 2, 0);
+  // Round field with the path of the crosshair over the last moments.
+  const cx = pad.x + pad.w / 2,
+    cy = pad.y + pad.h / 2,
+    r = pad.w / 2 - 2;
+  const ring = new Path2D();
+  ring.arc(cx, cy, r, 0, Math.PI * 2);
+  frame(ring);
+  const cross = new Path2D(`M${cx - r + 8} ${cy}H${cx - r + 24}M${cx + r - 24} ${cy}H${cx + r - 8}M${cx} ${cy - r + 8}V${cy - r + 24}M${cx} ${cy + r - 24}V${cy + r - 8}`);
+  frame(cross, "#ffffffb0", 2);
+  text(now.command ? videoText.mouse : videoText.aimTrail, label, 19, white);
+  c.translate(cx, cy);
+  const points = now.path(0.3, r - 14, 0.9);
+  for (const [grow, colour] of [[4, "#0a0612"], [0, lilac]]) {
     for (let j = 1; j < points.length; j++) {
       const age = j / points.length;
       c.globalAlpha = (0.25 + 0.75 * age) * (grow ? 0.45 : 1);
@@ -319,11 +343,11 @@ export function paintShortInputs(c, track, time, x, y) {
   }
   c.globalAlpha = 1;
   c.beginPath();
-  c.arc(...points.at(-1), 7, 0, Math.PI * 2);
-  c.fillStyle = "#fff6dc";
+  c.arc(...points.at(-1), 8, 0, Math.PI * 2);
+  c.fillStyle = now.held(BITS.m1) ? gold : lilac;
   c.fill();
-  c.strokeStyle = "#0a0612b0";
-  c.lineWidth = 2;
+  c.strokeStyle = "#fff6f1";
+  c.lineWidth = 2.4;
   c.stroke();
   c.restore();
 }

@@ -392,7 +392,7 @@ export async function renderBranding({
         progress(`YouTube Short (9:16): Szene ${i + 1}/${sources.length} …`);
         await encodeScene(
           i, source, panel ? [["-f", "apng", "-i", panel]] : [],
-          shortScene({ fps, playerFile: label, mapFile: caption, inputs, look, kills, profileBadges: sequence.badges, badgeAt: badgeSeconds(sequence, job.tickRate) }),
+          shortScene({ fps, playerFile: label, mapFile: caption, inputs, look, kills, profileBadges: sequence.badges, badgeAt: badgeSeconds(sequence, job.tickRate), tickRate: job.tickRate }),
           [label, caption, ...(panel ? [panel] : [])],
         );
       }

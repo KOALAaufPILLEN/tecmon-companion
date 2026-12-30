@@ -7,7 +7,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 Nutzerwünsche vom 30.12.2026 („schau mal das du das design einmal für shorts bitte besser festlegst“ und „schau mal das wir das bild
 format besser ausnutzen, gerade weil wir bei short mehr views einblenden könnten“, „das man oben meine ansicht abspielt und dann unten die
-des gegners“, „mach doch die tasten einblendung wie im video und mach sie durchsichtig ohne background“). Stand: mit diesem Eintrag gemergt (PR #282). Geprüft mit
+des gegners“, „mach doch die tasten einblendung wie im video und mach sie durchsichtig ohne background“, „in der mitte … über beide so das es mittig bleibt“). Stand: mit diesem Eintrag gemergt (PR #282). Geprüft mit
 Node-Tests und mit Bildern aus einer echten Aufnahme des Nutzers: ohne Stil, Splitscreen, Lupe, Kino, Rückspulen mit Filter, Deathcam, mit und
 ohne Tasten und im Ersatzweg ohne Browser-Ebene. Die Gegner-Sicht im Short ist mit echten
 CS2-Aufnahmen aus einer Demo des Nutzers gerendert. Nicht geprüft: der ganze Weg mit einer neuen Aufnahme unter Windows.
@@ -21,9 +21,9 @@ CS2-Aufnahmen aus einer Demo des Nutzers gerendert. Nicht geprüft: der ganze We
   abgeschnitten.
 - **Feste Plätze:** Kopfzeile mit Badges und Goldschild „TecMon Admin“ liegt nicht mehr über dem Spiel. Wo YouTube Titel und Knöpfe zeigt, steht
   nur Bild, nie Text oder Tasten.
-- **Tasten:** Im Short stehen sie als Umrisse ohne Hintergrund links in der eigenen Sicht, unter dem Radar. Gedrückte Tasten werden gold. Das dunkle Band
-  dazwischen ist weg, beide Sichten sind dadurch größer. Maus und Mausweg (geschätzt aus der Blickrichtung) stehen darüber. Im Querformat bleibt
-  die Anzeige wie bisher.
+- **Tasten:** Im Short liegen Tasten, Maus und Mausweg (geschätzt aus der Blickrichtung) wie gewohnt nebeneinander, jetzt nur als Umrisse ohne
+  Hintergrund und mittig über beiden Sichten. Gedrückte Tasten werden gold. Das dunkle Band dazwischen ist weg, beide Sichten sind dadurch
+  größer. Leben und Munition von CS2 stehen direkt über den Tasten. Im Querformat bleibt die Anzeige wie bisher.
 - **Videostile** laufen in jeder Ansicht für sich, Radar, Kopfzeile und Tasten bleiben unverändert.
 - **Behoben:** 13 der Pro- und Intense-Filter malten graue Flecken in helle, kräftig gefärbte Wände und ins Mündungsfeuer, auch in Videos im
   Querformat. Die Vorschaubilder auf der Webseite sind dafür neu gerechnet.
