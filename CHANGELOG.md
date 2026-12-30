@@ -6,8 +6,8 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 ## 0.82.0 · Gegner-Sicht beim Kill (30.12.2026)
 
 Nutzerwunsch vom 30.12.2026 („kannst du auch bei splitscreen die gegner view kurz zeigen? oder auch allgemein … gerade beim double
-kill“). Stand: offener PR, noch nicht veröffentlicht. Geprüft mit Node-Tests und mit einer echten CS2-Aufnahme unter Windows: neun
-Gegner-Sichten aus einer Demo, geschnitten in sechs Stilen und ohne Stil. Im Hochformat nur mit einem Ersatzbild geprüft.
+kill“). Stand: mit diesem Eintrag gemergt (PR #280, Webseite: tecmon #367). Geprüft mit Node-Tests und mit einer echten CS2-Aufnahme unter Windows: neun
+Gegner-Sichten aus einer Demo, geschnitten in fünf Stilen und ohne Stil. Im Hochformat nur mit einem Ersatzbild geprüft.
 
 - TecMon nimmt auf Wunsch zusätzlich die letzten zwei Sekunden aus der Sicht des Getöteten auf und zeigt sie kurz neben der eigenen
   Sicht. Beim Double Kill stehen beide Gegner gleichzeitig im Bild. Nach dem Tod wird die Gegner-Sicht grau.
