@@ -4,6 +4,8 @@
  * Der Plan rechnet nur mit Zahlen (Dauer, Kill-Zeiten) und baut daraus feste FFmpeg-Filter. Kills werden nie
  * weggeschnitten; gekürzt wird nur Vor- und Nachlauf. Musik gehört nicht dazu (Nutzerentscheid 27.12.2026).
  */
+import { enemyChains, enemyWindows, placeIn } from "./enemy-view.mjs";
+
 export const EDIT_CAPABILITY = "video-edit-v1";
 /** Weitere Stile (Nutzerwunsch 29.12.2026: „ein wenig mehr Auswahl“); ältere Companions kennen nur die ersten drei. */
 export const EDIT_V2_CAPABILITY = "video-edit-v2";
@@ -276,14 +278,7 @@ export function planEdit({ parts, scenes, fps, edit }) {
       last = end;
     }
     /** Stelle der Aufnahme im fertigen Teil, in Sekunden; `null`, wenn der Durchgang sie nicht zeigt. */
-    const place = (x, pass) => {
-      let y = 0;
-      for (const s of segments) {
-        if (s.take === pass && !s.back && x >= s.from - 1e-6 && x < s.to) return (y + (Math.max(0, x - s.from) / (s.to - s.from)) * s.frames) / fps;
-        y += s.frames;
-      }
-      return null;
-    };
+    const place = (x, pass) => placeIn(segments, fps, x, pass);
     const outside = (part.scene !== undefined && scenes[part.scene].outside) || [];
     /** Ab wann nach diesem Kill die Außenkamera zu sehen ist (Videozeit), sonst `null`. */
     const leaves = (kill, pass) => {
@@ -437,7 +432,7 @@ export function editEffects({ part, style: name, fps, width, height, index }) {
     const dark = hits.map((h) => `if(gte(t,${n(h.t)}),min(1,(t-${n(h.t)})/0.12)*exp(-3*max(0,t-${n(h.t + Math.max(h.slow, 0.35))})),0)`);
     filters.push(`vignette=angle='PI/12+PI/5.5*min(1,${sum(dark)})':eval=frame`);
   }
-  const inset = style.inset ? INSETS[style.inset]({ hits, slows, holds: part.holds ?? [], during, width, height, px }) : null;
+  const inset = style.inset ? INSETS[style.inset]({ hits, slows, covered: part.covered ?? [], holds: part.holds ?? [], during, width, height, px }) : null;
   if (style.bars && slows.length && width > height) {
     // Kinobalken fahren zur Zeitlupe ein und danach wieder heraus.
     const bar = 2 * Math.round((height * 0.105) / 2);
@@ -520,8 +515,10 @@ const INSETS = {
     ];
   },
   /** Drei Bildstreifen mit derselben Bildmitte, jeder näher dran; sie schlagen nacheinander ein. */
-  split({ hits, slows, width, height, px }) {
-    const windows = merged(slows.length ? slows : hits.map((h) => ({ t: h.t, duration: 0.9 })));
+  split({ hits, slows, covered, width, height, px }) {
+    // Wo die Sicht eines Gegners danebensteht (enemy-view-v1), teilt sie das Bild statt der drei Streifen.
+    const windows = merged(slows.length ? slows : hits.map((h) => ({ t: h.t, duration: 0.9 })))
+      .filter((w) => !covered.some((c) => c.from < w.t + w.duration && c.to > w.t));
     if (!windows.length) return null;
     const wide = width > height;
     const line = 2 * px(3);
@@ -559,7 +556,7 @@ function sound(speed) {
  * Bild eines Teils auf den Zeitplan bringen. Jeder Durchgang (`take`) liest die Aufnahme einmal von vorn nach hinten;
  * springt der Schnitt zurück, hängen mehrere Durchgänge aneinander. Ergebnis: Ketten, die in `[to]` enden.
  */
-function retime(segments, frames, { fps, input, to, id, before = "", format }) {
+export function retime(segments, frames, { fps, input, to, id, before = "", format }) {
   const takes = [];
   for (const s of segments) (takes[s.take] ??= []).push(s);
   const steady = (count) => `tpad=stop_mode=clone:stop=${fps},trim=end_frame=${count},setpts=PTS-STARTPTS,setsar=1`;
@@ -595,19 +592,32 @@ export function editGraph(plan, parts, { edit, width, height }) {
     const { segments, frames } = part;
     const feed = parts[i].from ?? { video: `[${i}:v:0]`, overlay: `[${i}:v:1]`, audio: `[${i}:a]` };
     const done = parts[i].overlay ? `g${i}` : `v${i}`;
+    // Gegner-Sicht: eigene Fenster nach den Farben des Stils, unter Kinobalken und TecMon-Overlay.
+    const enemies = feed.enemies ?? [];
+    const covered = enemies.length ? enemyWindows({ enemies, segments, fps, slows: part.slows }) : [];
     const effects =
       parts[i].scene !== undefined
-        ? editEffects({ part, style: edit.style, fps, width, height, index: parts[i].scene })
+        ? editEffects({ part: { ...part, covered }, style: edit.style, fps, width, height, index: parts[i].scene })
         : { filters: "", bars: null, inset: null };
-    const label = effects.bars || effects.inset ? `e${i}` : done;
+    // Reihenfolge: Effekte, zweites Bild des Stils, Gegner-Sicht, Kinobalken. Der letzte Schritt schreibt nach `done`.
+    const steps = [effects.inset && "inset", covered.length && "enemy", effects.bars && "bars"].filter(Boolean);
+    const after = (step) => (steps.at(-1) === step ? done : `${step}${i}`);
+    const before = (step) => (steps.indexOf(step) > 0 ? `${steps[steps.indexOf(step) - 1]}${i}` : `e${i}`);
+    const label = steps.length ? `e${i}` : done;
     chains.push(...retime(segments, frames, { fps, input: feed.video, to: `m${i}`, id: `m${i}`, format: "format=yuv420p" }));
     chains.push(`[m${i}]${effects.filters ? effects.filters + "," : ""}format=yuv420p[${label}]`);
-    if (effects.inset) chains.push(...effects.inset(label, done, `z${i}`, fps));
+    if (effects.inset) chains.push(...effects.inset(before("inset"), after("inset"), `z${i}`, fps));
+    if (covered.length)
+      chains.push(...enemyChains({
+        enemies, groups: covered, segments, frames, fps, width, height, from: before("enemy"), to: after("enemy"), id: `n${i}`, retime,
+        split: edit.style === "split", side: edit.style === "lens" ? "left" : "right",
+        tint: GRADES[EDIT_STYLES[edit.style].grade]?.((value) => Math.max(1, Math.round((value * height) / (width > height ? 1080 : 1920)))) ?? "",
+      }));
     if (effects.bars) {
       const { height: bar, open } = effects.bars;
       const strip = `color=c=black:s=${width}x${bar}:r=${fps}:d=${n(part.duration + 1)},format=yuv420p`;
       chains.push(`${strip}[t${i}]`, `${strip}[b${i}]`);
-      chains.push(`[e${i}][t${i}]overlay=x=0:y='-h+h*(${open})':eval=frame:eof_action=pass[o${i}]`);
+      chains.push(`[${before("bars")}][t${i}]overlay=x=0:y='-h+h*(${open})':eval=frame:eof_action=pass[o${i}]`);
       chains.push(`[o${i}][b${i}]overlay=x=0:y='H-h*(${open})':eval=frame:eof_action=pass,format=yuv420p[${done}]`);
     }
     // Das TecMon-Overlay läuft im selben Tempo mit, liegt aber unverändert über Effekten und Kinobalken.

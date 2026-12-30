@@ -55,6 +55,24 @@ die fertigen Teile werden ohne neues Komprimieren aneinandergehängt und der Ton
 
 Scheitert dieser Weg, entsteht das Video im normalen Schnitt und das Protokoll nennt den Grund.
 
+## Gegner-Sicht (`enemy-view-v1`)
+
+Nutzerwunsch 30.12.2026 („bei splitscreen die gegner view kurz zeigen … oder auch allgemein … gerade beim double kill“). Code in
+`tools/cs2-companion/enemy-view.mjs`. Die Webseite schickt je Szene `enemies` als `[{ tick, steamId, playerName, slot }]`: Tick des Kills,
+dazu der Getötete. `cleanEnemies()` nimmt nur Ticks aus `kills` derselben Szene an, höchstens 5 je Szene und 24 je Auftrag, nie bei
+einer Deathcam.
+
+1. **Aufnehmen:** Jede Sicht ist eine eigene kurze Aufnahme hinter den normalen Szenen, 2 Sekunden vor bis 0,6 Sekunden nach dem
+   Kill, ohne Ton, mit der Kamera beim Getöteten. CS2 springt dafür jedes Mal neu in der Demo und braucht denselben Vorlauf wie eine
+   Szene. Das kostet geschätzt 6 Sekunden je Sicht (nicht am PC gemessen).
+2. **Zeigen:** `enemyWindows()` blendet die Sicht 0,9 Sekunden vor dem Treffer ein. Kills kurz nacheinander teilen sich ein Fenster,
+   beim Double Kill stehen also beide Gegner im Bild. Mit der Außenkamera ist das Fenster zu Ende. Nach dem Tod wird die Sicht grau.
+3. **Aussehen:** „Splitscreen“ teilt das Bild (Spieler und ein oder zwei Gegner, im Short übereinander). Jeder andere Stil und auch
+   das Video ohne Stil bekommt kleine Fenster mit Goldrand. Beide laufen in der Zeitlupe mit, das TecMon-Overlay liegt darüber.
+4. **Fehler:** Fehlt eine Sicht, ist sie zu kurz oder scheitert ihr Filter, entsteht das Video ohne sie. Das Protokoll nennt den Grund.
+
+Nach einem fertigen Video löscht TecMon die kurzen Gegner-Aufnahmen, sie sind keine eigenen Szenen.
+
 ## Keine Musik
 
 Nutzerentscheid 27.12.2026: TecMon legt keine Musik unter Videos. Freie Songs passten dem Nutzer nicht zum Stil. Songs aus

@@ -12,6 +12,7 @@
  * der Webseite.
  */
 import { scriptedCut } from "./job.mjs";
+import { enemyTakes, MAX_ENEMY_TAKES } from "./enemy-view.mjs";
 
 export const SCRIPT_CAPABILITY = "camera-script-v1";
 export const SESSION_CAPABILITY = "camera-session-v1";
@@ -20,6 +21,8 @@ export const ANGLE_CAPABILITY = "camera-angle-v1";
 export const MARK_COMMAND = "tecmon_mark";
 export const MAX_MARKS = 24;
 const COORD = 65536;
+/** 40 Szenen und die Gegner-Sichten dazu. */
+const MAX_SCENES = 40 + MAX_ENEMY_TAKES;
 
 /** Kamera-Abschnitte des Auftrags in der Reihenfolge der Szenen. */
 export function scriptPlan(job) {
@@ -44,7 +47,8 @@ export function scriptPlan(job) {
       }
     });
   }
-  return { v: 1, tickRate: job.tickRate, scenes: job.sequences.length, segments };
+  // Gegner-Sichten zählen mit: Sie zeigen dieselben Ticks, die Kamera der Szene darf dort nicht laufen.
+  return { v: 1, tickRate: job.tickRate, scenes: job.sequences.length + enemyTakes(job).length, segments };
 }
 
 /** Nur Zahlen und feste Schlüssel; alles andere bricht ab. */
@@ -52,7 +56,7 @@ function checkPlan(plan) {
   const ok = (v) => typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= 100_000_000;
   if (!plan || plan.v !== 1 || !ok(plan.tickRate) || !Array.isArray(plan.segments)) throw new Error("Ungültiger Kameraplan.");
   const count = plan.scenes ?? 1;
-  if (!Number.isSafeInteger(count) || count < 1 || count > 40) throw new Error("Ungültige Szenenzahl.");
+  if (!Number.isSafeInteger(count) || count < 1 || count > MAX_SCENES) throw new Error("Ungültige Szenenzahl.");
   for (const s of plan.segments) {
     if (!Number.isSafeInteger(s.scene ?? 1) || (s.scene ?? 1) < 1 || (s.scene ?? 1) > count)
       throw new Error("Ungültige Kameraszene.");

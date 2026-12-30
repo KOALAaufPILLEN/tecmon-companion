@@ -6,6 +6,7 @@ import { videoText } from "./public/rewind/video-text.js";
 import { filterId } from "./video-filters.mjs";
 import { cleanOthers, cleanSkins } from "./skin-swap.mjs";
 import { cleanAgents, cleanChicken, cleanChickenLook } from "./agent-swap.mjs";
+import { cleanEnemies, enemyTakes, MAX_ENEMY_TAKES } from "./enemy-view.mjs";
 import { cleanInputs, SHORT_GAMEPLAY_SECONDS } from "./input-overlay.mjs";
 /** Versioned, data-only exchange format. Never accept game commands or paths here. */
 export function validateJob(value) {
@@ -79,6 +80,8 @@ export function validateJob(value) {
     // Eingaben nur aus dem Auftrag, nie aus lokalen Tastatur- oder Mausereignissen.
     const inputs = cleanInputs(s.inputs, s.startTick, s.endTick, fail);
     const deathcam = text(s.deathcam, 32).trim();
+    // Gegner-Sicht (enemy-view-v1): nur neben der eigenen Sicht, nie in einer Deathcam.
+    const enemies = cleanEnemies(s.enemies, { steamId: s.steamId, slot: s.slot, kills }, fail);
     return {
       startTick: s.startTick,
       endTick: s.endTick,
@@ -109,8 +112,11 @@ export function validateJob(value) {
       ...(s.keepStickers === true && skins.length ? { keepStickers: true } : {}),
       // Tasten, Mausweg und Waffenplatz je Messpunkt (input-overlay-v1).
       ...(inputs && !deathcam ? { inputs } : {}),
+      // Getötete Gegner, deren Sicht kurz mit ins Bild kommt (enemy-view-v1).
+      ...(enemies.length && !deathcam ? { enemies } : {}),
     };
   });
+  if (sequences.reduce((sum, s) => sum + (s.enemies?.length ?? 0), 0) > MAX_ENEMY_TAKES) fail();
   if (ticks / value.tickRate > 1200)
     throw new Error("Ein Auftrag darf höchstens 20 Minuten enthalten.");
   if (short && ticks / value.tickRate > SHORT_GAMEPLAY_SECONDS)
@@ -266,7 +272,7 @@ export function recordingConfig(job, demoPath, outputFolderPath, quality, camera
       inputParameters: "",
       outputParameters: "",
     },
-    sequences: job.sequences.map((s, i) => ({
+    sequences: [...job.sequences.map((s, i) => ({
       number: i + 1,
       startTick: s.startTick,
       endTick: s.endTick,
@@ -298,6 +304,26 @@ export function recordingConfig(job, demoPath, outputFolderPath, quality, camera
       cameras: cameras
         .filter((c) => c.sequence === i)
         .map((c) => ({ tick: c.tick, id: c.id, name: c.name, color: "#ffd23f" })),
-    })),
+    })), ...enemyTakes(job).map((e) => enemySequence(job, e))],
+  };
+}
+
+/** Dieselben Ticks noch einmal aus der Sicht des Getöteten, ohne Ton; der Killfeed zeigt weiter den Kill des Spielers. */
+function enemySequence(job, take) {
+  const s = job.sequences[take.scene];
+  return {
+    number: take.number,
+    enemyView: true,
+    startTick: take.startTick,
+    endTick: take.endTick,
+    showOnlyDeathNotices: false,
+    deathNoticesDuration: 5,
+    showXRay: false,
+    showAssists: true,
+    playerVoicesEnabled: false,
+    recordAudio: false,
+    playersOptions: [{ steamId: s.steamId, playerName: s.playerName.replace(/[";\\]/g, ""), showKill: true, highlightKill: false, isVoiceEnabled: false }],
+    playerCameras: [{ tick: take.startTick, playerSteamId: take.steamId, playerName: take.playerName }],
+    cameras: [],
   };
 }

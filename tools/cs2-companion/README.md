@@ -81,7 +81,7 @@ Keep Steam signed in and close CS2 before recording. If CS2 is running, I refuse
 
 ### Team videos and cameras
 
-Multiple selected players, **All players**, or **Selected player's team** are recorded into one MP4 in sequence, with a shared scene budget. There is no split-screen. Player transitions add the next name without cutting time from the scenes.
+Multiple selected players, **All players**, or **Selected player's team** are recorded into one MP4 in sequence, with a shared scene budget. Two selected players never share the screen. The optional enemy view is separate: it shows the killed opponent for a moment beside the player (`enemy-view-v1`). Player transitions add the next name without cutting time from the scenes.
 
 I support first person, fixed free-camera cuts, smooth paths and follow cameras through my HLAE script. **Set camera in game** lets you save points with **F8**. Fixed-camera plans allow up to 12 cuts per scene; path plans allow up to eight points. X-ray is on by default for demo recording. Browser camera effects, slow motion, music and web overlays are not transferred to native recording.
 

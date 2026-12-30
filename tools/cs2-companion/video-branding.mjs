@@ -8,6 +8,7 @@ import { editGraph, editScenes, planEdit } from "./video-edit.mjs";
 import { badgeSeconds, validateJob } from "./job.mjs";
 import { videoText } from "./public/rewind/video-text.js";
 import { runTool } from "./managed-installation.mjs";
+import { enemyTakes } from "./enemy-view.mjs";
 import { inParallel, workSlots } from "./parallel.mjs";
 import { filterGraph, withFilter } from "./video-filters.mjs";
 import { landscapeInputs, renderInputPanel, shortScene, SHORT, SHORT_GAMEPLAY_SECONDS, SHORT_MAX_SECONDS, TITLE_SECONDS } from "./input-overlay.mjs";
@@ -156,6 +157,25 @@ export async function renderBranding({
       return { file, sha256: await fileHash(file), info: await probe(ffmpeg, file) };
     });
     const { width: w, height: h, fps } = sources[0].info;
+    // Gegner-Sichten (enemy-view-v1) sind eine Zugabe: Was fehlt oder nicht passt, bleibt weg.
+    if (rewind) {
+      const views = await inParallel(slots, enemyTakes(job), async (take) => {
+        const file = path.join(directory, sequenceFile(take, take.number - 1));
+        try {
+          if (!(await lstat(file)).isFile()) return null;
+          const relative = path.relative(directoryReal, await realpath(file));
+          if (relative.startsWith("..") || path.isAbsolute(relative)) return null;
+          await probe(ffmpeg, file);
+          const { startTick: start, cuts = [] } = job.sequences[take.scene];
+          const camera = cuts.find((c) => c.kind !== "player" && c.tick > take.tick);
+          return { scene: take.scene, file, sha256: await fileHash(file), t: (take.tick - start) / job.tickRate, from: (take.startTick - start) / job.tickRate, ...(camera ? { view: (camera.tick - start) / job.tickRate } : {}) };
+        } catch {
+          return null;
+        }
+      });
+      for (const { scene, ...view } of views.filter(Boolean)) (sources[scene].enemies ??= []).push(view);
+      if (views.length) progress(`Gegner-Sichten im Video: ${views.filter(Boolean).length} von ${views.length}.`);
+    }
     if (job.short && sources.reduce((sum, s) => sum + Math.round(s.info.duration * fps), 0) > SHORT_GAMEPLAY_SECONDS * fps)
       throw new Error("Die aufgenommenen Szenen überschreiten das Short-Limit von 2:50. Bitte die Auswahl kürzen.");
     const scale = w / 1920;
@@ -195,7 +215,7 @@ export async function renderBranding({
     /** Vorsatz für Dateinamen, damit der FFmpeg-Weg nach einem Rewind-Fehler nichts Altes trifft. */
     let stage = "cut";
     /** `overlay` legt das TecMon-Overlay als zweite Bildspur daneben, damit Edit-Effekte nur das Spiel treffen. */
-    async function encode(name, inputs, graph, audio, duration, files, overlay = null) {
+    async function encode(name, inputs, graph, audio, duration, files, overlay = null, enemies = []) {
       // Branding-Teile (Intro, Titel, Spielerwechsel, Outro) nur mit Filter, wenn er gewählt ist.
       if (job.branding.filter && !name.startsWith("scene-")) graph = withFilter(graph, job.branding.filter, cutSize.width, cutSize.height);
       const place = planned ? planned.list.findIndex((part) => part.name === name) : -1;
@@ -205,7 +225,7 @@ export async function renderBranding({
           inputs, files,
           // Feine Zeitbasis wie in einer Videodatei: Sonst rundet die Zeitlupe jedes Bild auf ganze Bilder der Aufnahme.
           before: graph.replace(/\[v\]$/, "[ready];[ready]settb=1/15360[game_in];"),
-          part: { ...planned.list[place], from: { video: "[game_in]", overlay: `[${overlay}]`, audio: `[${audio}]` } },
+          part: { ...planned.list[place], from: { video: "[game_in]", overlay: `[${overlay}]`, audio: `[${audio}]`, enemies } },
         };
         planned.takes[place] = take;
         // Geht der Stil bei einem Teil nicht, entstehen danach alle Teile gemeinsam im nächsten Versuch.
@@ -540,7 +560,9 @@ export async function renderBranding({
     /** Pläne in der Reihenfolge, in der sie versucht werden; `null` ist der normale Schnitt ohne Edit-Stil. */
     function cutAttempts(list) {
       const { edit } = job.branding;
-      if (!edit) return [null];
+      // Mit Gegner-Sicht zuerst derselbe Schnitt noch einmal ohne sie (siehe `cutPart`), dann erst ein einfacherer.
+      const views = sources.some((s) => s.enemies?.length);
+      if (!edit) return views ? [null, null] : [null];
       const styles = [edit];
       // Zeitlupe verlängert das Video; ein Short darf dadurch nicht über drei Minuten kommen.
       if (job.short && edit.slow !== "off") styles.push({ ...edit, slow: "off" });
@@ -554,13 +576,14 @@ export async function renderBranding({
           progress("Dieser Schnitt ließ sich nicht planen, einfacherer Versuch folgt. " + error.message);
         }
       }
-      return [...attempts, null];
+      return [...(views ? attempts.slice(0, 1) : []), ...attempts, null];
     }
     /**
      * Ein Teil im fertigen Schnitt, mit denselben Einstellungen wie alle anderen. Der Ton bleibt unkomprimiert und genau
      * so lang wie das Bild, damit `join()` die Teile ohne Lücke aneinanderhängen kann.
      */
     async function cutPart(attempt, { inputs, files, before, part }, i, round) {
+      if (round > 0 && part.from.enemies?.length) part = { ...part, from: { ...part.from, enemies: [] } };
       const { graph, duration } = attempt
         ? editGraph({ parts: [attempt.plan.parts[i]], fps, duration: attempt.plan.parts[i].duration }, [part], { edit: attempt.style, ...cutSize })
         : rewindCuts([part], fps, cutSize);

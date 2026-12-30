@@ -92,6 +92,11 @@
   Spieler und Runde über Szenen hinweg (`highlights()`), nie je Szene und nie nach Kopfschuss. Liegen Kills höchstens
   `PAIR` auseinander, läuft eine Zeitlupe über beide (höchstens drei), zwischen zwei Zeitlupen einer Szene geht es kurz schneller weiter
   (Nutzerwunsch 29.12.2026). Tests nicht lockern.
+- Gegner-Sicht (`enemy-view.mjs`, `enemy-view-v1`, Nutzerwunsch 30.12.2026, „die gegner view kurz zeigen … gerade beim double kill“):
+  `sequences[].enemies` nur für Getötete dieser Szene (`cleanEnemies()`, höchstens `MAX_ENEMIES` je Szene und `MAX_ENEMY_TAKES` je
+  Auftrag), nie bei Deathcams. Jede Sicht ist eine eigene Aufnahme ohne Ton hinter den normalen Szenen mit vollem Vorlauf (`SETTLE`).
+  Sie darf nie ein Video verhindern: fehlt sie oder scheitert ihr Filter, entsteht es ohne sie. Immer unter dem TecMon-Overlay, kurz,
+  nie neben der Außenkamera, und sie macht das Video nicht länger. Test `test/enemy-view.test.mjs` nicht lockern.
 - Höchstens drei Blitze je Sekunde (`FLASH_GAP`, Schutz bei Lichtempfindlichkeit), nicht lockern.
 - Vorbild für den Stil ist expose.gg: nur die Schnittidee, nie Grafiken, Namen oder Texte von dort. Nachtkarten, andere
   Himmel und farbiger Rauch brauchen einen eigenen Nutzerentscheid. Details in [Videostil](docs/video-edit.md).
