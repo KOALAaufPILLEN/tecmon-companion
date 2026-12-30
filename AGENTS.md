@@ -692,7 +692,8 @@ unbedenklich bleiben. Diese Grenzen sind verbindlich:
   pro Kaufzeit. Der Kauf-Check kommt vor Ende der Kaufzeit.
 - Sobald die Runde `live` ist, wird die Warteschlange geleert (nur
   Zusammenfassung und Tod-Tipps bleiben) und die Sprechblase blendet sich aus,
-  solange der Spieler lebt (`quiet`). Neue Tipps dürfen das nicht unterlaufen.
+  solange der Spieler lebt (`quiet`). Neue Tipps dürfen das nicht unterlaufen. Einzige Ausnahme (Nutzerentscheid
+  30.12.2026): ein in der Kaufzeit gezeigtes Smoke-Bild bleibt die eingestellte Zeit stehen, siehe „Granaten-Pakete“.
 - Erlaubte Zeitpunkte sonst: nach dem eigenen Tod, zur Halbzeit, am
   Matchende.
 - **Live-Anzeigen** (`state().live` aus `liveView()`): stehende Werte in derselben
@@ -778,10 +779,15 @@ unbedenklich bleiben. Diese Grenzen sind verbindlich:
 
 ## Granaten-Pakete (`grenade-packs.mjs`, Nutzerwunsch 29.12.2026, ab 0.80.0)
 
+- Bild nach Rundenstart (Nutzerwunsch 30.12.2026, „auch nach rundenstart noch etwas angezeigt … bzw man das einstellen kann“, ab
+  0.83.0): ein schon gezeigtes Smoke-Bild bleibt `grenadeHold` Sekunden stehen (nur Werte aus `GRENADE_HOLDS`, Standard 15, 0 = sofort
+  weg, in `gsi.json`). Der Dienst nennt nur Kennung und Restzeit (`state().photo`), der Tipp selbst verfällt wie alle anderen. Tod,
+  gelegte Bombe, Rundenende und Klick beenden es; weggeklickt oder verspätet kommt es nie zurück. Andere Tipps verschwinden trotzdem beim
+  Rundenstart, Live-Anzeigen warten solange. Test in `test/grenade-packs.test.mjs` und `AppearanceSelfTest.cs` nicht lockern.
 - „Wenn man Dust 2 als T anfängt, sollen bestimmte Smokes automatisch angezeigt werden, mit Bild“: je Kaufzeit höchstens eine
   Standard-Smoke der eigenen Seite (`grenadeTip()`, Funktion `grenades`, zählt zum `BRIEFING_LIMIT`), in der ersten Kaufzeit einer
-  Seite vor allen anderen Tipps; die Map-Übersicht rückt dann eine Kaufzeit weiter. Nur in der Kaufzeit, nie im laufenden Match,
-  keine Zielhilfe, kein `player_position`. Ohne Paket ein Hinweis je Karte und Sitzung, mehr nicht.
+  Seite vor allen anderen Tipps; die Map-Übersicht rückt dann eine Kaufzeit weiter. Neue Smokes nur in der Kaufzeit, nie im
+  laufenden Match, keine Zielhilfe, kein `player_position`. Ohne Paket ein Hinweis je Karte und Sitzung, mehr nicht.
 - Auswahl nur in `grenade-pack-data.mjs`: Nummern aus dem Wurf-Atlas (nur Smokes der passenden Seite, nie gesperrte
   Standpunkte), Name, Standort und Zielpunkt kurz in eigenen Worten nach Ansicht beider Bilder. Neue Karten brauchen eigene Aufnahmen
   aus dem Übungsserver; bis dahin stehen sie in `GRENADE_PACKS_MISSING`. Nichts von Guide-Seiten übernehmen, nichts erfinden.

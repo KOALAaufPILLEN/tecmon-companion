@@ -72,6 +72,29 @@ class AppearanceSelfTest {
           using(var image=shot("bubble-photo-missing.png"))Require(image.Height<alone,"Missing picture left an empty area");
           bubble.Quiet();
         }
+        /* Smoke-Bild nach Rundenstart (30.12.2026): bleibt so lange, wie der Dienst es nennt; andere Tipps verschwinden trotzdem. */
+        using(var pet=new DesktopPet(true)){
+          var show=typeof(DesktopPet).GetMethod("ShowTip",flags);
+          Func<bool> visible=()=>{var b=(TipBubble)typeof(DesktopPet).GetField("tip",flags).GetValue(pet);return b!=null&&b.Visible;};
+          Func<TipBubble> tipNow=()=>(TipBubble)typeof(DesktopPet).GetField("tip",flags).GetValue(pet);
+          Func<int> texts=()=>((List<string[]>)typeof(TipBubble).GetField("entries",flags).GetValue(tipNow())).Count;
+          Action<int,bool,int,int,bool,bool> poll=(id,smoke,photoId,ms,quiet,liveValue)=>{
+            var gsi=new Dictionary<string,object>{{"enabled",true},{"quiet",quiet},{"features",new object[]{new Dictionary<string,object>{{"id","stack"},{"label","stack"},{"enabled",false}}}}};
+            if(id>0){var t=new Dictionary<string,object>{{"id",id},{"age",0},{"round",1},{"category",smoke?"grenade":"buy"},{"text",smoke?"Testsmoke\nStehen: Spawn":"Weste fehlt."}};if(smoke)t["visual"]=new Dictionary<string,object>{{"type","photo"},{"image",aim},{"target",done}};gsi["tip"]=t;}
+            if(photoId>0)gsi["photo"]=new Dictionary<string,object>{{"id",photoId},{"ms",ms}};
+            if(liveValue)gsi["live"]=new Dictionary<string,object>{{"heading","Kaufzeit"},{"text","4.000 $"}};
+            show.Invoke(pet,new object[]{new Dictionary<string,object>{{"gsi",gsi}}});
+          };
+          poll(1,true,1,15000,false,false);Require(visible()&&tipNow().HasPhoto,"Smoke card missing in buy time");
+          poll(1,true,1,15000,false,true);Require(tipNow().HasPhoto,"Live value replaced the held smoke card");
+          poll(2,false,1,15000,false,true);Require(tipNow().HasPhoto&&texts()==2,"Later tip replaced the held smoke card");
+          poll(0,false,1,14000,true,false);Require(visible()&&tipNow().HasPhoto&&texts()==1,"Smoke card did not stay alone after round start");
+          var timer=(System.Windows.Forms.Timer)typeof(TipBubble).GetField("hide",flags).GetValue(tipNow());Require(timer.Enabled&&timer.Interval==14000,"Smoke card has no end");
+          poll(0,false,0,0,true,false);Require(!visible(),"Smoke card stayed after its time");
+          poll(0,false,1,9000,true,false);Require(!visible(),"Closed smoke card came back");
+          poll(3,true,3,15000,true,false);Require(!visible(),"Late smoke card opened during the round");
+          poll(4,true,0,0,false,false);Require(visible(),"Smoke card missing without hold");poll(0,false,0,0,true,false);Require(!visible(),"Smoke card stayed although switched off");
+        }
         /* Overlay-Feld: leer, mit Meldungen, Live-Wert und Auswertung. */
         using(var info=new InfoOverlay()){
           info.SetLook(new Dictionary<string,object>{{"bubbleAccent","E8C573"}});

@@ -1,7 +1,7 @@
 import { readFile, writeFile, rename, unlink, mkdir, stat } from "node:fs/promises";
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import path from "node:path";
-import { DEFAULT_OFF } from "./game-tips.mjs";
+import { DEFAULT_OFF, GRENADE_HOLDS, GRENADE_HOLD_DEFAULT } from "./game-tips.mjs";
 
 export const GSI_FILE = "gamestate_integration_tecmon.cfg";
 export const GSI_PORT = 31977;
@@ -65,6 +65,8 @@ function cleanFeatures(value) {
  */
 export const DEFAULTS_VERSION = 2;
 
+const cleanHold = (value) => (GRENADE_HOLDS.includes(value) ? value : GRENADE_HOLD_DEFAULT);
+
 /**
  * Einstellungen (Token, an/aus) bleiben über Neustarts erhalten, damit CS2 nicht neu gestartet werden muss.
  * `defaultEnabled`: CS2-Rundentipps sind standardmäßig an; Dota 2 bleibt aus, bis man es einschaltet.
@@ -72,7 +74,7 @@ export const DEFAULTS_VERSION = 2;
 export async function createGsiSettings(directory, { defaultEnabled = false } = {}) {
   await mkdir(directory, { recursive: true });
   const file = path.join(directory, "gsi.json");
-  let settings = { version: 1, defaults: DEFAULTS_VERSION, enabled: defaultEnabled, token: randomBytes(32).toString("hex"), features: {} };
+  let settings = { version: 1, defaults: DEFAULTS_VERSION, enabled: defaultEnabled, token: randomBytes(32).toString("hex"), features: {}, grenadeHold: GRENADE_HOLD_DEFAULT };
   let migrate = defaultEnabled;
   try {
     const saved = JSON.parse(await readFile(file, "utf8"));
@@ -85,6 +87,7 @@ export async function createGsiSettings(directory, { defaultEnabled = false } = 
         enabled: current || !defaultEnabled ? saved.enabled === true : true,
         token: saved.token,
         features: cleanFeatures(saved.features),
+        grenadeHold: cleanHold(saved.grenadeHold),
       };
       migrate = defaultEnabled && !current;
     }
@@ -113,6 +116,16 @@ export async function createGsiSettings(directory, { defaultEnabled = false } = 
     async resetDefaults() {
       settings.enabled = defaultEnabled;
       settings.features = {};
+      settings.grenadeHold = GRENADE_HOLD_DEFAULT;
+      await save();
+    },
+    /** Sekunden, die das Bild der Standard-Smoke nach Rundenstart stehen bleibt. */
+    get grenadeHold() {
+      return settings.grenadeHold;
+    },
+    async setGrenadeHold(seconds) {
+      if (!GRENADE_HOLDS.includes(seconds)) throw new Error("Unbekannte Anzeigedauer.");
+      settings.grenadeHold = seconds;
       await save();
     },
     /** Abgeschaltete Funktionen sind false; nicht gespeicherte gelten als an, außer DEFAULT_OFF. */

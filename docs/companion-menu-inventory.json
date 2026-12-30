@@ -3883,6 +3883,43 @@
           "options": []
         }
       ]
+    },
+    {
+      "id": "cs2-grenades",
+      "title": "Granaten-Pakete",
+      "controls": [
+        {
+          "id": "grenades-hold",
+          "kind": "select",
+          "label": "Bild nach Rundenstart zeigen",
+          "options": [
+            {
+              "value": "0",
+              "label": "Gar nicht"
+            },
+            {
+              "value": "5",
+              "label": "5 Sekunden"
+            },
+            {
+              "value": "10",
+              "label": "10 Sekunden"
+            },
+            {
+              "value": "15",
+              "label": "15 Sekunden"
+            },
+            {
+              "value": "20",
+              "label": "20 Sekunden"
+            },
+            {
+              "value": "30",
+              "label": "30 Sekunden"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

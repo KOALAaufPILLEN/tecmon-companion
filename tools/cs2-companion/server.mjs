@@ -27,7 +27,7 @@ import { TITLES_CAPABILITY } from "./title-looks.mjs";
 import { createBrowserBridge } from "./browser-bridge.mjs";
 import { atlasList } from "./lineup-atlas.mjs";
 import { browserDemos } from "./browser-demo.mjs";
-import { createGameTips, FEATURES } from "./game-tips.mjs";
+import { createGameTips, FEATURES, GRENADE_HOLDS } from "./game-tips.mjs";
 import { createDotaTips, DOTA_FEATURES } from "./dota-tips.mjs";
 import { cleanDotaPayload, dotaGsiConfigPath, installDotaGsiConfig, removeDotaGsiConfig } from "./dota-gsi.mjs";
 import { createInsightsStore } from "./insights.mjs";
@@ -516,6 +516,7 @@ export async function createCompanion({
     insights: (steamId) => insights.get(steamId),
     lineups: (map, side) => (games.has("cs2") ? lineupPractice.proLineups(map, side) : []),
     grenades: grenadePacks,
+    grenadeHold: () => gsi.grenadeHold,
   });
   // Dota 2: eigene GSI-Einstellungen (eigenes Token) im Unterordner, gleiche Regeln wie CS2.
   const dotaDir = path.join(installation?.profileDir || dataDir, "dota2");
@@ -632,6 +633,7 @@ export async function createCompanion({
         ? {
             dotaActive: true,
             quiet: dota.quiet,
+            photo: null,
             // Eigene Nummern, damit die Figur Dota- und CS2-Tipps nicht verwechselt.
             tip: dota.tip ? { ...dota.tip, id: 1e9 + dota.tip.id } : cs.tip,
           }
@@ -1609,7 +1611,7 @@ export async function createCompanion({
         return json(res, 200, { screen: screenChat.state(), chat: { language: chatTranslator.state().language, languages: chatTranslator.state().languages, engine: chatTranslator.state().engine, replyLanguage: chatTranslator.state().replyLanguage, bubble: chatTranslator.state().bubble, look: chatTranslator.state().look, colors: CHAT_COLORS, textures: CHAT_TEXTURES, fonts: desktopFonts }, gemma: gemma.state(), messages: chatTranslator.messages().filter((m) => m.source === "screen") });
       if (req.method === "GET" && url.pathname === "/api/grenades") {
         if (!games.has("cs2")) throw new Error("Das CS2-Paket ist nicht installiert. Unter Spiele › Spiel-Pakete installieren.");
-        return json(res, 200, { grenades: grenadePacks.state(), feature: gsi.feature("grenades"), tips: gsiState().enabled });
+        return json(res, 200, { grenades: grenadePacks.state(), feature: gsi.feature("grenades"), tips: gsiState().enabled, hold: gsi.grenadeHold, holds: GRENADE_HOLDS });
       }
       if (req.method === "GET" && url.pathname === "/api/lineups/atlas") {
         if (!games.has("cs2")) throw new Error("Das CS2-Paket ist nicht installiert.");
@@ -2006,6 +2008,10 @@ export async function createCompanion({
       }
       if (url.pathname.startsWith("/api/grenades/")) {
         if (!games.has("cs2")) throw new Error("Das CS2-Paket ist nicht installiert. Unter Spiele › Spiel-Pakete installieren.");
+        if (url.pathname === "/api/grenades/hold") {
+          await gsi.setGrenadeHold(input.seconds);
+          return json(res, 200, { hold: gsi.grenadeHold, message: "Gespeichert." });
+        }
         const map = String(input.map || "");
         if (url.pathname === "/api/grenades/install") return json(res, 200, { grenades: grenadePacks.install(map), message: "Granaten-Paket wird geladen …" });
         if (url.pathname === "/api/grenades/remove") return json(res, 200, { grenades: await grenadePacks.remove(map), message: "Granaten-Paket gelöscht." });
