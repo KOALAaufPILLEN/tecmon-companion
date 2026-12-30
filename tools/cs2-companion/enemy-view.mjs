@@ -34,12 +34,26 @@ export function cleanEnemies(value, scene, fail) {
   return list.sort((a, b) => a.tick - b.tick);
 }
 
+/** Short: So lange bleibt der gefallene Gegner höchstens stehen, bevor der nächste übernimmt. */
+const HANDOVER = 0.9;
+
+/**
+ * Short (Nutzerwunsch 30.12.2026: „oben meine ansicht … und dann unten die des gegners“): Der untere Platz zeigt die ganze
+ * Szene über einen Gegner in voller Breite, immer den, der als Nächstes fällt. `hits` sind die Kills in Sekunden der Szene,
+ * aufsteigend; je Kill kommt zurück, ab wann seine Sicht läuft. Bei schnellen Kills teilen sich zwei Gegner die Pause.
+ */
+export const enemyTurns = (hits) => hits.map((t, k) => (k ? hits[k - 1] + Math.min(HANDOVER, (t - hits[k - 1]) / 2) : 0));
+
 /** Zusätzliche Aufnahmen des Auftrags; ihre Nummern folgen auf die der Szenen, die sich dadurch nicht verschieben. */
 export function enemyTakes(job) {
   const takes = [];
   job.sequences.forEach((s, scene) => {
-    for (const e of s.enemies || []) {
-      const startTick = Math.max(s.startTick, Math.round(e.tick - BEFORE * job.tickRate));
+    const list = s.enemies || [];
+    // Im Short läuft die Sicht durchgehend, sonst nur kurz um den Kill.
+    const turns = job.short ? enemyTurns(list.map((e) => (e.tick - s.startTick) / job.tickRate)) : null;
+    for (const [k, e] of list.entries()) {
+      const first = turns ? s.startTick + turns[k] * job.tickRate : e.tick - BEFORE * job.tickRate;
+      const startTick = Math.max(s.startTick, Math.round(first));
       const endTick = Math.min(s.endTick, Math.round(e.tick + AFTER * job.tickRate));
       if (endTick - startTick < LEAST * job.tickRate) continue;
       takes.push({ ...e, scene, number: job.sequences.length + takes.length + 1, startTick, endTick });
@@ -97,24 +111,17 @@ const GOLD = "0xefc96d";
 
 /** Bildfelder einer Gruppe: im Splitscreen Spieler und Gegner nebeneinander, sonst kleine Fenster am Rand. */
 function layout({ count, split, side, width, height }) {
-  const wide = width > height;
-  const px = (value) => Math.max(1, Math.round((value * height) / (wide ? 1080 : 1920)));
+  const px = (value) => Math.max(1, Math.round((value * height) / 1080));
   if (split) {
-    const fields = Math.min(count, 2) + 1;
-    // Im Hochformat bleibt der Kopf mit Name und Kills frei.
-    const top = wide ? 0 : even(height * 0.2);
-    const w = wide ? even(width / fields) : width;
-    const h = wide ? height : even((height - top) / fields);
-    return Array.from({ length: fields }, (_, k) => ({ x: wide ? k * w : 0, y: wide ? 0 : top + k * h, w: wide && k === fields - 1 ? width - k * w : w, h: !wide && k === fields - 1 ? height - top - k * h : h }));
+    const views = Math.min(count, 2);
+    const fields = views + 1;
+    const w = even(width / fields);
+    return Array.from({ length: fields }, (_, k) => ({ x: k * w, y: 0, w: k === fields - 1 ? width - k * w : w, h: height }));
   }
-  const slots = wide ? Math.min(count, side === "left" ? 1 : 2) : Math.min(count, 2);
+  const slots = Math.min(count, side === "left" ? 1 : 2);
   const line = 2 * px(2);
-  const w = even(width * (wide ? 0.28 : 0.46)) , h = even((w * 9) / 16);
+  const w = even(width * 0.28), h = even((w * 9) / 16);
   const gap = px(14);
-  if (!wide) {
-    const left = Math.round((width - slots * (w + 2 * line) - (slots - 1) * gap) / 2);
-    return Array.from({ length: slots }, (_, k) => ({ x: left + k * (w + 2 * line + gap), y: px(478), w, h, line, from: "bottom" }));
-  }
   const all = slots * (h + 2 * line) + (slots - 1) * gap;
   // Zwei Fenster enden über dem Eingabe-Panel; darüber bleibt der Killfeed frei.
   const y = Math.round(slots > 1 ? height * 0.745 - all : (height - all) / 2);
@@ -124,7 +131,7 @@ function layout({ count, split, side, width, height }) {
 
 /**
  * Filterketten von `[from]` nach `[to]`. `retime` bringt die Gegner-Aufnahme auf denselben Zeitplan wie die Szene, damit
- * Zeitlupe, Vorspulen und Standbild in beiden Bildern gleichzeitig laufen.
+ * Zeitlupe, Vorspulen und Standbild in beiden Bildern gleichzeitig laufen. Im Short setzt `shortEnemies()` die Sichten ein.
  */
 export function enemyChains({ enemies, groups, segments, frames, fps, width, height, split = false, side = "right", from, to, id, retime, tint = "" }) {
   if (!groups.length) return [];
@@ -137,7 +144,7 @@ export function enemyChains({ enemies, groups, segments, frames, fps, width, hei
     const labels = Array.from({ length: uses[k] }, (_, i) => `[${id}e${k}_${i}]`);
     const lead = Math.max(0, Math.round(e.from * fps));
     // Vor und nach der Aufnahme steht ihr erstes bzw. letztes Bild; gezeigt wird fast nur der bewegte Teil.
-    const ready = `setpts=PTS-STARTPTS,fps=${fps},scale=${width > height ? width : even((height * 16) / 9 / 2)}:-2:flags=bicubic,setsar=1,format=yuv420p,` +
+    const ready = `setpts=PTS-STARTPTS,fps=${fps},scale=${width}:-2:flags=bicubic,setsar=1,format=yuv420p,` +
       `tpad=start=${lead}:start_mode=clone:stop=${total}:stop_mode=clone,trim=end_frame=${total},settb=1/15360`;
     chains.push(`${e.input}${ready}[${id}r${k}]`);
     chains.push(...retime(segments, frames, { fps, input: `[${id}r${k}]`, to: `${id}t${k}`, id: `${id}t${k}`, format: "format=yuv420p" }));
@@ -154,8 +161,6 @@ export function enemyChains({ enemies, groups, segments, frames, fps, width, hei
     chains.push(`[${base}][${label}]overlay=x='${X}':y='${Y}':eval=frame:enable='between(t,${n(a)},${n(b)})',format=yuv420p[${next}]`);
     base = next;
   };
-  const wide = width > height;
-  const edge = (line) => (wide ? `drawbox=x=0:y=0:w=${line}:h=ih:c=${GOLD}:t=fill` : `drawbox=x=0:y=0:w=iw:h=${line}:c=${GOLD}:t=fill`);
   groups.forEach((g, i) => {
     const fields = layout({ count: g.shows.length, split, side, width, height });
     if (split) {
@@ -163,7 +168,7 @@ export function enemyChains({ enemies, groups, segments, frames, fps, width, hei
       const own = `${id}p${i}`;
       chains.push(`[${base}]split[${own}a][${own}b]`, `[${own}b]crop=${w}:${h},setsar=1,format=yuv420p[${own}c]`);
       base = `${own}a`;
-      put(`${own}c`, fields[0], g.from, g.to, wide ? "top" : "left");
+      put(`${own}c`, fields[0], g.from, g.to, "top");
     }
     g.shows.forEach((show, k) => {
       const field = split ? fields[1 + (k % (fields.length - 1))] : fields[k % fields.length];
@@ -176,9 +181,9 @@ export function enemyChains({ enemies, groups, segments, frames, fps, width, hei
       // Nur das gezeigte Stück rechnen, der Rest der Szene braucht die Sicht nicht.
       const look = `trim=start=${n(Math.max(0, start - 0.1))}:end=${n(g.to + 0.1)},scale=${field.w}:${field.h}:force_original_aspect_ratio=increase:flags=bicubic,crop=${field.w}:${field.h},setsar=1,${tint ? tint + "," : ""}hue=s=0.12:${dead},eq=brightness=-0.09:contrast=1.08:${dead}`;
       if (split) {
-        const line = 2 * Math.max(1, Math.round((3 * height) / (wide ? 1080 : 1920)));
-        chains.push(`${feed}${look},${edge(line)},format=yuv420p[${label}]`);
-        put(label, field, start, g.to, wide ? (k % 2 ? "top" : "bottom") : k % 2 ? "left" : "right");
+        const line = 2 * Math.max(1, Math.round((3 * height) / 1080));
+        chains.push(`${feed}${look},drawbox=x=0:y=0:w=${line}:h=ih:c=${GOLD}:t=fill,format=yuv420p[${label}]`);
+        put(label, field, start, g.to, k % 2 ? "top" : "bottom");
         return;
       }
       const { line } = field;
