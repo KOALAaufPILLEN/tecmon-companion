@@ -62,7 +62,10 @@
 
 - Festes Short-Design (Nutzerwünsche 30.12.2026, „das bild format besser ausnutzen … mehr views einblenden“ und „oben meine ansicht
   abspielt und dann unten die des gegners“): oben läuft die eigene Sicht, unten gleichzeitig und durchgehend die des Gegners, nie getauscht. Zonen nur in `public/rewind/short-layout.js` (`shortZones()`), gemeinsam für Browser-Ebene, FFmpeg
-  und Tests. Von oben: Kopfzeile, eigene Sicht, Tasten (nur auf Wunsch), Gegner-Sicht bis zum unteren Rand. Keine leere Fläche lassen.
+  und Tests. Von oben: Kopfzeile, eigene Sicht, Gegner-Sicht bis zum unteren Rand. Keine leere Fläche lassen.
+  Tasten im Short (Nutzerwunsch 30.12.2026, „mach doch die tasten einblendung wie im video und mach sie durchsichtig ohne background“): nur Umrisse
+  und Buchstaben über der eigenen Sicht, links unter dem Radar, gedrückt goldgefüllt. Nie wieder eine Fläche oder ein Band dahinter, kein eigener
+  Platz im Bild. Plätze nur in `SHORT_KEYS`; Fadenkreuz, Lebensanzeige und Gegner-Sicht bleiben frei.
   Die eigene Sicht zeigt immer die volle Höhe der Aufnahme, damit Punktestand und Lebensanzeige von CS2 ganz sichtbar bleiben, und
   steht immer oben. Das Radar steht oben links darin, sonst fiele es im Hochformat weg. Die Nahaufnahme vom Fadenkreuz füllt den unteren
   Platz nur, wenn es keine Gegner-Sicht gibt. Ein Video hat durchgehend dieselbe Aufteilung. In die unteren `SHORT_SAFE_BOTTOM` Pixel gehört nur Bild, nie Text, Tasten oder ein

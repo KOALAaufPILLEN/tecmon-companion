@@ -1,6 +1,8 @@
 import { videoText } from "./video-text.js";
+import { SHORT_KEYS, shortPad } from "./short-layout.js";
 // Input display in both aspect ratios. No device hooks, no inferred buttons.
-export function paintInputs(c, track, time, x, y, width, opacity = 0.42) {
+/** Inputs of the demo at one moment, or null outside the scene. */
+function read(track, time) {
   if (
     !track ||
     !Number.isFinite(track.tickRate) ||
@@ -8,14 +10,47 @@ export function paintInputs(c, track, time, x, y, width, opacity = 0.42) {
     track.every <= 0 ||
     time < 0
   )
-    return;
+    return null;
   const at = Math.floor((time * track.tickRate) / track.every + 0.0001);
-  if (at < 0 || at >= track.dx.length) return;
+  if (at < 0 || at >= track.dx.length) return null;
   const key = track.keys?.[at],
-    has = key != null;
-  const command = track.mx?.[at] != null && track.my?.[at] != null;
-  const ax = command ? track.mx : track.dx,
-    ay = command ? track.my : track.dy;
+    has = key != null,
+    command = track.mx?.[at] != null && track.my?.[at] != null;
+  const held = (id) => has && !!(key & (1 << id));
+  /** 1 right after the release, 0 when the key has been up for a moment. */
+  const pulse = (id) => {
+    if (!has || held(id)) return 0;
+    const span = (0.093 * track.tickRate) / track.every;
+    for (let j = 1; j <= span && at >= j; j++) {
+      if (track.keys?.[at - j] & (1 << id)) return 1 - j / (span + 1);
+    }
+    return 0;
+  };
+  /** Path in relative game units, fixed display scale and no smoothing across seeks. */
+  const path = (seconds, limit, zoom = 1) => {
+    const count = Math.ceil((seconds * track.tickRate) / track.every);
+    const ax = command ? track.mx : track.dx,
+      ay = command ? track.my : track.dy;
+    const gain = (command ? 0.278 : 1.04) * zoom,
+      points = [[0, 0]];
+    let px = 0,
+      py = 0;
+    for (let i = Math.max(0, at - count + 1); i <= at; i++) {
+      px += (ax?.[i] ?? 0) * gain;
+      py += (ay?.[i] ?? 0) * gain;
+      const r = Math.hypot(px, py) || 1,
+        z = (limit * Math.tanh(r / limit)) / r;
+      points.push([px * z, py * z]);
+    }
+    return points;
+  };
+  return { at, has, command, held, pulse, path };
+}
+
+export function paintInputs(c, track, time, x, y, width, opacity = 0.42) {
+  const now = read(track, time);
+  if (!now) return;
+  const { at, has, command, held, pulse } = now;
   const gold = "#ffd477",
     ink = "#171222",
     cream = "#f8f6ff",
@@ -51,15 +86,6 @@ export function paintInputs(c, track, time, x, y, width, opacity = 0.42) {
     c.font = sz + "px TM, sans-serif";
     c.letterSpacing = spacing + "px";
     c.fillText(s, x, y - sz * 0.085);
-  };
-  const held = (id) => has && !!(key & (1 << id));
-  const pulse = (id) => {
-    if (!has || held(id)) return 0;
-    const span = (0.093 * track.tickRate) / track.every;
-    for (let j = 1; j <= span && at >= j; j++) {
-      if (track.keys?.[at - j] & (1 << id)) return 1 - j / (span + 1);
-    }
-    return 0;
   };
   const alpha = Math.max(0, Math.min(1, opacity));
   const highlight = Math.min(1, alpha * 1.95),
@@ -145,7 +171,7 @@ export function paintInputs(c, track, time, x, y, width, opacity = 0.42) {
     box(-8, -8, 16, 16, 2, held(9) ? gold : "#b490f8");
     c.restore();
   }
-  // Path in relative game units over the last 180 ms, fixed display scale and no smoothing across seeks.
+  // Path over the last 180 ms.
   c.save();
   c.translate(767, 104);
   const dot = (x, y, r, colour, stroke, w) => {
@@ -175,18 +201,7 @@ export function paintInputs(c, track, time, x, y, width, opacity = 0.42) {
   c.fillStyle = "#ffffff26";
   c.fillRect(-94, -1, 188, 2);
   c.fillRect(-1, -94, 2, 188);
-  const count = Math.ceil((0.18 * track.tickRate) / track.every);
-  let px = 0,
-    py = 0;
-  const points = [[0, 0]];
-  for (let i = Math.max(0, at - count + 1); i <= at; i++) {
-    const gain = command ? 0.278 : 1.04;
-    px += (ax?.[i] ?? 0) * gain;
-    py += (ay?.[i] ?? 0) * gain;
-    const r = Math.hypot(px, py) || 1,
-      z = (85 * Math.tanh(r / 85)) / r;
-    points.push([px * z, py * z]);
-  }
+  const points = now.path(0.18, 85);
   c.globalAlpha = highlight;
   c.lineCap = "round";
   for (let j = 1; j < points.length; j++) {
@@ -206,5 +221,109 @@ export function paintInputs(c, track, time, x, y, width, opacity = 0.42) {
   c.shadowColor = "#130d20";
   c.shadowBlur = 3 * scale;
   print(command ? videoText.mouse : videoText.aimTrail, 767, 226, 22, muted, 2.4);
+  c.restore();
+}
+
+const SHORT_LABELS = Object.freeze({ tab: "TAB", w: "W", e: "E", r: "R", a: "A", s: "S", d: "D", f: "F", shift: "SHIFT", ctrl: videoText.control, space: "SPACE" });
+/** Bit of each key, same order as KEYS in input-overlay.mjs. */
+const BITS = Object.freeze({ w: 0, a: 1, s: 2, d: 3, space: 4, ctrl: 5, shift: 6, e: 7, r: 8, m1: 9, m2: 10, tab: 11, f: 12 });
+
+/** Key display of a Short: outlines straight on the game, no background. A pressed key turns solid gold. */
+export function paintShortInputs(c, track, time, x, y) {
+  const now = read(track, time);
+  if (!now) return;
+  const white = "#fffffff0",
+    gold = "#efc96d",
+    ink = "#171222";
+  c.save();
+  c.translate(x, y);
+  c.lineJoin = "round";
+  const outline = ({ x, y, w, h }, r) => {
+    c.beginPath();
+    c.roundRect(x + 1.5, y + 1.5, w - 3, h - 3, r);
+  };
+  /** The dark line under the light one keeps the outline readable on bright walls. */
+  const frame = (b, r, colour = white) => {
+    outline(b, r);
+    c.strokeStyle = "#0a061299";
+    c.lineWidth = 6;
+    c.stroke();
+    c.strokeStyle = colour;
+    c.lineWidth = 2.5;
+    c.stroke();
+  };
+  const text = (label, b, size, colour) => {
+    c.font = size + "px TM, sans-serif";
+    c.letterSpacing = "0.5px";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    const at = [b.x + b.w / 2, b.y + b.h / 2 - size * 0.06];
+    if (colour !== ink) {
+      c.strokeStyle = "#0a0612b8";
+      c.lineWidth = 5;
+      c.strokeText(label, ...at);
+    }
+    c.fillStyle = colour;
+    c.fillText(label, ...at);
+  };
+  const button = (id, b, label, size, r = 9) => {
+    if (now.held(BITS[id])) {
+      c.save();
+      c.shadowColor = "#ffba49a0";
+      c.shadowBlur = 16;
+      outline(b, r);
+      c.fillStyle = gold;
+      c.fill();
+      c.restore();
+      outline(b, r);
+      c.strokeStyle = "#fff2c4";
+      c.lineWidth = 2.5;
+      c.stroke();
+      text(label, b, size, ink);
+      return;
+    }
+    frame(b, r);
+    const tail = now.pulse(BITS[id]);
+    if (tail > 0) {
+      c.save();
+      c.globalAlpha = tail;
+      frame(b, r, gold);
+      c.restore();
+    }
+    text(label, b, size, white);
+  };
+  if (now.has) {
+    for (const [id, b] of Object.entries(SHORT_KEYS.keys)) button(id, b, SHORT_LABELS[id], SHORT_LABELS[id].length > 1 ? 24 : 34);
+    button("m1", SHORT_KEYS.m1, "L", 28, [22, 6, 6, 6]);
+    button("m2", SHORT_KEYS.m2, "R", 28, [6, 22, 6, 6]);
+    frame(SHORT_KEYS.wheel, 3);
+    frame(SHORT_KEYS.body, [6, 6, 34, 34]);
+  }
+  const pad = shortPad(now.has);
+  frame(pad, 9);
+  text(now.command ? videoText.mouse : videoText.aimTrail, { ...pad, y: pad.y + pad.h - 25, h: 20 }, 16, white);
+  c.translate(pad.x + pad.w / 2, pad.y + pad.h / 2 - 8);
+  const points = now.path(0.35, 46, 0.7);
+  c.lineCap = "round";
+  for (const [grow, colour] of [[4, "#0a0612"], [0, gold]]) {
+    for (let j = 1; j < points.length; j++) {
+      const age = j / points.length;
+      c.globalAlpha = (0.25 + 0.75 * age) * (grow ? 0.45 : 1);
+      c.beginPath();
+      c.moveTo(...points[j - 1]);
+      c.lineTo(...points[j]);
+      c.strokeStyle = colour;
+      c.lineWidth = 2 + 4 * age + grow;
+      c.stroke();
+    }
+  }
+  c.globalAlpha = 1;
+  c.beginPath();
+  c.arc(...points.at(-1), 7, 0, Math.PI * 2);
+  c.fillStyle = "#fff6dc";
+  c.fill();
+  c.strokeStyle = "#0a0612b0";
+  c.lineWidth = 2;
+  c.stroke();
   c.restore();
 }

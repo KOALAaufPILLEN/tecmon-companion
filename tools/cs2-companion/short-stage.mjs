@@ -2,7 +2,7 @@ import { enemyTurns } from "./enemy-view.mjs";
 import { filterGraph } from "./video-filters.mjs";
 import { SHORT_FRAME, SHORT_HEADER, shortZones } from "./public/rewind/short-layout.js";
 
-export { SHORT_FRAME, SHORT_HEADER, SHORT_SAFE_BOTTOM, shortZones } from "./public/rewind/short-layout.js";
+export { SHORT_FRAME, SHORT_HEADER, SHORT_KEYS, SHORT_SAFE_BOTTOM, shortPad, shortZones } from "./public/rewind/short-layout.js";
 
 const n = (value) => Number(value.toFixed(6)).toString();
 /** Radar von CS2 oben links in der Aufnahme, als Anteil der Bildhöhe: Rand und Kantenlänge. */
@@ -17,7 +17,7 @@ const { width: W, height: H } = SHORT_FRAME;
  * `composeShort()` oben im Bereich der Kopfzeile, damit Effekte auf dem Spiel es nicht mitbewegen.
  * `look(from, to, w, h)` liefert den Filter der Szene, je Ansicht einmal.
  */
-export function shortViews(from, to, zones = shortZones(true), { id = "views", look } = {}) {
+export function shortViews(from, to, zones = shortZones(), { id = "views", look } = {}) {
   const { game, radar, view } = zones;
   const share = (value) => `ih*${n(value / view.zoom / 1080)}`;
   const views = [
@@ -42,7 +42,7 @@ export function shortViews(from, to, zones = shortZones(true), { id = "views", l
  * Fertige Fläche: Radar an seinen Platz, Bereich der Kopfzeile frei. `game` und `view` bearbeiten die beiden Ansichten
  * (`(from, to) => Ketten`), etwa mit den Effekten eines Videostils; sie bleiben dabei jeweils in ihrem Fenster.
  */
-export function composeShort(from, to, zones = shortZones(true), { id = "short", game, view } = {}) {
+export function composeShort(from, to, zones = shortZones(), { id = "short", game, view } = {}) {
   const { radar } = zones;
   const edits = [["game", game], ["view", view]].filter(([, edit]) => edit);
   const chains = [

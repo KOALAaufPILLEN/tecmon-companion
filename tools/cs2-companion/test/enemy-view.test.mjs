@@ -116,7 +116,7 @@ test("Short: Der Gegner läuft unten die ganze Szene mit, nicht nur beim Kill", 
     for (let t = 0; t < end; t += 0.05) {
       assert.ok(turns.some((v) => v.from <= t), `bei ${t.toFixed(2)} s ist niemand zu sehen`);
     }
-    const fields = enemyFields(hits.map((t) => ({ t, from: 0 })), shortZones(true, true));
+    const fields = enemyFields(hits.map((t) => ({ t, from: 0 })), shortZones(true));
     fields.forEach((f, k) => assert.ok(f.from < hits[k] && f.to >= hits[k] + 0.4, "jeder Tod ist zu sehen"));
     return turns;
   };
@@ -128,7 +128,7 @@ test("Short: Der Gegner läuft unten die ganze Szene mit, nicht nur beim Kill", 
   always([1, 1.5, 2, 2.5, 3], 6);
 
   // Die nächste Aufnahme beginnt einen Hauch später als geplant: Bis dahin bleibt die alte Sicht, nie das eigene Bild.
-  const late = enemyFields([{ t: 2, from: 0 }, { t: 7, from: 3.4 }], shortZones(true, true));
+  const late = enemyFields([{ t: 2, from: 0 }, { t: 7, from: 3.4 }], shortZones(true));
   assert.deepEqual(late.map((f) => [f.from, f.to]), [[0, 3.4], [3.4, Infinity]]);
 
   // Aufgenommen wird genau diese Zeit, im Querformat weiter nur kurz um den Kill.
@@ -138,7 +138,7 @@ test("Short: Der Gegner läuft unten die ganze Szene mit, nicht nur beim Kill", 
   assert.deepEqual(ticks(false), [[1000, 1166], [1051, 1217], [1320, 1486]]);
 
   // Beginnt eine Aufnahme später, steht bis dahin die Nahaufnahme statt eines falschen Bildes.
-  const zones = shortZones(true, true);
+  const zones = shortZones(true);
   assert.equal(enemyFields([{ t: 2, from: 0.8 }], zones)[0].from, 0.8);
   const two = enemyFields([{ t: 2, from: 0 }, { t: 2.8, from: 0 }], zones);
   assert.deepEqual(two.map((f) => [f.x, f.y, f.w, f.h]), [[0, zones.view.y, 540, zones.view.h], [540, zones.view.y, 540, zones.view.h]]);
@@ -146,7 +146,7 @@ test("Short: Der Gegner läuft unten die ganze Szene mit, nicht nur beim Kill", 
 
 test("Short: eigene Sicht oben, Gegner unten, in jedem Videostil", () => {
   const spec = validateJob(job([scene()], { short: true, branding: { enabled: true, edit: { style: "split", slow: "some" } } }));
-  const zones = shortZones(true, true);
+  const zones = shortZones(true);
   const from = { video: "[g]", overlay: "[1:v]", audio: "[0:a]", enemies: [{ t: 2, from: 0, input: "[2:v:0]" }, { t: 2.8, from: 0.8, input: "[3:v:0]" }] };
   for (const style of ["split", "lens", "cinema", "replay"]) {
     const edit = { style, slow: "some" };
@@ -231,7 +231,7 @@ test("Fehlt eine Gegner-Sicht oder scheitert ihr Filter, entsteht das Video trot
 test("Short: Der ganze Schnitt nutzt die Aufteilung mit Gegner, auch wenn eine Sicht fehlt", async () => {
   for (const branding of [{}, { edit: { style: "split", slow: "some" } }]) {
     const { graphs, metas } = await render({ short: true, branding });
-    const zones = shortZones(false, true), [{ graph, views }] = graphs;
+    const zones = shortZones(true), [{ graph, views }] = graphs;
     assert.equal(views, 2);
     assert.ok(graph.includes(`overlay=540:${zones.view.y}:eof_action=repeat`));
     const meta = metas.find((m) => m?.enemies);

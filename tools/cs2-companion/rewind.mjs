@@ -268,7 +268,7 @@ export async function renderRewind({
   const trackOf = (sequence) => !sequence.deathcam && sequence.inputs ? { ...sequence.inputs, tickRate: job.tickRate } : null;
   // Eine Aufteilung für das ganze Video: Hat eine Szene keine Gegner-Sicht, steht dort die Nahaufnahme.
   const duo = Boolean(job.short) && sources.some((s) => s.enemies?.length);
-  const zonesOf = (index) => (job.short ? shortZones(Boolean(trackOf(job.sequences[index])), duo) : null);
+  const zones = job.short ? shortZones(duo) : null;
 
   let finished = 0;
   async function overlay({ index, duration, kills, badgeAt }) {
@@ -276,7 +276,6 @@ export async function renderRewind({
       source = sources[index];
     const enemies = source.enemies ?? [];
     const name = "scene-rewind-" + index;
-    const zones = zonesOf(index);
     const scene = {
       meta: {
         ...(duo ? { duo, enemies: enemyFields(enemies, zones).map((field, k) => ({ ...field, to: Math.min(field.to, duration + 1), name: displayName(enemies[k].playerName) })) } : {}),
@@ -317,7 +316,7 @@ export async function renderRewind({
       ...(needsPlayerSwitch(job, scene.index)
         ? [{ name: "switch-rewind-" + scene.index, kind: "switch-rewind", duration: switchSeconds, run: () => switchPlayer(scene.index) }]
         : []),
-      { name: "scene-rewind-" + scene.index, kind: "scene-rewind", duration: scene.duration, scene: scene.index, ...(separate ? { overlay: true, ...(job.short ? { zones: zonesOf(scene.index) } : {}) } : {}), run: () => overlay(scene) },
+      { name: "scene-rewind-" + scene.index, kind: "scene-rewind", duration: scene.duration, scene: scene.index, ...(separate ? { overlay: true, ...(job.short ? { zones } : {}) } : {}), run: () => overlay(scene) },
     ]),
     { name: "rewind-outro", kind: "rewind-outro", duration: titles.outro.duration, run: () => title("outro", last) },
   ];

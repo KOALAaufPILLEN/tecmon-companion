@@ -354,7 +354,7 @@ export async function renderBranding({
     async function inputFile(i, source, inputs) {
       if (!inputs) return null;
       progress(`Eingabe-Panel aus der Demo wird gezeichnet: Szene ${i + 1}/${sources.length} …`);
-      return artifact(`input-${i}.apng`, renderInputPanel(inputs, { tickRate: job.tickRate, duration: source.info.duration }));
+      return artifact(`input-${i}.apng`, renderInputPanel(inputs, { tickRate: job.tickRate, duration: source.info.duration, short: Boolean(job.short) }));
     }
     if (job.short) {
       // Eigenes Hochkant-Titelbild, auch ohne WebGL und ohne das optionale Motion-Paket.

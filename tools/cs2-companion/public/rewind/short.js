@@ -1,10 +1,10 @@
 import { letters, loadWordmark, address } from "./word.js";
 import { ADMIN_TAB, isAdmin, paintAdminTab, paintBadges, rowBadges } from "./badges.js";
-import { paintInputs } from "./panel.js";
+import { paintShortInputs } from "./panel.js";
 import { killTime, videoText } from "./video-text.js";
 import { SHORT_FRAME, SHORT_HEADER, shortZones } from "./short-layout.js";
-// Portrait overlay with fixed zones: header, the player's own view with the radar, keys, and a second view down to the edge.
-// Nothing here covers a view. The source remains on its original timeline.
+// Portrait overlay with fixed zones: header, the player's own view with the radar, and a second view down to the edge.
+// Only the key display lies over a view, as outlines without a background. The source remains on its original timeline.
 export async function makePortrait(src, canvas, track, meta) {
   await loadWordmark(src);
   const [badge, bot, idle, smile] = await Promise.all(
@@ -45,8 +45,7 @@ export async function makePortrait(src, canvas, track, meta) {
     lilac = "#c89dff",
     gold = "#ffcf70";
   const hits = meta.kills;
-  // Same decision as the FFmpeg graph: no key data means larger views, never an empty key display.
-  const { game: stage, radar, keys, view } = shortZones(Boolean(track), Boolean(meta.duo));
+  const { game: stage, radar, keys } = shortZones(Boolean(meta.duo));
   const { width: W, height: H } = SHORT_FRAME;
   const end = stage.y + stage.h;
   const left = 58,
@@ -64,18 +63,12 @@ export async function makePortrait(src, canvas, track, meta) {
       pulse = 1 - ease(age / 0.32),
       cue = active && active[2];
     if (!visible) return;
-    // Opaque violet areas for header and keys; the views themselves stay untouched.
+    // Opaque violet area for the header; the views themselves stay untouched.
     rect(0, 0, W, SHORT_HEADER, grad(0, 0, 0, SHORT_HEADER, [
       [0, "#0a0716"],
       [0.6, "#110a22"],
       [1, "#1a0f33"],
     ]));
-    if (view.y > end) {
-      rect(0, end, W, view.y - end, grad(0, end, 0, view.y, [
-        [0, "#1a0f33"],
-        [1, "#0d081a"],
-      ]));
-    }
     // Window edges: violet rule with a gold main corner, brighter on a kill.
     const edge = (y, from, to) => {
       rect(0, y, W, 4, "#8b4dff");
@@ -88,7 +81,6 @@ export async function makePortrait(src, canvas, track, meta) {
     };
     edge(SHORT_HEADER - 4, 0, 210);
     edge(end, W - 210, W);
-    if (view.y > end) edge(view.y - 4, 0, 210);
     // The radar of CS2 sits in the corner of the own view; the frame keeps it apart from the game behind it.
     c.strokeStyle = "#8b4dff";
     c.lineWidth = 3;
@@ -187,8 +179,7 @@ export async function makePortrait(src, canvas, track, meta) {
     });
     c.restore();
 
-    // The keys have a dark band of their own, so they are drawn at full strength.
-    if (showKeys && track) paintInputs(c, track, t, keys.x, keys.y, keys.width, 1);
+    if (showKeys && track) paintShortInputs(c, track, t, keys.x, keys.y);
 
     // Small tag in the corner of the enemy's view, so it is clear at once whose picture this is.
     for (const foe of meta.enemies ?? []) {

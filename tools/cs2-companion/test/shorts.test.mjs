@@ -7,10 +7,10 @@ import os from "node:os";
 import { verifyBrandingPack, sha256 } from "../branding-assets.mjs";
 import { renderBranding, sequenceFile } from "../video-branding.mjs";
 import { validateJob } from "../job.mjs";
-import { SHORT_FRAME, SHORT_HEADER, SHORT_SAFE_BOTTOM, shortZones } from "../public/rewind/short-layout.js";
+import { SHORT_FRAME, SHORT_HEADER, SHORT_KEYS, SHORT_SAFE_BOTTOM, shortPad, shortZones } from "../public/rewind/short-layout.js";
 import { composeShort, shortViews } from "../short-stage.mjs";
 import { EDIT_STYLES, editGraph, planEdit } from "../video-edit.mjs";
-import { cleanInputs, renderInputPanel, mousePath, shortScene, KEYS, KEY_MASK, SHORT, PAD } from "../input-overlay.mjs";
+import { cleanInputs, renderInputPanel, mousePath, shortScene, KEYS, KEY_MASK, PANEL, SHORT, PAD } from "../input-overlay.mjs";
 
 const packed = await readFile(new URL("../branding/TecMon-Branding-v3.json", import.meta.url));
 
@@ -99,15 +99,15 @@ test("input panel: valid APNG, merged identical frames, mouse path stays in the 
     o += 12 + len;
   }
   const ihdr = chunks.find((c) => c.type === "IHDR").data;
-  assert.equal(ihdr.readUInt32BE(0), SHORT.width);
-  assert.equal(ihdr.readUInt32BE(4), SHORT.panelH);
+  assert.equal(ihdr.readUInt32BE(0), PANEL.w);
+  assert.equal(ihdr.readUInt32BE(4), PANEL.h);
   const frames = chunks.filter((c) => c.type === "fcTL");
   assert.equal(chunks.find((c) => c.type === "acTL").data.readUInt32BE(0), frames.length);
   const delays = frames.reduce((sum, f) => sum + f.data.readUInt16BE(20), 0);
   assert.equal(delays, 150, "5 s at 30 frames per second");
   // Erstes Bild vollständig und entpackbar.
   const first = inflateSync(chunks.find((c) => c.type === "IDAT").data);
-  assert.equal(first.length, SHORT.panelH * (SHORT.width * 3 + 1));
+  assert.equal(first.length, PANEL.h * (PANEL.w * 4 + 1));
   // Ohne Bewegung und ohne Tasten bleibt es ein einziges Bild.
   const still = { every: 4, dx: Array(81).fill(0), dy: Array(81).fill(0) };
   const quiet = renderInputPanel(still, { tickRate: 64, duration: 5 });
@@ -117,19 +117,56 @@ test("input panel: valid APNG, merged identical frames, mouse path stays in the 
   }
 });
 
+/** Bildpunkte des ersten Bildes einer RGBA-APNG. */
+function firstFrame(png) {
+  let ihdr, idat;
+  for (let o = 8; o < png.length && !idat; o += 12 + png.readUInt32BE(o)) {
+    const type = png.toString("ascii", o + 4, o + 8), data = png.subarray(o + 8, o + 8 + png.readUInt32BE(o));
+    if (type === "IHDR") ihdr = data;
+    if (type === "IDAT") idat = inflateSync(data);
+  }
+  const w = ihdr.readUInt32BE(0), h = ihdr.readUInt32BE(4);
+  assert.deepEqual([ihdr[8], ihdr[9]], [8, 6], "RGBA");
+  return { w, h, at: (x, y) => [...idat.subarray(y * (w * 4 + 1) + 1 + x * 4, y * (w * 4 + 1) + 5 + x * 4)] };
+}
+
+test("Tasten im Short: nur Umrisse ohne Hintergrund, gedrückte Tasten gold", () => {
+  const boxes = Object.values(SHORT_KEYS.keys);
+  for (const b of [...boxes, SHORT_KEYS.m1, SHORT_KEYS.m2, SHORT_KEYS.body, SHORT_KEYS.pad, SHORT_KEYS.wheel])
+    assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.w <= SHORT_KEYS.w && b.y + b.h <= SHORT_KEYS.h);
+  for (const { id } of KEYS) assert.ok(SHORT_KEYS.keys[id] ?? SHORT_KEYS[id], id);
+  const inputs = { every: 4, dx: Array(81).fill(0), dy: Array(81).fill(0), keys: Array(81).fill(1), gun: Array(81).fill(1) };
+  const image = firstFrame(renderInputPanel(inputs, { tickRate: 64, duration: 5, short: true }));
+  assert.deepEqual([image.w, image.h], [SHORT_KEYS.w, SHORT_KEYS.h]);
+  const middle = (b) => image.at(b.x + b.w / 2, b.y + b.h / 2);
+  for (const [id, b] of Object.entries(SHORT_KEYS.keys)) assert.equal(middle(b)[3], id === "w" ? 255 : 0, id);
+  assert.equal(middle(SHORT_KEYS.body)[3], 0);
+  assert.equal(image.at(64, 170)[3], 0, "zwischen den Tasten ist nichts");
+  let clear = 0;
+  for (let y = 0; y < image.h; y++) for (let x = 0; x < image.w; x++) clear += image.at(x, y)[3] === 0;
+  assert.ok(clear > image.w * image.h * 0.6, "das Spiel bleibt dahinter sichtbar");
+  // Ohne Tastendaten steht nur das Feld für den Mausweg da.
+  const { keys, gun, ...look } = inputs;
+  const trail = firstFrame(renderInputPanel(look, { tickRate: 64, duration: 5, short: true }));
+  const pad = shortPad(false);
+  for (let y = 0; y < pad.y; y++) for (let x = 0; x < trail.w; x++) assert.equal(trail.at(x, y)[3], 0);
+});
+
 test("short scene graph: cropped gameplay, panel input, names only from locked files", () => {
   const graph = shortScene({ fps: 60, playerFile: "name-0.txt", mapFile: "caption-0.txt", inputs: track(0, 320), kills: [{ t: 1, n: 2 }] });
-  // Eigene Sicht, Tasten und Nahaufnahme; ohne Tasten bekommen beide Ansichten den Platz.
-  assert.match(graph, /crop=1080:856,/);
-  assert.match(graph, /scale=1080:516:/);
-  assert.match(graph, /\[2:v\]setsar=1,fps=60,.*\[pan\]/);
+  // Die Tasten kosten kein Bild: Beide Ansichten sind mit und ohne sie gleich groß.
+  assert.match(graph, /crop=1080:976,/);
+  assert.match(graph, /scale=1080:620:/);
+  assert.match(graph, /\[2:v\]setsar=1,fps=60,format=rgba\[pan\]/);
   assert.match(graph, /\[3:v\]scale=226:-1:flags=lanczos\[brand\]/);
   assert.ok(graph.includes("[4:v]scale=240:-1:flags=lanczos[site]"));
   assert.ok(graph.includes("textfile=name-0.txt:expansion=none"));
   assert.ok(graph.includes("text='DOUBLE KILL'"));
-  for (const word of ["AIM TRAIL", "CTRL", "DEMO INPUTS"]) assert.ok(graph.includes("text='" + word + "'"));
+  for (const word of ["AIM TRAIL", "CTRL", "SHIFT", "SPACE"]) assert.ok(graph.includes("text='" + word + "'"));
   const noKeys = shortScene({ fps: 60, playerFile: "n.txt", mapFile: "m.txt", inputs: track(0, 320, 4, false) });
-  assert.match(noKeys, /NO KEY DATA/);
+  // Ohne Tastendaten nur der Mausweg, nie leere Tasten.
+  assert.match(noKeys, /AIM TRAIL/);
+  assert.doesNotMatch(noKeys, /CTRL|SPACE/);
   assert.ok(!graph.includes("KOALA"));
   const noPanel = shortScene({ fps: 30, playerFile: "n.txt", mapFile: "m.txt" });
   assert.doesNotMatch(noPanel, /\[pan\]/);
@@ -210,14 +247,14 @@ test("landscape fallback protects the input layer, keeps silent audio mapped and
 
 test("Shorts: feste Zonen, das Bild läuft bis zum Rand, Wichtiges bleibt über den Bedienelementen von YouTube", () => {
   const free = SHORT_FRAME.height - SHORT_SAFE_BOTTOM;
-  for (const [keys, enemy] of [[true, false], [false, false], [true, true], [false, true]]) {
-    const { game, view, radar, keys: panel } = shortZones(keys, enemy);
+  for (const enemy of [false, true]) {
+    const { game, view, radar, keys: panel } = shortZones(enemy);
     assert.equal(game.y, SHORT_HEADER, "die eigene Sicht beginnt unter der Kopfzeile");
     for (const zone of [game, view]) {
       assert.equal(zone.w, SHORT_FRAME.width);
       for (const key of ["x", "y", "w", "h"]) assert.equal(zone[key] % 2, 0, "gerade Maße für yuv420p");
     }
-    assert.ok(view.y >= game.y + game.h);
+    assert.equal(view.y, game.y + game.h, "kein Band zwischen den Ansichten");
     assert.equal(view.y + view.h, SHORT_FRAME.height, "unten bleibt keine leere Fläche");
     assert.ok(game.h > view.h, "die eigene Sicht ist immer die größere");
     assert.ok(game.h <= 1080, "die eigene Sicht wird nie vergrößert");
@@ -227,15 +264,14 @@ test("Shorts: feste Zonen, das Bild läuft bis zum Rand, Wichtiges bleibt über 
     // Die Rundenanzeige von CS2 beginnt bei Pixel 630 von 1920, das Radar steht wie im Spiel links daneben.
     assert.ok(radar.x + radar.size <= game.w / 2 - (330 * game.h) / 1080);
     assert.ok(radar.y >= game.y && radar.x + radar.size <= game.w && radar.size <= SHORT_HEADER);
-    assert.equal(Boolean(panel), keys);
-    if (!keys) continue;
-    assert.ok(panel.y >= game.y + game.h && panel.y + panel.width * 0.26 <= view.y, "Tasten liegen nie über einer Ansicht");
-    assert.ok(panel.x + panel.width <= SHORT_FRAME.width - 120);
+    // Tasten stehen in der linken Spalte der eigenen Sicht: unter dem Radar, über Schild und Lebensanzeige, weit weg vom Fadenkreuz.
+    assert.ok(panel.y >= radar.y + radar.size && panel.y + SHORT_KEYS.h <= game.y + game.h - (76 * game.h) / 1080);
+    assert.ok(panel.x + SHORT_KEYS.w <= game.w / 2 - 200);
   }
 });
 
 test("Shorts: Videostile bleiben in ihrer Ansicht, Radar, Kopfzeile und Tasten liegen unverändert darüber", () => {
-  const zones = shortZones(true);
+  const zones = shortZones();
   const scenes = [{ kills: [[2, 1, 0], [5, 2, 0]].map(([t, n]) => ({ t, n })), keepHead: false }];
   for (const style of Object.keys(EDIT_STYLES)) {
     const edit = { style, slow: "some" };
@@ -259,7 +295,7 @@ test("Shorts: Videostile bleiben in ihrer Ansicht, Radar, Kopfzeile und Tasten l
 });
 
 test("Shorts: Szenenfilter läuft je Ansicht einmal, Radar und Zeitplan bleiben gemeinsam", () => {
-  const zones = shortZones(false);
+  const zones = shortZones();
   const sizes = [];
   const views = shortViews("in", "out", zones, { look: (from, to, w, h) => (sizes.push([w, h]), `[${from}]hue=s=0[${to}]`) });
   assert.deepEqual(sizes, [[zones.game.w, zones.game.h], [zones.view.w, zones.view.h]]);
