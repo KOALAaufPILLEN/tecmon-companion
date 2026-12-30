@@ -6,7 +6,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 ## 0.83.0 · Smoke-Bild bleibt nach Rundenstart stehen (30.12.2026)
 
 Nutzerwunsch vom 30.12.2026 („schau das das Bild auch nach rundenstart noch etwas angezeigt wird bzw man das einstellen kann“).
-Stand: mit diesem Eintrag gemergt (PR #PRNR). Geprüft mit Node-Tests, der Karte im Browser und dem Fenster-Selbsttest der Figur.
+Stand: mit diesem Eintrag gemergt (PR #281). Geprüft mit Node-Tests, der Karte im Browser und dem Fenster-Selbsttest der Figur.
 Nicht in einem echten CS2-Match geprüft.
 
 - Das Bild der Standard-Smoke bleibt nach Rundenstart 15 Sekunden stehen. In Spiele › CS2 › Granaten-Pakete stellst du
