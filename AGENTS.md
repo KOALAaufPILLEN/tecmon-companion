@@ -83,8 +83,8 @@
 - `video-edit-v2` (Nutzerwunsch 29.12.2026, „ein wenig mehr Auswahl“): Stile ab `quick`. Nur feste Filter und Zahlen in `EDIT_STYLES`, `LOOKS`
   und `GRADES`; Pixelwerte mit der Bildhöhe rechnen. Stile ab `tempo` machen etwas anderes statt nur anderer Farben (Nutzerwunsch
   29.12.2026): eigener Schnitt (`run`, `trick`) oder zweites Bild (`inset`). Vorgespult wird nie durch einen Kill. „Tempo“ (Nutzerwunsch: „nur wenn ein
-  Kill kommt kurz normal“) läuft durchgehend schnell und bleibt mit der Zeitlupe kombinierbar. Nach dem Release von v2 brauchen weitere Stile wieder eine neue Capability und Vorschaubilder für die
-  Webseite (`scripts/preview-video-edit.mjs`, nur aus deren Testbild).
+  Kill kommt kurz normal“) läuft durchgehend schnell und bleibt mit der Zeitlupe kombinierbar. Nach dem Release von v2 brauchen weitere Stile wieder eine neue Capability und Vorschauen für die
+  Webseite (`scripts/preview-video-edit.mjs`, Bild und kurzer Clip, nur aus der bereinigten Szene des Betreibers ohne HUD, Namen, Chat, Killfeed und Ton).
 - Das TecMon-Overlay (Spielerkarte, `www.TecMon.Online`, Logo) läuft dabei als eigene Videospur mit und wird zuletzt
   unverändert über Zoom, Farben und Kinobalken gelegt. Effekte nie auf das Overlay anwenden (Test in `video-edit.test.mjs`).
 - Zeitlupe (Nutzerwunsch 29.12.2026, „nur am Ende der Szene … oder wenn mehrere Kills nacheinander kommen, nicht nach jedem Kill“):

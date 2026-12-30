@@ -3,6 +3,13 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## Ohne neue Version · Beispielvideos der Videostile (29.12.2026)
+
+Stand: mit diesem Eintrag gemergt (PR #279, Webseite: tecmon #366). Am Companion selbst ändert sich nichts.
+
+- `scripts/preview-video-edit.mjs` rechnet je Videostil und Zeitlupen-Stufe einen kurzen Clip samt Bild mit dem echten Schnitt aus
+  `video-edit.mjs`, statt nur ein Bild aus dem Testbild der Webseite. Die Webseite zeigt die Clips in der Stil-Auswahl.
+
 ## 0.81.0 · Intro und Outro zur Auswahl (29.12.2026)
 
 Nutzerwunsch vom 29.12.2026 („ein neues intro und outro video … das man da auch eine auswahl hat“).

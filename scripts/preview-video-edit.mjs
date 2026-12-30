@@ -1,35 +1,59 @@
 /**
- * Vorschaubilder der Videostile, mit genau den Filtern aus `video-edit.mjs` gerechnet: ein Moment kurz nach einem Treffer
- * in Zeitlupe, „Schwarz-Weiß“ kurz davor, „Rückspulen“ und „Tempo“ im jeweiligen Zeitfenster. node scripts/preview-video-edit.mjs <Bild> <Ausgabeordner> [ffmpeg] [Breite] [Sekunde] [Oberkante 0–1]
- * Öffentliche Bilder nur aus dem Testbild der Webseite (public/marketing/generated/card-cs-v2.webp), nie aus Aufnahmen.
+ * Kurze Beispielvideos der Videostile und Zeitlupen-Stufen (Nutzerwunsch 29.12.2026: „damit man zb auch sieht was du damit
+ * meinst“), geschnitten mit genau dem Schnitt aus `video-edit.mjs`.
+ * node scripts/preview-video-edit.mjs <Szene> <Ausgabeordner> <Kills> [Außenkamera] [ffmpeg]
+ * Kills und Beginn der Außenkamera sind Sekunden ab Szenenbeginn, mit Komma getrennt. Alle Kills zählen als ein Spielzug.
+ * Je Clip entstehen `<name>.mp4` (Größe der Szene, mit Ton), `web/<name>.mp4` (640 × 360, ohne Ton) und `web/<name>.webp`.
+ * `normal` ist die Szene ohne Stil. Die Webseite nutzt nur `web/` ohne `slow-*`, neue Fassung = neuer Ordner.
+ * Öffentlich nur aus einer eigenen, vorher bereinigten Szene des Betreibers: ohne HUD, Namen, Chat und Killfeed.
  */
 import path from "node:path";
-import { mkdir } from "node:fs/promises";
-import { execFileSync } from "node:child_process";
-import { editEffects, EDIT_STYLES } from "../tools/cs2-companion/video-edit.mjs";
+import os from "node:os";
+import { mkdir, writeFile, rm } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { planEdit, editGraph, EDIT_STYLES, SLOW_LEVELS } from "../tools/cs2-companion/video-edit.mjs";
 
-const [image, out, ffmpeg = "ffmpeg", size = "480", moment = "", top = "0.5"] = process.argv.slice(2);
-if (!image || !out) throw new Error("node scripts/preview-video-edit.mjs <Bild> <Ausgabeordner> [ffmpeg] [Breite] [Sekunde] [Oberkante 0–1]");
-await mkdir(out, { recursive: true });
-const fps = 60, width = 1920, height = 1080;
-const hit = { t: 1, count: 2, slow: 1.6 };
-const all = [{ t: 0.9, duration: 2 }];
-/** Was der jeweilige Stil im Schnitt macht, als Zeitfenster um den gezeigten Moment. */
-const MOMENT = {
-  tempo: { hits: [], rushes: all }, replay: { hits: [], backs: all }, comic: { hits: [hit], slows: [], holds: all },
-  stutter: { hits: [hit], slows: [], beats: [{ ...all[0], zoom: 0.34 }] }, lens: { hits: [{ ...hit, t: 0.6 }] }, split: { hits: [{ ...hit, t: 0.5 }] },
-};
-for (const style of Object.keys(EDIT_STYLES)) {
-  // „Hart“ wechselt die Farben; Rot unterscheidet sich im kleinen Bild am besten von „Schwarz-Weiß“.
-  const part = { duration: 4, ...(MOMENT[style] ?? { hits: [hit] }) };
-  const { filters, bars, inset } = editEffects({ part, style, fps, width, height, index: style === "hard" ? 1 : 0 });
-  const at = Number(moment) || (EDIT_STYLES[style].colour ? 0.6 : 1.12);
-  // Ein stehendes Bild als kurzes Video, damit Zeitformeln wie im echten Schnitt laufen.
-  const strip = bars && at >= 1 && `drawbox=x=0:y=0:w=iw:h=${bars.height}:c=black:t=fill,drawbox=x=0:y=ih-${bars.height}:w=iw:h=${bars.height}:c=black:t=fill`;
-  const before = [
-    `scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height}:(iw-ow)/2:(ih-oh)*${Number(top)},setsar=1,format=yuv420p`, filters, strip,
-  ].filter(Boolean).join(",");
-  const graph = [`[0:v]${before}[e]`, ...(inset ? inset("e", "f", "z", fps) : []), `[${inset ? "f" : "e"}]select='gte(t,${at})',scale=${Number(size)}:-2:flags=lanczos[v]`].join(";");
-  execFileSync(ffmpeg, ["-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-loop", "1", "-framerate", String(fps), "-t", "4", "-i", image,
-    "-filter_complex", graph, "-map", "[v]", "-frames:v", "1", "-c:v", "libwebp", "-quality", "82", path.join(out, `${style}.webp`)]);
+const [scene, out, killList, outsideList = "", ffmpeg = "ffmpeg"] = process.argv.slice(2);
+const numbers = (text) => text.split(",").filter(Boolean).map(Number);
+if (!scene || !out || !killList || [...numbers(killList), ...numbers(outsideList)].some((x) => !Number.isFinite(x)))
+  throw new Error("node scripts/preview-video-edit.mjs <Szene> <Ausgabeordner> <Kills, z. B. 1.5,2.4> [Außenkamera ab] [ffmpeg]");
+const run = promisify(execFile);
+const probe = JSON.parse((await run(ffmpeg.replace(/ffmpeg(\.exe)?$/, "ffprobe$1"), ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height,nb_frames,duration", "-of", "json", scene])).stdout).streams[0];
+const { width, height } = probe, duration = Number(probe.duration), fps = 60;
+const times = numbers(killList);
+const kills = times.map((t, i) => ({ t, count: i + 1, series: i > 0 && i === times.length - 1, finale: i === times.length - 1 }));
+const scenes = [{ kills, outside: numbers(outsideList), keepHead: false }];
+await mkdir(path.join(out, "web"), { recursive: true });
+
+const quiet = ["-hide_banner", "-loglevel", "error", "-nostdin", "-y"];
+/** Sekunde des fertigen Clips, in der man den Stil im Standbild am besten erkennt; sonst kurz nach dem ersten Kill. */
+const POSTER = { hard: 7.4, mono: 1.2, replay: 7.92, stutter: 4.2, split: 2.1, focus: 2.4, tempo: 1 };
+
+async function clip(name, edit) {
+  let file = scene, length = duration;
+  if (edit) {
+    const parts = [{ kind: "gameplay", scene: 0, duration }];
+    const plan = planEdit({ parts, scenes, fps, edit });
+    length = plan.duration;
+    file = path.join(out, `${name}.mp4`);
+    const script = path.join(out, `${name}.txt`);
+    await writeFile(script, editGraph(plan, parts, { edit, width, height }).graph);
+    await run(ffmpeg, [...quiet, "-i", scene, "-filter_complex_script", script, "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "fast", "-crf", "20",
+      "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-movflags", "+faststart", file]);
+    await rm(script);
+  }
+  const web = path.join(out, "web", name);
+  await run(ffmpeg, [...quiet, "-i", file, "-an", "-vf", "scale=640:-2:flags=lanczos,fps=30", "-c:v", "libx264", "-preset", "slow", "-crf", "29", "-pix_fmt", "yuv420p",
+    "-map_metadata", "-1", "-movflags", "+faststart", `${web}.mp4`]);
+  await run(ffmpeg, [...quiet, "-ss", String(POSTER[name] ?? kills[0].t + 0.25), "-i", file, "-frames:v", "1", "-vf", "scale=480:-2:flags=lanczos", "-c:v", "libwebp", "-quality", "82", `${web}.webp`]);
+  return `${name} ${length.toFixed(2)} s`;
 }
+const jobs = [
+  ["normal", null],
+  ...Object.keys(EDIT_STYLES).map((style) => [style, { style, slow: "some" }]),
+  ...SLOW_LEVELS.map((slow) => [`slow-${slow}`, { style: "clean", slow }]),
+];
+await Promise.all(Array.from({ length: Math.max(1, Math.min(4, os.cpus().length)) }, async () => {
+  for (let job = jobs.shift(); job; job = jobs.shift()) console.log(await clip(...job));
+}));
