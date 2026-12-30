@@ -6,8 +6,10 @@ import { mkdtemp, readFile, writeFile, readdir } from "node:fs/promises";
 import { validateJob, recordingConfig } from "../job.mjs";
 import { buildActions, jobSlots } from "../internal-recorder.mjs";
 import { scriptPlan, scriptSource } from "../camera-script.mjs";
-import { enemyTakes, enemyWindows, MAX_ENEMIES, MAX_ENEMY_TAKES } from "../enemy-view.mjs";
+import { enemyTakes, enemyTurns, enemyWindows, MAX_ENEMIES, MAX_ENEMY_TAKES } from "../enemy-view.mjs";
 import { editGraph, editScenes, planEdit } from "../video-edit.mjs";
+import { shortZones } from "../public/rewind/short-layout.js";
+import { enemyFields } from "../short-stage.mjs";
 import { renderBranding, sequenceFile } from "../video-branding.mjs";
 import { renderRewind } from "../rewind.mjs";
 import { verifyBrandingPack, sha256 } from "../branding-assets.mjs";
@@ -108,19 +110,79 @@ test("Splitscreen teilt das Bild mit dem Gegner, das TecMon-Overlay liegt darüb
     assert.equal(graphs[`${style}-mit`].duration, graphs[`${style}-ohne`].duration, "Gegner-Sicht verlängert das Video nicht");
 });
 
+test("Short: Der Gegner läuft unten die ganze Szene mit, nicht nur beim Kill", () => {
+  const always = (hits, end) => {
+    const turns = enemyTurns(hits);
+    for (let t = 0; t < end; t += 0.05) {
+      assert.ok(turns.some((from) => from <= t), `bei ${t.toFixed(2)} s ist niemand zu sehen`);
+    }
+    const fields = enemyFields(hits.map((t) => ({ t, from: 0 })), shortZones(true));
+    fields.forEach((f, k) => assert.ok(f.from < hits[k] && f.to >= hits[k] + 0.25, "jeder Tod ist zu sehen"));
+    fields.forEach((f, k) => assert.ok(k === 0 || f.from === fields[k - 1].to, "immer genau ein Gegner"));
+    fields.forEach((f) => assert.deepEqual([f.x, f.w], [0, 1080], "über die ganze Breite"));
+    return turns;
+  };
+  assert.deepEqual(always([2], 9), [0]);
+  // Bei schnellen Kills teilen sich beide Gegner die Pause, sonst steht der Gefallene noch 0,9 Sekunden.
+  assert.deepEqual(always([2, 2.8, 7], 10).map((x) => Number(x.toFixed(3))), [0, 2.4, 3.7]);
+  always([1, 1.5, 2, 2.5, 3], 6);
+
+  // Die nächste Aufnahme beginnt einen Hauch später als geplant: Bis dahin bleibt die alte Sicht, nie das eigene Bild.
+  const late = enemyFields([{ t: 2, from: 0 }, { t: 7, from: 3.4 }], shortZones(true));
+  assert.deepEqual(late.map((f) => [f.from, f.to]), [[0, 3.4], [3.4, Infinity]]);
+
+  // Aufgenommen wird genau diese Zeit, im Querformat weiter nur kurz um den Kill.
+  const all = scene({ enemies: [enemy(1128, 0), enemy(1179, 1), enemy(1448, 2)] });
+  const ticks = (short) => enemyTakes(validateJob(job([all], short ? { short: true } : {}))).map((t) => [t.startTick, t.endTick]);
+  assert.deepEqual(ticks(true), [[1000, 1166], [1154, 1217], [1237, 1486]]);
+  assert.deepEqual(ticks(false), [[1000, 1166], [1051, 1217], [1320, 1486]]);
+
+  // Beginnt eine Aufnahme später, steht bis dahin die Nahaufnahme statt eines falschen Bildes.
+  const zones = shortZones(true);
+  assert.equal(enemyFields([{ t: 2, from: 0.8 }], zones)[0].from, 0.8);
+  const two = enemyFields([{ t: 2, from: 0 }, { t: 2.8, from: 0 }], zones);
+  assert.deepEqual(two.map((f) => [f.x, f.y, f.w, f.h]), [[0, zones.view.y, 1080, zones.view.h], [0, zones.view.y, 1080, zones.view.h]]);
+});
+
+test("Short: eigene Sicht oben, Gegner unten, in jedem Videostil", () => {
+  const spec = validateJob(job([scene()], { short: true, branding: { enabled: true, edit: { style: "split", slow: "some" } } }));
+  const zones = shortZones(true);
+  const from = { video: "[g]", overlay: "[1:v]", audio: "[0:a]", enemies: [{ t: 2, from: 0, input: "[2:v:0]" }, { t: 2.8, from: 0.8, input: "[3:v:0]" }] };
+  for (const style of ["split", "lens", "cinema", "replay"]) {
+    const edit = { style, slow: "some" };
+    const run = (enemies) => {
+      const part = { kind: "scene-rewind", scene: 0, duration: 10, overlay: true, zones, from: { ...from, enemies } };
+      return editGraph(planEdit({ parts: [part], scenes: editScenes(spec), fps: 60, edit }), [part], { edit, width: 1080, height: 1920 });
+    };
+    const { graph, duration } = run(from.enemies);
+    assert.doesNotMatch(graph, /NaN|undefined|Infinity/, style);
+    assert.equal(duration, run(undefined).duration, "Gegner-Sicht verlängert das Video nicht");
+    const chains = graph.split(";"), at = (text) => chains.findIndex((c) => c.includes(text));
+    // Entscheidung vom 30.12.2026: nicht tauschen. Die Gegner kommen vor Schnitt und Zeitlupe dazu, damit beide gleich laufen.
+    const foes = chains.flatMap((c, k) => (c.includes(`overlay=0:${zones.view.y}:eof_action=repeat`) && /\[n0\w*\]$/.test(c) ? [k] : []));
+    assert.equal(foes.length, 2, style);
+    assert.ok(foes[0] > 0 && foes[1] > foes[0], style);
+    assert.ok(chains[foes[1]].endsWith("[n0stage]") && chains.slice(foes[1] + 1).some((c) => c.startsWith("[n0stage]")), style);
+    assert.ok(at(`overlay=0:${zones.game.y}:`) > foes[1], "eigene Sicht oben");
+    assert.ok(chains.at(-1) && at("[g0][h0]overlay=0:0") > at(`overlay=0:${zones.game.y}:`), "TecMon-Overlay zuletzt");
+    const made = chains.flatMap((c) => c.match(/(\[[a-z]\w*\])+$/)?.[0].match(/\[\w+\]/g) ?? []);
+    assert.equal(new Set(made).size, made.length, style);
+  }
+});
+
 /** Ganzer Schnittlauf ohne echtes FFmpeg; `breaks` lässt jeden Graphen mit Gegner-Sicht scheitern. */
-async function render({ missing = [], broken = [], breaks = false, branding = {} } = {}) {
+async function render({ missing = [], broken = [], breaks = false, short = false, branding = {} } = {}) {
   const directory = await mkdtemp(path.join(tmpdir(), "tm-enemy-"));
-  const spec = validateJob(job([scene()], { branding: { enabled: true, ...branding } }));
+  const spec = validateJob(job([scene()], { short, branding: { enabled: true, ...branding } }));
   const assets = verifyBrandingPack(await readFile(new URL("../branding/TecMon-Branding-v3.json", import.meta.url)));
   const files = [sequenceFile(spec.sequences[0], 0), ...enemyTakes(spec).map((t) => sequenceFile(t, t.number - 1))];
   for (const [i, file] of files.entries()) if (!missing.includes(i)) await writeFile(path.join(directory, file), "mock-source");
-  const graphs = [], log = [];
+  const graphs = [], log = [], metas = [];
   const result = await renderBranding({
     job: spec, directory, assets, slots: 2,
     rewind: (options) => renderRewind({
       ...options, edge: "fixture",
-      draw: async ({ output }) => (await writeFile(output, "checked"), { path: output, sha256: sha256("checked") }),
+      draw: async ({ output, plan }) => (metas.push(plan.scene?.meta), await writeFile(output, "checked"), { path: output, sha256: sha256("checked") }),
     }),
     probe: async (_, file) => {
       if (broken.includes(files.indexOf(path.basename(file)))) throw new Error("kaputt");
@@ -142,7 +204,7 @@ async function render({ missing = [], broken = [], breaks = false, branding = {}
   });
   assert.equal(await readFile(result, "utf8"), "mp4");
   assert.deepEqual(await readdir(path.join(directory, "branding-work")), []);
-  return { graphs, log: log.join("\n") };
+  return { graphs, log: log.join("\n"), metas };
 }
 
 test("Schnitt sperrt und nutzt die Gegner-Sichten, auch ohne Videostil", async () => {
@@ -165,4 +227,24 @@ test("Fehlt eine Gegner-Sicht oder scheitert ihr Filter, entsteht das Video trot
   assert.doesNotMatch(retry.log, /Rewind nicht verfügbar/);
   assert.ok(retry.graphs[0].graph.includes("n0") && !retry.graphs.at(-1).graph.includes("n0"));
   assert.match(retry.graphs.at(-1).graph, /setpts='\(if\(/, "der Videostil bleibt erhalten");
+});
+
+test("Short: Der ganze Schnitt nutzt die Aufteilung mit Gegner, auch wenn eine Sicht fehlt", async () => {
+  for (const branding of [{}, { edit: { style: "split", slow: "some" } }]) {
+    const { graphs, metas } = await render({ short: true, branding });
+    const zones = shortZones(true), [{ graph, views }] = graphs;
+    assert.equal(views, 2);
+    assert.ok(graph.includes(`overlay=0:${zones.view.y}:eof_action=repeat`));
+    assert.doesNotMatch(graph, /overlay=540:/, "nie zwei halbe Gegner nebeneinander");
+    const meta = metas.find((m) => m?.enemies);
+    assert.equal(meta.duo, true);
+    assert.equal(meta.enemies.length, 2);
+    assert.ok(meta.enemies.every((e) => e.name && Number.isFinite(e.to)));
+  }
+  const one = await render({ short: true, missing: [1] });
+  assert.ok(one.graphs[0].graph.includes("eof_action=repeat"));
+  // Scheitert das Bild mit dem Gegner, bleibt derselbe Platz mit der Nahaufnahme gefüllt.
+  const retry = await render({ short: true, breaks: true, branding: { edit: { style: "split", slow: "some" } } });
+  assert.doesNotMatch(retry.log, /Rewind nicht verfügbar/);
+  assert.ok(!retry.graphs.at(-1).graph.includes("n0"));
 });

@@ -168,7 +168,7 @@ export async function renderBranding({
           await probe(ffmpeg, file);
           const { startTick: start, cuts = [] } = job.sequences[take.scene];
           const camera = cuts.find((c) => c.kind !== "player" && c.tick > take.tick);
-          return { scene: take.scene, file, sha256: await fileHash(file), t: (take.tick - start) / job.tickRate, from: (take.startTick - start) / job.tickRate, ...(camera ? { view: (camera.tick - start) / job.tickRate } : {}) };
+          return { scene: take.scene, file, sha256: await fileHash(file), playerName: take.playerName, t: (take.tick - start) / job.tickRate, from: (take.startTick - start) / job.tickRate, ...(camera ? { view: (camera.tick - start) / job.tickRate } : {}) };
         } catch {
           return null;
         }
@@ -354,7 +354,7 @@ export async function renderBranding({
     async function inputFile(i, source, inputs) {
       if (!inputs) return null;
       progress(`Eingabe-Panel aus der Demo wird gezeichnet: Szene ${i + 1}/${sources.length} …`);
-      return artifact(`input-${i}.apng`, renderInputPanel(inputs, { tickRate: job.tickRate, duration: source.info.duration }));
+      return artifact(`input-${i}.apng`, renderInputPanel(inputs, { tickRate: job.tickRate, duration: source.info.duration, short: Boolean(job.short) }));
     }
     if (job.short) {
       // Eigenes Hochkant-Titelbild, auch ohne WebGL und ohne das optionale Motion-Paket.
@@ -387,12 +387,12 @@ export async function renderBranding({
           : `${mapLabel(job.map)} · PLAYER POV`, 54));
         const inputs = sequence.deathcam ? null : sequence.inputs || null;
         const panel = await inputFile(i, source, inputs);
-        const filter = sequence.filter ? filterGraph(sequence.filter, "game0", "game", SHORT.width, SHORT.gameH) : null;
+        const look = sequence.filter ? (from, to, width, height) => filterGraph(sequence.filter, from, to, width, height) : null;
         const kills = (sequence.kills || []).map(([tick, count]) => ({ t: (tick - sequence.startTick) / job.tickRate, n: count }));
         progress(`YouTube Short (9:16): Szene ${i + 1}/${sources.length} …`);
         await encodeScene(
           i, source, panel ? [["-f", "apng", "-i", panel]] : [],
-          shortScene({ source: source.info, fps, playerFile: label, mapFile: caption, inputs, filter, kills, profileBadges: sequence.badges, badgeAt: badgeSeconds(sequence, job.tickRate) }),
+          shortScene({ fps, playerFile: label, mapFile: caption, inputs, look, kills, profileBadges: sequence.badges, badgeAt: badgeSeconds(sequence, job.tickRate), tickRate: job.tickRate }),
           [label, caption, ...(panel ? [panel] : [])],
         );
       }

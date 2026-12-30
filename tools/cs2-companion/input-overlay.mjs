@@ -6,12 +6,13 @@ import { badgeSpan, badgeTexts } from "./public/rewind/badges.js";
  * wie sich sein Blick ändert, und schickt je Szene nur Zahlen (`inputs`). Der Companion liest dafür
  * weder Tastatur noch Maus mit. Daraus zeichnet er hier das Eingabe-Panel als APNG (eigener kleiner
  * Rasterer, nur Rechtecke mit abgeschnittenen Ecken, Linien und Punkte) und setzt mit FFmpeg das
- * Hochkant-Video zusammen: oben TecMon-Kopfzeile, Mitte Gameplay, unten das Panel.
+ * Hochkant-Video zusammen. Dort liegen die Tasten nur als Umrisse ohne Hintergrund über der eigenen Sicht.
  * Beschriftungen kommen nur aus festen Wörtern (`KEYS`), Namen nur aus gesperrten Textdateien.
  */
 import { deflateSync } from "node:zlib";
 import { killWords } from "./cyber-hud.mjs";
 import { videoText } from "./public/rewind/video-text.js";
+import { composeShort, SHORT_FRAME, SHORT_HEADER, SHORT_KEYS, shortViews, shortZones } from "./short-stage.mjs";
 
 /** Bits im Feld `keys` (gleiche Liste wie `INPUT_KEYS` in lib/demoReplay/inputTrack.ts der Webseite). */
 export const KEYS = Object.freeze([
@@ -70,10 +71,12 @@ export function cleanInputs(value, startTick, endTick, fail) {
   return { every, dx, dy, ...(keys ? { keys } : {}), ...(gun ? { gun } : {}) };
 }
 
-/* ---------- Aufbau des Hochkant-Videos ---------- */
+/* ---------- Aufbau ---------- */
 
-/** 1080 × 1920: Kopfzeile, Gameplay (zugeschnitten), Eingabe-Panel. */
-export const SHORT = Object.freeze({ width: 1080, height: 1920, header: 220, gameY: 220, gameH: 1200, panelY: 1420, panelH: 500 });
+/** 1080 × 1920; die Zonen (Kopfzeile, eigene Sicht mit Tasten, zweite Ansicht) stehen in short-layout.js. */
+export const SHORT = Object.freeze({ ...SHORT_FRAME, header: SHORT_HEADER });
+/** Größe des Panels im Querformat. */
+export const PANEL = Object.freeze({ w: 1080, h: 500 });
 export const PANEL_FPS = 30;
 
 const U = 92;
@@ -99,7 +102,9 @@ export const KEY_BOXES = Object.freeze({
   space: { x: X0 + U * 2.25, y: 294, w: U * 4 - 8, h: K },
 });
 export const MOUSE = Object.freeze({ x: 672, y: 96, w: 124, h: 230, buttonH: 96 });
-export const PAD = Object.freeze({ x: 822, y: 36, w: 218, h: 342 });
+const LANDSCAPE_PAD = Object.freeze({ x: 822, y: 36, w: 218, h: 342 });
+
+export { LANDSCAPE_PAD as PAD };
 
 const C = {
   bg: [11, 6, 18],
@@ -113,22 +118,25 @@ const C = {
   white: [255, 255, 255],
 };
 
+/** RGBA-Fläche, am Anfang durchsichtig. */
 class Canvas {
   constructor(w, h) {
     this.w = w;
     this.h = h;
-    this.px = Buffer.alloc(w * h * 3);
+    this.px = Buffer.alloc(w * h * 4);
   }
+  /** Farbe auftragen; `null` macht den Bildpunkt wieder durchsichtig. */
   blend(x, y, c, a) {
     if (x < 0 || y < 0 || x >= this.w || y >= this.h || a <= 0) return;
-    const i = (y * this.w + x) * 3;
-    if (a >= 1) {
-      this.px[i] = c[0];
-      this.px[i + 1] = c[1];
-      this.px[i + 2] = c[2];
+    const i = (y * this.w + x) * 4;
+    if (!c || a >= 1) {
+      for (let k = 0; k < 3; k++) this.px[i + k] = c ? c[k] : 0;
+      this.px[i + 3] = c ? 255 : 0;
       return;
     }
-    for (let k = 0; k < 3; k++) this.px[i + k] = Math.round(this.px[i + k] + (c[k] - this.px[i + k]) * a);
+    const below = (this.px[i + 3] / 255) * (1 - a), all = a + below;
+    for (let k = 0; k < 3; k++) this.px[i + k] = Math.round((c[k] * a + this.px[i + k] * below) / all);
+    this.px[i + 3] = Math.round(all * 255);
   }
   /** Rechteck mit abgeschnittener Ecke oben links und unten rechts (TecMon-Stil). */
   cut(x, y, w, h, cut, c, a = 1) {
@@ -167,7 +175,7 @@ class Canvas {
 }
 
 function staticPanel(withKeys) {
-  const cv = new Canvas(SHORT.width, SHORT.panelH);
+  const cv = new Canvas(PANEL.w, PANEL.h);
   cv.cut(0, 0, cv.w, cv.h, 0, C.bg);
   // Feines Raster und lila Oberkante, goldene Hauptecke oben links.
   for (let x = 0; x < cv.w; x += 36) cv.cut(x, 0, 1, cv.h, 0, C.bgHi);
@@ -183,14 +191,46 @@ function staticPanel(withKeys) {
   cv.box({ x: MOUSE.x + half - 2, y: MOUSE.y, w: half + 2, h: MOUSE.buttonH }, 8, C.edgeDim, C.key);
   cv.cut(MOUSE.x + half - 5, MOUSE.y + 26, 10, 36, 0, C.edge);
   // Feld für den Mausweg mit Fadenkreuz in der Mitte.
-  cv.box(PAD, 18, C.edgeDim, [14, 8, 24]);
-  cv.cut(PAD.x + PAD.w / 2, PAD.y + 12, 1, PAD.h - 24, 0, C.edgeDim);
-  cv.cut(PAD.x + 12, PAD.y + PAD.h / 2, PAD.w - 24, 1, 0, C.edgeDim);
+  cv.box(LANDSCAPE_PAD, 18, C.edgeDim, [14, 8, 24]);
+  cv.cut(LANDSCAPE_PAD.x + LANDSCAPE_PAD.w / 2, LANDSCAPE_PAD.y + 12, 1, LANDSCAPE_PAD.h - 24, 0, C.edgeDim);
+  cv.cut(LANDSCAPE_PAD.x + 12, LANDSCAPE_PAD.y + LANDSCAPE_PAD.h / 2, LANDSCAPE_PAD.w - 24, 1, 0, C.edgeDim);
+  return cv;
+}
+
+/** Umriss ohne Füllung; die dunkle Linie darunter hält ihn auch vor hellen Wänden lesbar. */
+function outline(cv, b, colour = C.white) {
+  const cut = Math.min(10, b.w / 4);
+  cv.cut(b.x, b.y, b.w, b.h, cut, C.bg, 0.6);
+  cv.cut(b.x + 1, b.y + 1, b.w - 2, b.h - 2, cut, colour);
+  cv.cut(b.x + 4, b.y + 4, b.w - 8, b.h - 8, Math.max(0, cut - 3), C.bg, 0.6);
+  cv.cut(b.x + 5, b.y + 5, b.w - 10, b.h - 10, Math.max(0, cut - 4), null);
+}
+
+/** Körper der Maus unter den beiden Tasten. */
+const { mouse, m1, pad } = SHORT_KEYS;
+const SHORT_BODY = Object.freeze({ x: mouse.x, y: m1.y + m1.h + 4, w: mouse.w, h: mouse.h - m1.h - 4 });
+/** Der Mausweg bleibt in einem Quadrat innerhalb des runden Felds. */
+const SHORT_TRAIL = Object.freeze({ x: pad.x + 24, y: pad.y + 24, w: pad.w - 48, h: pad.h - 48 });
+/** Ohne Tastendaten steht nur das Feld für den Mausweg da, dann in der Mitte. */
+const trailShift = (withKeys) => (withKeys ? 0 : SHORT_KEYS.w / 2 - pad.x - pad.w / 2);
+const moved = (b, x) => ({ ...b, x: b.x + x });
+
+/** Tastenanzeige im Short: nur Umrisse, alles andere bleibt durchsichtig. Dieselben Plätze wie im Rewind-Overlay. */
+function shortPanel(withKeys) {
+  const cv = new Canvas(SHORT_KEYS.w, SHORT_KEYS.h);
+  if (withKeys) {
+    for (const b of [...Object.values(SHORT_KEYS.keys), m1, SHORT_KEYS.m2, SHORT_BODY]) outline(cv, b);
+    cv.cut(SHORT_KEYS.wheel.x, SHORT_KEYS.wheel.y, SHORT_KEYS.wheel.w, SHORT_KEYS.wheel.h, 6, C.edge);
+  }
+  const cx = pad.x + pad.w / 2 + trailShift(withKeys), cy = pad.y + pad.h / 2, r = pad.w / 2 - 4;
+  const at = (k) => [cx + r * Math.cos((k * Math.PI) / 48), cy + r * Math.sin((k * Math.PI) / 48)];
+  for (const [width, colour] of [[6, C.bg], [3, C.white]])
+    for (let k = 0; k < 96; k++) cv.line(...at(k), ...at(k + 1), width, colour, 0.9);
   return cv;
 }
 
 /** Mausweg: Blickänderungen aufsummieren, langsam zur Mitte zurückziehen, im Feld halten. */
-export function mousePath(inputs, tickRate) {
+export function mousePath(inputs, tickRate, PAD = LANDSCAPE_PAD) {
   const dt = inputs.every / tickRate;
   const keep = Math.exp(-dt / 0.45);
   const gainX = (PAD.w / 2 - 16) / 28;
@@ -235,7 +275,12 @@ function drawFrame(cv, base, inputs, path, tickRate, t) {
   if (mask & BIT.m1) cv.box({ x: MOUSE.x, y: MOUSE.y, w: half + 2, h: MOUSE.buttonH }, 24, C.goldHi, C.gold);
   if (mask & BIT.m2) cv.box({ x: MOUSE.x + half - 2, y: MOUSE.y, w: half + 2, h: MOUSE.buttonH }, 8, C.goldHi, C.gold);
   if (mask & (BIT.m1 | BIT.m2)) cv.cut(MOUSE.x + half - 5, MOUSE.y + 26, 10, 36, 0, C.edge);
-  // Mausweg der letzten 0,7 s als ausblendende Linie, Kopf als heller Punkt.
+  drawTrail(cv, LANDSCAPE_PAD, inputs, path, tickRate, at, i);
+}
+
+/** Mausweg der letzten 0,7 s als ausblendende Linie, Kopf als heller Punkt. */
+function drawTrail(cv, PAD, inputs, path, tickRate, at, i) {
+  const last = inputs.dx.length - 1;
   const frac = Math.max(0, Math.min(1, at - i));
   const cx = PAD.x + PAD.w / 2, cy = PAD.y + PAD.h / 2;
   const head = i < last ? [path[i][0] + (path[i + 1][0] - path[i][0]) * frac, path[i][1] + (path[i + 1][1] - path[i][1]) * frac] : path[i];
@@ -248,6 +293,19 @@ function drawFrame(cv, base, inputs, path, tickRate, t) {
   }
   cv.disc(cx + head[0], cy + head[1], 8, C.white);
   cv.disc(cx + head[0], cy + head[1], 5, C.goldHi);
+}
+
+/** Ein Bild der Tastenanzeige im Short: Gedrückte Tasten sind gold gefüllt, sonst steht nur der Umriss. */
+function drawShort(cv, base, inputs, path, tickRate, t) {
+  base.px.copy(cv.px);
+  const at = (t * tickRate) / inputs.every;
+  const i = Math.max(0, Math.min(inputs.dx.length - 1, Math.floor(at)));
+  if (inputs.keys)
+    for (const { id } of KEYS) {
+      const b = SHORT_KEYS.keys[id] ?? SHORT_KEYS[id];
+      if (inputs.keys[i] & BIT[id]) cv.box(b, 10, C.goldHi, C.gold);
+    }
+  drawTrail(cv, moved(SHORT_TRAIL, trailShift(inputs.keys)), inputs, path, tickRate, at, i);
 }
 
 /* ---------- APNG ---------- */
@@ -279,15 +337,15 @@ const u32 = (...v) => {
 /** Geänderter Bereich zwischen zwei Bildern oder null. */
 function changed(a, b, w, h) {
   let minX = w, minY = h, maxX = -1, maxY = -1;
-  const row = w * 3;
+  const row = w * 4;
   for (let y = 0; y < h; y++) {
     const o = y * row;
     if (a.compare(b, o, o + row, o, o + row) === 0) continue;
     if (y < minY) minY = y;
     maxY = y;
     for (let x = 0; x < w; x++) {
-      const i = o + x * 3;
-      if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) {
+      const i = o + x * 4;
+      if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2] || a[i + 3] !== b[i + 3]) {
         if (x < minX) minX = x;
         if (x > maxX) maxX = x;
       }
@@ -296,28 +354,29 @@ function changed(a, b, w, h) {
   return maxY < 0 ? null : { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
 }
 function packRect(px, w, r) {
-  const out = Buffer.alloc(r.h * (r.w * 3 + 1));
+  const out = Buffer.alloc(r.h * (r.w * 4 + 1));
   for (let y = 0; y < r.h; y++) {
-    const o = y * (r.w * 3 + 1);
+    const o = y * (r.w * 4 + 1);
     out[o] = 0;
-    px.copy(out, o + 1, ((r.y + y) * w + r.x) * 3, ((r.y + y) * w + r.x + r.w) * 3);
+    px.copy(out, o + 1, ((r.y + y) * w + r.x) * 4, ((r.y + y) * w + r.x + r.w) * 4);
   }
   return deflateSync(out, { level: 3 });
 }
 
 /**
- * Eingabe-Panel einer Szene als APNG (1080 × 500, RGB, 30 Bilder/s). Gleiche Bilder werden zu einem
+ * Eingabe-Panel einer Szene als APNG (RGBA, 30 Bilder/s), `short` für die Anzeige im Hochformat. Gleiche Bilder werden zu einem
  * längeren Bild zusammengefasst, sonst nur der geänderte Bereich gespeichert.
  */
-export function renderInputPanel(inputs, { tickRate, duration, fps = PANEL_FPS }) {
-  const base = staticPanel(Boolean(inputs.keys));
+export function renderInputPanel(inputs, { tickRate, duration, fps = PANEL_FPS, short = false }) {
+  const base = (short ? shortPanel : staticPanel)(Boolean(inputs.keys));
+  const draw = short ? drawShort : drawFrame;
   const cv = new Canvas(base.w, base.h);
   const prev = Buffer.from(base.px);
-  const path = mousePath(inputs, tickRate);
+  const path = mousePath(inputs, tickRate, short ? SHORT_TRAIL : LANDSCAPE_PAD);
   const total = Math.max(1, Math.ceil(duration * fps));
   const frames = [];
   for (let f = 0; f < total; f++) {
-    drawFrame(cv, base, inputs, path, tickRate, f / fps);
+    draw(cv, base, inputs, path, tickRate, f / fps);
     const rect = f === 0 ? { x: 0, y: 0, w: cv.w, h: cv.h } : changed(prev, cv.px, cv.w, cv.h);
     if (!rect) {
       frames[frames.length - 1].delay++;
@@ -327,7 +386,7 @@ export function renderInputPanel(inputs, { tickRate, duration, fps = PANEL_FPS }
     cv.px.copy(prev);
   }
   const parts = [Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])];
-  parts.push(chunk("IHDR", Buffer.concat([u32(cv.w, cv.h), Buffer.from([8, 2, 0, 0, 0])])));
+  parts.push(chunk("IHDR", Buffer.concat([u32(cv.w, cv.h), Buffer.from([8, 6, 0, 0, 0])])));
   parts.push(chunk("acTL", u32(frames.length, 1)));
   let seq = 0;
   frames.forEach((frame, k) => {
@@ -356,8 +415,8 @@ const esc = (s) => s.replace(/[\\':]/g, (c) => "\\" + c);
 const label = (text, x, y, size, color, border = 2) =>
   `drawtext=fontfile=font.ttf:text='${esc(text)}':fontsize=${size}:fontcolor=${color}:borderw=${border}:bordercolor=black@0.7:x=${Math.round(x)}-text_w/2:y=${Math.round(y)}-text_h/2`;
 
-/** Feste Beschriftungen, wahlweise für die fertige Short-Fläche oder direkt für das Panel. */
-export function panelLabels(withKeys, y0 = SHORT.panelY) {
+/** Feste Beschriftungen des Panels im Querformat. */
+export function panelLabels(withKeys, y0 = 0) {
   const list = [];
   if (withKeys) {
     for (const [id, b] of Object.entries(KEY_BOXES)) {
@@ -368,9 +427,31 @@ export function panelLabels(withKeys, y0 = SHORT.panelY) {
   const half = MOUSE.w / 2;
   list.push(label("M1", MOUSE.x + half / 2, y0 + MOUSE.y + MOUSE.buttonH / 2 + 12, 24, "white"));
   list.push(label("M2", MOUSE.x + half * 1.5, y0 + MOUSE.y + MOUSE.buttonH / 2 + 12, 24, "white"));
-  list.push(label(videoText.aimTrail, PAD.x + PAD.w / 2, y0 + PAD.y + PAD.h + 30, 20, "0x9cefff", 1));
+  list.push(label(videoText.aimTrail, LANDSCAPE_PAD.x + LANDSCAPE_PAD.w / 2, y0 + LANDSCAPE_PAD.y + LANDSCAPE_PAD.h + 30, 20, "0x9cefff", 1));
   list.push(label(withKeys ? videoText.demoInputs : videoText.noKeys, X0 + U * 3.1, y0 + 418, 20, "0x9cefff", 1));
   return list;
+}
+
+/** Feste Beschriftungen der Tastenanzeige im Short, an ihrem Platz im Video. */
+function shortLabels(inputs, { x, y }, tickRate) {
+  const at = (text, b, size) => label(text, x + b.x + b.w / 2, y + b.y + b.h / 2, size, "white");
+  // Waffenplatz als Zahl neben den Tasten, wie im Querformat; jeder Wechsel ist ein eigener Abschnitt.
+  const slots = [];
+  (inputs.gun ?? []).forEach((gun, i, list) => gun !== list[i - 1] && slots.push([i, gun]));
+  const second = (i) => ((i * inputs.every) / tickRate).toFixed(4);
+  return [
+    ...(inputs.keys ? [
+      ...Object.entries(SHORT_KEYS.keys).map(([id, b]) => {
+        const text = KEYS.find((k) => k.id === id).label;
+        return at(text, b, text.length > 1 ? 22 : 32);
+      }),
+      at("M1", { ...m1, y: 46, h: 40 }, 21),
+      at("M2", { ...SHORT_KEYS.m2, y: 46, h: 40 }, 21),
+      ...slots.map(([i, gun], k) => gun && at(String(gun), SHORT_KEYS.gun, 30).replace("fontcolor=white", "fontcolor=0xefc96d") +
+        `:enable='gte(t,${second(i)})${slots[k + 1] ? `*lt(t,${second(slots[k + 1][0])})` : ""}'`).filter(Boolean),
+    ] : []),
+    at(videoText.aimTrail, moved(SHORT_KEYS.label, trailShift(inputs.keys)), 19),
+  ];
 }
 
 /** Eingaben im Querformat, wenn der Rewind-Renderer fehlt. Das Panel liegt oberhalb der Munition. */
@@ -379,7 +460,7 @@ export function landscapeInputs(graph, stream, width, height, withKeys) {
   const w = Math.round(width * (withKeys ? 0.238 : 0.066) / 2) * 2;
   const left = Math.round(width * 0.905) - w;
   const labels = withKeys ? panelLabels(true, 0) : [
-    label(videoText.aimTrail, PAD.x + PAD.w / 2, PAD.y + PAD.h + 30, 20, "white"),
+    label(videoText.aimTrail, LANDSCAPE_PAD.x + LANDSCAPE_PAD.w / 2, LANDSCAPE_PAD.y + LANDSCAPE_PAD.h + 30, 20, "white"),
     "crop=254:430:804:0",
   ];
   return graph.slice(0, -3) + "[withHud];" +
@@ -390,48 +471,56 @@ export function landscapeInputs(graph, stream, width, height, withKeys) {
 
 /**
  * Szene im Hochkant-Format. Aufnahme, Logo, optionales Panel-APNG, dann Schriftzug.
- * Das Gameplay wird mittig auf 1080 × 1200 zugeschnitten (Radar und Lebensanzeige liegen außerhalb).
- * `filter` = fertiger Teilgraph [game0] → [game] (video-filters.mjs), nur aufs Gameplay.
+ * Dieselben Zonen wie im Rewind-Overlay (short-layout.js): Kopfzeile, eigene Sicht mit Radar, Nahaufnahme, Tasten mittig über beiden.
+ * `look(from, to, w, h)` = Szenenfilter (video-filters.mjs), nur aufs Gameplay.
  */
-export function shortScene({ source, fps, playerFile, mapFile, inputs = null, filter = null, kills = [], profileBadges = [], badgeAt = null }) {
+export function shortScene({ fps, playerFile, mapFile, inputs = null, look = null, kills = [], profileBadges = [], badgeAt = null, tickRate = 64 }) {
   const titles = badgeTexts(profileBadges, badgeAt);
-  const { width: W, height: H, header, gameY, gameH, panelY } = SHORT;
-  const cropW = Math.min(source.width, Math.round((source.height * W) / gameH / 2) * 2);
-  const crop = `crop=${cropW}:${source.height}:${Math.round((source.width - cropW) / 2)}:0,scale=${W}:${gameH},setsar=1,fps=${fps}`;
-  const game = filter ? `[0:v]${crop}[game0];${filter};` : `[0:v]${crop}[game];`;
+  const { header } = SHORT;
+  const zones = shortZones(false, Boolean(inputs));
+  const end = zones.view.y;
+  const text = (file, size, x, y, color) =>
+    `drawtext=fontfile=font.ttf:textfile=${file}:expansion=none:fontsize=${size}:fontcolor=${color}:borderw=2:bordercolor=black@0.6:x=${x}:y=${y}`;
+  const box = (x, y, w, h, color) => `drawbox=x=${x}:y=${y}:w=${w}:h=${h}:color=${color}:t=fill`;
   const parts = [
-    game,
-    `color=c=0x0b0612:s=${W}x${H}:r=${fps}[bg];`,
-    `[bg][game]overlay=0:${gameY}:shortest=1[g1];`,
+    `[0:v]setsar=1,fps=${fps}[game0];`,
+    ...shortViews("game0", "game", zones, { look }).map((line) => line + ";"),
+    ...composeShort("game", "placed", zones).map((line) => line + ";"),
+    `[placed]${[
+      box(0, 0, "iw", header, "0x110a22"),
+      box(0, header - 4, "iw", 4, "0x8b4dff"),
+      box(0, header - 4, 210, 4, "0xefc96d"),
+      // Die Linie zwischen beiden Ansichten endet neben den Tasten, sonst liefe sie durch deren Beschriftung.
+      ...(zones.keys
+        ? [box(0, end, zones.keys.x - 14, 4, "0x8b4dff"), box(zones.keys.x + SHORT_KEYS.w + 14, end, "iw", 4, "0xefc96d")]
+        : [box(0, end, "iw", 4, "0x8b4dff"), box("iw-210", end, 210, 4, "0xefc96d")]),
+      `drawbox=x=${zones.radar.x - 3}:y=${zones.radar.y - 3}:w=${zones.radar.size + 6}:h=${zones.radar.size + 6}:color=0x8b4dff:t=3`,
+    ].join(",")}[g1];`,
   ];
   let last = "g1";
   if (inputs) {
-    parts.push(`[2:v]setsar=1,fps=${fps}[pan];[g1][pan]overlay=0:${panelY}:eof_action=repeat[g2];`);
+    parts.push(
+      `[2:v]setsar=1,fps=${fps},format=rgba[pan];` +
+        `[g1][pan]overlay=${zones.keys.x}:${zones.keys.y}:eof_action=repeat,${shortLabels(inputs, zones.keys, tickRate).join(",")}[g2];`,
+    );
     last = "g2";
   }
-  parts.push(`[1:v]scale=104:104[logo];[${last}][logo]overlay=40:58[g3];`);
-  parts.push(`[${inputs ? 3 : 2}:v]scale=208:-1:flags=lanczos[brand];[g3][brand]overlay=162:19:eof_action=repeat[marked];`);
-  parts.push(`[${inputs ? 4 : 3}:v]scale=214:-1:flags=lanczos[site];[marked][site]overlay=160:78-h/2:eof_action=repeat[g4];`);
-  const text = (file, size, x, y, color) =>
-    `drawtext=fontfile=font.ttf:textfile=${file}:expansion=none:fontsize=${size}:fontcolor=${color}:borderw=2:bordercolor=black@0.6:x=${x}:y=${y}`;
+  parts.push(`[1:v]scale=118:118[logo];[${last}][logo]overlay=44:32[g3];`);
+  parts.push(`[${inputs ? 3 : 2}:v]scale=226:-1:flags=lanczos[brand];[g3][brand]overlay=718:73-h/2:eof_action=repeat[marked];`);
+  parts.push(`[${inputs ? 4 : 3}:v]scale=240:-1:flags=lanczos[site];[marked][site]overlay=711:126-h/2:eof_action=repeat[g4];`);
   const chrome = [
-    `drawbox=x=0:y=0:w=iw:h=6:color=0x8b4dff:t=fill`,
-    `drawbox=x=0:y=${header - 4}:w=iw:h=4:color=0x8b4dff:t=fill`,
-    `drawbox=x=0:y=${header - 4}:w=200:h=4:color=0xefc96d:t=fill`,
-    `drawbox=x=0:y=${panelY - 4}:w=iw:h=4:color=0x8b4dff:t=fill`,
-    text(playerFile, 52, 166, 96, "white"),
-    text(mapFile, 24, 166, 162, "0x9cefff"),
-    ...titles.map(([from, title], i) => label(title, 561, 194, 23, "0xefc96d") + badgeSpan(from, titles[i + 1]?.[0])),
-    ...(inputs ? [] : [label("www.TecMon.Online", W / 2, panelY + 250, 40, "0xefc96d")]),
-    ...(inputs ? panelLabels(Boolean(inputs.keys)) : []),
+    text(playerFile, 50, 184, 44, "white"),
+    text(mapFile, 25, 184, 108, "0xefc96d"),
+    ...titles.map(([from, title], i) => label(title, SHORT.width / 2, 172, 25, "0xefc96d") + badgeSpan(from, titles[i + 1]?.[0])),
   ];
-  // Mehrfach-Kills rechts in der Kopfzeile (feste Wörter aus killWords()).
+  // Kills kurz unter dem Radar in der eigenen Sicht (feste Wörter aus killWords()), wie im Rewind-Overlay.
+  const under = zones.radar.y + zones.radar.size;
   kills.forEach(({ t, n }, i) => {
-    const end = kills[i + 1] ? Math.min(kills[i + 1].t, t + 2.6) : t + 2.6;
-    const on = `enable='gte(t,${t.toFixed(7)})*lt(t,${end.toFixed(7)})'`;
+    const until = kills[i + 1] ? Math.min(kills[i + 1].t, t + 2.6) : t + 2.6;
+    const on = `enable='gte(t,${t.toFixed(7)})*lt(t,${until.toFixed(7)})'`;
     const [big, small] = killWords(n);
-    chrome.push(`drawtext=fontfile=font.ttf:text='${big}':fontsize=64:fontcolor=${n >= 2 ? "0xff9bed" : "0x9cefff"}:borderw=3:bordercolor=black@0.7:x=w-text_w-44:y=52:${on}`);
-    chrome.push(`drawtext=fontfile=font.ttf:text='${small}':fontsize=22:fontcolor=0xefc96d:x=w-text_w-44:y=136:${on}`);
+    chrome.push(`drawtext=fontfile=font.ttf:text='${big}':fontsize=76:fontcolor=white:borderw=3:bordercolor=black@0.7:x=24:y=${under + 20}:${on}`);
+    chrome.push(`drawtext=fontfile=font.ttf:text='${small}':fontsize=40:fontcolor=0xefc96d:borderw=2:bordercolor=black@0.7:x=26:y=${under + 100}:${on}`);
   });
   return parts.join("") + `[g4]${chrome.join(",")}[v]`;
 }

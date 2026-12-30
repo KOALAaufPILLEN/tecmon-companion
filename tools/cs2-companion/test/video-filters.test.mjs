@@ -72,3 +72,7 @@ test("Bloom Ultra deliberately increases highlight reach and bloom without chang
   assert.ok(strong.includes("gblur=sigma=5.000"));
   assert.ok(gentle.includes("val-190") && gentle.includes("all_opacity=0.16"));
 });
+
+test("Kein Filter hält die Helligkeit über colorbalance (pl=1 malt graue Flecken in helle, farbige Stellen)", () => {
+  for (const id of Object.keys(VIDEO_FILTERS)) assert.doesNotMatch(filterGraph(id, "a", "b", 1920, 1080), /[:=]pl=/, id);
+});

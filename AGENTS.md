@@ -55,12 +55,29 @@
 - Spielerwechsel dem Rewind-Intro anpassen, mit Filmstreifen, Gold und Violett. Nur Bilder der eigenen Aufnahme verwenden.
 - Unter der Spielerkarte die URL gold umranden und zugeordnete Badges darunter anzeigen. Profil-Badges nur über bekannte Kennungen aus dem Auftrag zeichnen. Keine Webabfragen aus dem Renderer.
 - Badges im Video animiert nur über `paintBadges()` in `public/rewind/badges.js` (Nutzerwunsch 26.12.2026): Zeitpunkte allein aus Szenenzeit, `kills` und `badgeAt` (`badgeTimes()`). Ein Badge erscheint erst im Moment, in dem es verdient wurde (`badge-times-v1`, Nutzerwunsch 27.12.2026), vorher weder Platzhalter noch leere Leiste; ohne Zeitpunkt steht es von Anfang an da, Serien-Badges (Triple/Quad/Ace) weiter erst beim passenden Kill. `badgeAt` nur als geprüfte Paare aus bekannter Kennung und Tick innerhalb der Szene (`badgeMarks()`). `reduced` zeigt Badges ohne Bewegung. Kein GIF und keine Bilddateien, nur Canvas auf der durchsichtigen Overlay-Ebene.
-- „TecMon Admin“ nie in der Badge-Reihe (`rowBadges()`), sondern als eigenes Goldschild, das unter der Badge-Reihe an der Unterkante der Karte hängt (`paintAdminTab(…, down)`, im Short unter der Badge-Reihe; Nutzerwunsch 26.12.2026). Die Kill-Anzeige (HEADSHOT bis ACE) bleibt oben über dem Namensschild. Der goldene Seitenstreifen rechts läuft bündig bis zur Unterkante der Karte.
+- „TecMon Admin“ nie in der Badge-Reihe (`rowBadges()`), sondern als eigenes Goldschild, das unter der Badge-Reihe an der Unterkante der Karte hängt (`paintAdminTab(…, down)`, im Short am rechten Ende derselben Zeile in der Kopfzeile; Nutzerwunsch 26.12.2026). Die Kill-Anzeige (HEADSHOT bis ACE) bleibt im Querformat oben über dem Namensschild. Der goldene Seitenstreifen rechts läuft bündig bis zur Unterkante der Karte.
 - Ein Overlay für beide Bildformate. Die feste Grafik `www.TecMon.Online` unter HIGHLIGHTS, unter der Spielerkarte bzw. im Short unter dem Schriftzug und im Outro erhalten. Keine Auswahl „Kompakt“.
 - Rewind verwendet nur die gesperrten Quellen des aktuellen Auftrags. Keine Demo, Standbilder oder Eingabespuren in Git oder Release. Geprüfte Module und Grafiken unter `public/rewind`, Three.js 0.185.1 mit MIT-Lizenz. Nach Änderungen `node scripts/rewind-manifest.mjs` ausführen. Renderprofil und Loopback-Zugriff nur für die lokale Ebene, keine Benutzerprofile oder externen Inhalte.
 - Kameras über die Nummer der Szene auswählen. Vor der Montage die Bilddauer mit den Demo-Ticks vergleichen. Bei Deathcams keine überlappende Blende und keinen zusätzlichen Spielerwechsel einfügen. Namen nur als Text auf der lokalen Zeichenfläche oder aus gesperrten Textdateien verwenden.
 
-- `shorts-v1`: Auftrag `short: true` ergibt 1080 × 1920 (Kopfzeile, mittig zugeschnittenes Gameplay, Eingabe-Panel),
+- Festes Short-Design (Nutzerwünsche 30.12.2026, „das bild format besser ausnutzen … mehr views einblenden“ und „oben meine ansicht
+  abspielt und dann unten die des gegners“): oben läuft die eigene Sicht, unten gleichzeitig und durchgehend die des Gegners, nie getauscht. Zonen nur in `public/rewind/short-layout.js` (`shortZones()`), gemeinsam für Browser-Ebene, FFmpeg
+  und Tests. Von oben: Kopfzeile (`SHORT_HEADER`, flach halten), eigene Sicht, Gegner-Sicht bis zum unteren Rand. Keine leere Fläche lassen.
+  Anordnung (Nutzerwunsch 30.12.2026, „es geht nicht um das intro sondern um die anordnung im video“, Vorbild: CS2-Shorts mit zwei
+  Sichten, nur die Aufteilung): beide Sichten gleich groß und über die ganze Breite, unten immer nur ein Gegner, nie zwei halbe Bilder
+  nebeneinander. Das Kill-Wort erscheint kurz unter dem Radar in der eigenen Sicht, nur „DEATHCAM“ bleibt stehen. Keine weitere Schrift.
+  Tasten im Short (Nutzerwünsche 30.12.2026, „mach sie durchsichtig ohne background“ und „in der mitte … über beide so das es mittig bleibt“):
+  dieselbe Anordnung wie im Querformat (Tasten, Maus, runder Mausweg nebeneinander), nur Umrisse, gedrückt goldgefüllt, waagrecht und senkrecht
+  mittig über der Grenze beider Sichten. Nie wieder eine Fläche oder ein Band dahinter, nicht an den Rand schieben, nicht untereinander umbauen.
+  Plätze nur in `SHORT_KEYS`. Schild, Leben und Munition von CS2 rücken dafür direkt über die Tasten (`hud`), das Schild „ENEMY“ darunter.
+  Punktestand und Lebensanzeige von CS2 bleiben immer ganz sichtbar; ohne Tasten zeigt die eigene Sicht die volle Höhe der Aufnahme. Sie
+  steht immer oben. Das Radar steht oben links darin, sonst fiele es im Hochformat weg. Die Nahaufnahme vom Fadenkreuz füllt den unteren
+  Platz nur, wenn es keine Gegner-Sicht gibt. Ein Video hat durchgehend dieselbe Aufteilung. In die unteren `SHORT_SAFE_BOTTOM` Pixel gehört nur Bild, nie Text, Tasten oder ein
+  Fadenkreuz (dort liegen Titel und Knöpfe von YouTube).
+- Alle Ansichten eines Shorts liegen auf einem Bild (`shortViews()`), damit Schnitt und Zeitlupe gemeinsam laufen; Effekte wirken je
+  Ansicht erst in `composeShort()`, nie auf Radar, Kopfzeile oder Tasten. Im FFmpeg-Ersatzweg liegen Kopfzeile und Tasten schon im Bild,
+  dort nur Schnitt und Tempo ohne Bildeffekte. Tests in `test/shorts.test.mjs` nicht lockern.
+- `shorts-v1`: Auftrag `short: true` ergibt 1080 × 1920 (feste Zonen, siehe oben),
   höchstens `SHORT_MAX_SECONDS` (180). In beiden Formaten immer Wasserzeichen, Intro und Outro rendern,
   auch bei alten Aufträgen mit deaktivierten Schaltern. 170 Sekunden für Spielszenen und eigene Kamera-Intros.
   Überlange Shorts ablehnen, weder Gameplay noch Titel abschneiden. Hochkant-Animation und Overlay in
@@ -94,7 +111,8 @@
   (Nutzerwunsch 29.12.2026). Tests nicht lockern.
 - Gegner-Sicht (`enemy-view.mjs`, `enemy-view-v1`, Nutzerwunsch 30.12.2026, „die gegner view kurz zeigen … gerade beim double kill“):
   `sequences[].enemies` nur für Getötete dieser Szene (`cleanEnemies()`, höchstens `MAX_ENEMIES` je Szene und `MAX_ENEMY_TAKES` je
-  Auftrag), nie bei Deathcams. Jede Sicht ist eine eigene Aufnahme ohne Ton hinter den normalen Szenen mit vollem Vorlauf (`SETTLE`).
+  Auftrag), nie bei Deathcams. Im Querformat ist sie kurz zu sehen, im Short läuft sie
+  ab Szenenbeginn mit (`enemyTurns()`): immer ein Gegner in voller Breite, der nächste übernimmt vor seinem Tod, bei schnellen Kills nach der halben Pause. Jede Sicht ist eine eigene Aufnahme ohne Ton hinter den normalen Szenen mit vollem Vorlauf (`SETTLE`).
   Sie darf nie ein Video verhindern: fehlt sie oder scheitert ihr Filter, entsteht es ohne sie. Immer unter dem TecMon-Overlay, kurz,
   beim Wechsel zur Außenkamera rutscht sie hinaus (höchstens etwa 0,2 s), und sie macht das Video nicht länger. Test `test/enemy-view.test.mjs` nicht lockern.
 - Höchstens drei Blitze je Sekunde (`FLASH_GAP`, Schutz bei Lichtempfindlichkeit), nicht lockern.
@@ -1180,6 +1198,7 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   andere. Keine Filterketten oder Ausdrücke aus dem Auftrag übernehmen. Die Liste
   muss zu `lib/videoFilters.ts` der Webseite passen (Capability `video-filter-v1`).
 - `video-filter-v2`: zusätzliche IDs aus `FILTER_V2_IDS` (14 Pro/Intense Looks). Die Webseite darf sie nur mit dieser Capability senden; v1 und alle bisherigen IDs bleiben erhalten. Öffentliche Vorschauen stammen seit dem Nutzerwunsch vom 29.12.2026 aus einer eigenen echten CS2-Szene des Betreibers, vorher zugeschnitten: kein HUD, keine Namen, kein Chat, kein Killfeed, kein Ton. Nie Aufnahmen anderer Nutzer. Erzeugen nur mit `scripts/generate-filter-preview-videos.mjs`; neuer Ausschnitt = neuer Ordner. Weitere Spiele bekommen später eigene echte Bilder.
+- In Filtern nie `pl=1` bei `colorbalance` (30.12.2026): das malt graue Flecken in helle, kräftig gefärbte Stellen (Test).
 - Szenenfilter wirken nur auf das Gameplay vor dem HUD; `branding.filter` nur auf
   Intro, Titelbild, Spielerwechsel und Outro.
 - HUD v2 nur, wenn das geprüfte Video-Paket `hud-v2.png` enthält.

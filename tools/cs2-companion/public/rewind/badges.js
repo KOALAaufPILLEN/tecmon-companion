@@ -71,7 +71,7 @@ export function badgeOpen(ids, t, kills, at, still = false) {
 }
 
 /** Shared 24-unit TecMon glyphs, animated over scene time `t`. `reduced` shows each badge from its moment on without motion. */
-export function paintBadges(c, ids, x, y, width, t, kills, reduced = false, earnedAt = null) {
+export function paintBadges(c, ids, x, y, width, t, kills, reduced = false, earnedAt = null, anchor = 0.5) {
   const row = badgeTimes(ids, kills, earnedAt);
   if (!row.length) return;
   c.save();
@@ -87,7 +87,7 @@ export function paintBadges(c, ids, x, y, width, t, kills, reduced = false, earn
   const room = row.map((b) => (!b.stamp ? 1 : reduced ? Number(t >= b.at) : out3(clamp((t - b.at + 0.2) / 0.2))));
   const span = Math.max(1, sizes.reduce((n, w, i) => n + (w + 7) * room[i], -7));
   c.scale(Math.min(1, width / span), 1);
-  c.translate(-span / 2, 0);
+  c.translate(-span * anchor, 0);
   let left = 0;
   for (const [i, { id, at, stamp }] of row.entries()) {
     const [label, ink, glyph] = badges[id];
