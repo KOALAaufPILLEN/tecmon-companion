@@ -15,6 +15,7 @@ import { ATLAS } from "./lineup-atlas-data.mjs";
 import { atlasPhoto } from "./lineup-atlas.mjs";
 import { GRENADE_PACKS, GRENADE_PACKS_MISSING } from "./grenade-pack-data.mjs";
 import { digest, FETCH_TIMEOUT_MS, isWebp, readLimited, techniqueText, writeAtomic } from "./lineup-practice.mjs";
+import { t } from "./speech.mjs";
 
 const pack = promisify(deflate);
 export const PACK_MAPS = Object.keys(GRENADE_PACKS);
@@ -195,7 +196,7 @@ export async function createGrenadePacks({ dir, allowed = () => true, request = 
       if (shownMap !== map) return [];
       return (GRENADE_PACKS[map][side] || []).filter(({ n }) => ready.has(n)).map(({ n, title, stand, aim }) => {
         const { job } = ATLAS[map][n - 1];
-        return { n, title, stand, aim, technique: techniqueText(job), from: job.from, to: job.to, image: ready.get(n).aim, target: ready.get(n).target };
+        return { n, title: t(title), stand: t(stand), aim: t(aim), technique: techniqueText(job), from: job.from, to: job.to, image: ready.get(n).aim, target: ready.get(n).target };
       });
     },
     /** Größe des Pakets, wenn es für diese Karte eins gibt, aber noch kein Bild geladen ist; sonst 0. */
@@ -223,7 +224,7 @@ export async function createGrenadePacks({ dir, allowed = () => true, request = 
             loading: loading?.map === map ? { done: loading.done, total: loading.total } : null,
             error: failure?.map === map ? failure.text : "",
             grenades: Object.fromEntries(["t", "ct"].map((side) => [side, GRENADE_PACKS[map][side].map(({ n, title, stand, aim }) => ({
-              n, title, stand, aim, technique: techniqueText(ATLAS[map][n - 1].job),
+              n, title: t(title), stand: t(stand), aim: t(aim), technique: techniqueText(ATLAS[map][n - 1].job),
               images: complete(map, n) ? Object.fromEntries(VIEWS.map((view, i) => [view, atlasPhoto(map, n, i).name])) : null,
             }))])),
           };

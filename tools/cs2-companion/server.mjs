@@ -53,6 +53,7 @@ const CS2_RUNNING_CAPABILITY = "cs2-running-v1";
 /** Schon vorhandene Demos wiederverwenden: GET /bridge/demo/known und Aufträge mit Sharecode plus Originaldemo. */
 const DEMO_REUSE_CAPABILITY = "demo-reuse-v1";
 import { workState } from "./work-status.mjs";
+import { createSpeech } from "./speech.mjs";
 import { createSkinSwap, hasSkins, SKIN_CAPABILITY, SKIN_KNIFE_CAPABILITY, SKIN_SETUP_CAPABILITY, SKIN_SIDE_CAPABILITY, SKIN_LEGACY_CAPABILITY, SKIN_STICKER_CAPABILITY, SKIN_OTHERS_CAPABILITY, SKIN_VANILLA_CAPABILITY } from "./skin-swap.mjs";
 import { AGENT_CAPABILITY, CHICKEN_BREED_CAPABILITY, CHICKEN_CAPABILITY, createAgentSwap, hasAgents } from "./agent-swap.mjs";
 import { renderClipBranding, clipLabels } from "./clip-branding.mjs";
@@ -507,9 +508,14 @@ export async function createCompanion({
   });
   const radarPath = (map) => lineupPractice.radarPath(map) || radarFile(radarDir, map);
   const insights = await createInsightsStore(installation?.profileDir || dataDir);
-  const pet = await createPet(installation?.profileDir || dataDir, now ? { now } : {});
+  // Tipps, Sprüche und Videostatus der Figur in der gewählten Sprache; wirkt sofort nach einem Wechsel.
+  const speech = createSpeech({ language: () => desktop.get().language });
+  const packState = () => speech.run(() => grenadePacks.state());
+  const lineupState = () => speech.run(() => lineupPractice.state());
+  const pet = await createPet(installation?.profileDir || dataDir, { ...(now ? { now } : {}), speech });
   const tips = createGameTips({
     ...(now ? { now } : {}),
+    speech,
     flavor: (category, text) => pet.flavor(category, text),
     radarPath,
     enabled: (id) => gsi.feature(id),
@@ -523,6 +529,7 @@ export async function createCompanion({
   const dotaGsi = await createGsiSettings(dotaDir);
   const dotaTips = createDotaTips({
     ...(now ? { now } : {}),
+    speech,
     flavor: (category, text) => pet.flavor(category, text),
     enabled: (id) => dotaGsi.feature(id),
   });
@@ -1547,7 +1554,7 @@ export async function createCompanion({
           managed: !!installation,
           updates: { auto: autoInstall, available: !!installation, toolsBusy: externalBusy, appBusy: appUpdating, progress: appProgress, external: external?.state() || null },
           active,
-          work: workState(jobs),
+          work: speech.run(() => workState(jobs)),
           statsActivity: statsProgress.state(),
           figurePaint: figurePaint.state(),
           figureModel: figureModel.state(),
@@ -1601,7 +1608,7 @@ export async function createCompanion({
       }
       if (req.method === "POST" && url.pathname === "/api/figure-packs/remove") return json(res, 200, await figureSkinPacks.remove((await readInput(req, 100)).id));
       if (req.method === "POST" && url.pathname === "/api/figure-paint") return json(res, 200, await figureSkinPacks.save(await readInput(req, 700000)));
-      if (req.method === "GET" && url.pathname === "/api/pet/quiz") return json(res, 200, quizQuestion());
+      if (req.method === "GET" && url.pathname === "/api/pet/quiz") return json(res, 200, speech.run(() => quizQuestion()));
       if (req.method === "GET" && url.pathname === "/api/crosshair") return json(res, 200, crosshairState());
       if (req.method === "GET" && url.pathname === "/api/game-scoreboard")
         return json(res, 200, { scoreboard: gameScoreboard.state(), snapshots: gameScoreboard.list().slice(0, 100) });
@@ -1611,7 +1618,7 @@ export async function createCompanion({
         return json(res, 200, { screen: screenChat.state(), chat: { language: chatTranslator.state().language, languages: chatTranslator.state().languages, engine: chatTranslator.state().engine, replyLanguage: chatTranslator.state().replyLanguage, bubble: chatTranslator.state().bubble, look: chatTranslator.state().look, colors: CHAT_COLORS, textures: CHAT_TEXTURES, fonts: desktopFonts }, gemma: gemma.state(), messages: chatTranslator.messages().filter((m) => m.source === "screen") });
       if (req.method === "GET" && url.pathname === "/api/grenades") {
         if (!games.has("cs2")) throw new Error("Das CS2-Paket ist nicht installiert. Unter Spiele › Spiel-Pakete installieren.");
-        return json(res, 200, { grenades: grenadePacks.state(), feature: gsi.feature("grenades"), tips: gsiState().enabled, hold: gsi.grenadeHold, holds: GRENADE_HOLDS });
+        return json(res, 200, { grenades: packState(), feature: gsi.feature("grenades"), tips: gsiState().enabled, hold: gsi.grenadeHold, holds: GRENADE_HOLDS });
       }
       if (req.method === "GET" && url.pathname === "/api/lineups/atlas") {
         if (!games.has("cs2")) throw new Error("Das CS2-Paket ist nicht installiert.");
@@ -1622,7 +1629,7 @@ export async function createCompanion({
         if (url.searchParams.get("refresh") === "1") await lineupPractice.refreshPro();
         // Bilder der gewählten Lineups nur laden, solange die Karte offen ist (sie fragt nur dann ab).
         void lineupPractice.loadShots()?.catch(() => {});
-        return json(res, 200, { lineups: lineupPractice.state(), feature: gsi.feature("lineups") });
+        return json(res, 200, { lineups: lineupState(), feature: gsi.feature("lineups") });
       }
       if (req.method === "GET" && url.pathname === "/api/chat") {
         if (!games.has("cs2")) throw new Error("Das CS2-Paket ist nicht installiert. Unter Spiele › Spiel-Pakete installieren.");
@@ -2013,8 +2020,8 @@ export async function createCompanion({
           return json(res, 200, { hold: gsi.grenadeHold, message: "Gespeichert." });
         }
         const map = String(input.map || "");
-        if (url.pathname === "/api/grenades/install") return json(res, 200, { grenades: grenadePacks.install(map), message: "Granaten-Paket wird geladen …" });
-        if (url.pathname === "/api/grenades/remove") return json(res, 200, { grenades: await grenadePacks.remove(map), message: "Granaten-Paket gelöscht." });
+        if (url.pathname === "/api/grenades/install") return json(res, 200, { grenades: speech.run(() => grenadePacks.install(map)), message: "Granaten-Paket wird geladen …" });
+        if (url.pathname === "/api/grenades/remove") return json(res, 200, { grenades: (await grenadePacks.remove(map), packState()), message: "Granaten-Paket gelöscht." });
         if (url.pathname === "/api/grenades/practice") {
           const ids = grenadePacks.practice(map, input.side === "ct" ? "ct" : "t", input.n);
           const result = await lineupPractice.selectThrows(map, ids);
@@ -2031,14 +2038,14 @@ export async function createCompanion({
         }
         if (url.pathname === "/api/lineups/atlas/apply") {
           const result = await lineupPractice.selectThrows(input.map, input.ids);
-          return json(res, 200, { lineups: lineupPractice.state(), written: result.written, count: result.count });
+          return json(res, 200, { lineups: lineupState(), written: result.written, count: result.count });
         }
         if (url.pathname === "/api/lineups/pick") {
           const result = await lineupPractice.pick({ map: String(input.map || ""), side: String(input.side || "") });
           const k = result.keys;
-          return json(res, 200, { lineups: lineupPractice.state(), message: result.written ? `${result.count} Lineups bereit · ${k.jump}: erstes Lineup · ${k.next}: nächstes · ${k.rethrow}: letzte Granate nochmal` : "Lineups gemerkt, aber der CS2-Ordner wurde nicht gefunden." });
+          return json(res, 200, { lineups: lineupState(), message: result.written ? `${result.count} Lineups bereit · ${k.jump}: erstes Lineup · ${k.next}: nächstes · ${k.rethrow}: letzte Granate nochmal` : "Lineups gemerkt, aber der CS2-Ordner wurde nicht gefunden." });
         }
-        if (url.pathname === "/api/lineups/clear") return json(res, 200, { lineups: await lineupPractice.clear(), message: "Übungs-Lineups gelöscht." });
+        if (url.pathname === "/api/lineups/clear") return json(res, 200, { lineups: (await lineupPractice.clear(), lineupState()), message: "Übungs-Lineups gelöscht." });
         if (url.pathname === "/api/lineups/refresh") {
           const ok = await lineupPractice.refreshPro({ force: true });
           const state = lineupPractice.state();
