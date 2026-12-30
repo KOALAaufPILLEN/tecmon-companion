@@ -1783,5 +1783,16 @@
  "TecMon. Keine neue Evolutionsstufe – nur weniger CPU-Hunger. Den Loot überlasse ich dir.": "TecMon. Não é uma nova evolução, só menos fome de CPU. O loot eu deixo com você.",
  "Immer noch TecMon! Gleicher Metallkopf, kleinerer Ressourcenhunger. Ich spare, du spielst.": "Ainda sou o TecMon! Mesma cabeça de metal, menos apetite. Eu economizo, você joga.",
  "Lokaler Dienst antwortet nicht.": "O serviço local não responde.",
- "Lokaler Dienst antwortet nicht": "O serviço local não responde"
+ "Lokaler Dienst antwortet nicht": "O serviço local não responde",
+ "Werkzeuge werden geprüft …": "Verificando ferramentas …",
+ "Alle Spiele, CS{0}-Chat, Overlay": "Todos os jogos, chat do CS{0}, overlay",
+ "CS{0}, Dota {1}, Deadlock, Videos": "CS{0}, Dota {1}, Deadlock, vídeos",
+ "Clip jetzt speichern (Strg+Alt+T)": "Salvar clipe agora (Ctrl+Alt+T)",
+ "Figur, Ansicht, Autostart": "Figura, visualização, início automático",
+ "Level, Persönlichkeit, Minispiele, Quiz": "Nível, personalidade, minijogos, quiz",
+ "Noch nicht mit TecMon verbunden": "Ainda não conectado ao TecMon",
+ "Spiel hinzufügen, Videos": "Adicionar jogo, vídeos",
+ "Laufende Programme konnten nicht geprüft werden. Erneut versuchen.": "Não foi possível verificar os programas abertos. Tente de novo.",
+ "{0} läuft. Update wartet auf das Programmende.": "{0} está em execução. A atualização espera o programa fechar.",
+ "Update {0} installieren": "Instalar atualização {0}"
 }

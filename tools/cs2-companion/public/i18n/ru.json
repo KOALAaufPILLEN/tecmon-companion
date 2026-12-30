@@ -1848,5 +1848,15 @@
  "TecMon. Keine neue Evolutionsstufe – nur weniger CPU-Hunger. Den Loot überlasse ich dir.": "TecMon. Это не новая эволюция, просто меньше аппетит к CPU. Лут оставлю тебе.",
  "Immer noch TecMon! Gleicher Metallkopf, kleinerer Ressourcenhunger. Ich spare, du spielst.": "Всё ещё TecMon! Та же железная голова, аппетит поменьше. Я экономлю, ты играешь.",
  "Lokaler Dienst antwortet nicht.": "Локальная служба не отвечает.",
- "Lokaler Dienst antwortet nicht": "Локальная служба не отвечает"
+ "Lokaler Dienst antwortet nicht": "Локальная служба не отвечает",
+ "Werkzeuge werden geprüft …": "Проверка инструментов …",
+ "Alle Spiele, CS{0}-Chat, Overlay": "Все игры, чат CS{0}, оверлей",
+ "CS{0}, Dota {1}, Deadlock, Videos": "CS{0}, Dota {1}, Deadlock, видео",
+ "Clip jetzt speichern (Strg+Alt+T)": "Сохранить клип сейчас (Ctrl+Alt+T)",
+ "Figur, Ansicht, Autostart": "Фигурка, вид, автозапуск",
+ "Level, Persönlichkeit, Minispiele, Quiz": "Уровень, характер, мини-игры, квиз",
+ "Noch nicht mit TecMon verbunden": "Ещё не подключено к TecMon",
+ "Spiel hinzufügen, Videos": "Добавить игру, видео",
+ "Update {0} installieren": "Установить обновление {0}",
+ "TecMon wird derb: Flüche und harter Trashtalk über dein Aim, deine Waffenwahl, dein Quiz-Wissen und deine Spielweise. Keine Beleidigungen von Menschen.": "TecMon станет грубым: ругань и жёсткий трэшток про твой аим, выбор оружия, знания в квизе и стиль игры. Без оскорблений людей."
 }
