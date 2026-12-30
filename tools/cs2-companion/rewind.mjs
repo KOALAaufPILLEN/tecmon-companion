@@ -7,6 +7,8 @@ import { SHORT, SHORT_GAMEPLAY_SECONDS } from "./input-overlay.mjs";
 import { titleLook, titleSeconds, titleSound } from "./title-looks.mjs";
 import { drawRewind, readRewindFiles, systemEdge } from "./rewind-renderer.mjs";
 import { inParallel } from "./parallel.mjs";
+import { enemyChains, enemyWindows } from "./enemy-view.mjs";
+import { retime } from "./video-edit.mjs";
 
 const locked = (source) => ({ path: source.file, sha256: source.sha256 });
 const snap = (seconds, fps) => Math.max(1, Math.round(seconds * fps)) / fps;
@@ -50,11 +52,20 @@ export function rewindCuts(parts, fps, { width, height } = {}) {
     graph = "",
     inputs = "";
   parts.forEach(({ duration, overlay, from }, i) => {
+    const enemies = from?.enemies ?? [];
     const frames = Math.round(duration * fps);
     const feed = from ?? { video: overlay ? `[${i}:v:0]` : `[${i}:v]`, overlay: `[${i}:v:1]`, audio: `[${i}:a]` };
     total += frames;
     // Fehlt am Ende ein Bild, steht das letzte stehen. So passen Bild und Ton auch einzeln geschnittener Teile genau.
-    graph += `${feed.video}trim=end_frame=${frames},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop=${fps},trim=end_frame=${frames},setsar=1[${overlay ? "g" : "v"}${i}];`;
+    graph += `${feed.video}trim=end_frame=${frames},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop=${fps},trim=end_frame=${frames},setsar=1[${enemies.length ? "m" : overlay ? "g" : "v"}${i}];`;
+    if (enemies.length) {
+      // Gegner-Sicht auch im normalen Schnitt: kleines Fenster am Rand, unter dem TecMon-Overlay.
+      const segments = [{ from: 0, to: frames / fps, frames, take: 0 }];
+      const groups = enemyWindows({ enemies, segments, fps });
+      const to = `${overlay ? "g" : "v"}${i}`;
+      const chains = enemyChains({ enemies, groups, segments, frames, fps, width, height, from: `m${i}`, to, id: `n${i}`, retime });
+      graph += (chains.length ? chains : [`[m${i}]null[${to}]`]).join(";") + ";";
+    }
     if (overlay)
       graph +=
         `${feed.overlay}setpts=PTS-STARTPTS,scale=${width}:${height},setsar=1,format=yuva420p[h${i}];` +
@@ -95,7 +106,8 @@ export async function renderRewind({
   const h = job.short ? SHORT.height : height;
   const { scenes, featured } = planRewind(job, sources, fps);
   // Mit Edit-Stil bleibt das Overlay eine eigene Bildspur: Zoom, Farben und Balken treffen so nur das Spiel.
-  const separate = Boolean(job.branding.edit);
+  // Auch die Gegner-Sicht liegt unter dem Overlay.
+  const separate = Boolean(job.branding.edit) || sources.some((s) => s.enemies?.length);
   const switchSeconds = snap(SWITCH_SECONDS, fps);
   // Intro und Outro sind Pflicht, gewählt wird nur ihr Aussehen (title-looks-v1).
   const titles = Object.fromEntries(["intro", "outro"].map((kind) => {
@@ -251,6 +263,7 @@ export async function renderRewind({
   async function overlay({ index, duration, kills, badgeAt }) {
     const sequence = job.sequences[index],
       source = sources[index];
+    const enemies = source.enemies ?? [];
     const name = "scene-rewind-" + index;
     const scene = {
       meta: {
@@ -277,10 +290,10 @@ export async function renderRewind({
     const graph = separate ? game + "[game]format=yuv420p[v]" : game +
       `[1:v]scale=${w}:${h},format=yuva420p[overlay];[game][overlay]overlay=0:0:eof_action=repeat,format=yuv420p[v]`;
     await layer(name, "hud", scene, duration, base, (stream, args) =>
-      encode(name, ["-i", source.file, ...args], graph, source.info.audio ? "0:a:0" : "2:a:0", duration, [
-        locked(source),
-        stream,
-      ], separate ? "1:v" : null),
+      encode(name, ["-i", source.file, ...args, ...enemies.flatMap((e) => ["-i", e.file])], graph,
+        source.info.audio ? "0:a:0" : `${2 + enemies.length}:a:0`, duration,
+        [locked(source), stream, ...enemies.map(locked)], separate ? "1:v" : null,
+        enemies.map(({ t, from, view }, k) => ({ t, from, view, input: `[${2 + k}:v:0]` }))),
     );
     progress(`TecMon-Overlay für Szene ${++finished} von ${scenes.length} fertig …`);
   }

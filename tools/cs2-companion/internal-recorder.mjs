@@ -50,7 +50,7 @@ export const sequenceOutputFile = (folder, s) =>
 /** Spieler-Slots (Wert für spec_player) aus dem Auftrag; fehlt einer, muss die Demo neu ausgewertet werden. */
 export function jobSlots(job) {
   const slots = new Map();
-  for (const s of job.sequences) {
+  for (const s of job.sequences.flatMap((scene) => [scene, ...(scene.enemies || [])])) {
     if (!Number.isSafeInteger(s.slot)) return null;
     if (slots.has(s.steamId) && slots.get(s.steamId) !== s.slot) return null;
     slots.set(s.steamId, s.slot);
@@ -435,20 +435,35 @@ export async function recordInternal({
     await rm(actionsFile, { force: true }).catch(() => {});
     if (scriptFile) await rm(scriptFile, { force: true }).catch(() => {});
   }
+  const rawVideo = (s) => path.join(recording.outputFolderPath, sequenceName(s), "video." + recording.ffmpegSettings.videoContainer);
+  const scenes = recording.sequences.filter((s) => !s.enemyView);
   // Check all takes before encodeSequences removes any raw recording. Keep
   // older installations without the separate probe tool usable.
   const probe = system.probeVideo ??
     (existsSync(path.join(path.dirname(installation.ffmpegExe), "ffprobe.exe")) ? probeVideo : null);
   if (probe) {
-    const infos = await inParallel(workSlots(), recording.sequences, async (s) => {
-      const file = path.join(recording.outputFolderPath, sequenceName(s), "video." + recording.ffmpegSettings.videoContainer);
+    const infos = await inParallel(workSlots(), scenes, async (s) => {
+      const file = rawVideo(s);
       if (!existsSync(file)) throw new Error(`Raw files not found: Szene ${s.number} ohne Video.`);
       return probe(installation.ffmpegExe, file);
     });
-    recording.sequences.forEach((s, i) => log(checkCaptureTiming(job.sequences[s.number - 1], s.number - 1, job.tickRate, infos[i])));
+    scenes.forEach((s, i) => log(checkCaptureTiming(job.sequences[s.number - 1], s.number - 1, job.tickRate, infos[i])));
   } else log("Kein FFprobe verfügbar. Die Bilddauer konnte nicht mit den Demo-Ticks verglichen werden.");
+  // Eine Gegner-Sicht ist eine Zugabe: Fehlt sie, entsteht das Video trotzdem.
+  const views = recording.sequences.filter((s) => s.enemyView);
+  const good = await inParallel(workSlots(), views, async (s) => {
+    try {
+      if (!existsSync(rawVideo(s))) throw new Error("Aufnahme fehlt");
+      if (probe) checkCaptureTiming({ startTick: s.startTick, endTick: s.endTick }, s.number - 1, job.tickRate, await probe(installation.ffmpegExe, rawVideo(s)));
+      return true;
+    } catch (error) {
+      log(`Eine Gegner-Sicht fehlt im Video: ${error.message}`);
+      return false;
+    }
+  });
+  if (views.length) log(`Gegner-Sichten aufgenommen: ${good.filter(Boolean).length} von ${views.length}.`);
   log("Szenen mit FFmpeg zusammenführen …");
-  return encodeSequences(recording, installation.ffmpegExe, log, system.ffmpeg);
+  return encodeSequences({ ...recording, sequences: [...scenes, ...views.filter((_, i) => good[i])] }, installation.ffmpegExe, log, system.ffmpeg);
 }
 
 /** Ist alles für den eigenen Weg vorhanden? */

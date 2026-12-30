@@ -235,6 +235,29 @@ test("Gesamte Aufnahme ohne CS Demo Manager, mit Aufräumen", async () => {
   assert.ok(!existsSync(path.join(root, "game", "csgo", "csdm")));
   assert.ok(!existsSync(demo + ".json"), "Aktionsdatei entfernt");
   assert.match(await readFile(path.join(tools, "hlae", "ffmpeg", "ffmpeg.ini"), "utf8"), /Path=.*ffmpeg\.exe/);
+  // Eine fehlende Gegner-Sicht (enemy-view-v1) ist kein Grund, das ganze Video zu verlieren.
+  const kills = [[3300, 1, 0], [3400, 2, 0]];
+  const foes = [["76561198000000003", 7, 3300], ["76561198000000004", 8, 3400]].map(([steamId, slot, tick]) => ({ steamId, slot, tick, playerName: "Foe" }));
+  const views = validateJob(baseJob({ sequences: [{ ...baseJob().sequences[1], kills, enemies: foes }] }));
+  const withViews = recordingConfig(views, demo, output, "1080p60");
+  withViews.concatenateSequences = false;
+  naps = 0;
+  const lines = [];
+  const kept = await recordInternal({
+    recording: withViews, job: views, demo, installation, cs2Exe, cacheDir: path.join(dir, "cache"), log: (line) => lines.push(line),
+    system: {
+      ...system,
+      sleep: async () => {
+        if (cs2 && ++naps > 1) {
+          cs2 = false;
+          await fakeRecording(output, withViews.sequences.slice(0, 2));
+        }
+      },
+      probeVideo: async (_exe, file) => ({ duration: file.includes("1-sequence") ? 10 : 166 / 64, fps: 60 }),
+    },
+  });
+  assert.equal(kept.length, 2, "Szene und eine Sicht");
+  assert.match(lines.join("\n"), /Gegner-Sichten aufgenommen: 1 von 2/);
   // Läuft CS2 schon, startet nichts.
   cs2 = true;
   await assert.rejects(
