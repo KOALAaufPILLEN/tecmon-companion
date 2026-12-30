@@ -71,7 +71,7 @@ Chrome and Edge may request local-network access. If you decline, you can still 
 ## Give me a moment to record
 
 1. Open a match in the demo manager on TecMon.online. Choose players and scenes, then **Record in CS2**.
-2. If a sharecode is available, I fetch the original demo from Valve. Otherwise, your browser sends its loaded demo directly to me: up to **2 GB**, in validated chunks up to **4 MiB**.
+2. If a sharecode is available, I fetch the original demo from Valve and unpack it on your PC while it downloads. Otherwise, your browser sends its loaded demo directly to me: up to **2 GB**, in validated chunks up to **4 MiB**.
 3. I record, add branding and return the MP4 to the website. Watch the page for progress and errors; my speech bubble also tells you what I'm doing.
 4. Use the website's publishing controls for YouTube, with public or private visibility, and optional Discord. I don't receive their account credentials.
 
