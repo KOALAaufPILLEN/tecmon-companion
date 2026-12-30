@@ -9,3 +9,5 @@ tools/cs2-companion/public/rewind/*.min.js -text -whitespace linguist-vendored
 tools/cs2-companion/public/rewind/*.bin -text
 tools/cs2-companion/public/rewind/*.m4a -text
 tools/cs2-companion/public/rewind/*.webp -text
+native/bunzip2/bunzip2.rs text eol=lf
+tools/cs2-companion/test/fixtures/*.bz2 -text

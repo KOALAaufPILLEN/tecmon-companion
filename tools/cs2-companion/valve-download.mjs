@@ -13,7 +13,7 @@ import { mkdir, readFile, writeFile, rm, rename, open } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { gunzipSync } from "node:zlib";
-import { Bunzip2 } from "./bunzip2.mjs";
+import { createBunzip2 } from "./bunzip2-rust.mjs";
 import { shareCode, encodeShareCode } from "./share-code.mjs";
 
 /** Unveränderliches npm-Paket von boiler-writter, Prüfsumme aus der npm-Registry. */
@@ -242,7 +242,7 @@ async function fetchDemoFile(link, demo, request) {
   const out = createWriteStream(partial);
   const write = (bytes) =>
     new Promise((resolve, reject) => out.write(Buffer.from(bytes), (e) => (e ? reject(e) : resolve())));
-  const decoder = new Bunzip2();
+  const decoder = await createBunzip2();
   let written = 0;
   const pending = [];
   const sink = (bytes) => {

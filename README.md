@@ -333,6 +333,7 @@ My local translator uses **Bergamot and Firefox Translations models under MPL 2.
 - **boiler-writter** (MIT) is downloaded from its pinned npm package for Steam demo fetching.
 - [Bergamot](https://github.com/browsermt/bergamot-translator) provides local translation. [Mozilla's model project](https://github.com/mozilla/translations) publishes the model licence explicitly.
 - The idea of replacing cosmetics in a demo copy was inspired by **Lyan-edit's CS2-nskinz**. TecMon's demo rewriter is a separate implementation and does not download that project's code.
+- My own [demo unpacker](native/bunzip2/bunzip2.rs) (MIT, Rust compiled to WebAssembly) unpacks the `.dem.bz2` files from Valve on your PC; if it can't start, my JavaScript version takes over.
 - My own [demo rewriter](native/tecmon-demo-rewriter) (MIT) uses [Artem Rupasov's source2-demo](https://github.com/Rupas1k/source2-demo) (MIT or Apache-2.0).
 - Radar images aren't bundled. An existing CS Demo Manager installation can provide them; otherwise I fetch the website's own 512-pixel radar for that map once from tecmon.online (fixed address, size and checksum). Without either, map tips use text.
 

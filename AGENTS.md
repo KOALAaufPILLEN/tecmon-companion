@@ -1822,6 +1822,11 @@ eingebaut wurde, steht im Update-Protokoll dort.
 
 ## Eigene TecMon-Engine (`internal-recorder.mjs`, `valve-download.mjs`)
 
+- Demo-Entpacker in Rust (Nutzerentscheid 30.12.2026, ab 0.85.1): `.bz2` nur über `createBunzip2()` (`bunzip2-rust.mjs`) entpacken.
+  Quelltext `native/bunzip2/bunzip2.rs`, `bunzip2-wasm.mjs` nur über `node scripts/build-bunzip2-rust.mjs` bauen, nie von Hand ändern.
+  Quelltext und WebAssembly sind Byte für Byte gleich mit `scripts/bunzip2.rs` und `lib/demoReplay/bunzip2.wasm` in `tecmon`, beide nur
+  gemeinsam ändern. `bunzip2.mjs` bleibt als Ersatz; beide müssen auch bei kaputten Dateien dasselbe Ergebnis liefern
+  (`test/bunzip2.test.mjs` nicht lockern). Änderungen vorher und nachher an echten Demos messen.
 - Vorlauf nach jedem Demo-Sprung mindestens `SETTLE` (3 s, Nutzermeldung 29.12.2026 „Ragdolls springen wieder hoch“): CS2 baut
   Gefallene nach einem Sprung neu auf und lässt sie noch einmal umfallen. Nicht verkürzen, auch nicht zum Beschleunigen,
   außer eine echte Aufnahme zeigt, dass am Szenenanfang alle Toten liegen.

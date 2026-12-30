@@ -3,6 +3,19 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.85.1 · Demos schneller entpacken (30.12.2026)
+
+Nutzerentscheid vom 30.12.2026 („Ja, einbauen“ auf die Frage nach dem schnellen Rust-Entpacker im Companion). Stand: mit diesem
+Eintrag gemergt. Geprüft mit Node-Tests und mit zwei echten Demos des Nutzers im Linux-Container, das Ergebnis ist Byte für Byte
+gleich. Nicht geprüft: Zeiten auf dem PC des Nutzers und ein echter Download von Valve unter Windows.
+
+- **Rust statt JavaScript:** Lädt der Companion eine Demo selbst von Valve (Sharecode, Highlight-Video nach dem Match), entpackt sie
+  jetzt derselbe Rust-Kern wie auf der Webseite, als WebAssembly und weiter nur auf dem PC. Im Test sank die Zeit für Lesen, Entpacken
+  und Speichern bei einer Demo mit 269 MB von 29,7 auf 8,5 Sekunden und bei 367 MB von 39,4 auf 11,8 Sekunden. Der Download selbst
+  wird dadurch nicht schneller.
+- **Weniger Stocken:** Der Dienst war beim Entpacken bis zu 148 ms am Stück beschäftigt, jetzt höchstens 66 ms.
+- Lässt sich der Rust-Teil nicht starten, springt der bisherige Entpacker ein. Das steht dann im Protokoll.
+
 ## 0.85.0 · TecMon spricht acht Sprachen (30.12.2026)
 
 Nutzerwunsch vom 30.12.2026 („der tecmon auf der webseite braucht auch in den anderen sprachen texte genauso wie der companion“).
