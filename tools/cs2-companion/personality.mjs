@@ -2,11 +2,13 @@ import { readFile, writeFile, rename, mkdir } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { MAP_SPOTS } from "./map-spots.mjs";
+import { germanSpeech, t } from "./speech.mjs";
 
 /**
  * TecMons Persönlichkeit, Werte und Interaktionen. Alles bleibt lokal (pet.json).
  * Die Modi färben die Ansprache vor jedem Tipp sowie alle Interaktionen und spontanen Sprüche.
  * Der HUAN-Modus (ab 18, mit Bestätigung) liefert derben Trashtalk über das eigene Spiel: Aim, Waffenwahl, Quiz-Wissen und Spielweise. Flüche sind erlaubt, Beleidigungen von Personen oder Gruppen nicht.
+ * Alle Sprüche stehen hier auf Deutsch und werden erst beim Aussprechen über `t()` übersetzt (speech.mjs).
  */
 export const MODES = [
   { id: "nett", label: "Super nett", short: "Nett" },
@@ -143,21 +145,21 @@ export const WEAPON_OPENERS = {
 };
 
 function detectWeaponKey(text) {
-  const t = String(text || "");
-  if (t.startsWith("AWP:") || t.startsWith("SSG 08:")) return "awp";
-  if (t.startsWith("Desert Eagle:")) return "deagle";
-  if (t.startsWith("SG 553:")) return "sg553";
-  if (t.startsWith("AUG:")) return "aug";
-  if (t.startsWith("P90:") || t.startsWith("PP-Bizon:")) return "p90";
-  if (t.startsWith("AK-47:") || t.startsWith("Galil AR:")) return "ak47";
-  if (t.startsWith("M4A4:") || t.startsWith("M4A1-S:") || t.startsWith("FAMAS:")) return "m4";
-  if (/^(MP9|MAC-10|MP7|MP5-SD|UMP-45):/.test(t)) return "smg";
-  if (/^(Negev|M249):/.test(t)) return "lmg";
+  const tip = String(text || "");
+  if (tip.startsWith("AWP:") || tip.startsWith("SSG 08:")) return "awp";
+  if (tip.startsWith("Desert Eagle:")) return "deagle";
+  if (tip.startsWith("SG 553:")) return "sg553";
+  if (tip.startsWith("AUG:")) return "aug";
+  if (tip.startsWith("P90:") || tip.startsWith("PP-Bizon:")) return "p90";
+  if (tip.startsWith("AK-47:") || tip.startsWith("Galil AR:")) return "ak47";
+  if (tip.startsWith("M4A4:") || tip.startsWith("M4A1-S:") || tip.startsWith("FAMAS:")) return "m4";
+  if (/^(MP9|MAC-10|MP7|MP5-SD|UMP-45):/.test(tip)) return "smg";
+  if (/^(Negev|M249):/.test(tip)) return "lmg";
   return "";
 }
 
 /* Ansprache vor einem Tipp, für ALLE CS2- und Dota-2-Kategorien. */
-const OPENERS = {
+export const OPENERS = {
   nett: {
     death: [
       "Kein Ding, das passiert den Besten.",
@@ -416,7 +418,7 @@ const OPENERS = {
 };
 
 /* Sprüche bei direkten Interaktionen, Spielen, Quiz und spontanem Desktop-Chatter. */
-const LINES = {
+export const LINES = {
   poke: {
     nett: [
       "Hihi, das kitzelt!",
@@ -813,21 +815,20 @@ export function flavorTip(mode, category, text, rand = Math.random) {
     const wKey = detectWeaponKey(text);
     const wPool = wKey && WEAPON_OPENERS[wKey]?.[m];
     if (wPool && wPool.length) {
-      const opener = pick(wPool, rand, `wopener:${m}:${wKey}`);
-      return opener ? `${opener} ${text}` : text;
+      return `${t(pick(wPool, rand, `wopener:${m}:${wKey}`))} ${text}`;
     }
   }
   const table = OPENERS[m];
   const options = table[category] || table.default || [""];
   const opener = pick(options, rand, `opener:${m}:${category}`);
-  return opener ? `${opener} ${text}` : text;
+  return opener ? `${t(opener)} ${text}` : text;
 }
 
 export function petLine(mode, event, rand = Math.random) {
   const group = LINES[event];
   if (!group) return "";
   const m = MODE_IDS.has(mode) ? mode : "normal";
-  return pick(group[m] || group.normal, rand, `line:${m}:${event}`);
+  return t(pick(group[m] || group.normal, rand, `line:${m}:${event}`));
 }
 
 /** Level aus Erfahrung: jede Stufe braucht etwas mehr. */
@@ -846,7 +847,7 @@ export function quizQuestion(rand = Math.random) {
   const q = pick(pool, rand, "quiz");
   const others = maps.map((m) => m.name).filter((n) => n !== q.map).sort(() => rand() - 0.5).slice(0, 3);
   const options = [...others, q.map].sort(() => rand() - 0.5);
-  return { question: `Auf welcher Map liegt „${q.spot}“?`, options, answer: options.indexOf(q.map) };
+  return { question: t("Auf welcher Map liegt „{spot}“?", { spot: q.spot }), options, answer: options.indexOf(q.map) };
 }
 
 async function writeAtomic(file, text) {
@@ -860,7 +861,7 @@ const SLEEP_PER_HOUR = 60; // schlafend: lädt auf
 const MOOD_DRIFT_PER_HOUR = 6; // Laune bewegt sich langsam zu 60 zurück
 
 /** TecMons Werte: Level/XP, Laune, Energie, Freundschaft und Zähler. */
-export async function createPet(dir, { now = () => Date.now(), rand = Math.random } = {}) {
+export async function createPet(dir, { now = () => Date.now(), rand = Math.random, speech = germanSpeech } = {}) {
   const file = path.join(dir, "pet.json");
   let data = { mode: "normal", xp: 0, mood: 70, energy: 80, friendship: 0, asleep: false, at: now(), counts: {}, best: {} };
   try {
@@ -871,8 +872,8 @@ export async function createPet(dir, { now = () => Date.now(), rand = Math.rando
   let eventId = 0, event = null, saving = Promise.resolve();
 
   function tick() {
-    const t = now(), hours = Math.max(0, (t - (data.at || t)) / 3600000);
-    data.at = t;
+    const time = now(), hours = Math.max(0, (time - (data.at || time)) / 3600000);
+    data.at = time;
     if (data.asleep) data.energy = clamp(data.energy + hours * SLEEP_PER_HOUR);
     else data.energy = clamp(data.energy - hours * ENERGY_PER_HOUR);
     const drift = Math.min(Math.abs(60 - data.mood), hours * MOOD_DRIFT_PER_HOUR);
@@ -884,7 +885,7 @@ export async function createPet(dir, { now = () => Date.now(), rand = Math.rando
   }
   function say(kind, extra = {}) {
     const face = (data.mode === "huan" && HUAN_FACE[kind]) || FACE[kind] || "happy";
-    event = { id: ++eventId, kind, text: petLine(data.mode, kind, rand), face, at: now(), ...extra };
+    event = { id: ++eventId, kind, text: speech.run(() => petLine(data.mode, kind, rand)), face, at: now(), ...extra };
     return event;
   }
   function gain(xp, mood, friendship = 0) {

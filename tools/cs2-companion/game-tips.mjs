@@ -18,6 +18,7 @@
 import { SPRAY_PATTERNS } from "./spray-patterns.mjs";
 import { MAP_SPOTS, radarPoint, nearestSpot } from "./map-spots.mjs";
 import { techniqueText } from "./lineup-practice.mjs";
+import { decimal, germanSpeech, joinList, t } from "./speech.mjs";
 
 /** Hinweis beim Einschalten der Bomben-Anzeige (Bomben-Timer gelten bei FACEIT und in Turnieren oft als unerlaubt). */
 export const BOMB_NOTICE =
@@ -63,7 +64,7 @@ export const GRENADE_HOLDS = [0, 5, 10, 15, 20, 30];
 export const GRENADE_HOLD_DEFAULT = 15;
 
 /** Alternative Routen, wenn du an einem Spot oft stirbst. */
-const ALTERNATIVES = {
+export const ALTERNATIVES = {
   de_dust2: { "Long A": "Short", "Long Doors": "Short oder Mid", "Outside Long": "Mid zu Short", "Upper Tunnels": "Mid zu B", "Lower Tunnels": "Long A", Mid: "Long A oder Tunnels", Short: "Long A" },
   de_mirage: { "A-Ramp": "Palace", Palace: "A-Ramp oder Mid zu Connector", "Top-Mid": "Apartments zu B", Apartments: "Mid zu Short", Underpass: "Apartments", Short: "Apartments" },
   de_inferno: { Banana: "Apartments zu A", Apartments: "Mid zu Short", Mid: "Banana", Short: "Apartments" },
@@ -71,7 +72,7 @@ const ALTERNATIVES = {
   de_cbble: { "Long A": "Mid zu A Ramp", "B Halls": "Long A", Drop: "B Main", "B Main": "Drop", Courtyard: "Crypt zu B Halls" },
 };
 
-const LINEUP_WORD = { smoke: "Smoke", flash: "Flash", he: "HE-Granate" };
+export const LINEUP_WORD = { smoke: "Smoke", flash: "Flash", he: "HE-Granate" };
 /* Untere Ebene (eigenes Radarbild, das die Blase nicht zeigt): Standorte darunter bekommen keinen Strich. */
 const LOWER_BELOW = { de_nuke: -495, de_vertigo: 11700 };
 /** Ort eines Radarpunkts für die Lineup-Tipps: nächster Callout, Bombenplatz oder Spawn der Hauptebene. */
@@ -88,7 +89,7 @@ function lineupPlace(spots, point) {
     }
   }
   if (!best) return "";
-  return best.kind === "site" ? `Bombenplatz ${best.label}` : best.kind === "spawn" ? `${best.label}-Spawn` : best.label;
+  return best.kind === "site" ? t("Bombenplatz {place}", { place: best.label }) : best.kind === "spawn" ? t("{side}-Spawn", { side: best.label }) : best.label;
 }
 
 /** Anzeigenamen für Karten ohne Eintrag in MAP_SPOTS (interner Name weicht stark ab). */
@@ -108,7 +109,7 @@ const BRIEFING_LIMIT = 3;
 const SESSION_GAP = 30 * 60 * 1000;
 const LONG_SESSION = 2 * 60 * 60 * 1000;
 
-const GRENADES = {
+export const GRENADES = {
   weapon_flashbang: "Flash",
   weapon_smokegrenade: "Smoke",
   weapon_hegrenade: "HE-Granate",
@@ -117,7 +118,7 @@ const GRENADES = {
 };
 
 /* Beschreibung passend zum Einschlagmuster aus spray-patterns.mjs: Muster nach links heißt Maus nach rechts. */
-const SPRAY = {
+export const SPRAY = {
   weapon_ak47:
     "AK-47: Schuss 1 bis 9 steigen steil, also Maus kräftig nach unten ziehen. Danach wandert das Muster nach links (Maus nach rechts), ab etwa Schuss 17 nach rechts (Maus nach links). Auf Distanz lieber Bursts von 3 bis 5 Kugeln.",
   weapon_m4a1:
@@ -151,10 +152,10 @@ const SPRAY = {
 };
 
 function sprayText(name) {
-  if (SPRAY[name]) return SPRAY[name];
+  if (SPRAY[name]) return t(SPRAY[name]);
   const pattern = SPRAY_PATTERNS[name];
   return pattern
-    ? `${pattern.label}: So landet ein Spray ohne Ausgleich. Zieh die Maus entgegen dem Muster und stoppe nach 5 bis 10 Schuss.`
+    ? t("{weapon}: So landet ein Spray ohne Ausgleich. Zieh die Maus entgegen dem Muster und stoppe nach 5 bis 10 Schuss.", { weapon: pattern.label })
     : "";
 }
 
@@ -164,7 +165,7 @@ function sprayVisual(name) {
 }
 
 
-const MAP_TIPS = {
+export const MAP_TIPS = {
   de_mirage: {
     T: [
       "Mirage: Eine Window-Smoke von T-Spawn öffnet Mid für dein Team.",
@@ -257,7 +258,7 @@ const MAP_TIPS = {
   },
 };
 
-const GENERIC_TIPS = {
+export const GENERIC_TIPS = {
   T: [
     "Spielt mit Default: Erst Infos sammeln, spät entscheiden und dann gemeinsam auf einen Platz.",
     "Nach dem Plant: Crossfire-Positionen einnehmen statt allein auf der Bombe zu sitzen.",
@@ -271,7 +272,7 @@ const GENERIC_TIPS = {
 };
 
 const number = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
-const dollars = (value) => `${number(value).toLocaleString("de-DE")} $`;
+const dollars = (value) => t("{amount} $", { amount: number(value) });
 
 /** Verlustbonus der nächsten Niederlage in CS2 (1.400 $ bis 3.400 $). */
 export function nextLossBonus(losses) {
@@ -315,7 +316,7 @@ function grenadesOf(player) {
     const label = GRENADES[weapon?.name];
     if (!label) continue;
     const count = Math.max(1, number(weapon.ammo_reserve));
-    for (let i = 0; i < count; i++) names.push(label);
+    for (let i = 0; i < count; i++) names.push(t(label));
   }
   return names;
 }
@@ -324,7 +325,7 @@ function list(items) {
   const counts = new Map();
   for (const item of items) counts.set(item, (counts.get(item) || 0) + 1);
   const parts = [...counts].map(([name, count]) => (count > 1 ? `${count} × ${name}` : name));
-  return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} und ${parts.at(-1)}` : parts[0];
+  return joinList(parts);
 }
 
 function activeWeapon(player) {
@@ -374,7 +375,6 @@ function sumWeapons(list) {
 }
 
 const share = (part, total) => Math.round((part / total) * 100);
-const decimal = (value) => value.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /**
  * Tipps aus eigenen, gemessenen Summen. Schwächen zuerst, danach Lob. Jede Regel braucht
@@ -387,72 +387,72 @@ export function habitAdvice(h, scope, side = "", weapons = null) {
   const kd = (kills, deaths) => (deaths ? kills / deaths : kills);
   const sideKd = { T: kd(h.tKills, h.tDeaths), CT: kd(h.ctKills, h.ctDeaths) };
   const other = side === "CT" ? "T" : "CT";
-  const fmt = (v) => v.toFixed(2).replace(".", ",");
+  const fmt = (v) => decimal(v, 2);
   /* Seitenbezogen zuerst, weil sie genau zur gerade beginnenden Hälfte passen. */
   if ((side === "T" || side === "CT") && h[`${side.toLowerCase()}Deaths`] >= 20 && h[`${other.toLowerCase()}Deaths`] >= 20) {
     if (sideKd[side] < 0.8 && sideKd[other] >= 1)
-      tips.push({ key: `side-${side}`, text: `${scope} liegt deine K/D als ${side} bei ${fmt(sideKd[side])}, als ${other} bei ${fmt(sideKd[other])}. Spiel diese Hälfte mehr mit deinem Team und such dir Positionen, in denen du getradet wirst.` });
+      tips.push({ key: `side-${side}`, text: t("{scope} liegt deine K/D als {side} bei {kd}, als {other} bei {otherKd}. Spiel diese Hälfte mehr mit deinem Team und such dir Positionen, in denen du getradet wirst.", { scope, side, kd: fmt(sideKd[side]), other, otherKd: fmt(sideKd[other]) }) });
     else if (sideKd[side] >= 1.2 && sideKd[side] > sideKd[other])
-      tips.push({ key: `side-${side}`, text: `${scope} ist ${side} deine stärkere Seite (K/D ${fmt(sideKd[side])}). Übernimm Verantwortung und fordere die wichtigen Positionen.` });
+      tips.push({ key: `side-${side}`, text: t("{scope} ist {side} deine stärkere Seite (K/D {kd}). Übernimm Verantwortung und fordere die wichtigen Positionen.", { scope, side, kd: fmt(sideKd[side]) }) });
   }
   if (side === "T" && h.tAlive >= 2000 && h.tAlone / h.tAlive >= 0.4 && h.deaths >= 20 && h.tradedDeaths / h.deaths < 0.3)
-    tips.push({ key: "lurk", text: `${scope} warst du als T ${share(h.tAlone, h.tAlive)} % deiner Zeit ohne Mitspieler in der Nähe und wurdest selten getradet. Als Lurker gezielt Infos holen und Timings mit dem Team absprechen, sonst lieber beim Team bleiben.` });
+    tips.push({ key: "lurk", text: t("{scope} warst du als T {n} % deiner Zeit ohne Mitspieler in der Nähe und wurdest selten getradet. Als Lurker gezielt Infos holen und Timings mit dem Team absprechen, sonst lieber beim Team bleiben.", { scope, n: share(h.tAlone, h.tAlive) }) });
   if (side === "T" && h.bombRounds >= 10 && h.bombLost / h.bombRounds >= 0.3)
-    tips.push({ key: "bomb", text: `${scope} bist du in ${h.bombLost} von ${h.bombRounds} Runden mit der Bombe gestorben, ohne zu planten. Mit der Bombe nicht als Erster peeken, sondern hinter dem Team bleiben.` });
+    tips.push({ key: "bomb", text: t("{scope} bist du in {n} von {all} Runden mit der Bombe gestorben, ohne zu planten. Mit der Bombe nicht als Erster peeken, sondern hinter dem Team bleiben.", { scope, n: h.bombLost, all: h.bombRounds }) });
   if (side === "T" && h.plants >= 8 && h.soloPlants / h.plants >= 0.5)
-    tips.push({ key: "soloplant", text: `${scope} hast du ${h.soloPlants} von ${h.plants} Bomben ohne Mitspieler in der Nähe gelegt. Warte kurz auf Deckung, bevor du plantest.` });
+    tips.push({ key: "soloplant", text: t("{scope} hast du {n} von {all} Bomben ohne Mitspieler in der Nähe gelegt. Warte kurz auf Deckung, bevor du plantest.", { scope, n: h.soloPlants, all: h.plants }) });
   if (side === "CT" && weapons) {
     const acc = (w) => (w && w[2] >= 150 ? w[3] / w[2] : null);
     const m4 = acc(weapons.m4a1);
     const m4s = acc(weapons.m4a1_silencer);
     if (m4 !== null && m4s !== null && Math.abs(m4 - m4s) >= 0.05) {
       const [best, worse, a, b] = m4s > m4 ? ["M4A1-S", "M4A4", m4s, m4] : ["M4A4", "M4A1-S", m4, m4s];
-      tips.push({ key: "m4", text: `${scope} triffst du mit der ${best} ${Math.round(a * 100)} % deiner Schüsse, mit der ${worse} nur ${Math.round(b * 100)} %. Kauf dir lieber die ${best}.` });
+      tips.push({ key: "m4", text: t("{scope} triffst du mit der {best} {n} % deiner Schüsse, mit der {worse} nur {m} %. Kauf dir lieber die {best}.", { scope, best, n: Math.round(a * 100), worse, m: Math.round(b * 100) }) });
     }
   }
   if (openings >= 10 && h.openingDeaths / openings >= 0.6)
-    tips.push({ key: "opening", text: `${scope} hast du ${h.openingDeaths} von ${openings} Eröffnungsduellen verloren. Geh zum Rundenstart nicht allein als Erster rein, sondern mit Flash oder zu zweit.` });
+    tips.push({ key: "opening", text: t("{scope} hast du {n} von {all} Eröffnungsduellen verloren. Geh zum Rundenstart nicht allein als Erster rein, sondern mit Flash oder zu zweit.", { scope, n: h.openingDeaths, all: openings }) });
   if (h.deaths >= 30 && h.tradedDeaths / h.deaths < 0.2)
-    tips.push({ key: "trade", text: `${scope} wurden nur ${share(h.tradedDeaths, h.deaths)} % deiner Tode getradet. Bleib näher an deinem Team, damit ein Mitspieler sofort nachziehen kann.` });
+    tips.push({ key: "trade", text: t("{scope} wurden nur {n} % deiner Tode getradet. Bleib näher an deinem Team, damit ein Mitspieler sofort nachziehen kann.", { scope, n: share(h.tradedDeaths, h.deaths) }) });
   if (h.shots >= 300 && h.shotsMoving / h.shots >= 0.3)
-    tips.push({ key: "moving", text: `${scope} kamen ${share(h.shotsMoving, h.shots)} % deiner Schüsse aus der Bewegung. Vor dem Schuss kurz stoppen (Counter-Strafe), dann treffen Gewehre deutlich besser.` });
+    tips.push({ key: "moving", text: t("{scope} kamen {n} % deiner Schüsse aus der Bewegung. Vor dem Schuss kurz stoppen (Counter-Strafe), dann treffen Gewehre deutlich besser.", { scope, n: share(h.shotsMoving, h.shots) }) });
   if (h.hits >= 200 && h.headHits / h.hits < 0.15)
-    tips.push({ key: "head", text: `${scope} gingen nur ${share(h.headHits, h.hits)} % deiner Treffer an den Kopf. Halte das Fadenkreuz auf Kopfhöhe an den Ecken, wo Gegner auftauchen.` });
+    tips.push({ key: "head", text: t("{scope} gingen nur {n} % deiner Treffer an den Kopf. Halte das Fadenkreuz auf Kopfhöhe an den Ecken, wo Gegner auftauchen.", { scope, n: share(h.headHits, h.hits) }) });
   if (weapons?.awp && weapons.awp[2] >= 40 && weapons.awp[3] / weapons.awp[2] < 0.3)
-    tips.push({ key: "awp", text: `${scope} trifft nur jeder ${Math.max(2, Math.round(weapons.awp[2] / Math.max(1, weapons.awp[3])))}. AWP-Schuss. Lass den Gegner in dein Fadenkreuz laufen, statt hinterherzuflicken, und schieß erst, wenn das Visier ruhig ist.` });
+    tips.push({ key: "awp", text: t("{scope} trifft nur jeder {n}. AWP-Schuss. Lass den Gegner in dein Fadenkreuz laufen, statt hinterherzuflicken, und schieß erst, wenn das Visier ruhig ist.", { scope, n: Math.max(2, Math.round(weapons.awp[2] / Math.max(1, weapons.awp[3]))) }) });
   if (h.deaths >= 20 && h.unusedNades / h.deaths >= 0.6)
-    tips.push({ key: "nades", text: `${scope} hattest du beim Tod im Schnitt ${decimal(h.unusedNades / h.deaths)} ungenutzte Granaten dabei. Wirf sie, bevor du in einen Kampf gehst.` });
+    tips.push({ key: "nades", text: t("{scope} hattest du beim Tod im Schnitt {n} ungenutzte Granaten dabei. Wirf sie, bevor du in einen Kampf gehst.", { scope, n: decimal(h.unusedNades / h.deaths) }) });
   if (h.rounds >= 60 && h.grenades / rounds < 0.8)
-    tips.push({ key: "utility", text: `${scope} hast du im Schnitt nur ${decimal(h.grenades / rounds)} Granaten pro Runde geworfen. Kauf in jeder Full-Buy-Runde Flash und Smoke und setz sie für dein Team ein.` });
+    tips.push({ key: "utility", text: t("{scope} hast du im Schnitt nur {n} Granaten pro Runde geworfen. Kauf in jeder Full-Buy-Runde Flash und Smoke und setz sie für dein Team ein.", { scope, n: decimal(h.grenades / rounds) }) });
   if (h.flashes >= 10 && h.teamFlashed > h.enemiesFlashed)
-    tips.push({ key: "teamflash", text: `${scope} haben deine Flashes öfter Mitspieler (${h.teamFlashed}) als Gegner (${h.enemiesFlashed}) geblendet. Sag sie vorher an und wirf sie so, dass dein Team nicht hineinschaut.` });
+    tips.push({ key: "teamflash", text: t("{scope} haben deine Flashes öfter Mitspieler ({team}) als Gegner ({enemies}) geblendet. Sag sie vorher an und wirf sie so, dass dein Team nicht hineinschaut.", { scope, team: h.teamFlashed, enemies: h.enemiesFlashed }) });
   if (h.flashes >= 15 && h.selfFlashed / h.flashes >= 0.3)
-    tips.push({ key: "selfflash", text: `${scope} hast du dich ${h.selfFlashed}× mit deinen eigenen Flashes geblendet. Wirf sie über eine Kante oder dreh dich kurz weg, bevor sie zündet.` });
+    tips.push({ key: "selfflash", text: t("{scope} hast du dich {n}× mit deinen eigenen Flashes geblendet. Wirf sie über eine Kante oder dreh dich kurz weg, bevor sie zündet.", { scope, n: h.selfFlashed }) });
   if (h.rounds >= 40 && h.teamDamage / rounds >= 5)
-    tips.push({ key: "teamdamage", text: `${scope} hast du im Schnitt ${Math.round(h.teamDamage / rounds)} Schaden pro Runde an Mitspielern gemacht. Achte auf deine Schusslinie und wirf Molotovs nicht in Positionen deines Teams.` });
+    tips.push({ key: "teamdamage", text: t("{scope} hast du im Schnitt {n} Schaden pro Runde an Mitspielern gemacht. Achte auf deine Schusslinie und wirf Molotovs nicht in Positionen deines Teams.", { scope, n: Math.round(h.teamDamage / rounds) }) });
   if (h.roundsAfterLoss >= 20 && h.roundsAfterWin >= 20) {
     const afterLoss = h.killsAfterLoss / h.roundsAfterLoss;
     const afterWin = h.killsAfterWin / h.roundsAfterWin;
     if (afterWin >= 0.5 && afterLoss < afterWin * 0.7)
-      tips.push({ key: "tilt", text: `${scope} machst du nach verlorenen Runden weniger Kills (${decimal(afterLoss)} statt ${decimal(afterWin)} pro Runde). Nach einer Niederlage kurz durchatmen und die nächste Runde ruhig angehen.` });
+      tips.push({ key: "tilt", text: t("{scope} machst du nach verlorenen Runden weniger Kills ({loss} statt {win} pro Runde). Nach einer Niederlage kurz durchatmen und die nächste Runde ruhig angehen.", { scope, loss: decimal(afterLoss), win: decimal(afterWin) }) });
   }
   /* Lob zum Schluss. */
   if (h.clutchPlayed >= 8 && h.clutchWon / h.clutchPlayed >= 0.35)
-    tips.push({ key: "clutch", text: `${scope} hast du ${h.clutchWon} von ${h.clutchPlayed} Clutches gewonnen. Wenn du als Letzter übrig bist, bleib ruhig. Das kannst du.` });
+    tips.push({ key: "clutch", text: t("{scope} hast du {n} von {all} Clutches gewonnen. Wenn du als Letzter übrig bist, bleib ruhig. Das kannst du.", { scope, n: h.clutchWon, all: h.clutchPlayed }) });
   if (openings >= 10 && h.openingKills / openings >= 0.6)
-    tips.push({ key: "entry", text: `${scope} hast du ${h.openingKills} von ${openings} Eröffnungsduellen gewonnen. Als Entry bist du stark, nimm die ersten Duelle mit Selbstvertrauen.` });
+    tips.push({ key: "entry", text: t("{scope} hast du {n} von {all} Eröffnungsduellen gewonnen. Als Entry bist du stark, nimm die ersten Duelle mit Selbstvertrauen.", { scope, n: h.openingKills, all: openings }) });
   if (h.flashes >= 15 && h.flashAssists >= 8)
-    tips.push({ key: "flashassist", text: `${scope} haben deine Flashes ${h.flashAssists} Kills vorbereitet. Gute Support-Arbeit, sag deine Flashes weiter an.` });
+    tips.push({ key: "flashassist", text: t("{scope} haben deine Flashes {n} Kills vorbereitet. Gute Support-Arbeit, sag deine Flashes weiter an.", { scope, n: h.flashAssists }) });
   if (h.rounds >= 60 && h.damage / rounds >= 90)
-    tips.push({ key: "adr", text: `${scope} machst du ${Math.round(h.damage / rounds)} Schaden pro Runde. Das ist stark, bleib bei deinem Spiel.` });
+    tips.push({ key: "adr", text: t("{scope} machst du {n} Schaden pro Runde. Das ist stark, bleib bei deinem Spiel.", { scope, n: Math.round(h.damage / rounds) }) });
   if (h.multi3 >= 6)
-    tips.push({ key: "multi", text: `${scope} hattest du ${h.multi3} Runden mit drei oder mehr Kills. Du kannst Runden allein drehen, such dir dafür aber gute Trades.` });
+    tips.push({ key: "multi", text: t("{scope} hattest du {n} Runden mit drei oder mehr Kills. Du kannst Runden allein drehen, such dir dafür aber gute Trades.", { scope, n: h.multi3 }) });
   if (weapons) {
     const best = Object.entries(weapons)
       .filter(([, w]) => w[0] >= 20 && w[1] / w[0] >= 0.55)
       .sort((a, b) => b[1][0] - a[1][0])[0];
     if (best)
-      tips.push({ key: "weaponpraise", text: `${scope} sind ${share(best[1][1], best[1][0])} % deiner Kills mit der ${weaponLabel(best[0])} Headshots. Deine Zielhöhe passt.` });
+      tips.push({ key: "weaponpraise", text: t("{scope} sind {n} % deiner Kills mit der {weapon} Headshots. Deine Zielhöhe passt.", { scope, n: share(best[1][1], best[1][0]), weapon: weaponLabel(best[0]) }) });
   }
   return tips;
 }
@@ -474,6 +474,8 @@ export function createGameTips({
   grenades = { cards: () => [], prepare: () => {}, offer: () => 0 },
   /* Sekunden, die das Bild der Standard-Smoke nach Rundenstart stehen bleibt (eine Zahl aus GRENADE_HOLDS). */
   grenadeHold = () => GRENADE_HOLD_DEFAULT,
+  /* Sprache der Tipps (speech.mjs); Standard Deutsch. */
+  speech = germanSpeech,
 } = {}) {
   let tipId = 0;
   let current = null;
@@ -574,10 +576,10 @@ export function createGameTips({
         key: `match-point-${round}`,
         text:
           ours && theirs
-            ? "Beide Teams brauchen nur noch eine Runde. Alles ausgeben, Sparen bringt nichts mehr."
+            ? t("Beide Teams brauchen nur noch eine Runde. Alles ausgeben, Sparen bringt nichts mehr.")
             : ours
-              ? `Matchball für euch, noch eine Runde bis ${winAt}. Volle Ausrüstung, aber nicht überhastet spielen.`
-              : "Matchball für den Gegner. Alles ausgeben, Sparen bringt jetzt nichts mehr.",
+              ? t("Matchball für euch, noch eine Runde bis {n}. Volle Ausrüstung, aber nicht überhastet spielen.", { n: winAt })
+              : t("Matchball für den Gegner. Alles ausgeben, Sparen bringt jetzt nichts mehr."),
       };
     }
     if (kind === "pistol")
@@ -585,35 +587,35 @@ export function createGameTips({
         key: `pistol-${round}`,
         text:
           side === "CT"
-            ? "Pistolenrunde: Mit 800 $ wirkt Kevlar oder ein Defuse-Kit mit einer Granate oft mehr als eine bessere Pistole."
-            : "Pistolenrunde: Kevlar (650 $) oder Flash und Smoke kaufen und gemeinsam mit dem Team pushen.",
+            ? t("Pistolenrunde: Mit 800 $ wirkt Kevlar oder ein Defuse-Kit mit einer Granate oft mehr als eine bessere Pistole.")
+            : t("Pistolenrunde: Kevlar (650 $) oder Flash und Smoke kaufen und gemeinsam mit dem Team pushen."),
       };
     if (kind === "overtime-start")
       return {
         key: `ot-${round}`,
-        text: `Verlängerung: Ihr startet mit ${dollars(OVERTIME_MONEY)}. Full Buy mit kompletter Utility, Sparen lohnt sich nicht.`,
+        text: t("Verlängerung: Ihr startet mit {money}. Full Buy mit kompletter Utility, Sparen lohnt sich nicht.", { money: dollars(OVERTIME_MONEY) }),
       };
     if (kind === "last-of-half" && money >= 1000)
       return {
         key: `last-${round}`,
-        text: `Letzte Runde vor dem Seitenwechsel: Deine ${dollars(money)} verfallen danach. Gib alles aus.`,
+        text: t("Letzte Runde vor dem Seitenwechsel: Deine {money} verfallen danach. Gib alles aus.", { money: dollars(money) }),
       };
     const full = FULL_BUY[side] || FULL_BUY.T;
     const bonus = nextLossBonus(ownLosses(map, side));
     if (money >= full + 4000)
       return {
         key: "rich",
-        text: `Du hast ${dollars(money)}: Full Buy und danach genug übrig, um einem Mitspieler eine Waffe zu kaufen.`,
+        text: t("Du hast {money}: Full Buy und danach genug übrig, um einem Mitspieler eine Waffe zu kaufen.", { money: dollars(money) }),
       };
     if (money >= full) return { key: "full", text: "" };
     if (money + bonus >= full)
       return {
         key: "eco",
-        text: `Eco empfohlen (${dollars(money)}). Selbst bei einer Niederlage hast du nächste Runde mindestens ${dollars(money + bonus)} für einen Full Buy.`,
+        text: t("Eco empfohlen ({money}). Selbst bei einer Niederlage hast du nächste Runde mindestens {next} für einen Full Buy.", { money: dollars(money), next: dollars(money + bonus) }),
       };
     return {
       key: "tight",
-      text: `Knapp bei Kasse: ${dollars(money)}, Verlustbonus bei Niederlage ${dollars(bonus)}. Mit dem Team absprechen, ob ihr gemeinsam spart oder gemeinsam force-buyt.`,
+      text: t("Knapp bei Kasse: {money}, Verlustbonus bei Niederlage {bonus}. Mit dem Team absprechen, ob ihr gemeinsam spart oder gemeinsam force-buyt.", { money: dollars(money), bonus: dollars(bonus) }),
     };
   }
 
@@ -626,15 +628,15 @@ export function createGameTips({
     const notes = [];
     if (!allowed("buy")) return;
     if (number(state.armor) === 0 && money >= 650)
-      notes.push(`Ohne Rüstung unterwegs, obwohl du ${dollars(money)} hast.`);
+      notes.push(t("Ohne Rüstung unterwegs, obwohl du {money} hast.", { money: dollars(money) }));
     else if (number(state.armor) < 70 && money >= 650)
-      notes.push(`Deine Weste hat nur noch ${number(state.armor)}. Eine neue kostet 650 $ und lohnt sich.`);
+      notes.push(t("Deine Weste hat nur noch {n}. Eine neue kostet 650 $ und lohnt sich.", { n: number(state.armor) }));
     else if (number(state.armor) > 0 && !state.helmet && money >= 350)
-      notes.push("Kein Helm gekauft. Ohne Helm ist ein Kopftreffer mit dem Gewehr fast immer tödlich.");
+      notes.push(t("Kein Helm gekauft. Ohne Helm ist ein Kopftreffer mit dem Gewehr fast immer tödlich."));
     if (own.team === "CT" && !state.defusekit && money >= 400)
-      notes.push("Kein Defuse-Kit (400 $). Mit Kit dauert das Entschärfen 5 statt 10 Sekunden.");
+      notes.push(t("Kein Defuse-Kit (400 $). Mit Kit dauert das Entschärfen 5 statt 10 Sekunden."));
     if (money >= 5000)
-      notes.push(`Noch ${dollars(money)} übrig. Wirf einem Mitspieler eine Waffe, solange die Kaufzeit läuft.`);
+      notes.push(t("Noch {money} übrig. Wirf einem Mitspieler eine Waffe, solange die Kaufzeit läuft.", { money: dollars(money) }));
     if (notes.length) publish({ text: notes.slice(0, 2).join(" "), category: "buy", round });
   }
 
@@ -645,7 +647,7 @@ export function createGameTips({
     if (match.mapShown.has(key)) return false;
     match.mapShown.add(key);
     const tipPool = MAP_TIPS[mapName]?.[side] || GENERIC_TIPS[side] || [];
-    const extra = tipPool.length ? ` ${tipPool[match.mapTip++ % tipPool.length].replace(/^[^:]+: /, "")}` : "";
+    const extra = tipPool.length ? ` ${t(tipPool[match.mapTip++ % tipPool.length]).replace(/^[^:]+: /, "")}` : "";
     if (!data) {
       if (extra) push(extra.trim(), { priority: 2, category: "map", round });
       return true;
@@ -654,8 +656,8 @@ export function createGameTips({
     const image = radarPath(mapName);
     // Ohne festgelegte Schwerpunkte nur die Callouts zeigen, nichts als „wichtig“ ausgeben.
     const intro = hot.length
-      ? `${data.name} als ${side}: Die wichtigsten Spots sind ${list(hot)}.`
-      : `${data.name} als ${side}: Auf der Karte stehen die Callouts.`;
+      ? t("{map} als {side}: Die wichtigsten Spots sind {spots}.", { map: data.name, side, spots: list(hot) })
+      : t("{map} als {side}: Auf der Karte stehen die Callouts.", { map: data.name, side });
     if (!hot.length && !image) {
       if (extra) push(extra.trim(), { priority: 2, category: "map", round });
       return true;
@@ -698,11 +700,12 @@ export function createGameTips({
       const to = upper ? point(l.to[0], l.to[1]) : null;
       if (from && to) lines.push({ x1: from.x, y1: from.y, x2: to.x, y2: to.y, n: String(i + 1) });
       const target = lineupPlace(spots, to), start = lineupPlace(spots, from);
-      const grenade = l.kind === "molotov" ? (l.side === "ct" ? "Brandgranate" : "Molotov") : LINEUP_WORD[l.kind];
-      return `${i + 1}) ${grenade}${target ? ` auf ${target}` : ""}${start ? ` von ${start}` : ""}: ${techniqueText(l)} (${l.count}× von ${l.players} Pros).`;
+      const grenade = l.kind === "molotov" ? (l.side === "ct" ? t("Brandgranate") : t("Molotov")) : t(LINEUP_WORD[l.kind]);
+      const way = `${target ? ` ${t("auf {place}", { place: target })}` : ""}${start ? ` ${t("von {place}", { place: start })}` : ""}`;
+      return t("{n}) {grenade}{way}: {technique} ({count}× von {players} Pros).", { n: i + 1, grenade, way, technique: techniqueText(l), count: l.count, players: l.players });
     });
     const image = lines.length ? radarPath(mapName) : "";
-    push(`Pro-Lineups als ${side} auf ${spots?.name || mapTitle(mapName)}: ${parts.join(" ")} Üben: Spiele › CS2 › Lineups üben.`, {
+    push(t("Pro-Lineups als {side} auf {map}: {throws} Üben: Spiele › CS2 › Lineups üben.", { side, map: spots?.name || mapTitle(mapName), throws: parts.join(" ") }), {
       priority: 2,
       category: "lineup",
       round,
@@ -723,7 +726,7 @@ export function createGameTips({
     if (!cards.length) {
       const bytes = offered.has(mapName) ? 0 : grenades.offer(mapName);
       if (bytes)
-        push(`Für ${mapTitle(mapName)} gibt es ein Granaten-Paket mit den Standard-Smokes (${(bytes / 1e6).toFixed(1).replace(".", ",")} MB). Laden: Spiele › CS2 › Granaten-Pakete.`, { priority: 1, category: "grenade", round, offer: mapName });
+        push(t("Für {map} gibt es ein Granaten-Paket mit den Standard-Smokes ({size} MB). Laden: Spiele › CS2 › Granaten-Pakete.", { map: mapTitle(mapName), size: decimal(bytes / 1e6) }), { priority: 1, category: "grenade", round, offer: mapName });
       return false;
     }
     const card = cards[match.grenadeTip[key]++ % cards.length];
@@ -732,7 +735,7 @@ export function createGameTips({
     const from = spots?.radar && upper ? radarPoint(spots.radar, card.from[0], card.from[1]) : null;
     const to = spots?.radar && upper ? radarPoint(spots.radar, card.to[0], card.to[1]) : null;
     const radar = from && to ? radarPath(mapName) : "";
-    push(`${card.title}\nStehen: ${card.stand}\nZielen: ${card.aim}\nWurf: ${card.technique}`, {
+    push(t("{title}\nStehen: {stand}\nZielen: {aim}\nWurf: {technique}", { title: card.title, stand: card.stand, aim: card.aim, technique: card.technique }), {
       priority: 4,
       category: "grenade",
       round,
@@ -748,7 +751,7 @@ export function createGameTips({
     const spots = MAP_SPOTS[mapName];
     if (!stats || !stats.matches) return;
     const name = mapTitle(mapName);
-    const recent = `In deinen letzten ${stats.matches} ${stats.matches === 1 ? "Match" : "Matches"} auf ${name}`;
+    const recent = stats.matches === 1 ? t("In deinen letzten {n} Match auf {map}", { n: 1, map: name }) : t("In deinen letzten {n} Matches auf {map}", { n: stats.matches, map: name });
     const sideKey = side === "CT" ? 1 : 0;
     const deaths = (stats.deaths || []).filter((d) => d[2] === sideKey || d[2] === -1);
     if (spots?.radar && deaths.length >= 6) {
@@ -768,11 +771,11 @@ export function createGameTips({
         const advice =
           side === "T"
             ? other
-              ? ` Probier mal eine andere Route, zum Beispiel ${other}.`
-              : " Probier mal eine andere Route oder komm dort mit Flash und einem Mitspieler."
-            : " Spiel dort mal einen anderen Winkel, wechsle nach einem Kill die Position oder lass dich zurückfallen.";
+              ? t("Probier mal eine andere Route, zum Beispiel {place}.", { place: t(other) })
+              : t("Probier mal eine andere Route oder komm dort mit Flash und einem Mitspieler.")
+            : t("Spiel dort mal einen anderen Winkel, wechsle nach einem Kill die Position oder lass dich zurückfallen.");
         const image = radarPath(mapName);
-        push(`${recent} bist du als ${side} ${count}× bei ${label} gestorben (${share} % deiner Tode).${advice}`, {
+        push(`${t("{scope} bist du als {side} {n}× bei {place} gestorben ({share} % deiner Tode).", { scope: recent, side, n: count, place: label, share })} ${advice}`, {
           priority: 3,
           category: "history",
           round,
@@ -795,9 +798,9 @@ export function createGameTips({
     if (rounds >= 30) {
       const rate = Math.round((won / rounds) * 100);
       if (rate < 45)
-        push(`${recent} gewinnst du als ${side} nur ${rate} % der Runden. Spiel diese Hälfte bewusst mit deinem Team und nimm dir keine Solo-Peeks.`, { priority: 2, category: "history", round });
+        push(t("{scope} gewinnst du als {side} nur {n} % der Runden. Spiel diese Hälfte bewusst mit deinem Team und nimm dir keine Solo-Peeks.", { scope: recent, side, n: rate }), { priority: 2, category: "history", round });
       else if (rate >= 58)
-        push(`${recent} gewinnst du als ${side} ${rate} % der Runden. Das ist deine starke Seite, spiel sie selbstbewusst.`, { priority: 1, category: "history", round });
+        push(t("{scope} gewinnst du als {side} {n} % der Runden. Das ist deine starke Seite, spiel sie selbstbewusst.", { scope: recent, side, n: rate }), { priority: 1, category: "history", round });
     }
   }
 
@@ -812,12 +815,12 @@ export function createGameTips({
     const here = data.maps[mapName];
     let habits = here?.habits;
     let weapons = here?.weapons || null;
-    let scope = habits && habits.matches >= 3 ? `In deinen letzten ${habits.matches} Matches auf ${name}` : "";
+    let scope = habits && habits.matches >= 3 ? t("In deinen letzten {n} Matches auf {map}", { n: habits.matches, map: name }) : "";
     if (!scope) {
       habits = sumHabits(Object.values(data.maps).map((m) => m.habits));
       if (!habits || habits.matches < 3) return false;
       weapons = sumWeapons(Object.values(data.maps).map((m) => m.weapons));
-      scope = `In deinen letzten ${habits.matches} ausgewerteten Matches`;
+      scope = t("In deinen letzten {n} ausgewerteten Matches", { n: habits.matches });
     }
     const tip = habitAdvice(habits, scope, side, weapons).find((entry) => !match.flags.has(`habit-${entry.key}`));
     if (!tip) return false;
@@ -833,10 +836,10 @@ export function createGameTips({
     if (!data?.maps) return "";
     const here = data.maps[mapName]?.weapons?.[key];
     const all = sumWeapons(Object.values(data.maps).map((m) => m.weapons))?.[key];
-    const [w, where] = here && here[2] >= 150 ? [here, "auf dieser Map"] : all && all[2] >= 150 ? [all, "in deinen Matches"] : [];
+    const [w, where] = here && here[2] >= 150 ? [here, t("auf dieser Map")] : all && all[2] >= 150 ? [all, t("in deinen Matches")] : [];
     if (!w) return "";
-    const hs = w[0] >= 10 ? `, ${share(w[1], w[0])} % deiner Kills damit sind Headshots` : "";
-    return ` Deine Trefferquote damit ${where}: ${share(w[3], w[2])} %${hs}.`;
+    const values = { where, n: share(w[3], w[2]), hs: share(w[1], w[0] || 1) };
+    return ` ${w[0] >= 10 ? t("Deine Trefferquote damit {where}: {n} %, {hs} % deiner Kills damit sind Headshots.", values) : t("Deine Trefferquote damit {where}: {n} %.", values)}`;
   }
 
 
@@ -866,8 +869,12 @@ export function createGameTips({
       const timeouts = number(team?.timeouts_remaining);
       push(
         lastWon
-          ? `${streak} Runden in Folge gewonnen. Tempo halten, aber nicht übermütig werden: Der Gegner hat bald genug Geld für einen Full Buy.`
-          : `Der Gegner hat ${streak} Runden in Folge geholt.${timeouts > 0 ? ` Ein taktisches Timeout (noch ${timeouts} übrig) kann den Lauf brechen.` : ""} Kurz neu sortieren und als Team einen klaren Plan spielen.`,
+          ? t("{n} Runden in Folge gewonnen. Tempo halten, aber nicht übermütig werden: Der Gegner hat bald genug Geld für einen Full Buy.", { n: streak })
+          : [
+              t("Der Gegner hat {n} Runden in Folge geholt.", { n: streak }),
+              timeouts > 0 ? t("Ein taktisches Timeout (noch {n} übrig) kann den Lauf brechen.", { n: timeouts }) : "",
+              t("Kurz neu sortieren und als Team einen klaren Plan spielen."),
+            ].filter(Boolean).join(" "),
         { priority: 3, category: "team", round },
       );
       return;
@@ -876,10 +883,10 @@ export function createGameTips({
     const count = (type) => lost.filter((r) => r.value.endsWith(type)).length;
     const checks =
       side === "CT"
-        ? [["bomb", 3, "Ihr verliert als CT oft nach dem Plant. Defuse-Kit kaufen, früher rotieren und den Retake gemeinsam mit Utility starten."]]
+        ? [["bomb", 3, t("Ihr verliert als CT oft nach dem Plant. Defuse-Kit kaufen, früher rotieren und den Retake gemeinsam mit Utility starten.")]]
         : [
-            ["time", 2, "Als T ist euch schon zweimal die Zeit ausgegangen. Früher entscheiden: spätestens bei 40 Sekunden auf einen Platz gehen."],
-            ["defuse", 2, "Nach eurem Plant wurde schon zweimal entschärft. Post-Plant-Positionen mit Crossfire halten und eine Molotov für die Bombe aufheben."],
+            ["time", 2, t("Als T ist euch schon zweimal die Zeit ausgegangen. Früher entscheiden: spätestens bei 40 Sekunden auf einen Platz gehen.")],
+            ["defuse", 2, t("Nach eurem Plant wurde schon zweimal entschärft. Post-Plant-Positionen mit Crossfire halten und eine Molotov für die Bombe aufheben.")],
           ];
     for (const [type, limit, text] of checks)
       if (count(type) >= limit && !match.endShown.has(`${side}-${type}`)) {
@@ -899,9 +906,9 @@ export function createGameTips({
     if (nades.length) {
       match.utilityDeaths++;
       if (match.utilityDeaths === 1 || match.utilityDeaths % 3 === 0) {
-        const repeat = match.utilityDeaths > 1 ? ` Das ist schon das ${match.utilityDeaths}. Mal in dieser Partie.` : "";
+        const repeat = match.utilityDeaths > 1 ? ` ${t("Das ist schon das {n}. Mal in dieser Partie.", { n: match.utilityDeaths })}` : "";
         push(
-          `Du bist mit ${list(nades)} gestorben, die du nicht geworfen hast. Utility früher einsetzen hilft dem Team auch nach deinem Tod.${repeat}`,
+          t("Du bist mit {grenades} gestorben, die du nicht geworfen hast. Utility früher einsetzen hilft dem Team auch nach deinem Tod.", { grenades: list(nades) }) + repeat,
           { priority: 3, category: "death", round },
         );
         return;
@@ -909,7 +916,7 @@ export function createGameTips({
     }
     if (health > 0 && health <= 30 && match.lowHpSince && now() - match.lowHpSince >= 4000) {
       push(
-        `Mit ${health} HP gestorben. Mit wenig Leben lieber zurückfallen, auf Infos spielen und den Peek einem Mitspieler überlassen.`,
+        t("Mit {n} HP gestorben. Mit wenig Leben lieber zurückfallen, auf Infos spielen und den Peek einem Mitspieler überlassen.", { n: health }),
         { priority: 2, category: "death", round },
       );
       return;
@@ -919,7 +926,9 @@ export function createGameTips({
       match.earlyDeaths++;
       if (match.earlyDeaths === 1 || match.earlyDeaths % 3 === 0) {
         push(
-          `Früher Tod nach ${Math.round(alive)} Sekunden${match.earlyDeaths > 1 ? ` (schon ${match.earlyDeaths}× in dieser Partie)` : ""}. Nicht als Erster ohne Flash peeken: Lass dir Infos geben oder geh mit einem Mitspieler, der dich traden kann.`,
+          `${match.earlyDeaths > 1
+            ? t("Früher Tod nach {n} Sekunden (schon {times}× in dieser Partie).", { n: Math.round(alive), times: match.earlyDeaths })
+            : t("Früher Tod nach {n} Sekunden.", { n: Math.round(alive) })} ${t("Nicht als Erster ohne Flash peeken: Lass dir Infos geben oder geh mit einem Mitspieler, der dich traden kann.")}`,
           { priority: 2, category: "death", round },
         );
         return;
@@ -927,7 +936,7 @@ export function createGameTips({
     }
     if (match.awpDeaths === 2 && weapon === "weapon_awp")
       push(
-        "Zweimal mit der AWP ohne Kill gestorben, das kostet jedes Mal 4.750 $. Spiel sie passiver oder nimm diesmal ein Gewehr.",
+        t("Zweimal mit der AWP ohne Kill gestorben, das kostet jedes Mal 4.750 $. Spiel sie passiver oder nimm diesmal ein Gewehr."),
         { priority: 2, category: "death", round },
       );
   }
@@ -953,13 +962,13 @@ export function createGameTips({
     if (roundPhase === "freezetime" && health > 0 && allowed("buy-live")) {
       const left = secondsLeft(countdown, "freezetime");
       if (left === 0) return null;
-      const armor = number(state.armor) > 0 ? (state.helmet ? "Rüstung mit Helm" : "Rüstung ohne Helm") : "keine Rüstung";
-      const kit = own.team === "CT" ? (state.defusekit ? " · Kit dabei" : " · kein Kit") : "";
+      const armor = number(state.armor) > 0 ? (state.helmet ? t("Rüstung mit Helm") : t("Rüstung ohne Helm")) : t("keine Rüstung");
+      const kit = own.team === "CT" ? ` · ${state.defusekit ? t("Kit dabei") : t("kein Kit")}` : "";
       return {
         kind: "buy",
         round,
-        heading: left !== null ? `Kaufzeit · noch ${left} s` : "Kaufzeit",
-        text: `Geld ${dollars(state.money)} · Ausrüstung ${dollars(state.equip_value)}\n${armor}${kit}`,
+        heading: left !== null ? t("Kaufzeit · noch {n} s", { n: left }) : t("Kaufzeit"),
+        text: `${t("Geld {money} · Ausrüstung {value}", { money: dollars(state.money), value: dollars(state.equip_value) })}\n${armor}${kit}`,
       };
     }
     if (roundPhase === "live" && !dead) {
@@ -968,7 +977,7 @@ export function createGameTips({
         if (view) return view;
       }
       if (allowed("round-live") && match.killFlashUntil > time) {
-        return { kind: "kills", round, heading: "Diese Runde", text: roundLine(state) };
+        return { kind: "kills", round, heading: t("Diese Runde"), text: roundLine(state) };
       }
       if (allowed("ammo-live")) {
         const weapon = activeWeapon(own);
@@ -978,8 +987,8 @@ export function createGameTips({
           return {
             kind: "ammo",
             round,
-            heading: "Magazin fast leer",
-            text: `${clip} von ${max} Schuss. Nachladen, sobald du sicher stehst.`,
+            heading: t("Magazin fast leer"),
+            text: t("{n} von {max} Schuss. Nachladen, sobald du sicher stehst.", { n: clip, max }),
           };
       }
       return null;
@@ -988,14 +997,14 @@ export function createGameTips({
     if (roundPhase === "over" && allowed("round-live") && match.roundStats?.last && time - match.roundStats.at < 20000) {
       const stats = match.roundStats;
       const extra = [
-        stats.flashes ? `${stats.flashes}× voll geblendet` : "",
-        stats.burnMs >= 1000 ? `${Math.round(stats.burnMs / 1000)} s im Feuer` : "",
-        stats.smokedMs >= 1000 ? `${Math.round(stats.smokedMs / 1000)} s in Smoke` : "",
+        stats.flashes ? t("{n}× voll geblendet", { n: stats.flashes }) : "",
+        stats.burnMs >= 1000 ? t("{n} s im Feuer", { n: Math.round(stats.burnMs / 1000) }) : "",
+        stats.smokedMs >= 1000 ? t("{n} s in Smoke", { n: Math.round(stats.smokedMs / 1000) }) : "",
       ].filter(Boolean);
       return {
         kind: "round",
         round,
-        heading: "Rundenbilanz",
+        heading: t("Rundenbilanz"),
         text: roundLine(stats.last || state) + (extra.length ? `\n${extra.join(" · ")}` : ""),
       };
     }
@@ -1006,7 +1015,7 @@ export function createGameTips({
     const kills = number(state.round_kills);
     const hs = number(state.round_killhs);
     const damage = number(state.round_totaldmg);
-    return `${kills} ${kills === 1 ? "Kill" : "Kills"} · ${hs} Kopfschuss${hs === 1 ? "" : "e"} · ${damage} Schaden`;
+    return t("{kills} {kills:Kill|Kills} · {hs} {hs:Kopfschuss|Kopfschüsse} · {damage} Schaden", { kills, hs, damage });
   }
 
   /**
@@ -1024,39 +1033,40 @@ export function createGameTips({
       const left = Math.max(0, Math.min(health, Math.round(Number(raw))));
       lethal = left === 0;
       if (lethal) match.c4LethalRound = round;
-      lines.push(lethal ? `Hier würde dich die Explosion töten (${health} HP → 0).` : `Nach der Explosion hättest du hier noch ${left} von ${health} HP.`);
+      lines.push(lethal ? t("Hier würde dich die Explosion töten ({n} HP → 0).", { n: health }) : t("Nach der Explosion hättest du hier noch {n} von {all} HP.", { n: left, all: health }));
     }
     const bombLeft = secondsLeft(countdown, "bomb", "defuse");
     if (own.team === "CT" && bombLeft !== null && countdown.phase === "bomb") {
       const need = state.defusekit ? 5 : 10;
       lines.push(
         bombLeft > need
-          ? `Defuse ${state.defusekit ? "mit Kit (5 s)" : "ohne Kit (10 s)"} reicht noch.`
+          ? (state.defusekit ? t("Defuse mit Kit (5 s) reicht noch.") : t("Defuse ohne Kit (10 s) reicht noch."))
           : state.defusekit
-            ? "Für den Defuse ist es zu spät. Waffe retten."
-            : "Ohne Kit zu spät für den Defuse (10 s).",
+            ? t("Für den Defuse ist es zu spät. Waffe retten.")
+            : t("Ohne Kit zu spät für den Defuse (10 s)."),
       );
     }
     if (!lines.length && bombLeft === null) return null;
     const heading =
       bombLeft === null
-        ? lethal ? "Bombe · tödlich" : "Bombe · Vorschau"
+        ? lethal ? t("Bombe · tödlich") : t("Bombe · Vorschau")
         : countdown.phase === "defuse"
-          ? `Entschärfen · noch ${bombLeft} s`
-          : `Bombe · noch ${bombLeft} s`;
-    return { kind: "c4", round, lethal, heading, text: lines.join("\n") || "Bombe liegt." };
+          ? t("Entschärfen · noch {n} s", { n: bombLeft })
+          : t("Bombe · noch {n} s", { n: bombLeft });
+    return { kind: "c4", round, lethal, heading, text: lines.join("\n") || t("Bombe liegt.") };
   }
 
   function onBombDeath(previous, round) {
     match.deadThisRound = true;
     match.bombDeaths = (match.bombDeaths || 0) + 1;
     if (match.bombDeaths !== 1 && match.bombDeaths % 3 !== 0) return;
-    const warned = match.c4LethalRound === round ? " Die Vorschau hatte die Stelle als tödlich angezeigt." : "";
-    const again = match.bombDeaths > 1 ? ` Das ist schon das ${match.bombDeaths}. Mal in dieser Partie.` : "";
-    const text =
+    const warned = match.c4LethalRound === round ? t("Die Vorschau hatte die Stelle als tödlich angezeigt.") : "";
+    const again = match.bombDeaths > 1 ? t("Das ist schon das {n}. Mal in dieser Partie.", { n: match.bombDeaths }) : "";
+    const [what, advice] =
       previous.team === "T"
-        ? `Die eigene Bombe hat dich erwischt.${warned} Nach dem Plant mit Abstand zur Bombe spielen und vor der Explosion aus dem Radius gehen.${again}`
-        : `Die Explosion hat dich erwischt.${warned} Reicht die Zeit nicht für den Defuse, rechtzeitig aus dem Radius gehen und die Waffe retten.${again}`;
+        ? [t("Die eigene Bombe hat dich erwischt."), t("Nach dem Plant mit Abstand zur Bombe spielen und vor der Explosion aus dem Radius gehen.")]
+        : [t("Die Explosion hat dich erwischt."), t("Reicht die Zeit nicht für den Defuse, rechtzeitig aus dem Radius gehen und die Waffe retten.")];
+    const text = [what, warned, advice, again].filter(Boolean).join(" ");
     push(text, { priority: 3, category: "bomb", round });
   }
 
@@ -1086,7 +1096,7 @@ export function createGameTips({
       match.fullFlashes++;
       if (match.fullFlashes === 4)
         push(
-          "Du warst diese Partie schon viermal voll geblendet. Bei einer Flash umdrehen oder hinter Deckung gehen.",
+          t("Du warst diese Partie schon viermal voll geblendet. Bei einer Flash umdrehen oder hinter Deckung gehen."),
           { priority: 2, category: "habit", round },
         );
     }
@@ -1094,7 +1104,7 @@ export function createGameTips({
       match.burns++;
       if (match.burns === 4)
         push(
-          "Du hast schon mehrmals im Feuer gestanden. Molotov-Flächen sofort verlassen oder umgehen, das spart viel HP.",
+          t("Du hast schon mehrmals im Feuer gestanden. Molotov-Flächen sofort verlassen oder umgehen, das spart viel HP."),
           { priority: 2, category: "habit", round },
         );
     }
@@ -1112,7 +1122,7 @@ export function createGameTips({
         match.lastReload = `${clip}/${max}`;
         if (match.earlyReloads % 3 === 0)
           push(
-            `Du hast schon ${match.earlyReloads}× mit fast vollem Magazin nachgeladen (zuletzt ${match.lastReload}). In der Nachladezeit bist du wehrlos. Lade erst nach, wenn du sicher stehst.`,
+            t("Du hast schon {n}× mit fast vollem Magazin nachgeladen (zuletzt {last}). In der Nachladezeit bist du wehrlos. Lade erst nach, wenn du sicher stehst.", { n: match.earlyReloads, last: match.lastReload }),
             { priority: 2, category: "habit", round },
           );
       }
@@ -1130,24 +1140,26 @@ export function createGameTips({
     const damage = number(state.round_totaldmg);
     if (kills === 0 && damage >= 100)
       push(
-        `${damage} Schaden, aber kein Kill. Setz nach, wenn ein Gegner angeschlagen ist, oder gib die Info sofort weiter (zum Beispiel „einer hat 20 HP“).`,
+        t("{n} Schaden, aber kein Kill. Setz nach, wenn ein Gegner angeschlagen ist, oder gib die Info sofort weiter (zum Beispiel „einer hat 20 HP“).", { n: damage }),
         { priority: 1, category: "habit", round },
       );
     const mvps = number(own.match_stats?.mvps);
-    if (mvps > match.mvps && kills < 3) push("MVP dieser Runde. Stark gespielt!", { priority: 0, category: "praise", round });
+    if (mvps > match.mvps && kills < 3) push(t("MVP dieser Runde. Stark gespielt!"), { priority: 0, category: "praise", round });
     match.mvps = mvps;
     if (kills >= 3)
       push(
         kills >= 5
-          ? "ACE! Alle fünf Gegner in einer Runde. Genau so weiter."
-          : `Starke Runde: ${kills} Kills${number(state.round_killhs) >= 2 ? `, davon ${number(state.round_killhs)} Headshots` : ""}. Merk dir, was hier funktioniert hat.`,
+          ? t("ACE! Alle fünf Gegner in einer Runde. Genau so weiter.")
+          : number(state.round_killhs) >= 2
+            ? t("Starke Runde: {n} Kills, davon {hs} Headshots. Merk dir, was hier funktioniert hat.", { n: kills, hs: number(state.round_killhs) })
+            : t("Starke Runde: {n} Kills. Merk dir, was hier funktioniert hat.", { n: kills }),
         { priority: 1, category: "praise", round },
       );
     if (match.deadThisRound && kills === 0) {
       match.noKillDeaths++;
       if (match.noKillDeaths === 4)
         push(
-          "Vier Runden in Folge ohne Kill gestorben. Kurz durchatmen: etwas passiver spielen, bei einem Mitspieler bleiben und auf Trades achten.",
+          t("Vier Runden in Folge ohne Kill gestorben. Kurz durchatmen: etwas passiver spielen, bei einem Mitspieler bleiben und auf Trades achten."),
           { priority: 3, category: "mindset", round },
         );
     } else match.noKillDeaths = 0;
@@ -1160,19 +1172,20 @@ export function createGameTips({
     const kd = deaths ? kills / deaths : kills;
     const hs = kills ? Math.round((match.headshots / kills) * 100) : 0;
     const adr = match.rounds && match.damage ? Math.round(match.damage / match.rounds) : 0;
-    let text = `${label}: ${kills} Kills, ${deaths} Tode (K/D ${kd.toFixed(2).replace(".", ",")}), Headshot-Quote ${hs} %`;
-    if (adr) text += `, ${adr} Schaden pro Runde`;
-    text += ".";
+    const values = { label, kills, deaths, kd: decimal(kd, 2), hs, adr };
+    const text = adr
+      ? t("{label}: {kills} Kills, {deaths} Tode (K/D {kd}), Headshot-Quote {hs} %, {adr} Schaden pro Runde.", values)
+      : t("{label}: {kills} Kills, {deaths} Tode (K/D {kd}), Headshot-Quote {hs} %.", values);
     return { text, kd, hs, kills };
   }
 
   function training({ kd, hs, kills }) {
     if (kills >= 5 && hs < 35)
-      return " Training auf TecMon: Headshot- und Flick-Übungen im Aim-Trainer, Fadenkreuz auf Kopfhöhe halten.";
-    if (match.earlyReloads >= 3) return " Achte im nächsten Match auf deine Nachlade-Momente.";
-    if (match.utilityDeaths >= 3) return " Tipp für das nächste Match: Granaten früher einsetzen.";
-    if (kd < 0.8) return " Training auf TecMon: Tracking und Crosshair-Placement verbessern.";
-    return " Training auf TecMon: Im Recoil Lab die Spray-Kontrolle weiter schärfen.";
+      return t("Training auf TecMon: Headshot- und Flick-Übungen im Aim-Trainer, Fadenkreuz auf Kopfhöhe halten.");
+    if (match.earlyReloads >= 3) return t("Achte im nächsten Match auf deine Nachlade-Momente.");
+    if (match.utilityDeaths >= 3) return t("Tipp für das nächste Match: Granaten früher einsetzen.");
+    if (kd < 0.8) return t("Training auf TecMon: Tracking und Crosshair-Placement verbessern.");
+    return t("Training auf TecMon: Im Recoil Lab die Spray-Kontrolle weiter schärfen.");
   }
 
   function flush(windowOpen, freezetime) {
@@ -1270,7 +1283,7 @@ export function createGameTips({
     if (mapPhase === "warmup")
       once(
         "warmup",
-        "Aufwärmphase: Nutze die Zeit für Spray-Kontrolle an der Wand und ein paar Headshot-Flicks. Viel Erfolg!",
+        t("Aufwärmphase: Nutze die Zeit für Spray-Kontrolle an der Wand und ein paar Headshot-Flicks. Viel Erfolg!"),
         { priority: 1, category: "warmup" },
       );
 
@@ -1303,7 +1316,7 @@ export function createGameTips({
         if (!firstOfSide && !smoke && round % 3 === 0) lineupTip(map.name, side, round);
         if (!firstOfSide && !show && round % 3 === 1) {
           const pool = MAP_TIPS[map.name]?.[side] || GENERIC_TIPS[side];
-          if (pool?.length) push(pool[match.mapTip++ % pool.length], { priority: 0, category: "map", round });
+          if (pool?.length) push(t(pool[match.mapTip++ % pool.length]), { priority: 0, category: "map", round });
         }
       }
       if (roundPhase === "freezetime") {
@@ -1335,14 +1348,14 @@ export function createGameTips({
     }
     if (roundPhase === "over" && last?.roundPhase === "live") roundOver(round);
     if (mapPhase === "intermission" && last?.mapPhase !== "intermission" && half)
-      push(summary("Halbzeit").text, { priority: 4, category: "summary", round });
+      push(summary(t("Halbzeit")).text, { priority: 4, category: "summary", round });
     if (mapPhase === "gameover" && last?.mapPhase !== "gameover") {
-      const result = summary("Match vorbei");
-      push(result.text + training(result), { priority: 5, category: "summary", round });
+      const result = summary(t("Match vorbei"));
+      push(`${result.text} ${training(result)}`, { priority: 5, category: "summary", round });
     }
     if (!longSessionShown && time - sessionStart >= LONG_SESSION) {
       longSessionShown = true;
-      push("Du spielst seit über zwei Stunden. Eine kurze Pause nach diesem Match hilft der Konzentration.", {
+      push(t("Du spielst seit über zwei Stunden. Eine kurze Pause nach diesem Match hilft der Konzentration."), {
         priority: 1,
         category: "mindset",
         round,
@@ -1394,5 +1407,5 @@ export function createGameTips({
     };
   }
 
-  return { ingest, state };
+  return { ingest: (payload) => speech.run(() => ingest(payload)), state };
 }

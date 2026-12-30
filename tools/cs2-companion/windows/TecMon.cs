@@ -214,12 +214,12 @@ static class TecMon {
     } catch {}
   }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.84.0",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.85.0",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.84.0");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.85.0");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -234,7 +234,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.84.0"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.85.0"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -468,7 +468,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.84.0 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.85.0 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }
@@ -2410,8 +2410,8 @@ class ChatOverlay : Form {
     int width=Math.Min(bounds.Width-24,(int)(bounds.Width*lookWidth/100f*appearanceSize/100f)),pad=(int)(8*scale),cut=(int)(8*scale);
     var source=lines;string title=header;bool gold=warn;
     if(moving){
-      source=new List<object>{new Dictionary<string,object>{{"channel","all"},{"name","Beispiel"},{"lang","en"},{"translated","True"},{"text","So sieht eine übersetzte Nachricht aus."}}};
-      title="VERSCHIEBEN: mit der Maus ziehen · Rechtsklick oder Doppelklick = fertig";gold=true;
+      source=new List<object>{new Dictionary<string,object>{{"channel","all"},{"name",UiText.T("Beispiel")},{"lang","en"},{"translated","True"},{"text",UiText.T("So sieht eine übersetzte Nachricht aus.")}}};
+      title=UiText.T("VERSCHIEBEN: mit der Maus ziehen · Rechtsklick oder Doppelklick = fertig");gold=true;
     }
     using(var nameFont=new Font("Segoe UI Semibold",12f*scale,FontStyle.Regular,GraphicsUnit.Pixel))
     using(var textFont=new Font("Segoe UI Semibold",lookFont*scale,FontStyle.Regular,GraphicsUnit.Pixel))
@@ -2678,20 +2678,20 @@ class ChatRegionPicker : Form {
   protected override void OnPaint(PaintEventArgs e){
     base.OnPaint(e);var g=e.Graphics;var gold=Color.FromArgb(255,232,197,115);
     using(var font=new Font("Segoe UI Semibold",18f,FontStyle.Regular,GraphicsUnit.Pixel))using(var ink=new SolidBrush(gold))
-      g.DrawString(Ready?"TECMON CHAT · An der Leiste verschieben, an Rand und Ecken ziehen · Enter oder „Speichern“ übernimmt · Esc bricht ab":"TECMON CHAT · Chatbereich mit der Maus aufziehen (ganzer Chatverlauf) · Esc bricht ab",font,ink,24,24);
+      g.DrawString(UiText.T(Ready?"TECMON CHAT · An der Leiste verschieben, an Rand und Ecken ziehen · Enter oder „Speichern“ übernimmt · Esc bricht ab":"TECMON CHAT · Chatbereich mit der Maus aufziehen (ganzer Chatverlauf) · Esc bricht ab"),font,ink,new RectangleF(24,24,Math.Max(200,ClientSize.Width-48),120));
     if(box.Width>0&&box.Height>0){
       var inside=ClearInside;if(inside.Width>0)using(var fill=new SolidBrush(Clear))g.FillRectangle(fill,inside);
       using(var edge=new Pen(gold,3f))g.DrawRectangle(edge,box.X-2,box.Y-2,box.Width+3,box.Height+3);
       if(Ready){var bar=MoveBar;using(var b=new SolidBrush(gold))g.FillRectangle(b,bar);
-        using(var small=new Font("Segoe UI Semibold",13f,FontStyle.Regular,GraphicsUnit.Pixel))TextRenderer.DrawText(g,"Verschieben",small,bar,Color.FromArgb(255,18,10,30),TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);}
+        using(var small=new Font("Segoe UI Semibold",13f,FontStyle.Regular,GraphicsUnit.Pixel))TextRenderer.DrawText(g,UiText.T("Verschieben"),small,bar,Color.FromArgb(255,18,10,30),TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);}
       if(Ready)using(var knob=new SolidBrush(gold))foreach(var p in new[]{new Point(box.Left,box.Top),new Point(box.Right,box.Top),new Point(box.Left,box.Bottom),new Point(box.Right,box.Bottom)})g.FillRectangle(knob,p.X-5,p.Y-5,10,10);
     }
     if(Ready){
       using(var font=new Font("Segoe UI Semibold",16f,FontStyle.Regular,GraphicsUnit.Pixel)){
         var save=SaveButton;using(var b=new SolidBrush(gold))g.FillRectangle(b,save);
-        TextRenderer.DrawText(g,"Speichern",font,save,Color.FromArgb(255,18,10,30),TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);
+        TextRenderer.DrawText(g,UiText.T("Speichern"),font,save,Color.FromArgb(255,18,10,30),TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);
         var cancel=CancelButton;using(var b=new SolidBrush(Color.FromArgb(255,40,24,64)))g.FillRectangle(b,cancel);using(var edge=new Pen(Color.FromArgb(255,155,109,255),2f))g.DrawRectangle(edge,cancel);
-        TextRenderer.DrawText(g,"Abbrechen",font,cancel,gold,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);
+        TextRenderer.DrawText(g,UiText.T("Abbrechen"),font,cancel,gold,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);
       }
     }
   }
@@ -3100,16 +3100,18 @@ class CrosshairOverlay : Form {
 class AutoPrompt : Form {
   public Action<bool> Answered;
   readonly string kicker,heading,text,yesLabel;readonly Font eyebrow=new Font("Segoe UI",8.5f,FontStyle.Bold),title=new Font("Segoe UI",14f,FontStyle.Bold),body=new Font("Segoe UI",10f),button=new Font("Segoe UI",10.5f,FontStyle.Bold);
-  Rectangle yes,no;int hot=-1,pressed=-1;bool done;
+  Rectangle yes,no;int hot=-1,pressed=-1,room=52;bool done;
   static readonly Color Top=Color.FromArgb(27,22,38),Bottom=Color.FromArgb(11,10,17),Text2=Color.FromArgb(232,230,240),Muted=Color.FromArgb(170,166,190),Violet=Color.FromArgb(167,139,250);
   protected override bool ShowWithoutActivation {get{return true;}}
   /* WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST */
   protected override CreateParams CreateParams {get{var p=base.CreateParams;p.ExStyle|=0x08000000|0x80|0x8;return p;}}
-  public AutoPrompt(string mapName):this(mapName,"TECMON · HIGHLIGHTS","Neues Highlight-Video erstellen?","Dein Match auf "+mapName.Replace("de_","")+" ist vorbei. TecMon lädt die Demo, sobald CS2 zu ist, nimmt deine besten Szenen auf und lädt das Video hoch.","Ja, Video erstellen"){}
+  public AutoPrompt(string mapName):this(mapName,"TECMON · HIGHLIGHTS","Neues Highlight-Video erstellen?",UiText.F("Dein Match auf {0} ist vorbei. TecMon lädt die Demo, sobald CS2 zu ist, nimmt deine besten Szenen auf und lädt das Video hoch.",mapName.Replace("de_","")),"Ja, Video erstellen"){}
   /* Gleiches Fenster für andere Fragen nach dem Spiel (etwa „Stats hochladen?“). */
   public AutoPrompt(string mapName,string kickerText,string headingText,string bodyText,string yesText){
-    kicker=kickerText;heading=headingText;text=bodyText;yesLabel=yesText;Text="TecMon";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;TopMost=true;DoubleBuffered=true;BackColor=Bottom;ClientSize=new Size(440,186);AccessibleName=heading;
-    yes=new Rectangle(22,128,232,42);no=new Rectangle(266,128,152,42);
+    kicker=kickerText;heading=UiText.T(headingText);text=UiText.T(bodyText);yesLabel=UiText.T(yesText);Text="TecMon";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;TopMost=true;DoubleBuffered=true;BackColor=Bottom;AccessibleName=heading;
+    /* Längere Übersetzungen machen das Fenster höher statt den Text abzuschneiden. */
+    room=Math.Max(52,TextRenderer.MeasureText(text,body,new Size(396,1000),TextFormatFlags.WordBreak).Height);ClientSize=new Size(440,134+room);
+    yes=new Rectangle(22,76+room,232,42);no=new Rectangle(266,76+room,152,42);
     var area=Screen.PrimaryScreen.WorkingArea;Location=new Point(area.Right-Width-24,area.Bottom-Height-24);
     MouseMove+=(s,e)=>{int h=yes.Contains(e.Location)?0:no.Contains(e.Location)?1:-1;Cursor=h<0?Cursors.Default:Cursors.Hand;if(h!=hot){hot=h;Invalidate();}};
     MouseLeave+=(s,e)=>{hot=-1;pressed=-1;Invalidate();};
@@ -3135,8 +3137,8 @@ class AutoPrompt : Form {
     using(var pen=new Pen(Violet,3f))g.DrawLine(pen,22,20,64,20);
     TextRenderer.DrawText(g,kicker,eyebrow,new Point(70,13),TecMon.Gold);
     TextRenderer.DrawText(g,heading,title,new Point(20,36),Text2);
-    TextRenderer.DrawText(g,text,body,new Rectangle(22,68,396,52),Muted,TextFormatFlags.WordBreak);
-    Button(g,yes,yesLabel,true,0);Button(g,no,"Nein",false,1);
+    TextRenderer.DrawText(g,text,body,new Rectangle(22,68,396,room),Muted,TextFormatFlags.WordBreak);
+    Button(g,yes,yesLabel,true,0);Button(g,no,UiText.T("Nein"),false,1);
   }
 }
 
@@ -3171,6 +3173,13 @@ static class UiText {
     if(key.Contains(" · ")){var parts=key.Split(new[]{" · "},StringSplitOptions.None);bool hit=false;for(int i=0;i<parts.Length;i++){var t=T(parts[i]);if(t!=parts[i])hit=true;parts[i]=t;}if(hit)return string.Join(" · ",parts);}
     return text;
   }
+  /* Ganzer Satz mit Platzhaltern, etwa F("Schritt {0} von {1}",2,5). Ohne Eintrag bleibt der deutsche Satz. */
+  public static string F(string template,params object[] values){
+    string found;if(Lang=="de"||!table.TryGetValue(template,out found))found=template;
+    return Hole.Replace(found,m=>{int i=int.Parse(m.Groups[1].Value);return i<values.Length?Convert.ToString(values[i]):m.Value;});
+  }
+  /* Mehrzeilige Texte zeilenweise, damit Absätze erhalten bleiben. */
+  public static string Lines(string text){return string.IsNullOrEmpty(text)||Lang=="de"?text:string.Join("\n",text.Split('\n').Select(T).ToArray());}
 }
 class QuickMenu : Form {
   class Item {public string Kind,Label,Sub;public Rectangle Box;public Action Run;public Func<bool> On;public string Value;public bool Danger,Primary;}
@@ -3413,7 +3422,13 @@ class TipBubble : Form {
     if(Visible&&(obstacles.Length>0||Bounds.IntersectsWith(anchor)))Raise();
     if(Visible)Push();SyncMirror(false);
   }
-  static Color Dot(string title){if(title.StartsWith("Bombe")||title.StartsWith("Entschärfen"))return Color.FromArgb(251,113,133);if(title.StartsWith("Magazin"))return Orange;if(title=="Diese Runde"||title=="Rundenbilanz")return Green;switch(title){case "Stark":case "Zusammenfassung":case "Aufwärmen":return Color.FromArgb(74,222,128);case "Nach dem Tod":case "Kopf frei":return Color.FromArgb(251,113,133);case "Deine Matches":case "Map":case "Team":return Color.FromArgb(167,139,250);default:return TecMon.Gold;}}
+  /* Die Farbe der Raute hängt am deutschen Titel; Named() merkt ihn sich zum gezeigten, übersetzten. */
+  static readonly Dictionary<string,string> titles=new Dictionary<string,string>();
+  public static string Named(string shown,string german){if(shown!=german){if(titles.Count>400)titles.Clear();titles[shown]=german;}return shown;}
+  public static string Title(string german){return Named(UiText.T(german),german);}
+  static readonly Dictionary<string,string> LiveTitles=new Dictionary<string,string>{{"c4","Bombe"},{"ammo","Magazin"},{"kills","Diese Runde"},{"round","Rundenbilanz"}};
+  public static string Live(string heading,string kind){string german;return LiveTitles.TryGetValue(kind??"",out german)?Named(heading,german):heading;}
+  internal static Color Dot(string title){string german;if(titles.TryGetValue(title,out german))title=german;if(title.StartsWith("Bombe")||title.StartsWith("Entschärfen"))return Color.FromArgb(251,113,133);if(title.StartsWith("Magazin"))return Orange;if(title=="Diese Runde"||title=="Rundenbilanz")return Green;switch(title){case "Stark":case "Zusammenfassung":case "Aufwärmen":return Color.FromArgb(74,222,128);case "Nach dem Tod":case "Kopf frei":return Color.FromArgb(251,113,133);case "Deine Matches":case "Map":case "Team":return Color.FromArgb(167,139,250);default:return TecMon.Gold;}}
   public void Present(string heading,string text,Rectangle anchor,Dictionary<string,object> picture,long round,bool stack){Present(heading,text,anchor,picture,round,stack,false);}
   /* sticky: bleibt stehen, bis die nächste Meldung kommt oder jemand klickt (Fortschritt beim Video). */
   public void Present(string heading,string text,Rectangle anchor,Dictionary<string,object> picture,long round,bool stack,bool sticky){
@@ -3515,7 +3530,7 @@ class TipBubble : Form {
     var screen=list.Select(p=>new PointF(originX+p.X*scale,originY+p.Y*scale)).ToArray();
     using(var line=new Pen(Color.FromArgb(90,103,232,249),1.2f))g.DrawLines(line,screen);
     for(int i=0;i<screen.Length;i++){float t=screen.Length>1?(float)i/(screen.Length-1):0;var color=Color.FromArgb(255,(int)(232+(248-232)*t),(int)(197-(197-113)*t),(int)(115-(115-113)*t));using(var dot=new SolidBrush(color))g.FillEllipse(dot,screen[i].X-3.5f,screen[i].Y-3.5f,7,7);if(i==0||(i+1)%10==0)Label(g,Convert.ToString(i+1),screen[i].X+14,screen[i].Y,Color.White);}
-    using(var brush=new SolidBrush(Color.FromArgb(210,bubbleText)))g.DrawString("Einschläge ohne Ausgleich · Maus entgegengesetzt ziehen",smallFont,brush,box.Left,box.Bottom-12);
+    using(var brush=new SolidBrush(Color.FromArgb(210,bubbleText)))g.DrawString(UiText.T("Einschläge ohne Ausgleich · Maus entgegengesetzt ziehen"),smallFont,brush,box.Left,box.Bottom-12);
   }
   void DrawMap(Graphics g,Rectangle box){
     if(radar==null)return;g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;g.DrawImage(radar,box);
@@ -3601,7 +3616,7 @@ class InfoOverlay : Form {
   Color back=Color.FromArgb(27,22,38),accent=TecMon.Gold,ink=Color.FromArgb(243,241,247);int alpha=225;
   readonly List<string[]> notes=new List<string[]>();readonly List<DateTime> times=new List<DateTime>();string[] live;
   /* Laufende Arbeiten: Titel, Text, Prozent (-1 = unbestimmt), Fehler. */
-  public struct Activity {public string Title,Text;public int Percent;public bool Error;}
+  public struct Activity {public string Title,Text;public int Percent;public bool Error,Done;}
   List<Activity> activities=new List<Activity>();
   readonly Font head=new Font("Segoe UI",10,FontStyle.Bold),label=new Font("Segoe UI",8,FontStyle.Bold),body=new Font("Segoe UI",9.5f),small=new Font("Segoe UI",8);
   bool dragging;Point grab;string drawn="";
@@ -3627,7 +3642,7 @@ class InfoOverlay : Form {
   public void SetActivities(List<Activity> list){activities=list??new List<Activity>();}
   public string[] NoteAt(int i){return i<notes.Count?notes[i]:null;}
   public int NoteCount{get{return notes.Count;}}
-  static string Ago(DateTime t){var d=DateTime.Now-t;if(d.TotalSeconds<60)return "jetzt";if(d.TotalMinutes<60)return "vor "+(int)d.TotalMinutes+" min";return t.ToString("HH:mm");}
+  static string Ago(DateTime t){var d=DateTime.Now-t;if(d.TotalSeconds<60)return UiText.T("jetzt");if(d.TotalMinutes<60)return UiText.F("vor {0} min",(int)d.TotalMinutes);return t.ToString("HH:mm");}
   public static Point DefaultSpot(Size size){var area=Screen.PrimaryScreen.WorkingArea;return new Point(area.Right-size.Width-16,area.Top+16);}
   /* Sichtbar nur, wenn eingeschaltet und gerade erlaubt (nicht während einer laufenden Runde oder im Malstudio). */
   public void Apply(bool show){if(!show){if(Visible)Hide();return;}if(!Visible){drawn="";Show();}Render(false);}
@@ -3671,7 +3686,7 @@ class InfoOverlay : Form {
       using(var gold=new Pen(accent,2.4f)){g.DrawLines(gold,new[]{new Point(0,Cut+16),new Point(0,Cut),new Point(Cut,0),new Point(Cut+16,0)});g.DrawLines(gold,new[]{new Point(W,H-Cut-16),new Point(W,H-Cut),new Point(W-Cut,H),new Point(W-Cut-16,H)});}
       using(var a=new SolidBrush(accent))g.DrawString("TECMON · INFOS",head,a,Pad,10);
       int y=36;
-      if(rows.Count==0)using(var m=new SolidBrush(Color.FromArgb(170,ink)))g.DrawString("Noch keine Meldungen. Tipps, Live-Werte und Auswertungen erscheinen hier.",small,m,new RectangleF(Pad,y,inner,30));
+      if(rows.Count==0)using(var m=new SolidBrush(Color.FromArgb(170,ink)))g.DrawString(UiText.T("Noch keine Meldungen. Tipps, Live-Werte und Auswertungen erscheinen hier."),small,m,new RectangleF(Pad,y,inner,30));
       foreach(var r in rows){
         string kind=(string)r[0],title,text;int h=(int)r[2];Color dot=accent;int percent=-1;string when="";
         if(kind=="a"){var a=(Activity)r[1];title=a.Title;text=a.Text;percent=a.Percent;dot=a.Error?Color.FromArgb(251,113,133):Color.FromArgb(74,222,128);}
@@ -3686,7 +3701,7 @@ class InfoOverlay : Form {
         if(percent>=0){var bar=new Rectangle(Pad,y+2,inner,5);using(var bg=new SolidBrush(Color.FromArgb(60,ink)))g.FillRectangle(bg,bar);using(var fg=new SolidBrush(accent))g.FillRectangle(fg,new Rectangle(bar.X,bar.Y,(int)(bar.Width*Math.Min(100,percent)/100f),bar.Height));y+=10;}
         y+=8;
       }
-      if(hidden>0)using(var m=new SolidBrush(Color.FromArgb(170,ink)))g.DrawString("+"+hidden+(hidden==1?" weitere Zeile":" weitere Zeilen")+" (Arbeitsbereich zu klein)",small,m,Pad,y);
+      if(hidden>0)using(var m=new SolidBrush(Color.FromArgb(170,ink)))g.DrawString(UiText.F(hidden==1?"+{0} weitere Zeile (Arbeitsbereich zu klein)":"+{0} weitere Zeilen (Arbeitsbereich zu klein)",hidden),small,m,Pad,y);
     }
     return bitmap;
   }
@@ -4097,13 +4112,18 @@ class DesktopPet : Form {
   void ApplyAutostart(){
     if(preview||(autostartApplied&&autostartState==autostart))return;
     try{if(TecMon.AutostartOn()!=autostart)TecMon.SetAutostart(autostart);autostartApplied=true;autostartState=autostart;}
-    catch(Exception error){if(tray!=null)tray.ShowBalloonTip(5000,"TecMon","Autostart konnte nicht geändert werden: "+error.Message,ToolTipIcon.Warning);}
+    catch(Exception error){if(tray!=null)Balloon(5000,"TecMon",UiText.F("Autostart konnte nicht geändert werden: {0}",UiText.T(error.Message)),ToolTipIcon.Warning);}
   }
+  /* Windows-Hinweis in der gewählten Sprache. */
+  string trayNote="Klick für Einstellungen";
+  /* Windows erlaubt am Tray-Symbol höchstens 63 Zeichen. */
+  void TrayText(string note){trayNote=note;if(tray==null)return;var text="TecMon Companion · "+UiText.T(note);tray.Text=text.Length>63?text.Substring(0,62)+"…":text;}
+  void Balloon(int ms,string title,string text,ToolTipIcon icon){if(tray!=null)tray.ShowBalloonTip(ms,UiText.T(title),UiText.Lines(text),icon);}
   async void SaveDesktop(){
     if(applying||preview)return;
     string body=TecMon.Json.Serialize(new Dictionary<string,object>{{"quality",highQuality?"high":"low"},{"motion",motionMode},{"gameEconomy",gameEconomy},{"animate",animate},{"foreground",foreground},{"autostart",autostart},{"chatPos",chatAnchor.HasValue?(object)new Dictionary<string,object>{{"x",chatAnchor.Value.X},{"y",chatAnchor.Value.Y}}:null},{"chatWindowPos",chatWindowAnchor.HasValue?(object)new Dictionary<string,object>{{"x",chatWindowAnchor.Value.X},{"y",chatWindowAnchor.Value.Y}}:null}});
     try{var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/desktop/settings",true,body));object d;if(result.TryGetValue("desktop",out d))desktopSignature=TecMon.Json.Serialize(d);}
-    catch(Exception error){if(tray!=null)tray.ShowBalloonTip(4000,"TecMon","Einstellung nicht gespeichert: "+error.Message,ToolTipIcon.Warning);}
+    catch(Exception error){if(tray!=null)Balloon(4000,"TecMon",UiText.F("Einstellung nicht gespeichert: {0}",UiText.T(error.Message)),ToolTipIcon.Warning);}
   }
   bool wasToolBusy,wasAppBusy,updateChecked,tipsEnabled;ToolStripMenuItem statusItem,updateItem,tipsItem,tipsOn;string featureSignature="",liveKey="",appUpdateMessage="";bool liveShowing;double tipShownAt=-100;string offeredUpdate="";TipBubble tip;long lastTip=-1,photoTip=-1;bool photoHeld;
   static string TipTitle(string category){switch(category){case "economy":return "Wirtschaft";case "buy":return "Kauf-Check";case "death":return "Nach dem Tod";case "bomb":return "Bombe";case "habit":return "Gewohnheit";case "mindset":return "Kopf frei";case "summary":return "Zusammenfassung";case "weapon":return "Waffe";case "map":return "Map";case "lineup":return "Pro-Lineups";case "grenade":return "Standard-Smoke";case "warmup":return "Aufwärmen";case "praise":return "Stark";case "history":return "Deine Matches";case "team":return "Team";case "farm":return "Farm";case "buyback":return "Buyback";case "actives":return "Items";case "gold":return "Gold";default:return "Rundentipp";}}
@@ -4118,7 +4138,7 @@ class DesktopPet : Form {
     /* "Fertig" nur für einen Auftrag, den die Figur selbst laufen gesehen hat. */
     if(finished&&workSeen!=id)return;if(!finished)workSeen=id;
     long step=Convert.ToInt64(work["step"]),steps=Convert.ToInt64(work["steps"]);
-    string heading=status=="error"?"Video":status=="done"?"Video fertig":steps>1&&step>0?"Video · Schritt "+step+" von "+steps:"Video";
+    string heading=status=="done"?UiText.T("Video fertig"):status!="error"&&steps>1&&step>0?UiText.F("Video · Schritt {0} von {1}",step,steps):UiText.T("Video");
     string text=Convert.ToString(work["text"])??"";
     if(tip==null||tip.IsDisposed)tip=CreateTip();var area=Screen.PrimaryScreen.WorkingArea;
     tip.Compact=false;liveShowing=false;liveKey="";tip.Present(heading,text,Visible?Bounds:new Rectangle(area.Right-180,area.Bottom-205,144,164),null,-1,false,!finished);
@@ -4154,7 +4174,7 @@ class DesktopPet : Form {
     if(live!=null&&tipsEnabled&&!busy){
       bool free=tip==null||tip.IsDisposed||!tip.Visible||liveShowing||clock.Elapsed.TotalSeconds-tipShownAt>8;
       if(free&&!held&&pendingTip==null){
-        string liveHeading=Convert.ToString(live["heading"])??"TecMon",liveText=Convert.ToString(live["text"])??"",liveId=liveHeading+"|"+liveText;
+        string liveHeading=TipBubble.Live(Convert.ToString(live["heading"])??"TecMon",live.ContainsKey("kind")?Convert.ToString(live["kind"]):""),liveText=Convert.ToString(live["text"])??"",liveId=liveHeading+"|"+liveText;
         if(liveId!=liveKey||!liveShowing||tip==null||tip.IsDisposed||!tip.Visible){
           liveKey=liveId;liveShowing=true;if(tip==null||tip.IsDisposed)tip=CreateTip();tip.Compact=true;
           tip.Present(liveHeading,liveText,TipAnchor(),null,-2,false,true);
@@ -4168,7 +4188,7 @@ class DesktopPet : Form {
   void ShowRealTip(Dictionary<string,object> gsi,Dictionary<string,object> current){
     object picture;current.TryGetValue("visual",out picture);
     long id=Convert.ToInt64(current["id"]),round=current.ContainsKey("round")?Convert.ToInt64(current["round"]):-1;
-    string category=current.ContainsKey("category")?Convert.ToString(current["category"]):"";int after=category=="death"?Sad:category=="praise"?Star:category=="mindset"?Love:Happy;string title=TipTitle(category),text=Convert.ToString(current["text"])??"";var visualData=picture as Dictionary<string,object>;bool stack=FeatureOn(gsi,"stack");
+    string category=current.ContainsKey("category")?Convert.ToString(current["category"]):"";int after=category=="death"?Sad:category=="praise"?Star:category=="mindset"?Love:Happy;string title=TipBubble.Title(TipTitle(category)),text=Convert.ToString(current["text"])??"";var visualData=picture as Dictionary<string,object>;bool stack=FeatureOn(gsi,"stack");
     Action show=()=>{
       if(tip==null||tip.IsDisposed)tip=CreateTip();
       liveShowing=false;liveKey="";tipShownAt=clock.Elapsed.TotalSeconds;tip.Compact=false;
@@ -4189,7 +4209,7 @@ class DesktopPet : Form {
   /* HUAN ist ab 18: vor dem Einschalten einmal bestätigen lassen. */
   bool ConfirmHuan(){
     if(petMode=="huan")return true;
-    return MessageBox.Show(this,"HUAN-Modus (ab 18) einschalten?\n\nTecMon wird derb: Flüche und harter Trashtalk über dein Aim, deine Waffenwahl, dein Quiz-Wissen und deine Spielweise. Keine Beleidigungen von Menschen.","TecMon · HUAN-Modus (18+)",MessageBoxButtons.YesNo,MessageBoxIcon.Warning)==DialogResult.Yes;
+    return MessageBox.Show(this,UiText.Lines("HUAN-Modus (ab 18) einschalten?\n\nTecMon wird derb: Flüche und harter Trashtalk über dein Aim, deine Waffenwahl, dein Quiz-Wissen und deine Spielweise. Keine Beleidigungen von Menschen."),UiText.T("TecMon · HUAN-Modus (18+)"),MessageBoxButtons.YesNo,MessageBoxIcon.Warning)==DialogResult.Yes;
   }
   bool MenuOpen(){return (fullMenu!=null&&fullMenu.Visible)||(quick!=null&&!quick.IsDisposed&&quick.Visible);}
   void SetMotion(string mode){motionMode=mode;wandering=mode!="still";if(!wandering){spinLeft=0;yawVel=0;}nextTrick=clock.Elapsed.TotalSeconds+(mode=="hyper"?8:65);SyncDesktopMenu();SaveDesktop();}
@@ -4208,7 +4228,7 @@ class DesktopPet : Form {
     if(preview)return;
     string body=TecMon.Json.Serialize(new Dictionary<string,object>{{"bubbleAnchor",bubbleFree?"free":"figure"},{"bubblePos",bubbleFreePos.HasValue?(object)new Dictionary<string,object>{{"x",bubbleFreePos.Value.X},{"y",bubbleFreePos.Value.Y}}:null}});
     try{var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/desktop/settings",true,body));object d;if(result.TryGetValue("desktop",out d))desktopSignature=TecMon.Json.Serialize(d);}
-    catch(Exception error){if(tray!=null)tray.ShowBalloonTip(4000,"TecMon","Position der Sprechblase nicht gespeichert: "+error.Message,ToolTipIcon.Warning);}
+    catch(Exception error){if(tray!=null)Balloon(4000,"TecMon",UiText.F("Position der Sprechblase nicht gespeichert: {0}",UiText.T(error.Message)),ToolTipIcon.Warning);}
   }
   static Point? Position(Dictionary<string,object> d,string key){object raw;var place=d.TryGetValue(key,out raw)?raw as Dictionary<string,object>:null;if(place==null||!place.ContainsKey("x")||!place.ContainsKey("y"))return null;try{return new Point(Convert.ToInt32(place["x"]),Convert.ToInt32(place["y"]));}catch{return null;}}
   /* Overlay-Feld: nimmt Meldungen immer auf, sichtbar nur mit infoPanel. */
@@ -4221,12 +4241,12 @@ class DesktopPet : Form {
     if(preview||!infoPos.HasValue)return;
     string body=TecMon.Json.Serialize(new Dictionary<string,object>{{"infoPanelPos",new Dictionary<string,object>{{"x",infoPos.Value.X},{"y",infoPos.Value.Y}}}});
     try{var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/desktop/settings",true,body));object d;if(result.TryGetValue("desktop",out d))desktopSignature=TecMon.Json.Serialize(d);}
-    catch(Exception error){if(tray!=null)tray.ShowBalloonTip(4000,"TecMon","Position des Overlay-Felds nicht gespeichert: "+error.Message,ToolTipIcon.Warning);}
+    catch(Exception error){if(tray!=null)Balloon(4000,"TecMon",UiText.F("Position des Overlay-Felds nicht gespeichert: {0}",UiText.T(error.Message)),ToolTipIcon.Warning);}
   }
   public async void SetInfoPanel(bool on){
     infoEnabled=on;
     try{var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/desktop/settings",true,on?"{\"infoPanel\":true}":"{\"infoPanel\":false}"));object d;if(result.TryGetValue("desktop",out d))desktopSignature=TecMon.Json.Serialize(d);}
-    catch(Exception error){if(tray!=null)tray.ShowBalloonTip(4000,"TecMon","Overlay-Feld nicht gespeichert: "+error.Message,ToolTipIcon.Warning);}
+    catch(Exception error){if(tray!=null)Balloon(4000,"TecMon",UiText.F("Overlay-Feld nicht gespeichert: {0}",UiText.T(error.Message)),ToolTipIcon.Warning);}
     if(info!=null&&!info.IsDisposed)info.Apply(infoEnabled&&!watching&&!studioSuspended);
   }
   static readonly Dictionary<string,string> StatsPhase=new Dictionary<string,string>{{"checking","Matchbestand prüfen"},{"downloading","Demo herunterladen"},{"analyzing","Stats auswerten"},{"saving","Auswertung speichern / Upload vormerken"},{"done","Auswertung abgeschlossen"},{"error","Auswertung fehlgeschlagen"}};
@@ -4238,10 +4258,10 @@ class DesktopPet : Form {
       string phase=Convert.ToString(a["phase"]);bool paused=a.ContainsKey("paused")&&Convert.ToBoolean(a["paused"]);int total=a.ContainsKey("total")?Convert.ToInt32(a["total"]):0,done=a.ContainsKey("completed")?Convert.ToInt32(a["completed"]):0;
       int percent=-1;if(!paused&&a.ContainsKey("percent")&&a["percent"]!=null){try{percent=(int)Math.Round(Convert.ToDouble(a["percent"],System.Globalization.CultureInfo.InvariantCulture));}catch{percent=-1;}}
       string name;if(!StatsPhase.TryGetValue(phase,out name))name="Auswertung";
-      string text=paused?"Keine Rückmeldung vom Browser. TecMon-Seite offen lassen.":name+(total>0?" · "+done+"/"+total+" Matches":"");
-      list.Add(new InfoOverlay.Activity{Title="CS2 · Stats",Text=text,Percent=percent,Error=phase=="error"});}
+      string text=paused?UiText.T("Keine Rückmeldung vom Browser. TecMon-Seite offen lassen."):UiText.T(name)+(total>0?" · "+done+"/"+total+" Matches":"");
+      list.Add(new InfoOverlay.Activity{Title="CS2 · Stats",Text=text,Percent=percent,Error=phase=="error",Done=!paused&&phase=="done"});}
     var work=state.TryGetValue("work",out raw)?raw as Dictionary<string,object>:null;
-    if(work!=null){string status=Convert.ToString(work["status"]);if(status!="done"&&status!="error"&&status!="")list.Add(new InfoOverlay.Activity{Title="Video",Text=Convert.ToString(work["text"])??"",Percent=-1});}
+    if(work!=null){string status=Convert.ToString(work["status"]);if(status!="done"&&status!="error"&&status!="")list.Add(new InfoOverlay.Activity{Title=UiText.T("Video"),Text=Convert.ToString(work["text"])??"",Percent=-1});}
     return list;
   }
   string statsKey="",statsShown;
@@ -4251,15 +4271,15 @@ class DesktopPet : Form {
     object raw;var backlog=state.TryGetValue("backlog",out raw)?raw as Dictionary<string,object>:null;
     var opened=backlog!=null&&backlog.ContainsKey("opened")?backlog["opened"] as Dictionary<string,object>:null;
     string heading,text;bool sticky;string key;
-    if(list.Count>0){var a=list[0];int step=a.Percent<0?-1:a.Percent/10;key="s|"+a.Text+"|"+step;heading=a.Error?"Stats · Fehler":a.Text.StartsWith("Auswertung abgeschlossen")?"Stats fertig":"Stats-Auswertung";text=a.Text+(a.Percent>=0&&!a.Error&&!a.Text.StartsWith("Auswertung abgeschlossen")?" · "+a.Percent+" %":"");sticky=!a.Error&&!a.Text.StartsWith("Auswertung abgeschlossen");}
-    else if(opened!=null){int count=Convert.ToInt32(opened["count"]);key="o|"+Convert.ToString(opened["id"]);heading="Stats hochladen";text="TecMon hat „Meine Stats“ auf tecmon.online geöffnet und wertet "+(count==1?"dein Match":count+" Matches")+" im Browser aus. Der Fortschritt erscheint hier.";sticky=false;}
+    if(list.Count>0){var a=list[0];int step=a.Percent<0?-1:a.Percent/10;key="s|"+a.Text+"|"+step;heading=UiText.T(a.Error?"Stats · Fehler":a.Done?"Stats fertig":"Stats-Auswertung");text=a.Text+(a.Percent>=0&&!a.Error&&!a.Done?" · "+a.Percent+" %":"");sticky=!a.Error&&!a.Done;}
+    else if(opened!=null){int count=Convert.ToInt32(opened["count"]);key="o|"+Convert.ToString(opened["id"]);heading=UiText.T("Stats hochladen");text=count==1?UiText.T("TecMon hat „Meine Stats“ auf tecmon.online geöffnet und wertet dein Match im Browser aus. Der Fortschritt erscheint hier."):UiText.F("TecMon hat „Meine Stats“ auf tecmon.online geöffnet und wertet {0} Matches im Browser aus. Der Fortschritt erscheint hier.",count);sticky=false;}
     else{
       /* Auswertung verschwunden ohne „fertig“/„Fehler“: nur die eigene stehende Stats-Blase schließen, keine neuere Meldung. */
       if(statsKey.StartsWith("s|")&&statsShown!=null&&tip!=null&&!tip.IsDisposed&&tip.Visible&&tip.NewestText==statsShown)tip.Quiet();
       statsKey="";statsShown=null;return;
     }
     if(key==statsKey)return;bool first=statsKey=="";statsKey=key;
-    if(first&&list.Count>0&&list[0].Text.StartsWith("Auswertung abgeschlossen"))return;
+    if(first&&list.Count>0&&list[0].Done)return;
     if(tip==null||tip.IsDisposed)tip=CreateTip();var area=Screen.PrimaryScreen.WorkingArea;
     tip.Compact=true;liveShowing=false;liveKey="";tip.Present(heading,text,Visible?TipAnchor():new Rectangle(area.Right-180,area.Bottom-205,144,164),null,-8,false,sticky);statsShown=sticky?tip.NewestText:null;
   }
@@ -4349,8 +4369,8 @@ class DesktopPet : Form {
   void Transformation(double now){
     if(transformStage==0||!gameSession||!gameEconomy||now<transformSpeakAt||watching||(gameForeground&&!safeGameMoment)||busy||MenuOpen()||(panel!=null&&panel.Visible))return;
     if(tip==null||tip.IsDisposed)tip=CreateTip();
-    if(transformStage==1){transformAt=now;if(animate&&motionMode!="still")spinLeft=360;tip.Compact=false;tip.Present("Verwandlung","TecMon entwickelt sich zuuuuu …",Bounds,null,-7,false);transformStage=2;transformSpeakAt=now+2.4;}
-    else {string[] lines={"TecMon! Sorry, gleicher Typ. Aber jetzt ressourcenschonender. Deine FPS dürfen sich freuen.","TecMon. Keine neue Evolutionsstufe – nur weniger CPU-Hunger. Den Loot überlasse ich dir.","Immer noch TecMon! Gleicher Metallkopf, kleinerer Ressourcenhunger. Ich spare, du spielst."};tip.Present("Sparmodus aktiv",lines[random.Next(lines.Length)],Bounds,null,-7,false);transformStage=0;}
+    if(transformStage==1){transformAt=now;if(animate&&motionMode!="still")spinLeft=360;tip.Compact=false;tip.Present(UiText.T("Verwandlung"),UiText.T("TecMon entwickelt sich zuuuuu …"),Bounds,null,-7,false);transformStage=2;transformSpeakAt=now+2.4;}
+    else {string[] lines={"TecMon! Sorry, gleicher Typ. Aber jetzt ressourcenschonender. Deine FPS dürfen sich freuen.","TecMon. Keine neue Evolutionsstufe – nur weniger CPU-Hunger. Den Loot überlasse ich dir.","Immer noch TecMon! Gleicher Metallkopf, kleinerer Ressourcenhunger. Ich spare, du spielst."};tip.Present(UiText.T("Sparmodus aktiv"),UiText.T(lines[random.Next(lines.Length)]),Bounds,null,-7,false);transformStage=0;}
   }
   readonly Dictionary<string,Bitmap> paintFrames=new Dictionary<string,Bitmap>();
   FigureLook paintLook=new FigureLook();
@@ -4382,7 +4402,7 @@ class DesktopPet : Form {
     try{
       if(revision!=paintRevision){var data=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/figure-paint",false));var next=FigureLook.Parse(data,true);if(next.BaseModel!=FigureModelSource.Active)return;await FigureSkinPackages.Ensure(next,async route=>await Request(route,false));paintLook=next;paintActive=Convert.ToBoolean(info["active"]);paintRevision=revision;ClearPaintFrames();if(figure!=null&&figure.BaseModel==paintLook.BaseModel)ApplyLook(figure);frameKey="";drawnKey="";LoadFigure();Render();}
       if(open!=paintOpen){bool first=paintOpen<0;paintOpen=open;/* Beim ersten Abgleich nur merken: ein Neustart der Figur öffnet das Studio nicht erneut. */if(!first&&open>0)OpenPaintStudio();}
-    }catch(Exception error){if(tray!=null)tray.ShowBalloonTip(4000,"TecMon gestalten",error.Message,ToolTipIcon.Warning);}finally{paintLoading=false;}
+    }catch(Exception error){if(tray!=null)Balloon(4000,"TecMon gestalten",error.Message,ToolTipIcon.Warning);}finally{paintLoading=false;}
   }
   bool studioOpening;
   async void OpenPaintStudio(){
@@ -4390,7 +4410,7 @@ class DesktopPet : Form {
     if(studioOpening)return;studioOpening=true;
     try{
       if(!FigureModelSource.Available){
-        if(tray!=null&&!modelFetching)tray.ShowBalloonTip(4000,"TecMon gestalten","Das ausgewählte 3D-Modell wird geladen. Das Malstudio öffnet danach von selbst …",ToolTipIcon.Info);
+        if(tray!=null&&!modelFetching)Balloon(4000,"TecMon gestalten","Das ausgewählte 3D-Modell wird geladen. Das Malstudio öffnet danach von selbst …",ToolTipIcon.Info);
         if(!await FetchModel(true))throw new Exception("3D-Modell fehlt.");
       }
       if(IsDisposed)return;
@@ -4402,7 +4422,7 @@ class DesktopPet : Form {
       paintStudio.FormClosed+=(s,e)=>{SuspendForStudio(false);menuHotkeyReported=-100;ReportMenuHotkey();};
       if(preview){paintStudio.StartPosition=FormStartPosition.Manual;paintStudio.ShowInTaskbar=false;paintStudio.Location=new Point(-30000,-30000);}
       SuspendForStudio(true);paintStudio.Show();
-    }catch(Exception error){SuspendForStudio(false);menuHotkeyReported=-100;ReportMenuHotkey();if(tray!=null)tray.ShowBalloonTip(4000,"TecMon gestalten",error.Message,ToolTipIcon.Warning);}
+    }catch(Exception error){SuspendForStudio(false);menuHotkeyReported=-100;ReportMenuHotkey();if(tray!=null)Balloon(4000,"TecMon gestalten",error.Message,ToolTipIcon.Warning);}
     finally{studioOpening=false;}
   }
   async Task SelectStudioModel(string id,bool withFace){
@@ -4433,8 +4453,8 @@ class DesktopPet : Form {
     if(lang==languageWanted)return;
     if(lang==languageFailed&&DateTime.UtcNow<languageRetry){if(languageWanted!=""){languageRequest++;languageWanted="";UiText.Use("de",null);}return;}
     int request=++languageRequest;languageWanted=lang;
-    if(!UiText.Known(lang)||lang=="de"){UiText.Use("de",null);return;}
-    try{var raw=await Request("/i18n/"+lang+".json",false);if(request!=languageRequest)return;UiText.Use(lang,TecMon.Json.Deserialize<Dictionary<string,object>>(raw));languageFailed="";}
+    if(!UiText.Known(lang)||lang=="de"){UiText.Use("de",null);TrayText(trayNote);return;}
+    try{var raw=await Request("/i18n/"+lang+".json",false);if(request!=languageRequest)return;UiText.Use(lang,TecMon.Json.Deserialize<Dictionary<string,object>>(raw));languageFailed="";TrayText(trayNote);}
     catch(Exception){if(request==languageRequest){UiText.Use("de",null);languageWanted="";languageFailed=lang;languageRetry=DateTime.UtcNow.AddSeconds(LanguageRetrySeconds);}}
   }
   public QuickMenu BuildQuick(Point at){
@@ -4475,7 +4495,7 @@ class DesktopPet : Form {
   async Task PetAction(string action){await PetRequest("/api/pet/interact","{\"action\":\""+action+"\"}");}
   async Task PetRequest(string route,string body){
     try{var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request(route,true,body));var wrap=new Dictionary<string,object>();wrap["pet"]=result.ContainsKey("pet")?result["pet"]:null;ShowPet(wrap);if(result.ContainsKey("games"))ShowGames(result);}
-    catch(Exception error){if(tray!=null)tray.ShowBalloonTip(4000,"TecMon",error.Message,ToolTipIcon.Warning);}
+    catch(Exception error){if(tray!=null)Balloon(4000,"TecMon",error.Message,ToolTipIcon.Warning);}
   }
   /* Clips: Strg+Alt+T ueber RegisterHotKey. Das ist eine einzelne systemweite Taste, kein Mitlesen der Tastatur, und nimmt dem Spiel nicht den Fokus. */
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr window,int id,uint modifiers,uint key);
@@ -4538,7 +4558,7 @@ class DesktopPet : Form {
   void EnsureChatOverlay(){
     if(chatOverlay!=null)return;
     chatOverlay=new ChatOverlay();chatOverlay.SetSize(chatSize);chatOverlay.CreateControl();var ignored=chatOverlay.Handle;chatOverlay.Anchor=chatAnchor;
-    chatOverlay.Moved=p=>{bool window=chatOverlay.Free;if(window)chatWindowAnchor=p;else chatAnchor=p;SaveDesktop();if(tray!=null&&!window)tray.ShowBalloonTip(3000,"TecMon","Position des Chat-Overlays gespeichert.",ToolTipIcon.Info);};
+    chatOverlay.Moved=p=>{bool window=chatOverlay.Free;if(window)chatWindowAnchor=p;else chatAnchor=p;SaveDesktop();if(tray!=null&&!window)Balloon(3000,"TecMon","Position des Chat-Overlays gespeichert.",ToolTipIcon.Info);};
   }
   void MoveChatOverlay(){EnsureChatOverlay();if(chatOverlay.Moving)chatOverlay.StopMove(true);else chatOverlay.StartMove();}
   void ResetChatOverlay(){bool window=chatOverlay!=null&&chatOverlay.Free;if(window)chatWindowAnchor=null;else chatAnchor=null;if(chatOverlay!=null)chatOverlay.ResetPosition();SaveDesktop();}
@@ -4623,7 +4643,7 @@ class DesktopPet : Form {
     if(preview||!IsHandleCreated)return;
     if(on&&!chatPickHotkey){chatPickHotkey=RegisterHotKey(Handle,ChatPickHotkey,0x0001|0x0002|0x4000,(uint)Keys.C);
       /* Belegt ein anderes Programm Strg+Alt+C, einmal sichtbar melden statt still nichts zu tun. */
-      if(!chatPickHotkey&&!chatPickWarned&&tray!=null){chatPickWarned=true;tray.ShowBalloonTip(8000,"TecMon Chat","Strg+Alt+C ist schon von einem anderen Programm belegt. Chatbereich über den Knopf „Chatbereich markieren“ wählen (danach 5 Sekunden Zeit, ins Spiel zu wechseln).",ToolTipIcon.Warning);}}
+      if(!chatPickHotkey&&!chatPickWarned&&tray!=null){chatPickWarned=true;Balloon(8000,"TecMon Chat","Strg+Alt+C ist schon von einem anderen Programm belegt. Chatbereich über den Knopf „Chatbereich markieren“ wählen (danach 5 Sekunden Zeit, ins Spiel zu wechseln).",ToolTipIcon.Warning);}}
     else if(!on&&chatPickHotkey){UnregisterHotKey(Handle,ChatPickHotkey);chatPickHotkey=false;}
     bool now=lastChatPick>=0&&pick>lastChatPick;lastChatPick=pick;
     if(now){var ignored=PickChatRegion(true);}
@@ -4644,12 +4664,12 @@ class DesktopPet : Form {
   async Task PickChatRegion(bool wait){
     if(pickingChat)return;pickingChat=true;
     try{
-      if(wait){if(tray!=null)tray.ShowBalloonTip(4000,"TecMon Chat","Wechsle jetzt ins Spiel. In 5 Sekunden markierst du den Chat.",ToolTipIcon.Info);await Task.Delay(5000);}
+      if(wait){if(tray!=null)Balloon(4000,"TecMon Chat","Wechsle jetzt ins Spiel. In 5 Sekunden markierst du den Chat.",ToolTipIcon.Info);await Task.Delay(5000);}
       IntPtr game=GetForegroundWindow();int id;GetWindowThreadProcessId(game,out id);string app="";
       if(id>0)try{using(var p=Process.GetProcessById(id))app=p.ProcessName;}catch(Exception){}
-      if(id==Process.GetCurrentProcess().Id||app.Length==0||NotAGame(game,app)){if(tray!=null)tray.ShowBalloonTip(5000,"TecMon Chat","Kein Spiel im Vordergrund. Erst ins Spiel klicken, dann Strg+Alt+C drücken.",ToolTipIcon.Warning);return;}
+      if(id==Process.GetCurrentProcess().Id||app.Length==0||NotAGame(game,app)){if(tray!=null)Balloon(5000,"TecMon Chat","Kein Spiel im Vordergrund. Erst ins Spiel klicken, dann Strg+Alt+C drücken.",ToolTipIcon.Warning);return;}
       /* Exklusives Vollbild: Windows zeigt dann keine fremden Fenster ueber dem Spiel, der Waehler bliebe unsichtbar. */
-      int quns;if(SHQueryUserNotificationState(out quns)==0&&quns==3){if(tray!=null)tray.ShowBalloonTip(8000,"TecMon Chat","Das Spiel läuft im exklusiven Vollbild. Darüber kann Windows den Rahmen nicht zeigen. Im Spiel auf „Randloses Fenster“ oder „Fenster-Vollbild“ stellen, dann Strg+Alt+C.",ToolTipIcon.Warning);return;}
+      int quns;if(SHQueryUserNotificationState(out quns)==0&&quns==3){if(tray!=null)Balloon(8000,"TecMon Chat","Das Spiel läuft im exklusiven Vollbild. Darüber kann Windows den Rahmen nicht zeigen. Im Spiel auf „Randloses Fenster“ oder „Fenster-Vollbild“ stellen, dann Strg+Alt+C.",ToolTipIcon.Warning);return;}
       var title=new StringBuilder(128);GetWindowText(game,title,128);
       var screen=Screen.FromHandle(game).Bounds;Rectangle chosen;Rectangle current=Rectangle.Empty;
       /* Vorhandenen Bereich dieses Spiels zum Nachziehen anzeigen. */
@@ -4666,9 +4686,9 @@ class DesktopPet : Form {
       var region=new Dictionary<string,object>{{"x",(chosen.X-screen.X)*10000L/screen.Width},{"y",(chosen.Y-screen.Y)*10000L/screen.Height},{"w",chosen.Width*10000L/screen.Width},{"h",chosen.Height*10000L/screen.Height}};
       var body=TecMon.Json.Serialize(new Dictionary<string,object>{{"app",app},{"label",title.ToString().Trim()},{"region",region}});
       var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/screen-chat/region",true,body));
-      if(tray!=null)tray.ShowBalloonTip(4000,"TecMon Chat",Convert.ToString(result["message"]),ToolTipIcon.Info);
+      if(tray!=null)Balloon(4000,"TecMon Chat",Convert.ToString(result["message"]),ToolTipIcon.Info);
     }
-    catch(Exception error){if(tray!=null)tray.ShowBalloonTip(6000,"TecMon Chat",error.Message,ToolTipIcon.Warning);}
+    catch(Exception error){if(tray!=null)Balloon(6000,"TecMon Chat",error.Message,ToolTipIcon.Warning);}
     finally{pickingChat=false;}
   }
   /* Scoreboard fuer alle Spiele (Nutzerentscheid 12.12.2026): nur die eine eingestellte Taste des Spiels im Vordergrund,
@@ -4744,7 +4764,7 @@ class DesktopPet : Form {
       }
       if(taken==0)return;
       var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/game-scoreboard/read",true,TecMon.Json.Serialize(new Dictionary<string,object>{{"app",app},{"folder",folder}})));
-      if(tray!=null)tray.ShowBalloonTip(4000,"TecMon Scoreboard",Convert.ToString(result["message"]),ToolTipIcon.Info);
+      if(tray!=null)Balloon(4000,"TecMon Scoreboard",Convert.ToString(result["message"]),ToolTipIcon.Info);
     }
     catch(Exception){/* Kein Scoreboard erkannt oder Taste nur kurz: still bleiben, die Seite zeigt den letzten Fehler. */}
     finally{
@@ -4756,16 +4776,16 @@ class DesktopPet : Form {
   async Task PickScoreGame(){
     if(pickingScoreGame)return;pickingScoreGame=true;
     try{
-      if(tray!=null)tray.ShowBalloonTip(4000,"TecMon Scoreboard","Wechsle jetzt ins Spiel. In 5 Sekunden trägt TecMon es ein.",ToolTipIcon.Info);
+      if(tray!=null)Balloon(4000,"TecMon Scoreboard","Wechsle jetzt ins Spiel. In 5 Sekunden trägt TecMon es ein.",ToolTipIcon.Info);
       await Task.Delay(5000);
       IntPtr game=GetForegroundWindow();int id;GetWindowThreadProcessId(game,out id);string app="";
       if(id>0)try{using(var p=Process.GetProcessById(id))app=p.ProcessName;}catch(Exception){}
-      if(id==Process.GetCurrentProcess().Id||app.Length==0||NotAGame(game,app)){if(tray!=null)tray.ShowBalloonTip(5000,"TecMon Scoreboard","Kein Spiel im Vordergrund erkannt. Erst ins Spiel klicken.",ToolTipIcon.Warning);return;}
+      if(id==Process.GetCurrentProcess().Id||app.Length==0||NotAGame(game,app)){if(tray!=null)Balloon(5000,"TecMon Scoreboard","Kein Spiel im Vordergrund erkannt. Erst ins Spiel klicken.",ToolTipIcon.Warning);return;}
       var title=new StringBuilder(128);GetWindowText(game,title,128);
       var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/game-scoreboard/game",true,TecMon.Json.Serialize(new Dictionary<string,object>{{"app",app},{"label",title.ToString().Trim()}})));
-      if(tray!=null)tray.ShowBalloonTip(4000,"TecMon Scoreboard",Convert.ToString(result["message"]),ToolTipIcon.Info);
+      if(tray!=null)Balloon(4000,"TecMon Scoreboard",Convert.ToString(result["message"]),ToolTipIcon.Info);
     }
-    catch(Exception error){if(tray!=null)tray.ShowBalloonTip(6000,"TecMon Scoreboard",error.Message,ToolTipIcon.Warning);}
+    catch(Exception error){if(tray!=null)Balloon(6000,"TecMon Scoreboard",error.Message,ToolTipIcon.Warning);}
     finally{pickingScoreGame=false;}
   }
   void ShowClips(Dictionary<string,object> state){object raw;var clips=state.TryGetValue("clips",out raw)?raw as Dictionary<string,object>:null;if(clips==null)return;clipsEnabled=clips.ContainsKey("recording")&&Convert.ToBoolean(clips["recording"]);if(clipsOn!=null)clipsOn.Checked=clipsEnabled;}
@@ -4778,8 +4798,8 @@ class DesktopPet : Form {
     if(offer!=null&&!autoAsking&&Convert.ToString(offer["id"])!=autoOffer){autoOffer=Convert.ToString(offer["id"]);string id=autoOffer,map=Convert.ToString(offer["map"]);BeginInvoke(new Action(async()=>await AskAuto(id,map)));}
     var run=auto.ContainsKey("run")?auto["run"] as Dictionary<string,object>:null;if(run==null||tray==null)return;
     string runId=Convert.ToString(run["id"]),status=Convert.ToString(run["status"]);if(runId==autoRun&&status==autoStatus)return;autoRun=runId;autoStatus=status;
-    if(status=="ready")tray.ShowBalloonTip(6000,"TecMon Highlights","Demo geladen. Die TecMon-Seite öffnet sich und erstellt das Video.",ToolTipIcon.Info);
-    else if(status=="error")tray.ShowBalloonTip(8000,"TecMon Highlights",Convert.ToString(run["error"]),ToolTipIcon.Warning);
+    if(status=="ready")Balloon(6000,"TecMon Highlights","Demo geladen. Die TecMon-Seite öffnet sich und erstellt das Video.",ToolTipIcon.Info);
+    else if(status=="error")Balloon(8000,"TecMon Highlights",Convert.ToString(run["error"]),ToolTipIcon.Warning);
   }
   /* Eigenes TecMon-Fenster statt Windows-Dialog: nimmt CS2 keinen Fokus. */
   AutoPrompt autoPrompt;
@@ -4787,16 +4807,16 @@ class DesktopPet : Form {
     if(autoPrompt!=null&&!autoPrompt.IsDisposed)autoPrompt.Close();
     autoAsking=true;autoPrompt=new AutoPrompt(map);
     autoPrompt.Answered=async yes=>{
-      try{var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/auto/answer",true,"{\"id\":\""+id+"\",\"yes\":"+(yes?"true":"false")+"}"));if(tray!=null)tray.ShowBalloonTip(5000,"TecMon Highlights",Convert.ToString(result["message"]),ToolTipIcon.Info);}
-      catch(Exception error){if(tray!=null)tray.ShowBalloonTip(6000,"TecMon Highlights",error.Message,ToolTipIcon.Warning);}
+      try{var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/auto/answer",true,"{\"id\":\""+id+"\",\"yes\":"+(yes?"true":"false")+"}"));if(tray!=null)Balloon(5000,"TecMon Highlights",Convert.ToString(result["message"]),ToolTipIcon.Info);}
+      catch(Exception error){if(tray!=null)Balloon(6000,"TecMon Highlights",error.Message,ToolTipIcon.Warning);}
     };
     autoPrompt.FormClosed+=(s,e)=>{autoAsking=false;};
     autoPrompt.Show();
     return Task.FromResult(0);
   }
   async Task ToggleAuto(){
-    try{var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/auto/settings",true,autoEnabled?"{\"enabled\":false}":"{\"enabled\":true}"));autoEnabled=!autoEnabled;if(autoOn!=null)autoOn.Checked=autoEnabled;if(tray!=null)tray.ShowBalloonTip(6000,"TecMon Highlights",Convert.ToString(result["message"]),ToolTipIcon.Info);}
-    catch(Exception error){MessageBox.Show("Automatisches Highlight-Video konnte nicht umgeschaltet werden.\n\n"+error.Message,"TecMon");}
+    try{var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/auto/settings",true,autoEnabled?"{\"enabled\":false}":"{\"enabled\":true}"));autoEnabled=!autoEnabled;if(autoOn!=null)autoOn.Checked=autoEnabled;if(tray!=null)Balloon(6000,"TecMon Highlights",Convert.ToString(result["message"]),ToolTipIcon.Info);}
+    catch(Exception error){MessageBox.Show(UiText.Lines("Automatisches Highlight-Video konnte nicht umgeschaltet werden.\n\n"+error.Message),"TecMon");}
   }
   /* „Stats hochladen?“ beim Schließen von CS2 (recent-matches-v1): der Companion fragt erst, wenn CS2 zu ist. */
   bool backlogAsk=true,backlogAsking;string backlogOffer="";ToolStripMenuItem backlogOn;AutoPrompt backlogPrompt;
@@ -4810,32 +4830,32 @@ class DesktopPet : Form {
   }
   void AskBacklog(string id,int count){
     if(backlogPrompt!=null&&!backlogPrompt.IsDisposed)backlogPrompt.Close();
-    string what=count==1?"1 Match ist":count+" Matches sind";
-    backlogAsking=true;backlogPrompt=new AutoPrompt("","TECMON · STATS","Stats hochladen?",what+" noch nicht ausgewertet. TecMon öffnet tecmon.online, wertet sie im Browser aus und lädt nur die Zahlen hoch.","Ja, hochladen");
+    string what=count==1?UiText.T("1 Match ist noch nicht ausgewertet. TecMon öffnet tecmon.online, wertet es im Browser aus und lädt nur die Zahlen hoch."):UiText.F("{0} Matches sind noch nicht ausgewertet. TecMon öffnet tecmon.online, wertet sie im Browser aus und lädt nur die Zahlen hoch.",count);
+    backlogAsking=true;backlogPrompt=new AutoPrompt("","TECMON · STATS","Stats hochladen?",what,"Ja, hochladen");
     backlogPrompt.Answered=async yes=>{
-      try{var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/backlog/answer",true,"{\"id\":\""+id+"\",\"yes\":"+(yes?"true":"false")+"}"));if(tray!=null)tray.ShowBalloonTip(5000,"TecMon Stats",Convert.ToString(result["message"]),ToolTipIcon.Info);}
-      catch(Exception error){if(tray!=null)tray.ShowBalloonTip(6000,"TecMon Stats",error.Message,ToolTipIcon.Warning);}
+      try{var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/backlog/answer",true,"{\"id\":\""+id+"\",\"yes\":"+(yes?"true":"false")+"}"));if(tray!=null)Balloon(5000,"TecMon Stats",Convert.ToString(result["message"]),ToolTipIcon.Info);}
+      catch(Exception error){if(tray!=null)Balloon(6000,"TecMon Stats",error.Message,ToolTipIcon.Warning);}
     };
     backlogPrompt.FormClosed+=(s,e)=>{backlogAsking=false;};
     backlogPrompt.Show();
   }
   async Task OpenBacklog(){
-    try{var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/backlog/open",true,"{}"));if(tray!=null)tray.ShowBalloonTip(5000,"TecMon Stats",Convert.ToString(result["message"]),ToolTipIcon.Info);}
-    catch(Exception error){if(tray!=null)tray.ShowBalloonTip(6000,"TecMon Stats",error.Message,ToolTipIcon.Warning);}
+    try{var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/backlog/open",true,"{}"));if(tray!=null)Balloon(5000,"TecMon Stats",Convert.ToString(result["message"]),ToolTipIcon.Info);}
+    catch(Exception error){if(tray!=null)Balloon(6000,"TecMon Stats",error.Message,ToolTipIcon.Warning);}
   }
   async Task ToggleBacklog(){
-    try{var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/backlog/settings",true,backlogAsk?"{\"ask\":false}":"{\"ask\":true}"));backlogAsk=!backlogAsk;if(backlogOn!=null)backlogOn.Checked=backlogAsk;if(tray!=null)tray.ShowBalloonTip(6000,"TecMon Stats",Convert.ToString(result["message"]),ToolTipIcon.Info);}
-    catch(Exception error){if(tray!=null)tray.ShowBalloonTip(6000,"TecMon Stats",error.Message,ToolTipIcon.Warning);}
+    try{var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/backlog/settings",true,backlogAsk?"{\"ask\":false}":"{\"ask\":true}"));backlogAsk=!backlogAsk;if(backlogOn!=null)backlogOn.Checked=backlogAsk;if(tray!=null)Balloon(6000,"TecMon Stats",Convert.ToString(result["message"]),ToolTipIcon.Info);}
+    catch(Exception error){if(tray!=null)Balloon(6000,"TecMon Stats",error.Message,ToolTipIcon.Warning);}
   }
   async Task ToggleClips(){
-    try{var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/clips/settings",true,clipsEnabled?"{\"enabled\":false}":"{\"enabled\":true}"));clipsEnabled=!clipsEnabled;if(clipsOn!=null)clipsOn.Checked=clipsEnabled;if(tray!=null)tray.ShowBalloonTip(5000,"TecMon Clips",Convert.ToString(result["message"]),ToolTipIcon.Info);}
-    catch(Exception error){MessageBox.Show("Clip-Puffer konnte nicht umgeschaltet werden.\n\n"+error.Message,"TecMon");}
+    try{var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/clips/settings",true,clipsEnabled?"{\"enabled\":false}":"{\"enabled\":true}"));clipsEnabled=!clipsEnabled;if(clipsOn!=null)clipsOn.Checked=clipsEnabled;if(tray!=null)Balloon(5000,"TecMon Clips",Convert.ToString(result["message"]),ToolTipIcon.Info);}
+    catch(Exception error){MessageBox.Show(UiText.Lines("Clip-Puffer konnte nicht umgeschaltet werden.\n\n"+error.Message),"TecMon");}
   }
   /* Rueckmeldung nur als Windows-Hinweis: kein Fenster, kein Fokuswechsel im Spiel. */
   async Task SaveClip(){
     if(savingClip)return;savingClip=true;
-    try{var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/clips/save",true));if(tray!=null)tray.ShowBalloonTip(3000,"TecMon Clips",Convert.ToString(result["message"]),ToolTipIcon.Info);}
-    catch(Exception error){if(tray!=null)tray.ShowBalloonTip(4000,"TecMon Clips",error.Message,ToolTipIcon.Warning);}
+    try{var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/clips/save",true));if(tray!=null)Balloon(3000,"TecMon Clips",Convert.ToString(result["message"]),ToolTipIcon.Info);}
+    catch(Exception error){if(tray!=null)Balloon(4000,"TecMon Clips",error.Message,ToolTipIcon.Warning);}
     finally{savingClip=false;}
   }
   bool cs2Installed=true;ToolStripMenuItem cs2Item,cs2Install;
@@ -4848,7 +4868,7 @@ class DesktopPet : Form {
     object raw;var pet=state.TryGetValue("pet",out raw)?raw as Dictionary<string,object>:null;if(pet==null)return;
     petAsleep=pet.ContainsKey("asleep")&&Convert.ToBoolean(pet["asleep"]);
     string mode=pet.ContainsKey("mode")?Convert.ToString(pet["mode"]):"normal",label="TecMon";petMode=mode;
-    if(personality!=null)foreach(ToolStripItem item in personality.DropDownItems){var entry=item as ToolStripMenuItem;if(entry==null)continue;entry.Checked=Convert.ToString(entry.Tag)==mode;if(entry.Checked)label="TecMon · "+entry.Text;}
+    if(personality!=null)foreach(ToolStripItem item in personality.DropDownItems){var entry=item as ToolStripMenuItem;if(entry==null)continue;entry.Checked=Convert.ToString(entry.Tag)==mode;if(entry.Checked)label="TecMon · "+UiText.T(entry.Text);}
     var ev=pet.ContainsKey("event")?pet["event"] as Dictionary<string,object>:null;if(ev==null)return;
     long id=Convert.ToInt64(ev["id"]);if(id==lastPetEvent)return;bool first=lastPetEvent<0;lastPetEvent=id;
     /* Beim Start keinen alten Spruch wiederholen; während einer Live-Runde schweigt TecMon. */
@@ -4873,7 +4893,7 @@ class DesktopPet : Form {
       string featureNotice=feature.ContainsKey("notice")?Convert.ToString(feature["notice"]):"";
       item.Click+=async(s,e)=>{try{await Request("/api/gsi/features",true,"{\"features\":{\""+id+"\":"+(on?"false":"true")+"}}");
         /* Hinweis (z. B. FACEIT bei der Bomben-Anzeige) als Sprechblase, kein Windows-Dialog. */
-        if(!on&&featureNotice!=""){if(tip==null||tip.IsDisposed)tip=CreateTip();var area=Screen.PrimaryScreen.WorkingArea;tip.Compact=false;liveShowing=false;liveKey="";tip.Present("Hinweis",featureNotice,Visible?Bounds:new Rectangle(area.Right-180,area.Bottom-205,144,164),null,-3,false);}
+        if(!on&&featureNotice!=""){if(tip==null||tip.IsDisposed)tip=CreateTip();var area=Screen.PrimaryScreen.WorkingArea;tip.Compact=false;liveShowing=false;liveKey="";tip.Present(UiText.T("Hinweis"),UiText.T(featureNotice),Visible?Bounds:new Rectangle(area.Right-180,area.Bottom-205,144,164),null,-3,false);}
       }catch(Exception error){MessageBox.Show(error.Message,"TecMon");}};
       tipsItem.DropDownItems.Add(item);}
   }
@@ -4881,8 +4901,8 @@ class DesktopPet : Form {
     try{
       var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request(tipsEnabled?"/api/gsi/disable":"/api/gsi/enable",true,tipsEnabled?"{}":"{\"confirm\":true}"));
       tipsEnabled=!tipsEnabled;tipsOn.Checked=tipsEnabled;
-      if(tray!=null)tray.ShowBalloonTip(5000,"TecMon Companion",Convert.ToString(result["message"]),ToolTipIcon.Info);
-    }catch(Exception error){MessageBox.Show("Rundentipps konnten nicht umgeschaltet werden. Wird CS2 auf diesem PC gefunden?\n\n"+error.Message,"TecMon");}
+      if(tray!=null)Balloon(5000,"TecMon Companion",Convert.ToString(result["message"]),ToolTipIcon.Info);
+    }catch(Exception error){MessageBox.Show(UiText.Lines("Rundentipps konnten nicht umgeschaltet werden. Wird CS2 auf diesem PC gefunden?\n\n"+error.Message),"TecMon");}
   }
   protected override void WndProc(ref Message message){if(message.Msg==0x8001){Show();Toggle();return;}if(message.Msg==0x0312&&message.WParam.ToInt32()==MenuHotkey){Show();Toggle();return;}if(message.Msg==0x0312&&message.WParam.ToInt32()==ClipHotkey){var ignored=SaveClip();return;}if(message.Msg==0x0312&&message.WParam.ToInt32()==ChatPickHotkey){var ignoredPick=PickChatRegion(false);return;}base.WndProc(ref message);}
   public static Point Fit(Point point,Rectangle area,Size size){return new Point(Math.Max(area.Left,Math.Min(area.Right-size.Width,point.X)),Math.Max(area.Top,Math.Min(area.Bottom-size.Height,point.Y)));}
@@ -4958,28 +4978,28 @@ class DesktopPet : Form {
     bool next=Convert.ToBoolean(state["active"]),maintenance=tools||app,changed=next!=busy||maintenance!=wasToolBusy||app!=wasAppBusy;
     if(next&&!maintenance&&(!busy||wasToolBusy)&&panel!=null)panel.Hide();
     busy=next;wasToolBusy=maintenance;wasAppBusy=app;
-    if(changed){if(tray!=null)tray.Text=busy?(app?"TecMon Companion · Update wird geladen …":tools?"TecMon Companion · Werkzeuge werden geprüft …":"TecMon Companion · Aufnahme läuft …"):"TecMon Companion · Klick für Einstellungen";Render();}
+    if(changed){TrayText(busy?(app?"Update wird geladen …":tools?"Werkzeuge werden geprüft …":"Aufnahme läuft …"):"Klick für Einstellungen");Render();}
   }
   void ShowStatus(Dictionary<string,object> state){if(statusItem==null)return;object raw;var bridge=state.TryGetValue("bridge",out raw)?raw as Dictionary<string,object>:null;statusItem.Text=busy?(wasAppBusy?"● "+(appUpdateMessage!=""?appUpdateMessage:"Update wird vorbereitet …"):wasToolBusy?"● Werkzeuge werden geprüft …":"● Aufnahme läuft …"):appUpdateMessage!=""?"● "+appUpdateMessage:Count(bridge,"pending")>0?"● Verbindung bestätigen":Count(bridge,"devices")>0?"● Mit TecMon verbunden":"○ Noch nicht mit TecMon verbunden";}
   async Task CheckUpdate(bool silent){
     try{
       if(offeredUpdate!=""){
-        if(MessageBox.Show(this,"TecMon Companion auf "+offeredUpdate+" aktualisieren?\n\nNur Programmdateien werden ersetzt. Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
+        if(MessageBox.Show(this,UiText.F("TecMon Companion auf {0} aktualisieren?",offeredUpdate)+"\n\n"+UiText.T("Nur Programmdateien werden ersetzt. Demos, Videos und Einstellungen bleiben erhalten."),"TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
         /* Rueckmeldung statt Stille: Laden kann je nach Leitung eine Weile dauern. */
-        if(tray!=null)tray.ShowBalloonTip(8000,"TecMon Update","Update "+offeredUpdate+": Laufende Programme und Paket werden geprüft …",ToolTipIcon.Info);
+        if(tray!=null)Balloon(8000,"TecMon Update",UiText.F("Update {0}: Laufende Programme und Paket werden geprüft …",offeredUpdate),ToolTipIcon.Info);
         updateItem.Enabled=false;updateItem.Text="Update "+offeredUpdate+" wird vorbereitet …";
         try{
           var installed=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/update/install",true,"{\"confirm\":true}"));
-          object message;if(tray!=null&&installed.TryGetValue("message",out message))tray.ShowBalloonTip(8000,"TecMon Update",Convert.ToString(message),ToolTipIcon.Info);
-        }catch(Exception error){updateItem.Enabled=true;updateItem.Text="Update "+offeredUpdate+" installieren";MessageBox.Show(this,"Update fehlgeschlagen: "+error.Message+"\n\nAlternativ die Update-Datei von der Release-Seite starten.","TecMon Update",MessageBoxButtons.OK,MessageBoxIcon.Warning);}
+          object message;if(tray!=null&&installed.TryGetValue("message",out message))Balloon(8000,"TecMon Update",Convert.ToString(message),ToolTipIcon.Info);
+        }catch(Exception error){updateItem.Enabled=true;updateItem.Text="Update "+offeredUpdate+" installieren";MessageBox.Show(this,UiText.F("Update fehlgeschlagen: {0}",UiText.T(error.Message))+"\n\n"+UiText.T("Alternativ die Update-Datei von der Release-Seite starten."),"TecMon Update",MessageBoxButtons.OK,MessageBoxIcon.Warning);}
         return;
       }
       var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/update/check",true));
-      if(Convert.ToBoolean(result["available"])){offeredUpdate=Convert.ToString(result["latest"]);updateItem.Text="Update "+offeredUpdate+" installieren";if(tray!=null&&silent)tray.ShowBalloonTip(6000,"TecMon Companion","Update "+offeredUpdate+" verfügbar. Rechtsklick auf die Figur → Update installieren.",ToolTipIcon.Info);if(!silent)await CheckUpdate(false);}
-      else if(!silent)MessageBox.Show("Der Companion ist aktuell ("+Convert.ToString(result["current"])+").","TecMon");
+      if(Convert.ToBoolean(result["available"])){offeredUpdate=Convert.ToString(result["latest"]);updateItem.Text="Update "+offeredUpdate+" installieren";if(tray!=null&&silent)Balloon(6000,"TecMon Companion",UiText.F("Update {0} verfügbar. Rechtsklick auf die Figur → Update installieren.",offeredUpdate),ToolTipIcon.Info);if(!silent)await CheckUpdate(false);}
+      else if(!silent)MessageBox.Show(UiText.F("Der Companion ist aktuell ({0}).",Convert.ToString(result["current"])),"TecMon");
     }catch(Exception error){if(!silent)MessageBox.Show(error.Message,"TecMon");}
   }
-  async Task Quit(){try{var state=await State();if(Convert.ToBoolean(state["active"])){MessageBox.Show("Ein lokaler Auftrag läuft noch. Warte bis Download oder Aufnahme abgeschlossen ist.","TecMon");return;}await Request("/api/shutdown",true);Close();}catch(Exception error){MessageBox.Show(error.Message,"TecMon");}}
+  async Task Quit(){try{var state=await State();if(Convert.ToBoolean(state["active"])){MessageBox.Show(UiText.T("Ein lokaler Auftrag läuft noch. Warte bis Download oder Aufnahme abgeschlossen ist."),"TecMon");return;}await Request("/api/shutdown",true);Close();}catch(Exception error){MessageBox.Show(error.Message,"TecMon");}}
 }
 
 

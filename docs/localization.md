@@ -12,16 +12,23 @@ How it works:
 - The installer (`SetupWindow`) reads the same catalogues from its embedded payload and translates every text through `T()`/`F()`; the answer goes to `install-backend.mjs` as `language` and ends up in `desktop.json`.
 - `test/i18n.test.mjs` checks that every static text of `index.html`, every menu name/hint in `menu.js` and every setup text has an entry in every catalogue, and that placeholders and inline tags match.
 
+TecMon's own voice (since 0.85.0):
+
+- Tips, live displays, jokes in all four modes, Dota tips and the video status go through `t()` in `speech.mjs`. The German sentence is the key; catalogues live in `public/i18n/speech/<lang>.json` (846 entries each). `{name}` is a placeholder, `{n:Kill|Kills}` picks a plural form with `Intl.PluralRules` (Polish and Russian have three forms), `decimal()` and `joinList()` format numbers and lists.
+- `createSpeech()` reads the language from `desktop.json` each time a text is made, so a switch applies at once. A missing file or entry falls back to German.
+- Texts that the Windows figure shows itself (menu, prompts, notifications, chat region picker) use `UiText.T/F/Lines` and the normal catalogues.
+- `test/speech.test.mjs` collects every key from the running modules and from `TecMon.cs`, and fails on missing or left-over entries, changed placeholders and German words in a translation.
+
 Still German:
 
 - Some runtime status and error messages from the service in French, Portuguese, Turkish and Russian (English, Spanish and Polish cover all collected texts).
-- TecMon's tips, jokes and speech bubbles (`personality.mjs`, `game-tips.mjs`), the figure's own dialogs (paint studio, picker, prompts) and Windows notifications. Download and tool messages that come straight from the setup backend may still appear in German.
+- The paint studio, the uninstall window and the window for update files. Download and tool messages that come straight from the setup backend may still appear in German.
 
 ## Next
 
 1. Fill the remaining runtime messages for French, Portuguese, Turkish and Russian.
-2. Speech bubbles and tips: one catalogue per mode in `personality.mjs`/`game-tips.mjs`, same language setting.
-3. Native windows (paint studio, chat region picker) via `UiText`, like the installer already does.
+2. The paint studio via `UiText`, like the other native windows already do.
+3. A review of all catalogues by native speakers.
 4. More languages only by appending to `UI_LANGUAGES`, `LANGUAGES` in `i18n.js` and `UiText.Languages`, with a full catalogue.
 
 ## Before calling a slice translated

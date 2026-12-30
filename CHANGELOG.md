@@ -3,6 +3,20 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.85.0 · TecMon spricht acht Sprachen (30.12.2026)
+
+Nutzerwunsch vom 30.12.2026 („der tecmon auf der webseite braucht auch in den anderen sprachen texte genauso wie der companion“).
+Stand: mit diesem Eintrag gemergt (PR #283, Webseite: tecmon #370). Geprüft mit Node-Tests und mit Bildern der Sprechblasen und des
+Schnellmenüs in sieben Sprachen, gezeichnet unter Linux. Nicht unter Windows und nicht im Spiel angesehen. Die Übersetzungen hat
+noch niemand mit Muttersprache geprüft.
+
+- Rundentipps, Live-Anzeigen, Dota-Tipps, Sprüche aller vier Modi und der Videostatus erscheinen in der gewählten Sprache: Deutsch,
+  Englisch, Spanisch, Französisch, Portugiesisch, Polnisch, Türkisch oder Russisch. Ein Wechsel in den Einstellungen gilt sofort.
+- Auch Hinweise, Fragen, der Chatbereich-Wähler und das Schnellmenü der Figur sind übersetzt. Mehrzahl, Kommazahlen und
+  Aufzählungen folgen der jeweiligen Sprache.
+- Weiter deutsch: das Malstudio, die Fenster zum Deinstallieren und für Update-Dateien und einzelne Fehlermeldungen in
+  Französisch, Portugiesisch, Türkisch und Russisch.
+
 ## 0.84.0 · Shorts: oben du, unten der Gegner (30.12.2026)
 
 Nutzerwünsche vom 30.12.2026 („schau mal das du das design einmal für shorts bitte besser festlegst“ und „schau mal das wir das bild

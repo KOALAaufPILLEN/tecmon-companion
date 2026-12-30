@@ -23,6 +23,7 @@ import { cleanLaunchOptions, CHAT_LAUNCH_OPTIONS } from "./chat-translate.mjs";
 import { radarFile } from "./radars.mjs";
 import { LINEUP_SHOTS } from "./lineup-shots.mjs";
 import { atlasJob, createAtlas } from "./lineup-atlas.mjs";
+import { t } from "./speech.mjs";
 
 export const LINEUP_PRACTICE_CAPABILITY = "lineup-practice-v1";
 /** Karten mit Pro-Lineups auf der Webseite und eigenem Radarbild; nur diese nimmt der Companion an. */
@@ -103,21 +104,21 @@ const KIND_WORD = { smoke: "Smoke", flash: "Flash", he: "HE" };
 const kindWord = (l) => (l.kind === "molotov" ? (l.side === "ct" ? "Brandgranate" : "Molotov") : KIND_WORD[l.kind]);
 const GIVE = { smoke: "weapon_smokegrenade", flash: "weapon_flashbang", he: "weapon_hegrenade" };
 const giveName = (l) => (l.kind === "molotov" ? (l.side === "ct" ? "weapon_incgrenade" : "weapon_molotov") : GIVE[l.kind]);
-const MOVE_WORD = { w: "nach vorn laufen (W)", s: "rückwärts laufen (S)", a: "nach links laufen (A)", d: "nach rechts laufen (D)", aw: "schräg vorn links (W + A)", dw: "schräg vorn rechts (W + D)", as: "schräg hinten links (S + A)", ds: "schräg hinten rechts (S + D)" };
+export const MOVE_WORD = { w: "nach vorn laufen (W)", s: "rückwärts laufen (S)", a: "nach links laufen (A)", d: "nach rechts laufen (D)", aw: "schräg vorn links (W + A)", dw: "schräg vorn rechts (W + D)", as: "schräg hinten links (S + A)", ds: "schräg hinten rechts (S + D)" };
 
 /** Wurfart in Worten, wie auf der Webseite (`poseLabels()`): „Sprungwurf, Linksklick“. */
 export function techniqueText(l) {
   const out = [];
   const move = l.move?.length ? MOVE_WORD[[...l.move].sort().join("")] : null;
-  if (l.jump) out.push("Sprungwurf");
-  else if (l.air) out.push("in der Luft ohne erfasste Sprungtaste");
-  if (move) out.push(l.walk ? `${move}, gehend` : move);
-  else if (l.moving) out.push("im Laufen");
-  if (!l.jump && !l.air && !move && !l.moving) out.push("stehend");
-  if (l.duck) out.push("geduckt");
-  if (l.click === "left") out.push("Linksklick");
-  else if (l.click === "right") out.push("Rechtsklick");
-  else if (l.click === "both") out.push("Links + Rechts");
+  if (l.jump) out.push(t("Sprungwurf"));
+  else if (l.air) out.push(t("in der Luft ohne erfasste Sprungtaste"));
+  if (move) out.push(l.walk ? t("{move}, gehend", { move: t(move) }) : t(move));
+  else if (l.moving) out.push(t("im Laufen"));
+  if (!l.jump && !l.air && !move && !l.moving) out.push(t("stehend"));
+  if (l.duck) out.push(t("geduckt"));
+  if (l.click === "left") out.push(t("Linksklick"));
+  else if (l.click === "right") out.push(t("Rechtsklick"));
+  else if (l.click === "both") out.push(t("Links + Rechts"));
   return out.join(", ");
 }
 

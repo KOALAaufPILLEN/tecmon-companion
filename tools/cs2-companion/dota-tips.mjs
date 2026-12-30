@@ -8,7 +8,9 @@
  *   eigenen Tod und am Matchende. Solange du lebst und das Spiel läuft, ist der
  *   Companion still (`quiet`), und die Warteschlange wird geleert.
  * - Höchstens BRIEFING_LIMIT Tipps je Pause bzw. je Tod.
+ * - Texte laufen über `t()` (speech.mjs) und erscheinen in der gewählten Sprache.
  */
+import { decimal, germanSpeech, joinList, t } from "./speech.mjs";
 
 export const DOTA_FEATURES = [
   { id: "farm", label: "Last Hits und Farm-Tempo", categories: ["farm"] },
@@ -75,10 +77,9 @@ const STATE_PAUSE_OK = new Set([
 const IN_PROGRESS = "DOTA_GAMERULES_STATE_GAME_IN_PROGRESS";
 const POST_GAME = "DOTA_GAMERULES_STATE_POST_GAME";
 
-const fmt = (n) => Math.round(n).toLocaleString("de-DE");
 const clock = (s) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, "0")}`;
 
-export function createDotaTips({ now = () => Date.now(), enabled = () => true, flavor = (_c, text) => text } = {}) {
+export function createDotaTips({ now = () => Date.now(), enabled = () => true, flavor = (_c, text) => text, speech = germanSpeech } = {}) {
   let tipId = 0;
   let current = null;
   const history = [];
@@ -113,10 +114,11 @@ export function createDotaTips({ now = () => Date.now(), enabled = () => true, f
     if (minutes < 5 || clockS - match.lastFarmTip < FARM_TIP_EVERY_S) return;
     match.lastFarmTip = clockS;
     const rate = p.lastHits / minutes;
+    const values = { hits: p.lastHits, time: clock(clockS), rate: decimal(rate), goal: LH_PER_MIN_CORE };
     const text =
       rate >= LH_PER_MIN_CORE
-        ? `Starkes Farm-Tempo: ${p.lastHits} Last Hits nach ${clock(clockS)} (${rate.toFixed(1)} pro Minute).`
-        : `${p.lastHits} Last Hits nach ${clock(clockS)} (${rate.toFixed(1)} pro Minute). Als Kern sind etwa ${LH_PER_MIN_CORE} pro Minute ein guter Richtwert, als Support ist weniger normal.`;
+        ? t("Starkes Farm-Tempo: {hits} Last Hits nach {time} ({rate} pro Minute).", values)
+        : t("{hits} Last Hits nach {time} ({rate} pro Minute). Als Kern sind etwa {goal} pro Minute ein guter Richtwert, als Support ist weniger normal.", values);
     push(text, "farm", 1);
   }
 
@@ -124,16 +126,16 @@ export function createDotaTips({ now = () => Date.now(), enabled = () => true, f
     if (clockS < BUYBACK_FROM_MIN * 60 || hero?.buybackCost == null) return;
     const missing = hero.buybackCost - p.gold;
     if (missing > 0 && hero.buybackCooldown <= 0)
-      push(`Für einen Buyback fehlen dir ${fmt(missing)} Gold (kostet ${fmt(hero.buybackCost)}). Ab jetzt lohnt es sich, Gold dafür zu halten.`, "buyback", 2);
+      push(t("Für einen Buyback fehlen dir {missing} Gold (kostet {cost}). Ab jetzt lohnt es sich, Gold dafür zu halten.", { missing: Math.round(missing), cost: Math.round(hero.buybackCost) }), "buyback", 2);
   }
 
   function deathTips(data, clockS) {
     const { player: p, hero, items } = data;
     const ready = items.filter((it) => ACTIVES[it.name] && it.canCast && it.cooldown <= 0).map((it) => ACTIVES[it.name]);
     if (ready.length)
-      push(`Beim Tod war ${ready.slice(0, 2).join(" und ")} noch bereit. Aktive Items früh im Kampf drücken.`, "actives", 3);
+      push(t("Beim Tod war {items} noch bereit. Aktive Items früh im Kampf drücken.", { items: joinList(ready.slice(0, 2)) }), "actives", 3);
     if (p.gold >= UNSPENT_GOLD)
-      push(`Du bist mit ${fmt(p.gold)} Gold gestorben. Vor Kämpfen ausgeben oder bewusst für Buyback halten.`, "gold", 2);
+      push(t("Du bist mit {gold} Gold gestorben. Vor Kämpfen ausgeben oder bewusst für Buyback halten.", { gold: Math.round(p.gold) }), "gold", 2);
     buybackTip(p, hero, clockS);
     farmTip(p, clockS);
   }
@@ -142,7 +144,13 @@ export function createDotaTips({ now = () => Date.now(), enabled = () => true, f
     const p = data.player;
     const won = data.map?.winTeam && p.team ? data.map.winTeam === p.team : null;
     push(
-      `${won === null ? "Match vorbei" : won ? "Sieg" : "Niederlage"}: ${p.kills}/${p.deaths}/${p.assists}, ${p.lastHits} Last Hits, ${fmt(p.gpm)} GPM, ${fmt(p.xpm)} XPM. Lade das Replay auf TecMon, dann siehst du jeden Item-Kauf mit Zeit.`,
+      t("{result}: {score}, {hits} Last Hits, {gpm} GPM, {xpm} XPM. Lade das Replay auf TecMon, dann siehst du jeden Item-Kauf mit Zeit.", {
+        result: won === null ? t("Match vorbei") : won ? t("Sieg") : t("Niederlage"),
+        score: `${p.kills}/${p.deaths}/${p.assists}`,
+        hits: p.lastHits,
+        gpm: Math.round(p.gpm),
+        xpm: Math.round(p.xpm),
+      }),
       "summary",
       3,
     );
@@ -176,7 +184,7 @@ export function createDotaTips({ now = () => Date.now(), enabled = () => true, f
     const alive = hero ? hero.alive : true;
 
     if (map.state === "DOTA_GAMERULES_STATE_STRATEGY_TIME" || map.state === "DOTA_GAMERULES_STATE_PRE_GAME")
-      once("start", "Dota-2-Tipps sind an: Ich melde mich nur in Pausen, nach deinem Tod und am Matchende.", "summary", 1);
+      once("start", t("Dota-2-Tipps sind an: Ich melde mich nur in Pausen, nach deinem Tod und am Matchende."), "summary", 1);
 
     // Neue Pause (Tod oder Spielpause) = neues Kontingent an Tipps.
     if (inProgress && match.alive && !alive) {
@@ -218,5 +226,5 @@ export function createDotaTips({ now = () => Date.now(), enabled = () => true, f
     };
   }
 
-  return { ingest, state };
+  return { ingest: (data) => speech.run(() => ingest(data)), state };
 }
