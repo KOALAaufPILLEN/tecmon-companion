@@ -1726,7 +1726,7 @@
  "Granaten-Pakete": "Packs de grenades",
  "Standard-Smokes mit Bild": "Fumigènes essentiels en images",
  "SPIELE · CS2 · GRANATEN-PAKETE": "JEUX · CS2 · PACKS DE GRENADES",
- "Lade dir für deine Karten die Standard-Smokes herunter. In der Kaufzeit zeigt TecMon dann von selbst eine Smoke deiner Seite mit Bild: wo du stehst, wohin du zielst und wie du wirfst. Sobald die Runde läuft, verschwindet sie. Die Würfe und Bilder stammen aus der Wurfkarte vom Major Singapur 2026.": "Télécharge les fumigènes essentiels de tes cartes. Pendant le temps d'achat, TecMon affiche alors un fumigène de ton camp en image : où te placer, où viser et comment lancer. Il disparaît dès que la manche commence. Les lancers et les images viennent de la carte des lancers du Major de Singapour 2026.",
+ "Lade dir für deine Karten die Standard-Smokes herunter. In der Kaufzeit zeigt TecMon dann von selbst eine Smoke deiner Seite mit Bild: wo du stehst, wohin du zielst und wie du wirfst. Nach Rundenstart bleibt das Bild noch kurz stehen, die Dauer stellst du unten ein. Die Würfe und Bilder stammen aus der Wurfkarte vom Major Singapur 2026.": "Télécharge les fumigènes essentiels de tes cartes. Pendant le temps d'achat, TecMon affiche alors un fumigène de ton camp en image : où te placer, où viser et comment lancer. L'image reste encore un moment après le début de la manche ; règle la durée ci-dessous. Les lancers et les images viennent de la carte des lancers du Major de Singapour 2026.",
  "Noch keine Bilder für:": "Pas encore d'images pour :",
  "Paket laden": "Télécharger le pack",
  "Paket wird geladen": "Téléchargement du pack",
@@ -1747,5 +1747,10 @@
  "Standard-Smokes in der Kaufzeit (mit Bild aus dem Granaten-Paket der Karte)": "Fumigènes essentiels pendant l'achat (avec image du pack de grenades de la carte)",
  "Standard-Smoke": "Fumigène essentiel",
  "Ansehen": "Voir",
- "Rest laden": "Télécharger le reste"
+ "Rest laden": "Télécharger le reste",
+ "Bild nach Rundenstart zeigen": "Afficher l'image après le début de la manche",
+ "Gar nicht": "Pas du tout",
+ "{0} Sekunden": "{0} secondes",
+ "Unbekannte Anzeigedauer.": "Durée d'affichage inconnue.",
+ "Gespeichert.": "Enregistré."
 }

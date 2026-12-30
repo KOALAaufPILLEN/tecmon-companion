@@ -1789,7 +1789,7 @@
  "Granaten-Pakete": "Paquetes de granadas",
  "Standard-Smokes mit Bild": "Humos básicos con imagen",
  "SPIELE · CS2 · GRANATEN-PAKETE": "JUEGOS · CS2 · PAQUETES DE GRANADAS",
- "Lade dir für deine Karten die Standard-Smokes herunter. In der Kaufzeit zeigt TecMon dann von selbst eine Smoke deiner Seite mit Bild: wo du stehst, wohin du zielst und wie du wirfst. Sobald die Runde läuft, verschwindet sie. Die Würfe und Bilder stammen aus der Wurfkarte vom Major Singapur 2026.": "Descarga los humos básicos de tus mapas. Durante el tiempo de compra, TecMon muestra solo un humo de tu bando con imagen: dónde colocarte, adónde apuntar y cómo lanzar. Desaparece en cuanto empieza la ronda. Los lanzamientos y las imágenes vienen del mapa de lanzamientos del Major de Singapur 2026.",
+ "Lade dir für deine Karten die Standard-Smokes herunter. In der Kaufzeit zeigt TecMon dann von selbst eine Smoke deiner Seite mit Bild: wo du stehst, wohin du zielst und wie du wirfst. Nach Rundenstart bleibt das Bild noch kurz stehen, die Dauer stellst du unten ein. Die Würfe und Bilder stammen aus der Wurfkarte vom Major Singapur 2026.": "Descarga los humos básicos de tus mapas. Durante el tiempo de compra, TecMon muestra solo un humo de tu bando con imagen: dónde colocarte, adónde apuntar y cómo lanzar. Cuando empieza la ronda, la imagen sigue visible un momento; abajo eliges cuánto. Los lanzamientos y las imágenes vienen del mapa de lanzamientos del Major de Singapur 2026.",
  "Noch keine Bilder für:": "Aún sin imágenes para:",
  "Paket laden": "Descargar paquete",
  "Paket wird geladen": "Descargando paquete",
@@ -1810,5 +1810,10 @@
  "Standard-Smokes in der Kaufzeit (mit Bild aus dem Granaten-Paket der Karte)": "Humos básicos en el tiempo de compra (con imagen del paquete de granadas del mapa)",
  "Standard-Smoke": "Humo básico",
  "Ansehen": "Ver",
- "Rest laden": "Descargar el resto"
+ "Rest laden": "Descargar el resto",
+ "Bild nach Rundenstart zeigen": "Mostrar la imagen tras el inicio de la ronda",
+ "Gar nicht": "No mostrar",
+ "{0} Sekunden": "{0} segundos",
+ "Unbekannte Anzeigedauer.": "Duración desconocida.",
+ "Gespeichert.": "Guardado."
 }

@@ -10,6 +10,7 @@ import { atlasPhoto } from "../lineup-atlas.mjs";
 import { GRENADE_PACKS, GRENADE_PACKS_MISSING } from "../grenade-pack-data.mjs";
 import { createGrenadePacks, packBytes, pngFrom, PACK_MAPS } from "../grenade-packs.mjs";
 import { createGameTips } from "../game-tips.mjs";
+import { createGsiSettings } from "../gsi-config.mjs";
 import { createCompanion } from "../server.mjs";
 
 const read = (file) => readFile(new URL(file, import.meta.url), "utf8");
@@ -151,6 +152,69 @@ test("Kaufzeit: ohne Paket nur einmal ein Hinweis mit Größe, abgeschaltet gar 
   assert.equal(offers, 0);
 });
 
+test("Nach Rundenstart: das gezeigte Smoke-Bild bleibt nur die eingestellte Zeit, Tod, Bombe und Rundenende beenden es", () => {
+  const grenades = { cards: () => [card(1)], prepare: () => {}, offer: () => 0 };
+  let time = 1_000_000, hold = 15;
+  const start = (options = {}) => {
+    const tips = createGameTips({ now: () => time, grenades, grenadeHold: () => hold, ...options });
+    tips.ingest(frame(0));
+    return tips;
+  };
+  const live = (tips, change = {}) => {
+    const data = frame(0, "T", "live");
+    tips.ingest({ ...data, round: { ...data.round, ...change.round }, player: { ...data.player, state: { ...data.player.state, ...change.state } } });
+    return tips.state();
+  };
+  let tips = start();
+  const shown = tips.state().tip;
+  assert.equal(shown.category, "grenade");
+  assert.deepEqual(tips.state().photo, { id: shown.id, ms: 15000 });
+  time += 40_000;
+  tips.ingest(frame(0));
+  assert.equal(tips.state().photo.ms, 15000, "eine Pause in der Kaufzeit verbraucht nichts");
+  time += 1000;
+  let state = live(tips);
+  assert.deepEqual([state.quiet, state.tip, state.photo], [true, null, { id: shown.id, ms: 15000 }], "kein Tipp mehr, nur das schon gezeigte Bild");
+  time += 6000;
+  assert.equal(live(tips).photo.ms, 9000);
+  time += 9000;
+  assert.equal(live(tips).photo, null);
+
+  hold = 0;
+  tips = start();
+  assert.equal(tips.state().photo, null);
+  assert.equal(live(tips).photo, null, "„Gar nicht“ blendet wie bisher sofort aus");
+  hold = 30;
+  for (const end of [{ state: { health: 0 } }, { round: { bomb: "planted" } }, { round: { phase: "over" } }]) {
+    tips = start();
+    assert.equal(live(tips).photo.ms, 30000);
+    time += 2000;
+    assert.equal(live(tips, end).photo, null, JSON.stringify(end));
+    assert.equal(live(tips).photo, null, "kommt in der Runde nicht zurück");
+  }
+  tips = start();
+  tips.ingest(frame(1));
+  assert.notEqual(tips.state().photo?.id, 1, "neue Runde: altes Bild vorbei");
+  tips = start({ grenades: { ...grenades, cards: () => [] } });
+  assert.equal(tips.state().photo, null, "ohne Bild nichts zu halten");
+  tips = start();
+  time += 25_000;
+  assert.equal(tips.state().photo, null, "ohne Daten von CS2 endet es");
+});
+
+test("Anzeigedauer: nur feste Werte, bleibt gespeichert, kaputte Datei fällt auf den Standard zurück", async () => {
+  const dir = await temp();
+  let gsi = await createGsiSettings(dir, { defaultEnabled: true });
+  assert.equal(gsi.grenadeHold, 15);
+  for (const bad of [-1, 7, 600, "10", null, undefined]) await assert.rejects(gsi.setGrenadeHold(bad), /Anzeigedauer/);
+  await gsi.setGrenadeHold(0);
+  gsi = await createGsiSettings(dir, { defaultEnabled: true });
+  assert.equal(gsi.grenadeHold, 0);
+  const file = path.join(dir, "gsi.json"), saved = JSON.parse(await readFile(file, "utf8"));
+  await writeFile(file, JSON.stringify({ ...saved, grenadeHold: 9999 }));
+  assert.equal((await createGsiSettings(dir, { defaultEnabled: true })).grenadeHold, 15);
+});
+
 test("Lokale API: Token nötig, Bilder erst nach dem Laden, Üben nur mit Nummern aus dem Paket", async (t) => {
   const dir = await temp();
   const { server, token } = await createCompanion({ dataDir: path.join(dir, "data"), detectTools: async () => ({ cs2: "" }), webFetch: async () => new Response(null, { status: 503 }) });
@@ -164,6 +228,10 @@ test("Lokale API: Token nötig, Bilder erst nach dem Laden, Üben nur mit Nummer
   assert.equal((await fetch(base + "/grenade-packs/..%2Fconfig.json")).status, 401);
   const state = await (await local("/api/grenades")).json();
   assert.deepEqual([state.feature, state.tips, state.grenades.maps.length], [true, true, PACK_MAPS.length]);
+  assert.deepEqual([state.hold, state.holds], [15, [0, 5, 10, 15, 20, 30]]);
+  assert.equal((await (await local("/api/grenades/hold", { seconds: 20 })).json()).hold, 20);
+  assert.equal((await local("/api/grenades/hold", { seconds: 21 })).status, 400);
+  assert.equal((await (await local("/api/grenades")).json()).hold, 20);
   assert.equal((await local("/api/grenades/install", { map: "../x" })).status, 400);
   assert.equal((await local("/api/grenades/practice", { map: ANY, side: "t", n: 8 })).status, 400);
   const one = await (await local("/api/grenades/practice", { map: ANY, side: "t", n: GRENADE_PACKS[ANY].t[0].n })).json();

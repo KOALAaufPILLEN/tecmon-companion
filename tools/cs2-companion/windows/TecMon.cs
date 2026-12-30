@@ -214,12 +214,12 @@ static class TecMon {
     } catch {}
   }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.82.0",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.83.0",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.82.0");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.83.0");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -234,7 +234,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.82.0"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.83.0"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -468,7 +468,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.82.0 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.83.0 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }
@@ -3374,6 +3374,14 @@ class TipBubble : Form {
   /* Text der neuesten Meldung, damit ein Absender nur seine eigene stehende Blase schließt. */
   public string NewestText{get{return entries.Count>0?entries[entries.Count-1][1]:"";}}
   public void Quiet(){hide.Stop();if(Visible)Hide();if(Mirror!=null)Mirror.Quiet();}
+  public bool HasPhoto{get{return Visible&&photoEntry!=null;}}
+  /* Smoke-Bild noch ms stehen lassen (Nutzerwunsch 30.12.2026). alone: Runde läuft, die übrigen Tipps verschwinden trotzdem. */
+  public void HoldPhoto(int ms,bool alone){
+    if(!HasPhoto)return;
+    if(alone&&entries.Count>1){var keep=photoEntry;entries.Clear();entries.Add(keep);var at=lastAnchor??Bounds;Measure(at);placementKey="";Relayout(at);Push();}
+    if(!dragging){hide.Stop();hide.Interval=Math.Max(250,ms);hide.Start();}
+    if(Mirror!=null)Mirror.HoldPhoto(ms,alone);
+  }
   /* Menüs werden beim Öffnen aktiviert und rutschen damit über die Blase. Reicht der Platz nicht für eine freie Stelle,
      bleibt die Blase ohne Aktivierung obenauf, damit Witz oder Tipp lesbar sind; ein Klick blendet sie aus. */
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr hWnd,IntPtr after,int x,int y,int cx,int cy,uint flags);
@@ -3418,18 +3426,23 @@ class TipBubble : Form {
     /* Eine Standard-Smoke bleibt in ihrer Kaufzeit stehen; spätere Tipps kommen als Text darunter. */
     if(kind=="photo"&&!object.ReferenceEquals(visual,picture)){DropPhoto();if(PreparePhoto(picture,displayScale)){visual=picture;photoEntry=entries[entries.Count-1];}}
     else if((kind=="map"||kind=="spray")&&photoEntry==null)visual=picture;
-    kind=Kind(visual);
+    int letters=Measure(anchor);
+    placementKey="";Relayout(anchor);
+    /* Keine Fensterform mehr: außerhalb des Rahmens ist das Bild durchsichtig, der lila Schein läuft weich aus. */
+    if(!Visible)Show();Push();if(Avoid!=null&&Avoid().Length>0)Raise();
+    SyncMirror(true);if(Shown!=null)Shown(heading,text,round);
+    hide.Stop();if(sticky)return;hide.Interval=Math.Max(7000,Math.Min(visual!=null||entries.Count>1?25000:16000,4000+letters*55+(visual!=null?6000:0)));hide.Start();
+  }
+  /* Größe der Blase aus Bild und Texten; gibt die Zahl der Zeichen für die Lesezeit zurück. */
+  int Measure(Rectangle anchor){
+    string kind=Kind(visual);
     int inner=kind=="photo"?PhotoWidth:visual!=null?Visual:entries.Count>1?430:Compact?300:360;
     int width=inner+2*Pad+2*Edge+Tail;
     heights.Clear();int body=0,letters=0;
     using(var g=CreateGraphics())for(int i=entries.Count-1;i>=0;i--){if(entries[i]==photoEntry){photoTextHeight=PhotoText(g);heights.Add(0);letters+=entries[i][1].Length;continue;}bool newest=i==entries.Count-1&&photoEntry==null;var size=g.MeasureString(entries[i][1],newest?bodyFont:olderFont,inner);int h=(int)Math.Ceiling(size.Height);heights.Add(h);body+=newest?h+16:h+42;letters+=entries[i][1].Length;}
     int extra=kind=="photo"?PhotoBlock():kind=="map"?Visual+16:kind=="spray"?250:0;
     logicalWidth=width;logicalHeight=2*Edge+Header+body+extra+24;FitSize(Screen.FromRectangle(anchor).WorkingArea);
-    placementKey="";Relayout(anchor);
-    /* Keine Fensterform mehr: außerhalb des Rahmens ist das Bild durchsichtig, der lila Schein läuft weich aus. */
-    if(!Visible)Show();Push();if(Avoid!=null&&Avoid().Length>0)Raise();
-    SyncMirror(true);if(Shown!=null)Shown(heading,text,round);
-    hide.Stop();if(sticky)return;hide.Interval=Math.Max(7000,Math.Min(visual!=null||entries.Count>1?25000:16000,4000+letters*55+(visual!=null?6000:0)));hide.Start();
+    return letters;
   }
   /* Rahmen mit abgeschrägten Ecken und Spitze zur Figur, wie die TecMon-Karten. */
   System.Drawing.Drawing2D.GraphicsPath Outline(){return Outline(0);}
@@ -4092,7 +4105,7 @@ class DesktopPet : Form {
     try{var result=TecMon.Json.Deserialize<Dictionary<string,object>>(await Request("/api/desktop/settings",true,body));object d;if(result.TryGetValue("desktop",out d))desktopSignature=TecMon.Json.Serialize(d);}
     catch(Exception error){if(tray!=null)tray.ShowBalloonTip(4000,"TecMon","Einstellung nicht gespeichert: "+error.Message,ToolTipIcon.Warning);}
   }
-  bool wasToolBusy,wasAppBusy,updateChecked,tipsEnabled;ToolStripMenuItem statusItem,updateItem,tipsItem,tipsOn;string featureSignature="",liveKey="",appUpdateMessage="";bool liveShowing;double tipShownAt=-100;string offeredUpdate="";TipBubble tip;long lastTip=-1;
+  bool wasToolBusy,wasAppBusy,updateChecked,tipsEnabled;ToolStripMenuItem statusItem,updateItem,tipsItem,tipsOn;string featureSignature="",liveKey="",appUpdateMessage="";bool liveShowing;double tipShownAt=-100;string offeredUpdate="";TipBubble tip;long lastTip=-1,photoTip=-1;bool photoHeld;
   static string TipTitle(string category){switch(category){case "economy":return "Wirtschaft";case "buy":return "Kauf-Check";case "death":return "Nach dem Tod";case "bomb":return "Bombe";case "habit":return "Gewohnheit";case "mindset":return "Kopf frei";case "summary":return "Zusammenfassung";case "weapon":return "Waffe";case "map":return "Map";case "lineup":return "Pro-Lineups";case "grenade":return "Standard-Smoke";case "warmup":return "Aufwärmen";case "praise":return "Stark";case "history":return "Deine Matches";case "team":return "Team";case "farm":return "Farm";case "buyback":return "Buyback";case "actives":return "Items";case "gold":return "Gold";default:return "Rundentipp";}}
   /* Neue Tipps aus der CS2 Game State Integration neben der Figur zeigen, nie während einer Demo-Aufnahme. */
   /* Sprechblase mit dem aktuellen Schritt beim Video (Download, Aufnahme, Branding, fertig). Bleibt stehen, bis der nächste Schritt kommt; Klick blendet sie aus. */
@@ -4121,6 +4134,12 @@ class DesktopPet : Form {
     safeGameMoment=(gsi.ContainsKey("connected")&&Convert.ToBoolean(gsi["connected"])||gsi.ContainsKey("dotaActive")&&Convert.ToBoolean(gsi["dotaActive"]))&&!watching;
     if(watching)pendingTip=null;
     if(studioSuspended)return;
+    /* Smoke-Bild (Nutzerwunsch 30.12.2026): der Dienst nennt, wie lange das schon gezeigte Bild noch stehen darf, auch nach
+       Rundenstart. Ein nicht gezeigtes oder weggeklicktes Bild kommt dadurch nie zurück. Danach verschwindet es sofort. */
+    object photoRaw;var photo=gsi.TryGetValue("photo",out photoRaw)?photoRaw as Dictionary<string,object>:null;
+    bool shown=tip!=null&&!tip.IsDisposed&&tip.HasPhoto,held=shown&&photo!=null&&!busy&&tipsEnabled&&Convert.ToInt64(photo["id"])==photoTip;
+    if(held)tip.HoldPhoto(Math.Min(30000,Convert.ToInt32(photo["ms"])),watching);else if(photoHeld&&shown)tip.Quiet();
+    photoHeld=held;
     object liveRaw;var live=gsi.TryGetValue("live",out liveRaw)?liveRaw as Dictionary<string,object>:null;
     /* Neue Tipps haben Vorrang. Ein Tipp, der erst nach Rundenstart ankommt (quiet), verfällt statt verspätet zu erscheinen. */
     object tipRaw;var current=gsi.TryGetValue("tip",out tipRaw)?tipRaw as Dictionary<string,object>:null;
@@ -4134,7 +4153,7 @@ class DesktopPet : Form {
     /* Live-Anzeigen je Phase: dieselbe stehende Sprechblase, nur der Wert ändert sich, keine neue Blase. Sie wartet, bis ein Tipp gelesen ist (8 s). */
     if(live!=null&&tipsEnabled&&!busy){
       bool free=tip==null||tip.IsDisposed||!tip.Visible||liveShowing||clock.Elapsed.TotalSeconds-tipShownAt>8;
-      if(free&&pendingTip==null){
+      if(free&&!held&&pendingTip==null){
         string liveHeading=Convert.ToString(live["heading"])??"TecMon",liveText=Convert.ToString(live["text"])??"",liveId=liveHeading+"|"+liveText;
         if(liveId!=liveKey||!liveShowing||tip==null||tip.IsDisposed||!tip.Visible){
           liveKey=liveId;liveShowing=true;if(tip==null||tip.IsDisposed)tip=CreateTip();tip.Compact=true;
@@ -4144,16 +4163,18 @@ class DesktopPet : Form {
       return;
     }
     if(liveShowing){liveShowing=false;liveKey="";if(tip!=null&&!tip.IsDisposed)tip.Quiet();}
-    if(watching){pendingTip=null;if(tip!=null&&!tip.IsDisposed)tip.Quiet();}
+    if(watching&&!held){pendingTip=null;if(tip!=null&&!tip.IsDisposed)tip.Quiet();}
   }
   void ShowRealTip(Dictionary<string,object> gsi,Dictionary<string,object> current){
     object picture;current.TryGetValue("visual",out picture);
-    long round=current.ContainsKey("round")?Convert.ToInt64(current["round"]):-1;
+    long id=Convert.ToInt64(current["id"]),round=current.ContainsKey("round")?Convert.ToInt64(current["round"]):-1;
     string category=current.ContainsKey("category")?Convert.ToString(current["category"]):"";int after=category=="death"?Sad:category=="praise"?Star:category=="mindset"?Love:Happy;string title=TipTitle(category),text=Convert.ToString(current["text"])??"";var visualData=picture as Dictionary<string,object>;bool stack=FeatureOn(gsi,"stack");
     Action show=()=>{
       if(tip==null||tip.IsDisposed)tip=CreateTip();
       liveShowing=false;liveKey="";tipShownAt=clock.Elapsed.TotalSeconds;tip.Compact=false;
-      tip.Present(title,text,TipAnchor(),visualData,round,stack);
+      /* Solange das Smoke-Bild stehen soll, kommen weitere Tipps der Kaufzeit darunter statt an seine Stelle. */
+      tip.Present(title,text,TipAnchor(),visualData,round,stack||photoHeld&&tip.HasPhoto);
+      if(tip.HasPhoto&&visualData!=null&&visualData.ContainsKey("type")&&Convert.ToString(visualData["type"])=="photo")photoTip=id;
       /* Mund bewegt sich ungefähr so lange, wie man zum Lesen braucht (höchstens 6 s), danach kurz ein Lächeln. */
       double now=clock.Elapsed.TotalSeconds;talkUntil=now+Math.Min(6,1.2+text.Length*0.045);happyUntil=talkUntil+1.1;afterTalk=after;
     };

@@ -1789,7 +1789,7 @@
  "Granaten-Pakete": "Grenade packs",
  "Standard-Smokes mit Bild": "Essential smokes with pictures",
  "SPIELE · CS2 · GRANATEN-PAKETE": "GAMES · CS2 · GRENADE PACKS",
- "Lade dir für deine Karten die Standard-Smokes herunter. In der Kaufzeit zeigt TecMon dann von selbst eine Smoke deiner Seite mit Bild: wo du stehst, wohin du zielst und wie du wirfst. Sobald die Runde läuft, verschwindet sie. Die Würfe und Bilder stammen aus der Wurfkarte vom Major Singapur 2026.": "Download the essential smokes for your maps. During buy time TecMon then shows one smoke for your side with a picture: where to stand, where to aim and how to throw. It disappears as soon as the round is live. Throws and pictures come from the Singapore 2026 Major throw map.",
+ "Lade dir für deine Karten die Standard-Smokes herunter. In der Kaufzeit zeigt TecMon dann von selbst eine Smoke deiner Seite mit Bild: wo du stehst, wohin du zielst und wie du wirfst. Nach Rundenstart bleibt das Bild noch kurz stehen, die Dauer stellst du unten ein. Die Würfe und Bilder stammen aus der Wurfkarte vom Major Singapur 2026.": "Download the essential smokes for your maps. During buy time TecMon then shows one smoke for your side with a picture: where to stand, where to aim and how to throw. The picture stays up briefly after the round starts; set how long below. Throws and pictures come from the Singapore 2026 Major throw map.",
  "Noch keine Bilder für:": "No pictures yet for:",
  "Paket laden": "Download pack",
  "Paket wird geladen": "Downloading pack",
@@ -1810,5 +1810,10 @@
  "Standard-Smokes in der Kaufzeit (mit Bild aus dem Granaten-Paket der Karte)": "Essential smokes during buy time (with picture from the map's grenade pack)",
  "Standard-Smoke": "Essential smoke",
  "Ansehen": "View",
- "Rest laden": "Download rest"
+ "Rest laden": "Download rest",
+ "Bild nach Rundenstart zeigen": "Show picture after round start",
+ "Gar nicht": "Not at all",
+ "{0} Sekunden": "{0} seconds",
+ "Unbekannte Anzeigedauer.": "Unknown display duration.",
+ "Gespeichert.": "Saved."
 }

@@ -1789,7 +1789,7 @@
  "Granaten-Pakete": "Pakiety granatów",
  "Standard-Smokes mit Bild": "Podstawowe smoke'i ze zdjęciem",
  "SPIELE · CS2 · GRANATEN-PAKETE": "GRY · CS2 · PAKIETY GRANATÓW",
- "Lade dir für deine Karten die Standard-Smokes herunter. In der Kaufzeit zeigt TecMon dann von selbst eine Smoke deiner Seite mit Bild: wo du stehst, wohin du zielst und wie du wirfst. Sobald die Runde läuft, verschwindet sie. Die Würfe und Bilder stammen aus der Wurfkarte vom Major Singapur 2026.": "Pobierz podstawowe smoke'i dla swoich map. W czasie zakupów TecMon sam pokaże jeden smoke twojej strony ze zdjęciem: gdzie stanąć, w co celować i jak rzucić. Znika, gdy tylko runda się zacznie. Rzuty i zdjęcia pochodzą z mapy rzutów z Majora w Singapurze 2026.",
+ "Lade dir für deine Karten die Standard-Smokes herunter. In der Kaufzeit zeigt TecMon dann von selbst eine Smoke deiner Seite mit Bild: wo du stehst, wohin du zielst und wie du wirfst. Nach Rundenstart bleibt das Bild noch kurz stehen, die Dauer stellst du unten ein. Die Würfe und Bilder stammen aus der Wurfkarte vom Major Singapur 2026.": "Pobierz podstawowe smoke'i dla swoich map. W czasie zakupów TecMon sam pokaże jeden smoke twojej strony ze zdjęciem: gdzie stanąć, w co celować i jak rzucić. Po rozpoczęciu rundy zdjęcie zostaje jeszcze na chwilę; czas ustawisz poniżej. Rzuty i zdjęcia pochodzą z mapy rzutów z Majora w Singapurze 2026.",
  "Noch keine Bilder für:": "Jeszcze brak zdjęć dla:",
  "Paket laden": "Pobierz pakiet",
  "Paket wird geladen": "Pobieranie pakietu",
@@ -1810,5 +1810,10 @@
  "Standard-Smokes in der Kaufzeit (mit Bild aus dem Granaten-Paket der Karte)": "Podstawowe smoke'i w czasie zakupów (ze zdjęciem z pakietu granatów mapy)",
  "Standard-Smoke": "Podstawowy smoke",
  "Ansehen": "Zobacz",
- "Rest laden": "Pobierz resztę"
+ "Rest laden": "Pobierz resztę",
+ "Bild nach Rundenstart zeigen": "Pokazuj zdjęcie po rozpoczęciu rundy",
+ "Gar nicht": "Wcale",
+ "{0} Sekunden": "{0} s",
+ "Unbekannte Anzeigedauer.": "Nieznany czas wyświetlania.",
+ "Gespeichert.": "Zapisano."
 }

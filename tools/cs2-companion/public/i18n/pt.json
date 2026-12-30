@@ -1665,7 +1665,7 @@
  "Granaten-Pakete": "Pacotes de granadas",
  "Standard-Smokes mit Bild": "Smokes essenciais com imagem",
  "SPIELE · CS2 · GRANATEN-PAKETE": "JOGOS · CS2 · PACOTES DE GRANADAS",
- "Lade dir für deine Karten die Standard-Smokes herunter. In der Kaufzeit zeigt TecMon dann von selbst eine Smoke deiner Seite mit Bild: wo du stehst, wohin du zielst und wie du wirfst. Sobald die Runde läuft, verschwindet sie. Die Würfe und Bilder stammen aus der Wurfkarte vom Major Singapur 2026.": "Baixe as smokes essenciais dos seus mapas. No tempo de compra, o TecMon mostra uma smoke do seu lado com imagem: onde ficar, para onde mirar e como lançar. Ela some assim que a rodada começa. Os lançamentos e as imagens vêm do mapa de lançamentos do Major de Singapura 2026.",
+ "Lade dir für deine Karten die Standard-Smokes herunter. In der Kaufzeit zeigt TecMon dann von selbst eine Smoke deiner Seite mit Bild: wo du stehst, wohin du zielst und wie du wirfst. Nach Rundenstart bleibt das Bild noch kurz stehen, die Dauer stellst du unten ein. Die Würfe und Bilder stammen aus der Wurfkarte vom Major Singapur 2026.": "Baixe as smokes essenciais dos seus mapas. No tempo de compra, o TecMon mostra uma smoke do seu lado com imagem: onde ficar, para onde mirar e como lançar. A imagem continua por um momento depois do início da rodada; ajuste o tempo abaixo. Os lançamentos e as imagens vêm do mapa de lançamentos do Major de Singapura 2026.",
  "Noch keine Bilder für:": "Ainda sem imagens para:",
  "Paket laden": "Baixar pacote",
  "Paket wird geladen": "Baixando pacote",
@@ -1686,5 +1686,10 @@
  "Standard-Smokes in der Kaufzeit (mit Bild aus dem Granaten-Paket der Karte)": "Smokes essenciais no tempo de compra (com imagem do pacote de granadas do mapa)",
  "Standard-Smoke": "Smoke essencial",
  "Ansehen": "Ver",
- "Rest laden": "Baixar o resto"
+ "Rest laden": "Baixar o resto",
+ "Bild nach Rundenstart zeigen": "Mostrar a imagem após o início da rodada",
+ "Gar nicht": "Não mostrar",
+ "{0} Sekunden": "{0} segundos",
+ "Unbekannte Anzeigedauer.": "Duração desconhecida.",
+ "Gespeichert.": "Salvo."
 }

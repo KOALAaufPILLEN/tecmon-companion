@@ -10,7 +10,7 @@
   <a href="tools/cs2-companion/README.md">Setup guide</a>
 </p>
 
-**Current version: 0.79.0.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
+**Current version: 0.83.0.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
 
 I live on your Windows desktop. I help turn CS2 demos into highlight videos, translate your match chat locally and keep you company between rounds. You choose my look, my voice and which tools you want to use.
 
@@ -115,7 +115,7 @@ I also have a callout quiz, a weapon-price quiz, **16 ready-made configs**, and 
 
 **Practising lineups.** In **Spiele › CS2 › Lineups üben** pick a map and side and I take the most common pro grenade lineups from tecmon.online, or the website's callout page sends them to me with „In CS2 üben“. I write my own practice cfgs: one key puts you on the throwing spot and turns your view to the aim point, one goes to the next lineup, one rethrows your last grenade (F5, F6 and F9 by default, because my chat translator uses F7 and F8). „Übungsserver starten“ opens CS2 through Steam on your own practice server; without it you type `exec tecmon_practice` in the console. The teleport only works on your own server with `sv_cheats`, never in matchmaking, and the keys stay as normal CS2 binds until you change them. Each lineup lists how it's thrown (standing, running forward, jump throw, left or right click); where the website has a picture from a practice server, I show the view at release with the aim point and CS2's own trajectory preview. Every few buy times I also show two common pro lineups for your side with a small map; you can turn that off under Rundentipps.
 
-**Grenade packs.** In **Spiele › CS2 › Granaten-Pakete** download a small pack per map (about 2 MB) with the standard smokes for T and CT. During buy time I then show one of them on my own: where to stand, where to aim, how to throw and what the smoke covers, with pictures and a radar cut-out. The first round starts with a smoke, later buy times go through the pack. I hide it as soon as the round is live, and you can turn it off under Rundentipps. The card shows every smoke of a pack and sends one or a whole side to your practice server. Packs exist for Dust II, Mirage, Inferno, Ancient, Anubis, Cache and Nuke; Office, Overpass, Train and Vertigo have no pictures yet. Smoke names and instructions are in German.
+**Grenade packs.** In **Spiele › CS2 › Granaten-Pakete** download a small pack per map (about 2 MB) with the standard smokes for T and CT. During buy time I then show one of them on my own: where to stand, where to aim, how to throw and what the smoke covers, with pictures and a radar cut-out. The first round starts with a smoke, later buy times go through the pack. The picture stays up for 15 seconds after the round starts; change that to anything from not at all to 30 seconds under „Bild nach Rundenstart zeigen“. It goes away earlier when you die, the bomb is planted or you click it. You can turn the smokes off under Rundentipps. The card shows every smoke of a pack and sends one or a whole side to your practice server. Packs exist for Dust II, Mirage, Inferno, Ancient, Anubis, Cache and Nuke; Office, Overpass, Train and Vertigo have no pictures yet. Smoke names and instructions are in German.
 
 ### Chat, without a translation server
 

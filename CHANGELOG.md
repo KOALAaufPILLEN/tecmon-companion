@@ -3,6 +3,19 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.83.0 · Smoke-Bild bleibt nach Rundenstart stehen (30.12.2026)
+
+Nutzerwunsch vom 30.12.2026 („schau das das Bild auch nach rundenstart noch etwas angezeigt wird bzw man das einstellen kann“).
+Stand: mit diesem Eintrag gemergt (PR #281). Geprüft mit Node-Tests, der Karte im Browser und dem Fenster-Selbsttest der Figur.
+Nicht in einem echten CS2-Match geprüft.
+
+- Das Bild der Standard-Smoke bleibt nach Rundenstart 15 Sekunden stehen. In Spiele › CS2 › Granaten-Pakete stellst du
+  „Bild nach Rundenstart zeigen“ auf „Gar nicht“, 5, 10, 15, 20 oder 30 Sekunden.
+- Tod, gelegte Bombe, Rundenende oder ein Klick blenden es früher aus. Alle anderen Tipps verschwinden weiter beim Rundenstart, und
+  während der Runde erscheint kein neues Bild.
+- Behoben: In der Kaufzeit verdrängte die Geld-Anzeige das Smoke-Bild nach acht Sekunden. Es bleibt jetzt bis zum Rundenstart stehen,
+  spätere Tipps kommen darunter.
+
 ## 0.82.0 · Gegner-Sicht beim Kill (30.12.2026)
 
 Nutzerwunsch vom 30.12.2026 („kannst du auch bei splitscreen die gegner view kurz zeigen? oder auch allgemein … gerade beim double

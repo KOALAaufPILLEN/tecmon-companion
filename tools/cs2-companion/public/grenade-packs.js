@@ -74,8 +74,20 @@ globalThis.tecmonGrenades = function ({ $, el, api, notice, open }) {
     }
     gallery(s.maps.find(m => m.map === map));
   }
+  /* Dauer nach Rundenstart: feste Werte vom Dienst; während der Auswahl nicht überschreiben. */
+  const hold = $('grenades-hold');
+  hold.addEventListener('change', async () => {
+    try { const r = await api('/api/grenades/hold', { seconds:Number(hold.value) }); state.hold = r.hold; $('notice').textContent = r.message; }
+    catch (error) { notice(error); }
+    hold.value = String(state.hold);
+  });
+  function duration() {
+    if (hold.options.length !== state.holds.length) hold.replaceChildren(...state.holds.map(s => { const o = el('option', s ? `${s} Sekunden` : 'Gar nicht'); o.value = s; return o; }));
+    if (document.activeElement !== hold) hold.value = String(state.hold);
+  }
   function show(next) {
     state = next;
+    duration();
     const s = state.grenades, ready = s.maps.filter(m => !m.open).length;
     $('grenades-status').textContent = !state.tips ? 'Rundentipps sind aus. Schalte sie ein, damit die Smokes in der Kaufzeit erscheinen.'
       : !state.feature ? '„Standard-Smokes in der Kaufzeit“ ist unter Rundentipps ausgeschaltet.'

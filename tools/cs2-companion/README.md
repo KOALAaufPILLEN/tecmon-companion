@@ -1,12 +1,12 @@
 # My setup & recording guide
 
-**Current version 0.79.0.** See the [changelog](../../CHANGELOG.md).
+**Current version 0.83.0.** See the [changelog](../../CHANGELOG.md).
 
 ## Standard smokes with pictures
 
 In **Spiele › CS2 › Granaten-Pakete**, press **Paket laden** for the maps you play. I check the size and SHA-256 of every picture before saving it on your PC. **Ansehen** shows the smokes for T and CT, **In CS2 üben** sends one to your practice server, **Löschen** removes the pack again.
 
-With a pack on your PC, I show one smoke of your side during buy time and hide it when the round starts. Turn this off under **Rundentipps › Standard-Smokes in der Kaufzeit**.
+With a pack on your PC, I show one smoke of your side during buy time. The picture stays up for 15 seconds after the round starts. Set **Bild nach Rundenstart zeigen** to „Gar nicht“ or up to 30 seconds to change that. Turn this off under **Rundentipps › Standard-Smokes in der Kaufzeit**.
 
 ## Practise a throw
 

@@ -1749,7 +1749,7 @@
  "Granaten-Pakete": "El bombası paketleri",
  "Standard-Smokes mit Bild": "Resimli temel smoke'lar",
  "SPIELE · CS2 · GRANATEN-PAKETE": "OYUNLAR · CS2 · EL BOMBASI PAKETLERİ",
- "Lade dir für deine Karten die Standard-Smokes herunter. In der Kaufzeit zeigt TecMon dann von selbst eine Smoke deiner Seite mit Bild: wo du stehst, wohin du zielst und wie du wirfst. Sobald die Runde läuft, verschwindet sie. Die Würfe und Bilder stammen aus der Wurfkarte vom Major Singapur 2026.": "Haritaların için temel smoke'ları indir. Satın alma süresinde TecMon, tarafın için bir smoke'u resmiyle kendiliğinden gösterir: nerede duracağın, nereye nişan alacağın ve nasıl atacağın. Raunt başlayınca kaybolur. Atışlar ve resimler Singapur 2026 Major atış haritasından gelir.",
+ "Lade dir für deine Karten die Standard-Smokes herunter. In der Kaufzeit zeigt TecMon dann von selbst eine Smoke deiner Seite mit Bild: wo du stehst, wohin du zielst und wie du wirfst. Nach Rundenstart bleibt das Bild noch kurz stehen, die Dauer stellst du unten ein. Die Würfe und Bilder stammen aus der Wurfkarte vom Major Singapur 2026.": "Haritaların için temel smoke'ları indir. Satın alma süresinde TecMon, tarafın için bir smoke'u resmiyle kendiliğinden gösterir: nerede duracağın, nereye nişan alacağın ve nasıl atacağın. Raunt başladıktan sonra resim kısa bir süre daha kalır; süreyi aşağıdan ayarlayabilirsin. Atışlar ve resimler Singapur 2026 Major atış haritasından gelir.",
  "Noch keine Bilder für:": "Henüz resmi olmayan haritalar:",
  "Paket laden": "Paketi indir",
  "Paket wird geladen": "Paket indiriliyor",
@@ -1770,5 +1770,10 @@
  "Standard-Smokes in der Kaufzeit (mit Bild aus dem Granaten-Paket der Karte)": "Satın alma süresinde temel smoke'lar (haritanın el bombası paketinden resimle)",
  "Standard-Smoke": "Temel smoke",
  "Ansehen": "Görüntüle",
- "Rest laden": "Kalanını indir"
+ "Rest laden": "Kalanını indir",
+ "Bild nach Rundenstart zeigen": "Raunt başladıktan sonra resmi göster",
+ "Gar nicht": "Gösterme",
+ "{0} Sekunden": "{0} saniye",
+ "Unbekannte Anzeigedauer.": "Bilinmeyen gösterim süresi.",
+ "Gespeichert.": "Kaydedildi."
 }

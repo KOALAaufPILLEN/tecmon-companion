@@ -58,6 +58,10 @@ export const FEATURES = [
 export const DEFAULT_OFF = new Set(FEATURES.filter((f) => f.defaultOff).map((f) => f.id));
 const FEATURE_OF = Object.fromEntries(FEATURES.flatMap((f) => f.categories.map((c) => [c, f.id])));
 
+/** So lange (Sekunden) darf das Bild der Standard-Smoke nach Rundenstart stehen bleiben (Nutzerwunsch 30.12.2026); 0 = verschwindet sofort. */
+export const GRENADE_HOLDS = [0, 5, 10, 15, 20, 30];
+export const GRENADE_HOLD_DEFAULT = 15;
+
 /** Alternative Routen, wenn du an einem Spot oft stirbst. */
 const ALTERNATIVES = {
   de_dust2: { "Long A": "Short", "Long Doors": "Short oder Mid", "Outside Long": "Mid zu Short", "Upper Tunnels": "Mid zu B", "Lower Tunnels": "Long A", Mid: "Long A oder Tunnels", Short: "Long A" },
@@ -468,6 +472,8 @@ export function createGameTips({
   lineups = () => [],
   /* Granaten-Pakete (grenade-packs.mjs): fertige Karten einer Seite, Vorbereiten beim Kartenwechsel, Größe eines noch nicht geladenen Pakets. */
   grenades = { cards: () => [], prepare: () => {}, offer: () => 0 },
+  /* Sekunden, die das Bild der Standard-Smoke nach Rundenstart stehen bleibt (eine Zahl aus GRENADE_HOLDS). */
+  grenadeHold = () => GRENADE_HOLD_DEFAULT,
 } = {}) {
   let tipId = 0;
   let current = null;
@@ -483,6 +489,8 @@ export function createGameTips({
   let quiet = false;
   /* Stehende Live-Anzeige (z. B. Bomben-Vorschau): wird aktualisiert, löst keinen neuen Tipp aus. */
   let live = null;
+  /* Zuletzt gezeigtes Smoke-Bild dieser Runde: { id, round, live } (live = Zeitpunkt des Rundenstarts, vorher 0). */
+  let photo = null;
   /* Karten, für die der Hinweis auf das Granaten-Paket in dieser Sitzung schon zu sehen war. */
   const offered = new Set();
 
@@ -538,6 +546,7 @@ export function createGameTips({
     /* Die Anleitung zu einer Smoke bleibt kurz: ohne Einstieg der Persönlichkeit. */
     current = { id: ++tipId, text: entry.category === "grenade" ? entry.text : flavor(entry.category, entry.text), category: entry.category, round: entry.round, at: now() };
     if (entry.visual) current.visual = entry.visual;
+    if (entry.visual?.type === "photo") photo = { id: current.id, round: entry.round, live: 0 };
     /* Bilder brauchen länger zum Lesen als ein Satz. */
     gap = entry.visual ? VISUAL_GAP : MIN_GAP;
     history.unshift(current);
@@ -1189,6 +1198,7 @@ export function createGameTips({
       last = null;
       quiet = false;
       live = null;
+      photo = null;
       return;
     }
     const half = HALF[map.mode];
@@ -1348,8 +1358,22 @@ export function createGameTips({
       (roundPhase === "live" && dead);
     flush(windowOpen, roundPhase === "freezetime" && mapPhase === "live");
     quiet = mapPhase === "live" && roundPhase === "live" && !dead;
+    /* Das Smoke-Bild gehört nur zu seiner Runde: Tod, Bombe gelegt und Rundenende beenden es sofort. */
+    if (photo && (photo.round !== round || mapPhase !== "live" || !["freezetime", "live"].includes(roundPhase) || (roundPhase === "live" && (dead || bomb)))) photo = null;
+    if (photo && roundPhase === "live" && !photo.live) photo.live = time;
     live = liveView({ own, roundPhase, mapPhase, bomb, countdown: payload.phase_countdowns, round, dead });
     last = { round, roundPhase, mapPhase };
+  }
+
+  /**
+   * Wie lange das schon gezeigte Smoke-Bild noch stehen darf (ms): in der Kaufzeit die volle Dauer, ab Rundenstart der
+   * Rest. Nur für ein Bild, das die Figur bereits zeigt; der Tipp selbst verfällt wie alle anderen beim Rundenstart.
+   */
+  function photoHold(time) {
+    const hold = grenadeHold() * 1000;
+    if (!photo || !hold || !allowed("grenade") || time - lastSeen >= 20000) return null;
+    const ms = photo.live ? photo.live + hold - time : hold;
+    return ms > 0 ? { id: photo.id, ms } : null;
   }
 
   function state() {
@@ -1365,6 +1389,7 @@ export function createGameTips({
       quiet: quiet && !!lastSeen && time - lastSeen < 20000,
       live: live && !!lastSeen && time - lastSeen < 20000 ? { ...live } : null,
       tip: current && !current.expired ? { ...current, age: time - current.at } : null,
+      photo: photoHold(time),
       history: history.map((entry) => ({ ...entry, age: time - entry.at })),
     };
   }

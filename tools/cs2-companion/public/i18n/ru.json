@@ -1730,7 +1730,7 @@
  "Granaten-Pakete": "Наборы гранат",
  "Standard-Smokes mit Bild": "Основные смоки с картинками",
  "SPIELE · CS2 · GRANATEN-PAKETE": "ИГРЫ · CS2 · НАБОРЫ ГРАНАТ",
- "Lade dir für deine Karten die Standard-Smokes herunter. In der Kaufzeit zeigt TecMon dann von selbst eine Smoke deiner Seite mit Bild: wo du stehst, wohin du zielst und wie du wirfst. Sobald die Runde läuft, verschwindet sie. Die Würfe und Bilder stammen aus der Wurfkarte vom Major Singapur 2026.": "Скачай основные смоки для своих карт. Во время закупки TecMon сам покажет один смок твоей стороны с картинкой: где стоять, куда целиться и как бросать. Как только раунд начнётся, подсказка исчезнет. Броски и картинки взяты из карты бросков мейджора в Сингапуре 2026.",
+ "Lade dir für deine Karten die Standard-Smokes herunter. In der Kaufzeit zeigt TecMon dann von selbst eine Smoke deiner Seite mit Bild: wo du stehst, wohin du zielst und wie du wirfst. Nach Rundenstart bleibt das Bild noch kurz stehen, die Dauer stellst du unten ein. Die Würfe und Bilder stammen aus der Wurfkarte vom Major Singapur 2026.": "Скачай основные смоки для своих карт. Во время закупки TecMon сам покажет один смок твоей стороны с картинкой: где стоять, куда целиться и как бросать. После начала раунда картинка ненадолго остаётся; время можно задать ниже. Броски и картинки взяты из карты бросков мейджора в Сингапуре 2026.",
  "Noch keine Bilder für:": "Пока нет картинок для:",
  "Paket laden": "Скачать набор",
  "Paket wird geladen": "Набор загружается",
@@ -1751,5 +1751,10 @@
  "Standard-Smokes in der Kaufzeit (mit Bild aus dem Granaten-Paket der Karte)": "Основные смоки во время закупки (с картинкой из набора гранат карты)",
  "Standard-Smoke": "Основной смок",
  "Ansehen": "Смотреть",
- "Rest laden": "Скачать остальное"
+ "Rest laden": "Скачать остальное",
+ "Bild nach Rundenstart zeigen": "Показывать картинку после начала раунда",
+ "Gar nicht": "Не показывать",
+ "{0} Sekunden": "{0} сек.",
+ "Unbekannte Anzeigedauer.": "Неизвестная длительность показа.",
+ "Gespeichert.": "Сохранено."
 }
