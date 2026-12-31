@@ -8,7 +8,7 @@ import { filterId } from "./video-filters.mjs";
 import { cleanOthers, cleanSkins } from "./skin-swap.mjs";
 import { cleanAgents, cleanChicken, cleanChickenLook } from "./agent-swap.mjs";
 import { cleanEnemies, enemyTakes, MAX_ENEMY_TAKES } from "./enemy-view.mjs";
-import { cinemaTakes, cleanCinema, MAX_CINEMA } from "./cinema-shots.mjs";
+import { cinemaTakes, cleanCinema, MAX_CINEMA, MAX_HERO } from "./cinema-shots.mjs";
 import { cleanInputs, SHORT_GAMEPLAY_SECONDS } from "./input-overlay.mjs";
 /** Versioned, data-only exchange format. Never accept game commands or paths here. */
 export function validateJob(value) {
@@ -127,6 +127,7 @@ export function validateJob(value) {
   });
   if (sequences.reduce((sum, s) => sum + (s.enemies?.length ?? 0), 0) > MAX_ENEMY_TAKES) fail();
   if (sequences.filter((s) => s.cinema).length > MAX_CINEMA) fail();
+  if (sequences.filter((s) => s.cinema?.shot === "hero").length > MAX_HERO) fail();
   if (ticks / value.tickRate > 1200)
     throw new Error("Ein Auftrag darf höchstens 20 Minuten enthalten.");
   if (short && ticks / value.tickRate > SHORT_GAMEPLAY_SECONDS)
@@ -318,7 +319,7 @@ export function recordingConfig(job, demoPath, outputFolderPath, quality, camera
   };
 }
 
-/** Dieselben Ticks noch einmal mit der Außenkamera, ohne Ton, HUD und Waffe im Bild (cinema-shot-v1). */
+/** Dieselben Ticks noch einmal mit der Außenkamera, ohne HUD und Waffe im Bild (cinema-shot-v1). Der Ton dient nur dem Abgleich mit der Szene. */
 function cinemaSequence(job, take) {
   const s = job.sequences[take.scene];
   return {
@@ -326,14 +327,17 @@ function cinemaSequence(job, take) {
     cinemaView: true,
     framerate: take.fps,
     dof: take.dof,
+    ...(take.plate ? { plate: true } : {}),
     startTick: take.startTick,
     endTick: take.endTick,
     showOnlyDeathNotices: false,
     deathNoticesDuration: 5,
-    showXRay: false,
+    // Umrisse der Spieler durch Wände wie in den normalen Szenen (Nutzer, 31.12.2026: „es fehlt … der umriss des charakters“).
+    // Im Heldenbild wären die Umrisse der anderen ein Teil der Figur. Im Gegenschuss steht der Gegner groß vorn und würde ganz rot.
+    showXRay: job.xray && take.shot !== "hero" && take.shot !== "reverse",
     showAssists: true,
     playerVoicesEnabled: false,
-    recordAudio: false,
+    recordAudio: !take.plate,
     playersOptions: [],
     playerCameras: [{ tick: take.startTick, playerSteamId: s.steamId, playerName: s.playerName }],
     cameras: [],

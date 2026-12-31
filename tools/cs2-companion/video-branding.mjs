@@ -6,12 +6,13 @@ import { sha256, BRANDING_FILES, MOTION_FILES, WORDMARK_SHA256, ADDRESS_SHA256 }
 import { renderRewind, rewindCuts } from "./rewind.mjs";
 import { editGraph, editScenes, planEdit, PLAIN_EDIT } from "./video-edit.mjs";
 import { layMusic, mixMusic, musicInput } from "./video-music.mjs";
-import { onShots } from "./shot-onset.mjs";
+import { onShots, soundShift } from "./shot-onset.mjs";
 import { badgeSeconds, validateJob } from "./job.mjs";
 import { videoText } from "./public/rewind/video-text.js";
 import { runTool } from "./managed-installation.mjs";
 import { enemyTakes } from "./enemy-view.mjs";
-import { cinemaTakes } from "./cinema-shots.mjs";
+import { CINEMA_SHOTS, cinemaTakes, cinemaWindow, heroMoment } from "./cinema-shots.mjs";
+import { heroFilm } from "./hero-frame.mjs";
 import { inParallel, workSlots } from "./parallel.mjs";
 import { filterGraph, withFilter } from "./video-filters.mjs";
 import { landscapeInputs, renderInputPanel, shortScene, SHORT, SHORT_GAMEPLAY_SECONDS, SHORT_MAX_SECONDS, TITLE_SECONDS } from "./input-overlay.mjs";
@@ -180,19 +181,25 @@ export async function renderBranding({
       for (const { scene, ...view } of views.filter(Boolean)) (sources[scene].enemies ??= []).push(view);
       if (views.length) progress(`Gegner-Sichten im Video: ${views.filter(Boolean).length} von ${views.length}.`);
       // Kinofahrten (cinema-shot-v1) ebenso; je Szene höchstens eine.
-      const shots = await inParallel(slots, cinemaTakes(job, enemyTakes(job).length), async (take) => {
+      const wanted = cinemaTakes(job, enemyTakes(job).length);
+      const shots = await inParallel(slots, wanted.filter((take) => !take.plate), async (take) => {
         const file = path.join(directory, sequenceFile(take, take.number - 1));
         try {
           if (!(await lstat(file)).isFile()) return null;
           const relative = path.relative(directoryReal, await realpath(file));
           if (relative.startsWith("..") || path.isAbsolute(relative)) return null;
-          await probe(ffmpeg, file);
-          const { startTick: start, filter } = job.sequences[take.scene];
-          const at = (tick) => (tick - start) / job.tickRate;
-          sources[take.scene].cinema = {
-            file, sha256: await fileHash(file), shot: take.shot, filter, from: at(take.startTick), to: at(take.endTick),
-            window: { shot: take.shot, from: at(take.keys[0][0]), to: at(take.keys.at(-1)[0]) },
-          };
+          const { duration } = await probe(ffmpeg, file);
+          const scene = job.sequences[take.scene], source = { file, sha256: await fileHash(file) };
+          // Nur bei einem Treffer im Bild fällt ein Versatz zum Ton auf.
+          const hit = scene.kills?.some(([tick]) => tick >= take.keys[0][0] && tick <= take.keys.at(-1)[0]);
+          const [own, other] = hit ? [await soundOf(sources[take.scene], `scene-${take.number}`), await soundOf(source, `cine-${take.number}`)] : [];
+          let shift = null;
+          const window = cinemaWindow(take, scene, job.tickRate, duration, sources[take.scene].info.duration, (from) => (shift = own && other ? soundShift(own, other, from) : null));
+          if (hit) progress(`Kinofahrt ${take.shot}: ${shift === null ? "Ton nicht eindeutig, Lage nach der Dateilänge" : `am Ton ausgerichtet (${Math.round(shift * 1000)} ms)`}.`);
+          const plate = wanted.find((p) => p.plate && p.scene === take.scene);
+          const hero = plate && (await heroTake(source, path.join(directory, sequenceFile(plate, plate.number - 1)), window, `hero-${take.number}`));
+          if (plate) progress(hero ? "Heldenbild: Spieler freigestellt." : "Heldenbild: Der Spieler ließ sich nicht sauber freistellen, es bleibt beim ruhigen Porträt.");
+          sources[take.scene].cinema = { ...(hero || source), shot: take.shot, filter: scene.filter, ...window };
           return true;
         } catch {
           return null;
@@ -586,6 +593,60 @@ export async function renderBranding({
     }
     return await finishParts(hasDeathcam);
     /**
+     * Heldenbild: dieselbe Aufnahme, ab `heroMoment()` mit dem angehaltenen, freigestellten Spieler. `null`, wenn das leere Bild fehlt
+     * oder die Figur nicht sauber zu trennen ist.
+     */
+    async function heroTake(source, plate, { from, window }, name) {
+      const width = Math.min(1920, w), height = 2 * Math.round((h * width) / w / 2);
+      const rate = CINEMA_SHOTS.hero.fps, at = heroMoment(window) - from, count = Math.ceil((window.to - from - at) * rate) + 4;
+      // Hin- und Rückweg mit derselben Farbmatrix, sonst springt beim Anhalten die Farbe.
+      const still = async (file, seek, output) => {
+        await execute({
+          launcher, exe: ffmpeg, cwd: work, files: [file],
+          args: ["-hide_banner", "-loglevel", "error", "-nostdin", "-y", ...seek, "-i", file.path, "-frames:v", "1", "-an", "-vf", `scale=${width}:${height}:flags=bicubic:in_color_matrix=bt601:in_range=tv,format=rgb24`, "-f", "rawvideo", output],
+        });
+        return readFile(output);
+      };
+      const files = ["a.rgb", "b.rgb", "film.rgb"].map((end) => path.join(work, `${name}-${end}`)), output = path.join(work, `${name}.mp4`);
+      try {
+        const directoryPath = path.relative(directoryReal, await realpath(plate));
+        if (directoryPath.startsWith("..") || path.isAbsolute(directoryPath) || !(await lstat(plate)).isFile()) return null;
+        const frame = await still({ path: source.file, sha256: source.sha256 }, ["-ss", at.toFixed(4)], files[0]);
+        const empty = await still({ path: plate, sha256: await fileHash(plate) }, ["-sseof", "-0.2"], files[1]);
+        if (!(await heroFilm({ frame, plate: empty, width, height, count, file: files[2] }))) return null;
+        await execute({
+          launcher, exe: ffmpeg, cwd: work, files: [{ path: source.file, sha256: source.sha256 }, { path: files[2], sha256: await fileHash(files[2]) }],
+          args: [
+            "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", source.file,
+            "-f", "rawvideo", "-pix_fmt", "rgb24", "-video_size", `${width}x${height}`, "-framerate", String(rate), "-i", files[2],
+            "-filter_complex", `[1:v]scale=${w}:${h}:flags=bicubic:out_color_matrix=bt601:out_range=tv,format=yuv420p,setpts=PTS-STARTPTS+${at.toFixed(5)}/TB[hero];[0:v]setpts=PTS-STARTPTS,format=yuv420p[take];[take][hero]overlay=0:0:eof_action=repeat:enable='gte(t,${(at - 0.5 / rate).toFixed(5)})',format=yuv420p[v]`,
+            "-map", "[v]", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "14", output,
+          ],
+        });
+        return { file: output, sha256: await fileHash(output) };
+      } catch (error) {
+        progress(`Heldenbild nicht möglich: ${String(error?.message || error).split("\n")[0].slice(0, 200)}`);
+        return null;
+      } finally {
+        for (const file of files) await rm(file, { force: true }).catch(() => {});
+      }
+    }
+    /** Tonspur einer Aufnahme (48 kHz, mono, 16 Bit) oder `null`, wenn sie keine hat. */
+    async function soundOf(source, name) {
+      const output = path.join(work, `${name}.pcm`);
+      try {
+        await execute({
+          launcher, exe: ffmpeg, cwd: work, files: [{ path: source.file, sha256: source.sha256 }],
+          args: ["-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", source.file, "-map", "0:a:0", "-vn", "-af", "aresample=48000:async=1:first_pts=0", "-ac", "1", "-c:a", "pcm_s16le", "-f", "s16le", output],
+        });
+        return await readFile(output);
+      } catch {
+        return null;
+      } finally {
+        await rm(output, { force: true });
+      }
+    }
+    /**
      * Szenen mit ihren Kills in Sekunden. Mit Musik zählt der Moment, in dem der Schuss in der Aufnahme zu hören ist, sonst
      * der Tick der Demo. Lässt sich die Tonspur nicht lesen, entsteht das Video trotzdem.
      */
@@ -596,18 +657,7 @@ export async function renderBranding({
         progress("Schüsse werden in der Tonspur gesucht …");
         const sounds = await inParallel(slots, sources, async (source, i) => {
           if (!scenes[i].kills.length) return null;
-          const output = path.join(work, `shots-${i}.pcm`);
-          try {
-            await execute({
-              launcher, exe: ffmpeg, cwd: work, files: [{ path: source.file, sha256: source.sha256 }],
-              args: ["-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", source.file, "-map", "0:a:0", "-vn", "-af", "aresample=48000:async=1:first_pts=0", "-ac", "1", "-c:a", "pcm_s16le", "-f", "s16le", output],
-            });
-            return await readFile(output);
-          } catch {
-            return null;
-          } finally {
-            await rm(output, { force: true });
-          }
+          return soundOf(source, `shots-${i}`);
         });
         const { measured, scenes: shots } = onShots(scenes, sounds);
         progress(`Schüsse in der Tonspur: ${measured} von ${scenes.reduce((sum, s) => sum + s.kills.length, 0)} Kills genau gemessen.`);
@@ -710,14 +760,15 @@ export async function renderBranding({
       }));
       let duration = 0;
       const hits = [], titles = [];
-      let first = null;
+      let first = null, last = 0;
       cut.forEach((part, i) => {
         hits.push(...part.hits.map((h) => duration + h.t));
         if (list[i].scene === undefined) titles.push({ from: duration, to: duration + part.duration });
         else first ??= duration;
         duration += part.duration;
+        if (list[i].scene !== undefined) last = duration;
       });
-      const pieces = layMusic({ track: music, first: hits[0] ?? first ?? 0, duration, after: first ?? 0 });
+      const pieces = layMusic({ track: music, first: hits[0] ?? first ?? 0, duration: last || duration, after: first ?? 0 });
       if (attempt) progress(`Musik im Takt: ${attempt.plan.onBeat} von ${hits.length} Kills liegen auf einem Schlag, ${attempt.plan.accents} davon auf einem Akzent des Titels.`);
       return mixMusic({ track: music, level: job.branding.music?.level, pieces, duration, hits, titles });
     }

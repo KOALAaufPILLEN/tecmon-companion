@@ -172,7 +172,8 @@ test("Im Intro läuft keine Musik: sie setzt mit der ersten Szene ein, der zweit
     for (const after of [2.6, 5])
       for (const wait of [0.4, 1.2, 2.6, 5, 7.9, 14, 31, 55]) {
         const first = after + wait, duration = first + 40;
-        const pieces = layMusic({ track, first, duration, after });
+        const end = duration - 5;
+        const pieces = layMusic({ track, first, duration: end, after });
         const [{ at, from }] = pieces;
         assert.ok(at >= after && at <= after + 0.5, `${track.title}: Einsatz bei ${at} s, Intro bis ${after} s`);
         const bars = (first - at - (track.hits[0] - from)) / (240 / track.bpm);
@@ -181,7 +182,11 @@ test("Im Intro läuft keine Musik: sie setzt mit der ersten Szene ein, der zweit
         if (wait <= track.hits[0]) assert.ok(Math.abs(bars) < 1e-6, `${track.title}: Drop nicht auf dem ersten Kill nach ${wait} s`);
         const graph = mixMusic({ track, level: "normal", pieces, duration, hits: [first], titles: [{ from: 0, to: after }, { from: duration - 5, to: duration }] });
         assert.ok(graph.includes(`adelay=${Math.round(at * 1000)}:all=1`));
-        assert.ok(graph.includes(`*gte(t,${after})+0.58*lt(t,${after})'`), "der Ton des Intros bleibt so laut wie ohne Musik");
+        assert.ok(graph.includes(`*gte(t,${after})+0.58*lt(t,${after}))*(1-min(1,max(0,(t-`), "der Ton des Intros bleibt so laut wie ohne Musik");
+        // Im Outro läuft keine Musik (Nutzer, 31.12.2026): sie ist mit dem Ende der letzten Szene ganz ausgeblendet.
+        const [, fade, size] = /,afade=t=out:st=([\d.]+):d=([\d.]+),asetpts=N\/SR\/TB,asetnsamples/.exec(graph);
+        assert.ok(Math.abs(Number(fade) + Number(size) - end) < 1e-3 && Number(size) <= 1.6 + 1e-6 && Number(size) >= 0.4 - 1e-6, `${fade} + ${size}, Ende ${end}`);
+        assert.ok(pieces.every((p) => p.at + p.to - p.from <= end + 1e-6));
       }
 });
 
@@ -253,7 +258,9 @@ test("Das Video entsteht mit Musik im Takt; scheitert die Mischung, entsteht es 
       },
     });
     assert.equal(mixes.length, 1);
-    assert.match(mixes[0], /volume='0\.65\+0\.35\*/);
+    assert.match(mixes[0], /volume='\(0\.65\+0\.35\*/);
+    const [, outroFade, outroSize] = /,afade=t=out:st=([\d.]+):d=([\d.]+),asetpts=N\/SR\/TB,asetnsamples/.exec(mixes[0]);
+    assert.ok(Number(outroSize) <= 1.6 && Number(outroFade) > 0, "die Musik endet vor dem Outro");
     const [, intro] = /\+0\.35\*lt\(t,([\d.]+)\)/.exec(mixes[0]);
     const [, delay] = /adelay=(\d+):all=1/.exec(mixes[0]);
     assert.ok(Number(intro) > 2 && Number(delay) >= Math.floor(intro * 1000), "die Musik wartet das Intro ab");

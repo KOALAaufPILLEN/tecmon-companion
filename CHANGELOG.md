@@ -20,6 +20,36 @@ mit AK-47, AWP, M4A4 und M4A1-S. Nicht geprüft: die übrigen Waffen im laufende
   bekommt jetzt je Waffe eine berechnete freie Stelle (`sticker_spots.rs`). Bei kleinen Pistolen wie Five-SeveN, P2000 und P250 kann er
   einen Nachbarn etwas überlappen. Bei einigen Waffen ist er aus der eigenen Sicht verdeckt, etwa am Schaft der M4A1-S oder am Griff der M4A4.
 
+## 0.86.1 · Eigener Effekt-Modus, Kamerafahrten ohne Standbild (31.12.2026)
+
+Gefunden in der ersten echten CS2-Aufnahme mit Kamerafahrten vom 31.12.2026. Stand: mit diesem Eintrag gemergt. Geprüft mit
+Node-Tests und fünf weiteren echten CS2-Aufnahmen. Nicht geprüft: der Start über die Webseite und eine neue Aufnahme mit eigenem Effekt-Modus.
+
+- **Mehrere Effekte und eigener Effekt-Modus** (Nutzerwunsch vom 31.12.2026, `video-edit-v3`): 29 Effekte lassen sich frei zusammenstellen,
+  etwa Gold mit Comic, Lupe und Kinobalken. Je Video gelten eine Farbe, ein Moment-Effekt und ein Zusatzbild, alles andere beliebig.
+  Eigene Modi speichert die Webseite. Jede Zweier-Kombination ist im Test, vier Mischungen sind als Video geprüft.
+- **14 fertige Designs und neun umgebaute frühere Effekte** (Nutzerwunsch vom 31.12.2026): Die Webseite bietet fertige Mischungen an, etwa
+  Blockbuster, Rote Spur, Plakat oder Film noir. Dafür kamen neun frühere Kinoeffekte umgebaut zurück: Kinofilm, Nur Rot, Plakat, Leuchten,
+  Unscharfer Rand, Farbe läuft aus, Schräglage, Reißschwenk und Lange Zeitlupe. Auf dem Schuss liegt weiter nichts. Alle 14 Designs sind
+  als Video aus einer CS2-Szene gerechnet und angesehen.
+- **Heldenbild** (`cinema-shot-v2`): Nach dem letzten Kill hält das Bild kurz an, der Spieler steht frei vor unscharfem Hintergrund und bekommt
+  einen leuchtenden Umriss in Weiß, Gold und Violett. CS2 nimmt den Moment dafür zweimal auf, einmal ohne Spieler. Klappt das Freistellen nicht,
+  bleibt ein ruhiges Porträt.
+- **Beispielvideos für YouTube** (Nutzerwunsch vom 31.12.2026): `scripts/youtube-previews.mjs` baut aus den Beispielen je Bereich ein Video mit Namen
+  und Zeitmarken, im Querformat und als Short. Nur ein Werkzeug für den Betreiber, am installierten Companion ändert es nichts.
+- **Gegenschuss:** Die Kamera bleibt näher am Gegner, und er wird beim Treffer nicht mehr rot überdeckt.
+- **Sechs weitere Kamerafahrten** (Nutzerwunsch vom 31.12.2026, `cinema-shot-v2`): Kugelflug, Reißschwenk, Schwindel-Zoom, Mitfahrt,
+  Gegenschuss und Drohnenflug. Es gelten dieselben Grenzen wie bei den ersten vier; findet die Webseite keinen freien Weg, bleibt die Szene, wie sie ist.
+- **Musik endet vor dem Outro:** Sie blendet mit der letzten Szene aus. In Intro und Outro läuft nur deren eigener Ton.
+- **Umrisse in Kamerafahrten:** Die leuchtenden Umrisse der Spieler fehlten dort. Jetzt gilt dieselbe Wahl wie in den
+  normalen Szenen, in CS2 bei Kranfahrt und Rundfahrt gesehen.
+- **Kein Standbild mehr:** Die Rundfahrt blieb kurz stehen, weil CS2 beim Start jeder Aufnahme 17 bis 62 ms verliert. Fahrten laufen jetzt
+  früher an und etwas länger nach.
+- **Bild und Schuss zusammen:** Auch am Ende einer Aufnahme fehlen manchmal Bilder. TecMon vergleicht deshalb die Knalle der Fahrt mit denen
+  der Szene und legt sie übereinander. In der Zeitlupe der Kranfahrt lag das Bild vorher bis zu 0,1 s neben dem Schuss, jetzt höchstens
+  0,04 s, in der Rundfahrt praktisch genau darauf. Zu hören ist weiter nur der Ton der normalen Szene.
+- **Rundfahrt:** Beim Treffer steht die Zeit fast, danach dreht die Kamera weiter hinter die Schulter. Den passenden Weg schickt die Webseite.
+
 ## 0.86.0 · Musik im Takt deiner Kills und Kamerafahrten (31.12.2026)
 
 Nutzerentscheid vom 31.12.2026: Die eigenen, mit ChatGPT erstellten Titel kommen in die Videos. Das ersetzt „keine Musik“ vom 27.12.2026

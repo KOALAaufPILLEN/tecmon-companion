@@ -58,3 +58,51 @@ export function onShots(scenes, pcm) {
     }),
   };
 }
+
+/** Wie weit zwei Aufnahmen derselben Ticks auseinanderliegen dürfen (Sekunden); kürzer als der Abstand zweier Schüsse im Dauerfeuer. */
+const REACH = 0.095;
+/** So ähnlich müssen sich die Anschläge beider Tonspuren mindestens sein (1 = gleich). */
+const ALIKE = 0.35;
+
+/** Anschläge je 2 ms: wie viel heller und lauter es gegenüber den 8 ms davor wird. Lautstärke und Klangfarbe zählen kaum. */
+function attacks(pcm) {
+  const hops = Math.floor((pcm.length / 2 - 1) / HOP);
+  const power = Array.from({ length: Math.max(0, hops) }, (_, h) => {
+    let sum = 0;
+    for (let i = 1 + h * HOP; i <= (h + 1) * HOP; i++) sum += ((pcm.readInt16LE(i * 2) - pcm.readInt16LE(i * 2 - 2)) / 32768) ** 2;
+    return sum / HOP;
+  });
+  const floor = (power.reduce((a, b) => a + b, 0) / Math.max(1, hops)) * 0.05 + 1e-9;
+  return power.map((p, h) => (h < 4 ? 0 : Math.max(0, Math.log((p + floor) / ((power[h - 4] + power[h - 3] + power[h - 2] + power[h - 1]) / 4 + floor)))));
+}
+
+/**
+ * Um wie viele Sekunden eine zweite Aufnahme derselben Ticks später in der Szene liegt als bei `from` gedacht. Verglichen werden
+ * die Anschläge beider Tonspuren (48 kHz, mono, 16 Bit); `null`, wenn sie nicht klar zueinander passen.
+ */
+export function soundShift(scene, take, from) {
+  const a = attacks(scene), b = attacks(take), step = HOP / RATE;
+  const base = Math.round(from / step), reach = Math.round(REACH / step);
+  if (b.length < 100 || !(from >= 0)) return null;
+  const alike = (lag) => {
+    let ab = 0, aa = 0, bb = 0;
+    // Benachbarte Werte zählen mit, damit ein Anschlag über eine Rastergrenze hinweg derselbe bleibt.
+    for (let h = 5; h + 1 < b.length; h++) {
+      const i = base + lag + h;
+      if (i < 1 || i + 1 >= a.length) continue;
+      const x = a[i - 1] + 2 * a[i] + a[i + 1], y = b[h - 1] + 2 * b[h] + b[h + 1];
+      ab += x * y; aa += x * x; bb += y * y;
+    }
+    return aa && bb ? ab / Math.sqrt(aa * bb) : 0;
+  };
+  let best = 0, lag = 0;
+  const all = [];
+  for (let l = -reach; l <= reach; l++) {
+    const v = alike(l);
+    all.push([l, v]);
+    if (v > best) [best, lag] = [v, l];
+  }
+  // Eine zweite, fast ebenso gute Lage heißt: nicht eindeutig. Am Rand liegt die richtige Lage vermutlich außerhalb.
+  const rival = Math.max(0, ...all.filter(([l]) => Math.abs(l - lag) * step > 0.012).map(([, v]) => v));
+  return best >= ALIKE && best > rival * 1.1 && Math.abs(lag) < reach ? (base + lag) * step - from : null;
+}

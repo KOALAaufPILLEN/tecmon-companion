@@ -15,11 +15,12 @@ der Webseite im Demo-Manager, Schritt „Skins & Look“. Vorgewählt ist nichts
    dicht zusammen, bleibt einer lieber daneben, als dass das Tempo auffällt. Es fällt nie ein Kill weg. Zeitlupe und Videostil laufen
    auf derselben Zeitachse, das Overlay ebenso.
 4. **Start nach dem Intro:** Im Intro läuft nur dessen eigener Ton, in voller Lautstärke. Die Musik setzt mit der ersten Szene ein, im
-   Querformat wie im Short (Nutzerwunsch 31.12.2026).
+   Querformat wie im Short (Nutzerwunsch 31.12.2026). Ebenso endet sie mit der letzten Szene: Im Outro läuft wieder nur dessen Ton.
 5. **Zweiter Drop auf den ersten Kill:** `layMusic()` legt den Titel so, dass der zweite, größere Drop beim ersten Kill kommt. Kommt der
    Kill früh, fängt die Musik entsprechend später im Titel an. Ist das Video länger als der Titel, springt er am Ende einer ganzen
    Phrase (vier Takte) zum ersten Drop zurück und bleibt im Takt. Titel mit leisem Ausklang springen vorher zurück (`loopEnd`).
-6. **Mischung:** Bei jedem Kill gibt die Musik kurz nach, damit der Schuss hörbar bleibt. Am Ende blendet sie aus. Ein Begrenzer verhindert
+6. **Mischung:** Bei jedem Kill gibt die Musik kurz nach, damit der Schuss hörbar bleibt. Zum Ende der letzten Szene blendet sie aus, möglichst
+   erst nach dem letzten Kill. Ein Begrenzer verhindert
    Übersteuern. „Leise“, „Normal“ und „Laut“ ändern nur das Verhältnis zum Spielton.
 7. **Fehler:** Fehlt der Titel oder scheitert die Mischung, entsteht das Video ohne Musik. Das Protokoll nennt den Grund.
 

@@ -234,7 +234,8 @@ const EARLY = 0.02;
 /**
  * Welche Stelle des Titels wann läuft: `{ at, from, to }` in Sekunden (Video, Titel, Titel). Vor `after`, dem Ende des
  * Intros, läuft keine Musik (Nutzerwunsch 31.12.2026). Der zweite Drop fällt auf `first`; läuft bis dahin mehr Video als der
- * Titel vor dem Drop hat, setzt er ganze Takte früher ein. Lange Videos springen am Satzende zum ersten Drop zurück.
+ * Titel vor dem Drop hat, setzt er ganze Takte früher ein. Lange Videos springen am Satzende zum ersten Drop zurück. `duration`
+ * ist hier das Ende der letzten Szene, im Outro läuft keine Musik.
  */
 export function layMusic({ track, first, duration, after = 0 }) {
   const { bar, last, back } = loopOf(track);
@@ -267,7 +268,8 @@ const TARGET = 0.137;
 /**
  * Mischung aus fertigem Videoton (Eingang 0) und Titel (Eingang 1) nach `[mix]`. Schüsse bleiben hörbar: Auf jedem Kill
  * geht der Spielton hoch und die Musik kurz zurück. `titles` sind Teile ohne Spiel (Intro, Wechsel, Outro) mit eigenem Ton;
- * vor dem Einsatz der Musik behält der Videoton seine volle Lautstärke.
+ * vor dem Einsatz der Musik behält der Videoton seine volle Lautstärke. Die Musik endet mit ihrem letzten Stück, also vor dem
+ * Outro (Nutzer, 31.12.2026: „warum ist die Musik auch im Outro?“); während sie ausblendet, kommt der Spielton zurück.
  */
 export function mixMusic({ track, level, pieces, duration, hits, titles = [] }) {
   const [music, low, high] = MIX[level] ?? MIX.normal;
@@ -287,13 +289,19 @@ export function mixMusic({ track, level, pieces, duration, hits, titles = [] }) 
     return `[m${i}]atrim=start=${n(p.from)}:end=${n(p.to)},asetpts=PTS-STARTPTS,${i ? "afade=t=in:d=0.006," : ""}afade=t=out:st=${n(Math.max(0, size - 0.006))}:d=0.006,` +
       `apad=whole_len=${Math.round(size * 48000)},atrim=end_sample=${Math.round(size * 48000)}[p${i}]`;
   });
-  const out = Math.max(start, duration - 2.4);
+  const end = Math.min(duration, pieces.at(-1).at + pieces.at(-1).to - pieces.at(-1).from);
+  const outro = duration - end > 0.01;
+  // Vor einem Outro kürzer ausblenden und erst nach dem letzten Kill damit anfangen, wenn danach genug Zeit bleibt.
+  const out = Math.max(start, outro ? Math.min(end - 0.4, Math.max(end - 1.6, (hits.at(-1) ?? 0) + 0.15)) : end - 2.4);
+  const base = `${low}+${n(high - low)}*${near}*gte(t,${n(quiet)})+${n(1 - low)}*lt(t,${n(quiet)})`;
+  const back = `min(1,max(0,(t-${n(out)})/${n(end - out)}))`;
+  const game = outro ? `(${base})*(1-${back})+${back}` : base;
   return [
-    `[0:a]asetpts=N/SR/TB,aresample=48000,aformat=channel_layouts=stereo,highpass=f=55,asetnsamples=n=512,volume='${low}+${n(high - low)}*${near}*gte(t,${n(quiet)})+${n(1 - low)}*lt(t,${n(quiet)})':eval=frame[game]`,
+    `[0:a]asetpts=N/SR/TB,aresample=48000,aformat=channel_layouts=stereo,highpass=f=55,asetnsamples=n=512,volume='${game}':eval=frame[game]`,
     `[1:a]aresample=48000,aformat=channel_layouts=stereo,asplit=${pieces.length}${names}`,
     ...cut,
     `${pieces.map((_, i) => `[p${i}]`).join("")}concat=n=${pieces.length}:v=0:a=1,afade=t=in:d=${pieces[0].from > 0 ? 0.25 : 0.05}` +
-      `${start > 0 ? `,adelay=${Math.round(start * 1000)}:all=1` : ""},afade=t=out:st=${n(out)}:d=${n(duration - out)},asetpts=N/SR/TB,asetnsamples=n=512,` +
+      `${start > 0 ? `,adelay=${Math.round(start * 1000)}:all=1` : ""},afade=t=out:st=${n(out)}:d=${n(end - out)},asetpts=N/SR/TB,asetnsamples=n=512,` +
       `volume='${n(gain)}*(1-0.24*${duck})':eval=frame,apad[music]`,
     "[game][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.89:attack=4:release=80:level=disabled[mix]",
   ].join(";");
