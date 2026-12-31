@@ -4,15 +4,16 @@
  * node scripts/preview-video-edit.mjs <Szene> <Ausgabeordner> <Kills> [Außenkamera] [ffmpeg]
  * Kills und Beginn der Außenkamera sind Sekunden ab Szenenbeginn, mit Komma getrennt. Alle Kills zählen als ein Spielzug.
  * Je Clip entstehen `<name>.mp4` (Größe der Szene, mit Ton), `web/<name>.mp4` (640 × 360, ohne Ton) und `web/<name>.webp`.
- * `normal` ist die Szene ohne Stil. Die Webseite nutzt nur `web/` ohne `slow-*`, neue Fassung = neuer Ordner.
+ * `fx-<name>` ist ein einzelner Baustein des eigenen Modus. `normal` ist die Szene ohne Stil. Die Webseite nutzt nur `web/` ohne `slow-*`, neue Fassung = neuer Ordner.
+ * Fertige Designs der Webseite: `TECMON_DESIGNS=<Datei>` mit `[{ id, slow, fx, at? }]`, je Eintrag ein Clip `design-<id>` (`at` = Sekunde des Standbilds).
  * Öffentlich nur aus einer eigenen, vorher bereinigten Szene des Betreibers: ohne HUD, Namen, Chat und Killfeed.
  */
 import path from "node:path";
 import os from "node:os";
-import { mkdir, writeFile, rm } from "node:fs/promises";
+import { mkdir, readFile, writeFile, rm } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { planEdit, editGraph, EDIT_STYLES, SLOW_LEVELS } from "../tools/cs2-companion/video-edit.mjs";
+import { planEdit, editGraph, EDIT_FX, EDIT_STYLES, SLOW_LEVELS } from "../tools/cs2-companion/video-edit.mjs";
 
 const [scene, out, killList, outsideList = "", ffmpeg = "ffmpeg"] = process.argv.slice(2);
 const numbers = (text) => text.split(",").filter(Boolean).map(Number);
@@ -28,7 +29,9 @@ await mkdir(path.join(out, "web"), { recursive: true });
 
 const quiet = ["-hide_banner", "-loglevel", "error", "-nostdin", "-y"];
 /** Sekunde des fertigen Clips, in der man den Stil im Standbild am besten erkennt; sonst kurz nach dem ersten Kill. */
-const POSTER = { hard: 7.4, mono: 1.2, replay: 7.92, stutter: 4.2, split: 2.1, focus: 2.4, tempo: 1 };
+const POSTER = { hard: 7.4, mono: 1.2, replay: 7.92, stutter: 4.2, split: 2.1, focus: 2.4, tempo: 1,
+  "fx-mono": 1.2, "fx-replay": 7.92, "fx-stutter": 4.2, "fx-split": 2.1, "fx-tunnel": 2.4, "fx-tempo": 1, "fx-wipe": 0.04, "fx-flash": 0.04, "fx-shift": 0.04,
+  "fx-red": 6.9, "fx-poster": 8.7, "fx-soft": 2.4, "fx-drain": 1, "fx-tilt": 2.9, "fx-whip": 0.05, "fx-long": 2.4 };
 
 async function clip(name, edit) {
   let file = scene, length = duration;
@@ -49,11 +52,16 @@ async function clip(name, edit) {
   await run(ffmpeg, [...quiet, "-ss", String(POSTER[name] ?? kills[0].t + 0.25), "-i", file, "-frames:v", "1", "-vf", "scale=480:-2:flags=lanczos", "-c:v", "libwebp", "-quality", "82", `${web}.webp`]);
   return `${name} ${length.toFixed(2)} s`;
 }
+const only = (process.env.TECMON_ONLY ?? "").split(",").filter(Boolean);
+const designs = process.env.TECMON_DESIGNS ? JSON.parse(await readFile(process.env.TECMON_DESIGNS, "utf8")) : [];
+for (const d of designs) if (d.at !== undefined) POSTER[`design-${d.id}`] = d.at;
 const jobs = [
   ["normal", null],
   ...Object.keys(EDIT_STYLES).map((style) => [style, { style, slow: "some" }]),
+  ...Object.keys(EDIT_FX).map((id) => [`fx-${id}`, { style: "mix", slow: "some", fx: [id] }]),
+  ...designs.map(({ id, slow, fx }) => [`design-${id}`, { style: "mix", slow, fx }]),
   ...SLOW_LEVELS.map((slow) => [`slow-${slow}`, { style: "clean", slow }]),
-];
+].filter(([name]) => !only.length || only.some((start) => name.startsWith(start)));
 await Promise.all(Array.from({ length: Math.max(1, Math.min(4, os.cpus().length)) }, async () => {
   for (let job = jobs.shift(); job; job = jobs.shift()) console.log(await clip(...job));
 }));

@@ -104,6 +104,14 @@
   29.12.2026): eigener Schnitt (`run`, `trick`) oder zweites Bild (`inset`). Vorgespult wird nie durch einen Kill. „Tempo“ (Nutzerwunsch: „nur wenn ein
   Kill kommt kurz normal“) läuft durchgehend schnell und bleibt mit der Zeitlupe kombinierbar. Nach dem Release von v2 brauchen weitere Stile wieder eine neue Capability und Vorschauen für die
   Webseite (`scripts/preview-video-edit.mjs`, Bild und kurzer Clip, nur aus der bereinigten Szene des Betreibers ohne HUD, Namen, Chat, Killfeed und Ton).
+- Beispielvideos für YouTube nur mit `scripts/youtube-previews.mjs` (Nutzerwunsch 31.12.2026): quer und als Short, nur bereinigte Szenen und eigene
+  Musik, Zeiten und Kennungen auf der Webseite immer gemeinsam ersetzen. Hochladen macht der Betreiber. Details in [Videostil](docs/video-edit.md).
+- `video-edit-v3` (Nutzerwunsch 31.12.2026, „mehrere effekte … unseren eigenen effekt modus kreieren“): `style: "mix"` mit `fx` nur aus
+  `EDIT_FX`, Reihenfolge und Gruppen (`one`: eine Farbe, ein Moment, ein Zusatzbild) löst `cleanFx()` auf. Neue Bausteine nur anhängen,
+  mit neuer Capability und Vorschau (`fx-<id>`); sie bestehen aus denselben Werten wie die Stile und halten dieselben Grenzen ein. Namen
+  eigener Modi bleiben auf der Webseite. Den Test über alle Paare nicht lockern.
+- Fertige Designs (Nutzerwunsch 31.12.2026, „10-15 forgefertigte designs“) sind Mischungen dieser Bausteine; ihre Liste steht nur auf der Webseite
+  (`EDIT_DESIGNS`), hier keine zweite anlegen. Frühere Kinoeffekte nur als umgebaute Bausteine nach `docs/video-edit.md`, nichts Gemaltes zurückholen.
 - Das TecMon-Overlay (Spielerkarte, `www.TecMon.Online`, Logo) läuft dabei als eigene Videospur mit und wird zuletzt
   unverändert über Zoom, Farben und Kinobalken gelegt. Effekte nie auf das Overlay anwenden (Test in `video-edit.test.mjs`).
 - Zeitlupe (Nutzerwunsch 29.12.2026, „nur am Ende der Szene … oder wenn mehrere Kills nacheinander kommen, nicht nach jedem Kill“):
@@ -119,10 +127,18 @@
   beim Wechsel zur Außenkamera rutscht sie hinaus (höchstens etwa 0,2 s), und sie macht das Video nicht länger. Test `test/enemy-view.test.mjs` nicht lockern.
 - Kamerafahrten (`cinema-shots.mjs`, `cinema-shot-v1`, Nutzerwunsch 31.12.2026, „mehr mit der camera arbeiten“): `sequences[].cinema`
   nur als `{ shot, keys }` mit einer Art aus `CINEMA_SHOTS` und reinen Zahlen (`cleanCinema()`), höchstens `MAX_CINEMA` je Auftrag, nie bei
-  Deathcams oder neben eigenen Kameraschnitten. Den Weg berechnet und prüft die Webseite. Jede Fahrt ist eine eigene Aufnahme ohne Ton mit
-  hoher Bildrate, der Ton kommt aus der normalen Szene, damit Schuss und Bild zusammenbleiben. Sie darf nie ein Video verhindern und nie einen
-  Kill kosten: Fehlt sie, bleibt die normale Szene. Das TecMon-Overlay liegt unverändert darüber. Neue Arten nur mit neuer Capability.
-  Test `test/cinema-shots.test.mjs` nicht lockern.
+  Deathcams oder neben eigenen Kameraschnitten. Den Weg berechnet und prüft die Webseite. Jede Fahrt ist eine eigene Aufnahme mit
+  hoher Bildrate; zu hören ist nur die normale Szene, die Tonspur der Fahrt dient allein dem Abgleich. Sie darf nie ein Video verhindern und nie einen
+  Kill kosten: Fehlt sie, bleibt die normale Szene. Das TecMon-Overlay liegt unverändert darüber. Neue Arten nur mit neuer Capability;
+  die sieben ab `bullet` gehören zu `cinema-shot-v2` (Nutzerwunsch 31.12.2026, „pack welche dazu die fehlen“).
+  Heldenbild (`hero`, `hero-frame.mjs`): stehende Kamera, zwei Aufnahmen derselben Ticks, die zweite mit `r_drawcsplayers 0` und ohne X-Ray.
+  Aus dem Unterschied entsteht der Umriss, nie mit einem KI-Modell oder geraten. `r_drawcsplayers` steht nur in Aufträgen mit Heldenbild und
+  jede andere Aufnahme setzt ihn wieder auf 1. Lässt sich der Spieler nicht sauber trennen, bleibt das ruhige Porträt. Höchstens `MAX_HERO`
+  je Auftrag. Gemalt wird nur auf dem angehaltenen Bild lange nach dem Schuss. Test `test/hero-frame.test.mjs` nicht lockern.
+  CS2 verliert am Anfang und manchmal am Ende jeder Aufnahme Bilder, jedes Mal anders: Vor- und Nachlauf (`LEAD`, `EDGE`) nicht kürzen und
+  die Lage nur über `cinemaWindow()` mit dem Tonabgleich (`soundShift()`) bestimmen, nie mit einem festen Versatz, sonst steht das Bild
+  oder der Schuss liegt neben dem Ton. Die Umrisse der Spieler durch Wände (X-Ray) folgen dort derselben Wahl wie in den normalen Szenen
+  (Nutzer 31.12.2026). Aus sind sie nur im Heldenbild und im Gegenschuss, wo der Gegner groß vorn steht und ganz rot würde. Test `test/cinema-shots.test.mjs` nicht lockern.
 - Auf dem Schuss liegt nichts (Nutzerwunsch 31.12.2026, „die ziehen es etwas ins lächerliche“): kein Blitz, kein Wackeln, kein
   Farbversatz, keine gemalten Kugeln, Funken oder Druckwellen, auch nicht in neuen Kinoeffekten. Mündungsfeuer und Treffer kommen allein
   aus CS2. Nach dem Schuss ist nur eine weiche Kamerafahrt erlaubt, helle Akzente nur am Szenenschnitt. Test in `video-edit.test.mjs`.
@@ -139,7 +155,8 @@
   Tempo. Kennungen und Tempo gleich mit `lib/videoMusic.ts` der Webseite, nur anhängen; neue Titel brauchen eine neue Capability.
 - Die Titel liegen unter `assets/video-music-v1/` und kommen erst bei Auswahl von einem festen Commit, mit fester Größe und SHA-256.
   Nie in Installer oder Update packen. Neue Bytes = neuer Dateiname. Der Asset-Commit muss erreichbar bleiben, solche PRs nie per Squash mergen.
-- Musik setzt erst nach dem Intro ein, nie vorher (Nutzerwunsch 31.12.2026, „nur nach den Intro anfangen“). Im Intro läuft nur dessen Ton.
+- Musik setzt erst nach dem Intro ein, nie vorher (Nutzerwunsch 31.12.2026, „nur nach den Intro anfangen“), und ist mit dem Ende der letzten
+  Szene ausgeblendet (Nutzer 31.12.2026, „warum ist die Musik auch im Outro“). In Intro und Outro läuft nur deren eigener Ton.
 - Die Musik läuft immer im Originaltempo. Das Spiel passt sich an: kleine Tempounterschiede zwischen den Kills, nie ein weggeschnittener
   Kill. Overlay, Intro und Outro folgen derselben Zeitachse. Kills müssen hörbar bleiben, die Mischung darf nie übersteuern.
 - Kills auf der Musik (Sync-Anleitung des Nutzers, 31.12.2026): Der zweite Drop (`hits[0]`) fällt auf den ersten Kill, weitere Kills am liebsten

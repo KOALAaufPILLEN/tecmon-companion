@@ -19,7 +19,7 @@ import { spawn, execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { PLUGIN_REVISION, PLUGIN_SHA256 } from "./recording-engine.mjs";
 import { needsScript } from "./job.mjs";
-import { cinemaCommands } from "./cinema-shots.mjs";
+import { CINEMA_SLACK, cinemaCommands } from "./cinema-shots.mjs";
 import { verifyCs2 } from "./cs2-verify.mjs";
 import { scriptPlan, scriptSource, parseMarks, MARK_COMMAND } from "./camera-script.mjs";
 import { probeVideo } from "./video-branding.mjs";
@@ -127,6 +127,8 @@ export function buildActions(recording, { tickRate, slots, cameras = [], script 
     add(setup, `mirv_streams record fps ${s.framerate ?? recording.framerate}`);
     // HUD, Waffe und Schärfentiefe nur anfassen, wenn der Auftrag Kinofahrten hat, und danach jedes Mal zurückstellen.
     if (sequences.some((q) => q.cinemaView)) for (const cmd of cinemaCommands(s.cinemaView ? s : null)) add(setup, cmd);
+    // Das leere Bild für ein Heldenbild: dieselbe Kamera ohne Spieler.
+    if (sequences.some((q) => q.plate)) add(setup, `r_drawcsplayers ${s.plate ? 0 : 1}`);
     add(Math.max(1, s.startTick - 4), "pause_playback");
     // CSDM #1238: erst zum Setup-Tick springen, dann spec_player, nie im selben Tick.
     const seek = tick(Math.max(1, s.startTick - SETTLE * rate - 1));
@@ -319,9 +321,9 @@ async function lastTake(folder) {
  * The recorder can round a few frames at either end. Never rescale event ticks
  * to the length of a truncated take or let an audio tail hide a missed kill.
  */
-export function checkCaptureTiming(sequence, index, tickRate, { duration, fps }) {
+export function checkCaptureTiming(sequence, index, tickRate, { duration, fps, slack = 0 }) {
   const expected = (sequence.endTick - sequence.startTick) / tickRate;
-  const tolerance = 4 / fps + 1 / tickRate;
+  const tolerance = 4 / fps + 1 / tickRate + slack;
   const missing = sequence.kills?.find(([tick]) => tick < sequence.endTick &&
     (tick - sequence.startTick) / tickRate >= duration);
   const label = (sequence.deathcam ? "Deathcam" : "Szene") + " " + (index + 1);
@@ -340,8 +342,12 @@ export async function encodeSequences(recording, ffmpegExe, log = () => {}, ffmp
     const folder = path.join(recording.outputFolderPath, sequenceName(s));
     const video = path.join(folder, `video.${ff.videoContainer}`);
     if (!existsSync(video)) throw new Error("Raw files not found: Szene ohne Video.");
-    const wav = s.recordAudio ? path.join(await lastTake(folder), "audio.wav") : "";
-    if (wav && !existsSync(wav)) throw new Error("Raw files not found: Szene ohne Ton.");
+    let wav = s.recordAudio ? path.join(await lastTake(folder).catch((error) => { if (s.cinemaView) return folder; throw error; }), "audio.wav") : "";
+    // Einer Kinofahrt fehlt ohne Ton nur der genaue Abgleich; daran darf das Video nicht scheitern.
+    if (wav && !existsSync(wav)) {
+      if (!s.cinemaView) throw new Error("Raw files not found: Szene ohne Ton.");
+      wav = "";
+    }
     return { folder, video, wav, output: sequenceOutputFile(recording.outputFolderPath, s) };
   });
   const files = await inParallel(slots, takes, async ({ folder, video, wav, output }) => {
@@ -460,7 +466,7 @@ export async function recordInternal({
       if (probe) {
         const { duration, fps } = await probe(installation.ffmpegExe, rawVideo(s));
         // Mehr Bilder je Sekunde machen den Anfang der Aufnahme nicht genauer als bei einer normalen Szene.
-        checkCaptureTiming({ startTick: s.startTick, endTick: s.endTick }, s.number - 1, job.tickRate, { duration, fps: Math.min(fps, 60) });
+        checkCaptureTiming({ startTick: s.startTick, endTick: s.endTick }, s.number - 1, job.tickRate, { duration, fps: Math.min(fps, 60), slack: s.cinemaView ? CINEMA_SLACK : 0 });
       }
       return true;
     } catch (error) {

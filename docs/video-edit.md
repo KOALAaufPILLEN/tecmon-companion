@@ -25,6 +25,52 @@ Kennungen durch. Ohne Angabe bleibt der Endschnitt unverändert.
 Die Stile ab `quick` brauchen `video-edit-v2` (Nutzerwunsch 29.12.2026). Bild und kurzen Clip je Stil für die
 Webseite rechnet `scripts/preview-video-edit.mjs` mit demselben Schnitt aus einer bereinigten CS2-Szene des Betreibers.
 
+## Eigener Effekt-Modus (`video-edit-v3`)
+
+Nutzerwunsch 31.12.2026 („das wir mehrere effekte benutzen können und unseren eigenen effekt modus kreieren können“). Die Webseite schickt
+`{ style: "mix", slow, fx: [...] }`. `cleanEdit()` nimmt nur Kennungen aus `EDIT_FX` und bringt sie in feste Reihenfolge.
+
+| Gruppe | Bausteine | Regel |
+| --- | --- | --- |
+| Farbe | `teal`, `neon`, `mono`, `retro`, `gold`, `crisp`, `film`, `red` | höchstens eine |
+| Moment des Kills | `replay`, `comic`, `stutter`, `poster` | höchstens einer |
+| Zusätzliches Bild | `lens`, `split` | höchstens eins; mit `comic` läuft beides nacheinander |
+| Kamera und Schnitt | `push`, `bars`, `dark`, `tunnel`, `tempo`, `tight`, `wipe`, `flash`, `shift`, `glow`, `soft`, `drain`, `tilt`, `whip`, `long` | beliebig viele |
+
+`styleOf()` legt die Bausteine zu denselben Werten zusammen, die auch ein fertiger Stil hat; Schnitt und Grenzen (nichts auf dem Schuss,
+höchstens drei Blitze je Sekunde, kein Kill fällt weg) gelten unverändert. Ein Test baut jede Zweier-Kombination und alles auf einmal.
+Eigene Modi mit Namen speichert nur die Webseite im Browser, der Companion kennt keine Namen.
+
+Die fertigen Designs (Nutzerwunsch 31.12.2026, „10-15 forgefertigte designs“) sind Mischungen aus denselben Bausteinen. Ihre Liste steht nur auf
+der Webseite (`EDIT_DESIGNS` in `lib/videoEdit.ts`). Vorschauen: dort `node scripts/edit-designs.mts > designs.json`, hier
+`TECMON_DESIGNS=designs.json TECMON_ONLY=design- node scripts/preview-video-edit.mjs …`.
+
+**Beispielvideos für YouTube** (Nutzerwunsch 31.12.2026): `node scripts/youtube-previews.mjs <Plan.json> <Ausgabeordner>` hängt viele Beispiele zu
+einem Video zusammen, im Querformat und als Short (höchstens 180 Sekunden), dazu ein Vorschaubild. Jedes Beispiel trägt seinen Namen im Bild und
+beginnt auf einer ganzen Sekunde. Die Zeiten stehen in den JSON-Dateien daneben und gehören nach `lib/previewVideoTimes.json` der Webseite,
+immer gemeinsam mit der Kennung des hochgeladenen Videos. Als Musik nur eigene Titel. Hochladen macht der Betreiber.
+
+### Umgebaute frühere Kinoeffekte
+
+Aus den Entwürfen vom Vormittag des 31.12.2026 blieb, was ohne etwas Gemaltes auf dem Schuss auskommt:
+
+| Baustein | Frühere Idee | Umbau |
+| --- | --- | --- |
+| `film` | Kinofarben | kühle Schatten, warme Lichter, feines Korn, ohne Lichteffekte |
+| `red` | schwarz-weißes Finale | nur kräftiges Rot bleibt farbig |
+| `poster` | Standbild mit Schrift | ohne Schrift, frühestens 0,3 Sekunden nach dem letzten Kill einer Serie |
+| `glow` | Lichtstrahlen | nur helle Stellen strahlen weich aus, rund um jeden Schuss ausgeblendet |
+| `soft` | Druckwelle mit Unschärfe | nur der Bildrand wird in der Zeitlupe unscharf |
+| `drain` | Farbwechsel beim Finale | Farbe läuft vor dem Kill aus und kommt mit ihm zurück |
+| `tilt` | Kamerarolle | langsames Kippen in der Zeitlupe |
+| `whip` | Reißschwenk | nur am Szenenschnitt, nie vom Schützen zum Opfer |
+| `long` | Zeit anhalten | jede Zeitlupe läuft länger |
+
+Nicht übernommen: gemaltes Mündungslicht, Funken, Staub, Druckwelle, Kugelflug, Wackeln und Blitz auf dem Treffer (Nutzer 31.12.2026: „die
+ziehen es etwas ins lächerliche“). Kugelkamera, Seitenfahrt und Dolly-Zoom gibt es als Kamerafahrten mit eigener CS2-Aufnahme, siehe unten.
+
+## Zeitlupe
+
 Zeitlupe (seit 0.80.3, Nutzerwunsch 29.12.2026 „nicht nach jedem Kill“):
 
 | Stufe | Wo Zeitlupe läuft |
@@ -81,7 +127,7 @@ einer Deathcam.
 
 Nach einem fertigen Video löscht TecMon die kurzen Gegner-Aufnahmen, sie sind keine eigenen Szenen.
 
-## Kamerafahrten (`cinema-shot-v1`)
+## Kamerafahrten (`cinema-shot-v1`, `cinema-shot-v2`)
 
 Nutzerwunsch 31.12.2026 („in richtung Cinema effects, cinema shots … wir können die demo auch auslesen und mehr mit der camera
 arbeiten“). Code in `tools/cs2-companion/cinema-shots.mjs`. Die Webseite schickt je Szene höchstens `cinema: { shot, keys }`, jeder
@@ -90,17 +136,36 @@ Punkt ist `[Tick, x, y, z, Neigung, Drehung, Bildwinkel]`.
 | Art | Was sie zeigt | Länge im Spiel |
 | --- | --- | --- |
 | `crane` | Kran von der Schulter nach oben, bei mehreren Kills kurz nacheinander | 0,6 bis 2,4 s |
-| `descent` | Anflug von oben bis hinter die Schulter, am Anfang einer Runde | 1 bis 2 s |
+| `descent` | Anflug von oben bis hinter die Schulter, am Anfang einer Runde; endet mit der Landung | 1 bis 2 s |
 | `portrait` | ruhiges Bild des Spielers von vorn nach dem letzten Kill | 0,3 bis 0,8 s |
-| `orbit` | kurze Rundfahrt um den Spieler beim Kill | 0,15 bis 0,4 s |
+| `orbit` | kurze Rundfahrt beim Kill, Spieler und Getöteter zusammen im Bild | 0,15 bis 0,4 s |
+| `bullet` (v2) | auf der Schusslinie vom Spieler bis kurz vor den Gegner, beim Treffer angekommen | 0,4 bis 1 s |
+| `pan` (v2) | Reißschwenk: erst der Schütze, nach dem Treffer schnell zum Gegner | 0,5 bis 1,4 s |
+| `zoom` (v2) | Schwindel-Zoom: Kamera fährt zurück und zoomt heran, der Spieler bleibt gleich groß | 0,6 bis 1,4 s |
+| `track` (v2) | neben dem laufenden Spieler her, vor dem ersten oder zwischen zwei Kills | 0,6 bis 1,6 s |
+| `reverse` (v2) | über die Schulter des Gegners auf den Schützen | 0,6 bis 1,5 s |
+| `drone` (v2) | nach dem Kill hoch und weg vom Spieler | 0,8 bis 1,8 s |
+| `hero` (v2) | Heldenbild: Bild hält an, Spieler freigestellt mit leuchtendem Umriss | 0,4 bis 0,8 s |
 
 1. **Weg:** Die Webseite berechnet ihn aus den Positionen der Demo und prüft ihn gegen das Kartenmodell. Der Companion prüft nur
    Grenzen und Reihenfolge und lehnt alles andere ab.
-2. **Aufnehmen:** Eigene Aufnahme ohne Ton hinter den normalen Szenen, mit 240 bis 960 Bildern je Sekunde, damit die Zeitlupe echt ist.
-3. **Schneiden:** Die Fahrt ersetzt im fertigen Schnitt genau ihr Zeitfenster. Ton, Musik und Overlay laufen weiter.
-4. **Fehler:** Fehlt die Aufnahme oder scheitert ihr Filter, bleibt an dieser Stelle die normale Sicht.
+2. **Aufnehmen:** Eigene Aufnahme hinter den normalen Szenen, mit 240 bis 960 Bildern je Sekunde, damit die Zeitlupe echt ist.
+   CS2 verschluckt am Anfang und manchmal am Ende ein paar Bilder. Darum läuft sie 16 Ticks vor der Fahrt an und 8 Ticks nach.
+3. **Schneiden:** Die Fahrt ersetzt im fertigen Schnitt genau ihr Zeitfenster. Ton, Musik und Overlay laufen weiter. Ihre Lage zählt
+   zuerst vom Ende der Datei (`cinemaWindow()`). Bei einem Treffer vergleicht `soundShift()` die Knalle in der Tonspur der Fahrt mit denen
+   der Szene und legt sie genau übereinander. Passt der Ton nicht klar, bleibt es beim Dateiende. Reicht die Datei nicht, beginnt die Fahrt
+   später oder endet früher, statt mit einem Standbild.
+4. **Umrisse:** Leuchtende Umriss-Linien der Spieler (X-Ray) zeigt die Fahrt nach derselben Wahl wie die normalen Szenen. Heldenbild und
+   Gegenschuss laufen ohne sie: Im Gegenschuss steht der Gegner groß vorn und würde ganz rot.
+5. **Fehler:** Fehlt die Aufnahme oder scheitert ihr Filter, bleibt an dieser Stelle die normale Sicht.
 
-Stand 31.12.2026: Der Schnitt ist mit echten CS2-Aufnahmen solcher Kamerawege geprüft. Eine Aufnahme, die von der Webseite aus startet, steht noch aus.
+**Heldenbild** (`hero-frame.mjs`): Die Kamera steht. CS2 nimmt dieselben Ticks zweimal auf, beim zweiten Mal ohne Spielerfiguren
+(`r_drawcsplayers 0`). `heroMask()` vergleicht beide Bilder: Was nur im ersten steht, ist die Figur. Schatten, Blut und Einschusslöcher
+fallen heraus, ein Durchblick zwischen Arm, Waffe und Beinen bleibt frei (nur bei genug Licht, sonst bekäme dunkles Haar Löcher). Eine Figur im Schatten wird aufgehellt. Ab `heroMoment()` ersetzt der Companion die Aufnahme durch gerechnete Bilder: Hintergrund unscharf in Violett und Gold, der
+Umriss zieht sich zusammen, die Figur bleibt scharf. Ist keine klare Figur zu erkennen oder ist sie am Rand abgeschnitten, bleibt das Porträt.
+Ein Heldenbild braucht zwei Aufnahmen und etwa zwölf Sekunden Rechenzeit in Full HD. Die Webseite plant höchstens eins je Video.
+
+Stand 31.12.2026: Aufnahme und Schnitt sind mit Wegen der Webseite in echtem CS2 geprüft. Der Start über die Webseite selbst steht noch aus.
 
 ## Musik
 
