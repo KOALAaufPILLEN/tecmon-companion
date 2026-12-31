@@ -82,6 +82,8 @@ function areas(on, w, h) {
 const DIFFERENT = 20;
 /** Bis hierher sind beide Bilder gleich: Dort ist sicher Hintergrund zu sehen. */
 const SAME = 9;
+/** Dunkles Haar vor dunkler Wand sieht fast gleich aus: Ein Durchblick braucht genug Licht und wenig Unterschied, gemessen an der Helligkeit. */
+const VIEW = { light: 48, part: 0.09 };
 /** Anteil des Bildes, den eine Figur mindestens und höchstens füllt. */
 const FILL = [0.03, 0.5];
 
@@ -120,7 +122,13 @@ export function heroMask(frame, plate, w, h) {
   const grown = Uint8Array.from(near, (d) => (d <= gap ? 1 : 0)), inner = distance((i) => !grown[i], w, h);
   // Ein Durchblick zwischen Arm, Waffe und Beinen bleibt frei, wenn dort auf einer ganzen Fläche der leere Hintergrund steht.
   const view = areas(same, w, h), clear = 260 * px * px;
-  const free = (i) => same[i] === 1 && view.size[view.label[i]] >= clear;
+  const off = new Float64Array(view.size.length), light = new Float64Array(view.size.length);
+  for (let i = 0, o = 0; i < same.length; i++, o += 3) if (same[i]) {
+    off[view.label[i]] += Math.max(Math.abs(frame[o] - plate[o]), Math.abs(frame[o + 1] - plate[o + 1]), Math.abs(frame[o + 2] - plate[o + 2]));
+    light[view.label[i]] += plate[o + 1];
+  }
+  const seen = view.size.map((count, id) => count >= clear && light[id] >= VIEW.light * count && off[id] <= VIEW.part * light[id]);
+  const free = (i) => same[i] === 1 && seen[view.label[i]];
   const closed = Uint8Array.from(inner, (d, i) => (d > gap && !free(i) ? 1 : 0));
   // Die Figur ist die größte Fläche; Blut und Einschüsse daneben sehen in jeder Aufnahme anders aus und fallen weg.
   const { label, size } = areas(closed, w, h);

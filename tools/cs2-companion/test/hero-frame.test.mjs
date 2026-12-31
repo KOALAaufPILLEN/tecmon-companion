@@ -56,6 +56,18 @@ test("Ein Durchblick zwischen Arm und Körper bleibt frei, eine dunkle Figur bek
   assert.ok(lift > 1.4 && lift <= 1.6, `${lift}`);
 });
 
+test("Dunkles Haar vor einer dunklen Wand bekommt keine Löcher", () => {
+  // Gemessen in einer echten Aufnahme: Haar vor Wand 42 und 40 mit Unterschied 7 und 9, Holsterlücke vor Wand 64 mit Unterschied 4.
+  for (const [wall, change, open] of [[42, 7, false], [40, 8, false], [62, 7, false], [64, 4, true], [190, 7, true]]) {
+    const { frame, plate } = pair();
+    for (let y = 85; y < 95; y++) for (let x = 172; x < 184; x++) for (let c = 0; c < 3; c++) {
+      plate[(y * W + x) * 3 + c] = wall;
+      frame[(y * W + x) * 3 + c] = wall - change;
+    }
+    assert.equal(heroMask(frame, plate, W, H).mask[90 * W + 178], open ? 0 : 1, `Wand ${wall}, Unterschied ${change}`);
+  }
+});
+
 test("Ohne klare Figur gibt es kein Heldenbild", () => {
   const same = pair({ figure: false });
   assert.equal(heroMask(same.frame, same.plate, W, H), null, "niemand im Bild");

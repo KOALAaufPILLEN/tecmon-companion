@@ -156,7 +156,7 @@ Punkt ist `[Tick, x, y, z, Neigung, Drehung, Bildwinkel]`.
 
 **Heldenbild** (`hero-frame.mjs`): Die Kamera steht. CS2 nimmt dieselben Ticks zweimal auf, beim zweiten Mal ohne Spielerfiguren
 (`r_drawcsplayers 0`). `heroMask()` vergleicht beide Bilder: Was nur im ersten steht, ist die Figur. Schatten, Blut und Einschusslöcher
-fallen heraus, ein Durchblick zwischen Arm, Waffe und Beinen bleibt frei. Eine Figur im Schatten wird aufgehellt. Ab `heroMoment()` ersetzt der Companion die Aufnahme durch gerechnete Bilder: Hintergrund unscharf in Violett und Gold, der
+fallen heraus, ein Durchblick zwischen Arm, Waffe und Beinen bleibt frei (nur bei genug Licht, sonst bekäme dunkles Haar Löcher). Eine Figur im Schatten wird aufgehellt. Ab `heroMoment()` ersetzt der Companion die Aufnahme durch gerechnete Bilder: Hintergrund unscharf in Violett und Gold, der
 Umriss zieht sich zusammen, die Figur bleibt scharf. Ist keine klare Figur zu erkennen oder ist sie am Rand abgeschnitten, bleibt das Porträt.
 Ein Heldenbild braucht zwei Aufnahmen und etwa zwölf Sekunden Rechenzeit in Full HD. Die Webseite plant höchstens eins je Video.
 
