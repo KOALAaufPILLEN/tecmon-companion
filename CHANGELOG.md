@@ -6,10 +6,13 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 ## 0.86.1 · Kamerafahrten ohne Standbild (31.12.2026)
 
 Gefunden in der ersten echten CS2-Aufnahme mit Kamerafahrten vom 31.12.2026. Stand: mit diesem Eintrag gemergt. Geprüft mit
-Node-Tests und nachgerechnet an allen Kills einer echten Demo. Eine neue CS2-Aufnahme mit dieser Fassung steht noch aus.
+Node-Tests und zwei weiteren echten CS2-Aufnahmen, die letzte mit genau dieser Fassung. Nicht geprüft: der Start über die Webseite selbst.
 
 - **Kein Standbild mehr:** Die Rundfahrt blieb kurz stehen, weil CS2 beim Start jeder Aufnahme 17 bis 62 ms verliert. Fahrten laufen jetzt
-  früher an, und TecMon rechnet ihre Lage vom Ende der Datei. So liegt der Schuss im Bild auch wieder auf dem Ton.
+  früher an und etwas länger nach.
+- **Bild und Schuss zusammen:** Auch am Ende einer Aufnahme fehlen manchmal Bilder. TecMon vergleicht deshalb die Knalle der Fahrt mit denen
+  der Szene und legt sie übereinander. In der Zeitlupe der Kranfahrt lag das Bild vorher bis zu 0,1 s neben dem Schuss, jetzt höchstens
+  0,04 s, in der Rundfahrt praktisch genau darauf. Zu hören ist weiter nur der Ton der normalen Szene.
 - **Rundfahrt:** Beim Treffer steht die Zeit fast, danach dreht die Kamera weiter hinter die Schulter. Den passenden Weg schickt die Webseite.
 
 ## 0.86.0 · Musik im Takt deiner Kills und Kamerafahrten (31.12.2026)
