@@ -10,7 +10,7 @@ der Webseite im Demo-Manager, Schritt „Skins & Look“. Vorgewählt ist nichts
    Schlag oder halben Schlag fällt. Liegen Kills zu dicht zusammen, bleibt einer lieber daneben, als dass das Tempo auffällt. Es fällt
    nie ein Kill weg. Zeitlupe und Videostil laufen auf derselben Zeitachse, das Overlay ebenso.
 3. **Drop auf den ersten Kill:** `layMusic()` legt den Titel so, dass der Drop beim ersten Kill kommt. Ist das Video länger als der Titel,
-   wiederholt er sich ab dem Drop in ganzen Takten mit kurzem Übergang.
+   wiederholt er sich ab dem Drop in ganzen Takten mit kurzem Übergang. Titel mit leisem Ausklang springen vorher zurück (`loopEnd`).
 4. **Mischung:** Bei jedem Kill gibt die Musik kurz nach, damit der Schuss hörbar bleibt. Am Ende blendet sie aus. Ein Begrenzer verhindert
    Übersteuern. „Leise“, „Normal“ und „Laut“ ändern nur das Verhältnis zum Spielton.
 5. **Fehler:** Fehlt der Titel oder scheitert die Mischung, entsteht das Video ohne Musik. Das Protokoll nennt den Grund.

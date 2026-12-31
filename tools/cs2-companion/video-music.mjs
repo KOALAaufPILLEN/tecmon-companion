@@ -197,7 +197,7 @@ export function layMusic({ track, first, duration }) {
 const n = (value) => Number(value.toFixed(5)).toString();
 /** Je Stufe: Musik gegen den Titel-Pegel, Spielton zwischen den Kills und auf dem Kill. */
 const MIX = { low: [0.55, 0.65, 1], normal: [1, 0.42, 0.88], high: [1.3, 0.24, 0.66] };
-/** Zielpegel der Musik (Effektivwert), gleich für alle Titel. */
+/** Zielpegel der Musik. `level` im Katalog ist die gefühlte Lautheit ab dem Drop (EBU R128), umgerechnet auf dieselbe Skala. */
 const TARGET = 0.137;
 
 /**

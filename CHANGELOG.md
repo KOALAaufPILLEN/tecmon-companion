@@ -6,7 +6,9 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 ## 0.86.0 · Musik im Takt deiner Kills (31.12.2026)
 
 Nutzerentscheid vom 31.12.2026: Die eigenen, mit ChatGPT erstellten Titel kommen in die Videos. Das ersetzt „keine Musik“ vom 27.12.2026
-für genau diese Titel. @@STAND@@
+für genau diese Titel. Stand: mit diesem Eintrag gemergt. Geprüft mit Node-Tests, dem echten Download aller 22 Titel und fertig
+geschnittenen Beispielvideos (Querformat: 8 von 8 Kills auf dem Schlag, Spitze −1,7 dB). Nicht geprüft: eine neue CS2-Aufnahme unter
+Windows mit Musik und ein echter YouTube-Upload. Ob YouTube einen Anspruch meldet, lässt sich vorher nicht sagen.
 
 - **22 Titel** von Drift Phonk über Drum & Bass bis Nu Metal, wählbar auf der Webseite im Schritt „Skins & Look“. Ohne Auswahl bleibt es
   beim Spielton.
