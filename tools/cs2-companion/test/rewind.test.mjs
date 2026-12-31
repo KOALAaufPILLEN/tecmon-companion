@@ -11,7 +11,7 @@ import { verifyBrandingPack, verifyMotionPack, sha256 } from "../branding-assets
 import { renderBranding, sequenceFile } from "../video-branding.mjs";
 import { readRewindFiles } from "../rewind-renderer.mjs";
 import { planRewind, rewindCuts, renderRewind } from "../rewind.mjs";
-import { videoText, killTime } from "../public/rewind/video-text.js";
+import { copyright, videoTags, videoText, killTime } from "../public/rewind/video-text.js";
 
 test("YouTube text stays English across both aspect ratios and uses decimal points", async () => {
   const bundle = await readRewindFiles();
@@ -50,6 +50,24 @@ const job = {
     { startTick: 280, endTick: 312, playerName: "Other", steamId: "76561198000000002", deathcam: "Opfer" },
   ],
 };
+
+test("top right: tags only name what the scene has shown, copyright carries the fixed address", () => {
+  const kills = [[1, 1, 1], [2, 2, 0], [3, 3, 1], [4, 4, 0]];
+  assert.deepEqual(videoTags("DUST II", kills, 0.5), { fixed: ["#CS2", "#DUST2"], moment: "", at: null });
+  assert.equal(videoTags("DUST II", kills, 1).moment, "#HEADSHOT");
+  assert.equal(videoTags("DUST II", kills, 2.5).moment, "#DOUBLEKILL");
+  assert.deepEqual([videoTags("NUKE", kills, 9).moment, videoTags("NUKE", kills, 9).at], ["#QUADKILL", 4]);
+  assert.equal(videoTags("NUKE", [[1, 1, 0]], 2).moment, "", "a plain single kill earns no tag");
+  assert.equal(videoTags("NUKE", [[1, 5, 0]], 2).moment, "#ACE");
+  // Nothing from a map name can leave the tag or the filter text.
+  assert.deepEqual(videoTags("a'b:c,\\d%{x} <i>", []).fixed, ["#CS2", "#ABCDXI"]);
+  assert.deepEqual(videoTags(undefined).fixed, ["#CS2"]);
+  assert.equal(copyright(2026), "\u00a9 2026 www.TecMon.Online");
+  assert.equal(copyright("2026'"), "\u00a9 www.TecMon.Online");
+  const graph = cyberHud({ width: 1920, height: 1080, fps: 60, playerFile: "p.txt", mapFile: "m.txt", sceneFile: "s.txt", playerLength: 5, map: "DUST II", year: 2026 });
+  assert.match(graph, /text='#CS2 #DUST2'/);
+  assert.match(graph, /text='\u00a9 2026 www\.TecMon\.Online'/);
+});
 
 test("profile badges allow only known local artwork with three stable display positions", async () => {
   const withBadges = (badges) => validateJob({ ...job, sequences: [{ ...job.sequences[0], badges }] }).sequences[0];

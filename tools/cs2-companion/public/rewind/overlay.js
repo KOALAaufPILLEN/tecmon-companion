@@ -1,6 +1,6 @@
 import { badgeOpen, isAdmin, paintAdminTab, paintBadges } from "./badges.js";
 import { paintInputs } from "./panel.js";
-import { videoText } from "./video-text.js";
+import { copyright, videoTags, videoText } from "./video-text.js";
 import { letters, loadWordmark, address } from "./word.js";
 const f = (x, a = 0, b = 1) => Math.max(a, Math.min(x, b));
 const smooth = (a, b, t) => {
@@ -99,9 +99,39 @@ export async function makeHud(src, canvas, track, info) {
     );
     c.restore();
   };
-  function topBrand() {
+  // Tags and copyright share the logo's line at the top right. The kill feed of CS2 starts right below at y = 66 and the
+  // scoreboard ends at x = 1290, so this strip never grows downwards or further to the left.
+  function tagLine(t) {
+    const { fixed, moment, at } = videoTags(info.map, info.kills, t);
+    c.save();
+    c.shadowColor = "#080413ac";
+    c.shadowBlur = 6;
+    c.shadowOffsetY = 3;
+    poly("M-580 -1H-260L-240 43H-570L-580 33Z", grad(-580, 0, -240, 0, ["#150d24e0", "#0c0a18e6", "#0c0914c4"]));
+    c.shadowBlur = 0;
+    c.shadowOffsetY = 0;
+    poly("M-580 -1H-576V31.5L-566.5 41V43H-570L-580 33Z", grad(0, 0, 0, 43, ["#ffe497", "#d59745"]));
+    c.font = "21px TM";
+    c.letterSpacing = "0.6px";
+    let x = -562;
+    fixed.forEach((tag, i) => {
+      txt(tag, x, 11.5, 21, i ? light : amber, 0.6);
+      x += c.measureText(tag).width + 9;
+    });
+    if (moment) {
+      const u = calm ? 1 : smooth(at, at + 0.22, t);
+      c.save();
+      c.globalAlpha *= u;
+      txt(moment, x + 14 * (1 - u), 11.5, 21, "#d8a1ff", 0.6, "left", -272 - x);
+      c.restore();
+    }
+    txt(copyright(info.year), -562, 32, 17.5, "#ded2f4", 0.7, "left", 296);
+    c.restore();
+  }
+  function topBrand(t) {
     c.save();
     c.translate(1890, 16);
+    tagLine(t);
     c.shadowColor = "#080413ac";
     c.shadowBlur = 6;
     c.shadowOffsetY = 3;
@@ -263,6 +293,7 @@ export async function makeHud(src, canvas, track, info) {
     calm = reduced;
     let [tick, n, hs] = [...info.kills].reverse().find(([s]) => t >= s) || [-5, 0, 0];
     let age = t - tick;
+    const time = t;
     c.setTransform(canvas.width / 1920, 0, 0, canvas.height / 1080, 0, 0);
     c.clearRect(0, 0, 1920, 1080);
     c.imageSmoothingQuality = "high";
@@ -279,7 +310,7 @@ export async function makeHud(src, canvas, track, info) {
     }
     signature(t, n, hs, age, name);
     c.restore();
-    topBrand();
+    topBrand(time);
     if (death) {
       const x = 960,
         y = 235;
