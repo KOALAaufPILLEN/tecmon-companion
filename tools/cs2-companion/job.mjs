@@ -318,7 +318,7 @@ export function recordingConfig(job, demoPath, outputFolderPath, quality, camera
   };
 }
 
-/** Dieselben Ticks noch einmal mit der Außenkamera, ohne Ton, HUD und Waffe im Bild (cinema-shot-v1). */
+/** Dieselben Ticks noch einmal mit der Außenkamera, ohne HUD und Waffe im Bild (cinema-shot-v1). Der Ton dient nur dem Abgleich mit der Szene. */
 function cinemaSequence(job, take) {
   const s = job.sequences[take.scene];
   return {
@@ -333,7 +333,7 @@ function cinemaSequence(job, take) {
     showXRay: false,
     showAssists: true,
     playerVoicesEnabled: false,
-    recordAudio: false,
+    recordAudio: true,
     playersOptions: [],
     playerCameras: [{ tick: take.startTick, playerSteamId: s.steamId, playerName: s.playerName }],
     cameras: [],

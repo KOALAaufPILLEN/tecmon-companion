@@ -18,7 +18,7 @@ const COORD = 65536;
  * der Aufnahme hängt CS2 kurz, dabei gehen die ersten Bilder verloren.
  */
 const LEAD = 16;
-const EDGE = 4;
+const EDGE = 8;
 /** So viel darf einer Aufnahme vorn fehlen (Sekunden), ohne dass die Fahrt ausfällt. */
 export const CINEMA_SLACK = 0.18;
 const AHEAD = 1;
@@ -80,15 +80,17 @@ export function cinemaTakes(job, before = 0) {
 }
 
 /**
- * Lage einer Aufnahme in der Datei ihrer Szene (Sekunden). Fehlende Bilder fehlen am Anfang, in der Fahrt (gemessen 31.12.2026: 24 bis
- * 62 ms) wie in der Szene selbst (17 bis 33 ms). Darum zählt beides vom Ende, sonst liegt der Schuss im Bild neben dem Ton. Reicht die
- * Fahrt nicht bis zu ihrem Beginn, beginnt sie später statt mit einem Standbild.
+ * Lage einer Aufnahme in der Datei ihrer Szene (Sekunden). CS2 verliert am Rand jeder Aufnahme Bilder (gemessen 31.12.2026: 17 bis
+ * 62 ms), meist am Anfang, manchmal auch am Ende. Darum zählt beides zuerst vom Ende. `heard(from)` verbessert das um den Versatz, den
+ * die Tonspuren beider Aufnahmen zeigen (`soundShift()`), sonst liegt der Schuss im Bild neben dem Ton. Gezeigt wird nur, was die Datei
+ * wirklich enthält: Reicht sie nicht, beginnt die Fahrt später oder endet früher, nie mit einem Standbild.
  */
-export function cinemaWindow(take, scene, tickRate, duration, sceneDuration = Infinity) {
+export function cinemaWindow(take, scene, tickRate, duration, sceneDuration = Infinity, heard = () => null) {
   const lost = Math.min(0.1, Math.max(0, (scene.endTick - scene.startTick) / tickRate - sceneDuration));
   const at = (tick) => (tick - scene.startTick) / tickRate - lost;
-  const to = at(take.endTick), from = Math.max(at(take.startTick), to - duration);
-  return { from, to, window: { shot: take.shot, from: Math.max(0, at(take.keys[0][0]), from), to: at(take.keys.at(-1)[0]) } };
+  const plain = Math.max(at(take.startTick), at(take.endTick) - duration), shift = heard(Math.max(0, plain));
+  const from = shift === null ? plain : Math.max(0, plain) + shift, to = shift === null ? at(take.endTick) : from + duration;
+  return { from, to, window: { shot: take.shot, from: Math.max(0, at(take.keys[0][0]), from), to: Math.min(to, at(take.keys.at(-1)[0])) } };
 }
 
 /** Abschnitt für das Kameraskript; die Kamera steht schon im Vorlauf an ihrem ersten Punkt. */

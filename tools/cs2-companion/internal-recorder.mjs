@@ -340,8 +340,12 @@ export async function encodeSequences(recording, ffmpegExe, log = () => {}, ffmp
     const folder = path.join(recording.outputFolderPath, sequenceName(s));
     const video = path.join(folder, `video.${ff.videoContainer}`);
     if (!existsSync(video)) throw new Error("Raw files not found: Szene ohne Video.");
-    const wav = s.recordAudio ? path.join(await lastTake(folder), "audio.wav") : "";
-    if (wav && !existsSync(wav)) throw new Error("Raw files not found: Szene ohne Ton.");
+    let wav = s.recordAudio ? path.join(await lastTake(folder).catch((error) => { if (s.cinemaView) return folder; throw error; }), "audio.wav") : "";
+    // Einer Kinofahrt fehlt ohne Ton nur der genaue Abgleich; daran darf das Video nicht scheitern.
+    if (wav && !existsSync(wav)) {
+      if (!s.cinemaView) throw new Error("Raw files not found: Szene ohne Ton.");
+      wav = "";
+    }
     return { folder, video, wav, output: sequenceOutputFile(recording.outputFolderPath, s) };
   });
   const files = await inParallel(slots, takes, async ({ folder, video, wav, output }) => {

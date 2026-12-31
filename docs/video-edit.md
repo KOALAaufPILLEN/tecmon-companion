@@ -96,10 +96,12 @@ Punkt ist `[Tick, x, y, z, Neigung, Drehung, Bildwinkel]`.
 
 1. **Weg:** Die Webseite berechnet ihn aus den Positionen der Demo und prüft ihn gegen das Kartenmodell. Der Companion prüft nur
    Grenzen und Reihenfolge und lehnt alles andere ab.
-2. **Aufnehmen:** Eigene Aufnahme ohne Ton hinter den normalen Szenen, mit 240 bis 960 Bildern je Sekunde, damit die Zeitlupe echt ist.
-   CS2 verschluckt beim Start der Aufnahme ein paar Bilder. Darum läuft sie 16 Ticks vor der Fahrt an.
-3. **Schneiden:** Die Fahrt ersetzt im fertigen Schnitt genau ihr Zeitfenster. Ton, Musik und Overlay laufen weiter. Ihre Lage zählt vom
-   Ende der Datei (`cinemaWindow()`), weil Bilder nur am Anfang fehlen. Fehlt mehr als der Vorlauf, beginnt sie später statt mit einem Standbild.
+2. **Aufnehmen:** Eigene Aufnahme hinter den normalen Szenen, mit 240 bis 960 Bildern je Sekunde, damit die Zeitlupe echt ist.
+   CS2 verschluckt am Anfang und manchmal am Ende ein paar Bilder. Darum läuft sie 16 Ticks vor der Fahrt an und 8 Ticks nach.
+3. **Schneiden:** Die Fahrt ersetzt im fertigen Schnitt genau ihr Zeitfenster. Ton, Musik und Overlay laufen weiter. Ihre Lage zählt
+   zuerst vom Ende der Datei (`cinemaWindow()`). Bei einem Treffer vergleicht `soundShift()` die Knalle in der Tonspur der Fahrt mit denen
+   der Szene und legt sie genau übereinander. Passt der Ton nicht klar, bleibt es beim Dateiende. Reicht die Datei nicht, beginnt die Fahrt
+   später oder endet früher, statt mit einem Standbild.
 4. **Fehler:** Fehlt die Aufnahme oder scheitert ihr Filter, bleibt an dieser Stelle die normale Sicht.
 
 Stand 31.12.2026: Aufnahme und Schnitt sind mit Wegen der Webseite in echtem CS2 geprüft. Der Start über die Webseite selbst steht noch aus.

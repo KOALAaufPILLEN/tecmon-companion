@@ -6,7 +6,7 @@ import { sha256, BRANDING_FILES, MOTION_FILES, WORDMARK_SHA256, ADDRESS_SHA256 }
 import { renderRewind, rewindCuts } from "./rewind.mjs";
 import { editGraph, editScenes, planEdit, PLAIN_EDIT } from "./video-edit.mjs";
 import { layMusic, mixMusic, musicInput } from "./video-music.mjs";
-import { onShots } from "./shot-onset.mjs";
+import { onShots, soundShift } from "./shot-onset.mjs";
 import { badgeSeconds, validateJob } from "./job.mjs";
 import { videoText } from "./public/rewind/video-text.js";
 import { runTool } from "./managed-installation.mjs";
@@ -187,10 +187,14 @@ export async function renderBranding({
           const relative = path.relative(directoryReal, await realpath(file));
           if (relative.startsWith("..") || path.isAbsolute(relative)) return null;
           const { duration } = await probe(ffmpeg, file);
-          const scene = job.sequences[take.scene];
-          sources[take.scene].cinema = {
-            file, sha256: await fileHash(file), shot: take.shot, filter: scene.filter, ...cinemaWindow(take, scene, job.tickRate, duration, sources[take.scene].info.duration),
-          };
+          const scene = job.sequences[take.scene], source = { file, sha256: await fileHash(file) };
+          // Nur bei einem Treffer im Bild fällt ein Versatz zum Ton auf.
+          const hit = scene.kills?.some(([tick]) => tick >= take.keys[0][0] && tick <= take.keys.at(-1)[0]);
+          const [own, other] = hit ? [await soundOf(sources[take.scene], `scene-${take.number}`), await soundOf(source, `cine-${take.number}`)] : [];
+          let shift = null;
+          const window = cinemaWindow(take, scene, job.tickRate, duration, sources[take.scene].info.duration, (from) => (shift = own && other ? soundShift(own, other, from) : null));
+          if (hit) progress(`Kinofahrt ${take.shot}: ${shift === null ? "Ton nicht eindeutig, Lage nach der Dateilänge" : `am Ton ausgerichtet (${Math.round(shift * 1000)} ms)`}.`);
+          sources[take.scene].cinema = { ...source, shot: take.shot, filter: scene.filter, ...window };
           return true;
         } catch {
           return null;
@@ -583,6 +587,21 @@ export async function renderBranding({
       );
     }
     return await finishParts(hasDeathcam);
+    /** Tonspur einer Aufnahme (48 kHz, mono, 16 Bit) oder `null`, wenn sie keine hat. */
+    async function soundOf(source, name) {
+      const output = path.join(work, `${name}.pcm`);
+      try {
+        await execute({
+          launcher, exe: ffmpeg, cwd: work, files: [{ path: source.file, sha256: source.sha256 }],
+          args: ["-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", source.file, "-map", "0:a:0", "-vn", "-af", "aresample=48000:async=1:first_pts=0", "-ac", "1", "-c:a", "pcm_s16le", "-f", "s16le", output],
+        });
+        return await readFile(output);
+      } catch {
+        return null;
+      } finally {
+        await rm(output, { force: true });
+      }
+    }
     /**
      * Szenen mit ihren Kills in Sekunden. Mit Musik zählt der Moment, in dem der Schuss in der Aufnahme zu hören ist, sonst
      * der Tick der Demo. Lässt sich die Tonspur nicht lesen, entsteht das Video trotzdem.
@@ -594,18 +613,7 @@ export async function renderBranding({
         progress("Schüsse werden in der Tonspur gesucht …");
         const sounds = await inParallel(slots, sources, async (source, i) => {
           if (!scenes[i].kills.length) return null;
-          const output = path.join(work, `shots-${i}.pcm`);
-          try {
-            await execute({
-              launcher, exe: ffmpeg, cwd: work, files: [{ path: source.file, sha256: source.sha256 }],
-              args: ["-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", source.file, "-map", "0:a:0", "-vn", "-af", "aresample=48000:async=1:first_pts=0", "-ac", "1", "-c:a", "pcm_s16le", "-f", "s16le", output],
-            });
-            return await readFile(output);
-          } catch {
-            return null;
-          } finally {
-            await rm(output, { force: true });
-          }
+          return soundOf(source, `shots-${i}`);
         });
         const { measured, scenes: shots } = onShots(scenes, sounds);
         progress(`Schüsse in der Tonspur: ${measured} von ${scenes.reduce((sum, s) => sum + s.kills.length, 0)} Kills genau gemessen.`);

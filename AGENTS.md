@@ -119,11 +119,12 @@
   beim Wechsel zur Außenkamera rutscht sie hinaus (höchstens etwa 0,2 s), und sie macht das Video nicht länger. Test `test/enemy-view.test.mjs` nicht lockern.
 - Kamerafahrten (`cinema-shots.mjs`, `cinema-shot-v1`, Nutzerwunsch 31.12.2026, „mehr mit der camera arbeiten“): `sequences[].cinema`
   nur als `{ shot, keys }` mit einer Art aus `CINEMA_SHOTS` und reinen Zahlen (`cleanCinema()`), höchstens `MAX_CINEMA` je Auftrag, nie bei
-  Deathcams oder neben eigenen Kameraschnitten. Den Weg berechnet und prüft die Webseite. Jede Fahrt ist eine eigene Aufnahme ohne Ton mit
-  hoher Bildrate, der Ton kommt aus der normalen Szene, damit Schuss und Bild zusammenbleiben. Sie darf nie ein Video verhindern und nie einen
+  Deathcams oder neben eigenen Kameraschnitten. Den Weg berechnet und prüft die Webseite. Jede Fahrt ist eine eigene Aufnahme mit
+  hoher Bildrate; zu hören ist nur die normale Szene, die Tonspur der Fahrt dient allein dem Abgleich. Sie darf nie ein Video verhindern und nie einen
   Kill kosten: Fehlt sie, bleibt die normale Szene. Das TecMon-Overlay liegt unverändert darüber. Neue Arten nur mit neuer Capability.
-  CS2 verliert beim Start jeder Aufnahme Bilder: Vorlauf (`LEAD`) nicht kürzen und die Lage nur über `cinemaWindow()` vom Dateiende rechnen,
-  sonst steht das Bild oder der Schuss liegt neben dem Ton. Test `test/cinema-shots.test.mjs` nicht lockern.
+  CS2 verliert am Anfang und manchmal am Ende jeder Aufnahme Bilder, jedes Mal anders: Vor- und Nachlauf (`LEAD`, `EDGE`) nicht kürzen und
+  die Lage nur über `cinemaWindow()` mit dem Tonabgleich (`soundShift()`) bestimmen, nie mit einem festen Versatz, sonst steht das Bild
+  oder der Schuss liegt neben dem Ton. Test `test/cinema-shots.test.mjs` nicht lockern.
 - Auf dem Schuss liegt nichts (Nutzerwunsch 31.12.2026, „die ziehen es etwas ins lächerliche“): kein Blitz, kein Wackeln, kein
   Farbversatz, keine gemalten Kugeln, Funken oder Druckwellen, auch nicht in neuen Kinoeffekten. Mündungsfeuer und Treffer kommen allein
   aus CS2. Nach dem Schuss ist nur eine weiche Kamerafahrt erlaubt, helle Akzente nur am Szenenschnitt. Test in `video-edit.test.mjs`.

@@ -4,6 +4,7 @@ import { validateJob, recordingConfig, needsScript } from "../job.mjs";
 import { buildActions, jobSlots } from "../internal-recorder.mjs";
 import { scriptPlan, scriptSource } from "../camera-script.mjs";
 import { CINEMA_SHOTS, MAX_CINEMA, cinemaPieces, cinemaShots, cinemaTakes, cinemaWindow } from "../cinema-shots.mjs";
+import { soundShift } from "../shot-onset.mjs";
 import { editGraph, editScenes, planEdit } from "../video-edit.mjs";
 
 const ME = "76561198000000001";
@@ -39,17 +40,17 @@ test("Auftrag nimmt nur geprüfte Zahlen für eine bekannte Fahrt an", () => {
   assert.throws(() => validateJob(job(Array.from({ length: MAX_CINEMA + 1 }, () => scene()))));
 });
 
-test("Eine Fahrt wird eine eigene Aufnahme ohne Ton, HUD und Waffe; danach ist alles wie vorher", () => {
+test("Eine Fahrt wird eine eigene Aufnahme ohne HUD und Waffe; danach ist alles wie vorher", () => {
   const enemies = [{ tick: 1448, steamId: FOE, playerName: "Foe", slot: 5 }];
   const spec = validateJob(job([scene({ enemies }), scene({ cinema: undefined })]));
   const recording = recordingConfig(spec, "C:\\a.dem", "C:\\Out", "1080p60");
   assert.deepEqual(recording.sequences.map((s) => s.number), [1, 2, 3, 4], "hinter den Gegner-Sichten");
-  assert.deepEqual(cinemaTakes(spec, 1).map((t) => [t.scene, t.number, t.startTick, t.endTick]), [[0, 4, 1090, 1211]]);
+  assert.deepEqual(cinemaTakes(spec, 1).map((t) => [t.scene, t.number, t.startTick, t.endTick]), [[0, 4, 1090, 1215]]);
   const plan = buildActions(recording, { tickRate: 64, slots: jobSlots(spec) });
   const of = (n) => plan.find((p) => p.actions.some((a) => a.cmd.includes(`/${n}-sequence`))).actions.map((a) => a.cmd);
   for (const cmd of ["cl_drawhud 0", "r_drawviewmodel 0", "r_dof_override 1", "mirv_streams record fps 240"]) assert.ok(of(4).includes(cmd), cmd);
   for (const cmd of ["cl_drawhud 1", "r_drawviewmodel 1", "r_dof_override 0", "mirv_streams record fps 60"]) assert.ok(of(1).includes(cmd), cmd);
-  assert.equal(recording.sequences[3].recordAudio, false);
+  assert.equal(recording.sequences[3].recordAudio, true, "nur zum Abgleich mit der Szene");
   const plain = buildActions(recordingConfig(validateJob(job([scene({ cinema: undefined })])), "C:\\a.dem", "C:\\Out", "1080p60"), { tickRate: 64, slots: jobSlots(spec) });
   assert.doesNotMatch(JSON.stringify(plain), /r_dof_override|cl_drawhud/, "ohne Fahrt bleiben alle Befehle wie bisher");
 });
@@ -59,7 +60,7 @@ test("Das Kameraskript fährt genau durch die Punkte und steht schon im Vorlauf 
   assert.ok(needsScript(spec));
   const plan = scriptPlan(spec);
   assert.equal(plan.scenes, 2);
-  assert.deepEqual(plan.segments.map((s) => [s.scene, s.kind, s.from, s.to]), [[2, "cine", 1026, 1215]]);
+  assert.deepEqual(plan.segments.map((s) => [s.scene, s.kind, s.from, s.to]), [[2, "cine", 1026, 1223]]);
   const source = scriptSource(plan);
   assert.ok(source.includes("cineView"));
   // Die Funktion so ausführen, wie sie im Skript steht.
@@ -94,6 +95,38 @@ test("Fehlen am Anfang der Aufnahme Bilder, bleibt der Schuss auf seinem Ton und
   assert.equal(both.window.from, at(1098));
   const opening = cinemaWindow({ ...take, startTick: 1000, keys: [[1000], [1121]] }, room, 64, 122 / 64, 318 / 64);
   assert.ok(opening.window.from >= 0, "Anflug ab dem ersten Bild der Szene");
+});
+
+/** Knalle zu den Zeiten `at` in Sekunden, leise verrauscht; `soft` klingt dumpfer und leiser wie von außen. */
+function bangs(seconds, at, { seed = 1, soft = false } = {}) {
+  let r = seed;
+  const noise = () => ((r = (r * 48271) % 2147483647) / 2147483647) * 2 - 1;
+  const pcm = Buffer.alloc(Math.round(seconds * 48000) * 2);
+  let old = 0;
+  for (let i = 0; i < pcm.length / 2; i++) {
+    let v = noise() * 60;
+    for (const t of at) { const d = i / 48000 - t; if (d >= 0 && d < 0.3) v += noise() * (soft ? 5000 : 14000) * Math.exp(-d * 25); }
+    old = soft ? old * 0.6 + v * 0.4 : v;
+    pcm.writeInt16LE(Math.max(-32000, Math.min(32000, Math.round(old))), i * 2);
+  }
+  return pcm;
+}
+
+test("Der Ton beider Aufnahmen zeigt, wo die Fahrt wirklich liegt, auch wenn am Ende Bilder fehlen", () => {
+  const shots = [1.75, 1.923, 2.05, 2.743, 2.81], scene = bangs(5, shots);
+  for (const real of [1.371, 1.401, 1.46]) {
+    const other = bangs(1.88, shots.map((t) => t - real), { seed: 77, soft: true });
+    const shift = soundShift(scene, other, 1.401);
+    assert.ok(Math.abs(1.401 + shift - real) <= 0.004, `${real}: ${shift}`);
+  }
+  assert.equal(soundShift(scene, bangs(1.88, [], { seed: 5 }), 1.401), null, "ohne Schuss keine Vermutung");
+  assert.equal(soundShift(scene, bangs(1.88, [0.1, 0.21, 0.72, 0.9, 1.7], { seed: 5 }), 1.401), null, "fremder Ton passt nicht");
+  assert.equal(soundShift(scene, Buffer.alloc(0), 1.401), null);
+  const take = { shot: "orbit", startTick: 1084, endTick: 1123, keys: [[1100], [1121]] }, room = { startTick: 1000, endTick: 1320 };
+  const moved = cinemaWindow(take, room, 64, 36 / 64, 5, () => -5 / 64);
+  assert.equal(moved.from, (1087 - 1000 - 5) / 64);
+  assert.equal(moved.window.to, moved.to, "nie über das letzte Bild hinaus");
+  assert.deepEqual(cinemaWindow(take, room, 64, 36 / 64, 5, () => null), cinemaWindow(take, room, 64, 36 / 64, 5), "ohne klaren Ton zählt das Ende");
 });
 
 test("Zeitlupe nie langsamer, als echte Bilder da sind, und ohne Lücke", () => {
