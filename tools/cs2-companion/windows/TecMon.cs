@@ -3069,8 +3069,11 @@ class CrosshairOverlay : Form {
     if(circle){
       g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
       float radius=(float)Num(options,"radius",8)*s+circleSpread;
+      /* GDI+ glättet mit 8x4 Abtastpunkten ab der Pixelkante; ohne Ausgleich säße der Ring bis 0,18 px zu weit rechts unten. */
+      var upright=g.Transform;g.TranslateTransform(-1/16f,-1/8f,System.Drawing.Drawing2D.MatrixOrder.Append);
       if(o>0)using(var border=new Pen(Color.FromArgb(alpha,0,0,0),t+2*o))g.DrawEllipse(border,m-radius,m-radius,2*radius,2*radius);
       using(var ring=new Pen(Color.FromArgb(alpha,color[0],color[1],color[2]),t))g.DrawEllipse(ring,m-radius,m-radius,2*radius,2*radius);
+      g.Transform=upright;upright.Dispose();
     }else if(len>0){rects.Add(new Rectangle(m-odd+gap,m-half,len,t));rects.Add(new Rectangle(m-gap-len,m-half,len,t));rects.Add(new Rectangle(m-half,m-odd+gap,t,len));if(!Flag(c,"tStyle"))rects.Add(new Rectangle(m-half,m-gap-len,t,len));}
     if(dot>0)rects.Add(new Rectangle(m-(dot+1)/2,m-(dot+1)/2,dot,dot));
     if(o>0)using(var black=new SolidBrush(Color.FromArgb(alpha,0,0,0)))foreach(var r in rects)g.FillRectangle(black,r.X-o,r.Y-o,r.Width+2*o,r.Height+2*o);

@@ -86,7 +86,8 @@ static class CrosshairSelfTest {
               if(shape=="circle")continue; // Kantenglättung: Schwerpunkt statt Pixelvergleich, siehe unten.
               if(Math.Abs(here-image.GetPixel(sum-x,y).A)>2||Math.Abs(here-image.GetPixel(x,sum-y).A)>2)off.Add("pixel "+x+","+y+" "+shape+" thickness "+thick+" gap "+gap+" dot "+dot+" scale "+scale);
             }
-            if(!(all>0&&Math.Abs(cx/all-(sum+1)/2.0)<0.05&&Math.Abs(cy/all-(sum+1)/2.0)<0.05))off.Add("mass "+shape+" thickness "+thick+" gap "+gap+" dot "+dot+" scale "+scale+" off by "+(cx/all-(sum+1)/2.0).ToString("0.000")+","+(cy/all-(sum+1)/2.0).ToString("0.000"));
+            double slack=shape=="circle"?0.1:0.01; // Kantenglättung rechnet in Achtel- und Viertelpixeln.
+            if(!(all>0&&Math.Abs(cx/all-(sum+1)/2.0)<slack&&Math.Abs(cy/all-(sum+1)/2.0)<slack))off.Add("mass "+shape+" thickness "+thick+" gap "+gap+" dot "+dot+" scale "+scale+" off by "+(cx/all-(sum+1)/2.0).ToString("0.000")+","+(cy/all-(sum+1)/2.0).ToString("0.000"));
           }
         }
         Check(off.Count==0,"Not centered ("+off.Count+"): "+String.Join(" | ",off.GetRange(0,Math.Min(60,off.Count)).ToArray()));
