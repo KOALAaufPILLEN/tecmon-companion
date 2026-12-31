@@ -104,6 +104,8 @@
   29.12.2026): eigener Schnitt (`run`, `trick`) oder zweites Bild (`inset`). Vorgespult wird nie durch einen Kill. „Tempo“ (Nutzerwunsch: „nur wenn ein
   Kill kommt kurz normal“) läuft durchgehend schnell und bleibt mit der Zeitlupe kombinierbar. Nach dem Release von v2 brauchen weitere Stile wieder eine neue Capability und Vorschauen für die
   Webseite (`scripts/preview-video-edit.mjs`, Bild und kurzer Clip, nur aus der bereinigten Szene des Betreibers ohne HUD, Namen, Chat, Killfeed und Ton).
+- Beispielvideos für YouTube nur mit `scripts/youtube-previews.mjs` (Nutzerwunsch 31.12.2026): quer und als Short, nur bereinigte Szenen und eigene
+  Musik, Zeiten und Kennungen auf der Webseite immer gemeinsam ersetzen. Hochladen macht der Betreiber. Details in [Videostil](docs/video-edit.md).
 - `video-edit-v3` (Nutzerwunsch 31.12.2026, „mehrere effekte … unseren eigenen effekt modus kreieren“): `style: "mix"` mit `fx` nur aus
   `EDIT_FX`, Reihenfolge und Gruppen (`one`: eine Farbe, ein Moment, ein Zusatzbild) löst `cleanFx()` auf. Neue Bausteine nur anhängen,
   mit neuer Capability und Vorschau (`fx-<id>`); sie bestehen aus denselben Werten wie die Stile und halten dieselben Grenzen ein. Namen

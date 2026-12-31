@@ -18,6 +18,8 @@ Node-Tests und fünf weiteren echten CS2-Aufnahmen. Nicht geprüft: der Start ü
 - **Heldenbild** (`cinema-shot-v2`): Nach dem letzten Kill hält das Bild kurz an, der Spieler steht frei vor unscharfem Hintergrund und bekommt
   einen leuchtenden Umriss in Weiß, Gold und Violett. CS2 nimmt den Moment dafür zweimal auf, einmal ohne Spieler. Klappt das Freistellen nicht,
   bleibt ein ruhiges Porträt.
+- **Beispielvideos für YouTube** (Nutzerwunsch vom 31.12.2026): `scripts/youtube-previews.mjs` baut aus den Beispielen je Bereich ein Video mit Namen
+  und Zeitmarken, im Querformat und als Short. Nur ein Werkzeug für den Betreiber, am installierten Companion ändert es nichts.
 - **Gegenschuss:** Die Kamera bleibt näher am Gegner, und er wird beim Treffer nicht mehr rot überdeckt.
 - **Sechs weitere Kamerafahrten** (Nutzerwunsch vom 31.12.2026, `cinema-shot-v2`): Kugelflug, Reißschwenk, Schwindel-Zoom, Mitfahrt,
   Gegenschuss und Drohnenflug. Es gelten dieselben Grenzen wie bei den ersten vier; findet die Webseite keinen freien Weg, bleibt die Szene, wie sie ist.

@@ -45,6 +45,11 @@ Die fertigen Designs (Nutzerwunsch 31.12.2026, „10-15 forgefertigte designs“
 der Webseite (`EDIT_DESIGNS` in `lib/videoEdit.ts`). Vorschauen: dort `node scripts/edit-designs.mts > designs.json`, hier
 `TECMON_DESIGNS=designs.json TECMON_ONLY=design- node scripts/preview-video-edit.mjs …`.
 
+**Beispielvideos für YouTube** (Nutzerwunsch 31.12.2026): `node scripts/youtube-previews.mjs <Plan.json> <Ausgabeordner>` hängt viele Beispiele zu
+einem Video zusammen, im Querformat und als Short (höchstens 180 Sekunden), dazu ein Vorschaubild. Jedes Beispiel trägt seinen Namen im Bild und
+beginnt auf einer ganzen Sekunde. Die Zeiten stehen in den JSON-Dateien daneben und gehören nach `lib/previewVideoTimes.json` der Webseite,
+immer gemeinsam mit der Kennung des hochgeladenen Videos. Als Musik nur eigene Titel. Hochladen macht der Betreiber.
+
 ### Umgebaute frühere Kinoeffekte
 
 Aus den Entwürfen vom Vormittag des 31.12.2026 blieb, was ohne etwas Gemaltes auf dem Schuss auskommt:
