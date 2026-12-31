@@ -19,6 +19,9 @@ ganze Weg am Stück unter Windows und ein echter YouTube-Upload. Ob YouTube eine
   Tonspur und legt genau ihn auf die Musik. Die Zeitlupe beginnt erst danach, damit der Knall kräftig bleibt.
 - **Erst nach dem Intro:** Im Intro läuft nur dessen eigener Ton. Die Musik setzt mit der ersten Szene ein, auch im Short.
 - **Mischung:** Bei jedem Schuss, der trifft, gibt die Musik kurz nach. Drei Lautstärken.
+- **Schüsse ohne aufgesetzte Effekte** (Nutzer, 31.12.2026: „die ziehen es etwas ins lächerliche“): Weißblitz, Wackeln und Farbversatz
+  beim Treffer sind aus allen Videostilen entfernt. Nach dem Schuss fährt das Bild nur noch weich heran, helle Akzente gibt es allein am
+  Szenenschnitt. „Hart“ wechselt die Farben nicht mehr je Kill. Mündungsfeuer und Treffer sind genau so zu sehen wie in CS2.
 - Der gewählte Titel (etwa 1 MB) wird einmal geladen und geprüft. Klappt das nicht, entsteht das Video ohne Musik.
 - Neue Capability `video-music-v1`. Musik-Kits aus CS2 bleiben stumm.
 

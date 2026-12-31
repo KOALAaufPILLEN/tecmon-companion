@@ -6,13 +6,13 @@ Kennungen durch. Ohne Angabe bleibt der Endschnitt unverändert.
 
 | Stil | Wirkung |
 | --- | --- |
-| `clean` „Ruhig“ | kleiner Zoom und kurzer Blitz beim Kill |
+| `clean` „Ruhig“ | kleiner, weicher Zoom nach dem Kill, kurzer heller Akzent am Szenenschnitt |
 | `cinema` „Kino“ | dazu Balken und Filmfarben in der Zeitlupe, langsame Fahrt, dunkler Rand |
-| `hard` „Hart“ | dazu starker Zoom, Wackeln, Unschärfe, wechselnde Farben und knappere Szenen |
+| `hard` „Hart“ | wie „Kino“, dazu Unschärfe am Schnitt und knappere Szenen |
 | `quick` „Schnell“ | knappere Szenen wie „Hart“, nur ein kurzer Akzent, keine Farben |
-| `neon` „Neon“ | ganze Szene violett und kräftig, Farbversatz auf Treffern, Zeitlupe pink oder cyan |
-| `mono` „Schwarz-Weiß“ | ganze Szene schwarz-weiß, nach jedem Treffer kommt die Farbe kurz zurück, Balken in der Zeitlupe |
-| `retro` „Retro“ | blasse Farben, Bildkorn, feine Zeilen und leichter Farbversatz, keine Blitze |
+| `neon` „Neon“ | ganze Szene violett und kräftig, Farbversatz am Szenenschnitt, Zeitlupe pink oder cyan |
+| `mono` „Schwarz-Weiß“ | ganze Szene schwarz-weiß, nach jedem Treffer kommt die Farbe weich zurück, Balken in der Zeitlupe |
+| `retro` „Retro“ | blasse Farben, Bildkorn, feine Zeilen und leichter Farbversatz am Schnitt, keine Blitze |
 | `gold` „Gold“ | ganze Szene warm und golden, Balken in der Zeitlupe |
 | `focus` „Fokus“ | nach dem Treffer nah heran, dunkler Rand, etwas schärfer |
 | `tempo` „Tempo“ | die ganze Szene läuft 2,4-fach, jeder Kill 0,45 Sekunden davor und danach normal oder in Zeitlupe |
@@ -47,6 +47,8 @@ keine Zeitlupe mehr aus. Sie wiederholt Bilder der Aufnahme mit 60 Bildern je Se
 2. `planEdit()` legt Zeitlupe und Schnitt fest. Nur „Hart“, „Schnell“ und „Stakkato“ kürzen: höchstens 2,6 Sekunden Vorlauf vor dem ersten und
    2,4 Sekunden nach dem letzten Kill. Deathcams und Szenen mit eigenem Kamera-Intro behalten ihren Vorlauf.
 3. `editGraph()` baut daraus feste FFmpeg-Filter. Zwischen zwei Blitzen liegen mindestens 0,36 Sekunden.
+   Auf dem Schuss liegt nichts (Nutzerwunsch 31.12.2026): kein Blitz, kein Wackeln, kein Farbversatz, keine gemalten Kugeln oder
+   Funken. Nach dem Schuss fährt das Bild nur weich heran. Helle Akzente und Farbversatz gibt es allein am Szenenschnitt.
 4. Das TecMon-Overlay liegt als zweite Videospur in den Szenen und wird nach allen Effekten aufgelegt. Karte, Webadresse und Logo
    bleiben so immer scharf, farbig und über den Balken.
 

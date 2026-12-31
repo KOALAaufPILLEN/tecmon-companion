@@ -113,6 +113,9 @@
   ab Szenenbeginn mit (`enemyTurns()`): immer ein Gegner in voller Breite, der nächste übernimmt vor seinem Tod, bei schnellen Kills nach der halben Pause. Jede Sicht ist eine eigene Aufnahme ohne Ton hinter den normalen Szenen mit vollem Vorlauf (`SETTLE`).
   Sie darf nie ein Video verhindern: fehlt sie oder scheitert ihr Filter, entsteht es ohne sie. Immer unter dem TecMon-Overlay, kurz,
   beim Wechsel zur Außenkamera rutscht sie hinaus (höchstens etwa 0,2 s), und sie macht das Video nicht länger. Test `test/enemy-view.test.mjs` nicht lockern.
+- Auf dem Schuss liegt nichts (Nutzerwunsch 31.12.2026, „die ziehen es etwas ins lächerliche“): kein Blitz, kein Wackeln, kein
+  Farbversatz, keine gemalten Kugeln, Funken oder Druckwellen, auch nicht in neuen Kinoeffekten. Mündungsfeuer und Treffer kommen allein
+  aus CS2. Nach dem Schuss ist nur eine weiche Kamerafahrt erlaubt, helle Akzente nur am Szenenschnitt. Test in `video-edit.test.mjs`.
 - Höchstens drei Blitze je Sekunde (`FLASH_GAP`, Schutz bei Lichtempfindlichkeit), nicht lockern.
 - Vorbild für den Stil ist expose.gg: nur die Schnittidee, nie Grafiken, Namen oder Texte von dort. Nachtkarten, andere
   Himmel und farbiger Rauch brauchen einen eigenen Nutzerentscheid. Details in [Videostil](docs/video-edit.md).

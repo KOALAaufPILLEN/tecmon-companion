@@ -120,6 +120,20 @@ test("Der Graph besteht nur aus festen Filtern; Blitze kommen höchstens dreimal
   assert.ok(flash.every((t, i) => !i || t - flash[i - 1] >= 0.33));
 });
 
+test("Auf dem Schuss liegt kein Blitz, kein Wackeln und kein Farbversatz", () => {
+  // Nutzer 31.12.2026 zu den Schusseffekten: „die ziehen es etwas ins lächerliche“.
+  const part = { hits: [{ t: 1.25, count: 3, slow: 0.8 }, { t: 3.5, count: 4, slow: 0 }], duration: 5 };
+  for (const [style, values] of Object.entries(EDIT_STYLES)) {
+    const { filters } = editEffects({ part, style, fps: 60, width: 1920, height: 1080, index: 0 });
+    for (const [name, text] of [["Blitz", /eq=brightness='[^']*'/g], ["Farbversatz", /chromashift=[^,]*,?[^']*'[^']*'/g]])
+      for (const found of filters.match(text) ?? []) assert.doesNotMatch(found, /1\.25|3\.5/, `${style}: ${name}`);
+    assert.doesNotMatch(filters.match(/perspective=.*?eval=frame/)[0], /sin\(|cos\(/, `${style}: kein Wackeln`);
+    assert.ok(!("shake" in values) && values.punch <= 0.05 && values.flash <= 0.22, `${style}: nur kleine Akzente`);
+  }
+  // Der Heranzoom beginnt beim Schuss bei null, es gibt keinen Ruck.
+  assert.match(editEffects({ part, style: "hard", fps: 60, width: 1920, height: 1080, index: 0 }).filters, /gte\(on\/60,1\.25\),[\d.]+\*\(1-exp\(-6\*\(on\/60-1\.25\)\)\)/);
+});
+
 test("Jeder Stil hat ein eigenes Bild; Pixelwerte wachsen mit der Bildhöhe", () => {
   // Muss zu EDIT_STYLES in lib/videoEdit.ts der Webseite passen.
   assert.deepEqual(Object.keys(EDIT_STYLES), ["clean", "cinema", "hard", "quick", "neon", "mono", "retro", "gold", "focus", "tempo", "replay", "comic", "stutter", "lens", "split"]);

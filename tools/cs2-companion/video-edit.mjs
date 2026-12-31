@@ -14,34 +14,37 @@ export const EDIT_V2_CAPABILITY = "video-edit-v2";
 
 /**
  * Stile und Zeitlupen-Stufen; nur anhängen, die Webseite kennt dieselben Kennungen.
- * `looks` färbt nur die Zeitlupe, `grade` die ganze Szene. `colour`: Farbe nur nach Treffern. `split`: Farbversatz auf
- * Treffern. `tunnel`: dunkler Rand um die Bildmitte nach Treffern. `rush`: Tempo zwischen zwei Zeitlupen einer Szene.
+ * `looks` färbt nur die Zeitlupe, `grade` die ganze Szene. `colour`: Farbe nur nach Treffern. `split`: Farbversatz am
+ * Schnitt. `tunnel`: dunkler Rand um die Bildmitte nach Treffern. `rush`: Tempo zwischen zwei Zeitlupen einer Szene.
  * `run`: Grundtempo der ganzen Szene; jeder Kill läuft trotzdem normal oder in Zeitlupe. `depth`: Faktor auf das Zeitlupentempo. `trick`: eigener Schnitt auf den Kills
  * (`replay` zurückspulen und noch einmal zeigen, `freeze` Standbild, `stutter` Treffer dreimal). `inset`: zweites Bild aus
  * der Bildmitte (`lens` Lupe, `split` drei Bildstreifen).
+ *
+ * Auf dem Schuss liegt nichts (Nutzer 31.12.2026: „die ziehen es etwas ins lächerliche“): kein Blitz, kein Wackeln, kein
+ * Farbversatz, nichts Gemaltes. Mündungsfeuer und Treffer kommen allein aus CS2. `flash` und `split` gelten nur am Szenenschnitt.
  */
 export const EDIT_STYLES = Object.freeze({
-  clean: { punch: 0.035, flash: 0.1, shake: 0, bars: false, push: 0, looks: [], vignette: false, blur: false, tight: false },
-  cinema: { punch: 0.05, flash: 0.22, shake: 0, bars: true, push: 0.07, looks: ["teal"], vignette: true, blur: false, tight: false },
-  hard: { punch: 0.12, flash: 0.42, shake: 7, bars: true, push: 0.1, looks: ["mono", "red", "teal", "violet"], vignette: true, blur: true, tight: true },
+  clean: { punch: 0.035, flash: 0.1, bars: false, push: 0, looks: [], vignette: false, blur: false, tight: false },
+  cinema: { punch: 0.05, flash: 0.22, bars: true, push: 0.07, looks: ["teal"], vignette: true, blur: false, tight: false },
+  hard: { punch: 0.045, flash: 0.2, bars: true, push: 0.1, looks: ["teal"], vignette: true, blur: true, tight: true },
   // Ab hier video-edit-v2.
-  quick: { punch: 0.05, flash: 0.12, shake: 0, bars: false, push: 0, looks: [], vignette: false, blur: true, tight: true },
-  neon: { punch: 0.07, flash: 0.2, shake: 3, bars: false, push: 0.07, looks: ["pink", "cyan"], vignette: true, blur: false, tight: false, grade: "neon", split: 7 },
-  mono: { punch: 0.05, flash: 0.2, shake: 0, bars: true, push: 0.07, looks: [], vignette: true, blur: false, tight: false, grade: "mono", colour: true },
-  retro: { punch: 0.03, flash: 0, shake: 2, bars: false, push: 0.05, looks: [], vignette: true, blur: false, tight: false, grade: "retro", split: 5 },
-  gold: { punch: 0.045, flash: 0.16, shake: 0, bars: true, push: 0.07, looks: ["amber"], vignette: true, blur: false, tight: false, grade: "gold" },
-  focus: { punch: 0.09, flash: 0.08, shake: 0, bars: false, push: 0.2, looks: [], vignette: false, blur: false, tight: false, grade: "crisp", tunnel: true },
+  quick: { punch: 0.05, flash: 0.12, bars: false, push: 0, looks: [], vignette: false, blur: true, tight: true },
+  neon: { punch: 0.045, flash: 0.16, bars: false, push: 0.07, looks: ["pink", "cyan"], vignette: true, blur: false, tight: false, grade: "neon", split: 7 },
+  mono: { punch: 0.05, flash: 0.2, bars: true, push: 0.07, looks: [], vignette: true, blur: false, tight: false, grade: "mono", colour: true },
+  retro: { punch: 0.03, flash: 0, bars: false, push: 0.05, looks: [], vignette: true, blur: false, tight: false, grade: "retro", split: 5 },
+  gold: { punch: 0.045, flash: 0.16, bars: true, push: 0.07, looks: ["amber"], vignette: true, blur: false, tight: false, grade: "gold" },
+  focus: { punch: 0.045, flash: 0.08, bars: false, push: 0.2, looks: [], vignette: false, blur: false, tight: false, grade: "crisp", tunnel: true },
   // Eigener Schnitt statt nur anderer Farben (Nutzerwunsch 29.12.2026: „die unterschiedliche Sachen machen“).
-  tempo: { punch: 0.06, flash: 0.1, shake: 0, bars: false, push: 0.06, looks: [], vignette: false, blur: true, tight: false, rush: 2.4, run: 2.4, calm: 0.45, depth: 0.8, streak: true },
-  replay: { punch: 0.04, flash: 0.1, shake: 0, bars: false, push: 0.12, looks: [], vignette: false, blur: false, tight: false, trick: "replay" },
-  comic: { punch: 0.05, flash: 0, shake: 0, bars: false, push: 0, looks: [], vignette: false, blur: false, tight: false, trick: "freeze", inset: "comic" },
-  stutter: { punch: 0.02, flash: 0, shake: 4, bars: false, push: 0.05, looks: [], vignette: false, blur: false, tight: true, trick: "stutter" },
-  lens: { punch: 0.02, flash: 0.08, shake: 0, bars: false, push: 0, looks: [], vignette: false, blur: false, tight: false, inset: "lens" },
-  split: { punch: 0.05, flash: 0.12, shake: 0, bars: false, push: 0, looks: [], vignette: false, blur: false, tight: false, inset: "split" },
+  tempo: { punch: 0.045, flash: 0.1, bars: false, push: 0.06, looks: [], vignette: false, blur: true, tight: false, rush: 2.4, run: 2.4, calm: 0.45, depth: 0.8, streak: true },
+  replay: { punch: 0.04, flash: 0.1, bars: false, push: 0.12, looks: [], vignette: false, blur: false, tight: false, trick: "replay" },
+  comic: { punch: 0.05, flash: 0, bars: false, push: 0, looks: [], vignette: false, blur: false, tight: false, trick: "freeze", inset: "comic" },
+  stutter: { punch: 0.02, flash: 0, bars: false, push: 0.05, looks: [], vignette: false, blur: false, tight: true, trick: "stutter" },
+  lens: { punch: 0.02, flash: 0.08, bars: false, push: 0, looks: [], vignette: false, blur: false, tight: false, inset: "lens" },
+  split: { punch: 0.05, flash: 0.12, bars: false, push: 0, looks: [], vignette: false, blur: false, tight: false, inset: "split" },
 });
 /** Schnitt ohne Edit-Stil, etwa nur mit Musik: kein Effekt, keine Zeitlupe. Nie aus einem Auftrag wählbar. */
 export const PLAIN_EDIT = Object.freeze({ style: "", slow: "off" });
-const PLAIN = Object.freeze({ punch: 0, flash: 0, shake: 0, bars: false, push: 0, looks: [], vignette: false, blur: false, tight: false });
+const PLAIN = Object.freeze({ punch: 0, flash: 0, bars: false, push: 0, looks: [], vignette: false, blur: false, tight: false });
 export const SLOW_LEVELS = Object.freeze(["off", "few", "some", "all"]);
 
 /** Aus dem Auftrag nur bekannte Kennungen; alles andere heißt „ohne Edit-Stil“. */
@@ -386,7 +389,7 @@ const FLASH_GAP = 0.36;
 export function editEffects({ part, style: name, fps, width, height, index, short = false, close = 0 }) {
   const style = EDIT_STYLES[name];
   if (!style) return { filters: "", bars: null, inset: null };
-  // Jeder Szenenbeginn ist ein harter Schnitt und bekommt denselben kurzen Akzent wie ein Treffer.
+  // Nur der Szenenbeginn, ein harter Schnitt, bekommt einen kurzen Akzent; auf dem Schuss bleibt das Spielbild, wie es ist.
   const cuts = [0];
   const hits = [...part.hits, ...(part.echoes ?? [])].sort((a, b) => a.t - b.t);
   const slow = hits.filter((h) => h.slow);
@@ -394,10 +397,12 @@ export function editEffects({ part, style: name, fps, width, height, index, shor
   const slows = part.slows ?? slow.map((h) => ({ t: h.t, duration: h.slow }));
   const inside = (list, value = "1") => list.map(({ t, duration }) => `if(gte(t,${n(t)})*lt(t,${n(t + duration)}),${value},0)`).join("+") || "0";
   const pulse = (t, amount, speed) => `if(gte(t,${n(t)}),${n(amount)}*exp(${n(-speed)}*(t-${n(t)})),0)`;
+  // Nach dem Schuss fährt die Kamera weich heran statt mit einem Ruck.
+  const swell = (t, amount) => `if(gte(t,${n(t)}),${n(amount * 1.7)}*(1-exp(-6*(t-${n(t)})))*exp(-2*(t-${n(t)})),0)`;
   const sum = (list) => (list.length ? list.join("+") : "0");
   const zoom = [
     ...cuts.map((t) => pulse(t, style.punch * 1.6, 9)),
-    ...hits.map((h) => pulse(h.t, style.punch * (h.count >= 3 ? 1.3 : 1), 7)),
+    ...hits.map((h) => swell(h.t, style.punch * (h.count >= 3 ? 1.3 : 1))),
     ...(style.push ? slows.map((h) => `if(between(t,${n(h.t)},${n(h.t + h.duration)}),${n(style.push)}*(t-${n(h.t)})/${n(h.duration)},0)`) : []),
     ...(part.beats ?? []).filter((b) => b.zoom).map((b) => inside([b], n(b.zoom))),
     ...(part.holds ?? []).map((h) => inside([h], "0.1")),
@@ -407,27 +412,21 @@ export function editEffects({ part, style: name, fps, width, height, index, shor
       : []),
   ];
   let lastFlash = -1;
-  const flashes = [...cuts.map((t) => [t, 0.8]), ...hits.map((h) => [h.t, h.count >= 3 ? 1.15 : 1])]
-    .sort((a, b) => a[0] - b[0])
-    .filter(([t]) => (lastFlash < 0 || t - lastFlash >= FLASH_GAP ? ((lastFlash = t), true) : false))
-    .map(([t, power]) => pulse(t, style.flash * power, 14));
+  const flashes = cuts
+    .filter((t) => (lastFlash < 0 || t - lastFlash >= FLASH_GAP ? ((lastFlash = t), true) : false))
+    .map((t) => pulse(t, style.flash * 0.8, 14));
   const filters = [];
   // `perspective` rechnet mit Bruchteilen von Pixeln, darum ruckelt die langsame Fahrt nicht.
   if (zoom.length) {
     const frames = (text) => text.replaceAll("(t-", `(on/${fps}-`).replaceAll("gte(t,", `gte(on/${fps},`).replaceAll("lt(t,", `lt(on/${fps},`).replaceAll("between(t,", `between(on/${fps},`);
     const z = frames(sum(zoom));
-    const jolt = style.shake
-      ? frames(sum(hits.map((h) => pulse(h.t, (style.shake * height) / 1080, 11))))
-      : "0";
-    // z ist der Anteil, der links und rechts zusammen wegfällt; das Wackeln bleibt innerhalb dieses Rands.
+    // z ist der Anteil, der links und rechts zusammen wegfällt.
     const mx = `(W*(${z})/2)`;
     const top = `(H*(${z})*${n(close || 0.5)})`;
     const low = `(H*(${z})*${n(1 - (close || 0.5))})`;
-    const sx = style.shake ? `+(${jolt})*sin(on*2.4)*0.8` : "";
-    const sy = style.shake ? `+(${jolt})*cos(on*3.1)*0.8` : "";
     filters.push(
-      `perspective=x0='${mx}${sx}':y0='${top}${sy}':x1='W-${mx}${sx}':y1='${top}${sy}':x2='${mx}${sx}':y2='H-${low}${sy}':` +
-        `x3='W-${mx}${sx}':y3='H-${low}${sy}':interpolation=linear:sense=source:eval=frame`,
+      `perspective=x0='${mx}':y0='${top}':x1='W-${mx}':y1='${top}':x2='${mx}':y2='H-${low}':` +
+        `x3='W-${mx}':y3='H-${low}':interpolation=linear:sense=source:eval=frame`,
     );
   }
   slows.forEach((h, i) => {
@@ -443,14 +442,14 @@ export function editEffects({ part, style: name, fps, width, height, index, shor
     filters.push(`hue=s=0.2:${on}`, `chromashift=cbh=${px(8)}:crh=${-px(8)}:${on}`, `drawgrid=w=0:h=${px(8)}:t=${px(3)}:c=black@0.28:${on}`, `noise=alls=16:allf=t:${on}`, ...(close ? [] : rewindMark(px, width, height, on)));
   }
   if (style.grade) filters.push(GRADES[style.grade](px));
-  // Farbe kommt mit dem Treffer zurück, bleibt in der Zeitlupe und verblasst danach.
+  // Farbe kommt nach dem Treffer weich zurück, bleibt in der Zeitlupe und verblasst danach.
   if (style.colour) {
-    const back = hits.map((h) => `if(gte(t,${n(h.t)}),exp(-2*max(0,t-${n(h.t + Math.max(h.slow, 0.5))})),0)`);
+    const back = hits.map((h) => `if(gte(t,${n(h.t)}),min(1,(t-${n(h.t)})/0.3)*exp(-2*max(0,t-${n(h.t + Math.max(h.slow, 0.5))})),0)`);
     filters.push(`hue=s='min(1,${sum(back)})'`);
   }
   if (style.split) {
     const shift = px(style.split);
-    hits.forEach((h) => filters.push(`chromashift=cbh=${shift}:crh=${-shift}:enable='between(t,${n(h.t)},${n(h.t + 0.16)})'`));
+    cuts.forEach((t) => filters.push(`chromashift=cbh=${shift}:crh=${-shift}:enable='between(t,${n(t)},${n(t + 0.12)})'`));
   }
   // Kurzer Wischer am harten Schnitt. `tmix` ginge auch, verschluckt aber die ersten Bilder.
   if (style.blur) filters.push("gblur=sigma=16:sigmaV=1:enable='lt(t,0.05)'", "gblur=sigma=6:sigmaV=0.6:enable='between(t,0.05,0.1)'");
