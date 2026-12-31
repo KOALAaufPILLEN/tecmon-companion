@@ -5,6 +5,8 @@ import vm from 'node:vm';
 import {CROSSHAIR_GAMES} from '../game-crosshairs.mjs';
 import {parseCrosshairConfig, DEFAULT_CROSSHAIR, DEFAULT_OVERLAY, PRESETS, STYLES} from '../crosshair.mjs';
 
+/* Wie C# Math.Round: ,5 zur geraden Zahl. */
+const rnd=x=>{const f=Math.floor(x),d=x-f;return d>.5?f+1:d<.5?f:f%2===0?f:f+1;};
 // Execute the real browser event handlers; catch inconsistent shape/checkbox/draft state.
 async function editor(tStyle=false) {
   const elements=new Map(), paints=[];
@@ -20,7 +22,8 @@ async function editor(tStyle=false) {
   vm.runInContext(source.slice(start,end),ctx);
   await new Promise(resolve=>setImmediate(resolve));
   const event=async(id,name,value)=>{const e=$(id);if(typeof value==='boolean')e.checked=value;else if(value!==undefined)e.value=String(value);await e.listeners[name]({target:e});};
-  return {$,paints,event,saves,info};
+  const paint=(c,o)=>ctx.paintCrosshair(context,c,o,o.scale,0);
+  return {$,paints,event,saves,info,paint};
 }
 test('T checkbox switches circle to a visible T and persists matching native options',async()=>{
   const e=await editor();
@@ -90,4 +93,16 @@ test('CS2 config controls follow game selection and imported CFG becomes the edi
  assert.match(e.$('crosshair-cfg-status').textContent,/1 andere Befehle ignoriert/);
  assert.equal(e.saves.length,0,'import must not save or write game files');
  await e.event('crosshair-save','click');assert.equal(e.saves[0].input.crosshair.size,e.info.crosshair.size,'overlay still has its own values');
+});
+
+test('preview is centered: arms, outline and dot mirror around the same middle as in CS2',async()=>{
+  const e=await editor();await e.event('overlay-shape','input','cross');
+  for(const thickness of [0,.5,1,1.5,2])for(const gap of [-4,-2.5,0])for(const dotSize of [0,1,2,3])for(const scale of [.5,.7,1]){
+    e.info.crosshair={...DEFAULT_CROSSHAIR,thickness,gap,size:2.5,tStyle:false,outline:true,outlineThickness:1,dot:dotSize>0};
+    const {paint}=e;e.paints.length=0;paint(e.info.crosshair,{shape:'cross',scale,dotSize});
+    const px=Math.max(1,rnd(Math.max(1,rnd(Math.max(.5,thickness)*2))*scale)),middle=px%2?-1:0;
+    const key=r=>r.join(','),rects=e.paints.map(p=>p.slice(1)),all=new Set(rects.map(key));
+    assert.ok(rects.length>=8);
+    for(const [x,y,w,h] of rects){assert.ok(all.has(key([middle-x-w,y,w,h])),`x ${thickness} ${gap} ${dotSize} ${scale}`);assert.ok(all.has(key([x,middle-y-h,w,h])),`y ${thickness} ${gap} ${dotSize} ${scale}`);}
+  }
 });
