@@ -126,6 +126,7 @@
   Tempo. Kennungen und Tempo gleich mit `lib/videoMusic.ts` der Webseite, nur anhängen; neue Titel brauchen eine neue Capability.
 - Die Titel liegen unter `assets/video-music-v1/` und kommen erst bei Auswahl von einem festen Commit, mit fester Größe und SHA-256.
   Nie in Installer oder Update packen. Neue Bytes = neuer Dateiname. Der Asset-Commit muss erreichbar bleiben, solche PRs nie per Squash mergen.
+- Musik setzt erst nach dem Intro ein, nie vorher (Nutzerwunsch 31.12.2026, „nur nach den Intro anfangen“). Im Intro läuft nur dessen Ton.
 - Die Musik läuft immer im Originaltempo. Das Spiel passt sich an: kleine Tempounterschiede zwischen den Kills, nie ein weggeschnittener
   Kill. Overlay, Intro und Outro folgen derselben Zeitachse. Kills müssen hörbar bleiben, die Mischung darf nie übersteuern.
 - Musik darf nie ein Video verhindern: Fehlt der Titel oder scheitert die Mischung, entsteht das Video ohne sie, mit Grund im Protokoll.

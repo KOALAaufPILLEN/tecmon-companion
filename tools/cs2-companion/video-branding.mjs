@@ -647,7 +647,7 @@ export async function renderBranding({
         else first ??= duration;
         duration += part.duration;
       });
-      const pieces = layMusic({ track: music, first: hits[0] ?? first ?? 0, duration });
+      const pieces = layMusic({ track: music, first: hits[0] ?? first ?? 0, duration, after: first ?? 0 });
       if (attempt) progress(`Musik im Takt: ${attempt.plan.onBeat} von ${hits.length} Kills liegen auf einem Schlag.`);
       return mixMusic({ track: music, level: job.branding.music?.level, pieces, duration, hits, titles });
     }
@@ -664,7 +664,8 @@ export async function renderBranding({
           args: [
             "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
             "-f", "concat", "-safe", "1", "-i", list, ...extra,
-            "-map", "0:v:0", ...sound, "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
+            // Mit Musik mehr Bitrate: Bei 192k schlägt der Encoder an lauten Schüssen einzelne Werte über die Grenze hinaus.
+            "-map", "0:v:0", ...sound, "-c:v", "copy", "-c:a", "aac", "-b:a", extra.length ? "320k" : "192k", "-ar", "48000", "-ac", "2",
             "-movflags", "+faststart",
             output,
           ],

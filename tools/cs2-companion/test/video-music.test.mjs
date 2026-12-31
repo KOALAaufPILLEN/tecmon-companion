@@ -124,7 +124,7 @@ test("Der Drop fällt auf den ersten Kill, lange Videos laufen auf der Eins weit
   const track = { bpm: 120, drop: 8, seconds: 60 };
   for (const [first, duration] of [[8.4, 30], [6, 20], [14, 40], [9, 400], [120, 300], [0.5, 3]]) {
     const pieces = layMusic({ track, first, duration });
-    assert.ok(pieces[0].at <= 3.5, "höchstens kurze Stille am Anfang");
+    assert.ok(pieces[0].at <= 0.5, "höchstens kurze Stille am Anfang");
     assert.ok(Math.abs(pieces.at(-1).at + pieces.at(-1).to - pieces.at(-1).from - duration) < 1e-6);
     pieces.forEach((p, i) => {
       assert.ok(p.from >= 0 && p.to <= track.seconds && p.to > p.from);
@@ -136,6 +136,24 @@ test("Der Drop fällt auf den ersten Kill, lange Videos laufen auf der Eins weit
   }
   const [only] = layMusic({ track, first: 8.4, duration: 30 });
   assert.ok(Math.abs(only.at + track.drop - only.from - 8.4) < 1e-9);
+});
+
+test("Im Intro läuft keine Musik: sie setzt mit der ersten Szene ein, der Drop bleibt auf dem ersten Kill", () => {
+  for (const track of Object.values(MUSIC_TRACKS))
+    for (const after of [2.6, 5])
+      for (const wait of [0.4, 1.2, 2.6, 5, 7.9, 14, 31]) {
+        const first = after + wait, duration = first + 40;
+        const pieces = layMusic({ track, first, duration, after });
+        const [{ at, from }] = pieces;
+        assert.ok(at >= after && at <= after + 0.5, `${track.title}: Einsatz bei ${at} s, Intro bis ${after} s`);
+        const bars = (first - at - (track.drop - from)) / (240 / track.bpm);
+        assert.ok(Math.abs(bars - Math.round(bars)) < 1e-6);
+        // Kommt der erste Kill, bevor der Titel bis zum Drop gespielt hat, liegt genau dort der Drop.
+        if (wait <= track.drop) assert.ok(Math.abs(bars) < 1e-6, `${track.title}: Drop nicht auf dem ersten Kill nach ${wait} s`);
+        const graph = mixMusic({ track, level: "normal", pieces, duration, hits: [first], titles: [{ from: 0, to: after }, { from: duration - 5, to: duration }] });
+        assert.ok(graph.includes(`adelay=${Math.round(at * 1000)}:all=1`));
+        assert.ok(graph.includes(`*gte(t,${after})+0.58*lt(t,${after})'`), "der Ton des Intros bleibt so laut wie ohne Musik");
+      }
 });
 
 test("Der Mischgraph kennt nur Zahlen und feste Lautstärken", () => {
@@ -176,6 +194,9 @@ test("Das Video entsteht mit Musik im Takt; scheitert die Mischung, entsteht es 
     });
     assert.equal(mixes.length, 1);
     assert.match(mixes[0], /volume='0\.65\+0\.35\*/);
+    const [, intro] = /\+0\.35\*lt\(t,([\d.]+)\)/.exec(mixes[0]);
+    const [, delay] = /adelay=(\d+):all=1/.exec(mixes[0]);
+    assert.ok(Number(intro) > 2 && Number(delay) >= Math.floor(intro * 1000), "die Musik wartet das Intro ab");
     assert.ok(log.some((m) => /^Musik im Takt: \d von 3 Kills/.test(m)), log.join("\n"));
     assert.equal(last.args.includes("[mix]"), !broken);
     assert.ok(last.args.includes("copy"), "das Bild wird nicht noch einmal komprimiert");

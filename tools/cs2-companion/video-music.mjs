@@ -164,25 +164,26 @@ export function alignBeats({ pieces: input, kills, start, clock, scene }) {
 /** Neuer Takt für ein Video; die Eins liegt zunächst am Beginn der ersten Szene (`phase`). */
 export const beatClock = (track) => ({ beat: beatOf(track), phase: 0, locked: false });
 
-/** So lange darf es am Videoanfang höchstens still bleiben, damit der erste Drop genau auf dem ersten Kill liegt. */
-const LATEST = 3.5;
+/** So lange darf es nach dem Intro höchstens still bleiben, damit der erste Drop genau auf dem ersten Kill liegt. */
+const LATEST = 0.5;
 /** Vor dem Ende des Titels zurückspringen, sonst klingt der Schluss mitten im Video aus. */
 const CLOSING = 1;
 
 /**
- * Welche Stelle des Titels wann läuft: `{ at, from, to }` in Sekunden (Video, Titel, Titel). Der Drop fällt auf `first`,
- * liegt der zu weit hinten, dann ganze Takte davor. Lange Videos springen auf einer Eins hinter den Drop zurück.
+ * Welche Stelle des Titels wann läuft: `{ at, from, to }` in Sekunden (Video, Titel, Titel). Vor `after`, dem Ende des
+ * Intros, läuft keine Musik (Nutzerwunsch 31.12.2026). Der Drop fällt auf `first`, liegt der zu weit hinten, dann ganze
+ * Takte davor. Lange Videos springen auf einer Eins hinter den Drop zurück.
  */
-export function layMusic({ track, first, duration }) {
+export function layMusic({ track, first, duration, after = 0 }) {
   const bar = 4 * beatOf(track);
   let begin = first - track.drop;
-  while (begin > LATEST) begin -= bar;
+  while (begin > after + LATEST) begin -= bar;
   const bars = Math.max(1, Math.floor(((track.loopEnd ?? track.seconds - CLOSING) - track.drop) / bar + 1e-6));
   // Vier Takte sind ein Satz; dort klingt der Sprung zurück zum Drop wie Absicht.
   const last = track.drop + (bars >= 4 ? bars - (bars % 4) : bars) * bar;
   const pieces = [];
-  let at = Math.max(0, begin);
-  let from = Math.max(0, -begin);
+  let at = Math.max(after, begin);
+  let from = at - begin;
   // Beginnt die Musik weit hinten im Titel, startet sie dort schon im zweiten Durchgang.
   while (from >= last) from -= last - track.drop;
   while (at < duration) {
@@ -202,14 +203,18 @@ const TARGET = 0.137;
 
 /**
  * Mischung aus fertigem Videoton (Eingang 0) und Titel (Eingang 1) nach `[mix]`. Schüsse bleiben hörbar: Auf jedem Kill
- * geht der Spielton hoch und die Musik kurz zurück. `titles` sind Teile ohne Spiel (Intro, Wechsel, Outro) mit eigenem Ton.
+ * geht der Spielton hoch und die Musik kurz zurück. `titles` sind Teile ohne Spiel (Intro, Wechsel, Outro) mit eigenem Ton;
+ * vor dem Einsatz der Musik behält der Videoton seine volle Lautstärke.
  */
 export function mixMusic({ track, level, pieces, duration, hits, titles = [] }) {
   const [music, low, high] = MIX[level] ?? MIX.normal;
   const gain = music * Math.min(4, Math.max(0.25, TARGET / (track.level || TARGET)));
   // Steigt kurz vor dem Kill an und fällt danach langsamer wieder ab.
   const focus = hits.map((t) => `between(t,${n(t - 0.7)},${n(t + 1.8)})*if(lt(t,${n(t)}),exp(-18*(t-${n(t)})*(t-${n(t)})),exp(-2.4*max(0,t-${n(t + 0.25)})))`);
-  const own = titles.map(({ from, to }) => `0.75*between(t,${n(from)},${n(to)})`);
+  const start = pieces[0].at;
+  // Ende des letzten Titelteils vor dem Einsatz, also des Intros.
+  const quiet = Math.max(0, ...titles.map(({ to }) => to).filter((to) => to <= start + 1e-6));
+  const own = titles.filter(({ to }) => to > quiet).map(({ from, to }) => `0.75*between(t,${n(from)},${n(to)})`);
   const near = `min(1,${[...focus, ...own].join("+") || "0"})`;
   const duck = `min(1,${focus.join("+") || "0"})`;
   const names = pieces.map((_, i) => `[m${i}]`).join("");
@@ -219,13 +224,12 @@ export function mixMusic({ track, level, pieces, duration, hits, titles = [] }) 
     return `[m${i}]atrim=start=${n(p.from)}:end=${n(p.to)},asetpts=PTS-STARTPTS,${i ? "afade=t=in:d=0.006," : ""}afade=t=out:st=${n(Math.max(0, size - 0.006))}:d=0.006,` +
       `apad=whole_len=${Math.round(size * 48000)},atrim=end_sample=${Math.round(size * 48000)}[p${i}]`;
   });
-  const start = pieces[0].at;
   const out = Math.max(start, duration - 2.4);
   return [
-    `[0:a]asetpts=N/SR/TB,aresample=48000,aformat=channel_layouts=stereo,highpass=f=55,asetnsamples=n=512,volume='${low}+${n(high - low)}*${near}':eval=frame[game]`,
+    `[0:a]asetpts=N/SR/TB,aresample=48000,aformat=channel_layouts=stereo,highpass=f=55,asetnsamples=n=512,volume='${low}+${n(high - low)}*${near}*gte(t,${n(quiet)})+${n(1 - low)}*lt(t,${n(quiet)})':eval=frame[game]`,
     `[1:a]aresample=48000,aformat=channel_layouts=stereo,asplit=${pieces.length}${names}`,
     ...cut,
-    `${pieces.map((_, i) => `[p${i}]`).join("")}concat=n=${pieces.length}:v=0:a=1,afade=t=in:d=${pieces[0].from > 0 ? 0.6 : 0.05}` +
+    `${pieces.map((_, i) => `[p${i}]`).join("")}concat=n=${pieces.length}:v=0:a=1,afade=t=in:d=${pieces[0].from > 0 ? 0.25 : 0.05}` +
       `${start > 0 ? `,adelay=${Math.round(start * 1000)}:all=1` : ""},afade=t=out:st=${n(out)}:d=${n(duration - out)},asetpts=N/SR/TB,asetnsamples=n=512,` +
       `volume='${n(gain)}*(1-0.24*${duck})':eval=frame,apad[music]`,
     "[game][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.89:attack=4:release=80:level=disabled[mix]",
