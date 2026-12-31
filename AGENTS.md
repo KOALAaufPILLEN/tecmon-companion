@@ -127,7 +127,8 @@
   nur als `{ shot, keys }` mit einer Art aus `CINEMA_SHOTS` und reinen Zahlen (`cleanCinema()`), höchstens `MAX_CINEMA` je Auftrag, nie bei
   Deathcams oder neben eigenen Kameraschnitten. Den Weg berechnet und prüft die Webseite. Jede Fahrt ist eine eigene Aufnahme mit
   hoher Bildrate; zu hören ist nur die normale Szene, die Tonspur der Fahrt dient allein dem Abgleich. Sie darf nie ein Video verhindern und nie einen
-  Kill kosten: Fehlt sie, bleibt die normale Szene. Das TecMon-Overlay liegt unverändert darüber. Neue Arten nur mit neuer Capability.
+  Kill kosten: Fehlt sie, bleibt die normale Szene. Das TecMon-Overlay liegt unverändert darüber. Neue Arten nur mit neuer Capability;
+  die sechs ab `bullet` gehören zu `cinema-shot-v2` (Nutzerwunsch 31.12.2026, „pack welche dazu die fehlen“).
   CS2 verliert am Anfang und manchmal am Ende jeder Aufnahme Bilder, jedes Mal anders: Vor- und Nachlauf (`LEAD`, `EDGE`) nicht kürzen und
   die Lage nur über `cinemaWindow()` mit dem Tonabgleich (`soundShift()`) bestimmen, nie mit einem festen Versatz, sonst steht das Bild
   oder der Schuss liegt neben dem Ton. Die Umrisse der Spieler durch Wände (X-Ray) folgen dort derselben Wahl wie in den normalen Szenen

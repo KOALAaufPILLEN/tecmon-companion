@@ -62,7 +62,7 @@ Aus den Entwürfen vom Vormittag des 31.12.2026 blieb, was ohne etwas Gemaltes a
 | `long` | Zeit anhalten | jede Zeitlupe läuft länger |
 
 Nicht übernommen: gemaltes Mündungslicht, Funken, Staub, Druckwelle, Kugelflug, Wackeln und Blitz auf dem Treffer (Nutzer 31.12.2026: „die
-ziehen es etwas ins lächerliche“). Kugelkamera, Seitenfahrt und Dolly-Zoom wären neue Kamerafahrten mit eigener CS2-Aufnahme.
+ziehen es etwas ins lächerliche“). Kugelkamera, Seitenfahrt und Dolly-Zoom gibt es als Kamerafahrten mit eigener CS2-Aufnahme, siehe unten.
 
 ## Zeitlupe
 
@@ -122,7 +122,7 @@ einer Deathcam.
 
 Nach einem fertigen Video löscht TecMon die kurzen Gegner-Aufnahmen, sie sind keine eigenen Szenen.
 
-## Kamerafahrten (`cinema-shot-v1`)
+## Kamerafahrten (`cinema-shot-v1`, `cinema-shot-v2`)
 
 Nutzerwunsch 31.12.2026 („in richtung Cinema effects, cinema shots … wir können die demo auch auslesen und mehr mit der camera
 arbeiten“). Code in `tools/cs2-companion/cinema-shots.mjs`. Die Webseite schickt je Szene höchstens `cinema: { shot, keys }`, jeder
@@ -134,6 +134,12 @@ Punkt ist `[Tick, x, y, z, Neigung, Drehung, Bildwinkel]`.
 | `descent` | Anflug von oben bis hinter die Schulter, am Anfang einer Runde; endet mit der Landung | 1 bis 2 s |
 | `portrait` | ruhiges Bild des Spielers von vorn nach dem letzten Kill | 0,3 bis 0,8 s |
 | `orbit` | kurze Rundfahrt beim Kill, Spieler und Getöteter zusammen im Bild | 0,15 bis 0,4 s |
+| `bullet` (v2) | auf der Schusslinie vom Spieler bis kurz vor den Gegner, beim Treffer angekommen | 0,4 bis 1 s |
+| `pan` (v2) | Reißschwenk: erst der Schütze, nach dem Treffer schnell zum Gegner | 0,5 bis 1,4 s |
+| `zoom` (v2) | Schwindel-Zoom: Kamera fährt zurück und zoomt heran, der Spieler bleibt gleich groß | 0,6 bis 1,4 s |
+| `track` (v2) | neben dem laufenden Spieler her, vor dem ersten oder zwischen zwei Kills | 0,6 bis 1,6 s |
+| `reverse` (v2) | über die Schulter des Gegners auf den Schützen | 0,6 bis 1,5 s |
+| `drone` (v2) | nach dem Kill hoch und weg vom Spieler | 0,8 bis 1,8 s |
 
 1. **Weg:** Die Webseite berechnet ihn aus den Positionen der Demo und prüft ihn gegen das Kartenmodell. Der Companion prüft nur
    Grenzen und Reihenfolge und lehnt alles andere ab.
