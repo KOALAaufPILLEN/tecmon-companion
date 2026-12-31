@@ -32,14 +32,37 @@ Nutzerwunsch 31.12.2026 („das wir mehrere effekte benutzen können und unseren
 
 | Gruppe | Bausteine | Regel |
 | --- | --- | --- |
-| Farbe | `teal`, `neon`, `mono`, `retro`, `gold`, `crisp` | höchstens eine |
-| Moment des Kills | `replay`, `comic`, `stutter` | höchstens einer |
+| Farbe | `teal`, `neon`, `mono`, `retro`, `gold`, `crisp`, `film`, `red` | höchstens eine |
+| Moment des Kills | `replay`, `comic`, `stutter`, `poster` | höchstens einer |
 | Zusätzliches Bild | `lens`, `split` | höchstens eins; mit `comic` läuft beides nacheinander |
-| Kamera und Schnitt | `push`, `bars`, `dark`, `tunnel`, `tempo`, `tight`, `wipe`, `flash`, `shift` | beliebig viele |
+| Kamera und Schnitt | `push`, `bars`, `dark`, `tunnel`, `tempo`, `tight`, `wipe`, `flash`, `shift`, `glow`, `soft`, `drain`, `tilt`, `whip`, `long` | beliebig viele |
 
 `styleOf()` legt die Bausteine zu denselben Werten zusammen, die auch ein fertiger Stil hat; Schnitt und Grenzen (nichts auf dem Schuss,
 höchstens drei Blitze je Sekunde, kein Kill fällt weg) gelten unverändert. Ein Test baut jede Zweier-Kombination und alles auf einmal.
 Eigene Modi mit Namen speichert nur die Webseite im Browser, der Companion kennt keine Namen.
+
+Die fertigen Designs (Nutzerwunsch 31.12.2026, „10-15 forgefertigte designs“) sind Mischungen aus denselben Bausteinen. Ihre Liste steht nur auf
+der Webseite (`EDIT_DESIGNS` in `lib/videoEdit.ts`). Vorschauen: dort `node scripts/edit-designs.mts > designs.json`, hier
+`TECMON_DESIGNS=designs.json TECMON_ONLY=design- node scripts/preview-video-edit.mjs …`.
+
+### Umgebaute frühere Kinoeffekte
+
+Aus den Entwürfen vom Vormittag des 31.12.2026 blieb, was ohne etwas Gemaltes auf dem Schuss auskommt:
+
+| Baustein | Frühere Idee | Umbau |
+| --- | --- | --- |
+| `film` | Kinofarben | kühle Schatten, warme Lichter, feines Korn, ohne Lichteffekte |
+| `red` | schwarz-weißes Finale | nur kräftiges Rot bleibt farbig |
+| `poster` | Standbild mit Schrift | ohne Schrift, frühestens 0,3 Sekunden nach dem letzten Kill einer Serie |
+| `glow` | Lichtstrahlen | nur helle Stellen strahlen weich aus, rund um jeden Schuss ausgeblendet |
+| `soft` | Druckwelle mit Unschärfe | nur der Bildrand wird in der Zeitlupe unscharf |
+| `drain` | Farbwechsel beim Finale | Farbe läuft vor dem Kill aus und kommt mit ihm zurück |
+| `tilt` | Kamerarolle | langsames Kippen in der Zeitlupe |
+| `whip` | Reißschwenk | nur am Szenenschnitt, nie vom Schützen zum Opfer |
+| `long` | Zeit anhalten | jede Zeitlupe läuft länger |
+
+Nicht übernommen: gemaltes Mündungslicht, Funken, Staub, Druckwelle, Kugelflug, Wackeln und Blitz auf dem Treffer (Nutzer 31.12.2026: „die
+ziehen es etwas ins lächerliche“). Kugelkamera, Seitenfahrt und Dolly-Zoom wären neue Kamerafahrten mit eigener CS2-Aufnahme.
 
 ## Zeitlupe
 

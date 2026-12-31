@@ -8,9 +8,13 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 Gefunden in der ersten echten CS2-Aufnahme mit Kamerafahrten vom 31.12.2026. Stand: mit diesem Eintrag gemergt. Geprüft mit
 Node-Tests und drei weiteren echten CS2-Aufnahmen. Nicht geprüft: der Start über die Webseite und eine neue Aufnahme mit eigenem Effekt-Modus.
 
-- **Mehrere Effekte und eigener Effekt-Modus** (Nutzerwunsch vom 31.12.2026, `video-edit-v3`): 20 Effekte lassen sich frei zusammenstellen,
+- **Mehrere Effekte und eigener Effekt-Modus** (Nutzerwunsch vom 31.12.2026, `video-edit-v3`): 29 Effekte lassen sich frei zusammenstellen,
   etwa Gold mit Comic, Lupe und Kinobalken. Je Video gelten eine Farbe, ein Moment-Effekt und ein Zusatzbild, alles andere beliebig.
   Eigene Modi speichert die Webseite. Jede Zweier-Kombination ist im Test, vier Mischungen sind als Video geprüft.
+- **14 fertige Designs und neun umgebaute frühere Effekte** (Nutzerwunsch vom 31.12.2026): Die Webseite bietet fertige Mischungen an, etwa
+  Blockbuster, Rote Spur, Plakat oder Film noir. Dafür kamen neun frühere Kinoeffekte umgebaut zurück: Kinofilm, Nur Rot, Plakat, Leuchten,
+  Unscharfer Rand, Farbe läuft aus, Schräglage, Reißschwenk und Lange Zeitlupe. Auf dem Schuss liegt weiter nichts. Alle 14 Designs sind
+  als Video aus einer CS2-Szene gerechnet und angesehen.
 - **Musik endet vor dem Outro:** Sie blendet mit der letzten Szene aus. In Intro und Outro läuft nur deren eigener Ton.
 - **Umrisse in Kamerafahrten:** Die leuchtenden Umrisse der Spieler fehlten dort. Jetzt gilt dieselbe Wahl wie in den
   normalen Szenen, in CS2 bei Kranfahrt und Rundfahrt gesehen.

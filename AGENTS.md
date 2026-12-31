@@ -108,6 +108,8 @@
   `EDIT_FX`, Reihenfolge und Gruppen (`one`: eine Farbe, ein Moment, ein Zusatzbild) löst `cleanFx()` auf. Neue Bausteine nur anhängen,
   mit neuer Capability und Vorschau (`fx-<id>`); sie bestehen aus denselben Werten wie die Stile und halten dieselben Grenzen ein. Namen
   eigener Modi bleiben auf der Webseite. Den Test über alle Paare nicht lockern.
+- Fertige Designs (Nutzerwunsch 31.12.2026, „10-15 forgefertigte designs“) sind Mischungen dieser Bausteine; ihre Liste steht nur auf der Webseite
+  (`EDIT_DESIGNS`), hier keine zweite anlegen. Frühere Kinoeffekte nur als umgebaute Bausteine nach `docs/video-edit.md`, nichts Gemaltes zurückholen.
 - Das TecMon-Overlay (Spielerkarte, `www.TecMon.Online`, Logo) läuft dabei als eigene Videospur mit und wird zuletzt
   unverändert über Zoom, Farben und Kinobalken gelegt. Effekte nie auf das Overlay anwenden (Test in `video-edit.test.mjs`).
 - Zeitlupe (Nutzerwunsch 29.12.2026, „nur am Ende der Szene … oder wenn mehrere Kills nacheinander kommen, nicht nach jedem Kill“):
