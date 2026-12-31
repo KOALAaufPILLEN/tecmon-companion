@@ -333,8 +333,8 @@ function cinemaSequence(job, take) {
     showOnlyDeathNotices: false,
     deathNoticesDuration: 5,
     // Umrisse der Spieler durch Wände wie in den normalen Szenen (Nutzer, 31.12.2026: „es fehlt … der umriss des charakters“).
-    // Im Heldenbild wären die Umrisse der anderen ein Teil der Figur.
-    showXRay: job.xray && take.shot !== "hero",
+    // Im Heldenbild wären die Umrisse der anderen ein Teil der Figur. Im Gegenschuss steht der Gegner groß vorn und würde ganz rot.
+    showXRay: job.xray && take.shot !== "hero" && take.shot !== "reverse",
     showAssists: true,
     playerVoicesEnabled: false,
     recordAudio: !take.plate,

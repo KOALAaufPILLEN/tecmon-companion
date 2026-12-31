@@ -6,7 +6,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 ## 0.86.1 · Eigener Effekt-Modus, Kamerafahrten ohne Standbild (31.12.2026)
 
 Gefunden in der ersten echten CS2-Aufnahme mit Kamerafahrten vom 31.12.2026. Stand: mit diesem Eintrag gemergt. Geprüft mit
-Node-Tests und drei weiteren echten CS2-Aufnahmen. Nicht geprüft: der Start über die Webseite und eine neue Aufnahme mit eigenem Effekt-Modus.
+Node-Tests und fünf weiteren echten CS2-Aufnahmen. Nicht geprüft: der Start über die Webseite und eine neue Aufnahme mit eigenem Effekt-Modus.
 
 - **Mehrere Effekte und eigener Effekt-Modus** (Nutzerwunsch vom 31.12.2026, `video-edit-v3`): 29 Effekte lassen sich frei zusammenstellen,
   etwa Gold mit Comic, Lupe und Kinobalken. Je Video gelten eine Farbe, ein Moment-Effekt und ein Zusatzbild, alles andere beliebig.
@@ -18,6 +18,7 @@ Node-Tests und drei weiteren echten CS2-Aufnahmen. Nicht geprüft: der Start üb
 - **Heldenbild** (`cinema-shot-v2`): Nach dem letzten Kill hält das Bild kurz an, der Spieler steht frei vor unscharfem Hintergrund und bekommt
   einen leuchtenden Umriss in Weiß, Gold und Violett. CS2 nimmt den Moment dafür zweimal auf, einmal ohne Spieler. Klappt das Freistellen nicht,
   bleibt ein ruhiges Porträt.
+- **Gegenschuss:** Die Kamera bleibt näher am Gegner, und er wird beim Treffer nicht mehr rot überdeckt.
 - **Sechs weitere Kamerafahrten** (Nutzerwunsch vom 31.12.2026, `cinema-shot-v2`): Kugelflug, Reißschwenk, Schwindel-Zoom, Mitfahrt,
   Gegenschuss und Drohnenflug. Es gelten dieselben Grenzen wie bei den ersten vier; findet die Webseite keinen freien Weg, bleibt die Szene, wie sie ist.
 - **Musik endet vor dem Outro:** Sie blendet mit der letzten Szene aus. In Intro und Outro läuft nur deren eigener Ton.

@@ -80,6 +80,8 @@ function areas(on, w, h) {
 
 /** Ab diesem Farbunterschied (0–255) gehört ein Pixel zur Figur. */
 const DIFFERENT = 20;
+/** Bis hierher sind beide Bilder gleich: Dort ist sicher Hintergrund zu sehen. */
+const SAME = 9;
 /** Anteil des Bildes, den eine Figur mindestens und höchstens füllt. */
 const FILL = [0.03, 0.5];
 
@@ -89,9 +91,11 @@ export function heroMask(frame, plate, w, h) {
   const a = blur(frame, w, h, 3, r), b = blur(plate, w, h, 3, r);
   const wideA = blur(frame, w, h, 3, soft), wideB = blur(plate, w, h, 3, soft);
   // 1 = Figur, 2 = vielleicht nur ein Schatten.
-  const raw = new Uint8Array(w * h);
+  const raw = new Uint8Array(w * h), same = new Uint8Array(w * h);
   for (let i = 0, o = 0; i < raw.length; i++, o += 3) {
-    if (Math.max(Math.abs(a[o] - b[o]), Math.abs(a[o + 1] - b[o + 1]), Math.abs(a[o + 2] - b[o + 2])) < DIFFERENT) continue;
+    const change = Math.max(Math.abs(a[o] - b[o]), Math.abs(a[o + 1] - b[o + 1]), Math.abs(a[o + 2] - b[o + 2]));
+    if (change < SAME) same[i] = 1;
+    if (change < DIFFERENT) continue;
     // Ein Schatten macht die Wand nur gleichmäßig dunkler; er gehört nicht zur Figur.
     const R = (wideA[o] + 4) / (wideB[o] + 4), G = (wideA[o + 1] + 4) / (wideB[o + 1] + 4), B = (wideA[o + 2] + 4) / (wideB[o + 2] + 4);
     const mean = (R + G + B) / 3;
@@ -114,16 +118,19 @@ export function heroMask(frame, plate, w, h) {
   // Lücken schließen: erst wachsen, dann um denselben Abstand schrumpfen.
   const gap = 5 * px, near = distance((i) => raw[i] === 1, w, h);
   const grown = Uint8Array.from(near, (d) => (d <= gap ? 1 : 0)), inner = distance((i) => !grown[i], w, h);
-  const closed = Uint8Array.from(inner, (d) => (d > gap ? 1 : 0));
+  // Ein Durchblick zwischen Arm, Waffe und Beinen bleibt frei, wenn dort auf einer ganzen Fläche der leere Hintergrund steht.
+  const view = areas(same, w, h), clear = 260 * px * px;
+  const free = (i) => same[i] === 1 && view.size[view.label[i]] >= clear;
+  const closed = Uint8Array.from(inner, (d, i) => (d > gap && !free(i) ? 1 : 0));
   // Die Figur ist die größte Fläche; Blut und Einschüsse daneben sehen in jeder Aufnahme anders aus und fallen weg.
   const { label, size } = areas(closed, w, h);
   let best = 0;
   size.forEach((count, id) => { if (id && count > (size[best] || 0)) best = id; });
   if (!best) return null;
-  // Kleine Löcher füllen; ein Durchblick unter dem Arm bleibt frei.
+  // Übrige kleine Löcher füllen.
   const outside = areas(Uint8Array.from(label, (id) => (id === best ? 0 : 1)), w, h), hole = 0.0015 * w * h;
   // Kante glätten: Rauschen und kleine Zacken verschwinden.
-  const plain = Float32Array.from(label, (id, i) => (id === best || outside.size[outside.label[i]] < hole ? 1 : 0));
+  const plain = Float32Array.from(label, (id, i) => (id === best || !free(i) && outside.size[outside.label[i]] < hole ? 1 : 0));
   const mask = Uint8Array.from(blur(plain, w, h, 1, Math.max(1, Math.round(3 * px))), (v) => (v > 0.5 ? 1 : 0));
   let count = 0, left = w, right = 0, top = h;
   for (let i = 0; i < mask.length; i++) if (mask[i]) {
@@ -151,22 +158,28 @@ export function heroScene(frame, plate, w, h) {
   for (let i = 0; i < edge.length; i++) edge[i] = (mask[i] ? -inside[i] : out[i]) + 1.5 * px;
   const r = Math.max(2, Math.round(11 * px));
   const soft = blur(blur(plate, w, h, 3, r), w, h, 3, r), back = new Float32Array(soft.length);
+  const luma = (from, o) => (0.299 * from[o] + 0.587 * from[o + 1] + 0.114 * from[o + 2]) / 255;
+  let wall = 0, body = 0, count = 0;
+  for (let i = 0; i < mask.length; i++) { wall += luma(soft, i * 3); if (mask[i]) { body += luma(frame, i * 3); count++; } }
+  // Vor hellen Wänden bliebe sonst kein Violett übrig; eine Figur im Schatten bekommt mehr Licht.
+  const tone = 1.15 * Math.min(1, 0.4 / (wall / mask.length)), lift = Math.max(1.1, Math.min(1.6, 0.36 / (body / count)));
   for (let y = 0, o = 0; y < h; y++) for (let x = 0; x < w; x++, o += 3) {
     // Schatten violett, Lichter gold; zum Rand hin dunkler.
-    const light = (0.299 * soft[o] + 0.587 * soft[o + 1] + 0.114 * soft[o + 2]) / 255, t = smooth(light * 1.15);
+    const t = smooth(luma(soft, o) * tone);
     const dim = 0.86 - 0.42 * smooth(Math.hypot((x / w - 0.5) * 1.25, y / h - 0.5) * 1.35);
     for (let c = 0; c < 3; c++) back[o + c] = dim * (0.14 * soft[o + c] + 0.86 * (SHADE[c] + (LIGHT[c] - SHADE[c]) * t));
   }
-  return { frame, w, h, edge, back: blur(back, w, h, 3, 1), box, px };
+  return { frame, w, h, edge, back: blur(back, w, h, 3, 1), box, px, lift };
 }
 
 /** Ein Bild bei `u` (0 = eben angehalten, 1 = Ende) als RGB. */
 export function heroFrame(scene, u) {
-  const { frame, w, h, edge, back, box, px } = scene, out = Buffer.allocUnsafe(w * h * 3);
-  const calm = smooth(u / 0.22), grow = 1 + 0.09 * smooth(u), cx = (box.left + box.right) / 2;
+  const { frame, w, h, edge, back, box, px, lift } = scene, out = Buffer.allocUnsafe(w * h * 3);
+  const calm = smooth(u / 0.28), grow = 1 + 0.09 * smooth(u), cx = (box.left + box.right) / 2;
   // Umrisse laufen von außen auf die Figur zu und bleiben als doppelter Rand stehen.
   const close = 1 - (1 - clamp(u / 0.6)) ** 3;
   const lines = [[VIOLET, (150 - 126 * close) * px, 5 * px], [GOLD, (108 - 96 * close) * px, 4 * px]];
+  const light = Float32Array.from({ length: 256 }, (_, v) => 255 * (1 - (1 - v / 255) ** (1 + (lift - 1) * calm)));
   const show = smooth(u / 0.16), rim = 5 * px * calm, far = 170 * px, last = w * h - w - 1;
   for (let y = 0, o = 0; y < h; y++) {
     const sy = Math.max(0, h - 1 - (h - 1 - y) / grow), y0 = Math.min(h - 2, sy | 0), fy = sy - y0;
@@ -185,7 +198,7 @@ export function heroFrame(scene, u) {
         }
         if (body) {
           const j = i * 3 + c, own = frame[j] * p + frame[j + 3] * q + frame[j + w * 3] * s + frame[j + w * 3 + 3] * t;
-          v += (Math.min(255, own * (1 + 0.1 * calm)) - v) * body;
+          v += (light[Math.round(own)] - v) * body;
         }
         out[o + c] = v;
       }

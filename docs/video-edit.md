@@ -150,12 +150,13 @@ Punkt ist `[Tick, x, y, z, Neigung, Drehung, Bildwinkel]`.
    zuerst vom Ende der Datei (`cinemaWindow()`). Bei einem Treffer vergleicht `soundShift()` die Knalle in der Tonspur der Fahrt mit denen
    der Szene und legt sie genau übereinander. Passt der Ton nicht klar, bleibt es beim Dateiende. Reicht die Datei nicht, beginnt die Fahrt
    später oder endet früher, statt mit einem Standbild.
-4. **Umrisse:** Leuchtende Umriss-Linien der Spieler (X-Ray) zeigt die Fahrt nach derselben Wahl wie die normalen Szenen.
+4. **Umrisse:** Leuchtende Umriss-Linien der Spieler (X-Ray) zeigt die Fahrt nach derselben Wahl wie die normalen Szenen. Heldenbild und
+   Gegenschuss laufen ohne sie: Im Gegenschuss steht der Gegner groß vorn und würde ganz rot.
 5. **Fehler:** Fehlt die Aufnahme oder scheitert ihr Filter, bleibt an dieser Stelle die normale Sicht.
 
 **Heldenbild** (`hero-frame.mjs`): Die Kamera steht. CS2 nimmt dieselben Ticks zweimal auf, beim zweiten Mal ohne Spielerfiguren
 (`r_drawcsplayers 0`). `heroMask()` vergleicht beide Bilder: Was nur im ersten steht, ist die Figur. Schatten, Blut und Einschusslöcher
-fallen heraus. Ab `heroMoment()` ersetzt der Companion die Aufnahme durch gerechnete Bilder: Hintergrund unscharf in Violett und Gold, der
+fallen heraus, ein Durchblick zwischen Arm, Waffe und Beinen bleibt frei. Eine Figur im Schatten wird aufgehellt. Ab `heroMoment()` ersetzt der Companion die Aufnahme durch gerechnete Bilder: Hintergrund unscharf in Violett und Gold, der
 Umriss zieht sich zusammen, die Figur bleibt scharf. Ist keine klare Figur zu erkennen oder ist sie am Rand abgeschnitten, bleibt das Porträt.
 Ein Heldenbild braucht zwei Aufnahmen und etwa zwölf Sekunden Rechenzeit in Full HD. Die Webseite plant höchstens eins je Video.
 

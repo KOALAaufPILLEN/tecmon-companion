@@ -55,6 +55,8 @@ test("Eine Fahrt wird eine eigene Aufnahme ohne HUD und Waffe; danach ist alles 
     const shown = recordingConfig(validateJob(job([scene()], { xray })), "C:\\a.dem", "C:\\Out", "1080p60").sequences;
     assert.deepEqual(shown.map((s) => s.showXRay), [xray, xray], "Umrisse in der Fahrt wie in der Szene");
   }
+  const reverse = recordingConfig(validateJob(job([scene({ cinema: { shot: "reverse", keys: keys(1090, 1174) } })])), "C:\\a.dem", "C:\\Out", "1080p60").sequences;
+  assert.deepEqual(reverse.map((s) => s.showXRay), [true, false], "im Gegenschuss würde der Gegner vorn ganz rot");
   const plain = buildActions(recordingConfig(validateJob(job([scene({ cinema: undefined })])), "C:\\a.dem", "C:\\Out", "1080p60"), { tickRate: 64, slots: jobSlots(spec) });
   assert.doesNotMatch(JSON.stringify(plain), /r_dof_override|cl_drawhud/, "ohne Fahrt bleiben alle Befehle wie bisher");
 });

@@ -45,6 +45,17 @@ test("Die Figur wird sauber getrennt; Schatten und Blut gehören nicht dazu", ()
   assert.ok(Math.abs(box.left - 147) <= 3 && Math.abs(box.right - 213) <= 3 && Math.abs(box.top - 43) <= 3, JSON.stringify(box));
 });
 
+test("Ein Durchblick zwischen Arm und Körper bleibt frei, eine dunkle Figur bekommt Licht", () => {
+  const { frame, plate } = pair();
+  // Lücke von 5 × 9 Pixeln, in Full HD etwa 30 × 54: Dort steht in beiden Bildern dieselbe Wand.
+  for (let y = 120; y < 129; y++) for (let x = 190; x < 195; x++) for (let c = 0; c < 3; c++) frame[(y * W + x) * 3 + c] = plate[(y * W + x) * 3 + c];
+  const { mask } = heroMask(frame, plate, W, H);
+  assert.equal(mask[124 * W + 192], 0, "Durchblick");
+  assert.equal(mask[124 * W + 180], 1, "Figur daneben");
+  const { lift } = heroScene(frame, plate, W, H);
+  assert.ok(lift > 1.4 && lift <= 1.6, `${lift}`);
+});
+
 test("Ohne klare Figur gibt es kein Heldenbild", () => {
   const same = pair({ figure: false });
   assert.equal(heroMask(same.frame, same.plate, W, H), null, "niemand im Bild");
@@ -65,7 +76,7 @@ test("Der Übergang ist nahtlos, die Figur bleibt scharf und nichts blitzt", () 
     before = light;
   }
   const end = heroFrame(film, 1), at = (b, x, y) => b[(y * W + x) * 3 + 2];
-  assert.ok(Math.abs(at(end, 180, 140) - 66) < 12, "Figur unverändert");
+  assert.ok(at(end, 180, 140) > 60 && at(end, 180, 140) < 100, "Figur scharf und nur etwas heller");
   assert.ok(mean(end) < mean(frame), "Hintergrund dunkler");
 });
 
