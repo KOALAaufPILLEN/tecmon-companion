@@ -51,6 +51,10 @@ test("Eine Fahrt wird eine eigene Aufnahme ohne HUD und Waffe; danach ist alles 
   for (const cmd of ["cl_drawhud 0", "r_drawviewmodel 0", "r_dof_override 1", "mirv_streams record fps 240"]) assert.ok(of(4).includes(cmd), cmd);
   for (const cmd of ["cl_drawhud 1", "r_drawviewmodel 1", "r_dof_override 0", "mirv_streams record fps 60"]) assert.ok(of(1).includes(cmd), cmd);
   assert.equal(recording.sequences[3].recordAudio, true, "nur zum Abgleich mit der Szene");
+  for (const xray of [true, false]) {
+    const shown = recordingConfig(validateJob(job([scene()], { xray })), "C:\\a.dem", "C:\\Out", "1080p60").sequences;
+    assert.deepEqual(shown.map((s) => s.showXRay), [xray, xray], "Umrisse in der Fahrt wie in der Szene");
+  }
   const plain = buildActions(recordingConfig(validateJob(job([scene({ cinema: undefined })])), "C:\\a.dem", "C:\\Out", "1080p60"), { tickRate: 64, slots: jobSlots(spec) });
   assert.doesNotMatch(JSON.stringify(plain), /r_dof_override|cl_drawhud/, "ohne Fahrt bleiben alle Befehle wie bisher");
 });

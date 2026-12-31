@@ -716,14 +716,15 @@ export async function renderBranding({
       }));
       let duration = 0;
       const hits = [], titles = [];
-      let first = null;
+      let first = null, last = 0;
       cut.forEach((part, i) => {
         hits.push(...part.hits.map((h) => duration + h.t));
         if (list[i].scene === undefined) titles.push({ from: duration, to: duration + part.duration });
         else first ??= duration;
         duration += part.duration;
+        if (list[i].scene !== undefined) last = duration;
       });
-      const pieces = layMusic({ track: music, first: hits[0] ?? first ?? 0, duration, after: first ?? 0 });
+      const pieces = layMusic({ track: music, first: hits[0] ?? first ?? 0, duration: last || duration, after: first ?? 0 });
       if (attempt) progress(`Musik im Takt: ${attempt.plan.onBeat} von ${hits.length} Kills liegen auf einem Schlag, ${attempt.plan.accents} davon auf einem Akzent des Titels.`);
       return mixMusic({ track: music, level: job.branding.music?.level, pieces, duration, hits, titles });
     }

@@ -25,6 +25,24 @@ Kennungen durch. Ohne Angabe bleibt der Endschnitt unverändert.
 Die Stile ab `quick` brauchen `video-edit-v2` (Nutzerwunsch 29.12.2026). Bild und kurzen Clip je Stil für die
 Webseite rechnet `scripts/preview-video-edit.mjs` mit demselben Schnitt aus einer bereinigten CS2-Szene des Betreibers.
 
+## Eigener Effekt-Modus (`video-edit-v3`)
+
+Nutzerwunsch 31.12.2026 („das wir mehrere effekte benutzen können und unseren eigenen effekt modus kreieren können“). Die Webseite schickt
+`{ style: "mix", slow, fx: [...] }`. `cleanEdit()` nimmt nur Kennungen aus `EDIT_FX` und bringt sie in feste Reihenfolge.
+
+| Gruppe | Bausteine | Regel |
+| --- | --- | --- |
+| Farbe | `teal`, `neon`, `mono`, `retro`, `gold`, `crisp` | höchstens eine |
+| Moment des Kills | `replay`, `comic`, `stutter` | höchstens einer |
+| Zusätzliches Bild | `lens`, `split` | höchstens eins; mit `comic` läuft beides nacheinander |
+| Kamera und Schnitt | `push`, `bars`, `dark`, `tunnel`, `tempo`, `tight`, `wipe`, `flash`, `shift` | beliebig viele |
+
+`styleOf()` legt die Bausteine zu denselben Werten zusammen, die auch ein fertiger Stil hat; Schnitt und Grenzen (nichts auf dem Schuss,
+höchstens drei Blitze je Sekunde, kein Kill fällt weg) gelten unverändert. Ein Test baut jede Zweier-Kombination und alles auf einmal.
+Eigene Modi mit Namen speichert nur die Webseite im Browser, der Companion kennt keine Namen.
+
+## Zeitlupe
+
 Zeitlupe (seit 0.80.3, Nutzerwunsch 29.12.2026 „nicht nach jedem Kill“):
 
 | Stufe | Wo Zeitlupe läuft |
@@ -102,7 +120,8 @@ Punkt ist `[Tick, x, y, z, Neigung, Drehung, Bildwinkel]`.
    zuerst vom Ende der Datei (`cinemaWindow()`). Bei einem Treffer vergleicht `soundShift()` die Knalle in der Tonspur der Fahrt mit denen
    der Szene und legt sie genau übereinander. Passt der Ton nicht klar, bleibt es beim Dateiende. Reicht die Datei nicht, beginnt die Fahrt
    später oder endet früher, statt mit einem Standbild.
-4. **Fehler:** Fehlt die Aufnahme oder scheitert ihr Filter, bleibt an dieser Stelle die normale Sicht.
+4. **Umrisse:** Leuchtende Umriss-Linien der Spieler (X-Ray) zeigt die Fahrt nach derselben Wahl wie die normalen Szenen.
+5. **Fehler:** Fehlt die Aufnahme oder scheitert ihr Filter, bleibt an dieser Stelle die normale Sicht.
 
 Stand 31.12.2026: Aufnahme und Schnitt sind mit Wegen der Webseite in echtem CS2 geprüft. Der Start über die Webseite selbst steht noch aus.
 

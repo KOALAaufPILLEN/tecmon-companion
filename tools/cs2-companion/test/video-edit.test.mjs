@@ -4,7 +4,7 @@ import path from "node:path";
 import { tmpdir } from "node:os";
 import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { rewindCuts } from "../rewind.mjs";
-import { cleanEdit, editEffects, editGraph, editScenes, planEdit, EDIT_STYLES, SLOW_LEVELS } from "../video-edit.mjs";
+import { cleanEdit, editEffects, editGraph, editScenes, planEdit, EDIT_FX, EDIT_STYLES, SLOW_LEVELS } from "../video-edit.mjs";
 import { validateJob } from "../job.mjs";
 import { jobProgress } from "../job-progress.mjs";
 import { sha256, verifyBrandingPack } from "../branding-assets.mjs";
@@ -118,6 +118,54 @@ test("Der Graph besteht nur aus festen Filtern; Blitze kommen höchstens dreimal
   const { filters } = editEffects({ part: close, style: "hard", fps: 60, width: 1920, height: 1080, index: 0 });
   const flash = filters.match(/eq=brightness='min\(0\.6,(.*?)\)':eval/)[1].match(/gte\(t,([\d.]+)\)/g).map((x) => Number(x.slice(6, -1)));
   assert.ok(flash.every((t, i) => !i || t - flash[i - 1] >= 0.33));
+});
+
+/** Jeder Baustein allein, jedes Paar und alles auf einmal; `cleanEdit()` löst Unverträgliches auf. */
+const mixes = () => {
+  const ids = Object.keys(EDIT_FX), found = new Map();
+  for (const fx of [...ids.map((id) => [id]), ...ids.flatMap((a) => ids.map((b) => [a, b])), ids, [...ids].reverse(), []]) {
+    const edit = cleanEdit({ style: "mix", slow: "some", fx });
+    found.set(edit.fx.join(), edit);
+  }
+  return [...found.values()];
+};
+
+test("Eigener Modus: nur bekannte Bausteine, je Gruppe einer, feste Reihenfolge", () => {
+  // Muss zu EDIT_FX in lib/videoEdit.ts der Webseite passen.
+  assert.deepEqual(Object.keys(EDIT_FX), ["teal", "neon", "mono", "retro", "gold", "crisp", "replay", "comic", "stutter", "lens", "split", "push", "bars", "dark",
+    "tunnel", "tempo", "tight", "wipe", "flash", "shift"]);
+  assert.deepEqual(cleanEdit({ style: "mix", slow: "few", fx: ["tempo", "gold", "neon", "bars", "bars", "movie=x", 7, "constructor", "comic", "replay"], extra: 1 }),
+    { style: "mix", slow: "few", fx: ["gold", "comic", "bars", "tempo"] });
+  assert.deepEqual(cleanEdit({ style: "mix", slow: "all" }), { style: "mix", slow: "all", fx: [] }, "nur Zeitlupe ist erlaubt");
+  assert.equal(cleanEdit({ style: "mix", fx: ["nichts"] }), null);
+  assert.equal(cleanEdit({ style: "mix", fx: "gold" }), null);
+  assert.deepEqual(cleanEdit({ style: "hard", slow: "off", fx: ["gold"] }), { style: "hard", slow: "off" }, "fertige Stile bleiben, wie sie sind");
+  assert.deepEqual(validateJob({ ...job, branding: { edit: { style: "mix", slow: "some", fx: ["split", "gold"] } } }).branding.edit, { style: "mix", slow: "some", fx: ["gold", "split"] });
+});
+
+test("Jede Mischung ergibt einen vollständigen Schnitt: kein Kill fehlt, jeder Zwischenschritt wird genau einmal benutzt", () => {
+  const all = mixes();
+  assert.ok(all.length > 150);
+  for (const edit of all)
+    for (const [width, height] of [[1920, 1080], [1080, 1920]]) {
+      const name = edit.fx.join("+");
+      const plan = planEdit({ parts, scenes, fps: 60, edit });
+      assert.equal(plan.parts.flatMap((p) => p.hits).length, 4, name);
+      for (const p of plan.parts) assert.equal(p.segments.reduce((s, x) => s + x.frames, 0), p.frames, name);
+      const { graph, inputs } = editGraph(plan, parts, { edit, width, height });
+      assert.doesNotMatch(graph, /NaN|undefined|Infinity|\[object|movie|https?:/, name);
+      assert.match(graph, /concat=n=6:v=1:a=1\[v\]\[a\]$/);
+      const labels = graph.replace(/'[^']*'/g, "").match(/\[[a-z]\w*\]/g);
+      for (const label of new Set(labels)) assert.equal(labels.filter((x) => x === label).length, ["[v]", "[a]"].includes(label) ? 1 : 2, `${name}: ${label}`);
+      assert.equal(/\[t1\]overlay/.test(graph), edit.fx.includes("bars") && width > height, name);
+      void inputs;
+    }
+  const part = { hits: [{ t: 1.25, count: 3, slow: 0.8 }], duration: 5 };
+  const look = (fx) => editEffects({ part, style: { style: "mix", slow: "some", fx }, fps: 60, width: 1920, height: 1080, index: 0 });
+  assert.match(look(["gold", "tunnel", "shift"]).filters, /vignette[\s\S]*/);
+  assert.equal(new Set(Object.keys(EDIT_FX).slice(0, 6).map((id) => look([id]).filters)).size, 6, "jede Farbe sieht anders aus");
+  for (const edit of all) for (const found of editEffects({ part, style: edit, fps: 60, width: 1920, height: 1080, index: 0 }).filters.match(/eq=brightness='[^']*'|chromashift=[^,]*,?[^']*'[^']*'/g) ?? [])
+    assert.doesNotMatch(found, /1\.25/, `${edit.fx}: nichts liegt auf dem Schuss`);
 });
 
 test("Auf dem Schuss liegt kein Blitz, kein Wackeln und kein Farbversatz", () => {

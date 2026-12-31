@@ -330,7 +330,8 @@ function cinemaSequence(job, take) {
     endTick: take.endTick,
     showOnlyDeathNotices: false,
     deathNoticesDuration: 5,
-    showXRay: false,
+    // Umrisse der Spieler durch Wände wie in den normalen Szenen (Nutzer, 31.12.2026: „es fehlt … der umriss des charakters“).
+    showXRay: job.xray,
     showAssists: true,
     playerVoicesEnabled: false,
     recordAudio: true,
