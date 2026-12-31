@@ -128,7 +128,11 @@
   Deathcams oder neben eigenen Kameraschnitten. Den Weg berechnet und prüft die Webseite. Jede Fahrt ist eine eigene Aufnahme mit
   hoher Bildrate; zu hören ist nur die normale Szene, die Tonspur der Fahrt dient allein dem Abgleich. Sie darf nie ein Video verhindern und nie einen
   Kill kosten: Fehlt sie, bleibt die normale Szene. Das TecMon-Overlay liegt unverändert darüber. Neue Arten nur mit neuer Capability;
-  die sechs ab `bullet` gehören zu `cinema-shot-v2` (Nutzerwunsch 31.12.2026, „pack welche dazu die fehlen“).
+  die sieben ab `bullet` gehören zu `cinema-shot-v2` (Nutzerwunsch 31.12.2026, „pack welche dazu die fehlen“).
+  Heldenbild (`hero`, `hero-frame.mjs`): stehende Kamera, zwei Aufnahmen derselben Ticks, die zweite mit `r_drawcsplayers 0` und ohne X-Ray.
+  Aus dem Unterschied entsteht der Umriss, nie mit einem KI-Modell oder geraten. `r_drawcsplayers` steht nur in Aufträgen mit Heldenbild und
+  jede andere Aufnahme setzt ihn wieder auf 1. Lässt sich der Spieler nicht sauber trennen, bleibt das ruhige Porträt. Höchstens `MAX_HERO`
+  je Auftrag. Gemalt wird nur auf dem angehaltenen Bild lange nach dem Schuss. Test `test/hero-frame.test.mjs` nicht lockern.
   CS2 verliert am Anfang und manchmal am Ende jeder Aufnahme Bilder, jedes Mal anders: Vor- und Nachlauf (`LEAD`, `EDGE`) nicht kürzen und
   die Lage nur über `cinemaWindow()` mit dem Tonabgleich (`soundShift()`) bestimmen, nie mit einem festen Versatz, sonst steht das Bild
   oder der Schuss liegt neben dem Ton. Die Umrisse der Spieler durch Wände (X-Ray) folgen dort derselben Wahl wie in den normalen Szenen

@@ -15,6 +15,9 @@ Node-Tests und drei weiteren echten CS2-Aufnahmen. Nicht geprüft: der Start üb
   Blockbuster, Rote Spur, Plakat oder Film noir. Dafür kamen neun frühere Kinoeffekte umgebaut zurück: Kinofilm, Nur Rot, Plakat, Leuchten,
   Unscharfer Rand, Farbe läuft aus, Schräglage, Reißschwenk und Lange Zeitlupe. Auf dem Schuss liegt weiter nichts. Alle 14 Designs sind
   als Video aus einer CS2-Szene gerechnet und angesehen.
+- **Heldenbild** (`cinema-shot-v2`): Nach dem letzten Kill hält das Bild kurz an, der Spieler steht frei vor unscharfem Hintergrund und bekommt
+  einen leuchtenden Umriss in Weiß, Gold und Violett. CS2 nimmt den Moment dafür zweimal auf, einmal ohne Spieler. Klappt das Freistellen nicht,
+  bleibt ein ruhiges Porträt.
 - **Sechs weitere Kamerafahrten** (Nutzerwunsch vom 31.12.2026, `cinema-shot-v2`): Kugelflug, Reißschwenk, Schwindel-Zoom, Mitfahrt,
   Gegenschuss und Drohnenflug. Es gelten dieselben Grenzen wie bei den ersten vier; findet die Webseite keinen freien Weg, bleibt die Szene, wie sie ist.
 - **Musik endet vor dem Outro:** Sie blendet mit der letzten Szene aus. In Intro und Outro läuft nur deren eigener Ton.

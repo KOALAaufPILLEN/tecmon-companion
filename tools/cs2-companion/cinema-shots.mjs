@@ -13,6 +13,8 @@ export const CINEMA_CAPABILITY = "cinema-shot-v1";
 export const CINEMA_MORE_CAPABILITY = "cinema-shot-v2";
 /** Je Auftrag; eine Fahrt kostet einen Demo-Sprung mit Vorlauf und viele Bilder. */
 export const MAX_CINEMA = 8;
+/** Heldenbilder je Auftrag: Jedes braucht zwei Aufnahmen, eine davon ohne Spieler. */
+export const MAX_HERO = 2;
 const MAX_KEYS = 64;
 const COORD = 65536;
 /**
@@ -28,7 +30,7 @@ const AHEAD = 1;
 /**
  * `fps` der Aufnahme, `dof` (Schärfentiefe: nah unscharf, nah scharf, fern scharf, fern unscharf), `look` (Kontrast, Helligkeit,
  * Sättigung, Gamma, Schärfe), `seconds` (kürzestes und längstes Stück im Spiel). Tempo: `run` ohne Treffer, `hit` ab einem
- * Treffer für `hold` Sekunden, `end` nach dem letzten Treffer, `land` im letzten Teil einer Fahrt ohne Treffer.
+ * Treffer für `hold` Sekunden, `end` nach dem letzten Treffer, `land` im letzten Teil (ab `turn`) einer Fahrt ohne Treffer.
  */
 export const CINEMA_SHOTS = Object.freeze({
   // Kranfahrt um zwei schnelle Kills.
@@ -51,6 +53,8 @@ export const CINEMA_SHOTS = Object.freeze({
   reverse: { fps: 240, dof: [0, 20, 3000, 6000], look: [1.02, 0.004, 0.92, 1.035, 0.12], seconds: [0.6, 1.5], run: 0.7, hit: 0.35, hold: 0.3, end: 0.6 },
   // Drohnenflug: nach dem letzten Kill hoch und weg vom Spieler.
   drone: { fps: 240, dof: [0, 20, 9000, 12000], look: [1.03, -0.006, 0.94, 1.02, 0.08], seconds: [0.8, 1.8], run: 0.8 },
+  // Heldenbild: kurzes Porträt mit stehender Kamera, dann hält das Bild an und der Spieler steht frei vor weichem Hintergrund (`hero-frame.mjs`).
+  hero: { fps: 240, dof: [0, 20, 130, 420], look: [1.015, 0.006, 0.94, 1.05, 0.14], seconds: [0.4, 0.8], run: 0.6, land: 0.25, turn: 0.36 },
 });
 
 /** `{ shot, keys: [[tick, x, y, z, pitch, yaw, fov], …] }`; nur für Szenen ohne eigene Kamera und ohne Deathcam. */
@@ -89,6 +93,8 @@ export function cinemaTakes(job, before = 0) {
       number: job.sequences.length + before + takes.length + 1,
       startTick: Math.max(1, keys[0][0] - LEAD), endTick: keys.at(-1)[0] + EDGE,
     });
+    // Dasselbe noch einmal ohne Spieler; aus dem Unterschied entsteht die freigestellte Figur.
+    if (shot === "hero") takes.push({ ...takes.at(-1), number: takes.at(-1).number + 1, fps: 60, plate: true });
   });
   return takes;
 }
@@ -118,6 +124,9 @@ export const cinemaCommands = (take) => take
       ...["near_blurry", "near_crisp", "far_crisp", "far_blurry"].map((name, i) => `r_dof_override_${name} ${take.dof[i]}`)]
   : ["cl_drawhud 1", "r_drawviewmodel 1", "r_dof_override 0"];
 
+/** Ab hier (Sekunden der Szene) steht ein Heldenbild still. */
+export const heroMoment = ({ from, to }) => from + (to - from) * CINEMA_SHOTS.hero.turn;
+
 /** So viel früher als der Kill-Tick ist der Schuss zu hören, wenn er nicht gemessen wurde (Sekunden). */
 const EARLY = 0.07;
 
@@ -141,7 +150,7 @@ export function cinemaPieces({ shot, from, to }, kills, fps) {
     add(t, spec.run);
     add(Math.min(t + spec.hold, hits[i + 1] ?? Infinity), spec.hit, true);
   });
-  if (spec.land) add(from + (to - from) * 0.6, spec.run);
+  if (spec.land) add(from + (to - from) * (spec.turn ?? 0.6), spec.run);
   add(to, hits.length ? spec.end : (spec.land ?? spec.run));
   return out;
 }

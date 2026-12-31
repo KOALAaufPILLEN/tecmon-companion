@@ -13,7 +13,7 @@
  */
 import { scriptedCut } from "./job.mjs";
 import { enemyTakes, MAX_ENEMY_TAKES } from "./enemy-view.mjs";
-import { cinemaSegment, cinemaTakes, MAX_CINEMA } from "./cinema-shots.mjs";
+import { cinemaSegment, cinemaTakes, MAX_CINEMA, MAX_HERO } from "./cinema-shots.mjs";
 
 export const SCRIPT_CAPABILITY = "camera-script-v1";
 export const SESSION_CAPABILITY = "camera-session-v1";
@@ -23,7 +23,7 @@ export const MARK_COMMAND = "tecmon_mark";
 export const MAX_MARKS = 24;
 const COORD = 65536;
 /** 40 Szenen, dazu Gegner-Sichten und Kinofahrten. */
-const MAX_SCENES = 40 + MAX_ENEMY_TAKES + MAX_CINEMA;
+const MAX_SCENES = 40 + MAX_ENEMY_TAKES + MAX_CINEMA + MAX_HERO;
 
 /** Kamera-Abschnitte des Auftrags in der Reihenfolge der Szenen. */
 export function scriptPlan(job) {

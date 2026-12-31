@@ -127,6 +127,8 @@ export function buildActions(recording, { tickRate, slots, cameras = [], script 
     add(setup, `mirv_streams record fps ${s.framerate ?? recording.framerate}`);
     // HUD, Waffe und Schärfentiefe nur anfassen, wenn der Auftrag Kinofahrten hat, und danach jedes Mal zurückstellen.
     if (sequences.some((q) => q.cinemaView)) for (const cmd of cinemaCommands(s.cinemaView ? s : null)) add(setup, cmd);
+    // Das leere Bild für ein Heldenbild: dieselbe Kamera ohne Spieler.
+    if (sequences.some((q) => q.plate)) add(setup, `r_drawcsplayers ${s.plate ? 0 : 1}`);
     add(Math.max(1, s.startTick - 4), "pause_playback");
     // CSDM #1238: erst zum Setup-Tick springen, dann spec_player, nie im selben Tick.
     const seek = tick(Math.max(1, s.startTick - SETTLE * rate - 1));

@@ -179,9 +179,9 @@ test("Im Schnitt ersetzt die Fahrt nur ihr Stück, das TecMon-Overlay bleibt dar
   assert.deepEqual(plan.parts[0].cines, []);
 });
 
-test("Die sechs Arten ab cinema-shot-v2 gehen denselben Weg: geprüft, eigene Aufnahme, Schnitt nur im eigenen Fenster", () => {
+test("Die Arten ab cinema-shot-v2 gehen denselben Weg: geprüft, eigene Aufnahme, Schnitt nur im eigenen Fenster", () => {
   // Länge in Ticks, wie sie die Webseite schickt; keine darf an den Grenzen des Companions scheitern.
-  const more = { bullet: 40, pan: 84, zoom: 50, track: 72, reverse: 94, drone: 78 };
+  const more = { bullet: 40, pan: 84, zoom: 50, track: 72, reverse: 94, drone: 78, hero: 36 };
   assert.deepEqual(Object.keys(CINEMA_SHOTS), ["crane", "descent", "portrait", "orbit", ...Object.keys(more)], "nur anhängen");
   for (const [shot, length] of Object.entries(more)) {
     const spec = validateJob(job([scene({ cinema: { shot, keys: keys(1106, 1106 + length) } })]));

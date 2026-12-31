@@ -11,7 +11,8 @@ import { badgeSeconds, validateJob } from "./job.mjs";
 import { videoText } from "./public/rewind/video-text.js";
 import { runTool } from "./managed-installation.mjs";
 import { enemyTakes } from "./enemy-view.mjs";
-import { cinemaTakes, cinemaWindow } from "./cinema-shots.mjs";
+import { CINEMA_SHOTS, cinemaTakes, cinemaWindow, heroMoment } from "./cinema-shots.mjs";
+import { heroFilm } from "./hero-frame.mjs";
 import { inParallel, workSlots } from "./parallel.mjs";
 import { filterGraph, withFilter } from "./video-filters.mjs";
 import { landscapeInputs, renderInputPanel, shortScene, SHORT, SHORT_GAMEPLAY_SECONDS, SHORT_MAX_SECONDS, TITLE_SECONDS } from "./input-overlay.mjs";
@@ -180,7 +181,8 @@ export async function renderBranding({
       for (const { scene, ...view } of views.filter(Boolean)) (sources[scene].enemies ??= []).push(view);
       if (views.length) progress(`Gegner-Sichten im Video: ${views.filter(Boolean).length} von ${views.length}.`);
       // Kinofahrten (cinema-shot-v1) ebenso; je Szene höchstens eine.
-      const shots = await inParallel(slots, cinemaTakes(job, enemyTakes(job).length), async (take) => {
+      const wanted = cinemaTakes(job, enemyTakes(job).length);
+      const shots = await inParallel(slots, wanted.filter((take) => !take.plate), async (take) => {
         const file = path.join(directory, sequenceFile(take, take.number - 1));
         try {
           if (!(await lstat(file)).isFile()) return null;
@@ -194,7 +196,10 @@ export async function renderBranding({
           let shift = null;
           const window = cinemaWindow(take, scene, job.tickRate, duration, sources[take.scene].info.duration, (from) => (shift = own && other ? soundShift(own, other, from) : null));
           if (hit) progress(`Kinofahrt ${take.shot}: ${shift === null ? "Ton nicht eindeutig, Lage nach der Dateilänge" : `am Ton ausgerichtet (${Math.round(shift * 1000)} ms)`}.`);
-          sources[take.scene].cinema = { ...source, shot: take.shot, filter: scene.filter, ...window };
+          const plate = wanted.find((p) => p.plate && p.scene === take.scene);
+          const hero = plate && (await heroTake(source, path.join(directory, sequenceFile(plate, plate.number - 1)), window, `hero-${take.number}`));
+          if (plate) progress(hero ? "Heldenbild: Spieler freigestellt." : "Heldenbild: Der Spieler ließ sich nicht sauber freistellen, es bleibt beim ruhigen Porträt.");
+          sources[take.scene].cinema = { ...(hero || source), shot: take.shot, filter: scene.filter, ...window };
           return true;
         } catch {
           return null;
@@ -587,6 +592,45 @@ export async function renderBranding({
       );
     }
     return await finishParts(hasDeathcam);
+    /**
+     * Heldenbild: dieselbe Aufnahme, ab `heroMoment()` mit dem angehaltenen, freigestellten Spieler. `null`, wenn das leere Bild fehlt
+     * oder die Figur nicht sauber zu trennen ist.
+     */
+    async function heroTake(source, plate, { from, window }, name) {
+      const width = Math.min(1920, w), height = 2 * Math.round((h * width) / w / 2);
+      const rate = CINEMA_SHOTS.hero.fps, at = heroMoment(window) - from, count = Math.ceil((window.to - from - at) * rate) + 4;
+      // Hin- und Rückweg mit derselben Farbmatrix, sonst springt beim Anhalten die Farbe.
+      const still = async (file, seek, output) => {
+        await execute({
+          launcher, exe: ffmpeg, cwd: work, files: [file],
+          args: ["-hide_banner", "-loglevel", "error", "-nostdin", "-y", ...seek, "-i", file.path, "-frames:v", "1", "-an", "-vf", `scale=${width}:${height}:flags=bicubic:in_color_matrix=bt601:in_range=tv,format=rgb24`, "-f", "rawvideo", output],
+        });
+        return readFile(output);
+      };
+      const files = ["a.rgb", "b.rgb", "film.rgb"].map((end) => path.join(work, `${name}-${end}`)), output = path.join(work, `${name}.mp4`);
+      try {
+        const directoryPath = path.relative(directoryReal, await realpath(plate));
+        if (directoryPath.startsWith("..") || path.isAbsolute(directoryPath) || !(await lstat(plate)).isFile()) return null;
+        const frame = await still({ path: source.file, sha256: source.sha256 }, ["-ss", at.toFixed(4)], files[0]);
+        const empty = await still({ path: plate, sha256: await fileHash(plate) }, ["-sseof", "-0.2"], files[1]);
+        if (!(await heroFilm({ frame, plate: empty, width, height, count, file: files[2] }))) return null;
+        await execute({
+          launcher, exe: ffmpeg, cwd: work, files: [{ path: source.file, sha256: source.sha256 }, { path: files[2], sha256: await fileHash(files[2]) }],
+          args: [
+            "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", source.file,
+            "-f", "rawvideo", "-pix_fmt", "rgb24", "-video_size", `${width}x${height}`, "-framerate", String(rate), "-i", files[2],
+            "-filter_complex", `[1:v]scale=${w}:${h}:flags=bicubic:out_color_matrix=bt601:out_range=tv,format=yuv420p,setpts=PTS-STARTPTS+${at.toFixed(5)}/TB[hero];[0:v]setpts=PTS-STARTPTS,format=yuv420p[take];[take][hero]overlay=0:0:eof_action=repeat:enable='gte(t,${(at - 0.5 / rate).toFixed(5)})',format=yuv420p[v]`,
+            "-map", "[v]", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "14", output,
+          ],
+        });
+        return { file: output, sha256: await fileHash(output) };
+      } catch (error) {
+        progress(`Heldenbild nicht möglich: ${String(error?.message || error).split("\n")[0].slice(0, 200)}`);
+        return null;
+      } finally {
+        for (const file of files) await rm(file, { force: true }).catch(() => {});
+      }
+    }
     /** Tonspur einer Aufnahme (48 kHz, mono, 16 Bit) oder `null`, wenn sie keine hat. */
     async function soundOf(source, name) {
       const output = path.join(work, `${name}.pcm`);

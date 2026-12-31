@@ -140,6 +140,7 @@ Punkt ist `[Tick, x, y, z, Neigung, Drehung, Bildwinkel]`.
 | `track` (v2) | neben dem laufenden Spieler her, vor dem ersten oder zwischen zwei Kills | 0,6 bis 1,6 s |
 | `reverse` (v2) | über die Schulter des Gegners auf den Schützen | 0,6 bis 1,5 s |
 | `drone` (v2) | nach dem Kill hoch und weg vom Spieler | 0,8 bis 1,8 s |
+| `hero` (v2) | Heldenbild: Bild hält an, Spieler freigestellt mit leuchtendem Umriss | 0,4 bis 0,8 s |
 
 1. **Weg:** Die Webseite berechnet ihn aus den Positionen der Demo und prüft ihn gegen das Kartenmodell. Der Companion prüft nur
    Grenzen und Reihenfolge und lehnt alles andere ab.
@@ -151,6 +152,12 @@ Punkt ist `[Tick, x, y, z, Neigung, Drehung, Bildwinkel]`.
    später oder endet früher, statt mit einem Standbild.
 4. **Umrisse:** Leuchtende Umriss-Linien der Spieler (X-Ray) zeigt die Fahrt nach derselben Wahl wie die normalen Szenen.
 5. **Fehler:** Fehlt die Aufnahme oder scheitert ihr Filter, bleibt an dieser Stelle die normale Sicht.
+
+**Heldenbild** (`hero-frame.mjs`): Die Kamera steht. CS2 nimmt dieselben Ticks zweimal auf, beim zweiten Mal ohne Spielerfiguren
+(`r_drawcsplayers 0`). `heroMask()` vergleicht beide Bilder: Was nur im ersten steht, ist die Figur. Schatten, Blut und Einschusslöcher
+fallen heraus. Ab `heroMoment()` ersetzt der Companion die Aufnahme durch gerechnete Bilder: Hintergrund unscharf in Violett und Gold, der
+Umriss zieht sich zusammen, die Figur bleibt scharf. Ist keine klare Figur zu erkennen oder ist sie am Rand abgeschnitten, bleibt das Porträt.
+Ein Heldenbild braucht zwei Aufnahmen und etwa zwölf Sekunden Rechenzeit in Full HD. Die Webseite plant höchstens eins je Video.
 
 Stand 31.12.2026: Aufnahme und Schnitt sind mit Wegen der Webseite in echtem CS2 geprüft. Der Start über die Webseite selbst steht noch aus.
 
