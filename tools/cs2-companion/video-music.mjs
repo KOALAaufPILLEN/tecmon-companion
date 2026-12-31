@@ -3,7 +3,8 @@
  *
  * Aus dem Auftrag kommt nur die Kennung eines Titels. Takt und Drop stehen fest im Katalog, die Tonspur kommt erst bei
  * Auswahl von einer festen Adresse und zählt nur mit passender Größe und Prüfsumme. Das Video richtet sich nach der Musik:
- * `alignBeats()` legt die Kills auf Schläge, `layMusic()` den Drop auf den ersten Kill, `mixMusic()` mischt mit dem Spielton.
+ * `layMusic()` legt den zweiten Drop auf den ersten Kill, `alignParts()` die weiteren Kills auf gemessene Akzente oder Schläge,
+ * `mixMusic()` mischt mit dem Spielton. Regeln dazu in `docs/video-music.md`.
  */
 import path from "node:path";
 import { createHash } from "node:crypto";
@@ -60,6 +61,8 @@ export function createMusicLibrary({ directory, userAgent = "TecMon-Companion", 
 }
 
 const beatOf = (track) => 60 / track.bpm;
+/** Vor dem Ende des Titels zurückspringen, sonst klingt der Schluss mitten im Video aus. */
+const CLOSING = 1;
 
 /** So viel darf das Tempo eines Stücks abweichen, damit ein Kill auf den Schlag fällt. Der Ton behält dabei seine Höhe. */
 const SQUEEZE = [0.82, 1.28];
@@ -93,104 +96,164 @@ function splitAt(pieces, kills) {
   return { pieces: out, marks: marks.filter((m) => m > 0) };
 }
 
-/**
- * Kills und das Ende eines Teils auf Schläge legen. Weggeschnitten wird nichts: Jedes Stück zwischen zwei Ankern läuft nur
- * etwas schneller oder langsamer. `clock` trägt den Takt von Teil zu Teil; ab dem ersten Kill zählt er dessen Schlag als Eins.
- */
-export function alignBeats({ pieces: input, kills, start, clock, scene }) {
-  const beat = clock.beat;
-  const half = beat / 2;
-  const { pieces, marks } = scene ? splitAt(input, kills) : { pieces: input, marks: [] };
-  const lengths = pieces.map(lasting);
-  const time = (index) => lengths.slice(0, index).reduce((a, b) => a + b, 0);
-  let anchors = [];
-  for (const mark of marks) if (time(mark) - (anchors.length ? time(anchors.at(-1)) : 0) >= TIGHT) anchors.push(mark);
-  if (anchors.length && time(pieces.length) - time(anchors.at(-1)) < TIGHT) anchors.pop();
-  anchors.push(pieces.length);
-  const [least, most] = scene ? SQUEEZE : SQUEEZE_FREE;
-  const grid = (k) => clock.phase + k * half;
-
-  /** Bester Weg über die Schläge; `null`, wenn ein Anker keinen erreichbaren Schlag hat. */
-  function solve(list) {
-    // Der allererste Kill legt fest, welcher Schlag die Eins ist; alle weiteren zählen von ihm aus (`base`).
-    let states = [{ at: start, cost: 0, path: [], base: clock.locked || list.length < 2 ? 0 : null }];
-    let before = 0;
-    for (const [i, anchor] of list.entries()) {
-      const size = time(anchor) - time(before);
-      const end = i === list.length - 1;
-      const next = new Map();
-      for (const s of states)
-        for (let k = Math.ceil((s.at + size * least - clock.phase) / half - 1e-6); grid(k) <= s.at + size * most + 1e-6; k++) {
-          const off = (grid(k) - s.at) / size - 1;
-          // Ganze Schläge klingen besser als halbe, die Eins eines Takts am besten.
-          const base = s.base ?? k;
-          const step = (((s.base === null ? k : k - base) % 8) + 8) % 8;
-          const key = `${base}:${k}`;
-          const cost = s.cost + (off * 10) ** 2 * Math.min(2, Math.max(0.5, size)) + (step % 2 ? (end ? 0.6 : 1.4) : step === 0 ? -0.35 : 0);
-          if (!next.has(key) || next.get(key).cost > cost) next.set(key, { at: grid(k), cost, path: [...s.path, k], base });
-        }
-      if (!next.size) return null;
-      states = [...next.values()];
-      before = anchor;
-    }
-    return states.reduce((a, b) => (b.cost < a.cost ? b : a)).path;
-  }
-
-  let list = anchors;
-  let path = solve(list);
-  // Unerreichbare Anker fallen einzeln weg, das Ende zuletzt; so bleibt jeder andere Kill auf dem Schlag.
-  while (!path && list.length > 1) {
-    const gaps = list.slice(0, -1).map((a, i) => time(a) - (i ? time(list[i - 1]) : 0));
-    list = list.toSpliced(gaps.indexOf(Math.min(...gaps)), 1);
-    path = solve(list);
-  }
-  if (!path) return { pieces, on: 0 };
-  const out = [];
-  let from = 0;
-  let at = start;
-  list.forEach((anchor, i) => {
-    const factor = (grid(path[i]) - at) / (time(anchor) - time(from));
-    for (const p of pieces.slice(from, anchor)) out.push(p.hold === undefined ? { ...p, speed: p.speed / factor } : { ...p, hold: p.hold * factor });
-    from = anchor;
-    at = grid(path[i]);
-  });
-  if (list.length > 1 && !clock.locked) {
-    clock.phase = grid(path[0]);
-    clock.locked = true;
-  }
-  return { pieces: out, on: list.length - 1 };
+/** Stelle, an der ein langer Titel zurückspringt: ganze Sätze ab dem zweiten Drop, zurück zum ersten. */
+function loopOf(track) {
+  const bar = 4 * beatOf(track);
+  const drop = dropOf(track);
+  const bars = Math.max(1, Math.floor(((track.loopEnd ?? track.seconds - CLOSING) - drop) / bar + 1e-6));
+  // Vier Takte sind ein Satz; dort klingt der Sprung zurück wie Absicht. Zwischen beiden Drops liegen immer ganze Takte.
+  const last = drop + (bars >= 4 ? bars - (bars % 4) : bars) * bar;
+  return { bar, last, back: drop - Math.round((drop - track.drop) / bar) * bar };
 }
 
-/** Neuer Takt für ein Video; die Eins liegt zunächst am Beginn der ersten Szene (`phase`). */
-export const beatClock = (track) => ({ beat: beatOf(track), phase: 0, locked: false });
+/** Der Drop für den ersten Kill: der zweite, denn dort sind die Titel am stärksten. */
+const dropOf = (track) => track.hits?.[0] ?? track.drop;
 
-/** So lange darf es nach dem Intro höchstens still bleiben, damit der erste Drop genau auf dem ersten Kill liegt. */
+/** Gemessene Akzente in Sekunden nach dem ersten Kill, auch in späteren Durchgängen eines langen Videos. */
+function accentsOf(track, until) {
+  const { last, back } = loopOf(track);
+  const out = [];
+  for (let shift = 0; shift < until; shift += last - back)
+    out.push(...(track.hits ?? []).filter((t) => t < last - 1e-6).map((t) => shift + t - dropOf(track)));
+  return out;
+}
+
+/** So nah am halben Schlag (Sekunden) ersetzt ein Akzent diesen Schlag; weiter weg ist er ein eigenes Ziel. */
+const SAME = 0.03;
+/** Preis eines Akzents: So viel mehr Tempoänderung darf er kosten als ein gewöhnlicher Schlag. */
+const ACCENT = -5;
+
+/**
+ * Kills und das Ende jedes Teils auf die Musik legen, für alle Teile zusammen. Weggeschnitten wird nichts: Jedes Stück zwischen
+ * zwei Ankern läuft nur etwas schneller oder langsamer. Der allererste Kill bleibt, wo er ist; auf ihn fällt der Drop, und ab
+ * ihm zählt der Takt. Alle weiteren Kills nehmen am liebsten einen gemessenen Akzent, sonst einen Schlag. Teile enden auf
+ * Schlägen. `items`: `{ pieces, kills, scene }` je Teil, `start` der Beginn des ersten in Sekunden.
+ */
+export function alignParts({ items, start, clock }) {
+  const half = clock.beat / 2;
+  const jobs = items.map(({ pieces: input, kills, scene }) => {
+    const { pieces, marks } = scene ? splitAt(input, kills) : { pieces: input, marks: [] };
+    const sums = [0];
+    for (const p of pieces) sums.push(sums.at(-1) + lasting(p));
+    const anchors = [];
+    for (const mark of marks) if (sums[mark] - (anchors.length ? sums[anchors.at(-1)] : 0) >= TIGHT) anchors.push(mark);
+    if (anchors.length && sums.at(-1) - sums[anchors.at(-1)] < TIGHT) anchors.pop();
+    anchors.push(pieces.length);
+    return { pieces, sums, anchors, bounds: scene ? SQUEEZE : SQUEEZE_FREE, loose: false };
+  });
+  const lead = jobs.findIndex((job) => job.anchors.length > 1);
+
+  /** Erreichbare Ziele mit ihrem Preis. Vor dem ersten Kill zählt der Takt ab `start`, Akzente gibt es dort noch nicht. */
+  function targets(at, size, [least, most], phase, locked, end) {
+    const from = at + size * least, to = at + size * most;
+    const accents = locked && !end ? clock.accents.map((t) => phase + t).filter((t) => t >= from && t <= to) : [];
+    const out = accents.map((t) => ({ at: t, price: ACCENT, accent: true }));
+    for (let k = Math.ceil((from - phase) / half - 1e-6); phase + k * half <= to + 1e-6; k++) {
+      const step = ((k % 8) + 8) % 8;
+      const beat = phase + k * half;
+      // Ganze Schläge klingen besser als halbe, die Eins eines Takts am besten.
+      if (!accents.some((t) => Math.abs(t - beat) <= SAME)) out.push({ at: beat, price: step % 2 ? (end ? 0.6 : 1.4) : step === 0 ? -0.35 : 0 });
+    }
+    return out;
+  }
+
+  /** Bester Weg durch alle Teile; hat ein Teil kein erreichbares Ziel, seine Nummer. */
+  function solve() {
+    let states = [{ at: start, cost: 0, phase: start, goal: null, before: null }];
+    for (const [i, { sums, anchors, bounds, loose }] of jobs.entries()) {
+      let from = 0;
+      for (const [k, anchor] of anchors.entries()) {
+        const size = sums[anchor] - sums[from];
+        const end = k === anchors.length - 1;
+        const first = i === lead && k === 0;
+        const next = new Map();
+        for (const s of states) {
+          let goals;
+          // Auf dem Bildraster, damit das Bild des ersten Kills und der Drop auf dieselbe Stelle fallen.
+          if (first) goals = [{ at: Math.round((s.at + size) * clock.fps) / clock.fps, price: 0, accent: clock.accents.length > 0 }];
+          else if (end && loose) goals = [{ at: s.at + size, price: 0 }];
+          else goals = targets(s.at, size, bounds, s.phase, lead >= 0 && (i > lead || (i === lead && k > 0)), end);
+          for (const goal of goals) {
+            const off = size > 0 ? (goal.at - s.at) / size - 1 : 0;
+            const cost = s.cost + (off * 10) ** 2 * Math.min(2, Math.max(0.5, size)) + goal.price;
+            const phase = first ? goal.at : s.phase;
+            const key = `${Math.round(phase * 1e4)}:${Math.round(goal.at * 1e4)}`;
+            if (!next.has(key) || next.get(key).cost > cost) next.set(key, { at: goal.at, cost, phase, goal, before: s });
+          }
+        }
+        if (!next.size) return { stuck: i };
+        states = [...next.values()];
+        from = anchor;
+      }
+    }
+    const path = [];
+    for (let s = states.reduce((a, b) => (b.cost < a.cost ? b : a)); s.goal; s = s.before) path.unshift(s.goal);
+    return { path };
+  }
+
+  let found = solve();
+  // Unerreichbare Anker fallen einzeln weg, der dichteste zuerst; zuletzt behält der Teil einfach sein Tempo.
+  while (found.stuck !== undefined) {
+    const job = jobs[found.stuck];
+    const { anchors, sums } = job;
+    const fixed = found.stuck === lead ? 1 : 0;
+    if (anchors.length - 1 > fixed) {
+      const gaps = anchors.slice(0, -1).map((a, i) => (i < fixed ? Infinity : sums[a] - (i ? sums[anchors[i - 1]] : 0)));
+      anchors.splice(gaps.indexOf(Math.min(...gaps)), 1);
+    } else job.loose = true;
+    found = solve();
+  }
+
+  let at = start;
+  let step = 0;
+  return jobs.map(({ pieces, sums, anchors }) => {
+    const out = [];
+    const begin = at;
+    let from = 0;
+    let accents = 0;
+    for (const anchor of anchors) {
+      const goal = found.path[step++];
+      const factor = (goal.at - at) / (sums[anchor] - sums[from]);
+      for (const p of pieces.slice(from, anchor)) out.push(p.hold === undefined ? { ...p, speed: p.speed / factor } : { ...p, hold: p.hold * factor });
+      if (goal.accent) accents++;
+      from = anchor;
+      at = goal.at;
+    }
+    return { pieces: out, start: begin, on: anchors.length - 1, accents };
+  });
+}
+
+/** Takt und Akzente eines Titels für ein Video mit `fps` Bildern je Sekunde. */
+export const beatClock = (track, fps = 60) => ({ beat: beatOf(track), fps, accents: accentsOf(track, 600) });
+
+/** So lange darf es nach dem Intro höchstens still bleiben, damit der Drop genau auf dem ersten Kill liegt. */
 const LATEST = 0.5;
-/** Vor dem Ende des Titels zurückspringen, sonst klingt der Schluss mitten im Video aus. */
-const CLOSING = 1;
+/** So weit vor der Eins springt ein langer Titel zurück. */
+const EARLY = 0.02;
 
 /**
  * Welche Stelle des Titels wann läuft: `{ at, from, to }` in Sekunden (Video, Titel, Titel). Vor `after`, dem Ende des
- * Intros, läuft keine Musik (Nutzerwunsch 31.12.2026). Der Drop fällt auf `first`, liegt der zu weit hinten, dann ganze
- * Takte davor. Lange Videos springen auf einer Eins hinter den Drop zurück.
+ * Intros, läuft keine Musik (Nutzerwunsch 31.12.2026). Der zweite Drop fällt auf `first`; läuft bis dahin mehr Video als der
+ * Titel vor dem Drop hat, setzt er ganze Takte früher ein. Lange Videos springen am Satzende zum ersten Drop zurück.
  */
 export function layMusic({ track, first, duration, after = 0 }) {
-  const bar = 4 * beatOf(track);
-  let begin = first - track.drop;
+  const { bar, last, back } = loopOf(track);
+  let begin = first - dropOf(track);
   while (begin > after + LATEST) begin -= bar;
-  const bars = Math.max(1, Math.floor(((track.loopEnd ?? track.seconds - CLOSING) - track.drop) / bar + 1e-6));
-  // Vier Takte sind ein Satz; dort klingt der Sprung zurück zum Drop wie Absicht.
-  const last = track.drop + (bars >= 4 ? bars - (bars % 4) : bars) * bar;
   const pieces = [];
   let at = Math.max(after, begin);
   let from = at - begin;
   // Beginnt die Musik weit hinten im Titel, startet sie dort schon im zweiten Durchgang.
-  while (from >= last) from -= last - track.drop;
+  while (from >= last) from -= last - back;
+  // Der Sprung liegt etwas vor der Eins, damit ihr Anschlag aus der Blende heraus ist.
+  let edge = last - EARLY;
+  while (from >= edge) edge += EARLY;
   while (at < duration) {
-    const size = Math.min(last - from, duration - at);
+    const size = Math.min(edge - from, duration - at);
     pieces.push({ at, from, to: from + size });
     at += size;
-    from = track.drop;
+    from = back - (last - edge);
+    edge = last - EARLY;
   }
   return pieces;
 }

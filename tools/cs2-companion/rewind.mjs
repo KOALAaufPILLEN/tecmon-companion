@@ -321,7 +321,7 @@ export async function renderRewind({
     ]),
     { name: "rewind-outro", kind: "rewind-outro", duration: titles.outro.duration, run: () => title("outro", last) },
   ];
-  prepare(steps.map(({ run, ...part }) => part));
+  await prepare(steps.map(({ run, ...part }) => part));
   progress(`TecMon-Overlay für Szenen und Titel: bis zu ${Math.min(slots, steps.length)} gleichzeitig …`);
   // Lange Teile zuerst, damit am Ende nicht alle auf einen einzelnen warten.
   await inParallel(slots, [...steps].sort((a, b) => b.duration - a.duration), (step) => step.run());

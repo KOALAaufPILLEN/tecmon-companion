@@ -12,8 +12,10 @@ ganze Weg am Stück unter Windows und ein echter YouTube-Upload. Ob YouTube eine
 
 - **22 Titel** von Drift Phonk über Drum & Bass bis Nu Metal, wählbar auf der Webseite im Schritt „Skins & Look“. Ohne Auswahl bleibt es
   beim Spielton.
-- **Im Takt:** Das Spiel läuft zwischen den Kills minimal schneller oder langsamer, damit jeder Kill auf einen Schlag fällt. Der Drop kommt
-  beim ersten Kill. Kein Kill fällt weg, und es geht mit jedem Videostil, der Zeitlupe und im Short.
+- **Im Takt:** Das Spiel läuft zwischen den Kills minimal schneller oder langsamer, damit jeder Kill auf einen Schlag fällt. Der zweite,
+  größere Drop kommt beim ersten Kill, weitere Kills landen bevorzugt auf den elf stärksten Akzenten des Titels. Kein Kill fällt weg, und es geht mit jedem Videostil, der Zeitlupe und im Short.
+- **Der Schuss zählt, nicht der Kill-Tick:** Die Demo meldet einen Kill 30 bis 70 ms nach dem Schuss. TecMon misst den Schuss in der
+  Tonspur und legt genau ihn auf die Musik.
 - **Erst nach dem Intro:** Im Intro läuft nur dessen eigener Ton. Die Musik setzt mit der ersten Szene ein, auch im Short.
 - **Mischung:** Bei jedem Schuss, der trifft, gibt die Musik kurz nach. Drei Lautstärken.
 - Der gewählte Titel (etwa 1 MB) wird einmal geladen und geprüft. Klappt das nicht, entsteht das Video ohne Musik.

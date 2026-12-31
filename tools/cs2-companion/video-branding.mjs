@@ -6,6 +6,7 @@ import { sha256, BRANDING_FILES, MOTION_FILES, WORDMARK_SHA256, ADDRESS_SHA256 }
 import { renderRewind, rewindCuts } from "./rewind.mjs";
 import { editGraph, editScenes, planEdit, PLAIN_EDIT } from "./video-edit.mjs";
 import { layMusic, mixMusic, musicInput } from "./video-music.mjs";
+import { onShots } from "./shot-onset.mjs";
 import { badgeSeconds, validateJob } from "./job.mjs";
 import { videoText } from "./public/rewind/video-text.js";
 import { runTool } from "./managed-installation.mjs";
@@ -214,6 +215,8 @@ export async function renderBranding({
     const cutSize = { width: job.short ? SHORT.width : w, height: job.short ? SHORT.height : h };
     /** Geplanter Schnitt der Rewind-Teile: `{ list, attempts, takes, error }`, sonst null. */
     let planned = null;
+    /** Kills auf dem hörbaren Schuss, je Auftrag einmal gemessen (`heardScenes()`). */
+    let heard = null;
     /** Vorsatz für Dateinamen, damit der FFmpeg-Weg nach einem Rewind-Fehler nichts Altes trifft. */
     let stage = "cut";
     /** `overlay` legt das TecMon-Overlay als zweite Bildspur daneben, damit Edit-Effekte nur das Spiel treffen. */
@@ -340,7 +343,7 @@ export async function renderBranding({
         await rewind({
           job, sources, work, assets, address, wordmark, execute, ffmpeg, launcher,
           artifact, encode, progress, displayName: visualPlayerName, map: mapLabel(job.map), slots,
-          prepare: (list) => (planned = { list, attempts: cutAttempts(list), takes: [], error: null }),
+          prepare: async (list) => (planned = { list, attempts: await cutAttempts(list), takes: [], error: null }),
         });
         const made = planned.error
           ? await cutAll(planned.takes, planned.attempts, 1, planned.error)
@@ -559,19 +562,49 @@ export async function renderBranding({
       );
     }
     return await finishParts(hasDeathcam);
+    /**
+     * Szenen mit ihren Kills in Sekunden. Mit Musik zählt der Moment, in dem der Schuss in der Aufnahme zu hören ist, sonst
+     * der Tick der Demo. Lässt sich die Tonspur nicht lesen, entsteht das Video trotzdem.
+     */
+    function heardScenes() {
+      if (!music) return Promise.resolve(editScenes(job));
+      return (heard ??= (async () => {
+        const scenes = editScenes(job);
+        progress("Schüsse werden in der Tonspur gesucht …");
+        const sounds = await inParallel(slots, sources, async (source, i) => {
+          if (!scenes[i].kills.length) return null;
+          const output = path.join(work, `shots-${i}.pcm`);
+          try {
+            await execute({
+              launcher, exe: ffmpeg, cwd: work, files: [{ path: source.file, sha256: source.sha256 }],
+              args: ["-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", source.file, "-map", "0:a:0", "-vn", "-af", "aresample=48000:async=1:first_pts=0", "-ac", "1", "-c:a", "pcm_s16le", "-f", "s16le", output],
+            });
+            return await readFile(output);
+          } catch {
+            return null;
+          } finally {
+            await rm(output, { force: true });
+          }
+        });
+        const { measured, scenes: shots } = onShots(scenes, sounds);
+        progress(`Schüsse in der Tonspur: ${measured} von ${scenes.reduce((sum, s) => sum + s.kills.length, 0)} Kills genau gemessen.`);
+        return shots;
+      })());
+    }
     /** Pläne in der Reihenfolge, in der sie versucht werden; `null` ist der normale Schnitt ohne Edit-Stil. */
-    function cutAttempts(list) {
+    async function cutAttempts(list) {
       const { edit } = job.branding;
       // Mit Gegner-Sicht zuerst derselbe Schnitt noch einmal ohne sie (siehe `cutPart`), dann erst ein einfacherer.
       const views = sources.some((s) => s.enemies?.length);
       if (!edit && !music) return views ? [null, null] : [null];
       const styles = [edit ?? PLAIN_EDIT];
+      const scenes = await heardScenes();
       // Zeitlupe verlängert das Video; ein Short darf dadurch nicht über drei Minuten kommen.
       if (job.short && edit && edit.slow !== "off") styles.push({ ...edit, slow: "off" });
       const attempts = [];
       for (const style of styles) {
         try {
-          const plan = planEdit({ parts: list, scenes: editScenes(job), fps, edit: style, music });
+          const plan = planEdit({ parts: list, scenes, fps, edit: style, music });
           if (job.short && plan.duration > SHORT_MAX_SECONDS) progress("Dieser Schnitt wäre für ein Short länger als drei Minuten. Neuer Versuch mit einem kürzeren …");
           else attempts.push({ style, plan });
         } catch (error) {
@@ -632,8 +665,8 @@ export async function renderBranding({
       return final;
     }
     /** Mischung für den fertigen Schnitt: Treffer und Titelteile in Sekunden des ganzen Videos. */
-    function mixFor(attempt, list) {
-      const scenes = editScenes(job);
+    async function mixFor(attempt, list) {
+      const scenes = await heardScenes();
       const cut = attempt?.plan.parts ?? list.map((part) => ({
         duration: Math.round(part.duration * fps) / fps,
         hits: part.scene === undefined ? [] : scenes[part.scene].kills.filter((k) => k.t >= 0 && k.t < part.duration),
@@ -648,7 +681,7 @@ export async function renderBranding({
         duration += part.duration;
       });
       const pieces = layMusic({ track: music, first: hits[0] ?? first ?? 0, duration, after: first ?? 0 });
-      if (attempt) progress(`Musik im Takt: ${attempt.plan.onBeat} von ${hits.length} Kills liegen auf einem Schlag.`);
+      if (attempt) progress(`Musik im Takt: ${attempt.plan.onBeat} von ${hits.length} Kills liegen auf einem Schlag, ${attempt.plan.accents} davon auf einem Akzent des Titels.`);
       return mixMusic({ track: music, level: job.branding.music?.level, pieces, duration, hits, titles });
     }
     /** Fertige Teile aneinanderhängen: Bild unverändert übernehmen, Ton einmal am Stück komprimieren, mit Musik gemischt. */
@@ -672,7 +705,7 @@ export async function renderBranding({
         });
         if (music) {
           try {
-            const graphName = await artifact(`${stage}-music.graph`, mixFor(attempt, parts));
+            const graphName = await artifact(`${stage}-music.graph`, await mixFor(attempt, parts));
             return await join(musicInput(music), [artifacts.get(graphName), { path: music.file, sha256: music.sha256 }], ["-/filter_complex", graphName, "-map", "[mix]"]);
           } catch (error) {
             progress("Die Musik ließ sich nicht dazumischen, das Video entsteht ohne sie. " + error.message);
@@ -690,7 +723,7 @@ export async function renderBranding({
           before: "",
           part: { ...part, from: { video: "[0:v:0]", overlay: "[0:v:1]", audio: "[0:a]" } },
         }));
-        const attempts = cutAttempts(parts);
+        const attempts = await cutAttempts(parts);
         // Ohne Deathcam blendet der normale Schnitt weich über, das geht nur mit allen Teilen zusammen.
         if (!exactCuts) attempts.pop();
         try {

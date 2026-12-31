@@ -129,6 +129,10 @@
 - Musik setzt erst nach dem Intro ein, nie vorher (Nutzerwunsch 31.12.2026, „nur nach den Intro anfangen“). Im Intro läuft nur dessen Ton.
 - Die Musik läuft immer im Originaltempo. Das Spiel passt sich an: kleine Tempounterschiede zwischen den Kills, nie ein weggeschnittener
   Kill. Overlay, Intro und Outro folgen derselben Zeitachse. Kills müssen hörbar bleiben, die Mischung darf nie übersteuern.
+- Kills auf der Musik (Sync-Anleitung des Nutzers, 31.12.2026): Der zweite Drop (`hits[0]`) fällt auf den ersten Kill, weitere Kills am liebsten
+  auf die elf gemessenen Akzente je Titel, sonst auf einen Schlag. Nur Schüsse, die treffen, sind Ziele. Maßgeblich ist der hörbare Schuss aus
+  der Tonspur (`shot-onset.mjs`), nicht der Kill-Tick, und nie ein pauschaler Versatz. Bild und Knall nicht voneinander trennen. Akzente
+  nur aus einer Messung am Titel ändern, nie nach Gefühl.
 - Musik darf nie ein Video verhindern: Fehlt der Titel oder scheitert die Mischung, entsteht das Video ohne sie, mit Grund im Protokoll.
 - Nie versprechen, dass YouTube keinen Anspruch meldet. Die Webseite nennt den Titel mit KI-Hinweis. Test `test/video-music.test.mjs`
   nicht lockern, Details in [Musik](docs/video-music.md).

@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { tmpdir } from "node:os";
 import { mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
-import { alignBeats, beatClock, cleanMusic, createMusicLibrary, layMusic, mixMusic, musicInput, MUSIC_CAPABILITY, MUSIC_LEVELS, MUSIC_TRACKS } from "../video-music.mjs";
+import { alignParts, beatClock, cleanMusic, createMusicLibrary, layMusic, mixMusic, musicInput, MUSIC_CAPABILITY, MUSIC_LEVELS, MUSIC_TRACKS } from "../video-music.mjs";
 import { MUSIC_COMMIT } from "../video-music-tracks.mjs";
 import { EDIT_STYLES, PLAIN_EDIT, planEdit } from "../video-edit.mjs";
+import { findShot, onShots, SHOT_WINDOW } from "../shot-onset.mjs";
 import { validateJob } from "../job.mjs";
 import { jobProgress } from "../job-progress.mjs";
 import { sha256, verifyBrandingPack } from "../branding-assets.mjs";
@@ -44,6 +45,11 @@ test("Katalog: 22 Titel mit fester Datei, Größe, Prüfsumme und Takt; der Drop
     assert.ok(bytes.length < 2_000_000);
     assert.ok(track.bpm >= 90 && track.bpm <= 180 && track.seconds > 50 && track.level > 0.02 && track.level < 0.5, id);
     assert.ok(Math.abs(track.drop / (60 / track.bpm) - 16) < 0.3, `${id}: Drop bei ${track.drop} s`);
+    // Elf geprüfte Akzente ab dem zweiten Drop; zwischen beiden Drops liegen ganze Takte, sonst springt eine Schleife aus dem Takt.
+    assert.equal(track.hits.length, 11, id);
+    track.hits.forEach((t, i) => assert.ok(t < track.seconds && (!i || t > track.hits[i - 1] + 0.3), `${id}: Akzent ${i + 1}`));
+    const bars = (track.hits[0] - track.drop) / (240 / track.bpm);
+    assert.ok(bars > 8 && Math.abs(bars - Math.round(bars)) * (240 / track.bpm) < 0.02, `${id}: ${bars} Takte zwischen den Drops`);
   }
 });
 
@@ -86,7 +92,8 @@ const scenes = [
   { kills: [], outside: [] },
 ];
 
-test("Kills liegen bei jedem Tempo und in jedem Stil auf einem Schlag, und kein Bild fällt weg", () => {
+test("Der erste Kill liegt auf dem zweiten Drop, alle weiteren auf Akzent oder Schlag, und kein Bild fällt weg", () => {
+  let strong = 0, total = 0;
   for (const track of Object.values(MUSIC_TRACKS))
     for (const edit of [PLAIN_EDIT, ...Object.keys(EDIT_STYLES).flatMap((style) => ["off", "some"].map((slow) => ({ style, slow })))]) {
       const label = `${track.title}, ${edit.style || "ohne Stil"}, Zeitlupe ${edit.slow}`;
@@ -97,9 +104,15 @@ test("Kills liegen bei jedem Tempo und in jedem Stil auf einem Schlag, und kein 
       const hits = [];
       plan.parts.forEach((part) => { hits.push(...part.hits.map((h) => at + h.t)); at += part.duration; });
       assert.equal(hits.length, 7, label);
-      const off = hits.map((t) => (t - hits[0]) / half).map((q) => Math.abs(q - Math.round(q)) * half);
-      const on = off.filter((d) => d < 1.6 / 60).length;
-      assert.ok(on >= 5 && plan.onBeat >= 6, `${label}: nur ${on} auf dem Schlag, geplant ${plan.onBeat}`);
+      const pieces = layMusic({ track, first: hits[0], duration: plan.duration, after: plan.parts[0].duration });
+      const heard = (t) => { const p = pieces.findLast((q) => q.at <= t + 1e-6); return p.from + t - p.at; };
+      assert.ok(Math.abs(heard(hits[0]) - track.hits[0]) < 1e-6, `${label}: Drop nicht auf dem ersten Kill`);
+      // Akzente sind an der Stelle des Titels geprüft, die dort wirklich läuft.
+      const off = hits.map((t) => Math.min(...track.hits.map((a) => Math.abs(a - heard(t))), Math.abs((t - hits[0]) / half - Math.round((t - hits[0]) / half)) * half));
+      const on = off.filter((d) => d < 0.6 / 60).length;
+      assert.ok(on >= 6 && plan.onBeat >= 6, `${label}: nur ${on} im Takt, geplant ${plan.onBeat}`);
+      strong += plan.accents;
+      total += hits.length;
       assert.ok(Math.abs(plan.duration / without.duration - 1) < 0.08, `${label}: ${without.duration} → ${plan.duration} s`);
       // Intro und Outro behalten ihr Tempo; jede Szene zeigt dieselben Sekunden der Aufnahme wie ohne Musik.
       for (const i of [0, 6]) assert.equal(plan.parts[i].duration, without.parts[i].duration, label);
@@ -107,53 +120,88 @@ test("Kills liegen bei jedem Tempo und in jedem Stil auf einem Schlag, und kein 
       plan.parts.forEach((p, i) => span(p).forEach((v, k) => assert.ok(Math.abs(v - span(without.parts[i])[k]) < 0.05, label)));
       assert.equal(plan.parts.reduce((sum, p) => sum + p.frames, 0), Math.round(plan.duration * 60), label);
     }
+  assert.ok(strong / total > 0.35, `nur ${strong} von ${total} auf einem Akzent`);
   assert.equal(planEdit({ parts, scenes, fps: 60, edit: PLAIN_EDIT }).onBeat, undefined);
 });
 
 test("Das Tempo ändert sich nur wenig, und ein Ziel ohne erreichbaren Schlag bleibt einfach stehen", () => {
-  const clock = beatClock({ bpm: 100 });
+  const clock = beatClock({ bpm: 100, drop: 9.6, seconds: 60 });
   const pieces = [{ from: 0, to: 9, speed: 1 }];
-  const fitted = alignBeats({ pieces, kills: kills(2.9, 3.05, 6.2), start: 0, clock, scene: true });
+  const [fitted] = alignParts({ items: [{ pieces, kills: kills(2.9, 3.05, 6.2), scene: true }], start: 0, clock });
   assert.equal(fitted.on, 2, "zwei Kills im selben Moment teilen sich einen Schlag");
   assert.ok(fitted.pieces.every((p) => p.speed > 0.77 && p.speed < 1.23));
-  assert.ok(clock.locked);
-  assert.equal(alignBeats({ pieces: [{ from: 0, to: 0.05, speed: 1 }], kills: [], start: 0.1, clock, scene: true }).on, 0);
+  assert.ok(Math.abs(fitted.pieces[0].speed - 1) < 0.01, "bis zum ersten Kill bleibt das Tempo");
+  const tiny = [{ from: 0, to: 0.05, speed: 1 }];
+  assert.deepEqual(alignParts({ items: [{ pieces: tiny, kills: [], scene: true }], start: 0.1, clock }).map(({ on, pieces: p }) => [on, p.length]), [[0, 1]]);
+  const mixed = alignParts({ items: [{ pieces: tiny, kills: [], scene: true }, { pieces, kills: kills(2.9), scene: true }], start: 0.1, clock });
+  assert.equal(mixed[1].on, 1, "ein Teil ohne Ziel hält die anderen nicht auf");
 });
 
-test("Der Drop fällt auf den ersten Kill, lange Videos laufen auf der Eins weiter", () => {
-  const track = { bpm: 120, drop: 8, seconds: 60 };
-  for (const [first, duration] of [[8.4, 30], [6, 20], [14, 40], [9, 400], [120, 300], [0.5, 3]]) {
-    const pieces = layMusic({ track, first, duration });
-    assert.ok(pieces[0].at <= 0.5, "höchstens kurze Stille am Anfang");
-    assert.ok(Math.abs(pieces.at(-1).at + pieces.at(-1).to - pieces.at(-1).from - duration) < 1e-6);
-    pieces.forEach((p, i) => {
-      assert.ok(p.from >= 0 && p.to <= track.seconds && p.to > p.from);
-      if (i) assert.ok(Math.abs(p.at - (pieces[i - 1].at + pieces[i - 1].to - pieces[i - 1].from)) < 1e-6 && p.from === track.drop);
-      // Jede Stelle des Titels bleibt im selben Takt wie der erste Kill.
-      const bars = (first - p.at - (track.drop - p.from)) / 2;
-      assert.ok(Math.abs(bars - Math.round(bars)) < 1e-6);
-    });
-  }
-  const [only] = layMusic({ track, first: 8.4, duration: 30 });
-  assert.ok(Math.abs(only.at + track.drop - only.from - 8.4) < 1e-9);
+test("Lange Videos springen am Satzende zum ersten Drop zurück und bleiben im Takt", () => {
+  const plain = { bpm: 120, drop: 8, seconds: 60 };
+  for (const track of [plain, { ...plain, hits: [32, 34, 36.1] }])
+    for (const [first, duration] of [[8.4, 30], [6, 20], [14, 40], [9, 400], [120, 300], [0.5, 3]]) {
+      const drop = track.hits?.[0] ?? track.drop;
+      const pieces = layMusic({ track, first, duration });
+      assert.ok(pieces[0].at <= 0.5, "höchstens kurze Stille am Anfang");
+      assert.ok(Math.abs(pieces.at(-1).at + pieces.at(-1).to - pieces.at(-1).from - duration) < 1e-6);
+      pieces.forEach((p, i) => {
+        assert.ok(p.from >= 0 && p.to <= track.seconds && p.to > p.from);
+        if (i) assert.ok(Math.abs(p.at - (pieces[i - 1].at + pieces[i - 1].to - pieces[i - 1].from)) < 1e-6 && Math.abs(p.from - track.drop) < 0.03);
+        // Jede Stelle des Titels bleibt im selben Takt wie der erste Kill.
+        const bars = (first - p.at - (drop - p.from)) / 2;
+        assert.ok(Math.abs(bars - Math.round(bars)) < 1e-6);
+      });
+    }
 });
 
-test("Im Intro läuft keine Musik: sie setzt mit der ersten Szene ein, der Drop bleibt auf dem ersten Kill", () => {
+test("Im Intro läuft keine Musik: sie setzt mit der ersten Szene ein, der zweite Drop liegt auf dem ersten Kill", () => {
   for (const track of Object.values(MUSIC_TRACKS))
     for (const after of [2.6, 5])
-      for (const wait of [0.4, 1.2, 2.6, 5, 7.9, 14, 31]) {
+      for (const wait of [0.4, 1.2, 2.6, 5, 7.9, 14, 31, 55]) {
         const first = after + wait, duration = first + 40;
         const pieces = layMusic({ track, first, duration, after });
         const [{ at, from }] = pieces;
         assert.ok(at >= after && at <= after + 0.5, `${track.title}: Einsatz bei ${at} s, Intro bis ${after} s`);
-        const bars = (first - at - (track.drop - from)) / (240 / track.bpm);
-        assert.ok(Math.abs(bars - Math.round(bars)) < 1e-6);
-        // Kommt der erste Kill, bevor der Titel bis zum Drop gespielt hat, liegt genau dort der Drop.
-        if (wait <= track.drop) assert.ok(Math.abs(bars) < 1e-6, `${track.title}: Drop nicht auf dem ersten Kill nach ${wait} s`);
+        const bars = (first - at - (track.hits[0] - from)) / (240 / track.bpm);
+        if (from < track.hits[0]) assert.ok(Math.abs(bars - Math.round(bars)) < 1e-6);
+        // Kommt der erste Kill, bevor der Titel bis zum zweiten Drop gespielt hat, liegt genau dort der Drop.
+        if (wait <= track.hits[0]) assert.ok(Math.abs(bars) < 1e-6, `${track.title}: Drop nicht auf dem ersten Kill nach ${wait} s`);
         const graph = mixMusic({ track, level: "normal", pieces, duration, hits: [first], titles: [{ from: 0, to: after }, { from: duration - 5, to: duration }] });
         assert.ok(graph.includes(`adelay=${Math.round(at * 1000)}:all=1`));
         assert.ok(graph.includes(`*gte(t,${after})+0.58*lt(t,${after})'`), "der Ton des Intros bleibt so laut wie ohne Musik");
       }
+});
+
+/** Leise Grundgeräusche mit lauten, schnell abklingenden Schüssen bei `shots` (Sekunden), 48 kHz mono 16 Bit. */
+function recording(seconds, shots) {
+  const pcm = Buffer.alloc(seconds * 96000);
+  let seed = 7;
+  const noise = () => ((seed = (seed * 48271) % 2147483647) / 2147483647) * 2 - 1;
+  for (let i = 0; i < seconds * 48000; i++) {
+    const loud = shots.reduce((sum, t) => (i / 48000 >= t ? sum + 0.7 * Math.exp(-(i / 48000 - t) * 45) : sum), 0.02);
+    pcm.writeInt16LE(Math.round(Math.max(-1, Math.min(1, loud * noise() + 0.1 * Math.sin(i / 90))) * 32000), i * 2);
+  }
+  return pcm;
+}
+
+test("Gemessen wird der hörbare Schuss vor dem Kill-Tick, auch im Dauerfeuer; Unklares bekommt den Vorsprung der anderen", () => {
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 0.004, `${a} statt ${b}`);
+  const pcm = recording(6, [1.75, 1.85, 1.95, 2.05, 4 - 0.034]);
+  near(findShot(pcm, 2), -0.05);
+  near(findShot(pcm, 4), -0.034);
+  assert.equal(findShot(pcm, 3), null, "ohne Schuss wird nichts erfunden");
+  assert.equal(findShot(pcm, 0.01), null);
+  assert.equal(findShot(pcm, 9), null);
+  assert.equal(findShot(Buffer.from("kaputt"), 2), null);
+  assert.ok(SHOT_WINDOW[1] - SHOT_WINDOW[0] < 0.09, "nur ein Schuss einer AK passt hinein");
+  const { measured, scenes: found } = onShots([{ kills: kills(2, 3, 4), outside: [1] }, { kills: kills(1) }], [pcm, null]);
+  assert.equal(measured, 2);
+  [1.95, 2.966, 3.966].forEach((t, i) => near(found[0].kills[i].t, t));
+  near(found[1].kills[0].t, 0.966);
+  assert.deepEqual(found[0].outside, [1]);
+  assert.equal(found[0].kills[2].finale, true);
+  near(onShots([{ kills: kills(1) }], [null]).scenes[0].kills[0].t, 0.95);
 });
 
 test("Der Mischgraph kennt nur Zahlen und feste Lautstärken", () => {
@@ -197,7 +245,8 @@ test("Das Video entsteht mit Musik im Takt; scheitert die Mischung, entsteht es 
     const [, intro] = /\+0\.35\*lt\(t,([\d.]+)\)/.exec(mixes[0]);
     const [, delay] = /adelay=(\d+):all=1/.exec(mixes[0]);
     assert.ok(Number(intro) > 2 && Number(delay) >= Math.floor(intro * 1000), "die Musik wartet das Intro ab");
-    assert.ok(log.some((m) => /^Musik im Takt: \d von 3 Kills/.test(m)), log.join("\n"));
+    assert.ok(log.some((m) => /^Musik im Takt: \d von 3 Kills .* Akzent/.test(m)), log.join("\n"));
+    assert.ok(log.some((m) => /^Schüsse in der Tonspur: 0 von 3/.test(m)), "ohne lesbare Tonspur entsteht das Video trotzdem");
     assert.equal(last.args.includes("[mix]"), !broken);
     assert.ok(last.args.includes("copy"), "das Bild wird nicht noch einmal komprimiert");
     assert.equal(log.some((m) => /ohne sie/.test(m)), broken);

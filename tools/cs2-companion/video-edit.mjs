@@ -6,7 +6,7 @@
  */
 import { enemyChains, enemyWindows, placeIn } from "./enemy-view.mjs";
 import { composeShort, shortEnemies } from "./short-stage.mjs";
-import { alignBeats, beatClock } from "./video-music.mjs";
+import { alignParts, beatClock } from "./video-music.mjs";
 
 export const EDIT_CAPABILITY = "video-edit-v1";
 /** Weitere Stile (Nutzerwunsch 29.12.2026: „ein wenig mehr Auswahl“); ältere Companions kennen nur die ersten drei. */
@@ -245,37 +245,35 @@ const TAIL = 2.4;
 /**
  * Kompletter Plan. `parts` sind die fertigen Videoteile (`kind`, `duration`, `scene`), `scenes` liefert je Szene Kills in
  * Sekunden ab Szenenbeginn. Ergebnis je Teil: Abschnitte auf dem Bildraster und Treffer. `music` ist ein Titel mit Takt:
- * Kills und Schnitte zwischen erster und letzter Szene liegen dann auf Schlägen.
+ * Kills liegen dann auf Akzenten oder Schlägen, Schnitte zwischen erster und letzter Szene auf Schlägen.
  */
 export function planEdit({ parts, scenes, fps, edit, music = null }) {
   const frame = (t) => Math.round(t * fps);
   const result = [];
   let at = 0;
-  const clock = music && beatClock(music);
+  const drafts = parts.map((part) => {
+    if (part.scene === undefined) return { pieces: [{ from: 0, to: part.duration, speed: 1 }], kills: [], scene: false };
+    const scene = scenes[part.scene];
+    const style = EDIT_STYLES[edit.style] ?? PLAIN;
+    const kills = scene.kills.filter(({ t }) => t >= 0 && t < part.duration);
+    const tight = style.tight && kills.length > 0;
+    const from = tight && !scene.keepHead ? Math.max(0, kills[0].t - HEAD) : 0;
+    const to = tight ? Math.min(part.duration, kills.at(-1).t + TAIL) : part.duration;
+    return { pieces: schedule({ from, to, kills, level: edit.slow, style, duration: part.duration, lead: !scene.keepHead, fps }), kills, scene: true };
+  });
+  // Intro und Outro behalten ihr Tempo; alles dazwischen richtet sich gemeinsam nach der Musik.
   const first = parts.findIndex((p) => p.scene !== undefined);
   const final = parts.findLastIndex((p) => p.scene !== undefined);
-  let onBeat = 0;
+  const fitted = music && first >= 0
+    ? alignParts({ items: drafts.slice(first, final + 1), start: parts.slice(0, first).reduce((sum, p) => sum + frame(p.duration), 0) / fps, clock: beatClock(music, fps) })
+    : [];
   for (const [index, part] of parts.entries()) {
     const start = at / fps;
-    let pieces = [{ from: 0, to: part.duration, speed: 1 }];
-    let kills = [];
-    if (part.scene !== undefined) {
-      const scene = scenes[part.scene];
-      const style = EDIT_STYLES[edit.style] ?? PLAIN;
-      kills = scene.kills.filter(({ t }) => t >= 0 && t < part.duration);
-      const tight = style.tight && kills.length > 0;
-      const from = tight && !scene.keepHead ? Math.max(0, kills[0].t - HEAD) : 0;
-      const to = tight ? Math.min(part.duration, kills.at(-1).t + TAIL) : part.duration;
-      pieces = schedule({ from, to, kills, level: edit.slow, style, duration: part.duration, lead: !scene.keepHead, fps });
-    }
-    if (clock && index >= first && index <= final) {
-      if (index === first) clock.phase = start;
-      const fitted = alignBeats({ pieces, kills, start, clock, scene: part.scene !== undefined });
-      pieces = fitted.pieces;
-      onBeat += fitted.on;
-    }
+    const fit = fitted[index - first];
+    const { kills } = drafts[index];
+    const pieces = fit?.pieces ?? drafts[index].pieces;
     // Auf das Bildraster runden; Fehler dürfen sich nicht aufsummieren.
-    let t = start;
+    let t = fit?.start ?? start;
     let last = at;
     let take = 0;
     const segments = [];
@@ -333,7 +331,7 @@ export function planEdit({ parts, scenes, fps, edit, music = null }) {
     });
     at = last;
   }
-  return { parts: result, fps, duration: at / fps, ...(clock ? { onBeat } : {}) };
+  return { parts: result, fps, duration: at / fps, ...(music ? { onBeat: fitted.reduce((sum, f) => sum + f.on, 0), accents: fitted.reduce((sum, f) => sum + f.accents, 0) } : {}) };
 }
 
 const n = (value) => Number(value.toFixed(5)).toString();
@@ -678,7 +676,7 @@ export function editGraph(plan, parts, { edit, width: fullWidth, height: fullHei
       const until = s.hold ? s.from + s.frames / fps : s.to;
       const size = samples(s.frames);
       const out = s.hold ? size / 48000 : 0.004;
-      const fade = segments.length > 1 ? `,afade=t=in:d=0.004,afade=t=out:st=${n(Math.max(0, size / 48000 - out))}:d=${n(out)}` : "";
+      const fade = segments.length > 1 ? `,afade=t=in:d=0.002,afade=t=out:st=${n(Math.max(0, size / 48000 - out))}:d=${n(out)}` : "";
       chains.push(
         `${cuts ? `[s${i}_${k}]` : source + ","}atrim=start=${n(s.from)}:end=${n(s.back ? s.to : until + 0.05)},asetpts=PTS-STARTPTS${s.back ? ",areverse,asetpts=PTS-STARTPTS,volume=0.6" : ""}${sound(speed)}` +
           `,apad=whole_len=${size},atrim=end_sample=${size},asetpts=N/SR/TB${fade}[a${i}_${k}]`,
