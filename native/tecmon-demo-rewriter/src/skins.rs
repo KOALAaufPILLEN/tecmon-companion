@@ -5,6 +5,7 @@
 //! Namensschild, die Attribute „Paintkit“ (6), „Muster“ (7) und „Abnutzung“ (8)
 //! sowie die Fallback-Werte. Bei Messern bestimmt die Unterklasse das Modell.
 
+use crate::sticker_spots::{Spot, FIFTH_SPOTS};
 use crate::{prop, string_token, ATTRIBUTE_PREFIX, STICKER_ID_ATTRIBUTES};
 use crate::{resource_id, MODEL_FIELD};
 use anyhow::{bail, Result};
@@ -250,21 +251,29 @@ fn paint_wishes(paint: &Paint) -> Vec<Wish> {
     vec![(ATTR_PAINT, paint.paint as f32, add), (ATTR_SEED, paint.seed as f32, add), (ATTR_WEAR, paint.wear, add)]
 }
 
+/// Stelle und Versatz des fünften Stickers. Die meisten Waffen haben nur vier eigene Stellen, eine
+/// fehlende zeichnet CS2 auf der ersten (Aufnahme vom 31.12.2026: Sticker 5 lag auf Sticker 1).
+fn fifth_spot(def: u32, legacy: Option<u8>) -> Spot {
+    let (_, new, old) = FIFTH_SPOTS.iter().find(|(d, ..)| *d == def).copied().unwrap_or_default();
+    if legacy == Some(1) { old } else { new }
+}
+
 /// Gewählte Sticker: fünf feste Plätze ohne eigene Platzierung. Die echten Sticker verschwinden
 /// ganz, auch ihre Kratzer, Drehung und Verschiebung. IDs und Stelle sind Ganzzahlen, CS2 legt
 /// ihre Bits in dasselbe Feld wie Kommazahlen.
-fn sticker_wishes(stickers: &[u32; STICKER_SLOTS]) -> Vec<Wish> {
+fn sticker_wishes(stickers: &[u32; STICKER_SLOTS], def: u32, legacy: Option<u8>) -> Vec<Wish> {
     let mut out = Vec::new();
     for (n, id) in stickers.iter().enumerate() {
         let (n, base) = (n as u64, STICKER_ID_ATTRIBUTES[n]);
         let used = *id != 0;
+        let (spot, x, y) = if n == 4 && used { fifth_spot(def, legacy) } else { (n as u32, 0.0, 0.0) };
         out.push((base, f32::from_bits(*id), used));
-        out.push((STICKER_SPOT + n, f32::from_bits(n as u32), used));
+        out.push((STICKER_SPOT + n, f32::from_bits(spot), used));
         out.push((base + 1, 0.0, false));
         out.push((base + 2, 1.0, false));
         out.push((base + 3, 0.0, false));
-        out.push((STICKER_OFFSET + 2 * n, 0.0, false));
-        out.push((STICKER_OFFSET + 2 * n + 1, 0.0, false));
+        out.push((STICKER_OFFSET + 2 * n, x, x != 0.0));
+        out.push((STICKER_OFFSET + 2 * n + 1, y, y != 0.0));
     }
     // Ein sechster Platz steht noch in den Spieldaten, wird aber nicht vergeben.
     out.push((STICKER_ID_ATTRIBUTES[5], 0.0, false));
@@ -312,7 +321,7 @@ fn paint_attributes(entity: &Entity, prefix: &str, paint: &Paint, out: &mut Vec<
         (0..count).map(|slot| prop(entity, &format!("{prefix}.{slot:04}.m_iAttributeDefinitionIndex"))).collect();
     let mut wishes = paint_wishes(paint);
     if let Some(stickers) = &paint.stickers {
-        wishes.extend(sticker_wishes(stickers));
+        wishes.extend(sticker_wishes(stickers, paint.def, paint.legacy));
     }
     attribute_fields(&known, prefix, &wishes, out);
 }
@@ -710,7 +719,7 @@ mod tests {
             def: 36, paint: 5, seed: 1, wear: 0.1, legacy: None, stickers: Some([103, 7888, 0, 0, 0]), item_id: 0,
         };
         let mut wishes = paint_wishes(&paint);
-        wishes.extend(sticker_wishes(&paint.stickers.unwrap()));
+        wishes.extend(sticker_wishes(&paint.stickers.unwrap(), paint.def, paint.legacy));
         let mut out = Vec::new();
         attribute_fields(&known, "a", &wishes, &mut out);
         let raw = |slot: usize| {
@@ -736,12 +745,34 @@ mod tests {
             def: 7, paint: 180, seed: 1, wear: 0.1, legacy: None, stickers: Some([1, 2, 3, 4, 5]), item_id: 0,
         };
         let mut wishes = paint_wishes(&paint);
-        wishes.extend(sticker_wishes(&paint.stickers.unwrap()));
+        wishes.extend(sticker_wishes(&paint.stickers.unwrap(), paint.def, paint.legacy));
         let mut out = Vec::new();
         attribute_fields(&[], "a", &wishes, &mut out);
-        assert!(out.contains(&("a".into(), FieldValue::Unsigned32(13))));
+        assert!(out.contains(&("a".into(), FieldValue::Unsigned32(15))));
         let ids: Vec<_> = out.iter().filter(|(n, _)| n.ends_with("DefinitionIndex")).map(|(_, v)| v.clone()).collect();
-        let expected = [6, 7, 8, 113, 290, 117, 291, 121, 292, 125, 293, 129, 294].map(FieldValue::Unsigned16);
+        let expected = [6, 7, 8, 113, 290, 117, 291, 121, 292, 125, 293, 129, 294, 286, 287].map(FieldValue::Unsigned16);
         assert_eq!(ids, expected);
+    }
+
+    #[test]
+    fn the_fifth_sticker_never_lands_on_another_one() {
+        for def in WEAPONS {
+            assert_eq!(FIFTH_SPOTS.iter().filter(|(d, ..)| *d == def).count(), 1, "Waffe {def}");
+            for legacy in [None, Some(0), Some(1)] {
+                let (spot, x, y) = fifth_spot(def, legacy);
+                // Stellen 0 bis 3 gehören den Plätzen 1 bis 4: dort nur mit Versatz, mindestens
+                // 85 % der schmalsten Stickerbreite (SSG 08, Scale 25 = 0,040).
+                assert!(spot > 3 || x.abs().max(y.abs()) >= 0.034, "Waffe {def}: {spot} {x} {y}");
+                assert!(spot < 8 && x.abs() < 0.4 && y.abs() < 0.4);
+            }
+        }
+        // AK-47 am alten Modell: anderer Versatz als am neuen.
+        assert_ne!(fifth_spot(7, Some(0)), fifth_spot(7, Some(1)));
+    }
+
+    #[test]
+    fn an_empty_fifth_slot_writes_no_offset() {
+        let wishes = sticker_wishes(&[1, 0, 0, 0, 0], 7, Some(0));
+        assert!(wishes.iter().all(|(id, v, add)| !matches!(id, 278..=287) || (*v == 0.0 && !add)));
     }
 }

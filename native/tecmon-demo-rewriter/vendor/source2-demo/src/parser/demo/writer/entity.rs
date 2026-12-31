@@ -372,10 +372,10 @@ where
             let Ok(fp) = serializer.get_path(&name) else {
                 continue;
             };
-            if let Some(&(_, start, end)) = decoded.iter().find(|(path, _, _)| *path == fp) {
+            if let Some(&(_, start, end)) = decoded.iter().find(|(path, _, _)| path.same_field(&fp)) {
                 let replaced = self.entity_rewrite.replacements[first_replacement..]
                     .iter()
-                    .any(|r| r.fp == fp);
+                    .any(|r| r.fp.same_field(&fp));
                 if !replaced {
                     entity.state.set(&fp, value.clone());
                     self.entity_rewrite.replacements.push(FieldReplacement {
@@ -389,7 +389,7 @@ where
                 }
                 continue;
             }
-            if added.iter().any(|(path, _)| *path == fp) {
+            if added.iter().any(|(path, _)| path.same_field(&fp)) {
                 continue;
             }
             added.push((fp, value));
@@ -411,7 +411,7 @@ where
         let mut entries: Vec<(FieldPath, Source)> = decoded
             .iter()
             .map(|&(fp, start, end)| {
-                match replaced.iter().find(|r| r.fp == fp) {
+                match replaced.iter().find(|r| r.fp.same_field(&fp)) {
                     Some(r) => (fp, Source::Value(r.value.clone())),
                     None => (fp, Source::Original(start, end)),
                 }

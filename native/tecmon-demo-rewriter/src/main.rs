@@ -18,6 +18,7 @@ use std::fs::File;
 use std::io::{BufReader, BufWriter};
 
 mod skins;
+mod sticker_spots;
 
 const MODEL_FIELD: &str = "CBodyComponent.m_skeletonInstance.m_modelState.m_hModel";
 const BODYGROUP_PREFIX: &str = "CBodyComponent.m_skeletonInstance.m_modelState.m_nBodyGroupChoices.";
@@ -546,7 +547,7 @@ fn sticker_fields(swap: &AgentSwap, entity: &Entity, owner: &str) -> Vec<(String
     if !swap.stickers.get(owner).is_some_and(|set| set.contains(&definition)) {
         return Vec::new();
     }
-    // Gewählte Sticker ersetzen die echten vollständig (`sticker_attributes` in skins.rs).
+    // Gewählte Sticker ersetzen die echten vollständig (`sticker_wishes` in skins.rs).
     if skins::picked_stickers(&swap.skins, owner, definition) {
         return Vec::new();
     }
