@@ -178,3 +178,19 @@ test("Im Schnitt ersetzt die Fahrt nur ihr Stück, das TecMon-Overlay bleibt dar
   const plan = planEdit({ parts: [part], scenes: editScenes(spec), fps: 60, edit: { style: "hard", slow: "some" } });
   assert.deepEqual(plan.parts[0].cines, []);
 });
+
+test("Die sechs Arten ab cinema-shot-v2 gehen denselben Weg: geprüft, eigene Aufnahme, Schnitt nur im eigenen Fenster", () => {
+  // Länge in Ticks, wie sie die Webseite schickt; keine darf an den Grenzen des Companions scheitern.
+  const more = { bullet: 40, pan: 84, zoom: 50, track: 72, reverse: 94, drone: 78 };
+  assert.deepEqual(Object.keys(CINEMA_SHOTS), ["crane", "descent", "portrait", "orbit", ...Object.keys(more)], "nur anhängen");
+  for (const [shot, length] of Object.entries(more)) {
+    const spec = validateJob(job([scene({ cinema: { shot, keys: keys(1106, 1106 + length) } })]));
+    const [take] = cinemaTakes(spec, 0);
+    assert.deepEqual([take.shot, take.fps, take.startTick, take.endTick], [shot, CINEMA_SHOTS[shot].fps, 1090, 1114 + length]);
+    const plan = buildActions(recordingConfig(spec, "C:\\a.dem", "C:\\Out", "1080p60"), { tickRate: 64, slots: jobSlots(spec) });
+    assert.ok(JSON.stringify(plan).includes(`mirv_streams record fps ${take.fps}`));
+    for (const wrong of [length / 4, 300]) assert.throws(() => validateJob(job([scene({ cinema: { shot, keys: keys(1106, 1106 + wrong) } })])), undefined, `${shot} ${wrong}`);
+    const { window } = cinemaWindow(take, spec.sequences[0], 64, (take.endTick - take.startTick) / 64);
+    assert.deepEqual([window.from, window.to], [106 / 64, (106 + length) / 64]);
+  }
+});

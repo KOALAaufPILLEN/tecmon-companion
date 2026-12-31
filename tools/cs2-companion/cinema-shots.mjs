@@ -9,6 +9,8 @@
 import { filterGraph, filterId } from "./video-filters.mjs";
 
 export const CINEMA_CAPABILITY = "cinema-shot-v1";
+/** Weitere Arten ab `bullet` (Nutzerwunsch 31.12.2026: „sind alle drin die wir hatten ? … pack welche dazu die fehlen“). */
+export const CINEMA_MORE_CAPABILITY = "cinema-shot-v2";
 /** Je Auftrag; eine Fahrt kostet einen Demo-Sprung mit Vorlauf und viele Bilder. */
 export const MAX_CINEMA = 8;
 const MAX_KEYS = 64;
@@ -37,6 +39,18 @@ export const CINEMA_SHOTS = Object.freeze({
   portrait: { fps: 480, dof: [0, 20, 104, 300], look: [1.015, 0.009, 0.88, 1.105, 0.18], seconds: [0.3, 0.8], run: 0.3 },
   // Rundfahrt um einen einzelnen Kill: beim Treffer steht die Zeit fast, danach dreht die Kamera hinter die Schulter.
   orbit: { fps: 960, dof: [0, 20, 180, 750], look: [1.025, -0.004, 0.92, 1.045, 0.12], seconds: [0.15, 0.4], run: 0.2, hit: 0.08, hold: 0.08, end: 0.22 },
+  // Ab cinema-shot-v2. Kugelflug: vom Schützen auf der Schusslinie zum Getöteten; gemalt wird keine Kugel.
+  bullet: { fps: 480, dof: [0, 8, 900, 2600], look: [1.03, -0.004, 0.92, 1.03, 0.12], seconds: [0.4, 1], run: 0.25, hit: 0.2, hold: 0.12, end: 0.4 },
+  // Reißschwenk vom Schützen zum Getöteten, die Kamera steht dabei neben der Schusslinie.
+  pan: { fps: 240, dof: [0, 20, 900, 2600], look: [1.025, 0.004, 0.92, 1.04, 0.12], seconds: [0.5, 1.4], run: 0.6, hit: 0.4, hold: 0.25, end: 0.6 },
+  // Schwindel-Zoom: Die Kamera fährt zurück, der Bildwinkel wird enger, der Spieler bleibt gleich groß.
+  zoom: { fps: 240, dof: [0, 20, 6000, 9000], look: [1.02, 0.004, 0.92, 1.04, 0.12], seconds: [0.6, 1.4], run: 0.5 },
+  // Mitfahrt neben dem laufenden Spieler.
+  track: { fps: 240, dof: [0, 20, 320, 1200], look: [1.025, 0.004, 0.94, 1.03, 0.1], seconds: [0.6, 1.6], run: 0.6 },
+  // Gegenschuss: über die Schulter des Gegners auf den Schützen.
+  reverse: { fps: 240, dof: [0, 20, 3000, 6000], look: [1.02, 0.004, 0.92, 1.035, 0.12], seconds: [0.6, 1.5], run: 0.7, hit: 0.35, hold: 0.3, end: 0.6 },
+  // Drohnenflug: nach dem letzten Kill hoch und weg vom Spieler.
+  drone: { fps: 240, dof: [0, 20, 9000, 12000], look: [1.03, -0.006, 0.94, 1.02, 0.08], seconds: [0.8, 1.8], run: 0.8 },
 });
 
 /** `{ shot, keys: [[tick, x, y, z, pitch, yaw, fov], …] }`; nur für Szenen ohne eigene Kamera und ohne Deathcam. */
@@ -53,7 +67,7 @@ export function cleanCinema(value, { startTick, endTick, tickRate, cuts, deathca
     const [tick, x, y, z, pitch, yaw, fov] = k;
     if (!Number.isSafeInteger(tick) || tick < startTick || tick > endTick || (before && tick <= before[0])) fail();
     if (![x, y, z].every((v) => num(v, -COORD, COORD)) || !num(pitch, -89, 89) || !num(yaw, -3600, 3600) || !num(fov, 15, 105)) fail();
-    // Der Winkel läuft über 360 Grad hinaus weiter; ein Sprung dazwischen wäre ein Reißschwenk.
+    // Der Winkel läuft über 360 Grad hinaus weiter; auch der Reißschwenk hat dafür genug Punkte.
     if (before && Math.abs(yaw - before[5]) > 90) fail();
     before = k;
   }

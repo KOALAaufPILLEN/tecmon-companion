@@ -217,6 +217,7 @@ async function scenario(t, mode) {
     assert.ok(capabilities.includes("video-edit-v1") && capabilities.includes("video-edit-v2") && capabilities.includes("video-edit-v3"));
     assert.ok(capabilities.includes("title-looks-v1"));
     assert.ok(capabilities.includes("enemy-view-v1"));
+    assert.ok(capabilities.includes("cinema-shot-v1") && capabilities.includes("cinema-shot-v2"));
     assert.ok(capabilities.includes("badge-times-v1"));
   }
   const started = await (await post("/bridge/capture", { job, ...source, confirm: true })).json();
