@@ -10,7 +10,7 @@
   <a href="tools/cs2-companion/README.md">Setup guide</a>
 </p>
 
-**Current version: 0.86.1.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
+**Current version: 0.87.0.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
 
 I live on your Windows desktop. I help turn CS2 demos into highlight videos, translate your match chat locally and keep you company between rounds. You choose my look, my voice and which tools you want to use.
 
@@ -74,7 +74,7 @@ Keep Steam signed in and close CS2 before recording. I won't end a running game 
 | YouTube Shorts | Vertical **1080×1920** video that plays two views at the same time: a slim header with player and badges, your own view on top with the round score, health bar and radar of CS2, and the view of the enemy you are about to get below. Both pictures are the same size and use the full width. The optional key display (keys, mouse and aim trail) sits in the middle across both views as see-through outlines, and pressed keys turn gold. Your health and ammunition stay readable right above it. Only one enemy is shown at a time; on quick kills the picture changes to the next enemy halfway between the two. Words like HEADSHOT or TRIPLE KILL pop up briefly below the radar. Without a recorded enemy view, a close-up of your crosshair fills the lower part. Text and keys stay clear of the area where YouTube puts its title and buttons. Edit styles run inside each view. Intro and outro have their own vertical layout. Rewind reserves five seconds for each title, leaving **2:50** of gameplay within the **3-minute** limit. |
 | CS2 music kits | Music kits stay silent in every recording: MVP anthem, round start and end, bomb and ten-second music, deathcam and menu music. Shots, footsteps and voices stay. The setting only applies to my own CS2 config folder for recordings, so your normal CS2 volume stays as it is. My clip buffer records the live game sound, so set music to 0 in CS2 yourself there. |
 | Demo inputs | The optional overlay in both formats shows keys and buttons when the job supplies them, including with the FFmpeg fallback. The trail estimates changes in viewing direction. Deathcams hide inputs. I never record keyboard or mouse activity for these displays. |
-| Demo cosmetics | Optional skins follow the player holding a picked-up weapon in the recorded scenes. Gloves follow the agent and defuse kit. Knives use a skeleton present in the demo. When needed, the log reports a matching finish on another model or the original knife. Agent swaps and experimental chicken mode also run on the local demo copy. |
+| Demo cosmetics | Optional skins follow the player holding a picked-up weapon in the recorded scenes. Guns with a chosen skin can carry your own stickers on the five standard positions; they replace the original ones. Gloves follow the agent and defuse kit. Knives use a skeleton present in the demo. When needed, the log reports a matching finish on another model or the original knife. Agent swaps and experimental chicken mode also run on the local demo copy. |
 
 Cosmetic swapping is an optional add-on, off until you acknowledge its notice. Your original demo and live inventory stay unchanged; swapped weapons in the video carry the `www.TecMon.Online` name tag.
 
@@ -314,7 +314,7 @@ The website checks `/bridge/state` before using a feature. Existing capability i
 | CS2 package installed, on Windows | `cs2-running-v1` |
 | Fortnite package installed | `fortnite-replays-v1` |
 | Bundled `tecmon-demo-rewriter.exe` also available | `agent-swap-v1`, `chicken-v1`, `chicken-breed-v1` |
-| Skin swapping enabled and rewriter present (including scene-based weapon selection and knife animation checks) | `skin-swap-v1`, `skin-swap-v2`, `skin-side-v1`, `skin-legacy-v1`, `skin-stickers-v1`, `skin-vanilla-v1` |
+| Skin swapping enabled and rewriter present (including scene-based weapon selection and knife animation checks) | `skin-swap-v1`, `skin-swap-v2`, `skin-side-v1`, `skin-legacy-v1`, `skin-stickers-v1`, `skin-vanilla-v1`, `skin-sticker-pick-v1` |
 | Agent swapping available: skins and agents for other players who appear in a scene (opponents whose guns get picked up) | `skin-others-v1` |
 
 `npm test` covers local flows, GSI restrictions, config allowlists, translation and more. Windows CI adds native checks; releases add an isolated setup test. Passing these checks doesn't prove every demo will record on every CS2 build.

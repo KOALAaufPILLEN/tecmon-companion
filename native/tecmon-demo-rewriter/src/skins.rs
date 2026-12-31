@@ -5,7 +5,8 @@
 //! Namensschild, die Attribute „Paintkit“ (6), „Muster“ (7) und „Abnutzung“ (8)
 //! sowie die Fallback-Werte. Bei Messern bestimmt die Unterklasse das Modell.
 
-use crate::{prop, string_token, ATTRIBUTE_PREFIX};
+use crate::sticker_spots::{Spot, FIFTH_SPOTS};
+use crate::{prop, string_token, ATTRIBUTE_PREFIX, STICKER_ID_ATTRIBUTES};
 use crate::{resource_id, MODEL_FIELD};
 use anyhow::{bail, Result};
 use source2_demo::prelude::*;
@@ -17,6 +18,13 @@ const GLOVE_PREFIX: &str = "m_EconGloves.m_NetworkedDynamicAttributes.m_Attribut
 const ATTR_PAINT: u64 = 6;
 const ATTR_SEED: u64 = 7;
 const ATTR_WEAR: u64 = 8;
+/// Je Stickerplatz: ID (113 + 4n), Kratzer, Größe, Drehung, dazu Versatz x/y (278 + 2n) und die
+/// Stelle auf der Waffe (290 + n). Nummern aus items_game.txt von CS2, an echten Demos geprüft.
+const STICKER_OFFSET: u64 = 278;
+const STICKER_SPOT: u64 = 290;
+/// CS2 zeigt höchstens fünf Sticker je Waffe (`max_num_stickers` in items_game.txt).
+pub const STICKER_SLOTS: usize = 5;
+const MAX_STICKER_ID: u32 = 100_000;
 const MAX_ATTRIBUTES: usize = 64;
 pub const MAX_SKINS: usize = 48;
 
@@ -120,6 +128,8 @@ pub struct Paint {
     pub seed: u32,
     pub wear: f32,
     pub legacy: Option<u8>,
+    /// Gewählte Sticker auf den Plätzen 1 bis 5 (0 = leer); None = Sticker nicht gewählt.
+    pub stickers: Option<[u32; STICKER_SLOTS]>,
     pub item_id: u64,
 }
 
@@ -134,7 +144,11 @@ pub struct PlayerSkins {
 /// FNV-1a: feste, nachvollziehbare Item-ID je Spieler und Skin.
 fn item_id(steamid: &str, kind: &str, p: &Paint) -> u64 {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    let text = format!("{steamid}|{kind}|{}|{}|{}|{}", p.def, p.paint, p.seed, p.wear.to_bits());
+    let mut text = format!("{steamid}|{kind}|{}|{}|{}|{}", p.def, p.paint, p.seed, p.wear.to_bits());
+    // Andere Sticker = anderer Gegenstand, sonst könnte CS2 eine zwischengespeicherte Textur zeigen.
+    if let Some(stickers) = p.stickers {
+        text.push_str(&format!("|{stickers:?}"));
+    }
     for b in text.bytes() {
         h ^= b as u64;
         h = h.wrapping_mul(0x0000_0100_0000_01b3);
@@ -179,8 +193,15 @@ pub fn player_skins(steamid: &str, list: &[crate::SkinRequest]) -> Result<Player
             // CS2 zeigt Abnutzung 0 nicht sauber; kleinster Wert wie im Spiel.
             wear: s.wear.max(0.000_001),
             legacy: None,
+            stickers: None,
             item_id: 0,
         };
+        if let Some(stickers) = s.stickers {
+            if s.kind != "weapon" || stickers.iter().any(|id| *id > MAX_STICKER_ID) || stickers.iter().all(|id| *id == 0) {
+                bail!("ungültige Sticker");
+            }
+            paint.stickers = Some(stickers);
+        }
         match s.kind.as_str() {
             "weapon" => {
                 // Paintkit 0 = Waffe ohne Skin (skin-vanilla-v1), dann ohne altes/neues Skin-Modell.
@@ -220,19 +241,59 @@ pub fn player_skins(steamid: &str, list: &[crate::SkinRequest]) -> Result<Player
     Ok(out)
 }
 
-/// Attribute 6, 7 und 8 im Attribut-Array `prefix` setzen; fehlende hinten anhängen.
-fn paint_attributes(entity: &Entity, prefix: &str, paint: &Paint, out: &mut Vec<(String, FieldValue)>) {
-    let count = (prop(entity, prefix).unwrap_or(0) as usize).min(MAX_ATTRIBUTES);
-    let wanted = [(ATTR_PAINT, paint.paint as f32), (ATTR_SEED, paint.seed as f32), (ATTR_WEAR, paint.wear)];
+/// Ein Attribut-Wunsch: Nummer, Wert und ob er neu angehängt wird, wenn er fehlt.
+type Wish = (u64, f32, bool);
+
+/// Attribute 6, 7 und 8 (Paintkit, Muster, Abnutzung).
+fn paint_wishes(paint: &Paint) -> Vec<Wish> {
+    // Vanilla-Messer und Waffen ohne Skin (Paintkit 0) brauchen keine neuen Attribute.
+    let add = paint.paint != 0;
+    vec![(ATTR_PAINT, paint.paint as f32, add), (ATTR_SEED, paint.seed as f32, add), (ATTR_WEAR, paint.wear, add)]
+}
+
+/// Stelle und Versatz des fünften Stickers. Die meisten Waffen haben nur vier eigene Stellen, eine
+/// fehlende zeichnet CS2 auf der ersten (Aufnahme vom 31.12.2026: Sticker 5 lag auf Sticker 1).
+fn fifth_spot(def: u32, legacy: Option<u8>) -> Spot {
+    let (_, new, old) = FIFTH_SPOTS.iter().find(|(d, ..)| *d == def).copied().unwrap_or_default();
+    if legacy == Some(1) { old } else { new }
+}
+
+/// Gewählte Sticker: fünf feste Plätze ohne eigene Platzierung. Die echten Sticker verschwinden
+/// ganz, auch ihre Kratzer, Drehung und Verschiebung. IDs und Stelle sind Ganzzahlen, CS2 legt
+/// ihre Bits in dasselbe Feld wie Kommazahlen.
+fn sticker_wishes(stickers: &[u32; STICKER_SLOTS], def: u32, legacy: Option<u8>) -> Vec<Wish> {
+    let mut out = Vec::new();
+    for (n, id) in stickers.iter().enumerate() {
+        let (n, base) = (n as u64, STICKER_ID_ATTRIBUTES[n]);
+        let used = *id != 0;
+        let (spot, x, y) = if n == 4 && used { fifth_spot(def, legacy) } else { (n as u32, 0.0, 0.0) };
+        out.push((base, f32::from_bits(*id), used));
+        out.push((STICKER_SPOT + n, f32::from_bits(spot), used));
+        out.push((base + 1, 0.0, false));
+        out.push((base + 2, 1.0, false));
+        out.push((base + 3, 0.0, false));
+        out.push((STICKER_OFFSET + 2 * n, x, x != 0.0));
+        out.push((STICKER_OFFSET + 2 * n + 1, y, y != 0.0));
+    }
+    // Ein sechster Platz steht noch in den Spieldaten, wird aber nicht vergeben.
+    out.push((STICKER_ID_ATTRIBUTES[5], 0.0, false));
+    out
+}
+
+/// Hat der Spieler für diese Waffe eigene Sticker gewählt?
+pub fn picked_stickers(skins: &HashMap<String, PlayerSkins>, owner: &str, def: u64) -> bool {
+    skins.get(owner).and_then(|p| p.weapons.get(&def)).is_some_and(|p| p.stickers.is_some())
+}
+
+/// Attribut-Wünsche auf die vorhandene Liste `known` (Nummer je Platz) verteilen; fehlende hinten anhängen.
+fn attribute_fields(known: &[Option<u64>], prefix: &str, wishes: &[Wish], out: &mut Vec<(String, FieldValue)>) {
+    let count = known.len();
     let mut next = count;
-    for (attribute, value) in wanted {
-        let slot = (0..count)
-            .find(|slot| prop(entity, &format!("{prefix}.{slot:04}.m_iAttributeDefinitionIndex")) == Some(attribute));
-        let slot = match slot {
+    for &(attribute, value, add) in wishes {
+        let slot = match known.iter().position(|id| *id == Some(attribute)) {
             Some(slot) => slot,
             None => {
-                // Vanilla-Messer und Waffen ohne Skin (Paintkit 0) brauchen keine neuen Attribute.
-                if paint.paint == 0 {
+                if !add || next >= MAX_ATTRIBUTES {
                     continue;
                 }
                 let slot = next;
@@ -248,9 +309,21 @@ fn paint_attributes(entity: &Entity, prefix: &str, paint: &Paint, out: &mut Vec<
         out.push((format!("{base}.m_iRawValue32"), FieldValue::Float(value)));
         out.push((format!("{base}.m_flInitialValue"), FieldValue::Float(value)));
     }
-    if next != count && next <= MAX_ATTRIBUTES {
+    if next != count {
         out.push((prefix.to_string(), FieldValue::Unsigned32(next as u32)));
     }
+}
+
+/// Skin und gewählte Sticker im Attribut-Array `prefix` setzen.
+fn paint_attributes(entity: &Entity, prefix: &str, paint: &Paint, out: &mut Vec<(String, FieldValue)>) {
+    let count = (prop(entity, prefix).unwrap_or(0) as usize).min(MAX_ATTRIBUTES);
+    let known: Vec<_> =
+        (0..count).map(|slot| prop(entity, &format!("{prefix}.{slot:04}.m_iAttributeDefinitionIndex"))).collect();
+    let mut wishes = paint_wishes(paint);
+    if let Some(stickers) = &paint.stickers {
+        wishes.extend(sticker_wishes(stickers, paint.def, paint.legacy));
+    }
+    attribute_fields(&known, prefix, &wishes, out);
 }
 
 fn item_fields(prefix: &str, paint: &Paint, quality: i32, out: &mut Vec<(String, FieldValue)>) {
@@ -532,13 +605,13 @@ mod tests {
     use crate::SkinRequest;
 
     fn req(kind: &str, def: u32, side: Option<&str>, paint: u32) -> SkinRequest {
-        SkinRequest { kind: kind.into(), def, side: side.map(Into::into), paint_kit: paint, seed: 1, wear: 0.1, legacy: None }
+        SkinRequest { kind: kind.into(), def, side: side.map(Into::into), paint_kit: paint, seed: 1, wear: 0.1, legacy: None, stickers: None }
     }
 
     #[test]
     fn missing_skeleton_keeps_the_finish_or_keeps_the_original() {
         let models = BTreeSet::from([42, 59, 507, 509, 515, 519]);
-        let m9 = Paint { def: 508, paint: 562, seed: 8, wear: 0.01, legacy: None, item_id: 1 };
+        let m9 = Paint { def: 508, paint: 562, seed: 8, wear: 0.01, legacy: None, stickers: None, item_id: 1 };
         let lore = compatible_knife("1", m9, &models).unwrap();
         assert_eq!((lore.def, lore.paint, lore.seed, lore.wear), (507, 561, 8, 0.01));
         assert_eq!(lore.item_id, item_id("1", "knife", &lore));
@@ -573,7 +646,7 @@ mod tests {
     #[test]
     fn knife_identity_keeps_animation_fields_untouched() {
         for def in [42, 59, 507, 508, 515] {
-            let paint = Paint { def, paint: 0, seed: 0, wear: 0.01, legacy: None, item_id: 123 };
+            let paint = Paint { def, paint: 0, seed: 0, wear: 0.01, legacy: None, stickers: None, item_id: 123 };
             let mut fields = Vec::new();
             knife_identity_fields(&paint, 59, Some(609768950), &mut fields);
             assert!(fields.contains(&("m_AttributeManager.m_Item.m_iItemDefinitionIndex".into(), FieldValue::Unsigned16(def as u16))));
@@ -608,7 +681,7 @@ mod tests {
         }
         assert!(is_knife_kill("knife_t") && is_knife_kill("bayonet") && !is_knife_kill("glock"));
         // Echte Demo: Glock ohne Skin = 0xF000000000000004.
-        let p = Paint { def: 4, paint: 0, seed: 0, wear: 0.0, legacy: None, item_id: 0 };
+        let p = Paint { def: 4, paint: 0, seed: 0, wear: 0.0, legacy: None, stickers: None, item_id: 0 };
         assert_eq!(faux_item_id(&p), 17293822569102704644);
         let k = Paint { def: 507, paint: 38, ..p };
         assert_eq!(faux_item_id(&k), 0xF000_0000_0026_01FB);
@@ -616,12 +689,90 @@ mod tests {
 
     #[test]
     fn item_ids_are_stable_and_marked() {
-        let p = Paint { def: 7, paint: 180, seed: 1, wear: 0.1, legacy: None, item_id: 0 };
+        let p = Paint { def: 7, paint: 180, seed: 1, wear: 0.1, legacy: None, stickers: None, item_id: 0 };
         assert_eq!(item_id("1", "weapon", &p), item_id("1", "weapon", &p));
         assert_ne!(item_id("1", "weapon", &p), item_id("2", "weapon", &p));
         let id = item_id("1", "weapon", &p);
         assert!(is_tecmon_id_high(id >> 32));
         // Keine Faux-ID: sonst liest CS2 Definition/Paintkit aus der ID.
         assert_ne!(id >> 60, 0xF);
+    }
+
+    #[test]
+    fn stickers_are_checked_and_change_the_item_id() {
+        let with = |kind, def, stickers| SkinRequest { stickers: Some(stickers), ..req(kind, def, None, 180) };
+        let one = player_skins("1", &[with("weapon", 7, [7890, 0, 0, 0, 12730])]).unwrap().weapons[&7];
+        assert_eq!(one.stickers, Some([7890, 0, 0, 0, 12730]));
+        let none = player_skins("1", &[req("weapon", 7, None, 180)]).unwrap().weapons[&7];
+        assert_ne!(one.item_id, none.item_id);
+        assert!(player_skins("1", &[with("weapon", 7, [0; 5])]).is_err());
+        assert!(player_skins("1", &[with("weapon", 7, [100_001, 0, 0, 0, 0])]).is_err());
+        assert!(player_skins("1", &[with("knife", 507, [1, 0, 0, 0, 0])]).is_err());
+        assert!(player_skins("1", &[with("glove", 5030, [1, 0, 0, 0, 0])]).is_err());
+    }
+
+    #[test]
+    fn stickers_replace_the_real_ones_and_share_the_attribute_list_with_the_skin() {
+        // Echte P250 aus einer Demo (gekürzt): Sticker 2 gedreht und verschoben, Sticker 5 vorhanden.
+        let known: Vec<_> = [6, 7, 8, 117, 120, 129, 280, 281, 291].map(Some).to_vec();
+        let paint = Paint {
+            def: 36, paint: 5, seed: 1, wear: 0.1, legacy: None, stickers: Some([103, 7888, 0, 0, 0]), item_id: 0,
+        };
+        let mut wishes = paint_wishes(&paint);
+        wishes.extend(sticker_wishes(&paint.stickers.unwrap(), paint.def, paint.legacy));
+        let mut out = Vec::new();
+        attribute_fields(&known, "a", &wishes, &mut out);
+        let raw = |slot: usize| {
+            let name = format!("a.{slot:04}.m_iRawValue32");
+            let hits: Vec<_> = out.iter().filter(|(n, _)| *n == name).collect();
+            assert_eq!(hits.len(), 1, "Platz {slot} genau einmal");
+            match hits[0].1 { FieldValue::Float(v) => v, _ => panic!() }
+        };
+        assert_eq!(raw(3).to_bits(), 7888);
+        assert_eq!((raw(4), raw(6), raw(7)), (0.0, 0.0, 0.0));
+        assert_eq!(raw(5).to_bits(), 0, "echter Sticker 5 ist weg");
+        assert_eq!(raw(8).to_bits(), 1, "Sticker 2 sitzt wieder auf seinem Platz");
+        // Neu: Sticker 1 samt Stelle, hinten angehängt.
+        assert!(out.contains(&("a.0009.m_iAttributeDefinitionIndex".into(), FieldValue::Unsigned16(113))));
+        assert_eq!(raw(9).to_bits(), 103);
+        assert!(out.contains(&("a.0010.m_iAttributeDefinitionIndex".into(), FieldValue::Unsigned16(290))));
+        assert!(out.contains(&("a".into(), FieldValue::Unsigned32(11))));
+    }
+
+    #[test]
+    fn five_stickers_fit_on_a_bare_weapon() {
+        let paint = Paint {
+            def: 7, paint: 180, seed: 1, wear: 0.1, legacy: None, stickers: Some([1, 2, 3, 4, 5]), item_id: 0,
+        };
+        let mut wishes = paint_wishes(&paint);
+        wishes.extend(sticker_wishes(&paint.stickers.unwrap(), paint.def, paint.legacy));
+        let mut out = Vec::new();
+        attribute_fields(&[], "a", &wishes, &mut out);
+        assert!(out.contains(&("a".into(), FieldValue::Unsigned32(15))));
+        let ids: Vec<_> = out.iter().filter(|(n, _)| n.ends_with("DefinitionIndex")).map(|(_, v)| v.clone()).collect();
+        let expected = [6, 7, 8, 113, 290, 117, 291, 121, 292, 125, 293, 129, 294, 286, 287].map(FieldValue::Unsigned16);
+        assert_eq!(ids, expected);
+    }
+
+    #[test]
+    fn the_fifth_sticker_never_lands_on_another_one() {
+        for def in WEAPONS {
+            assert_eq!(FIFTH_SPOTS.iter().filter(|(d, ..)| *d == def).count(), 1, "Waffe {def}");
+            for legacy in [None, Some(0), Some(1)] {
+                let (spot, x, y) = fifth_spot(def, legacy);
+                // Stellen 0 bis 3 gehören den Plätzen 1 bis 4: dort nur mit Versatz, mindestens
+                // 85 % der schmalsten Stickerbreite (SSG 08, Scale 25 = 0,040).
+                assert!(spot > 3 || x.abs().max(y.abs()) >= 0.034, "Waffe {def}: {spot} {x} {y}");
+                assert!(spot < 8 && x.abs() < 0.4 && y.abs() < 0.4);
+            }
+        }
+        // AK-47 am alten Modell: anderer Versatz als am neuen.
+        assert_ne!(fifth_spot(7, Some(0)), fifth_spot(7, Some(1)));
+    }
+
+    #[test]
+    fn an_empty_fifth_slot_writes_no_offset() {
+        let wishes = sticker_wishes(&[1, 0, 0, 0, 0], 7, Some(0));
+        assert!(wishes.iter().all(|(id, v, add)| !matches!(id, 278..=287) || (*v == 0.0 && !add)));
     }
 }

@@ -5,7 +5,7 @@ import os from "node:os";
 import { mkdtemp } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { validateJob } from "../job.mjs";
-import { createSkinSwap, skinPlan, hasSkins, SKIN_NOTICE, SKIN_NOTICE_VERSION, MAX_SKINS, SKIN_VANILLA_CAPABILITY } from "../skin-swap.mjs";
+import { createSkinSwap, skinPlan, hasSkins, SKIN_NOTICE, SKIN_NOTICE_VERSION, MAX_SKINS, SKIN_VANILLA_CAPABILITY, SKIN_STICKER_PICK_CAPABILITY } from "../skin-swap.mjs";
 
 const STEAM = "76561198000000001";
 const OTHER = "76561198000000002";
@@ -54,6 +54,25 @@ test("Waffe ohne Skin (skin-vanilla-v1) bleibt Paintkit 0", () => {
   const vanilla = { ...ak, paintKit: 0, wear: 0, seed: 0 };
   assert.deepEqual(validateJob(job([vanilla])).sequences[0].skins, [vanilla]);
   assert.equal(SKIN_VANILLA_CAPABILITY, "skin-vanilla-v1");
+});
+
+test("Gewählte Sticker (skin-sticker-pick-v1) auf fünf festen Plätzen", () => {
+  assert.equal(SKIN_STICKER_PICK_CAPABILITY, "skin-sticker-pick-v1");
+  const stickers = [7890, 0, 0, 0, 12730];
+  const clean = validateJob(job([{ ...ak, stickers }], [{ ...ak, stickers: [0, 0, 0, 0, 0] }]));
+  assert.deepEqual(clean.sequences[0].skins, [{ ...ak, stickers }]);
+  assert.deepEqual(clean.sequences[1].skins, [ak], "fünf leere Plätze = keine Auswahl");
+  assert.deepEqual(skinPlan(clean).get(STEAM), [{ kind: "weapon", def: 7, paint_kit: 282, seed: 661, wear: 0.15, stickers }]);
+  // Auch auf einer Waffe ohne Skin.
+  assert.deepEqual(validateJob(job([{ weapon: 7, paintKit: 0, wear: 0, seed: 0, stickers }])).sequences[0].skins[0].stickers, stickers);
+  const bad = [[1, 2, 3, 4], [1, 2, 3, 4, 5, 6], [1, 2, 3, 4, -1], [1.5, 0, 0, 0, 0], ["1", 0, 0, 0, 0], [100001, 0, 0, 0, 0], "1,2,3,4,5", null];
+  for (const wrong of bad) assert.throws(() => validateJob(job([{ ...ak, stickers: wrong }])), /Ungültiger TecMon-Auftrag/);
+  assert.throws(() => validateJob(job([{ weapon: 507, paintKit: 38, wear: 0, seed: 0, stickers }])), /Ungültiger/);
+  assert.throws(() => validateJob(job([{ weapon: 5030, paintKit: 10037, wear: 0, seed: 0, stickers }])), /Ungültiger/);
+  // Derselbe Spieler darf dieselbe Waffe nicht in zwei Szenen verschieden bekleben.
+  const twice = validateJob(job([{ ...ak, stickers }], [ak]));
+  twice.sequences[1].steamId = STEAM;
+  assert.throws(() => skinPlan(twice), /verschiedene Sticker/);
 });
 
 test("Skin-Plan behält SteamID64 als Text und übergibt nur Zahlen", () => {

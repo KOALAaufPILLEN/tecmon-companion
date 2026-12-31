@@ -17,6 +17,7 @@ tecmon-demo-rewriter events <demo.dem>        # Ereignisse mit Waffenangaben (Ki
 tecmon-demo-rewriter hash <modellpfad>        # Ressourcen-ID eines Modells
 tecmon-demo-rewriter econ <demo.dem> <id64>   # Skin-Felder der Waffen und Handschuhe eines Spielers (Prüfung)
 tecmon-demo-rewriter stickers <demo.dem>      # Sticker je Waffe (Prüfung)
+tecmon-demo-rewriter attributes <demo.dem>    # alle Attribute je Waffe (Prüfung)
 ```
 
 Auftrag (`agent-swap.mjs` im Companion erzeugt ihn):
@@ -33,7 +34,7 @@ Auftrag (`agent-swap.mjs` im Companion erzeugt ihn):
     "t": "agents/models/…/….vmdl",
     "clear_stickers": [7],
     "skins": [
-      { "kind": "weapon", "def": 7, "paint_kit": 180, "seed": 3, "wear": 0.15, "legacy": 0 },
+      { "kind": "weapon", "def": 7, "paint_kit": 180, "seed": 3, "wear": 0.15, "legacy": 0, "stickers": [12730, 0, 1, 0, 8601] },
       { "kind": "knife", "def": 507, "side": "t", "paint_kit": 38, "seed": 1, "wear": 0.01 },
       { "kind": "glove", "def": 5030, "side": "ct", "paint_kit": 10037, "seed": 1, "wear": 0.1 }
     ]
@@ -83,6 +84,11 @@ Auftrag (`agent-swap.mjs` im Companion erzeugt ihn):
   stellt sie nach einem Seitenwechsel wieder her.
 - Sticker der getauschten Waffen (`clear_stickers`): nur die Sticker-IDs
   (Attribute 113, 117, …) werden 0.
+- Gewählte Sticker (`stickers`, nur Waffen, fünf Plätze, 0 = leer): Für Platz n
+  (0 bis 4) stehen die ID in Attribut 113 + 4n, danach Abnutzung, Größe und
+  Drehung, der Versatz in 278 + 2n und 279 + 2n, die Platznummer in 290 + n. Der
+  Rewriter setzt Standardwerte ohne freie Platzierung. Die echten Sticker der Waffe
+  verschwinden dabei immer.
 - Fehlen Felder im Paket, weil sie dem Klassen-Baseline entsprechen, fügt der
   Rewriter sie ein und kodiert dafür die Feldliste des Pawns neu.
 

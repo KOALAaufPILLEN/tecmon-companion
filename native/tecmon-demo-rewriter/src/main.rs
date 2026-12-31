@@ -18,6 +18,7 @@ use std::fs::File;
 use std::io::{BufReader, BufWriter};
 
 mod skins;
+mod sticker_spots;
 
 const MODEL_FIELD: &str = "CBodyComponent.m_skeletonInstance.m_modelState.m_hModel";
 const BODYGROUP_PREFIX: &str = "CBodyComponent.m_skeletonInstance.m_modelState.m_nBodyGroupChoices.";
@@ -34,7 +35,7 @@ const CHICKEN_BREEDS: [(&str, &str, u32); 4] = [
     ("chick", "models/chicken/chick.vmdl", 0),
 ];
 /// Attribute der Sticker-IDs je Platz (113, 117, … wie im Item-Schema von CS2).
-const STICKER_ID_ATTRIBUTES: [u64; 6] = [113, 117, 121, 125, 129, 133];
+pub(crate) const STICKER_ID_ATTRIBUTES: [u64; 6] = [113, 117, 121, 125, 129, 133];
 const ATTRIBUTE_PREFIX: &str = "m_AttributeManager.m_Item.m_NetworkedDynamicAttributes.m_Attributes";
 const ATTRIBUTE_SLOTS: usize = 64;
 const RESOURCE_SEED: u64 = 0xEDAB_CDEF;
@@ -217,6 +218,9 @@ struct SkinRequest {
     /// Nur Waffen: 1 = altes Waffenmodell, 0 = neues.
     #[serde(default)]
     legacy: Option<u8>,
+    /// Nur Waffen: gewählte Sticker auf den Plätzen 1 bis 5 (0 = leer, skin-sticker-pick-v1).
+    #[serde(default)]
+    stickers: Option<[u32; 5]>,
 }
 
 #[derive(Clone, Copy)]
@@ -541,6 +545,10 @@ fn sticker_fields(swap: &AgentSwap, entity: &Entity, owner: &str) -> Vec<(String
         return Vec::new();
     };
     if !swap.stickers.get(owner).is_some_and(|set| set.contains(&definition)) {
+        return Vec::new();
+    }
+    // Gewählte Sticker ersetzen die echten vollständig (`sticker_wishes` in skins.rs).
+    if skins::picked_stickers(&swap.skins, owner, definition) {
         return Vec::new();
     }
     let count = (prop(entity, ATTRIBUTE_PREFIX).unwrap_or(ATTRIBUTE_SLOTS as u64) as usize).min(ATTRIBUTE_SLOTS);
@@ -1077,6 +1085,55 @@ impl Observer for StickerScan {
     }
 }
 
+/// Prüfhilfe: vollständige Attributlisten der Waffen mit Stickern, je Zeile eine Waffe.
+#[derive(Default)]
+struct AttributeScan {
+    seen: BTreeSet<String>,
+}
+
+impl Observer for AttributeScan {
+    fn interests(&self) -> Interests {
+        Interests::ENTITY_STATE | Interests::ENTITY_EVENTS
+    }
+
+    fn on_entity(&mut self, _ctx: &Context, event: EntityEvents, entity: &Entity) -> ObserverResult {
+        if event == EntityEvents::Deleted || !is_weapon_class(entity.class().name()) {
+            return Ok(());
+        }
+        let count = prop(entity, ATTRIBUTE_PREFIX).unwrap_or(0).min(ATTRIBUTE_SLOTS as u64) as usize;
+        let mut sticker = false;
+        let mut line = format!(
+            "{} def={} n={count}",
+            weapon_owner(entity).unwrap_or_else(|| "?".into()),
+            prop(entity, "m_AttributeManager.m_Item.m_iItemDefinitionIndex").unwrap_or(0)
+        );
+        for slot in 0..count {
+            let base = format!("{ATTRIBUTE_PREFIX}.{slot:04}");
+            let id = prop(entity, &format!("{base}.m_iAttributeDefinitionIndex")).unwrap_or(0);
+            let Ok(FieldValue::Float(raw)) = entity.get_property(&format!("{base}.m_iRawValue32")) else { continue };
+            // Sticker- und Schema-Nummern stehen als Ganzzahl in den Bits des Float-Felds.
+            let bits = raw.to_bits();
+            line.push_str(&if bits != 0 && bits < 1 << 20 { format!(" {id}=#{bits}") } else { format!(" {id}={raw}") });
+            sticker |= STICKER_ID_ATTRIBUTES.contains(&id);
+        }
+        if sticker {
+            self.seen.insert(line);
+        }
+        Ok(())
+    }
+}
+
+fn attribute_scan(demo: &str) -> Result<()> {
+    let input = BufReader::new(File::open(demo)?);
+    let mut parser = Parser::from_reader(input).map_err(|e| anyhow!("{e}"))?;
+    let scan = parser.register_observer::<AttributeScan>();
+    parser.run_to_end().map_err(|e| anyhow!("{e}"))?;
+    for line in &scan.borrow().seen {
+        println!("{line}");
+    }
+    Ok(())
+}
+
 /// Prüfhilfe: alle Felder der Waffen und Handschuhe eines Spielers (eindeutige Werte).
 #[derive(Default)]
 struct EconScan {
@@ -1405,6 +1462,7 @@ fn run() -> Result<()> {
         Some("looks") if args.len() == 3 => player_looks(&args[2]),
         Some("events") if args.len() == 3 => event_scan(&args[2]),
         Some("stickers") if args.len() == 3 => sticker_scan(&args[2]),
+        Some("attributes") if args.len() == 3 => attribute_scan(&args[2]),
         Some("econ") if args.len() == 4 => econ_scan(&args[2], &args[3]),
         Some("compare") if args.len() == 4 => compare(&args[2], &args[3]),
         Some("learn") if args.len() == 3 => {

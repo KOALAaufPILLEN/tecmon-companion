@@ -119,6 +119,14 @@ export const SKIN_SIDES = ["t", "ct"];
 export const SKIN_LEGACY_CAPABILITY = "skin-legacy-v1";
 /** Ab `skin-stickers-v1`: je Szene `keepStickers: true` lässt die Sticker der echten Waffe drauf. */
 export const SKIN_STICKER_CAPABILITY = "skin-stickers-v1";
+/**
+ * Ab `skin-sticker-pick-v1` (Nutzerwunsch 31.12.2026): Waffen tragen optional `stickers`, genau fünf Nummern für
+ * die festen Plätze 1 bis 5 (0 = leer), ohne eigene Platzierung. Sie ersetzen alle echten Sticker dieser Waffe,
+ * auch mit `keepStickers`. Nicht bei Messern und Handschuhen.
+ */
+export const SKIN_STICKER_PICK_CAPABILITY = "skin-sticker-pick-v1";
+export const STICKER_SLOTS = 5;
+export const MAX_STICKER_ID = 100000;
 /** Standard-Messer und -Handschuhe in Demos, die der Rewriter ersetzt. */
 export const DEFAULT_KNIVES = [42, 59];
 export const DEFAULT_GLOVES = [5028, 5029];
@@ -133,7 +141,7 @@ export function cleanSkins(value, fail) {
   const seen = new Set();
   return value.map((s) => {
     if (!s || typeof s !== "object" || Array.isArray(s)) fail();
-    const { weapon, paintKit, wear, seed, from, side, legacy } = s;
+    const { weapon, paintKit, wear, seed, from, side, legacy, stickers } = s;
     const knife = isKnife(weapon);
     const glove = isGlove(weapon);
     const slot = knife ? "knife" : glove ? "glove" : weapon;
@@ -145,6 +153,10 @@ export function cleanSkins(value, fail) {
     if (from !== undefined && !(knife && Number.isSafeInteger(from) && (DEFAULT_KNIVES.includes(from) || isKnife(from)))) fail();
     if (side !== undefined && !((knife || glove) && SKIN_SIDES.includes(side))) fail();
     if (legacy !== undefined && (knife || glove || paintKit === 0 || (legacy !== 0 && legacy !== 1))) fail();
+    if (stickers !== undefined && (
+      knife || glove || !Array.isArray(stickers) || stickers.length !== STICKER_SLOTS ||
+      !stickers.every((id) => Number.isSafeInteger(id) && id >= 0 && id <= MAX_STICKER_ID)
+    )) fail();
     seen.add(slot);
     return {
       weapon,
@@ -154,6 +166,8 @@ export function cleanSkins(value, fail) {
       ...(from !== undefined ? { from } : {}),
       ...(side !== undefined ? { side } : {}),
       ...(legacy !== undefined ? { legacy } : {}),
+      // Fünf leere Plätze heißen „keine Sticker gewählt“.
+      ...(stickers?.some(Boolean) ? { stickers: [...stickers] } : {}),
     };
   });
 }
@@ -229,6 +243,8 @@ export function skinPlan(job) {
               ? `${s.playerName}: In zwei Szenen sind verschiedene ${base === "knife" ? "Messer" : "Handschuhe"} für ${slot.endsWith(":t") ? "T" : "CT"} gewählt. Pro Spieler und Seite geht nur eins je Video.`
               : `${s.playerName}: ${itemName(skin.weapon)} hat in zwei Szenen verschiedene Skins. Pro Spieler und Waffe geht nur ein Skin je Video.`,
           );
+        if (known && String(known.stickers || "") !== String(skin.stickers || ""))
+          throw new Error(`${s.playerName}: ${itemName(skin.weapon)} hat in zwei Szenen verschiedene Sticker. Pro Spieler und Waffe geht nur eine Auswahl je Video.`);
         items.set(slot, skin);
       }
     }
@@ -249,6 +265,7 @@ export function skinPlan(job) {
           wear: skin.wear,
           // Altes oder neues Waffenmodell passend zum Skin (skin-legacy-v1).
           ...(base !== "knife" && base !== "glove" && skin.legacy !== undefined ? { legacy: skin.legacy } : {}),
+          ...(skin.stickers ? { stickers: skin.stickers } : {}),
         };
       }),
     );

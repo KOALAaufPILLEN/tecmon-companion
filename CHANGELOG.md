@@ -3,6 +3,23 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.87.0 · Eigene Sticker auf Skins im Video (31.12.2026)
+
+Nutzerwunsch vom 31.12.2026 („Wir brauchen auch bei der skins Auswahl eine Sticker Auswahl es gibt ja 5 Plätze für Sticker wir lassen
+mal die custom Platzierung weg“). Stand: mit diesem Eintrag gemergt. Geprüft mit Tests und an einer echten Demo: Die Kopie enthält genau
+die gewählten Sticker auf ihren Plätzen, alles andere ist gleich geblieben. Dazu eine echte CS2-Aufnahme auf dem Nutzer-PC (CS2 1.42.0.2)
+mit AK-47, AWP, M4A4 und M4A1-S. Nicht geprüft: die übrigen Waffen im laufenden CS2 und der ganze Weg von der Webseite bis zu YouTube.
+
+- **Fünf feste Plätze je Waffe:** Die Webseite schickt je Waffe mit gewähltem Skin fünf Sticker-Nummern (`skin-sticker-pick-v1`). Der
+  Demo-Rewriter schreibt sie in die Demo-Kopie, die Original-Demo bleibt unverändert.
+- **Echte Sticker** dieser Waffe verschwinden dabei, auch wenn „Original-Sticker behalten“ an ist. Für die anderen Waffen gilt der Haken weiter.
+- Gilt auch für Gegner und Mitspieler, deren Skins gewählt sind. Messer und Handschuhe haben keine Sticker.
+- **Behoben beim Test in CS2:** Der Rewriter schrieb manche Felder doppelt in die Demo-Kopie, dann fehlten Sticker oder der ganze Skin.
+  Er erkennt jetzt gleiche Felder zuverlässig (`same_field()`).
+- **Fünfter Platz:** Die meisten Waffenmodelle haben nur vier eigene Stickerstellen, CS2 zeichnete den fünften genau auf den ersten. Er
+  bekommt jetzt je Waffe eine berechnete freie Stelle (`sticker_spots.rs`). Bei kleinen Pistolen wie Five-SeveN, P2000 und P250 kann er
+  einen Nachbarn etwas überlappen. Bei einigen Waffen ist er aus der eigenen Sicht verdeckt, etwa am Schaft der M4A1-S oder am Griff der M4A4.
+
 ## 0.86.1 · Eigener Effekt-Modus, Kamerafahrten ohne Standbild (31.12.2026)
 
 Gefunden in der ersten echten CS2-Aufnahme mit Kamerafahrten vom 31.12.2026. Stand: mit diesem Eintrag gemergt. Geprüft mit
