@@ -3,6 +3,18 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.86.0 · Eigene Sticker auf Skins im Video (31.12.2026)
+
+Nutzerwunsch vom 31.12.2026 („Wir brauchen auch bei der skins Auswahl eine Sticker Auswahl es gibt ja 5 Plätze für Sticker wir lassen
+mal die custom Platzierung weg“). Stand: mit diesem Eintrag gemergt. Geprüft mit Tests und an einer echten Demo: Die Kopie enthält genau
+die gewählten Sticker auf ihren Plätzen, alles andere ist gleich geblieben (481.352 Ereignisse verglichen). Nicht geprüft: das Bild im
+laufenden CS2.
+
+- **Fünf feste Plätze je Waffe:** Die Webseite schickt je Waffe mit gewähltem Skin fünf Sticker-Nummern (`skin-sticker-pick-v1`). Der
+  Demo-Rewriter schreibt sie in die Demo-Kopie, die Original-Demo bleibt unverändert.
+- **Echte Sticker** dieser Waffe verschwinden dabei, auch wenn „Original-Sticker behalten“ an ist. Für die anderen Waffen gilt der Haken weiter.
+- Gilt auch für Gegner und Mitspieler, deren Skins gewählt sind. Messer und Handschuhe haben keine Sticker.
+
 ## 0.85.2 · Fadenkreuz-Overlay sitzt mittig (31.12.2026)
 
 Nutzermeldung vom 31.12.2026 mit Bild („wenn du dichter ranzoomst siehst du, das Fadenkreuz ist bei CS2 nicht mittig“). Stand: mit

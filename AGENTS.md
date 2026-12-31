@@ -1276,6 +1276,11 @@ Gleiche Grenzen wie bei CS2, verbindlich:
 - Sticker der echten Waffe entfernt der eigene Rewriter (`clear_stickers` je Spieler: Item-Definitionen
   der Waffen mit getauschtem Skin). Er setzt nur die Sticker-ID-Attribute (113, 117, …) auf 0, sonst nichts;
   `compare` ignoriert diese Werte und die Skin-Felder (`is_skin_field()`). Mit `keepStickers: true` je Szene (`skin-stickers-v1`) bleiben sie.
+- `skin-sticker-pick-v1` (Nutzerwunsch 31.12.2026, „es gibt ja 5 Plätze für Sticker wir lassen mal die custom Platzierung weg“):
+  Waffen-Skins optional mit `stickers`, genau `STICKER_SLOTS` (5) ganze Zahlen von 0 (leer) bis `MAX_STICKER_ID`, nie bei Messern oder
+  Handschuhen. Sie ersetzen alle echten Sticker dieser Waffe, auch mit `keepStickers`. Der Rewriter schreibt je Platz ID, Abnutzung 0,
+  Größe 1, Drehung 0, Versatz 0 und die Platznummer; keine Positionen aus dem Auftrag ohne neuen Nutzerentscheid. Je Spieler und Waffe
+  eine Auswahl im Video. Prüfen mit `tecmon-demo-rewriter attributes` und `compare` an einer echten Demo.
 - `skin-vanilla-v1` (Nutzerwunsch 26.12.2026, „No-money-Skin“): Waffen-Skins dürfen Paintkit 0 tragen, dann zeigt die
   Waffe die Standardlackierung (weiter mit Namensschild und markierter Item-ID). Nie bei Handschuhen, nie zusammen mit
   `legacy`. Ohne Eintrag bleibt wie bisher der Skin aus der Demo.
