@@ -3,7 +3,7 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## 0.86.0 · Musik im Takt deiner Kills (31.12.2026)
+## 0.86.0 · Musik im Takt deiner Kills und Kamerafahrten (31.12.2026)
 
 Nutzerentscheid vom 31.12.2026: Die eigenen, mit ChatGPT erstellten Titel kommen in die Videos. Das ersetzt „keine Musik“ vom 27.12.2026
 für genau diese Titel. Stand: mit diesem Eintrag gemergt. Geprüft mit Node-Tests, dem echten Download aller 22 Titel und fertig
@@ -26,7 +26,12 @@ ganze Weg am Stück unter Windows und ein echter YouTube-Upload. Ob YouTube eine
 - **Tags und Copyright oben rechts** (Nutzerwunsch, 31.12.2026): Links am Logo stehen im Querformat `#CS2`, die Karte und der beste Moment
   der Szene, etwa `#QUADKILL`, dazu „© 2026 www.TecMon.Online“. Der Moment erscheint erst mit dem Kill. Der Killfeed bleibt frei, unten
   ändert sich nichts.
-- Neue Capability `video-music-v1`. Musik-Kits aus CS2 bleiben stumm.
+- **Kamerafahrten** (Nutzer, 31.12.2026: „in Richtung Cinema effects … mehr mit der camera arbeiten“): Kranfahrt bei mehreren Kills kurz
+  nacheinander, Anflug zum Rundenstart, Porträt nach dem letzten Kill und Rundfahrt beim Kill, jeweils in echter Zeitlupe. Wählbar auf der
+  Webseite, nur im Querformat, ohne Wahl bleibt alles wie bisher. Jede Fahrt ist eine zusätzliche kurze Aufnahme. Klappt sie nicht, zeigt das
+  Video dort die normale Sicht. Geprüft: Schnitt mit echten CS2-Aufnahmen solcher Kamerawege. Nicht geprüft: eine Aufnahme, die von
+  der Webseite aus mit diesen Wegen startet.
+- Neue Capabilities `video-music-v1` und `cinema-shot-v1`. Musik-Kits aus CS2 bleiben stumm.
 
 ## 0.85.2 · Fadenkreuz-Overlay sitzt mittig (31.12.2026)
 

@@ -8,6 +8,7 @@ import { filterId } from "./video-filters.mjs";
 import { cleanOthers, cleanSkins } from "./skin-swap.mjs";
 import { cleanAgents, cleanChicken, cleanChickenLook } from "./agent-swap.mjs";
 import { cleanEnemies, enemyTakes, MAX_ENEMY_TAKES } from "./enemy-view.mjs";
+import { cinemaTakes, cleanCinema, MAX_CINEMA } from "./cinema-shots.mjs";
 import { cleanInputs, SHORT_GAMEPLAY_SECONDS } from "./input-overlay.mjs";
 /** Versioned, data-only exchange format. Never accept game commands or paths here. */
 export function validateJob(value) {
@@ -86,6 +87,8 @@ export function validateJob(value) {
     const deathcam = text(s.deathcam, 32).trim();
     // Gegner-Sicht (enemy-view-v1): nur neben der eigenen Sicht, nie in einer Deathcam.
     const enemies = cleanEnemies(s.enemies, { steamId: s.steamId, slot: s.slot, kills }, fail);
+    // Kinofahrt (cinema-shot-v1): ein kurzes Stück von außen. Im Short gibt es sie nicht.
+    const cinema = cleanCinema(s.cinema, { startTick: s.startTick, endTick: s.endTick, tickRate: value.tickRate, cuts, deathcam }, fail);
     return {
       startTick: s.startTick,
       endTick: s.endTick,
@@ -118,9 +121,12 @@ export function validateJob(value) {
       ...(inputs && !deathcam ? { inputs } : {}),
       // Getötete Gegner, deren Sicht kurz mit ins Bild kommt (enemy-view-v1).
       ...(enemies.length && !deathcam ? { enemies } : {}),
+      // Außenkamera aus geprüften Zahlen (cinema-shot-v1).
+      ...(cinema && !short ? { cinema } : {}),
     };
   });
   if (sequences.reduce((sum, s) => sum + (s.enemies?.length ?? 0), 0) > MAX_ENEMY_TAKES) fail();
+  if (sequences.filter((s) => s.cinema).length > MAX_CINEMA) fail();
   if (ticks / value.tickRate > 1200)
     throw new Error("Ein Auftrag darf höchstens 20 Minuten enthalten.");
   if (short && ticks / value.tickRate > SHORT_GAMEPLAY_SECONDS)
@@ -236,7 +242,7 @@ function view(c, num) {
 export const MAX_KEYS = 8;
 export const FOLLOW = { distance: [40, 800], height: [-200, 400], orbit: [-180, 180], angle: [-180, 180] };
 export const scriptedCut = (c) => c.kind === "path" || c.kind === "follow";
-export const needsScript = (job) => job.sequences.some((s) => (s.cuts || []).some(scriptedCut));
+export const needsScript = (job) => job.sequences.some((s) => s.cinema || (s.cuts || []).some(scriptedCut));
 
 /** Feste Kamerapunkte eines Auftrags (Startpunkt jeder Kamerafahrt) mit eigener ID. */
 export function jobCameras(job, newId) {
@@ -308,7 +314,29 @@ export function recordingConfig(job, demoPath, outputFolderPath, quality, camera
       cameras: cameras
         .filter((c) => c.sequence === i)
         .map((c) => ({ tick: c.tick, id: c.id, name: c.name, color: "#ffd23f" })),
-    })), ...enemyTakes(job).map((e) => enemySequence(job, e))],
+    })), ...enemyTakes(job).map((e) => enemySequence(job, e)), ...cinemaTakes(job, enemyTakes(job).length).map((c) => cinemaSequence(job, c))],
+  };
+}
+
+/** Dieselben Ticks noch einmal mit der Außenkamera, ohne Ton, HUD und Waffe im Bild (cinema-shot-v1). */
+function cinemaSequence(job, take) {
+  const s = job.sequences[take.scene];
+  return {
+    number: take.number,
+    cinemaView: true,
+    framerate: take.fps,
+    dof: take.dof,
+    startTick: take.startTick,
+    endTick: take.endTick,
+    showOnlyDeathNotices: false,
+    deathNoticesDuration: 5,
+    showXRay: false,
+    showAssists: true,
+    playerVoicesEnabled: false,
+    recordAudio: false,
+    playersOptions: [],
+    playerCameras: [{ tick: take.startTick, playerSteamId: s.steamId, playerName: s.playerName }],
+    cameras: [],
   };
 }
 

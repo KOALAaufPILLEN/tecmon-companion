@@ -11,6 +11,7 @@ import { badgeSeconds, validateJob } from "./job.mjs";
 import { videoText } from "./public/rewind/video-text.js";
 import { runTool } from "./managed-installation.mjs";
 import { enemyTakes } from "./enemy-view.mjs";
+import { cinemaTakes } from "./cinema-shots.mjs";
 import { inParallel, workSlots } from "./parallel.mjs";
 import { filterGraph, withFilter } from "./video-filters.mjs";
 import { landscapeInputs, renderInputPanel, shortScene, SHORT, SHORT_GAMEPLAY_SECONDS, SHORT_MAX_SECONDS, TITLE_SECONDS } from "./input-overlay.mjs";
@@ -178,6 +179,26 @@ export async function renderBranding({
       });
       for (const { scene, ...view } of views.filter(Boolean)) (sources[scene].enemies ??= []).push(view);
       if (views.length) progress(`Gegner-Sichten im Video: ${views.filter(Boolean).length} von ${views.length}.`);
+      // Kinofahrten (cinema-shot-v1) ebenso; je Szene höchstens eine.
+      const shots = await inParallel(slots, cinemaTakes(job, enemyTakes(job).length), async (take) => {
+        const file = path.join(directory, sequenceFile(take, take.number - 1));
+        try {
+          if (!(await lstat(file)).isFile()) return null;
+          const relative = path.relative(directoryReal, await realpath(file));
+          if (relative.startsWith("..") || path.isAbsolute(relative)) return null;
+          await probe(ffmpeg, file);
+          const { startTick: start, filter } = job.sequences[take.scene];
+          const at = (tick) => (tick - start) / job.tickRate;
+          sources[take.scene].cinema = {
+            file, sha256: await fileHash(file), shot: take.shot, filter, from: at(take.startTick), to: at(take.endTick),
+            window: { shot: take.shot, from: at(take.keys[0][0]), to: at(take.keys.at(-1)[0]) },
+          };
+          return true;
+        } catch {
+          return null;
+        }
+      });
+      if (shots.length) progress(`Kinofahrten im Video: ${shots.filter(Boolean).length} von ${shots.length}.`);
     }
     if (job.short && sources.reduce((sum, s) => sum + Math.round(s.info.duration * fps), 0) > SHORT_GAMEPLAY_SECONDS * fps)
       throw new Error("Die aufgenommenen Szenen überschreiten das Short-Limit von 2:50. Bitte die Auswahl kürzen.");
@@ -215,12 +236,14 @@ export async function renderBranding({
     const cutSize = { width: job.short ? SHORT.width : w, height: job.short ? SHORT.height : h };
     /** Geplanter Schnitt der Rewind-Teile: `{ list, attempts, takes, error }`, sonst null. */
     let planned = null;
+    /** So viele Versuche am Anfang zeigen noch Gegner-Sichten (`cutAttempts()`). */
+    let withViews = 0;
     /** Kills auf dem hörbaren Schuss, je Auftrag einmal gemessen (`heardScenes()`). */
     let heard = null;
     /** Vorsatz für Dateinamen, damit der FFmpeg-Weg nach einem Rewind-Fehler nichts Altes trifft. */
     let stage = "cut";
     /** `overlay` legt das TecMon-Overlay als zweite Bildspur daneben, damit Edit-Effekte nur das Spiel treffen. */
-    async function encode(name, inputs, graph, audio, duration, files, overlay = null, enemies = []) {
+    async function encode(name, inputs, graph, audio, duration, files, overlay = null, enemies = [], cinema = null) {
       // Branding-Teile (Intro, Titel, Spielerwechsel, Outro) nur mit Filter, wenn er gewählt ist.
       if (job.branding.filter && !name.startsWith("scene-")) graph = withFilter(graph, job.branding.filter, cutSize.width, cutSize.height);
       const place = planned ? planned.list.findIndex((part) => part.name === name) : -1;
@@ -230,7 +253,7 @@ export async function renderBranding({
           inputs, files,
           // Feine Zeitbasis wie in einer Videodatei: Sonst rundet die Zeitlupe jedes Bild auf ganze Bilder der Aufnahme.
           before: graph.replace(/\[v\]$/, "[ready];[ready]settb=1/15360[game_in];"),
-          part: { ...planned.list[place], from: { video: "[game_in]", overlay: `[${overlay}]`, audio: `[${audio}]`, enemies } },
+          part: { ...planned.list[place], from: { video: "[game_in]", overlay: `[${overlay}]`, audio: `[${audio}]`, enemies, cinema } },
         };
         planned.takes[place] = take;
         // Geht der Stil bei einem Teil nicht, entstehen danach alle Teile gemeinsam im nächsten Versuch.
@@ -596,12 +619,26 @@ export async function renderBranding({
       const { edit } = job.branding;
       // Mit Gegner-Sicht zuerst derselbe Schnitt noch einmal ohne sie (siehe `cutPart`), dann erst ein einfacherer.
       const views = sources.some((s) => s.enemies?.length);
-      if (!edit && !music) return views ? [null, null] : [null];
+      const shots = sources.some((s) => s.cinema);
+      withViews = (views ? 1 : 0) + (shots ? 1 : 0);
+      if (!edit && !music && !shots) return views ? [null, null] : [null];
       const styles = [edit ?? PLAIN_EDIT];
       const scenes = await heardScenes();
       // Zeitlupe verlängert das Video; ein Short darf dadurch nicht über drei Minuten kommen.
       if (job.short && edit && edit.slow !== "off") styles.push({ ...edit, slow: "off" });
       const attempts = [];
+      // Zuerst mit den Kinofahrten; scheitert das, entsteht derselbe Schnitt ohne sie.
+      const cinema = [];
+      if (shots) {
+        try {
+          const planned = scenes.map((scene, i) => (sources[i].cinema ? { ...scene, cinema: sources[i].cinema.window } : scene));
+          cinema.push({ style: styles[0], plan: planEdit({ parts: list, scenes: planned, fps, edit: styles[0], music }) });
+        } catch (error) {
+          withViews--;
+          progress("Die Kinofahrten ließen sich nicht einplanen, das Video entsteht ohne sie. " + error.message);
+        }
+      }
+      if (!edit && !music) return [...cinema, ...(views ? [null] : []), null];
       for (const style of styles) {
         try {
           const plan = planEdit({ parts: list, scenes, fps, edit: style, music });
@@ -611,14 +648,14 @@ export async function renderBranding({
           progress("Dieser Schnitt ließ sich nicht planen, einfacherer Versuch folgt. " + error.message);
         }
       }
-      return [...(views ? attempts.slice(0, 1) : []), ...attempts, null];
+      return [...cinema, ...(views ? attempts.slice(0, 1) : []), ...attempts, null];
     }
     /**
      * Ein Teil im fertigen Schnitt, mit denselben Einstellungen wie alle anderen. Der Ton bleibt unkomprimiert und genau
      * so lang wie das Bild, damit `join()` die Teile ohne Lücke aneinanderhängen kann.
      */
     async function cutPart(attempt, { inputs, files, before, part }, i, round) {
-      if (round > 0 && part.from.enemies?.length) part = { ...part, from: { ...part.from, enemies: [] } };
+      if (round > 0 && round >= withViews && part.from.enemies?.length) part = { ...part, from: { ...part.from, enemies: [] } };
       const { graph, duration } = attempt
         ? editGraph({ parts: [attempt.plan.parts[i]], fps, duration: attempt.plan.parts[i].duration }, [part], { edit: attempt.style, ...cutSize })
         : rewindCuts([part], fps, cutSize);

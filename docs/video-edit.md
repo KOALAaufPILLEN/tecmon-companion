@@ -81,6 +81,27 @@ einer Deathcam.
 
 Nach einem fertigen Video löscht TecMon die kurzen Gegner-Aufnahmen, sie sind keine eigenen Szenen.
 
+## Kamerafahrten (`cinema-shot-v1`)
+
+Nutzerwunsch 31.12.2026 („in richtung Cinema effects, cinema shots … wir können die demo auch auslesen und mehr mit der camera
+arbeiten“). Code in `tools/cs2-companion/cinema-shots.mjs`. Die Webseite schickt je Szene höchstens `cinema: { shot, keys }`, jeder
+Punkt ist `[Tick, x, y, z, Neigung, Drehung, Bildwinkel]`.
+
+| Art | Was sie zeigt | Länge im Spiel |
+| --- | --- | --- |
+| `crane` | Kran von der Schulter nach oben, bei mehreren Kills kurz nacheinander | 0,6 bis 2,4 s |
+| `descent` | Anflug von oben bis hinter die Schulter, am Anfang einer Runde | 1 bis 2 s |
+| `portrait` | ruhiges Bild des Spielers von vorn nach dem letzten Kill | 0,3 bis 0,8 s |
+| `orbit` | kurze Rundfahrt um den Spieler beim Kill | 0,15 bis 0,4 s |
+
+1. **Weg:** Die Webseite berechnet ihn aus den Positionen der Demo und prüft ihn gegen das Kartenmodell. Der Companion prüft nur
+   Grenzen und Reihenfolge und lehnt alles andere ab.
+2. **Aufnehmen:** Eigene Aufnahme ohne Ton hinter den normalen Szenen, mit 240 bis 960 Bildern je Sekunde, damit die Zeitlupe echt ist.
+3. **Schneiden:** Die Fahrt ersetzt im fertigen Schnitt genau ihr Zeitfenster. Ton, Musik und Overlay laufen weiter.
+4. **Fehler:** Fehlt die Aufnahme oder scheitert ihr Filter, bleibt an dieser Stelle die normale Sicht.
+
+Stand 31.12.2026: Der Schnitt ist mit echten CS2-Aufnahmen solcher Kamerawege geprüft. Eine Aufnahme, die von der Webseite aus startet, steht noch aus.
+
 ## Musik
 
 Musik ist eine eigene Auswahl und geht mit jedem Stil, siehe [Musik in CS2-Videos](video-music.md).

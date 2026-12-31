@@ -5,6 +5,7 @@
  * weggeschnitten; gekürzt wird nur Vor- und Nachlauf. Mit Musik (video-music.mjs) rücken die Kills zusätzlich auf Schläge.
  */
 import { enemyChains, enemyWindows, placeIn } from "./enemy-view.mjs";
+import { cinemaChains, cinemaPieces, cinemaShots, cinemaVolume, insertCinema } from "./cinema-shots.mjs";
 import { composeShort, shortEnemies } from "./short-stage.mjs";
 import { alignParts, beatClock } from "./video-music.mjs";
 
@@ -184,10 +185,16 @@ const BEAT = { length: 0.2, zoom: [0, 0.16, 0.34] };
 const HOLD = { after: 0.06, length: 0.45, gap: 0.6 };
 
 /** Abschnitte `{ from, to, speed }` in Spielreihenfolge des fertigen Videos; `back` läuft rückwärts, `hold` steht still. */
-function schedule({ from, to, kills: shots, level, style, duration, lead, fps }) {
+function schedule({ cinema = null, ...input }) {
+  if (!cinema) return play(input);
+  // Während einer Kinofahrt gibt sie das Tempo vor; Wiederholung, Stakkato und Standbild passen nicht dazu.
+  const pieces = play({ ...input, style: { ...input.style, trick: undefined }, skip: cinema });
+  return insertCinema(pieces, cinema, cinemaPieces(cinema, input.kills, input.fps));
+}
+function play({ from, to, kills: shots, level, style, duration, lead, fps, skip = null }) {
   // Zeitlupe und Standbild beginnen erst mit dem Treffer: Der Knall kurz davor (`onShots()`) bleibt in vollem Tempo und damit kräftig.
   const kills = shots.map((k) => ({ ...k, t: k.tick ?? k.t }));
-  const blocks = slowBlocks(kills, duration, level).filter((b) => b.end > from && b.start < to);
+  const blocks = slowBlocks(kills, duration, level).filter((b) => b.end > from && b.start < to && !(skip && b.start >= skip.from - 0.1 && b.start < skip.to));
   let out = [];
   let x = from;
   const slow = (block, at, end = block.end) => {
@@ -264,9 +271,11 @@ export function planEdit({ parts, scenes, fps, edit, music = null }) {
     const style = EDIT_STYLES[edit.style] ?? PLAIN;
     const kills = scene.kills.filter(({ t }) => t >= 0 && t < part.duration);
     const tight = style.tight && kills.length > 0;
-    const from = tight && !scene.keepHead ? Math.max(0, kills[0].t - HEAD) : 0;
-    const to = tight ? Math.min(part.duration, kills.at(-1).t + TAIL) : part.duration;
-    return { pieces: schedule({ from, to, kills, level: edit.slow, style, duration: part.duration, lead: !scene.keepHead, fps }), kills, scene: true };
+    // Eine Kinofahrt bleibt immer ganz, auch wenn der Stil knapp schneidet.
+    const cinema = scene.cinema && scene.cinema.from >= 0 && scene.cinema.to <= part.duration ? scene.cinema : null;
+    const from = tight && !scene.keepHead ? Math.max(0, Math.min(kills[0].t - HEAD, cinema?.from ?? Infinity)) : 0;
+    const to = tight ? Math.min(part.duration, Math.max(kills.at(-1).t + TAIL, cinema?.to ?? 0)) : part.duration;
+    return { pieces: schedule({ cinema, from, to, kills, level: edit.slow, style, duration: part.duration, lead: !scene.keepHead, fps }), kills, scene: true };
   });
   // Intro und Outro behalten ihr Tempo; alles dazwischen richtet sich gemeinsam nach der Musik.
   const first = parts.findIndex((p) => p.scene !== undefined);
@@ -284,7 +293,7 @@ export function planEdit({ parts, scenes, fps, edit, music = null }) {
     let last = at;
     let take = 0;
     const segments = [];
-    for (const { from, to, speed, back = false, hold, tag, zoom } of pieces) {
+    for (const { from, to, speed, back = false, hold, tag, zoom, shot } of pieces) {
       t += hold ?? (to - from) / speed;
       const end = Math.max(last, frame(t));
       const before = segments.at(-1);
@@ -295,7 +304,7 @@ export function planEdit({ parts, scenes, fps, edit, music = null }) {
         continue;
       }
       if (before && !joined) take++;
-      segments.push({ from: joined ? before.to : from, to, frames: end - last, take, back, hold: hold !== undefined, tag, zoom });
+      segments.push({ from: joined ? before.to : from, to, frames: end - last, take, back, hold: hold !== undefined, tag, zoom, ...(shot === undefined ? {} : { shot }) });
       last = end;
     }
     /** Stelle der Aufnahme im fertigen Teil, in Sekunden; `null`, wenn der Durchgang sie nicht zeigt. */
@@ -334,7 +343,7 @@ export function planEdit({ parts, scenes, fps, edit, music = null }) {
       // Treffer in Sekunden ab Beginn dieses Teils im fertigen Video.
       hits: strikes.filter((h) => !h.echo).map(({ t, count, slow, view }) => ({ t, count, slow, ...(view === null ? {} : { view }) })),
       echoes: strikes.filter((h) => h.echo).map(({ t, count, slow }) => ({ t, count, slow })),
-      slows: slow, rushes: windows("rush"), backs: windows("back"), holds: windows("hold"), beats: windows("beat"),
+      slows: slow, rushes: windows("rush"), backs: windows("back"), holds: windows("hold"), beats: windows("beat"), cines: windows("cine"),
     });
     at = last;
   }
@@ -619,7 +628,10 @@ export function editGraph(plan, parts, { edit, width: fullWidth, height: fullHei
     const done = parts[i].overlay ? `g${i}` : `v${i}`;
     // Gegner-Sicht: eigene Fenster nach den Farben des Stils, unter Kinobalken und TecMon-Overlay. Im Short steht sie schon
     // vor dem Schnitt auf der Fläche und braucht deshalb keine eigenen Fenster.
-    const enemies = feed.enemies ?? [];
+    const cinema = !zones && segments.some((s) => s.tag === "cine") ? feed.cinema : null;
+    const inShot = (t) => part.cines?.some((c) => t >= c.t - 0.1 && t < c.t + c.duration);
+    // Ein Kill in der Kinofahrt braucht keine zweite Außensicht.
+    const enemies = (feed.enemies ?? []).filter((e) => !cinema || e.t < cinema.from || e.t > cinema.to);
     const covered = enemies.length && !zones ? enemyWindows({ enemies, segments, fps, slows: part.slows }) : [];
     if (zones && enemies.length) chains.push(...shortEnemies(feed.video.slice(1, -1), `n${i}stage`, zones, enemies, { fps, id: `n${i}` }));
     // Der FFmpeg-Ersatzweg liefert das Short schon mit Kopfzeile und Tasten im Bild: dort nur Schnitt und Tempo, keine Bildeffekte.
@@ -627,10 +639,10 @@ export function editGraph(plan, parts, { edit, width: fullWidth, height: fullHei
     const styled = parts[i].scene !== undefined;
     const effects =
       styled && !baked && !zones
-        ? editEffects({ part: { ...part, covered }, style: edit.style, fps, width, height, index: parts[i].scene })
+        ? editEffects({ part: { ...part, covered, ...(cinema ? { hits: part.hits.filter((h) => !inShot(h.t)) } : {}) }, style: edit.style, fps, width, height, index: parts[i].scene })
         : { filters: "", bars: null, inset: null };
-    // Reihenfolge: Effekte, zweites Bild des Stils, Gegner-Sicht, Kinobalken. Der letzte Schritt schreibt nach `done`.
-    const steps = [effects.inset && "inset", covered.length && "enemy", effects.bars && "bars"].filter(Boolean);
+    // Reihenfolge: Effekte, zweites Bild des Stils, Gegner-Sicht, Kinofahrt, Kinobalken. Der letzte Schritt schreibt nach `done`.
+    const steps = [effects.inset && "inset", covered.length && "enemy", cinema && "cinema", effects.bars && "bars"].filter(Boolean);
     const after = (step) => (steps.at(-1) === step ? done : `${step}${i}`);
     const before = (step) => (steps.indexOf(step) > 0 ? `${steps[steps.indexOf(step) - 1]}${i}` : `e${i}`);
     const label = steps.length ? `e${i}` : done;
@@ -656,6 +668,12 @@ export function editGraph(plan, parts, { edit, width: fullWidth, height: fullHei
         split: edit.style === "split", side: edit.style === "lens" ? "left" : "right",
         tint: GRADES[EDIT_STYLES[edit.style]?.grade]?.((value) => Math.max(1, Math.round(value * height / 1080))) ?? "",
       }));
+    // Die Außenkamera ersetzt das Spielbild ganz; Kinobalken und TecMon-Overlay bleiben darüber.
+    if (cinema)
+      chains.push(...cinemaChains({
+        cinema, segments, fps, width, height, from: before("cinema"), to: after("cinema"), id: `k${i}`, retime,
+        tint: GRADES[EDIT_STYLES[edit.style]?.grade]?.((value) => Math.max(1, Math.round(value * height / 1080))) ?? "",
+      }));
     if (effects.bars) {
       const { height: bar, open } = effects.bars;
       const strip = `color=c=black:s=${width}x${bar}:r=${fps}:d=${n(part.duration + 1)},format=yuv420p`;
@@ -671,8 +689,10 @@ export function editGraph(plan, parts, { edit, width: fullWidth, height: fullHei
     // Jeder Tonabschnitt bekommt genau die Länge seiner Bilder.
     const samples = (f) => Math.round((f * 48000) / fps);
     const source = `${feed.audio}aresample=48000,aformat=channel_layouts=stereo,apad=pad_dur=2`;
-    const cuts = segments.length > 1 ? segments.map((_, k) => `[s${i}_${k}]`).join("") : "";
-    if (cuts) chains.push(`${source},asplit=${segments.length}${cuts}`);
+    const shots = cinema ? cinemaShots(segments, fps) : [];
+    const taps = [...(segments.length + shots.length > 1 ? segments.map((_, k) => `[s${i}_${k}]`) : []), ...shots.map((_, k) => `[r${i}_${k}]`)];
+    const cuts = taps.join("");
+    if (cuts) chains.push(`${source},asplit=${taps.length}${cuts}`);
     segments.forEach((s, k) => {
       // Im Standbild klingt der Schuss in normalem Tempo aus, danach geht der Ton an derselben Stelle weiter.
       const speed = s.hold ? 1 : (s.to - s.from) / (s.frames / fps);
@@ -682,14 +702,22 @@ export function editGraph(plan, parts, { edit, width: fullWidth, height: fullHei
       const fade = segments.length > 1 ? `,afade=t=in:d=0.002,afade=t=out:st=${n(Math.max(0, size / 48000 - out))}:d=${n(out)}` : "";
       chains.push(
         `${cuts ? `[s${i}_${k}]` : source + ","}atrim=start=${n(s.from)}:end=${n(s.back ? s.to : until + 0.05)},asetpts=PTS-STARTPTS${s.back ? ",areverse,asetpts=PTS-STARTPTS,volume=0.6" : ""}${sound(speed)}` +
-          `,apad=whole_len=${size},atrim=end_sample=${size},asetpts=N/SR/TB${fade}[a${i}_${k}]`,
+          `,apad=whole_len=${size},atrim=end_sample=${size},asetpts=N/SR/TB${s.tag === "cine" && cinema ? `,volume=${cinemaVolume(speed)}` : ""}${fade}[a${i}_${k}]`,
       );
     });
     chains.push(
       segments.length > 1
-        ? `${segments.map((_, k) => `[a${i}_${k}]`).join("")}concat=n=${segments.length}:v=0:a=1[a${i}]`
-        : `[a${i}_0]anull[a${i}]`,
+        ? `${segments.map((_, k) => `[a${i}_${k}]`).join("")}concat=n=${segments.length}:v=0:a=1[${shots.length ? "u" : "a"}${i}]`
+        : `[a${i}_0]anull[${shots.length ? "u" : "a"}${i}]`,
     );
+    if (shots.length) {
+      // Der Knall läuft in normalem Tempo über der leisen Zeitlupe, ab demselben Bild wie der Treffer.
+      shots.forEach((s, k) => {
+        const long = s.to - s.from;
+        chains.push(`[r${i}_${k}]atrim=start=${n(s.from)}:end=${n(s.to)},asetpts=PTS-STARTPTS,afade=t=in:d=0.004,afade=t=out:st=${n(long * 0.45)}:d=${n(long * 0.55)},adelay=${Math.round(s.at * 48000)}S:all=1[w${i}_${k}]`);
+      });
+      chains.push(`[u${i}]${shots.map((_, k) => `[w${i}_${k}]`).join("")}amix=inputs=${shots.length + 1}:duration=first:normalize=0,atrim=end_sample=${samples(frames)},asetpts=N/SR/TB[a${i}]`);
+    }
     inputs += `[v${i}][a${i}]`;
   });
   return {
