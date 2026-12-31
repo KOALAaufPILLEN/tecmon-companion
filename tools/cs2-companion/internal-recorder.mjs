@@ -19,7 +19,7 @@ import { spawn, execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { PLUGIN_REVISION, PLUGIN_SHA256 } from "./recording-engine.mjs";
 import { needsScript } from "./job.mjs";
-import { cinemaCommands } from "./cinema-shots.mjs";
+import { CINEMA_SLACK, cinemaCommands } from "./cinema-shots.mjs";
 import { verifyCs2 } from "./cs2-verify.mjs";
 import { scriptPlan, scriptSource, parseMarks, MARK_COMMAND } from "./camera-script.mjs";
 import { probeVideo } from "./video-branding.mjs";
@@ -319,9 +319,9 @@ async function lastTake(folder) {
  * The recorder can round a few frames at either end. Never rescale event ticks
  * to the length of a truncated take or let an audio tail hide a missed kill.
  */
-export function checkCaptureTiming(sequence, index, tickRate, { duration, fps }) {
+export function checkCaptureTiming(sequence, index, tickRate, { duration, fps, slack = 0 }) {
   const expected = (sequence.endTick - sequence.startTick) / tickRate;
-  const tolerance = 4 / fps + 1 / tickRate;
+  const tolerance = 4 / fps + 1 / tickRate + slack;
   const missing = sequence.kills?.find(([tick]) => tick < sequence.endTick &&
     (tick - sequence.startTick) / tickRate >= duration);
   const label = (sequence.deathcam ? "Deathcam" : "Szene") + " " + (index + 1);
@@ -460,7 +460,7 @@ export async function recordInternal({
       if (probe) {
         const { duration, fps } = await probe(installation.ffmpegExe, rawVideo(s));
         // Mehr Bilder je Sekunde machen den Anfang der Aufnahme nicht genauer als bei einer normalen Szene.
-        checkCaptureTiming({ startTick: s.startTick, endTick: s.endTick }, s.number - 1, job.tickRate, { duration, fps: Math.min(fps, 60) });
+        checkCaptureTiming({ startTick: s.startTick, endTick: s.endTick }, s.number - 1, job.tickRate, { duration, fps: Math.min(fps, 60), slack: s.cinemaView ? CINEMA_SLACK : 0 });
       }
       return true;
     } catch (error) {

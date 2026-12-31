@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { validateJob, recordingConfig, needsScript } from "../job.mjs";
 import { buildActions, jobSlots } from "../internal-recorder.mjs";
 import { scriptPlan, scriptSource } from "../camera-script.mjs";
-import { CINEMA_SHOTS, MAX_CINEMA, cinemaPieces, cinemaShots, cinemaTakes } from "../cinema-shots.mjs";
+import { CINEMA_SHOTS, MAX_CINEMA, cinemaPieces, cinemaShots, cinemaTakes, cinemaWindow } from "../cinema-shots.mjs";
 import { editGraph, editScenes, planEdit } from "../video-edit.mjs";
 
 const ME = "76561198000000001";
@@ -44,7 +44,7 @@ test("Eine Fahrt wird eine eigene Aufnahme ohne Ton, HUD und Waffe; danach ist a
   const spec = validateJob(job([scene({ enemies }), scene({ cinema: undefined })]));
   const recording = recordingConfig(spec, "C:\\a.dem", "C:\\Out", "1080p60");
   assert.deepEqual(recording.sequences.map((s) => s.number), [1, 2, 3, 4], "hinter den Gegner-Sichten");
-  assert.deepEqual(cinemaTakes(spec, 1).map((t) => [t.scene, t.number, t.startTick, t.endTick]), [[0, 4, 1104, 1209]]);
+  assert.deepEqual(cinemaTakes(spec, 1).map((t) => [t.scene, t.number, t.startTick, t.endTick]), [[0, 4, 1090, 1211]]);
   const plan = buildActions(recording, { tickRate: 64, slots: jobSlots(spec) });
   const of = (n) => plan.find((p) => p.actions.some((a) => a.cmd.includes(`/${n}-sequence`))).actions.map((a) => a.cmd);
   for (const cmd of ["cl_drawhud 0", "r_drawviewmodel 0", "r_dof_override 1", "mirv_streams record fps 240"]) assert.ok(of(4).includes(cmd), cmd);
@@ -59,7 +59,7 @@ test("Das Kameraskript fährt genau durch die Punkte und steht schon im Vorlauf 
   assert.ok(needsScript(spec));
   const plan = scriptPlan(spec);
   assert.equal(plan.scenes, 2);
-  assert.deepEqual(plan.segments.map((s) => [s.scene, s.kind, s.from, s.to]), [[2, "cine", 1040, 1211]]);
+  assert.deepEqual(plan.segments.map((s) => [s.scene, s.kind, s.from, s.to]), [[2, "cine", 1026, 1215]]);
   const source = scriptSource(plan);
   assert.ok(source.includes("cineView"));
   // Die Funktion so ausführen, wie sie im Skript steht.
@@ -76,6 +76,24 @@ test("Das Kameraskript fährt genau durch die Punkte und steht schon im Vorlauf 
   const bad = structuredClone(plan);
   bad.segments[0].keys[1][2] = "0);mirv.exec('quit'";
   assert.throws(() => scriptSource(bad));
+});
+
+test("Fehlen am Anfang der Aufnahme Bilder, bleibt der Schuss auf seinem Ton und nichts steht still", () => {
+  const take = { shot: "orbit", startTick: 1084, endTick: 1123, keys: [[1100], [1121]] };
+  const at = (tick) => (tick - 1000) / 64, room = { startTick: 1000, endTick: 1320 };
+  const whole = cinemaWindow(take, room, 64, 39 / 64);
+  assert.deepEqual([whole.from, whole.to, whole.window.from, whole.window.to], [at(1084), at(1123), at(1100), at(1121)]);
+  const late = cinemaWindow(take, room, 64, 35 / 64);
+  assert.equal(late.from, at(1088), "gezählt wird vom Ende");
+  assert.equal(late.window.from, at(1100), "der Vorlauf fängt den Verlust auf");
+  const short = cinemaWindow(take, room, 64, 20 / 64);
+  assert.equal(short.window.from, short.from, "zu kurze Aufnahme: später beginnen statt Standbild");
+  assert.equal(cinemaWindow(take, room, 64, 9).from, at(1084), "längere Datei verschiebt nichts nach vorn");
+  const both = cinemaWindow(take, room, 64, 37 / 64, 318 / 64);
+  assert.equal(both.from, at(1084), "fehlt vorn überall gleich viel, bleibt alles, wo es war");
+  assert.equal(both.window.from, at(1098));
+  const opening = cinemaWindow({ ...take, startTick: 1000, keys: [[1000], [1121]] }, room, 64, 122 / 64, 318 / 64);
+  assert.ok(opening.window.from >= 0, "Anflug ab dem ersten Bild der Szene");
 });
 
 test("Zeitlupe nie langsamer, als echte Bilder da sind, und ohne Lücke", () => {

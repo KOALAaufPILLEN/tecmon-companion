@@ -11,7 +11,7 @@ import { badgeSeconds, validateJob } from "./job.mjs";
 import { videoText } from "./public/rewind/video-text.js";
 import { runTool } from "./managed-installation.mjs";
 import { enemyTakes } from "./enemy-view.mjs";
-import { cinemaTakes } from "./cinema-shots.mjs";
+import { cinemaTakes, cinemaWindow } from "./cinema-shots.mjs";
 import { inParallel, workSlots } from "./parallel.mjs";
 import { filterGraph, withFilter } from "./video-filters.mjs";
 import { landscapeInputs, renderInputPanel, shortScene, SHORT, SHORT_GAMEPLAY_SECONDS, SHORT_MAX_SECONDS, TITLE_SECONDS } from "./input-overlay.mjs";
@@ -186,12 +186,10 @@ export async function renderBranding({
           if (!(await lstat(file)).isFile()) return null;
           const relative = path.relative(directoryReal, await realpath(file));
           if (relative.startsWith("..") || path.isAbsolute(relative)) return null;
-          await probe(ffmpeg, file);
-          const { startTick: start, filter } = job.sequences[take.scene];
-          const at = (tick) => (tick - start) / job.tickRate;
+          const { duration } = await probe(ffmpeg, file);
+          const scene = job.sequences[take.scene];
           sources[take.scene].cinema = {
-            file, sha256: await fileHash(file), shot: take.shot, filter, from: at(take.startTick), to: at(take.endTick),
-            window: { shot: take.shot, from: at(take.keys[0][0]), to: at(take.keys.at(-1)[0]) },
+            file, sha256: await fileHash(file), shot: take.shot, filter: scene.filter, ...cinemaWindow(take, scene, job.tickRate, duration, sources[take.scene].info.duration),
           };
           return true;
         } catch {

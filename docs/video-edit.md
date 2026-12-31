@@ -90,17 +90,19 @@ Punkt ist `[Tick, x, y, z, Neigung, Drehung, Bildwinkel]`.
 | Art | Was sie zeigt | Länge im Spiel |
 | --- | --- | --- |
 | `crane` | Kran von der Schulter nach oben, bei mehreren Kills kurz nacheinander | 0,6 bis 2,4 s |
-| `descent` | Anflug von oben bis hinter die Schulter, am Anfang einer Runde | 1 bis 2 s |
+| `descent` | Anflug von oben bis hinter die Schulter, am Anfang einer Runde; endet mit der Landung | 1 bis 2 s |
 | `portrait` | ruhiges Bild des Spielers von vorn nach dem letzten Kill | 0,3 bis 0,8 s |
-| `orbit` | kurze Rundfahrt um den Spieler beim Kill | 0,15 bis 0,4 s |
+| `orbit` | kurze Rundfahrt beim Kill, Spieler und Getöteter zusammen im Bild | 0,15 bis 0,4 s |
 
 1. **Weg:** Die Webseite berechnet ihn aus den Positionen der Demo und prüft ihn gegen das Kartenmodell. Der Companion prüft nur
    Grenzen und Reihenfolge und lehnt alles andere ab.
 2. **Aufnehmen:** Eigene Aufnahme ohne Ton hinter den normalen Szenen, mit 240 bis 960 Bildern je Sekunde, damit die Zeitlupe echt ist.
-3. **Schneiden:** Die Fahrt ersetzt im fertigen Schnitt genau ihr Zeitfenster. Ton, Musik und Overlay laufen weiter.
+   CS2 verschluckt beim Start der Aufnahme ein paar Bilder. Darum läuft sie 16 Ticks vor der Fahrt an.
+3. **Schneiden:** Die Fahrt ersetzt im fertigen Schnitt genau ihr Zeitfenster. Ton, Musik und Overlay laufen weiter. Ihre Lage zählt vom
+   Ende der Datei (`cinemaWindow()`), weil Bilder nur am Anfang fehlen. Fehlt mehr als der Vorlauf, beginnt sie später statt mit einem Standbild.
 4. **Fehler:** Fehlt die Aufnahme oder scheitert ihr Filter, bleibt an dieser Stelle die normale Sicht.
 
-Stand 31.12.2026: Der Schnitt ist mit echten CS2-Aufnahmen solcher Kamerawege geprüft. Eine Aufnahme, die von der Webseite aus startet, steht noch aus.
+Stand 31.12.2026: Aufnahme und Schnitt sind mit Wegen der Webseite in echtem CS2 geprüft. Der Start über die Webseite selbst steht noch aus.
 
 ## Musik
 

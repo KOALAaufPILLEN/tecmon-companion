@@ -13,8 +13,14 @@ export const CINEMA_CAPABILITY = "cinema-shot-v1";
 export const MAX_CINEMA = 8;
 const MAX_KEYS = 64;
 const COORD = 65536;
-/** Ticks, die über das gezeigte Stück hinaus aufgenommen werden, und der Vorlauf der Kamera (Sekunden). */
-const EDGE = 2;
+/**
+ * Ticks, die über das gezeigte Stück hinaus aufgenommen werden, und der Vorlauf der Kamera (Sekunden). Vorn ist es mehr: Beim Start
+ * der Aufnahme hängt CS2 kurz, dabei gehen die ersten Bilder verloren.
+ */
+const LEAD = 16;
+const EDGE = 4;
+/** So viel darf einer Aufnahme vorn fehlen (Sekunden), ohne dass die Fahrt ausfällt. */
+export const CINEMA_SLACK = 0.18;
 const AHEAD = 1;
 
 /**
@@ -29,8 +35,8 @@ export const CINEMA_SHOTS = Object.freeze({
   descent: { fps: 240, dof: [0, 12, 9000, 12000], look: [1.032, -0.009, 0.94, 1.015, 0.07], seconds: [1, 2], run: 1, land: 0.6 },
   // Ruhiges Porträt nach dem letzten Kill.
   portrait: { fps: 480, dof: [0, 20, 104, 300], look: [1.015, 0.009, 0.88, 1.105, 0.18], seconds: [0.3, 0.8], run: 0.3 },
-  // Rundfahrt um einen einzelnen Kill, fast stehende Zeit.
-  orbit: { fps: 960, dof: [0, 20, 180, 750], look: [1.025, -0.004, 0.92, 1.045, 0.12], seconds: [0.15, 0.4], run: 0.1, hit: 0.08, hold: 1, end: 0.08 },
+  // Rundfahrt um einen einzelnen Kill: beim Treffer steht die Zeit fast, danach dreht die Kamera hinter die Schulter.
+  orbit: { fps: 960, dof: [0, 20, 180, 750], look: [1.025, -0.004, 0.92, 1.045, 0.12], seconds: [0.15, 0.4], run: 0.2, hit: 0.08, hold: 0.08, end: 0.22 },
 });
 
 /** `{ shot, keys: [[tick, x, y, z, pitch, yaw, fov], …] }`; nur für Szenen ohne eigene Kamera und ohne Deathcam. */
@@ -67,10 +73,22 @@ export function cinemaTakes(job, before = 0) {
     takes.push({
       shot, keys, scene, fps: CINEMA_SHOTS[shot].fps, dof: CINEMA_SHOTS[shot].dof,
       number: job.sequences.length + before + takes.length + 1,
-      startTick: Math.max(1, keys[0][0] - EDGE), endTick: keys.at(-1)[0] + EDGE,
+      startTick: Math.max(1, keys[0][0] - LEAD), endTick: keys.at(-1)[0] + EDGE,
     });
   });
   return takes;
+}
+
+/**
+ * Lage einer Aufnahme in der Datei ihrer Szene (Sekunden). Fehlende Bilder fehlen am Anfang, in der Fahrt (gemessen 31.12.2026: 24 bis
+ * 62 ms) wie in der Szene selbst (17 bis 33 ms). Darum zählt beides vom Ende, sonst liegt der Schuss im Bild neben dem Ton. Reicht die
+ * Fahrt nicht bis zu ihrem Beginn, beginnt sie später statt mit einem Standbild.
+ */
+export function cinemaWindow(take, scene, tickRate, duration, sceneDuration = Infinity) {
+  const lost = Math.min(0.1, Math.max(0, (scene.endTick - scene.startTick) / tickRate - sceneDuration));
+  const at = (tick) => (tick - scene.startTick) / tickRate - lost;
+  const to = at(take.endTick), from = Math.max(at(take.startTick), to - duration);
+  return { from, to, window: { shot: take.shot, from: Math.max(0, at(take.keys[0][0]), from), to: at(take.keys.at(-1)[0]) } };
 }
 
 /** Abschnitt für das Kameraskript; die Kamera steht schon im Vorlauf an ihrem ersten Punkt. */

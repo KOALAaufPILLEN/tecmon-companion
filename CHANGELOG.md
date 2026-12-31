@@ -3,6 +3,15 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.86.1 · Kamerafahrten ohne Standbild (31.12.2026)
+
+Gefunden in der ersten echten CS2-Aufnahme mit Kamerafahrten vom 31.12.2026. Stand: mit diesem Eintrag gemergt. Geprüft mit
+Node-Tests und nachgerechnet an allen Kills einer echten Demo. Eine neue CS2-Aufnahme mit dieser Fassung steht noch aus.
+
+- **Kein Standbild mehr:** Die Rundfahrt blieb kurz stehen, weil CS2 beim Start jeder Aufnahme 17 bis 62 ms verliert. Fahrten laufen jetzt
+  früher an, und TecMon rechnet ihre Lage vom Ende der Datei. So liegt der Schuss im Bild auch wieder auf dem Ton.
+- **Rundfahrt:** Beim Treffer steht die Zeit fast, danach dreht die Kamera weiter hinter die Schulter. Den passenden Weg schickt die Webseite.
+
 ## 0.86.0 · Musik im Takt deiner Kills und Kamerafahrten (31.12.2026)
 
 Nutzerentscheid vom 31.12.2026: Die eigenen, mit ChatGPT erstellten Titel kommen in die Videos. Das ersetzt „keine Musik“ vom 27.12.2026
