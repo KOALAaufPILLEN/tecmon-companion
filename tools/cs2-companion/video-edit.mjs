@@ -171,6 +171,8 @@ function between(from, to, speed, kills, { calm = CALM, open = false } = {}) {
   return out;
 }
 
+/** So viel früher als die Zeitlupe kann der hörbare Schuss höchstens liegen (Sekunden im Video). */
+const LEAD = 0.13;
 /** Wiederholung („Rückspulen“): so viel nach dem Kill zeigen, so weit vor ihn zurück. */
 const REPLAY = { after: 0.6, before: 0.4, least: 0.3 };
 /** „Stakkato“: Länge eines Schlags in Sekunden und der Zoom je Schlag. Höchstens drei, wie bei den Blitzen. */
@@ -179,7 +181,9 @@ const BEAT = { length: 0.2, zoom: [0, 0.16, 0.34] };
 const HOLD = { after: 0.06, length: 0.45, gap: 0.6 };
 
 /** Abschnitte `{ from, to, speed }` in Spielreihenfolge des fertigen Videos; `back` läuft rückwärts, `hold` steht still. */
-function schedule({ from, to, kills, level, style, duration, lead, fps }) {
+function schedule({ from, to, kills: shots, level, style, duration, lead, fps }) {
+  // Zeitlupe und Standbild beginnen erst mit dem Treffer: Der Knall kurz davor (`onShots()`) bleibt in vollem Tempo und damit kräftig.
+  const kills = shots.map((k) => ({ ...k, t: k.tick ?? k.t }));
   const blocks = slowBlocks(kills, duration, level).filter((b) => b.end > from && b.start < to);
   let out = [];
   let x = from;
@@ -316,7 +320,7 @@ export function planEdit({ parts, scenes, fps, edit, music = null }) {
       .flatMap((k) => passes.map((pass) => ({ t: place(k.t, pass), count: k.count, view: leaves(k.t, pass) })).filter((h) => h.t !== null).map((h, i) => ({ ...h, echo: i > 0 })))
       .sort((a, b) => a.t - b.t);
     const strikes = shown.map((h, i) => {
-      const span = slow.find((s) => h.t >= s.t - 1e-6 && h.t < s.t + s.duration);
+      const span = slow.find((s) => h.t >= s.t - LEAD && h.t < s.t + s.duration);
       const end = span ? Math.min(span.t + span.duration, shown[i + 1]?.t ?? Infinity) : h.t;
       return { ...h, slow: end - h.t };
     });

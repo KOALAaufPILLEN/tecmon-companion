@@ -9,7 +9,7 @@ der Webseite im Demo-Manager, Schritt „Skins & Look“. Vorgewählt ist nichts
    (`video-music-tracks.mjs`). Sie stammen aus der Sync-Anleitung des Nutzers vom 31.12.2026 und werden nicht geraten.
 2. **Der hörbare Schuss zählt:** Der Kill-Tick der Demo kommt 30 bis 70 ms nach dem Schuss. `shot-onset.mjs` sucht den Schuss jedes Kills
    deshalb in der Tonspur der Aufnahme, und dieser Moment kommt auf die Musik. Bild und Knall bleiben zusammen, es gibt keinen festen
-   Versatz. Ist ein Schuss nicht klar zu hören, gilt der übliche Vorsprung der anderen Kills im selben Video.
+   Versatz. Zeitlupe und Standbild beginnen erst mit dem Treffer, sonst verlöre der Knall seinen Anschlag. Ist ein Schuss nicht klar zu hören, gilt der übliche Vorsprung der anderen Kills im selben Video.
 3. **Kills auf die Musik:** `alignParts()` macht das Spiel zwischen zwei Kills ein wenig schneller oder langsamer, bis jeder Kill auf
    einem starken Akzent liegt, sonst auf einem Schlag oder halben Schlag. Gerechnet wird für das ganze Video auf einmal. Liegen Kills zu
    dicht zusammen, bleibt einer lieber daneben, als dass das Tempo auffällt. Es fällt nie ein Kill weg. Zeitlupe und Videostil laufen

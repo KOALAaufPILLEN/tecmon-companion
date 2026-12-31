@@ -7,7 +7,8 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 Nutzerentscheid vom 31.12.2026: Die eigenen, mit ChatGPT erstellten Titel kommen in die Videos. Das ersetzt „keine Musik“ vom 27.12.2026
 für genau diese Titel. Stand: mit diesem Eintrag gemergt. Geprüft mit Node-Tests, dem echten Download aller 22 Titel und fertig
-geschnittenen Beispielvideos aus echten CS2-Aufnahmen (Querformat: 7 von 7 Kills auf dem Schlag, Spitze −1,0 dB). Nicht geprüft: der
+geschnittenen Beispielvideos aus echten CS2-Aufnahmen (Querformat: alle 7 Schüsse höchstens 21 ms neben Drop, Akzent oder
+Schlag, im fertigen Ton nachgemessen). Nicht geprüft: der
 ganze Weg am Stück unter Windows und ein echter YouTube-Upload. Ob YouTube einen Anspruch meldet, lässt sich vorher nicht sagen.
 
 - **22 Titel** von Drift Phonk über Drum & Bass bis Nu Metal, wählbar auf der Webseite im Schritt „Skins & Look“. Ohne Auswahl bleibt es
@@ -15,7 +16,7 @@ ganze Weg am Stück unter Windows und ein echter YouTube-Upload. Ob YouTube eine
 - **Im Takt:** Das Spiel läuft zwischen den Kills minimal schneller oder langsamer, damit jeder Kill auf einen Schlag fällt. Der zweite,
   größere Drop kommt beim ersten Kill, weitere Kills landen bevorzugt auf den elf stärksten Akzenten des Titels. Kein Kill fällt weg, und es geht mit jedem Videostil, der Zeitlupe und im Short.
 - **Der Schuss zählt, nicht der Kill-Tick:** Die Demo meldet einen Kill 30 bis 70 ms nach dem Schuss. TecMon misst den Schuss in der
-  Tonspur und legt genau ihn auf die Musik.
+  Tonspur und legt genau ihn auf die Musik. Die Zeitlupe beginnt erst danach, damit der Knall kräftig bleibt.
 - **Erst nach dem Intro:** Im Intro läuft nur dessen eigener Ton. Die Musik setzt mit der ersten Szene ein, auch im Short.
 - **Mischung:** Bei jedem Schuss, der trifft, gibt die Musik kurz nach. Drei Lautstärken.
 - Der gewählte Titel (etwa 1 MB) wird einmal geladen und geprüft. Klappt das nicht, entsteht das Video ohne Musik.

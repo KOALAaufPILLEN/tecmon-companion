@@ -124,6 +124,18 @@ test("Der erste Kill liegt auf dem zweiten Drop, alle weiteren auf Akzent oder S
   assert.equal(planEdit({ parts, scenes, fps: 60, edit: PLAIN_EDIT }).onBeat, undefined);
 });
 
+test("Der Knall bleibt in normalem Tempo, die Zeitlupe beginnt erst mit dem Treffer", () => {
+  const heard = [{ ...scenes[0], kills: [{ t: 2.94, tick: 3, count: 1, finale: true }] }];
+  for (const music of [null, MUSIC_TRACKS["fault-line"]]) {
+    const [part] = planEdit({ parts: [{ kind: "scene", scene: 0, duration: 8 }], scenes: heard, fps: 60, edit: { style: "cinema", slow: "some" }, music }).parts;
+    const speed = (s) => ((s.to - s.from) * 60) / s.frames;
+    const shot = part.segments.find((s) => s.from <= 2.94 + 0.01 && s.to > 2.95);
+    assert.ok(speed(shot) > 0.7, `Schuss mit Tempo ${speed(shot)}`);
+    assert.ok(part.segments.some((s) => Math.abs(s.from - 3) < 0.03 && speed(s) < 0.5), "Zeitlupe ab dem Treffer");
+    assert.ok(part.hits[0].slow > 0.5, "der Treffer kennt seine Zeitlupe");
+  }
+});
+
 test("Das Tempo ändert sich nur wenig, und ein Ziel ohne erreichbaren Schlag bleibt einfach stehen", () => {
   const clock = beatClock({ bpm: 100, drop: 9.6, seconds: 60 });
   const pieces = [{ from: 0, to: 9, speed: 1 }];
