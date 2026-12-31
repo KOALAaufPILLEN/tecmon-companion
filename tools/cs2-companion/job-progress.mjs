@@ -21,6 +21,8 @@ const DETAILS = [
   [/Eingabe-Panel/, "Eingabe-Panel wird gezeichnet …"],
   [/Overlay für Szene|HUD mit dauerhaftem|YouTube Short/, "Szenen bekommen Spielerkarte und Schnitt …"],
   [/Outro/, "Outro wird erstellt …"],
+  [/^Musik wird geladen/, "Die Musik wird geladen …"],
+  [/^Musik im Takt|mit der Musik gemischt/, "Alles wird zum fertigen Video zusammengefügt und mit der Musik gemischt …"],
   [/^Edit-Stil/, "Zeitlupe und Effekte kommen auf die Kills, dann entsteht das fertige Video …"],
   [/zusammengefügt|überblendet|bildgenau angefügt/, "Alles wird zum fertigen Video zusammengefügt …"],
 ];

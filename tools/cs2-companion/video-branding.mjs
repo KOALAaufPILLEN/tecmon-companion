@@ -4,7 +4,8 @@ import { createReadStream } from "node:fs";
 import { createHash } from "node:crypto";
 import { sha256, BRANDING_FILES, MOTION_FILES, WORDMARK_SHA256, ADDRESS_SHA256 } from "./branding-assets.mjs";
 import { renderRewind, rewindCuts } from "./rewind.mjs";
-import { editGraph, editScenes, planEdit } from "./video-edit.mjs";
+import { editGraph, editScenes, planEdit, PLAIN_EDIT } from "./video-edit.mjs";
+import { layMusic, mixMusic, musicInput } from "./video-music.mjs";
 import { badgeSeconds, validateJob } from "./job.mjs";
 import { videoText } from "./public/rewind/video-text.js";
 import { runTool } from "./managed-installation.mjs";
@@ -111,6 +112,7 @@ export async function renderBranding({
   execute = lockedFfmpeg,
   probe = probeVideo,
   motion = null,
+  music = null,
   rewind = execute === lockedFfmpeg ? renderRewind : null,
   slots = workSlots(),
 }) {
@@ -340,10 +342,10 @@ export async function renderBranding({
           artifact, encode, progress, displayName: visualPlayerName, map: mapLabel(job.map), slots,
           prepare: (list) => (planned = { list, attempts: cutAttempts(list), takes: [], error: null }),
         });
-        const cuts = planned.error
+        const made = planned.error
           ? await cutAll(planned.takes, planned.attempts, 1, planned.error)
-          : planned.takes.map((take) => take.cut);
-        return await finish(cuts);
+          : { cuts: planned.takes.map((take) => take.cut), attempt: planned.attempts[0] };
+        return await finish(made, planned.list);
       } catch (error) {
         // Never mix incomplete Rewind parts into a fallback render.
         planned = null;
@@ -562,15 +564,15 @@ export async function renderBranding({
       const { edit } = job.branding;
       // Mit Gegner-Sicht zuerst derselbe Schnitt noch einmal ohne sie (siehe `cutPart`), dann erst ein einfacherer.
       const views = sources.some((s) => s.enemies?.length);
-      if (!edit) return views ? [null, null] : [null];
-      const styles = [edit];
+      if (!edit && !music) return views ? [null, null] : [null];
+      const styles = [edit ?? PLAIN_EDIT];
       // Zeitlupe verlängert das Video; ein Short darf dadurch nicht über drei Minuten kommen.
-      if (job.short && edit.slow !== "off") styles.push({ ...edit, slow: "off" });
+      if (job.short && edit && edit.slow !== "off") styles.push({ ...edit, slow: "off" });
       const attempts = [];
       for (const style of styles) {
         try {
-          const plan = planEdit({ parts: list, scenes: editScenes(job), fps, edit: style });
-          if (job.short && plan.duration > SHORT_MAX_SECONDS) progress("Mit Zeitlupe wäre das Short länger als drei Minuten. Neuer Versuch ohne …");
+          const plan = planEdit({ parts: list, scenes: editScenes(job), fps, edit: style, music });
+          if (job.short && plan.duration > SHORT_MAX_SECONDS) progress("Dieser Schnitt wäre für ein Short länger als drei Minuten. Neuer Versuch mit einem kürzeren …");
           else attempts.push({ style, plan });
         } catch (error) {
           progress("Dieser Schnitt ließ sich nicht planen, einfacherer Versuch folgt. " + error.message);
@@ -612,9 +614,9 @@ export async function renderBranding({
     async function cutAll(takes, attempts, first = 0, error = null) {
       for (let k = first; k < attempts.length; k++) {
         if (error) progress("Dieser Schnitt ließ sich nicht erstellen, einfacherer Versuch folgt. " + error.message);
-        if (attempts[k]) progress("Edit-Stil: Zeitlupe und Effekte auf den Kills …");
+        if (attempts[k]?.style.style) progress("Edit-Stil: Zeitlupe und Effekte auf den Kills …");
         try {
-          return await inParallel(slots, takes, (take, i) => cutPart(attempts[k], take, i, k));
+          return { cuts: await inParallel(slots, takes, (take, i) => cutPart(attempts[k], take, i, k)), attempt: attempts[k] };
         } catch (reason) {
           error = reason;
         }
@@ -629,30 +631,58 @@ export async function renderBranding({
       progress(`Branding und Schnitt fertig nach ${Math.round((Date.now() - startedAt) / 1000)} Sekunden (bis zu ${slots} Szenen gleichzeitig).`);
       return final;
     }
-    /** Fertige Teile aneinanderhängen: Bild unverändert übernehmen, Ton einmal am Stück komprimieren. */
-    function finish(cuts) {
-      progress("Szenen werden bildgenau zusammengefügt …");
+    /** Mischung für den fertigen Schnitt: Treffer und Titelteile in Sekunden des ganzen Videos. */
+    function mixFor(attempt, list) {
+      const scenes = editScenes(job);
+      const cut = attempt?.plan.parts ?? list.map((part) => ({
+        duration: Math.round(part.duration * fps) / fps,
+        hits: part.scene === undefined ? [] : scenes[part.scene].kills.filter((k) => k.t >= 0 && k.t < part.duration),
+      }));
+      let duration = 0;
+      const hits = [], titles = [];
+      let first = null;
+      cut.forEach((part, i) => {
+        hits.push(...part.hits.map((h) => duration + h.t));
+        if (list[i].scene === undefined) titles.push({ from: duration, to: duration + part.duration });
+        else first ??= duration;
+        duration += part.duration;
+      });
+      const pieces = layMusic({ track: music, first: hits[0] ?? first ?? 0, duration });
+      if (attempt) progress(`Musik im Takt: ${attempt.plan.onBeat} von ${hits.length} Kills liegen auf einem Schlag.`);
+      return mixMusic({ track: music, level: job.branding.music?.level, pieces, duration, hits, titles });
+    }
+    /** Fertige Teile aneinanderhängen: Bild unverändert übernehmen, Ton einmal am Stück komprimieren, mit Musik gemischt. */
+    function finish({ cuts, attempt }, parts) {
+      progress(music ? "Szenen werden bildgenau zusammengefügt und mit der Musik gemischt …" : "Szenen werden bildgenau zusammengefügt …");
       return publish(async (output) => {
         const list = await artifact(`${stage}.txt`, cuts.map((c) => `file '${path.basename(c.path)}'`).join("\n"));
-        await execute({
+        const join = (extra, files, sound) => execute({
           launcher,
           exe: ffmpeg,
           cwd: work,
-          files: [artifacts.get(list), ...cuts],
+          files: [artifacts.get(list), ...cuts, ...files],
           args: [
             "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
-            "-f", "concat", "-safe", "1", "-i", list,
-            "-map", "0:v:0", "-map", "0:a:0", "-c:v", "copy",
-            "-af", "asetpts=N/SR/TB", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
+            "-f", "concat", "-safe", "1", "-i", list, ...extra,
+            "-map", "0:v:0", ...sound, "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
             "-movflags", "+faststart",
             output,
           ],
         });
+        if (music) {
+          try {
+            const graphName = await artifact(`${stage}-music.graph`, mixFor(attempt, parts));
+            return await join(musicInput(music), [artifacts.get(graphName), { path: music.file, sha256: music.sha256 }], ["-/filter_complex", graphName, "-map", "[mix]"]);
+          } catch (error) {
+            progress("Die Musik ließ sich nicht dazumischen, das Video entsteht ohne sie. " + error.message);
+          }
+        }
+        await join([], [], ["-map", "0:a:0", "-af", "asetpts=N/SR/TB"]);
       });
     }
     /** FFmpeg-Weg ohne Rewind: Hier sind die Teile schon gerendert. */
     async function finishParts(exactCuts) {
-      if (exactCuts || job.branding.edit) {
+      if (exactCuts || job.branding.edit || music) {
         const takes = parts.map((part) => ({
           inputs: ["-i", path.basename(part.path)],
           files: [lockedFile(part)],
@@ -663,12 +693,13 @@ export async function renderBranding({
         // Ohne Deathcam blendet der normale Schnitt weich über, das geht nur mit allen Teilen zusammen.
         if (!exactCuts) attempts.pop();
         try {
-          if (attempts.length) return await finish(await cutAll(takes, attempts));
+          if (attempts.length) return await finish(await cutAll(takes, attempts), parts);
         } catch (error) {
           if (exactCuts) throw error;
           progress("Dieser Schnitt ließ sich nicht erstellen, einfacherer Versuch folgt. " + error.message);
         }
       }
+      if (music) progress("Dieser einfache Schnitt kommt ohne Musik aus.");
       return publish(async (output) => {
         if (motion) {
           progress("Intro, Szenen und Übergänge werden weich überblendet …");

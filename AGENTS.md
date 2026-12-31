@@ -91,9 +91,7 @@
 
 ## Videostil (`video-edit.mjs`, Nutzerwunsch 27.12.2026, ab 0.79.0)
 
-- **Keine Musik in TecMon-Videos** (Nutzerentscheid 27.12.2026: „wir lassen das mit der Musik bitte weg“): weder freie Songs
-  noch berechnete Stücke, eigene Dateien oder Streamingdienste. Wer Musik will, legt sie später selbst unter das fertige
-  Video. Musik nur mit neuem Nutzerentscheid einbauen. Musik-Kits aus CS2 bleiben stumm (`MUTE_MUSIC`).
+- Musik nur aus dem eigenen Katalog, siehe „Musik in Videos“.
 - `video-edit-v1`: `branding.edit` nur als `{ style, slow }` aus `EDIT_STYLES`/`SLOW_LEVELS` (nur anhängen). Kills nie
   wegschneiden; nur „Hart“, „Schnell“ und „Stakkato“ (`tight`) kürzen Vor- und Nachlauf (`HEAD`/`TAIL`), nie bei Deathcams oder eigenem Kamera-Intro. Ohne Stil
   bleibt der Schnitt gleich. Scheitert der Stil, entsteht das Video im normalen Schnitt.
@@ -118,6 +116,21 @@
 - Höchstens drei Blitze je Sekunde (`FLASH_GAP`, Schutz bei Lichtempfindlichkeit), nicht lockern.
 - Vorbild für den Stil ist expose.gg: nur die Schnittidee, nie Grafiken, Namen oder Texte von dort. Nachtkarten, andere
   Himmel und farbiger Rauch brauchen einen eigenen Nutzerentscheid. Details in [Videostil](docs/video-edit.md).
+
+## Musik in Videos (`video-music.mjs`, Nutzerentscheid 31.12.2026, ab 0.86.0)
+
+- `video-music-v1`: 22 eigene Instrumentals, die der Nutzer mit ChatGPT hat erstellen lassen (ersetzt „keine Musik“ vom 27.12.2026 nur
+  für diese Titel). Weiter nicht einbauen: freie oder fremde Songs, berechnete Stücke, eigene Dateien der Nutzer, Streamingdienste.
+  Musik-Kits aus CS2 bleiben stumm (`MUTE_MUSIC`). Ohne Vorwahl: Ohne Auswahl bleibt es beim Spielton.
+- Aus dem Auftrag nur `branding.music` als `{ track, level }` mit Kennungen aus `MUSIC_TRACKS`/`MUSIC_LEVELS`, nie Adressen, Dateien oder
+  Tempo. Kennungen und Tempo gleich mit `lib/videoMusic.ts` der Webseite, nur anhängen; neue Titel brauchen eine neue Capability.
+- Die Titel liegen unter `assets/video-music-v1/` und kommen erst bei Auswahl von einem festen Commit, mit fester Größe und SHA-256.
+  Nie in Installer oder Update packen. Neue Bytes = neuer Dateiname. Der Asset-Commit muss erreichbar bleiben, solche PRs nie per Squash mergen.
+- Die Musik läuft immer im Originaltempo. Das Spiel passt sich an: kleine Tempounterschiede zwischen den Kills, nie ein weggeschnittener
+  Kill. Overlay, Intro und Outro folgen derselben Zeitachse. Kills müssen hörbar bleiben, die Mischung darf nie übersteuern.
+- Musik darf nie ein Video verhindern: Fehlt der Titel oder scheitert die Mischung, entsteht das Video ohne sie, mit Grund im Protokoll.
+- Nie versprechen, dass YouTube keinen Anspruch meldet. Die Webseite nennt den Titel mit KI-Hinweis. Test `test/video-music.test.mjs`
+  nicht lockern, Details in [Musik](docs/video-music.md).
 
 ## Intro und Outro zur Auswahl (`title-looks.mjs`, Nutzerwunsch 29.12.2026, ab 0.81.0)
 

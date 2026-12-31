@@ -3,6 +3,19 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.86.0 · Musik im Takt deiner Kills (31.12.2026)
+
+Nutzerentscheid vom 31.12.2026: Die eigenen, mit ChatGPT erstellten Titel kommen in die Videos. Das ersetzt „keine Musik“ vom 27.12.2026
+für genau diese Titel. @@STAND@@
+
+- **22 Titel** von Drift Phonk über Drum & Bass bis Nu Metal, wählbar auf der Webseite im Schritt „Skins & Look“. Ohne Auswahl bleibt es
+  beim Spielton.
+- **Im Takt:** Das Spiel läuft zwischen den Kills minimal schneller oder langsamer, damit jeder Kill auf einen Schlag fällt. Der Drop kommt
+  beim ersten Kill. Kein Kill fällt weg, und es geht mit jedem Videostil, der Zeitlupe und im Short.
+- **Mischung:** Bei jedem Schuss, der trifft, gibt die Musik kurz nach. Drei Lautstärken.
+- Der gewählte Titel (etwa 1 MB) wird einmal geladen und geprüft. Klappt das nicht, entsteht das Video ohne Musik.
+- Neue Capability `video-music-v1`. Musik-Kits aus CS2 bleiben stumm.
+
 ## 0.85.2 · Fadenkreuz-Overlay sitzt mittig (31.12.2026)
 
 Nutzermeldung vom 31.12.2026 mit Bild („wenn du dichter ranzoomst siehst du, das Fadenkreuz ist bei CS2 nicht mittig“). Stand: mit

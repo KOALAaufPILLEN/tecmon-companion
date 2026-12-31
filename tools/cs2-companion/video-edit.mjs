@@ -2,10 +2,11 @@
  * Edit-Stil für Highlight-Videos: Zeitlupe und Bildeffekte auf den Treffern, im harten Stil dazu knappere Szenen.
  *
  * Der Plan rechnet nur mit Zahlen (Dauer, Kill-Zeiten) und baut daraus feste FFmpeg-Filter. Kills werden nie
- * weggeschnitten; gekürzt wird nur Vor- und Nachlauf. Musik gehört nicht dazu (Nutzerentscheid 27.12.2026).
+ * weggeschnitten; gekürzt wird nur Vor- und Nachlauf. Mit Musik (video-music.mjs) rücken die Kills zusätzlich auf Schläge.
  */
 import { enemyChains, enemyWindows, placeIn } from "./enemy-view.mjs";
 import { composeShort, shortEnemies } from "./short-stage.mjs";
+import { alignBeats, beatClock } from "./video-music.mjs";
 
 export const EDIT_CAPABILITY = "video-edit-v1";
 /** Weitere Stile (Nutzerwunsch 29.12.2026: „ein wenig mehr Auswahl“); ältere Companions kennen nur die ersten drei. */
@@ -38,6 +39,9 @@ export const EDIT_STYLES = Object.freeze({
   lens: { punch: 0.02, flash: 0.08, shake: 0, bars: false, push: 0, looks: [], vignette: false, blur: false, tight: false, inset: "lens" },
   split: { punch: 0.05, flash: 0.12, shake: 0, bars: false, push: 0, looks: [], vignette: false, blur: false, tight: false, inset: "split" },
 });
+/** Schnitt ohne Edit-Stil, etwa nur mit Musik: kein Effekt, keine Zeitlupe. Nie aus einem Auftrag wählbar. */
+export const PLAIN_EDIT = Object.freeze({ style: "", slow: "off" });
+const PLAIN = Object.freeze({ punch: 0, flash: 0, shake: 0, bars: false, push: 0, looks: [], vignette: false, blur: false, tight: false });
 export const SLOW_LEVELS = Object.freeze(["off", "few", "some", "all"]);
 
 /** Aus dem Auftrag nur bekannte Kennungen; alles andere heißt „ohne Edit-Stil“. */
@@ -240,24 +244,35 @@ const TAIL = 2.4;
 
 /**
  * Kompletter Plan. `parts` sind die fertigen Videoteile (`kind`, `duration`, `scene`), `scenes` liefert je Szene Kills in
- * Sekunden ab Szenenbeginn. Ergebnis je Teil: Abschnitte auf dem Bildraster und Treffer.
+ * Sekunden ab Szenenbeginn. Ergebnis je Teil: Abschnitte auf dem Bildraster und Treffer. `music` ist ein Titel mit Takt:
+ * Kills und Schnitte zwischen erster und letzter Szene liegen dann auf Schlägen.
  */
-export function planEdit({ parts, scenes, fps, edit }) {
+export function planEdit({ parts, scenes, fps, edit, music = null }) {
   const frame = (t) => Math.round(t * fps);
   const result = [];
   let at = 0;
-  for (const part of parts) {
+  const clock = music && beatClock(music);
+  const first = parts.findIndex((p) => p.scene !== undefined);
+  const final = parts.findLastIndex((p) => p.scene !== undefined);
+  let onBeat = 0;
+  for (const [index, part] of parts.entries()) {
     const start = at / fps;
     let pieces = [{ from: 0, to: part.duration, speed: 1 }];
     let kills = [];
     if (part.scene !== undefined) {
       const scene = scenes[part.scene];
-      const style = EDIT_STYLES[edit.style];
+      const style = EDIT_STYLES[edit.style] ?? PLAIN;
       kills = scene.kills.filter(({ t }) => t >= 0 && t < part.duration);
       const tight = style.tight && kills.length > 0;
       const from = tight && !scene.keepHead ? Math.max(0, kills[0].t - HEAD) : 0;
       const to = tight ? Math.min(part.duration, kills.at(-1).t + TAIL) : part.duration;
       pieces = schedule({ from, to, kills, level: edit.slow, style, duration: part.duration, lead: !scene.keepHead, fps });
+    }
+    if (clock && index >= first && index <= final) {
+      if (index === first) clock.phase = start;
+      const fitted = alignBeats({ pieces, kills, start, clock, scene: part.scene !== undefined });
+      pieces = fitted.pieces;
+      onBeat += fitted.on;
     }
     // Auf das Bildraster runden; Fehler dürfen sich nicht aufsummieren.
     let t = start;
@@ -318,7 +333,7 @@ export function planEdit({ parts, scenes, fps, edit }) {
     });
     at = last;
   }
-  return { parts: result, fps, duration: at / fps };
+  return { parts: result, fps, duration: at / fps, ...(clock ? { onBeat } : {}) };
 }
 
 const n = (value) => Number(value.toFixed(5)).toString();
@@ -368,6 +383,7 @@ const FLASH_GAP = 0.36;
  */
 export function editEffects({ part, style: name, fps, width, height, index, short = false, close = 0 }) {
   const style = EDIT_STYLES[name];
+  if (!style) return { filters: "", bars: null, inset: null };
   // Jeder Szenenbeginn ist ein harter Schnitt und bekommt denselben kurzen Akzent wie ein Treffer.
   const cuts = [0];
   const hits = [...part.hits, ...(part.echoes ?? [])].sort((a, b) => a.t - b.t);
@@ -637,7 +653,7 @@ export function editGraph(plan, parts, { edit, width: fullWidth, height: fullHei
       chains.push(...enemyChains({
         enemies, groups: covered, segments, frames, fps, width, height, from: before("enemy"), to: after("enemy"), id: `n${i}`, retime,
         split: edit.style === "split", side: edit.style === "lens" ? "left" : "right",
-        tint: GRADES[EDIT_STYLES[edit.style].grade]?.((value) => Math.max(1, Math.round(value * height / 1080))) ?? "",
+        tint: GRADES[EDIT_STYLES[edit.style]?.grade]?.((value) => Math.max(1, Math.round(value * height / 1080))) ?? "",
       }));
     if (effects.bars) {
       const { height: bar, open } = effects.bars;

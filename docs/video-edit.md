@@ -79,10 +79,6 @@ einer Deathcam.
 
 Nach einem fertigen Video löscht TecMon die kurzen Gegner-Aufnahmen, sie sind keine eigenen Szenen.
 
-## Keine Musik
+## Musik
 
-Nutzerentscheid 27.12.2026: TecMon legt keine Musik unter Videos. Freie Songs passten dem Nutzer nicht zum Stil. Songs aus
-Streamingdiensten gehen nicht: Spotify verbietet Apps die Verbindung mit Videos
-([Developer Policy](https://developer.spotify.com/policy)), und YouTube sperrt Shorts über einer Minute mit aktivem
-Urheberrechtsanspruch ([YouTube-Hilfe](https://support.google.com/youtube/answer/13053317)). Wer Musik möchte, legt sie selbst unter die
-fertige Datei.
+Musik ist eine eigene Auswahl und geht mit jedem Stil, siehe [Musik in CS2-Videos](video-music.md).

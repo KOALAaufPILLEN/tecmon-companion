@@ -1,5 +1,6 @@
 import { cleanEdit } from "./video-edit.mjs";
 import { cleanTitles } from "./title-looks.mjs";
+import { cleanMusic } from "./video-music.mjs";
 import { shareCode } from "./share-code.mjs";
 import { profileBadgeIds } from "./public/rewind/badges.js";
 import { videoText } from "./public/rewind/video-text.js";
@@ -25,6 +26,7 @@ export function validateJob(value) {
     if (style[field] !== undefined && typeof style[field] !== "boolean") fail();
   const edit = cleanEdit(style.edit);
   const titles = cleanTitles(style.titles);
+  const music = cleanMusic(style.music);
   const branding = {
     // Alte Aufträge dürfen die Felder noch enthalten, die Videoteile sind jetzt fest.
     enabled: true,
@@ -39,6 +41,8 @@ export function validateJob(value) {
     ...(edit ? { edit } : {}),
     // Aussehen von Intro und Outro (title-looks-v1), einzeln gewählt; unbekannt = Rewind. Weglassen geht nicht.
     ...(titles ? { titles } : {}),
+    // Musik (video-music-v1): nur die Kennung eines Titels aus dem festen Katalog; unbekannt = ohne Musik.
+    ...(music ? { music } : {}),
   };
   // X-Ray (Gegner durch Waende) ist Standard; nur ein ausdrueckliches false schaltet es ab.
   if (value.xray !== undefined && typeof value.xray !== "boolean") fail();
