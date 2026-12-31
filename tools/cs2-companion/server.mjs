@@ -22,8 +22,10 @@ import { loadBrandingPack, loadMotionPack } from "./branding-assets.mjs";
 import { FILTER_V2_CAPABILITY } from "./video-filters.mjs";
 import { renderBranding, sequenceFile } from "./video-branding.mjs";
 import { ENEMY_VIEW_CAPABILITY, enemyTakes } from "./enemy-view.mjs";
+import { CINEMA_CAPABILITY, cinemaTakes } from "./cinema-shots.mjs";
 import { EDIT_CAPABILITY, EDIT_V2_CAPABILITY } from "./video-edit.mjs";
 import { TITLES_CAPABILITY } from "./title-looks.mjs";
+import { createMusicLibrary, MUSIC_CAPABILITY } from "./video-music.mjs";
 import { createBrowserBridge } from "./browser-bridge.mjs";
 import { atlasList } from "./lineup-atlas.mjs";
 import { browserDemos } from "./browser-demo.mjs";
@@ -505,6 +507,12 @@ export async function createCompanion({
     userAgent: `TecMon-Companion/${VERSION}`,
     request: webFetch,
     ...(engineSystem.grenades || {}),
+  });
+  /* Musik für CS2-Videos (Nutzerentscheid 31.12.2026): feste Titel, geladen erst, wenn ein Auftrag einen davon will. */
+  const musicLibrary = createMusicLibrary({
+    directory: path.join(installation?.profileDir || dataDir, "Musik"),
+    userAgent: `TecMon-Companion/${VERSION}`,
+    request: webFetch,
   });
   const radarPath = (map) => lineupPractice.radarPath(map) || radarFile(radarDir, map);
   const insights = await createInsightsStore(installation?.profileDir || dataDir);
@@ -1093,12 +1101,25 @@ export async function createCompanion({
       return finishRecording(job, output, assets);
     }
   }
+  /** Musik ist eine Zugabe: Lässt sich der Titel nicht laden, entsteht das Video ohne ihn, und der Grund steht im Protokoll. */
+  async function openMusic(job) {
+    const wish = job.job.branding.music;
+    if (!wish) return null;
+    job.log += "\nMusik wird geladen …";
+    try {
+      return await musicLibrary.open(wish.track);
+    } catch (error) {
+      job.log += `\nDie Musik ließ sich nicht laden, das Video entsteht ohne sie. ${error.message}`;
+      return null;
+    }
+  }
   async function finishRecording(job, output, assets) {
     // /bridge/video liest die fertige MP4 aus diesem Ordner.
     job.output = output;
     job.status = "branding";
     const final = await renderVideo({
       job: job.job,
+      music: await openMusic(job),
       directory: output,
       assets,
       motion: assets.motion || null,
@@ -1108,8 +1129,9 @@ export async function createCompanion({
         job.log += `\n${message}`;
       },
     });
-    // Die Gegner-Sichten stecken im fertigen Video und sollen nicht als eigene Szenen übrig bleiben.
-    for (const take of enemyTakes(job.job)) await rm(path.join(output, sequenceFile(take, take.number - 1)), { force: true }).catch(() => {});
+    // Gegner-Sichten und Kinofahrten stecken im fertigen Video und sollen nicht als eigene Szenen übrig bleiben.
+    const views = enemyTakes(job.job);
+    for (const take of [...views, ...cinemaTakes(job.job, views.length)]) await rm(path.join(output, sequenceFile(take, take.number - 1)), { force: true }).catch(() => {});
     job.files = [path.relative(output, final)];
     if (!job.files.length) throw new Error("Keine MP4 erzeugt. Protokoll im Companion prüfen.");
     job.status = "done";
@@ -1176,7 +1198,7 @@ export async function createCompanion({
       return json(res, 200, {
         version: VERSION,
         active,
-        capabilities: ["browser-demo-v1",DEMO_REUSE_CAPABILITY,JOB_PROGRESS_CAPABILITY,...(installation ? [JOB_DELETE_CAPABILITY] : []),"xray-v1","insights-v1","insights-v2",DEMO_FETCH_CAPABILITY,...(games.has("cs2") ? [LINEUP_PRACTICE_CAPABILITY] : []),...(games.has("cs2") && cs2ProcessCheck() ? [CS2_RUNNING_CAPABILITY] : []),...(games.has("fortnite") ? [FORTNITE_REPLAYS_CAPABILITY] : []),...(installation ? [CLIP_CAPABILITY,"video-branding-v1","video-style-v1","video-filter-v1",FILTER_V2_CAPABILITY,"kill-badge-v1",EDIT_CAPABILITY,EDIT_V2_CAPABILITY,ENEMY_VIEW_CAPABILITY,TITLES_CAPABILITY,"profile-badges-v1",BADGE_TIMES_CAPABILITY,"deathcam-label-v1","shorts-v1","input-overlay-v1","camera-points-v1",ENGINE_CAPABILITY,SCRIPT_CAPABILITY,SESSION_CAPABILITY,ANGLE_CAPABILITY,AUTO_CAPABILITY,...(games.has("cs2") ? [BACKLOG_CAPABILITY,STATS_PROGRESS_CAPABILITY] : []),SKIN_SETUP_CAPABILITY,...(skinSwap.enabled && agentSwap.available ? [SKIN_CAPABILITY,SKIN_KNIFE_CAPABILITY,SKIN_SIDE_CAPABILITY,SKIN_LEGACY_CAPABILITY,SKIN_STICKER_CAPABILITY,SKIN_VANILLA_CAPABILITY,SKIN_STICKER_PICK_CAPABILITY] : []),...(agentSwap.available ? [AGENT_CAPABILITY,SKIN_OTHERS_CAPABILITY,CHICKEN_CAPABILITY,CHICKEN_BREED_CAPABILITY] : [])] : [])],
+        capabilities: ["browser-demo-v1",DEMO_REUSE_CAPABILITY,JOB_PROGRESS_CAPABILITY,...(installation ? [JOB_DELETE_CAPABILITY] : []),"xray-v1","insights-v1","insights-v2",DEMO_FETCH_CAPABILITY,...(games.has("cs2") ? [LINEUP_PRACTICE_CAPABILITY] : []),...(games.has("cs2") && cs2ProcessCheck() ? [CS2_RUNNING_CAPABILITY] : []),...(games.has("fortnite") ? [FORTNITE_REPLAYS_CAPABILITY] : []),...(installation ? [CLIP_CAPABILITY,"video-branding-v1","video-style-v1","video-filter-v1",FILTER_V2_CAPABILITY,"kill-badge-v1",EDIT_CAPABILITY,EDIT_V2_CAPABILITY,ENEMY_VIEW_CAPABILITY,CINEMA_CAPABILITY,TITLES_CAPABILITY,MUSIC_CAPABILITY,"profile-badges-v1",BADGE_TIMES_CAPABILITY,"deathcam-label-v1","shorts-v1","input-overlay-v1","camera-points-v1",ENGINE_CAPABILITY,SCRIPT_CAPABILITY,SESSION_CAPABILITY,ANGLE_CAPABILITY,AUTO_CAPABILITY,...(games.has("cs2") ? [BACKLOG_CAPABILITY,STATS_PROGRESS_CAPABILITY] : []),SKIN_SETUP_CAPABILITY,...(skinSwap.enabled && agentSwap.available ? [SKIN_CAPABILITY,SKIN_KNIFE_CAPABILITY,SKIN_SIDE_CAPABILITY,SKIN_LEGACY_CAPABILITY,SKIN_STICKER_CAPABILITY,SKIN_VANILLA_CAPABILITY,SKIN_STICKER_PICK_CAPABILITY] : []),...(agentSwap.available ? [AGENT_CAPABILITY,SKIN_OTHERS_CAPABILITY,CHICKEN_CAPABILITY,CHICKEN_BREED_CAPABILITY] : [])] : [])],
       });
     // Liegt die Demo dieses Matches schon hier? Nur ja/nein, keine Pfade (demo-reuse-v1).
     if (req.method === "GET" && url.pathname === "/bridge/demo/known")

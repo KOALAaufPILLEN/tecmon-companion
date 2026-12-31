@@ -102,6 +102,7 @@ export async function renderRewind({
   displayName,
   map,
   slots = 1,
+  year = new Date().getFullYear(),
   prepare = () => {},
   draw = drawRewind,
   edge = systemEdge(),
@@ -112,8 +113,8 @@ export async function renderRewind({
   const h = job.short ? SHORT.height : height;
   const { scenes, featured } = planRewind(job, sources, fps);
   // Mit Edit-Stil bleibt das Overlay eine eigene Bildspur: Zoom, Farben und Balken treffen so nur das Spiel.
-  // Auch die Gegner-Sicht liegt unter dem Overlay.
-  const separate = Boolean(job.branding.edit) || sources.some((s) => s.enemies?.length);
+  // Auch Gegner-Sicht und Kinofahrt liegen unter dem Overlay.
+  const separate = Boolean(job.branding.edit) || sources.some((s) => s.enemies?.length || s.cinema);
   const switchSeconds = snap(SWITCH_SECONDS, fps);
   // Intro und Outro sind Pflicht, gewählt wird nur ihr Aussehen (title-looks-v1).
   const titles = Object.fromEntries(["intro", "outro"].map((kind) => {
@@ -275,6 +276,7 @@ export async function renderRewind({
     const sequence = job.sequences[index],
       source = sources[index];
     const enemies = source.enemies ?? [];
+    const cinema = source.cinema ?? null;
     const zones = zonesOf(index);
     const name = "scene-rewind-" + index;
     const scene = {
@@ -284,6 +286,7 @@ export async function renderRewind({
         badges: sequence.badges ?? [],
         badgeAt,
         map,
+        year,
         scene: index + 1,
         total: scenes.length,
         duration,
@@ -302,10 +305,11 @@ export async function renderRewind({
       (zones ? composeShort("game", "placed", zones).join(";") + ";" : "") +
       `[1:v]scale=${w}:${h},format=yuva420p[overlay];[${zones ? "placed" : "game"}][overlay]overlay=0:0:eof_action=repeat,format=yuv420p[v]`;
     await layer(name, "hud", scene, duration, base, (stream, args) =>
-      encode(name, ["-i", source.file, ...args, ...enemies.flatMap((e) => ["-i", e.file])], graph,
-        source.info.audio ? "0:a:0" : `${2 + enemies.length}:a:0`, duration,
-        [locked(source), stream, ...enemies.map(locked)], separate ? "1:v" : null,
-        enemies.map(({ t, from, view }, k) => ({ t, from, view, filter: sequence.filter, input: `[${2 + k}:v:0]` }))),
+      encode(name, ["-i", source.file, ...args, ...enemies.flatMap((e) => ["-i", e.file]), ...(cinema ? ["-i", cinema.file] : [])], graph,
+        source.info.audio ? "0:a:0" : `${2 + enemies.length + (cinema ? 1 : 0)}:a:0`, duration,
+        [locked(source), stream, ...[...enemies, ...(cinema ? [cinema] : [])].map(locked)], separate ? "1:v" : null,
+        enemies.map(({ t, from, view }, k) => ({ t, from, view, filter: sequence.filter, input: `[${2 + k}:v:0]` })),
+        cinema && { shot: cinema.shot, filter: cinema.filter, from: cinema.from, to: cinema.to, input: `[${2 + enemies.length}:v:0]` }),
     );
     progress(`TecMon-Overlay für Szene ${++finished} von ${scenes.length} fertig …`);
   }
@@ -321,7 +325,7 @@ export async function renderRewind({
     ]),
     { name: "rewind-outro", kind: "rewind-outro", duration: titles.outro.duration, run: () => title("outro", last) },
   ];
-  prepare(steps.map(({ run, ...part }) => part));
+  await prepare(steps.map(({ run, ...part }) => part));
   progress(`TecMon-Overlay für Szenen und Titel: bis zu ${Math.min(slots, steps.length)} gleichzeitig …`);
   // Lange Teile zuerst, damit am Ende nicht alle auf einen einzelnen warten.
   await inParallel(slots, [...steps].sort((a, b) => b.duration - a.duration), (step) => step.run());

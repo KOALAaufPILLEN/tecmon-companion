@@ -13,6 +13,7 @@
  */
 import { scriptedCut } from "./job.mjs";
 import { enemyTakes, MAX_ENEMY_TAKES } from "./enemy-view.mjs";
+import { cinemaSegment, cinemaTakes, MAX_CINEMA } from "./cinema-shots.mjs";
 
 export const SCRIPT_CAPABILITY = "camera-script-v1";
 export const SESSION_CAPABILITY = "camera-session-v1";
@@ -21,8 +22,8 @@ export const ANGLE_CAPABILITY = "camera-angle-v1";
 export const MARK_COMMAND = "tecmon_mark";
 export const MAX_MARKS = 24;
 const COORD = 65536;
-/** 40 Szenen und die Gegner-Sichten dazu. */
-const MAX_SCENES = 40 + MAX_ENEMY_TAKES;
+/** 40 Szenen, dazu Gegner-Sichten und Kinofahrten. */
+const MAX_SCENES = 40 + MAX_ENEMY_TAKES + MAX_CINEMA;
 
 /** Kamera-Abschnitte des Auftrags in der Reihenfolge der Szenen. */
 export function scriptPlan(job) {
@@ -48,7 +49,10 @@ export function scriptPlan(job) {
     });
   }
   // Gegner-Sichten zählen mit: Sie zeigen dieselben Ticks, die Kamera der Szene darf dort nicht laufen.
-  return { v: 1, tickRate: job.tickRate, scenes: job.sequences.length + enemyTakes(job).length, segments };
+  const views = enemyTakes(job).length;
+  const shots = cinemaTakes(job, views);
+  segments.push(...shots.map((take) => cinemaSegment(take, job.tickRate)));
+  return { v: 1, tickRate: job.tickRate, scenes: job.sequences.length + views + shots.length, segments };
 }
 
 /** Nur Zahlen und feste Schlüssel; alles andere bricht ab. */
@@ -61,7 +65,10 @@ function checkPlan(plan) {
     if (!Number.isSafeInteger(s.scene ?? 1) || (s.scene ?? 1) < 1 || (s.scene ?? 1) > count)
       throw new Error("Ungültige Kameraszene.");
     if (!ok(s.from) || !ok(s.to) || s.to <= s.from) throw new Error("Ungültiger Kameraplan.");
-    if (s.kind === "path") {
+    if (s.kind === "cine") {
+      if (!Array.isArray(s.keys) || s.keys.length < 2 || s.keys.some((k) => !Array.isArray(k) || k.length !== 7 || !k.every(ok)))
+        throw new Error("Ungültiger Kameraplan.");
+    } else if (s.kind === "path") {
       if (!Array.isArray(s.keys) || s.keys.some((k) => !Array.isArray(k) || k.length !== 6 || !k.every(ok)))
         throw new Error("Ungültiger Kameraplan.");
     } else if (s.kind !== "follow" || ![s.slot, s.distance, s.height, s.orbit, s.angle ?? 0].every(ok))
@@ -181,6 +188,16 @@ export const RUNTIME = String.raw`(function () {
       rZ: 0
     };
   }
+  // Kinofahrt: dichte Punkte aus der Webseite, alle Werte weich verbunden, Winkel ohne Sprung bei 360 Grad.
+  function cineView(s, t) {
+    var k = s.keys, n = k.length, i = 0;
+    var x = Math.min(k[n - 1][0], Math.max(k[0][0], t));
+    while (i < n - 2 && x >= k[i + 1][0]) i++;
+    var a = k[Math.max(0, i - 1)], b = k[i], c = k[i + 1], d = k[Math.min(n - 1, i + 2)];
+    var u = (x - b[0]) / (c[0] - b[0]);
+    function v(j) { return spline(a[j], b[j], c[j], d[j], u); }
+    return { x: v(1), y: v(2), z: v(3), rX: v(4), rY: v(5), rZ: 0, fov: v(6) };
+  }
   function pawnOf(slot) {
     var controller = mirv.getEntityFromIndex(slot);
     if (!controller) return null;
@@ -214,7 +231,7 @@ export const RUNTIME = String.raw`(function () {
       var t = nowTick();
       var s = t === undefined ? null : segmentAt(t);
       if (!s || s.kind !== "follow") followYaw = null;
-      if (s) result = s.kind === "path" ? pathView(s, t) : followView(s, t);
+      if (s) result = s.kind === "cine" ? cineView(s, t) : s.kind === "path" ? pathView(s, t) : followView(s, t);
     }
     var v = result || e.currentView;
     shown = { x: v.x, y: v.y, z: v.z, pitch: v.rX, yaw: v.rY };
