@@ -56,6 +56,10 @@
 - Unter der Spielerkarte die URL gold umranden und zugeordnete Badges darunter anzeigen. Profil-Badges nur über bekannte Kennungen aus dem Auftrag zeichnen. Keine Webabfragen aus dem Renderer.
 - Badges im Video animiert nur über `paintBadges()` in `public/rewind/badges.js` (Nutzerwunsch 26.12.2026): Zeitpunkte allein aus Szenenzeit, `kills` und `badgeAt` (`badgeTimes()`). Ein Badge erscheint erst im Moment, in dem es verdient wurde (`badge-times-v1`, Nutzerwunsch 27.12.2026), vorher weder Platzhalter noch leere Leiste; ohne Zeitpunkt steht es von Anfang an da, Serien-Badges (Triple/Quad/Ace) weiter erst beim passenden Kill. `badgeAt` nur als geprüfte Paare aus bekannter Kennung und Tick innerhalb der Szene (`badgeMarks()`). `reduced` zeigt Badges ohne Bewegung. Kein GIF und keine Bilddateien, nur Canvas auf der durchsichtigen Overlay-Ebene.
 - „TecMon Admin“ nie in der Badge-Reihe (`rowBadges()`), sondern als eigenes Goldschild, das unter der Badge-Reihe an der Unterkante der Karte hängt (`paintAdminTab(…, down)`, im Short am rechten Ende derselben Zeile in der Kopfzeile; Nutzerwunsch 26.12.2026). Die Kill-Anzeige (HEADSHOT bis ACE) bleibt im Querformat oben über dem Namensschild. Der goldene Seitenstreifen rechts läuft bündig bis zur Unterkante der Karte.
+- Tags und Copyright oben rechts (Nutzerwunsch 31.12.2026, „mit tags + copyright oben rechts also unten linkls und rechts sollten bleiben“):
+  im Querformat eine feste Zeile links am Logo (`tagLine()`), nur im Streifen über dem Killfeed und rechts vom Punktestand von CS2. Texte nur
+  aus `videoTags()`/`copyright()` in `video-text.js`: Spiel, Karte und das, was die Szene schon gezeigt hat, nie vor dem Kill. Kein
+  freier Text aus dem Auftrag. Unten links und rechts bleibt alles, wie es ist; der Short behält seine Kopfzeile ohne weitere Schrift.
 - Ein Overlay für beide Bildformate. Die feste Grafik `www.TecMon.Online` unter HIGHLIGHTS, unter der Spielerkarte bzw. im Short unter dem Schriftzug und im Outro erhalten. Keine Auswahl „Kompakt“.
 - Rewind verwendet nur die gesperrten Quellen des aktuellen Auftrags. Keine Demo, Standbilder oder Eingabespuren in Git oder Release. Geprüfte Module und Grafiken unter `public/rewind`, Three.js 0.185.1 mit MIT-Lizenz. Nach Änderungen `node scripts/rewind-manifest.mjs` ausführen. Renderprofil und Loopback-Zugriff nur für die lokale Ebene, keine Benutzerprofile oder externen Inhalte.
 - Kameras über die Nummer der Szene auswählen. Vor der Montage die Bilddauer mit den Demo-Ticks vergleichen. Bei Deathcams keine überlappende Blende und keinen zusätzlichen Spielerwechsel einfügen. Namen nur als Text auf der lokalen Zeichenfläche oder aus gesperrten Textdateien verwenden.
@@ -91,9 +95,7 @@
 
 ## Videostil (`video-edit.mjs`, Nutzerwunsch 27.12.2026, ab 0.79.0)
 
-- **Keine Musik in TecMon-Videos** (Nutzerentscheid 27.12.2026: „wir lassen das mit der Musik bitte weg“): weder freie Songs
-  noch berechnete Stücke, eigene Dateien oder Streamingdienste. Wer Musik will, legt sie später selbst unter das fertige
-  Video. Musik nur mit neuem Nutzerentscheid einbauen. Musik-Kits aus CS2 bleiben stumm (`MUTE_MUSIC`).
+- Musik nur aus dem eigenen Katalog, siehe „Musik in Videos“.
 - `video-edit-v1`: `branding.edit` nur als `{ style, slow }` aus `EDIT_STYLES`/`SLOW_LEVELS` (nur anhängen). Kills nie
   wegschneiden; nur „Hart“, „Schnell“ und „Stakkato“ (`tight`) kürzen Vor- und Nachlauf (`HEAD`/`TAIL`), nie bei Deathcams oder eigenem Kamera-Intro. Ohne Stil
   bleibt der Schnitt gleich. Scheitert der Stil, entsteht das Video im normalen Schnitt.
@@ -115,9 +117,38 @@
   ab Szenenbeginn mit (`enemyTurns()`): immer ein Gegner in voller Breite, der nächste übernimmt vor seinem Tod, bei schnellen Kills nach der halben Pause. Jede Sicht ist eine eigene Aufnahme ohne Ton hinter den normalen Szenen mit vollem Vorlauf (`SETTLE`).
   Sie darf nie ein Video verhindern: fehlt sie oder scheitert ihr Filter, entsteht es ohne sie. Immer unter dem TecMon-Overlay, kurz,
   beim Wechsel zur Außenkamera rutscht sie hinaus (höchstens etwa 0,2 s), und sie macht das Video nicht länger. Test `test/enemy-view.test.mjs` nicht lockern.
+- Kamerafahrten (`cinema-shots.mjs`, `cinema-shot-v1`, Nutzerwunsch 31.12.2026, „mehr mit der camera arbeiten“): `sequences[].cinema`
+  nur als `{ shot, keys }` mit einer Art aus `CINEMA_SHOTS` und reinen Zahlen (`cleanCinema()`), höchstens `MAX_CINEMA` je Auftrag, nie bei
+  Deathcams oder neben eigenen Kameraschnitten. Den Weg berechnet und prüft die Webseite. Jede Fahrt ist eine eigene Aufnahme ohne Ton mit
+  hoher Bildrate, der Ton kommt aus der normalen Szene, damit Schuss und Bild zusammenbleiben. Sie darf nie ein Video verhindern und nie einen
+  Kill kosten: Fehlt sie, bleibt die normale Szene. Das TecMon-Overlay liegt unverändert darüber. Neue Arten nur mit neuer Capability.
+  Test `test/cinema-shots.test.mjs` nicht lockern.
+- Auf dem Schuss liegt nichts (Nutzerwunsch 31.12.2026, „die ziehen es etwas ins lächerliche“): kein Blitz, kein Wackeln, kein
+  Farbversatz, keine gemalten Kugeln, Funken oder Druckwellen, auch nicht in neuen Kinoeffekten. Mündungsfeuer und Treffer kommen allein
+  aus CS2. Nach dem Schuss ist nur eine weiche Kamerafahrt erlaubt, helle Akzente nur am Szenenschnitt. Test in `video-edit.test.mjs`.
 - Höchstens drei Blitze je Sekunde (`FLASH_GAP`, Schutz bei Lichtempfindlichkeit), nicht lockern.
 - Vorbild für den Stil ist expose.gg: nur die Schnittidee, nie Grafiken, Namen oder Texte von dort. Nachtkarten, andere
   Himmel und farbiger Rauch brauchen einen eigenen Nutzerentscheid. Details in [Videostil](docs/video-edit.md).
+
+## Musik in Videos (`video-music.mjs`, Nutzerentscheid 31.12.2026, ab 0.86.0)
+
+- `video-music-v1`: 22 eigene Instrumentals, die der Nutzer mit ChatGPT hat erstellen lassen (ersetzt „keine Musik“ vom 27.12.2026 nur
+  für diese Titel). Weiter nicht einbauen: freie oder fremde Songs, berechnete Stücke, eigene Dateien der Nutzer, Streamingdienste.
+  Musik-Kits aus CS2 bleiben stumm (`MUTE_MUSIC`). Ohne Vorwahl: Ohne Auswahl bleibt es beim Spielton.
+- Aus dem Auftrag nur `branding.music` als `{ track, level }` mit Kennungen aus `MUSIC_TRACKS`/`MUSIC_LEVELS`, nie Adressen, Dateien oder
+  Tempo. Kennungen und Tempo gleich mit `lib/videoMusic.ts` der Webseite, nur anhängen; neue Titel brauchen eine neue Capability.
+- Die Titel liegen unter `assets/video-music-v1/` und kommen erst bei Auswahl von einem festen Commit, mit fester Größe und SHA-256.
+  Nie in Installer oder Update packen. Neue Bytes = neuer Dateiname. Der Asset-Commit muss erreichbar bleiben, solche PRs nie per Squash mergen.
+- Musik setzt erst nach dem Intro ein, nie vorher (Nutzerwunsch 31.12.2026, „nur nach den Intro anfangen“). Im Intro läuft nur dessen Ton.
+- Die Musik läuft immer im Originaltempo. Das Spiel passt sich an: kleine Tempounterschiede zwischen den Kills, nie ein weggeschnittener
+  Kill. Overlay, Intro und Outro folgen derselben Zeitachse. Kills müssen hörbar bleiben, die Mischung darf nie übersteuern.
+- Kills auf der Musik (Sync-Anleitung des Nutzers, 31.12.2026): Der zweite Drop (`hits[0]`) fällt auf den ersten Kill, weitere Kills am liebsten
+  auf die elf gemessenen Akzente je Titel, sonst auf einen Schlag. Nur Schüsse, die treffen, sind Ziele. Maßgeblich ist der hörbare Schuss aus
+  der Tonspur (`shot-onset.mjs`), nicht der Kill-Tick, und nie ein pauschaler Versatz. Bild und Knall nicht voneinander trennen. Akzente
+  nur aus einer Messung am Titel ändern, nie nach Gefühl.
+- Musik darf nie ein Video verhindern: Fehlt der Titel oder scheitert die Mischung, entsteht das Video ohne sie, mit Grund im Protokoll.
+- Nie versprechen, dass YouTube keinen Anspruch meldet. Die Webseite nennt den Titel mit KI-Hinweis. Test `test/video-music.test.mjs`
+  nicht lockern, Details in [Musik](docs/video-music.md).
 
 ## Intro und Outro zur Auswahl (`title-looks.mjs`, Nutzerwunsch 29.12.2026, ab 0.81.0)
 

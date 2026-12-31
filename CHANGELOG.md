@@ -3,6 +3,36 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.86.0 · Musik im Takt deiner Kills und Kamerafahrten (31.12.2026)
+
+Nutzerentscheid vom 31.12.2026: Die eigenen, mit ChatGPT erstellten Titel kommen in die Videos. Das ersetzt „keine Musik“ vom 27.12.2026
+für genau diese Titel. Stand: mit diesem Eintrag gemergt. Geprüft mit Node-Tests, dem echten Download aller 22 Titel und fertig
+geschnittenen Beispielvideos aus echten CS2-Aufnahmen (Querformat: alle 7 Schüsse höchstens 21 ms neben Drop, Akzent oder
+Schlag, im fertigen Ton nachgemessen). Nicht geprüft: der
+ganze Weg am Stück unter Windows und ein echter YouTube-Upload. Ob YouTube einen Anspruch meldet, lässt sich vorher nicht sagen.
+
+- **22 Titel** von Drift Phonk über Drum & Bass bis Nu Metal, wählbar auf der Webseite im Schritt „Skins & Look“. Ohne Auswahl bleibt es
+  beim Spielton.
+- **Im Takt:** Das Spiel läuft zwischen den Kills minimal schneller oder langsamer, damit jeder Kill auf einen Schlag fällt. Der zweite,
+  größere Drop kommt beim ersten Kill, weitere Kills landen bevorzugt auf den elf stärksten Akzenten des Titels. Kein Kill fällt weg, und es geht mit jedem Videostil, der Zeitlupe und im Short.
+- **Der Schuss zählt, nicht der Kill-Tick:** Die Demo meldet einen Kill 30 bis 70 ms nach dem Schuss. TecMon misst den Schuss in der
+  Tonspur und legt genau ihn auf die Musik. Die Zeitlupe beginnt erst danach, damit der Knall kräftig bleibt.
+- **Erst nach dem Intro:** Im Intro läuft nur dessen eigener Ton. Die Musik setzt mit der ersten Szene ein, auch im Short.
+- **Mischung:** Bei jedem Schuss, der trifft, gibt die Musik kurz nach. Drei Lautstärken.
+- **Schüsse ohne aufgesetzte Effekte** (Nutzer, 31.12.2026: „die ziehen es etwas ins lächerliche“): Weißblitz, Wackeln und Farbversatz
+  beim Treffer sind aus allen Videostilen entfernt. Nach dem Schuss fährt das Bild nur noch weich heran, helle Akzente gibt es allein am
+  Szenenschnitt. „Hart“ wechselt die Farben nicht mehr je Kill. Mündungsfeuer und Treffer sind genau so zu sehen wie in CS2.
+- Der gewählte Titel (etwa 1 MB) wird einmal geladen und geprüft. Klappt das nicht, entsteht das Video ohne Musik.
+- **Tags und Copyright oben rechts** (Nutzerwunsch, 31.12.2026): Links am Logo stehen im Querformat `#CS2`, die Karte und der beste Moment
+  der Szene, etwa `#QUADKILL`, dazu „© 2026 www.TecMon.Online“. Der Moment erscheint erst mit dem Kill. Der Killfeed bleibt frei, unten
+  ändert sich nichts.
+- **Kamerafahrten** (Nutzer, 31.12.2026: „in Richtung Cinema effects … mehr mit der camera arbeiten“): Kranfahrt bei mehreren Kills kurz
+  nacheinander, Anflug zum Rundenstart, Porträt nach dem letzten Kill und Rundfahrt beim Kill, jeweils in echter Zeitlupe. Wählbar auf der
+  Webseite, nur im Querformat, ohne Wahl bleibt alles wie bisher. Jede Fahrt ist eine zusätzliche kurze Aufnahme. Klappt sie nicht, zeigt das
+  Video dort die normale Sicht. Geprüft: Schnitt mit echten CS2-Aufnahmen solcher Kamerawege. Nicht geprüft: eine Aufnahme, die von
+  der Webseite aus mit diesen Wegen startet.
+- Neue Capabilities `video-music-v1` und `cinema-shot-v1`. Musik-Kits aus CS2 bleiben stumm.
+
 ## 0.85.2 · Fadenkreuz-Overlay sitzt mittig (31.12.2026)
 
 Nutzermeldung vom 31.12.2026 mit Bild („wenn du dichter ranzoomst siehst du, das Fadenkreuz ist bei CS2 nicht mittig“). Stand: mit

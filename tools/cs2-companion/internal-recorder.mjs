@@ -19,6 +19,7 @@ import { spawn, execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { PLUGIN_REVISION, PLUGIN_SHA256 } from "./recording-engine.mjs";
 import { needsScript } from "./job.mjs";
+import { cinemaCommands } from "./cinema-shots.mjs";
 import { verifyCs2 } from "./cs2-verify.mjs";
 import { scriptPlan, scriptSource, parseMarks, MARK_COMMAND } from "./camera-script.mjs";
 import { probeVideo } from "./video-branding.mjs";
@@ -123,7 +124,9 @@ export function buildActions(recording, { tickRate, slots, cameras = [], script 
       `mirv_streams settings add ffmpeg ${preset} "-c:v ${ff.videoCodec} -pix_fmt yuv420p -crf ${ff.constantRateFactor} -colorspace smpte170m -color_primaries bt709 -color_trc bt709 -color_range tv {QUOTE}${folder}\\\\video.${ff.videoContainer}{QUOTE}"`,
     );
     add(setup, `mirv_streams record screen settings ${preset}`);
-    add(setup, `mirv_streams record fps ${recording.framerate}`);
+    add(setup, `mirv_streams record fps ${s.framerate ?? recording.framerate}`);
+    // HUD, Waffe und Schärfentiefe nur anfassen, wenn der Auftrag Kinofahrten hat, und danach jedes Mal zurückstellen.
+    if (sequences.some((q) => q.cinemaView)) for (const cmd of cinemaCommands(s.cinemaView ? s : null)) add(setup, cmd);
     add(Math.max(1, s.startTick - 4), "pause_playback");
     // CSDM #1238: erst zum Setup-Tick springen, dann spec_player, nie im selben Tick.
     const seek = tick(Math.max(1, s.startTick - SETTLE * rate - 1));
@@ -436,7 +439,7 @@ export async function recordInternal({
     if (scriptFile) await rm(scriptFile, { force: true }).catch(() => {});
   }
   const rawVideo = (s) => path.join(recording.outputFolderPath, sequenceName(s), "video." + recording.ffmpegSettings.videoContainer);
-  const scenes = recording.sequences.filter((s) => !s.enemyView);
+  const scenes = recording.sequences.filter((s) => !s.enemyView && !s.cinemaView);
   // Check all takes before encodeSequences removes any raw recording. Keep
   // older installations without the separate probe tool usable.
   const probe = system.probeVideo ??
@@ -449,19 +452,26 @@ export async function recordInternal({
     });
     scenes.forEach((s, i) => log(checkCaptureTiming(job.sequences[s.number - 1], s.number - 1, job.tickRate, infos[i])));
   } else log("Kein FFprobe verfügbar. Die Bilddauer konnte nicht mit den Demo-Ticks verglichen werden.");
-  // Eine Gegner-Sicht ist eine Zugabe: Fehlt sie, entsteht das Video trotzdem.
-  const views = recording.sequences.filter((s) => s.enemyView);
+  // Gegner-Sichten und Kinofahrten sind eine Zugabe: Fehlt eine, entsteht das Video trotzdem.
+  const views = recording.sequences.filter((s) => s.enemyView || s.cinemaView);
   const good = await inParallel(workSlots(), views, async (s) => {
     try {
       if (!existsSync(rawVideo(s))) throw new Error("Aufnahme fehlt");
-      if (probe) checkCaptureTiming({ startTick: s.startTick, endTick: s.endTick }, s.number - 1, job.tickRate, await probe(installation.ffmpegExe, rawVideo(s)));
+      if (probe) {
+        const { duration, fps } = await probe(installation.ffmpegExe, rawVideo(s));
+        // Mehr Bilder je Sekunde machen den Anfang der Aufnahme nicht genauer als bei einer normalen Szene.
+        checkCaptureTiming({ startTick: s.startTick, endTick: s.endTick }, s.number - 1, job.tickRate, { duration, fps: Math.min(fps, 60) });
+      }
       return true;
     } catch (error) {
-      log(`Eine Gegner-Sicht fehlt im Video: ${error.message}`);
+      log(`Eine ${s.cinemaView ? "Kinofahrt" : "Gegner-Sicht"} fehlt im Video: ${error.message}`);
       return false;
     }
   });
-  if (views.length) log(`Gegner-Sichten aufgenommen: ${good.filter(Boolean).length} von ${views.length}.`);
+  for (const [kind, label] of [["enemyView", "Gegner-Sichten"], ["cinemaView", "Kinofahrten"]]) {
+    const all = views.map((s, i) => s[kind] && [good[i]]).filter(Boolean).flat();
+    if (all.length) log(`${label} aufgenommen: ${all.filter(Boolean).length} von ${all.length}.`);
+  }
   log("Szenen mit FFmpeg zusammenführen …");
   return encodeSequences({ ...recording, sequences: [...scenes, ...views.filter((_, i) => good[i])] }, installation.ffmpegExe, log, system.ffmpeg);
 }
