@@ -2,7 +2,7 @@
  * Baut aus vielen kurzen Beispielen ein YouTube-Video, im Querformat und als Short:
  * `node scripts/youtube-previews.mjs <Plan.json> <Ausgabeordner> [Quer|Short] [ffmpeg] [Browser]`
  *
- * Plan: { id, title, subtitle, fps, music?, volume?, cover?, clips: [{ id, label, hint, file, from?, seconds?, short?: { file?, from?, seconds?, tall? } }] }
+ * Plan: { id, title, subtitle, fps, music?, volume?, cover?, small?, clips: [{ id, label, hint, file, from?, seconds?, short?: { file?, from?, seconds?, tall? } }] }
  * Jedes Beispiel beginnt auf einer ganzen Sekunde, damit die Webseite im eingebetteten Video genau dorthin springen kann.
  * Heraus kommen `<id>-quer.mp4`, `<id>-short.mp4`, `<id>-bild.jpg` und `<id>-<format>.json` mit Anfang und Ende je Beispiel.
  * Quellen nur aus der bereinigten Szene des Betreibers: kein HUD, keine Namen, kein Chat, kein Killfeed. Hochladen macht der Betreiber.
@@ -68,7 +68,9 @@ async function draw(file, width, height, body) {
   await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => {});
 }
 const count = (i) => `${plan.subtitle} ${i + 1}/${plan.clips.length}`;
-const wide = (clip, i) => `<div style="position:absolute;right:44px;top:36px;filter:drop-shadow(0 2px 8px #000)"><img src="wordmark.png" style="width:230px"></div>
+// `small`: nur der Name in der Ecke, damit Logo und Adresse in Intros und Outros frei bleiben.
+const wide = (clip, i) => plan.small ? `<div class="cut edge" style="position:absolute;left:36px;bottom:32px"><div class="cut fill" style="padding:12px 36px 14px 30px">
+<div class="kind" style="font-size:18px">${safe(count(i))}</div><div class="name" style="font-size:40px;margin-top:4px">${safe(clip.label)}</div></div></div>` : `<div style="position:absolute;right:44px;top:36px;filter:drop-shadow(0 2px 8px #000)"><img src="wordmark.png" style="width:230px"></div>
 <div class="cut edge" style="position:absolute;left:44px;bottom:44px;max-width:1000px"><div class="cut fill" style="padding:20px 44px 22px 34px">
 <div class="kind" style="font-size:22px">${safe(count(i))}</div><div class="name" style="font-size:58px;margin:6px 0 8px">${safe(clip.label)}</div><div class="hint" style="font-size:27px">${safe(clip.hint)}</div></div></div>`;
 const tall = (clip, i, whole) => `<div style="position:absolute;inset:0 0 auto;height:${TALL.full}px;${whole ? "background:linear-gradient(#0c0716f2 70%,#0c071600)" : "background:linear-gradient(120deg,#1a0b33,#0c0716 60%,#241044);border-bottom:4px solid #e9b949"}">
