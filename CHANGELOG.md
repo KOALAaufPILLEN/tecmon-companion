@@ -3,6 +3,21 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.85.2 · Fadenkreuz-Overlay sitzt mittig (31.12.2026)
+
+Nutzermeldung vom 31.12.2026 mit Bild („wenn du dichter ranzoomst siehst du, das Fadenkreuz ist bei CS2 nicht mittig“). Stand: mit
+diesem Eintrag gemergt. Geprüft mit Node-Tests, dem Windows-Selbsttest in der CI und den Pixeln des Nutzerbilds. Nicht geprüft: ein
+neues Bild aus dem laufenden Spiel.
+
+- **Ein Pixel daneben:** Bei ungerader Strichbreite lag das Overlay einen Pixel weiter rechts und unten als das eigene Fadenkreuz von
+  CS2, und links war der Abstand zum Strich einen Pixel größer als rechts. Jetzt liegt der Strich auf demselben Pixel wie im Bild aus
+  CS2, und alle Seiten haben gleich viel Abstand.
+- **Punkt, Kreis und eigenes Bild** sitzen ebenfalls mittig. Der Punkt wird dafür höchstens einen Pixel größer, wenn er sonst nicht zur
+  Strichbreite passt. Auch gedreht und in Fenstern mit ungerader Größe bleibt die Mitte gleich.
+- Die Vorschau auf der Companion-Seite zeichnet dieselben Maße.
+- Grenze: Bildschirme haben eine gerade Zahl an Pixeln. Ein Strich mit ungerader Breite liegt deshalb immer einen halben Pixel neben der
+  rechnerischen Mitte, auch in CS2 selbst.
+
 ## 0.85.1 · Demos schneller entpacken (30.12.2026)
 
 Nutzerentscheid vom 30.12.2026 („Ja, einbauen“ auf die Frage nach dem schnellen Rust-Entpacker im Companion). Stand: mit diesem

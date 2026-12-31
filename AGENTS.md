@@ -1445,6 +1445,11 @@ Gleiche Grenzen wie bei CS2, verbindlich:
   Leiste `.crosshair-savebar` am Ende der Karte, mit Hinweis `#crosshair-dirty` bei ungespeicherten Änderungen. Status und
   Hilfetexte nennen die echte Tastenkombination (`overlayShortcut()`), nie nur die Taste.
 
+- Mitte des Overlays (Nutzermeldung 31.12.2026, ab 0.85.2): Die Bildmitte ist die Kante zwischen zwei Pixeln. Ungerade Striche liegen auf
+  dem Pixel links oberhalb davon, wie das eigene Fadenkreuz von CS2, und die Arme rücken mit; der Punkt hat dieselbe Parität wie der
+  Strich. `CrosshairOverlay.Draw` und `paintCrosshair()` immer gemeinsam ändern; die Symmetrie-Tests in `CrosshairSelfTest.cs` und
+  `test/crosshair-editor.test.mjs` nicht lockern.
+
 - Hinweisversion bei dieser Ausweitung von 1 auf 2: vorhandene Einstellungen erhalten,
   aber erst nach erneuter Bestätigung wieder einschalten. `CrosshairSelfTest.cs` prüft das
   echte Windows-Fenster getrennt vom normalen Launcher; keine Spiel-Eingaben im Test.

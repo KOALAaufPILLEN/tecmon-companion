@@ -73,6 +73,25 @@ static class CrosshairSelfTest {
           using(var g=Graphics.FromImage(image))form.Draw(g,1);
           Check(image.GetPixel(258,263).A==0,"Zero-width outline must not draw a border");
         }
+        // Mitte: Arme, Umriss und Punkt spiegelgleich; ungerade Striche auf dem Pixel vor der Mittelkante (wie CS2).
+        look["tStyle"]=false;look["alpha"]=85;var off=new List<string>();
+        foreach(string shape in new[]{"cross","circle"})foreach(double thick in new[]{0,0.5,1,1.5,2})foreach(double gap in new[]{-4,-2.5,0})foreach(int dot in new[]{0,1,2,3})foreach(float scale in new[]{1f,4/3f,2f}){
+          options["shape"]=shape;look["thickness"]=thick;look["gap"]=gap;look["dot"]=dot>0;options["dotSize"]=dot;look["outline"]=thick>0;look["outlineThickness"]=1;form.Apply(true,look,options);
+          using(var image=new Bitmap(512,512,System.Drawing.Imaging.PixelFormat.Format32bppArgb)){
+            using(var g=Graphics.FromImage(image))form.Draw(g,scale);
+            int px=Math.Max(1,(int)Math.Round(Math.Max(1,Math.Round(Math.Max(0.5,thick)*2))*scale)),sum=shape=="circle"||px%2==0?511:510;
+            double all=0,cx=0,cy=0;
+            for(int x=200;x<=sum-200;x++)for(int y=200;y<=sum-200;y++){
+              int here=image.GetPixel(x,y).A;all+=here;cx+=here*(x+0.5);cy+=here*(y+0.5);
+              if(shape=="circle")continue; // Kantenglättung: Schwerpunkt statt Pixelvergleich, siehe unten.
+              if(Math.Abs(here-image.GetPixel(sum-x,y).A)>2||Math.Abs(here-image.GetPixel(x,sum-y).A)>2)off.Add("pixel "+x+","+y+" "+shape+" thickness "+thick+" gap "+gap+" dot "+dot+" scale "+scale);
+            }
+            double slack=shape=="circle"?0.1:0.01; // Kantenglättung rechnet in Achtel- und Viertelpixeln.
+            if(!(all>0&&Math.Abs(cx/all-(sum+1)/2.0)<slack&&Math.Abs(cy/all-(sum+1)/2.0)<slack))off.Add("mass "+shape+" thickness "+thick+" gap "+gap+" dot "+dot+" scale "+scale+" off by "+(cx/all-(sum+1)/2.0).ToString("0.000")+","+(cy/all-(sum+1)/2.0).ToString("0.000"));
+          }
+        }
+        Check(off.Count==0,"Not centered ("+off.Count+"): "+String.Join(" | ",off.GetRange(0,Math.Min(60,off.Count)).ToArray()));
+        options["shape"]="cross";options["dotSize"]=3;look["alpha"]=255;look["thickness"]=1;look["gap"]=0;look["dot"]=false;
         options["target"]="monitor";options["monitor"]=99;form.Apply(true,look,options);Check(!form.Visible,"Missing monitor must hide overlay");
         options["target"]="primary";options["app"]="tecmon-test-no-such-process";form.Apply(true,look,options);Check(!form.Visible,"App filter must hide other apps");
         options.Remove("app");options["hotkey"]="F11";bool registered=false,paused=false;
@@ -123,6 +142,6 @@ static class CrosshairSelfTest {
       }
       File.WriteAllText(Path.Combine(output,"crosshair-native-test.txt"),"PASS: no CS2, click-through, no focus theft, center, offsets, glyphs, app/monitor filters, hotkey registration/conflict/pause/resume/disposal, motion gating, spread and model.");
       return 0;
-    }catch(Exception error){Console.Error.WriteLine(error);return 1;}
+    }catch(Exception error){Console.Error.WriteLine(error);try{File.WriteAllText(Path.Combine(args.Length>0?args[0]:".","crosshair-native-error.txt"),error.ToString());}catch{}return 1;}
   }
 }

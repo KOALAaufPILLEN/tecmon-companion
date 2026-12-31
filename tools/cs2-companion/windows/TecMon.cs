@@ -214,12 +214,12 @@ static class TecMon {
     } catch {}
   }
   public static void WriteUpdateResult(string target,string status,string message) {
-    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.85.1",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
+    try {File.WriteAllText(Path.Combine(target,"update-result.json"),Json.Serialize(new { status=status,message=message,version="0.85.2",time=DateTime.UtcNow.ToString("o") }),new UTF8Encoding(false));} catch {}
   }
   public static void UpdateRegistration(string target) {
     using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion",true)) {
       if(key==null || !String.Equals(Convert.ToString(key.GetValue("InstallLocation","")),target,StringComparison.OrdinalIgnoreCase))return;
-      key.SetValue("DisplayVersion","0.85.1");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
+      key.SetValue("DisplayVersion","0.85.2");key.SetValue("DisplayIcon",Path.Combine(target,"TecMon Companion.exe"));
     }
     foreach(var file in new[]{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"TecMon Companion.lnk"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"TecMon","TecMon Companion.lnk")})
       if(File.Exists(file))Shortcut(file,Path.Combine(target,"TecMon Companion.exe"));
@@ -234,7 +234,7 @@ static class TecMon {
     var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TecMon"); Directory.CreateDirectory(programs);
     Shortcut(Path.Combine(programs, "TecMon Companion.lnk"), app);
     using(var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) {
-      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.85.1"); key.SetValue("Publisher", "TecMon");
+      key.SetValue("DisplayName", "TecMon Companion"); key.SetValue("DisplayVersion", "0.85.2"); key.SetValue("Publisher", "TecMon");
       key.SetValue("InstallLocation", target); key.SetValue("DisplayIcon", app); key.SetValue("UninstallString", Q(app) + " --uninstall"); key.SetValue("NoModify", 1); key.SetValue("NoRepair", 1);
     }
   }
@@ -468,7 +468,7 @@ static class TecMon {
         string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\TecMon Companion");
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TecMonCompanion")) if(key!=null) target=Convert.ToString(key.GetValue("InstallLocation",target));
         if(!File.Exists(Path.Combine(target,"installation.json"))) using(var dialog=new FolderBrowserDialog { Description="Bestehenden TecMon-Programmordner wählen",SelectedPath=target }) {if(dialog.ShowDialog()!=DialogResult.OK)return 0;target=dialog.SelectedPath;}
-        if(MessageBox.Show("TecMon Companion auf 0.85.1 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
+        if(MessageBox.Show("TecMon Companion auf 0.85.2 aktualisieren?\n\nVorher den Companion schließen. Nur Programmdateien werden ersetzt. Tools, Demos, Videos und Einstellungen bleiben erhalten.","TecMon Update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) ApplyUpdate(target,"");
         return 0;
       }
       if(Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains("TecMonPayload")) { Application.Run(new SetupWindow()); return 0; }
@@ -2999,7 +2999,9 @@ class CrosshairOverlay : Form {
     if(!Wanted||paused||settings==null||(Flag(options,"autoSniper")&&(!Flag(options,"sniperActive")||(DateTime.UtcNow-lastApply).TotalSeconds>=6))){SetMotion(false);HideMark();if(Visible)Hide();return;}
     Rectangle bounds;if(!TargetBounds(out bounds)){SetMotion(false);HideMark();if(Visible)Hide();return;}
     SetMotion(MotionAllowed());
-    baseAt=new Point(bounds.Left+bounds.Width/2-Box/2,bounds.Top+bounds.Height/2-Box/2);
+    /* Gerade Bildgröße: Mitte = Kante zwischen zwei Pixeln. Ungerade (Fenstermodus): auf die Kante hinter dem mittleren
+       Pixel, denn ungerade Striche zeichnet Draw() auf den Pixel davor. */
+    baseAt=new Point(bounds.Left+(bounds.Width+1)/2-Box/2,bounds.Top+(bounds.Height+1)/2-Box/2);
     baseAt.Offset((int)Num(options,"offsetX",0),(int)Num(options,"offsetY",0));
     lastBounds=bounds;screenScale=Screen.FromRectangle(bounds).Bounds.Height/1080f;
     Place();
@@ -3044,28 +3046,40 @@ class CrosshairOverlay : Form {
     float s=Math.Max(0.5f,Math.Min(8f,scale*(float)Num(options,"scale",1)));
     int t=(int)Math.Max(1,Math.Round(Math.Max(1,Math.Round(Math.Max(0.5,Num(c,"thickness",1))*2))*s));
     int spread=motionLive||spreadPx>0?spreadPx:0;
-    int len=(int)Math.Round(Math.Round(Num(c,"size",2)*2)*s),gap=(int)Math.Round(Math.Max(0,Math.Round(Num(c,"gap",-2)+4))*s),half=t/2;
+    int len=(int)Math.Round(Math.Round(Num(c,"size",2)*2)*s),gap=(int)Math.Round(Math.Max(0,Math.Round(Num(c,"gap",-2)+4))*s),half=(t+1)/2;
     int o=Flag(c,"outline")&&Num(c,"outlineThickness",1)>0?(int)Math.Max(1,Math.Round(Num(c,"outlineThickness",1)*s/2)):0;
     var rects=new List<Rectangle>();int m=Box/2;
     /* Aufweitung nur so weit, dass die Form auch gedreht samt Umriss im Fenster bleibt. */
     int room=m-2-half-o;
     gap+=Math.Max(0,Math.Min((int)Math.Round(spread*s),room-gap-len-o));
     float circleSpread=Math.Max(0,Math.Min(spread*s,room-(float)Num(options,"radius",8)*s));
-    g.TranslateTransform(m,m);g.RotateTransform((float)Num(options,"rotation",0));g.TranslateTransform(-m,-m);
+    float rotation=(float)Num(options,"rotation",0);
     if(TextOption("shape","cross")=="image"){
-      DrawArtwork(g,s,alpha,m);return;
+      DrawArtwork(g,s,alpha,m,rotation);return;
     }
-    if(TextOption("shape","cross")=="circle"){
+    /* Mitte (Nutzermeldung 31.12.2026): m ist die Kante zwischen zwei Pixeln. Ein ungerader Strich kann dort nicht mittig
+       liegen und sitzt wie das eigene Fadenkreuz von CS2 auf dem Pixel links oberhalb (m-1). odd rückt die Arme mit,
+       damit links/rechts und oben/unten gleich viel Abstand zum Strich bleibt. */
+    bool circle=TextOption("shape","cross")=="circle";
+    int dot=Flag(c,"dot")?(int)Math.Max(1,Math.Round(Num(options,"dotSize",2)*s)):0,odd=circle?0:len>0?t%2:dot%2;
+    /* Der Punkt braucht dieselbe Parität wie Strich bzw. Kreis, sonst sitzt er einen halben Pixel daneben. */
+    if(dot>0&&dot%2!=odd)dot++;
+    float pivot=m-odd/2f;g.PixelOffsetMode=System.Drawing.Drawing2D.PixelOffsetMode.Half;
+    g.TranslateTransform(pivot,pivot);g.RotateTransform(rotation);g.TranslateTransform(-pivot,-pivot);
+    if(circle){
       g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
       float radius=(float)Num(options,"radius",8)*s+circleSpread;
+      /* GDI+ glättet mit 8x4 Abtastpunkten ab der Pixelkante; ohne Ausgleich säße der Ring bis 0,18 px zu weit rechts unten. */
+      var upright=g.Transform;g.TranslateTransform(-1/16f,-1/8f,System.Drawing.Drawing2D.MatrixOrder.Append);
       if(o>0)using(var border=new Pen(Color.FromArgb(alpha,0,0,0),t+2*o))g.DrawEllipse(border,m-radius,m-radius,2*radius,2*radius);
       using(var ring=new Pen(Color.FromArgb(alpha,color[0],color[1],color[2]),t))g.DrawEllipse(ring,m-radius,m-radius,2*radius,2*radius);
-    }else if(len>0){rects.Add(new Rectangle(m+gap,m-half,len,t));rects.Add(new Rectangle(m-gap-len,m-half,len,t));rects.Add(new Rectangle(m-half,m+gap,t,len));if(!Flag(c,"tStyle"))rects.Add(new Rectangle(m-half,m-gap-len,t,len));}
-    if(Flag(c,"dot")){int dot=(int)Math.Max(1,Math.Round(Num(options,"dotSize",2)*s));rects.Add(new Rectangle(m-dot/2,m-dot/2,dot,dot));}
+      g.Transform=upright;upright.Dispose();
+    }else if(len>0){rects.Add(new Rectangle(m-odd+gap,m-half,len,t));rects.Add(new Rectangle(m-gap-len,m-half,len,t));rects.Add(new Rectangle(m-half,m-odd+gap,t,len));if(!Flag(c,"tStyle"))rects.Add(new Rectangle(m-half,m-gap-len,t,len));}
+    if(dot>0)rects.Add(new Rectangle(m-(dot+1)/2,m-(dot+1)/2,dot,dot));
     if(o>0)using(var black=new SolidBrush(Color.FromArgb(alpha,0,0,0)))foreach(var r in rects)g.FillRectangle(black,r.X-o,r.Y-o,r.Width+2*o,r.Height+2*o);
     using(var fill=new SolidBrush(Color.FromArgb(alpha,color[0],color[1],color[2])))foreach(var r in rects)g.FillRectangle(fill,r);
   }
-  void DrawArtwork(Graphics g,float scale,int alpha,int center){
+  void DrawArtwork(Graphics g,float scale,int alpha,int center,float rotation){
     // Bounded, validated RGBA pixels from the local profile; no paths or image decoder.
     object raw;var art=options!=null&&options.TryGetValue("artwork",out raw)?raw as Dictionary<string,object>:null;
     if(art==null)return;
@@ -3077,12 +3091,15 @@ class CrosshairOverlay : Form {
         for(int y=0;y<height;y++)for(int x=0;x<width;x++){int p=(y*width+x)*4;image.SetPixel(x,y,Color.FromArgb(bytes[p+3],bytes[p],bytes[p+1],bytes[p+2]));}
         // Keep rotated artwork inside the 512px transparent window, including high-DPI screens.
         float size=Math.Min(352f,(float)Num(options,"imageSize",32)*scale),ratio=size/Math.Max(width,height);
-        float w=width*ratio,h=height*ratio;
+        int w=(int)Math.Round(width*ratio),h=(int)Math.Round(height*ratio);
+        /* Ungerade Bildgröße wie ein ungerader Strich: Mitte auf dem Pixel links oberhalb der Kante. */
+        float cx=center-w%2/2f,cy=center-h%2/2f;
+        g.TranslateTransform(cx,cy);g.RotateTransform(rotation);g.TranslateTransform(-cx,-cy);
         g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;
         g.PixelOffsetMode=System.Drawing.Drawing2D.PixelOffsetMode.Half;
         using(var attributes=new System.Drawing.Imaging.ImageAttributes()){
           var matrix=new System.Drawing.Imaging.ColorMatrix();matrix.Matrix33=alpha/255f;attributes.SetColorMatrix(matrix);
-          var rect=new Rectangle(center-(int)Math.Round(w)/2,center-(int)Math.Round(h)/2,(int)Math.Round(w),(int)Math.Round(h));
+          var rect=new Rectangle(center-(w+1)/2,center-(h+1)/2,w,h);
           g.DrawImage(image,rect,0,0,width,height,GraphicsUnit.Pixel,attributes);
         }
       }

@@ -573,9 +573,13 @@ function drawCrosshair(canvas=$('crosshair-preview'),c=crosshair,o2=overlayDraft
 /* Wie C# Math.Round im nativen Overlay: ,5 zur geraden Zahl (JS rundet ,5 immer auf; Lücke -3,5/-1,5/0,5 … wich ab). */
 function rnd(x){const f=Math.floor(x),d=x-f;return d>.5?f+1:d<.5?f:(f%2===0?f:f+1);}
 function paintCrosshair(g,c,o2,s,spread){
-  const t=Math.max(1,rnd(Math.max(1,rnd(Math.max(.5,c.thickness)*2))*s)),len=rnd(rnd(c.size*2)*s),gap=rnd((Math.max(0,rnd(c.gap+4))+(spread||0))*s),half=Math.floor(t/2),o=c.outline&&c.outlineThickness>0?Math.max(1,rnd(c.outlineThickness*s/2)):0;
-  const rects=[];if(o2.shape!=='circle'&&len>0){rects.push([gap,-half,len,t],[-gap-len,-half,len,t],[-half,gap,t,len]);if(!c.tStyle)rects.push([-half,-gap-len,t,len]);}if(c.dot){const dot=Math.max(1,rnd((o2.dotSize||2)*s));rects.push([-Math.floor(dot/2),-Math.floor(dot/2),dot,dot]);}
-  g.rotate((o2.rotation||0)*Math.PI/180);g.globalAlpha=(c.alpha??255)/255;
+  const t=Math.max(1,rnd(Math.max(1,rnd(Math.max(.5,c.thickness)*2))*s)),len=rnd(rnd(c.size*2)*s),gap=rnd((Math.max(0,rnd(c.gap+4))+(spread||0))*s),half=Math.ceil(t/2),o=c.outline&&c.outlineThickness>0?Math.max(1,rnd(c.outlineThickness*s/2)):0;
+  /* Mitte wie im nativen Overlay: ungerade Striche liegen auf dem Pixel links oberhalb der Mittelkante (wie in CS2),
+     die Arme rücken mit (odd), der Punkt bekommt dieselbe Parität. */
+  const circle=o2.shape==='circle',rects=[];let dot=c.dot?Math.max(1,rnd((o2.dotSize||2)*s)):0;const odd=circle?0:len>0?t%2:dot%2;if(dot&&dot%2!==odd)dot++;
+  if(!circle&&len>0){rects.push([gap-odd,-half,len,t],[-gap-len,-half,len,t],[-half,gap-odd,t,len]);if(!c.tStyle)rects.push([-half,-gap-len,t,len]);}
+  if(dot){rects.push([-Math.ceil(dot/2),-Math.ceil(dot/2),dot,dot]);}
+  g.translate(-odd/2,-odd/2);g.rotate((o2.rotation||0)*Math.PI/180);g.translate(odd/2,odd/2);g.globalAlpha=(c.alpha??255)/255;
   if(o2.shape==='circle'){const radius=((o2.radius||8)+(spread||0))*s;g.beginPath();g.arc(0,0,radius,0,2*Math.PI);if(o){g.strokeStyle='#000';g.lineWidth=t+2*o;g.stroke();}g.strokeStyle=hex(c.color);g.lineWidth=t;g.stroke();}
   if(o){g.fillStyle='#000';for(const r of rects)g.fillRect(r[0]-o,r[1]-o,r[2]+2*o,r[3]+2*o);}
   g.fillStyle=hex(c.color);for(const r of rects)g.fillRect(...r);g.globalAlpha=1;

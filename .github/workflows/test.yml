@@ -69,7 +69,7 @@ jobs:
           if($LASTEXITCODE -ne 0) { throw 'Crosshair test compilation failed' }
           $crosshairOutput=Join-Path $env:RUNNER_TEMP 'crosshair-test'
           $crosshair=Start-Process -FilePath $crosshairTest -ArgumentList $crosshairOutput -WindowStyle Hidden -Wait -PassThru
-          if($crosshair.ExitCode -ne 0) { throw 'Native crosshair test failed' }
+          if($crosshair.ExitCode -ne 0) { Get-Content -LiteralPath (Join-Path $crosshairOutput 'crosshair-native-error.txt') -ErrorAction Continue; throw 'Native crosshair test failed' }
           Get-Content -LiteralPath (Join-Path $crosshairOutput 'crosshair-native-test.txt')
           $interactionTest=Join-Path $env:RUNNER_TEMP 'DesktopInteractionSelfTest.exe'
           & $compiler /nologo /langversion:5 /target:exe /main:DesktopInteractionSelfTest /platform:x64 /optimize+ /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Web.Extensions.dll /r:Microsoft.CSharp.dll "/out:$interactionTest" $native (Resolve-Path -LiteralPath 'tools/cs2-companion/windows/DesktopInteractionSelfTest.cs').Path

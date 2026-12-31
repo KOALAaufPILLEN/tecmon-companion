@@ -1,6 +1,6 @@
 # My setup & recording guide
 
-**Current version 0.83.0.** See the [changelog](../../CHANGELOG.md).
+**Current version 0.85.2.** See the [changelog](../../CHANGELOG.md).
 
 ## Standard smokes with pictures
 
