@@ -33,9 +33,9 @@ const POSTER = { hard: 7.4, mono: 1.2, replay: 7.92, stutter: 4.2, split: 2.1, f
   "fx-mono": 1.2, "fx-replay": 7.92, "fx-stutter": 4.2, "fx-split": 2.1, "fx-tunnel": 2.4, "fx-tempo": 1, "fx-wipe": 0.04, "fx-flash": 0.04, "fx-shift": 0.04,
   "fx-red": 6.9, "fx-poster": 8.7, "fx-soft": 2.4, "fx-drain": 1, "fx-tilt": 2.9, "fx-whip": 0.05, "fx-long": 2.4,
   // Ab `video-edit-v4`: Übergänge gleich am Anfang, Stimmungen und Zusatzbilder in der Zeitlupe.
-  "fx-twotone": 3, "fx-dusk": 3, "fx-worlds": 4.3, "fx-spot": 3, "fx-photo": 8.3, "fx-goldrain": 7.9, "fx-tease": 0.2, "fx-heart": 6.25, "fx-narrow": 6.25, "fx-scan": 7.95,
+  "fx-twotone": 3, "fx-dusk": 3, "fx-worlds": 4.3, "fx-spot": 3, "fx-photo": 8.3, "fx-goldrain": 7.9, "fx-tease": 0.2, "fx-heart": 6.25, "fx-narrow": 6.25, "fx-scan": 7.95, "fx-flare": 3, "fx-ghost": 9.15,
   ...Object.fromEntries(["mirror", "wall", "slices", "echo", "panel", "dust", "embers", "snow", "rain", "haze", "bokeh", "leak", "rays", "steps", "slide", "breathe", "fisheye", "mini", "prism",
-    "ghost", "flare", "paint", "print", "neonline", "finder"].map((id) => [`fx-${id}`, 4.3])),
+    "paint", "print", "neonline", "finder"].map((id) => [`fx-${id}`, 4.3])),
   ...Object.fromEntries(["iris", "blinds", "tube", "ink", "burn", "tiles", "clock", "sketch", "blocks", "focuspull", "through", "spin", "glitch", "dip"].map((id) => [`fx-${id}`, 0.13])) };
 
 async function clip(name, edit) {
