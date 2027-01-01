@@ -1,6 +1,7 @@
 import { readFile, writeFile, rename, mkdir, readdir, lstat, unlink, realpath, rm, rmdir } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
+import { DEMO_DIR } from "./multi-demo.mjs";
 
 /*
  * Einzelszenen nach dem Highlight (Nutzerwunsch 13.12.2026): Ist ein Highlight-Video fertig, fragt TecMon, was mit den
@@ -74,7 +75,7 @@ async function measure(dir, depth = 4) {
 }
 /** Reste einer Aufnahme ohne fertiges Highlight: Rohordner, Branding-Arbeitsordner und fertige Einzelszenen; sonst null. */
 async function leftovers(dir) {
-  const dirs = (await entriesOf(dir)).filter((e) => e.isDirectory() && (RAW_DIR.test(e.name) || e.name === WORK_DIR)).map((e) => e.name);
+  const dirs = (await entriesOf(dir)).filter((e) => e.isDirectory() && (RAW_DIR.test(e.name) || DEMO_DIR.test(e.name) || e.name === WORK_DIR)).map((e) => e.name);
   const scenes = await scenesIn(dir);
   if (!dirs.length && !scenes.length) return null;
   let size = 0, time = (await lstat(dir).catch(() => null))?.mtimeMs || 0;

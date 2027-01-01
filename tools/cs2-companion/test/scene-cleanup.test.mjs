@@ -357,3 +357,16 @@ test("Sprechblase nennt die Frist nur mit eingeschaltetem Aufräumen", () => {
   assert.match(workState(job(true)).text, /nach 7 Tagen/);
   assert.doesNotMatch(workState(job(false)).text, /7 Tagen/);
 });
+
+test("Abgebrochenes Video aus mehreren Demos: auch die Ordner je Demo verschwinden", async () => {
+  const { jobs } = await setup({ scenes: 0 });
+  const dir = await aborted(jobs);
+  await mkdir(path.join(dir, "demo-2", "1-sequence"), { recursive: true });
+  await writeFile(path.join(dir, "demo-2", "1-sequence", "video.mp4"), "r".repeat(40));
+  await ageAll(dir, START);
+  const { c, clock } = await cleaner(jobs);
+  assert.equal((await c.list())[0].size, 700);
+  clock.now += ABORTED_HOURS * HOUR + 1;
+  await c.tick();
+  assert.deepEqual(await files(dir), ["recording-diagnostics.txt", "tecmon-job.json", "tecmon-scenes.json"]);
+});

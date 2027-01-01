@@ -16,6 +16,7 @@ const DETAILS = [
   [/^CS2 über HLAE starten/, "CS2 wird gestartet …"],
   [/^CS2 nimmt auf/, "CS2 spielt die Demo ab und nimmt die Szenen auf. Danach schließt sich CS2 von selbst."],
   [/^Szenen mit FFmpeg zusammenführen/, "Aufnahme fertig, CS2 ist zu. Die Szenen werden umgewandelt …"],
+  [/^Demo \d+ von \d+$/, "Die nächste Demo wird vorbereitet …"],
   [/Intro/, "Intro wird erstellt …"],
   [/^Spielerwechsel/, "Spielerwechsel wird eingefügt …"],
   [/Eingabe-Panel/, "Eingabe-Panel wird gezeichnet …"],
@@ -27,6 +28,8 @@ const DETAILS = [
   [/^Edit-Stil/, "Zeitlupe und Effekte kommen auf die Kills, dann entsteht das fertige Video …"],
   [/zusammengefügt|überblendet|bildgenau angefügt/, "Alles wird zum fertigen Video zusammengefügt …"],
 ];
+/** So viele Zeilen oben in `DETAILS` gehören zur Aufnahme, der Rest zum Schnitt. */
+const RECORDING_DETAILS = 4;
 const COUNT = /Szene (\d+)(?: von |\/)(\d+)/;
 
 /** Merkt Startzeit, Wechsel des Status und den Schritt, in dem ein Fehler auftrat. */
@@ -67,7 +70,7 @@ function recordedScenes(job, exists) {
   return n;
 }
 
-/** `{ step, steps, detail, current, total, phaseSeconds, totalSeconds, failedIn?, reason? }` */
+/** `{ step, steps, detail, current, total, phaseSeconds, totalSeconds, demo?, demos?, skipped?, failedIn?, reason? }` */
 export function jobProgress(job, { now = Date.now, exists = existsSync } = {}) {
   const capture = Array.isArray(job.job?.sequences) && job.job.sequences.length > 0;
   const lines = String(job.log || "").split("\n").map((l) => l.trim()).filter(Boolean);
@@ -79,7 +82,7 @@ export function jobProgress(job, { now = Date.now, exists = existsSync } = {}) {
       const hit = DETAILS.find(([pattern]) => pattern.test(lines[i]));
       if (!hit) continue;
       // Branding-Zeilen gelten erst im Branding, Aufnahme-Zeilen nur während der Aufnahme.
-      const recordingLine = DETAILS.indexOf(hit) < 3;
+      const recordingLine = DETAILS.indexOf(hit) < RECORDING_DETAILS;
       if (recordingLine !== (job.status === "recording")) continue;
       detail = hit[1];
       const count = COUNT.exec(lines[i]);
@@ -100,6 +103,8 @@ export function jobProgress(job, { now = Date.now, exists = existsSync } = {}) {
     total,
     phaseSeconds: job.status === "done" || job.status === "error" ? 0 : seconds(job.phaseAt),
     totalSeconds: Number.isFinite(job.endedAt) ? Math.max(0, Math.round((job.endedAt - job.startedAt) / 1000)) : seconds(job.startedAt),
+    // Video aus mehreren Demos (multi-demo-v1): welche gerade dran ist und welche mit welchem Grund fehlen.
+    ...(job.demos ? { demo: job.demo || 0, demos: job.demos, skipped: job.skipped.map((s) => ({ demo: s.demo, reason: cleanReason(s.reason) })) } : {}),
     ...(job.status === "error"
       ? { failedIn: job.failedIn || "", reason: cleanReason(job.reason) }
       : {}),

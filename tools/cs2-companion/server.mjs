@@ -8,6 +8,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { spawn, execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
+import { GIVE_UP, MULTI_DEMO_CAPABILITY, collectTakes, demoDir, demoJob, keepDemos, recordedJobs } from "./multi-demo.mjs";
 import { BADGE_TIMES_CAPABILITY, validateJob, recordingConfig, jobCameras } from "./job.mjs";
 import { matchDownloadRequest, shareCode } from "./share-code.mjs";
 import { recordingFailure, crashSince } from "./recording-engine.mjs";
@@ -927,7 +928,14 @@ export async function createCompanion({
   const ownDownload = () =>
     !!installation && (process.platform === "win32" || !!engineSystem.download || downloadDemo !== downloadValveDemo);
   /** Grund, warum eine Aufnahme nicht geht; "" = bereit. */
-  const recordingProblem = async (spec) =>
+  const recordingProblem = async (whole) => {
+    for (const spec of recordedJobs(whole)) {
+      const problem = await problemOf(spec);
+      if (problem) return problem;
+    }
+    return "";
+  };
+  const problemOf = async (spec) =>
     !engineSystem.recorder
       ? await internalProblem(installation, detected.cs2, spec)
       : !installation
@@ -1001,15 +1009,52 @@ export async function createCompanion({
     entry.engine = "tecmon";
     return demo;
   }
+  /** Je Demo Share-Code und/oder mitgeschickte Datei (multi-demo-v1); ohne beides gibt es nichts aufzunehmen. */
+  function demoSources(spec, ids) {
+    if (ids !== undefined && (!Array.isArray(ids) || ids.length !== spec.demos.length || ids.some((id) => id !== null && typeof id !== "string")))
+      throw new Error("Ungültige Demo-Liste.");
+    const sent = (ids || []).filter(Boolean);
+    if (new Set(sent).size !== sent.length) throw new Error("Ungültige Demo-Liste.");
+    return spec.demos.map((d, i) => {
+      if (!d.shareCode && !ids?.[i]) throw new Error("Sharecode oder die Originaldemo aus dem Browser fehlt.");
+      return { code: d.shareCode || "", id: ids?.[i] || "" };
+    });
+  }
+  function consumeDemos(owner, several) {
+    browserFiles.check(owner, several.filter((d) => d.id).map((d) => d.id));
+    return several.map((d) => (d.id ? browserFiles.consume(owner, d.id) : ""));
+  }
+  /** Lädt alle Demos nacheinander, bevor CS2 zum ersten Mal startet. Fehlt eine, steht an ihrer Stelle "". */
+  async function fetchDemos(job, several, uploaded) {
+    const found = [];
+    for (const [index, { code }] of several.entries()) {
+      job.demo = index + 1;
+      if (!code) {
+        found.push(uploaded[index]);
+        continue;
+      }
+      const entry = { id: randomUUID(), code, status: "downloading", log: "", demo: "" };
+      downloads.set(entry.id, entry);
+      try {
+        entry.demo = await fetchJobDemo({ code, directory: path.join(dataDir, "Downloads", entry.id), entry, browserDemo: uploaded[index] });
+        entry.status = "done";
+      } catch (error) {
+        entry.status = "error";
+        entry.log += `\n${error.message}`;
+        skipDemo(job, index, error.message);
+      }
+      found.push(entry.demo);
+    }
+    job.demo = 0;
+    if (!found.some(Boolean)) throw new Error(job.skipped[0]?.reason || "Keine der Demos ließ sich laden.");
+    return found;
+  }
   let pickingFile = false;
   const json = (res, code, value) => {
     res.writeHead(code, { "Content-Type": "application/json; charset=utf-8" });
     res.end(JSON.stringify(value));
   };
-  async function record(job, input) {
-    const demo = typeof input.demo === "string" ? input.demo : "";
-    const problem = await recordingProblem(job.job);
-    if (problem) throw new Error(problem);
+  async function checkDemo(demo) {
     if (!path.isAbsolute(demo) || !/\.dem$/i.test(demo) || !(await stat(demo)).isFile())
       throw new Error("Bitte eine entpackte CS2-Demo (.dem) angeben.");
     const handle = await open(demo, "r");
@@ -1020,6 +1065,13 @@ export async function createCompanion({
     } finally {
       await handle.close();
     }
+  }
+  /** `input.demo` = eine Demo; `input.demos` = bei mehreren je Demo ein Pfad oder "" für eine, die sich nicht laden ließ (multi-demo-v1). */
+  async function record(job, input) {
+    const demo = typeof input.demo === "string" ? input.demo : "";
+    const problem = await recordingProblem(job.job);
+    if (problem) throw new Error(problem);
+    if (!input.demos) await checkDemo(demo);
     if (!installation) throw new Error("Für CS2-Videos wird der installierte Windows-Companion benötigt.");
     job.status = "preparing";
     job.log += "\nVersionierte TecMon-Visuals laden und feste SHA-256-Prüfsummen prüfen …";
@@ -1029,11 +1081,61 @@ export async function createCompanion({
     else job.log += "\nAnimiertes Intro nicht erreichbar, statisches TecMon-Intro wird genutzt.";
     const output = path.join(dataDir, job.id);
     await mkdir(output, { recursive: true });
+    if (input.demos) await recordDemos(job, input, output);
+    else {
+      await recordDemo(job, job.job, { demo, quality: input.quality, output });
+      await writeFile(path.join(output, "tecmon-job.json"), JSON.stringify(job.job, null, 2));
+    }
+    return finishRecording(job, output, assets);
+  }
+  /**
+   * Nimmt Demo für Demo auf, jede in ihrem eigenen Ordner, und legt danach alles zu einem Auftrag zusammen. Lässt sich eine Demo nicht
+   * laden oder aufnehmen, entsteht das Video aus den übrigen; der Grund steht im Fortschritt.
+   */
+  async function recordDemos(job, { demos, quality }, output) {
+    const whole = job.job, kept = [];
+    let failed = 0, last = null;
+    for (const [index, demo] of demos.entries()) {
+      if (!demo) continue;
+      if (failed >= GIVE_UP) {
+        skipDemo(job, index, "Nach zwei Fehlern hintereinander hat TecMon CS2 nicht noch einmal gestartet.");
+        continue;
+      }
+      job.demo = index + 1;
+      const folder = path.join(output, demoDir(index));
+      try {
+        await checkDemo(demo);
+        await mkdir(folder, { recursive: true });
+        job.log += `\nDemo ${index + 1} von ${demos.length}`;
+        await recordDemo(job, demoJob(whole, index).job, { demo, quality, output: folder });
+        kept.push(index);
+        failed = 0;
+      } catch (error) {
+        last = error;
+        failed += 1;
+        skipDemo(job, index, error.message);
+        // Den Bericht behalten, die unfertigen Aufnahmen nicht.
+        await rename(path.join(folder, "recording-diagnostics.txt"), path.join(output, `recording-diagnostics-${index + 1}.txt`)).catch(() => {});
+        await rm(folder, { recursive: true, force: true }).catch(() => {});
+      }
+    }
+    job.demo = 0;
+    if (!kept.length) throw last || new Error("Keine der Demos ließ sich laden.");
+    job.job = keepDemos(whole, kept);
+    await writeFile(path.join(output, "tecmon-job.json"), JSON.stringify(job.job, null, 2));
+    await collectTakes({ original: whole, job: job.job, kept, output, fileName: sequenceFile });
+  }
+  function skipDemo(job, index, message) {
+    job.skipped.push({ demo: index + 1, reason: message });
+    job.log += `\nDemo ${index + 1} fehlt im Video: ${message}`;
+  }
+  /** Eine Demo aufnehmen: `spec` ist ihr Auftrag, die Szenen liegen danach als einzelne MP4 in `output`. */
+  async function recordDemo(job, spec, { demo, quality, output }) {
     // Agenten- und Skin-Tausch: Aufnahme aus einer umgeschriebenen Kopie, das Original bleibt unverändert.
-    const skins = hasSkins(job.job) && skinSwap.enabled;
-    if (hasSkins(job.job) && !skinSwap.enabled) job.log += "\nSkin-Tausch ist im Companion aus; das Video zeigt die echten Skins.";
-    if (hasAgents(job.job) || skins) job.status = "preparing";
-    const swapCopy = await agentSwap.rewrite(job.job, {
+    const skins = hasSkins(spec) && skinSwap.enabled;
+    if (hasSkins(spec) && !skinSwap.enabled) job.log += "\nSkin-Tausch ist im Companion aus; das Video zeigt die echten Skins.";
+    if ((hasAgents(spec) || skins) && job.status !== "recording") job.status = "preparing";
+    const swapCopy = await agentSwap.rewrite(spec, {
       input: demo,
       original: demo,
       skins,
@@ -1041,12 +1143,12 @@ export async function createCompanion({
         job.log += `\n${message}`;
       },
     });
-    const recordDemo = swapCopy || demo;
+    const source = swapCopy || demo;
     const config = path.join(output, "recording.json");
-    const cameras = jobCameras(job.job, randomUUID);
+    const cameras = jobCameras(spec, randomUUID);
     if (cameras.length && !installation)
       throw new Error("Freecam-Kamerapunkte benötigen den installierten Windows-Companion.");
-    const recording = recordingConfig(job.job, recordDemo, output, input.quality, cameras);
+    const recording = recordingConfig(spec, source, output, quality, cameras);
     job.rawDir = recording.outputFolderPath;
     job.sceneCount = recording.sequences.length;
     recording.concatenateSequences = false; // Keep exact scene boundaries for player labels.
@@ -1057,7 +1159,6 @@ export async function createCompanion({
         customExecutableLocation: installation.ffmpegExe,
       };
     await writeFile(config, JSON.stringify(recording, null, 2));
-    await writeFile(path.join(output, "tecmon-job.json"), JSON.stringify(job.job, null, 2));
     {
       job.engine = "tecmon";
       job.status = "recording";
@@ -1069,8 +1170,8 @@ export async function createCompanion({
       try {
         await recordInternal({
           recording,
-          job: job.job,
-          demo: recordDemo,
+          job: spec,
+          demo: source,
           installation,
           cs2Exe: detected.cs2,
           cameras,
@@ -1099,7 +1200,6 @@ export async function createCompanion({
       } finally {
         await agentSwap.cleanup(swapCopy);
       }
-      return finishRecording(job, output, assets);
     }
   }
   /** Musik ist eine Zugabe: Lässt sich der Titel nicht laden, entsteht das Video ohne ihn, und der Grund steht im Protokoll. */
@@ -1199,7 +1299,7 @@ export async function createCompanion({
       return json(res, 200, {
         version: VERSION,
         active,
-        capabilities: ["browser-demo-v1",DEMO_REUSE_CAPABILITY,JOB_PROGRESS_CAPABILITY,...(installation ? [JOB_DELETE_CAPABILITY] : []),"xray-v1","insights-v1","insights-v2",DEMO_FETCH_CAPABILITY,...(games.has("cs2") ? [LINEUP_PRACTICE_CAPABILITY] : []),...(games.has("cs2") && cs2ProcessCheck() ? [CS2_RUNNING_CAPABILITY] : []),...(games.has("fortnite") ? [FORTNITE_REPLAYS_CAPABILITY] : []),...(installation ? [CLIP_CAPABILITY,"video-branding-v1","video-style-v1","video-filter-v1",FILTER_V2_CAPABILITY,"kill-badge-v1",EDIT_CAPABILITY,EDIT_V2_CAPABILITY,EDIT_V3_CAPABILITY,EDIT_V4_CAPABILITY,EDIT_V5_CAPABILITY,MOMENTS_CAPABILITY,ENEMY_VIEW_CAPABILITY,CINEMA_CAPABILITY,CINEMA_MORE_CAPABILITY,TITLES_CAPABILITY,TITLES_V2_CAPABILITY,MUSIC_CAPABILITY,"profile-badges-v1",BADGE_TIMES_CAPABILITY,"deathcam-label-v1","shorts-v1","input-overlay-v1","camera-points-v1",ENGINE_CAPABILITY,SCRIPT_CAPABILITY,SESSION_CAPABILITY,ANGLE_CAPABILITY,AUTO_CAPABILITY,...(games.has("cs2") ? [BACKLOG_CAPABILITY,STATS_PROGRESS_CAPABILITY] : []),SKIN_SETUP_CAPABILITY,...(skinSwap.enabled && agentSwap.available ? [SKIN_CAPABILITY,SKIN_KNIFE_CAPABILITY,SKIN_SIDE_CAPABILITY,SKIN_LEGACY_CAPABILITY,SKIN_STICKER_CAPABILITY,SKIN_VANILLA_CAPABILITY,SKIN_STICKER_PICK_CAPABILITY] : []),...(agentSwap.available ? [AGENT_CAPABILITY,SKIN_OTHERS_CAPABILITY,CHICKEN_CAPABILITY,CHICKEN_BREED_CAPABILITY] : [])] : [])],
+        capabilities: ["browser-demo-v1",DEMO_REUSE_CAPABILITY,JOB_PROGRESS_CAPABILITY,...(installation ? [JOB_DELETE_CAPABILITY] : []),"xray-v1","insights-v1","insights-v2",DEMO_FETCH_CAPABILITY,...(games.has("cs2") ? [LINEUP_PRACTICE_CAPABILITY] : []),...(games.has("cs2") && cs2ProcessCheck() ? [CS2_RUNNING_CAPABILITY] : []),...(games.has("fortnite") ? [FORTNITE_REPLAYS_CAPABILITY] : []),...(installation ? [CLIP_CAPABILITY,MULTI_DEMO_CAPABILITY,"video-branding-v1","video-style-v1","video-filter-v1",FILTER_V2_CAPABILITY,"kill-badge-v1",EDIT_CAPABILITY,EDIT_V2_CAPABILITY,EDIT_V3_CAPABILITY,EDIT_V4_CAPABILITY,EDIT_V5_CAPABILITY,MOMENTS_CAPABILITY,ENEMY_VIEW_CAPABILITY,CINEMA_CAPABILITY,CINEMA_MORE_CAPABILITY,TITLES_CAPABILITY,TITLES_V2_CAPABILITY,MUSIC_CAPABILITY,"profile-badges-v1",BADGE_TIMES_CAPABILITY,"deathcam-label-v1","shorts-v1","input-overlay-v1","camera-points-v1",ENGINE_CAPABILITY,SCRIPT_CAPABILITY,SESSION_CAPABILITY,ANGLE_CAPABILITY,AUTO_CAPABILITY,...(games.has("cs2") ? [BACKLOG_CAPABILITY,STATS_PROGRESS_CAPABILITY] : []),SKIN_SETUP_CAPABILITY,...(skinSwap.enabled && agentSwap.available ? [SKIN_CAPABILITY,SKIN_KNIFE_CAPABILITY,SKIN_SIDE_CAPABILITY,SKIN_LEGACY_CAPABILITY,SKIN_STICKER_CAPABILITY,SKIN_VANILLA_CAPABILITY,SKIN_STICKER_PICK_CAPABILITY] : []),...(agentSwap.available ? [AGENT_CAPABILITY,SKIN_OTHERS_CAPABILITY,CHICKEN_CAPABILITY,CHICKEN_BREED_CAPABILITY] : [])] : [])],
       });
     // Liegt die Demo dieses Matches schon hier? Nur ja/nein, keine Pfade (demo-reuse-v1).
     if (req.method === "GET" && url.pathname === "/bridge/demo/known")
@@ -1341,9 +1441,10 @@ export async function createCompanion({
     if (jobs.size >= 100) throw new Error("Auftragsliste voll. Companion neu starten.");
     const capture = url.pathname === "/bridge/capture";
     const specification = capture ? validateJob(input.job) : null;
-    if (capture && !specification.shareCode && typeof input.demoId!=="string" && typeof input.autoId!=="string")
+    const several = capture && specification.demos ? demoSources(specification, input.demoIds) : null;
+    if (capture && !several && !specification.shareCode && typeof input.demoId!=="string" && typeof input.autoId!=="string")
       throw new Error("Sharecode oder die Originaldemo aus dem Browser fehlt.");
-    const codes = capture ? (specification.shareCode ? [specification.shareCode] : []) : matchDownloadRequest(input);
+    const codes = several ? several.filter((d) => d.code).map((d) => d.code) : capture ? (specification.shareCode ? [specification.shareCode] : []) : matchDownloadRequest(input);
     if (downloads.size + codes.length > 100)
       throw new Error("Downloadliste voll. Companion neu starten.");
     const job = {
@@ -1353,6 +1454,7 @@ export async function createCompanion({
       status: "downloading",
       log: "",
       files: [],
+      ...(several ? { demo: 0, demos: several.length, skipped: [] } : {}),
     };
     trackPhase(job);
     if (capture) {
@@ -1364,11 +1466,18 @@ export async function createCompanion({
     active = true;
     try {
       const withCode = capture && !!specification.shareCode;
-      const browserDemo = !capture || (withCode && typeof input.demoId !== "string") ? null
+      // Alle mitgeschickten Demos vorab prüfen und übernehmen: Passt eine nicht, beginnt der Auftrag gar nicht erst.
+      const uploaded = several ? consumeDemos(owner, several) : null;
+      const browserDemo = several || !capture || (withCode && typeof input.demoId !== "string") ? null
         : !withCode && typeof input.autoId === "string" ? auto.consume(input.autoId) : browserFiles.consume(owner,input.demoId);
       jobs.set(job.id, job);
       void (async () => {
         try {
+          if (several) {
+            const demos = await fetchDemos(job, several, uploaded);
+            await record(job, { demos, quality: input.quality });
+            return;
+          }
           let demo=browserDemo;
           for (const code of codes) {
             const entry = { id: randomUUID(), code, status: "downloading", log: "", demo: "" };
@@ -2345,6 +2454,7 @@ export async function createCompanion({
       }
       if (url.pathname === "/api/import") {
         if (jobs.size >= 100) throw new Error("Auftragsliste voll. Companion neu starten.");
+        if (input?.demos) throw new Error("Videos aus mehreren Demos startet die Webseite im Demo-Manager.");
         const job = {
           id: randomUUID(),
           job: validateJob(input),
