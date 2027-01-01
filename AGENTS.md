@@ -110,7 +110,11 @@
   `EDIT_FX`, Reihenfolge und Gruppen (`one`: eine Farbe, ein Moment, ein Zusatzbild) löst `cleanFx()` auf. Neue Bausteine nur anhängen,
   mit neuer Capability und Vorschau (`fx-<id>`); sie bestehen aus denselben Werten wie die Stile und halten dieselben Grenzen ein. Namen
   eigener Modi bleiben auf der Webseite. Den Test über alle Paare nicht lockern.
-- Fertige Designs (Nutzerwunsch 31.12.2026, „10-15 forgefertigte designs“) sind Mischungen dieser Bausteine; ihre Liste steht nur auf der Webseite
+- `video-edit-v4` (Nutzerwunsch 01.01.2027, „die Effekte einzeln sollten deutlich mehr sein“): 53 weitere Bausteine und die Gruppen Stimmung und
+  Übergang (je höchstens einer), Filter nur in `video-layers.mjs`, ohne Bilddateien. Partikel sind Stimmung in der Luft und blenden rund um jeden
+  Schuss aus, nie aus Waffe oder Treffer. Übergänge decken nie einen Kill ab. Effekte mit eigenem Ton machen keinen Kill leiser. Neue Bausteine
+  immer mit dem ganzen Bestand vergleichen und zu Ähnliches ersetzen. Jeder muss im Querformat und im Short ansehbar geprüft sein.
+- Fertige Designs (Nutzerwunsch 31.12.2026, „10-15 forgefertigte designs“) und die 30 Themen (01.01.2027) sind Mischungen dieser Bausteine; ihre Liste steht nur auf der Webseite
   (`EDIT_DESIGNS`), hier keine zweite anlegen. Frühere Kinoeffekte nur als umgebaute Bausteine nach `docs/video-edit.md`, nichts Gemaltes zurückholen.
 - Das TecMon-Overlay (Spielerkarte, `www.TecMon.Online`, Logo) läuft dabei als eigene Videospur mit und wird zuletzt
   unverändert über Zoom, Farben und Kinobalken gelegt. Effekte nie auf das Overlay anwenden (Test in `video-edit.test.mjs`).

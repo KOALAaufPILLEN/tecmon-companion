@@ -50,6 +50,34 @@ einem Video zusammen, im Querformat und als Short (höchstens 180 Sekunden), daz
 beginnt auf einer ganzen Sekunde. Die Zeiten stehen in den JSON-Dateien daneben und gehören nach `lib/previewVideoTimes.json` der Webseite,
 immer gemeinsam mit der Kennung des hochgeladenen Videos. Als Musik nur eigene Titel. Hochladen macht der Betreiber.
 
+### Große Erweiterung (`video-edit-v4`)
+
+Nutzerwunsch 01.01.2027 („Ich will 30 vorgefertigte Themen haben für die demos“, „die Effekte einzeln sollten deutlich mehr sein“): 53 neue
+Bausteine, zusammen 82, und zwei neue Gruppen. Alle laufen im Querformat und im Short, dort je Sicht.
+
+| Gruppe | Neue Bausteine | Regel |
+| --- | --- | --- |
+| Farbe | `twotone`, `dusk`, `worlds`, `spot` | höchstens eine, zusammen mit den alten |
+| Moment des Kills | `photo` | höchstens einer |
+| Zusätzliches Bild | `mirror`, `wall`, `slices`, `echo`, `panel` | höchstens eins |
+| Stimmung | `dust`, `embers`, `snow`, `rain`, `haze`, `bokeh`, `leak`, `rays`, `goldrain` | höchstens eine |
+| Übergang | `iris`, `blinds`, `tube`, `ink`, `burn`, `tiles`, `clock`, `sketch`, `blocks`, `focuspull`, `through`, `spin`, `glitch`, `dip` | höchstens einer |
+| Beliebig dazu | `tease`, `inhale`, `surge`, `steps`, `slide`, `breathe`, `fisheye`, `mini`, `prism`, `ghost`, `flare`, `heart`, `narrow`, `silence`, `hall`, `paint`, `print`, `neonline`, `scan`, `finder` | beliebig viele |
+
+Die Filter stehen in `video-layers.mjs`. Alles rechnet FFmpeg selbst, es gibt keine Bilddateien, keine fremden Vorlagen und keine Töne von außen.
+Regeln für diese Ebenen:
+
+- **Stimmung ist Luft, kein Treffer.** Staub, Glut, Schnee, Regen und Nebel laufen durch das ganze Bild und blenden rund um jeden Schuss aus.
+  Aus Waffe, Gegner oder Einschlag kommt nie etwas.
+- **Übergänge** liegen nur am Anfang und Ende einer Szene und decken nie einen Kill ab. Ohne genug Platz fallen sie weg.
+- **Ton:** `silence` macht die Zeit vor dem letzten Schuss dumpf und leise, der Schuss kommt voll. `hall` hängt nur einen Nachhall an. Kein Kill
+  wird dadurch leiser.
+- **Tempo:** `inhale` bremst vor dem Schuss, `surge` beschleunigt zwischen zwei Kills. Beim Schuss selbst läuft das Bild normal.
+- Neue Bausteine vor dem Einbau mit allen vorhandenen vergleichen, in Zahlen und mit dem Auge. Was zu ähnlich ist, wird ersetzt
+  (Nutzerwunsch 01.01.2027). So fiel „Auftauen“ weg, weil es wie `mono` aussah.
+
+Die 30 Themen sind Mischungen mit mindestens einem neuen Baustein. Ihre Liste mit passenden Kamerafahrten steht nur auf der Webseite.
+
 ### Umgebaute frühere Kinoeffekte
 
 Aus den Entwürfen vom Vormittag des 31.12.2026 blieb, was ohne etwas Gemaltes auf dem Schuss auskommt:

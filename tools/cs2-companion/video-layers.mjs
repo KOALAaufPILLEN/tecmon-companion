@@ -389,7 +389,7 @@ export const LAYERS = {
     if (!top || ctx.duration - top.t < 0.8) return null;
     const a = Math.max(0, top.t - 0.14), wait = 0.16;
     return (from, to, id) => [`[${from}]asplit[${id}a][${id}b]`,
-      `[${id}b]atrim=start=${n(a)}:end=${n(a + 0.34)},asetpts=PTS-STARTPTS,afade=t=out:st=0.2:d=0.14,apad=pad_dur=2.4,aecho=0.6:0.7:70|133|211|317|451|613:0.55|0.46|0.38|0.3|0.22|0.15,highpass=f=140,lowpass=f=2600,volume=0.5,afade=t=out:st=0.5:d=1.9,adelay=${Math.round((a + wait) * 48000)}S:all=1[${id}c]`,
+      `[${id}b]atrim=start=${n(a)}:end=${n(a + 0.34)},asetpts=PTS-STARTPTS,afade=t=out:st=0.2:d=0.14,apad=pad_dur=2.6,aecho=0.8:0.9:61|113|181|257|347|449|563:0.8|0.72|0.64|0.56|0.5|0.44|0.38,aecho=0.8:0.9:310|590|890|1230|1610:0.7|0.55|0.42|0.3|0.2,highpass=f=120,lowpass=f=3000,volume=0.7,afade=t=out:st=0.8:d=2.1,adelay=${Math.round((a + wait) * 48000)}S:all=1[${id}c]`,
       `[${id}a][${id}c]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95:level=false[${to}]`];
   } },
 

@@ -3,6 +3,18 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.88.0 · 53 neue Videoeffekte (01.01.2027)
+
+Nutzerwunsch vom 01.01.2027 („Ich will 30 vorgefertigte Themen haben für die demos“, „die Effekte einzeln sollten deutlich mehr sein“). Stand: mit
+diesem Eintrag gemergt. Geprüft mit Tests und an einer echten CS2-Szene des Betreibers, jeder Effekt und jedes Thema im Querformat und im Short
+angesehen. Nicht geprüft: eine neue CS2-Aufnahme, die von der Webseite aus mit diesen Effekten startet.
+
+- **82 statt 29 Effekte** (`video-edit-v4`): vier Farben, ein Moment, fünf Zusatzbilder, neun Stimmungen wie Regen, Schnee und Glut, vierzehn Übergänge
+  wie Tinte, Filmbrand und Bleistift und zwanzig Effekte, die sich frei dazumischen lassen, etwa Herzschlag, Stille vor dem Schuss und Nachhall.
+- **Zwei neue Gruppen:** Stimmung und Übergang. Je Video gilt eine Stimmung und ein Übergang.
+- **Auf dem Schuss bleibt es frei:** Partikel blenden rund um jeden Schuss aus, Übergänge liegen nur am Rand der Szene, der Schuss bleibt laut.
+- **30 fertige Themen** auf der Webseite sind Mischungen daraus. Alte Mischungen und Designs ergeben dasselbe Video wie vorher.
+
 ## 0.87.0 · Eigene Sticker auf Skins im Video (31.12.2026)
 
 Nutzerwunsch vom 31.12.2026 („Wir brauchen auch bei der skins Auswahl eine Sticker Auswahl es gibt ja 5 Plätze für Sticker wir lassen
