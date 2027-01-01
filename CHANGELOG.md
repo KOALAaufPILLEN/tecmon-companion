@@ -5,7 +5,9 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.89.0 · Schussschutz und 30 neue Effekte (01.01.2027)
 
-Lokal für die gemeinsame Version vorbereitet. Kein Release und keine vollständige Neuaufnahme aus dem Browser in CS2.
+Mit diesem Eintrag kommt der Companion-Stand `3eb5b7d` in `main`. Die passende Website-Änderung ist `87c589b`.
+Die Windows-Pakete erstellt der Release-Workflow nach dem Merge. Getestet mit lokalen CS2-Aufnahmen auf Dust II und
+Inferno in beiden Formaten. Der komplette Start einer Aufnahme über die produktive Website steht noch aus.
 
 - 117 Bausteine insgesamt. Objektive und Raum, Zeitbilder sowie Material und Partikel sind in beiden Formaten kombinierbar.
 - `video-edit-v5` übernimmt einzelne Schussticks. Bei überlappenden Schutzzeiten läuft das Originalbild ohne Unterbrechung. Die Musik passt freie Abschnitte an.

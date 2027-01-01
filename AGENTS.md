@@ -110,6 +110,9 @@
   `EDIT_FX`, Reihenfolge und Gruppen (`one`: eine Farbe, ein Moment, ein Zusatzbild) löst `cleanFx()` auf. Neue Bausteine nur anhängen,
   mit neuer Capability und Vorschau (`fx-<id>`); sie bestehen aus denselben Werten wie die Stile und halten dieselben Grenzen ein. Namen
   eigener Modi bleiben auf der Webseite. Den Test über alle Paare nicht lockern.
+- `video-edit-v5` schützt in beiden Formaten alle bekannten Schüsse, auch Fehlschüsse. Von 300 ms vor bis 250 ms nach dem
+  Schuss bleibt das Spielbild frei von Effekten. Überlappende Fenster zusammenhalten. Das Musiktempo darf die geschützten
+  Vorwärtsabschnitte nicht verändern. Bei neuen Effekten mit `scripts/check-fire-frames.mjs` die neutralen Bilder vergleichen.
 - `video-edit-v4` (Nutzerwunsch 01.01.2027, „die Effekte einzeln sollten deutlich mehr sein“): 58 weitere Bausteine und die Gruppen Stimmung und
   Übergang (je höchstens einer), Filmlooks nur in `video-tones.mjs`, Ebenen nur in `video-layers.mjs`, ohne Bilddateien. Partikel sind Stimmung in
   der Luft und blenden rund um jeden Schuss aus, nie aus Waffe oder Treffer. Übergänge decken nie einen Kill ab. Effekte mit eigenem Ton machen
