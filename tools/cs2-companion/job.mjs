@@ -75,6 +75,10 @@ export function validateJob(value) {
     ticks += s.endTick - s.startTick;
     const cuts = cameraCuts(s.cuts, s.startTick, s.endTick, fail);
     const kills = killMarks(s.kills, s.startTick, s.endTick, fail);
+    // Nur aufsteigende Ticks der aufgenommenen Spieler. Keine Namen oder Waffendaten.
+    const fire = s.fire === undefined ? [] : s.fire;
+    if (!Array.isArray(fire) || fire.length > 2048 || fire.some((t, i) =>
+      !Number.isSafeInteger(t) || t < s.startTick || t > s.endTick || (i > 0 && t <= fire[i - 1]))) fail();
     // Only the website's fixed badge keys. No user-provided artwork, labels or URLs.
     if (s.badges !== undefined && (!Array.isArray(s.badges) || s.badges.length > profileBadgeIds.length ||
         s.badges.some((id) => !profileBadgeIds.includes(id)))) fail();
@@ -107,6 +111,7 @@ export function validateJob(value) {
       ...(filterId(s.filter) ? { filter: s.filter } : {}),
       // Mehrfach-Kill-Anzeige (kill-badge-v1): [Tick, Kill-Nummer in der Runde, Kopfschuss 0/1].
       ...(kills.length ? { kills } : {}),
+      ...(fire.length ? { fire: [...fire] } : {}),
       ...(badges.length ? { badges } : {}),
       // Erst in dieser Szene verdient (badge-times-v1): [Kennung, Tick]. Fehlt das Feld, warten nur Serien auf ihren Kill.
       ...(badges.length && badgeAt ? { badgeAt } : {}),

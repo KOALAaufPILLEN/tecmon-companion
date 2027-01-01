@@ -1,5 +1,5 @@
 import { enemyTurns } from "./enemy-view.mjs";
-import { filterGraph } from "./video-filters.mjs";
+import { guardedFilter, originalAt } from "./video-filters.mjs";
 import { SHORT_FRAME, SHORT_HEADER, shortZones } from "./public/rewind/short-layout.js";
 
 export { SHORT_FRAME, SHORT_HEADER, SHORT_KEYS, SHORT_SAFE_BOTTOM, shortZones } from "./public/rewind/short-layout.js";
@@ -102,17 +102,19 @@ export function enemyFields(enemies, { view }) {
  * Setzt die Gegner-Sichten auf die Fläche von `shortViews()`, über die Nahaufnahme. Das geschieht vor Schnitt und Zeitlupe:
  * So laufen beide Bilder in jedem Videostil genau gleich, und die Effekte der zweiten Ansicht gelten auch für den Gegner.
  */
-export function shortEnemies(from, to, zones, enemies, { fps, id = "foe" }) {
+export function shortEnemies(from, to, zones, enemies, { fps, id = "foe", fire = [] }) {
   const chains = [], height = enemyHeight(zones.view);
   let base = from;
   enemyFields(enemies, zones).forEach(({ from: a, hit, x, y, w, h }, k) => {
     const e = enemies[k], shown = `${id}s${k}`, next = k === enemies.length - 1 ? to : `${id}b${k}`;
     // Nach dem Tod verliert die Sicht ihre Farbe; ihr letztes Bild bleibt stehen, bis der nächste Gegner kommt.
-    const dead = `enable='gte(t,${n(hit + 0.08)})'`;
+    const dead = fire.length
+      ? `enable='gte(t,${n(hit + 0.08)})*not(${originalAt(fire)})'`
+      : `enable='gte(t,${n(hit + 0.08)})'`;
     chains.push(
       `${e.input}setpts=PTS-STARTPTS+${n(e.from)}/TB,fps=${fps},scale=-2:${height}:flags=lanczos,` +
         `crop=${w}:${h}:(iw-ow)/2:${height / 2 - zones.view.aim},setsar=1,format=yuv420p[${id}c${k}]`,
-      filterGraph(e.filter, `${id}c${k}`, `${id}l${k}`, w, h),
+      guardedFilter(e.filter, `${id}c${k}`, `${id}l${k}`, w, h, fire),
       `[${id}l${k}]hue=s=0.12:${dead},eq=brightness=-0.09:contrast=1.08:${dead}` +
         `,format=yuv420p[${shown}]`,
       `[${base}][${shown}]overlay=${x}:${y}:eof_action=repeat:enable='gte(t,${n(a)})',format=yuv420p[${next}]`,

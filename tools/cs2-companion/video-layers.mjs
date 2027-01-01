@@ -12,6 +12,7 @@ const even = (value) => 2 * Math.round(value / 2);
 /** So lange vor und nach jedem Schuss ist das Bild frei (Sekunden im Video). */
 const BEFORE = 0.3;
 const AFTER = 0.25;
+export { BEFORE as SHOT_BEFORE, AFTER as SHOT_AFTER };
 /** Länge der Übergänge am Anfang und am Ende einer Szene. */
 const OPEN = 0.38;
 const CLOSE = 0.25;
@@ -240,6 +241,163 @@ function lockOn(ctx) {
  * Ebenen in der Reihenfolge, in der sie aufeinander liegen. `both`: wirkt im Short auch in der unteren Ansicht. Ergebnis von
  * `draw`: `filters` (einfache Kette), `zoom`/`x`/`y` (Anteile für die gemeinsame Kamerafahrt), `graph` (Ketten von `from` nach `to`).
  */
+// v5. Drei Gruppen, nur eine schwere Ebene je Gruppe. Die zweite Sicht
+// bleibt synchron. Zeitbilder lesen ausschließlich bereits gezeigte Frames.
+function filmLayer(build) {
+  return { both: true, draw(ctx) {
+    const { fps, duration } = ctx;
+    const blocks = ctx.protectedFrames ?? ctx.hits.map(({ t }) => [(t - BEFORE) * fps, (t + AFTER) * fps]);
+    let cursor = 0;
+    const windows = [];
+    for (const [a, b] of [...blocks, [duration * fps, duration * fps]]) {
+      const end = a / fps;
+      if (end - cursor > 0.44) {
+        // Keine endlose Verfremdung in langen Runden. Vor der Aktion Anlauf,
+        // nach der Aktion nur einen kurzen Ausklang zeigen.
+        if (end - cursor > 4 && blocks.length) {
+          if (cursor > 0) windows.push({ t: cursor, end: cursor + 1.65 });
+          if (a < duration * fps) windows.push({ t: end - 1.65, end });
+        } else windows.push({ t: cursor, end: Math.min(end, cursor + 3.8) });
+      }
+      cursor = Math.max(cursor, b / fps);
+    }
+    if (!windows.length) return null;
+    return { graph: twin(ctx, windows, (from, to, id) => build(ctx, from, to, id), { rise: 0.14, fall: 0.19 }) };
+  } };
+}
+
+const pass = (filters) => filmLayer((ctx, a, b) => [`[${a}]${filters(ctx)},format=yuv420p[${b}]`]);
+const delay = (ctx, ms) => `tpad=start_mode=clone:start=${Math.max(1, Math.round(ctx.fps * ms / 1000))},trim=duration=${n(ctx.duration)}`;
+const grow = ({ width: w, height: h }, z) =>
+  `crop=${even(w / z)}:${even(h / z)},scale=${w}:${h}:flags=bicubic,setsar=1`;
+
+/** Prozedurale Maske im normierten Bildraum, unabhängig vom Format.
+ * Unbewegliche Masken einmal berechnen. Keine Dateien oder fremden Filter. */
+function field(ctx, expr, out, sharp = false) {
+  const h = sharp ? 270 : 108, w = even(h * ctx.width / ctx.height);
+  const formula = `clip(${expr},0,255)`;
+  const live = /\bT\b/.test(expr);
+  // Identische Werte in allen drei Ebenen verhindern Farbsäume.
+  const source = `nullsrc=s=${w}x${h}:r=${ctx.fps}:d=${n(live ? ctx.duration : 1)},format=yuv444p`;
+  return `${source}${live ? "" : ",trim=end_frame=1"},geq=lum='${formula}':cb='${formula}':cr='${formula}',scale=${ctx.width}:${ctx.height}:flags=bicubic${live ? "" : "," + still(ctx)}[${out}]`;
+}
+const glass = (x, y) => filmLayer((ctx, a, b, id) => {
+  const map = (expr, axis) => field(ctx, `128+${n(Math.min(1.7, ctx.height / 680))}*(${expr})`, id + axis);
+  return [map(x, "x"), map(y, "y"), `[${a}]format=yuv444p[${id}v]`,
+    `[${id}v][${id}x][${id}y]displace=edge=mirror,format=yuv420p[${b}]`];
+});
+const masked = (expr, effect, sharp = false) => filmLayer((ctx, a, b, id) => [
+  `[${a}]format=yuv444p,split[${id}a][${id}b]`,
+  `[${id}b]${effect(ctx)},format=yuv444p[${id}c]`,
+  field(ctx, expr, id + "m", sharp),
+  `[${id}a][${id}c][${id}m]maskedmerge=planes=15,format=yuv420p[${b}]`,
+]);
+const previous = (ms, blend, fx = () => "null") => filmLayer((ctx, a, b, id) => [
+  `[${a}]split[${id}a][${id}b]`,
+  `[${id}b]${delay(ctx, ms)},${fx(ctx)},format=yuv420p[${id}c]`,
+  `[${id}a][${id}c]blend=${blend}:shortest=1,format=yuv420p[${b}]`,
+]);
+
+// Nasse Frontlinse. Die Brechung richtet sich auf das lokale Tropfenzentrum.
+const dropAxis = (axis) => {
+  const dx = "mod(X+14*sin(floor(Y/38)),43)-21.5", dy = "mod(Y,38)-19";
+  return `-2.4*(${axis === "x" ? dx : dy})*clip(1-(pow(${dx},2)+pow(${dy},2))/152,0,1)`;
+};
+const corner = "clip((abs(X/W-0.5)+abs(Y/H-0.5)-0.53)*4,0,1)";
+const frosted = `${corner}*(80+170*pow(abs(sin(0.33*X+sin(Y/4))+cos(Y/6+sin(X/3)))/2,3)+75*sin(T*2-X/W*4))`;
+
+/** Zeitstreifen mit echten Phasen der Quelle, keine interpolierten Gegner. */
+const strips = (fold) => filmLayer((ctx, a, b, id) => {
+  const count = fold ? 6 : 8;
+  const w = 2 * Math.floor(ctx.width / (count * 2));
+  const slices = Array.from({ length: count }, (_, k) => k);
+  return [
+    `[${a}]split=${count}${slices.map((k) => `[${id}s${k}]`).join("")}`,
+    ...slices.map((k) => {
+      const width = k + 1 === count ? ctx.width - w * k : w;
+      const wait = fold ? (k % 2 ? 280 : 0) : k * 65;
+      const flip = fold && k % 2 ? ",hflip,eq=brightness=-0.08" : "";
+      return `[${id}s${k}]crop=${width}:ih:${w * k}:0${wait ? "," + delay(ctx, wait) : ""}${flip}[${id}p${k}]`;
+    }),
+    `${slices.map((k) => `[${id}p${k}]`).join("")}hstack=inputs=${count}:shortest=1,format=yuv420p[${b}]`,
+  ];
+});
+
+const opticalLayers = {
+  diopter: masked("255*exp(-75*pow(X/W+0.38*Y/H-0.68,2))", ({ px }) => `gblur=sigma=${px(26)}`),
+  miniature: masked("255*clip((abs(Y/H-0.49)-0.11)*4.7,0,1)", ({ px }) => `gblur=sigma=${px(19)},eq=saturation=1.22`),
+  reedglass: glass("52*(mod(X,13)/13-0.5)", "3*sin(6.283*X/13)"),
+  undertow: glass("18*pow(Y/H,2)*sin(0.42*Y+5*T+1.6*cos(0.12*X))", "8*pow(Y/H,3)*sin(0.26*X-3*T)"),
+  puddle: filmLayer(({ height, px }, a, b, id) => {
+    const h = even(height * 0.31);
+    return [`[${a}]split[${id}a][${id}b]`,
+      `[${id}b]crop=iw:${h}:0:${height - 2 * h},vflip,gblur=sigma=${px(9)}:sigmaV=1.1,eq=brightness=-0.12:saturation=0.45[${id}p]`,
+      `[${id}a][${id}p]overlay=0:H-h,format=yuv420p[${b}]`];
+  }),
+  origami: glass("85*max(0,1.1-X/W-Y/H)-42*max(0,X/W+Y/H-1.42)", "38*abs(X/W+Y/H-1)-32*abs(X/W-Y/H)"),
+  porthole: glass("130*(X/W-0.5)*exp(-125*pow(hypot(X/W-0.5,Y/H-0.5)-0.41,2))",
+    "130*(Y/H-0.5)*exp(-125*pow(hypot(X/W-0.5,Y/H-0.5)-0.41,2))"),
+  contact: filmLayer(({ height }, a, b, id) => {
+    const band = even(height * 0.18);
+    return [`[${a}]split=3[${id}a][${id}b][${id}c]`,
+      `[${id}a]crop=iw:${band}:0:(ih-oh)/2,negate,hue=s=0,scroll=horizontal=0.004[${id}p]`,
+      `[${id}b]crop=iw:${height - band * 2}:0:${band}[${id}m]`,
+      `[${id}c]crop=iw:${band}:0:(ih-oh)/2,negate,hue=s=0,scroll=horizontal=-0.004[${id}q]`,
+      `[${id}p][${id}m][${id}q]vstack=inputs=3,format=yuv420p[${b}]`];
+  }),
+  anvil: pass(() => "perspective=x0='0.19*W':x1='0.81*W':y0='0.04*H':y1='0.04*H':sense=source:interpolation=cubic"),
+  raindrop: glass(dropAxis("x"), dropAxis("y")),
+  chronicle: strips(false),
+  tide: masked("255*clip((0.5-Y/H+0.22*sin(2.4*T))*12,0,1)", (ctx) => delay(ctx, 420)),
+  traces: pass(({ fps }) => `lagfun=decay=${n(Math.pow(0.26, 1 / fps))}:planes=1`),
+  shadows: previous(330, "c0_mode=darken:c0_opacity=0.88:c1_mode=normal:c2_mode=normal", (ctx) => `${grow(ctx, 1.16)},hue=s=0.12`),
+  rings: masked("255*lt(mod(hypot(X-W/2,Y-H/2),23),10)",
+    (ctx) => `${delay(ctx, 420)},${grow(ctx, 1.52)},eq=contrast=1.14`),
+  imprint: previous(95, "c0_mode=grainextract:c0_opacity=0.78:c1_mode=normal:c2_mode=normal"),
+  crescent: masked("255*lt(hypot(X/W-0.52,Y/H-0.48),0.45)*gt(hypot(X/W-0.33,Y/H-0.42),0.38)",
+    (ctx) => `${delay(ctx, 510)},${grow(ctx, 1.48)},hue=s=0.1`),
+  accordion: strips(true),
+  timedial: masked("255*lt(mod(atan2(Y/H-0.5,X/W-0.5)-T*2.7+31.416,6.283),1.9)",
+    (ctx) => `${delay(ctx, 300)},hue=s=0,eq=brightness=-0.13`),
+  exposure: filmLayer((ctx, a, b, id) => [
+    `[${a}]split=3[${id}a][${id}b][${id}c]`,
+    `[${id}b]${delay(ctx, 165)},${grow(ctx, 1.23)}[${id}p]`,
+    `[${id}c]${delay(ctx, 350)},${grow(ctx, 1.55)}[${id}q]`,
+    `[${id}a][${id}p][${id}q]mix=inputs=3:weights='0.5 0.29 0.21',format=yuv420p[${b}]`,
+  ]),
+};
+
+// Textur auf einer kleinen Arbeitsfläche. Keine Bilddateien und keine
+// Partikelquelle an der Waffe, an der Zielposition oder am Treffer.
+const etch = (expr, chroma = 0.4) => pass(({ width, height }) => {
+  const h = Math.min(540, height), w = even(h * width / height);
+  return `scale=${w}:${h},format=yuv420p,geq=lum='${expr}':cb='cb(X,Y)':cr='cr(X,Y)',hue=s=${chroma},scale=${width}:${height}:flags=bicubic,setsar=1`;
+});
+const dust = (scale, speed, shift) => {
+  const u = `(X+${shift}+3*sin(0.7*T+floor(Y/43)))`, v = `(Y+T*${speed})`;
+  const seed = hash(`floor(${u}/${scale})`, `floor(${v}/${scale})`, shift);
+  return `max(0,1-hypot(mod(${u},${scale})-${scale}*(0.25+0.5*${seed}),mod(${v},${scale})-0.45*${scale})/(${scale}*0.21))`;
+};
+const materialLayers = {
+  press: etch("32+182*gt(lum(X,Y),128+60*cos(X*0.7)+60*cos(Y*0.7))", 0.58),
+  inlay: pass(({ width, height }) => {
+    const h = 180, w = even(width * h / height);
+    const x = "10*floor((X+5*mod(floor(Y/9),2))/10)+5-5*mod(floor(Y/9),2)";
+    const sample = (plane) => `${plane}(clip(${x},0,W-1),clip(9*floor(Y/9)+4,0,H-1))`;
+    return `scale=${w}:${h}:flags=area,format=yuv444p,geq=lum='${sample("lum")}+10*sgn(X-(${x}))':cb='${sample("cb")}':cr='${sample("cr")}',scale=${width}:${height}:flags=neighbor,setsar=1`;
+  }),
+  strata: pass(() => "lutyuv=y='if(lt(mod(val,26),3),42,val)':u='(val-128)*0.45+128':v='(val-128)*0.45+128'"),
+  fibre: etch("clip(1.2*lum(X,Y)+29-55*lt(lum(X,Y),140)*lt(mod(X+Y,7),2)-48*lt(lum(X,Y),95)*lt(mod(X-Y+W,7),2),18,228)", 0.18),
+  clay: etch("clip(156+2.6*(lum(X,Y)-lum(max(X-2,0),max(Y-2,0))),22,228)", 0.08),
+  stencil: pass(() => "lutyuv=y='if(lt(val,70),24,if(lt(val,149),117,220))',hue=s=0.45"),
+  motes: masked(`(179*${dust(39, 9, 19)}+125*${dust(24, 16, 5)})*(0.64+${corner})`,
+    ({ px }) => `gblur=sigma=${px(26)},eq=brightness=0.34:saturation=0.54`),
+  confetti: masked(`190*gt(abs(X/W-0.5),0.28)*lt(abs(mod(Y+T*28+9*sin(0.2*X+0.9*floor(Y/21)+T),31)-15),2)*lt(abs(mod(X+4*cos(Y/25+T*2),28)-13),4+3*sin(5*T+Y+0.33*X))`,
+    () => "lutyuv=y=26:u=130:v=128"),
+  frost: masked(frosted, ({ px }) => `gblur=sigma=${px(12)},eq=brightness=0.27:saturation=0.12`),
+  linen: etch("clip(lum(X,Y)+21*cos(1.57*X)*sin(1.57*Y)+12*cos(3.14*Y)+6*sin(0.026*X+T),16,235)", 0.74),
+};
+
 export const LAYERS = {
   // Farbe: Filmlooks und Lichtkegel ---------------------------------------------------------------------------------------
   blockbuster: tone("blockbuster"), midnight: tone("midnight"), noir: tone("noir"), steel: tone("steel"), cyber: tone("cyber"),
@@ -679,6 +837,7 @@ export const LAYERS = {
       ...(ctx.close ? {} : { filters: [`vignette=angle='0.2+(1-${quiet(ctx)})*(0.36-(${wave((b) => (b.accent ? 0.34 : b.one ? 0.28 : 0.18)).join("+")}))':eval=frame`] }),
     };
   } },
+  ...opticalLayers, ...materialLayers,
 };
 /** Ebenen mit eigenem Ton (die Musik läuft unverändert weiter). */
 export const SOUND_LAYERS = Object.freeze(Object.keys(LAYERS).filter((id) => LAYERS[id].audio));

@@ -50,6 +50,23 @@ einem Video zusammen, im Querformat und als Short (höchstens 180 Sekunden), daz
 beginnt auf einer ganzen Sekunde. Die Zeiten stehen in den JSON-Dateien daneben und gehören nach `lib/previewVideoTimes.json` der Webseite,
 immer gemeinsam mit der Kennung des hochgeladenen Videos. Als Musik nur eigene Titel. Hochladen macht der Betreiber.
 
+### 30 zusätzliche Bausteine und Schussschutz (`video-edit-v5`)
+
+`optics`, `memory` und `texture` stehen am Ende des Katalogs. Jede Gruppe akzeptiert einen Eintrag. Der eigene Effekt-Modus hat damit
+117 Bausteine. Die Website plant für jedes der 27 Themen eine eigene Folge von `follow` und `player`. Automatische Schnitte weichen
+manuellen Kameras, Deathcams, gesonderten Kinofahrten und bekannten Schüssen. Ältere Companions bekommen keine v5-Mischung.
+
+`sequences[].fire` enthält bis zu 2.048 streng aufsteigende ganzzahlige Schussticks der gezeigten Spieler innerhalb der Szene. Sie zählen
+weder als Kill noch als Taktziel. Die Montage reserviert die Schussphase in Vorwärtsabschnitten mit diesen Daten für Normaltempo.
+Nur freie Abschnitte nehmen die Taktanpassung auf. Die Maske wird aus der fertigen Zeitachse je Durchlauf berechnet, auch beim Rücklauf.
+Sie kopiert das neutrale Spielbild in die Bereiche von 300 ms vor bis 250 ms nach dem Ereignis. Die Überblendung liegt außerhalb.
+Das Overlay bleibt darüber. Ältere Aufträge schützen weiterhin die bekannten Killmarken. Die Schutzzeiten gelten für die vorliegenden Daten.
+
+Prüfung mit `node scripts/check-fire-frames.mjs <ffmpeg> [Designs.json]` und den normalen Tests.
+Die optionale Datei enthält die serialisierten `EDIT_DESIGNS` der Website. Ohne Demo vergleicht der Bildtest die kompletten FFmpeg-Ausgaben
+mit einer neutralen Referenz desselben Zeitplans. Die bereinigten Einzelclips der Website liegen unter `public/video-edit/fx-v3/`.
+Für neue Vorschauaufnahmen kann die Datei aus `TECMON_MOMENTS` zusätzlich `fire` in Sekunden der Quelldatei enthalten.
+
 ### Große Erweiterung (`video-edit-v4`)
 
 Nutzerwunsch 01.01.2027 („die Effekte einzeln sollten deutlich mehr sein“, am selben Tag nach Ansicht der ersten Fassung: „die 30 themen sind

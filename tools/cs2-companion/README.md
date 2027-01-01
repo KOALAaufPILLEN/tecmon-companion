@@ -1,6 +1,6 @@
 # My setup & recording guide
 
-**Current version 0.87.0.** See the [changelog](../../CHANGELOG.md).
+**Current version 0.89.0.** See the [changelog](../../CHANGELOG.md).
 
 ## Standard smokes with pictures
 
@@ -82,6 +82,8 @@ Keep Steam signed in and close CS2 before recording. If CS2 is running, I refuse
 ### Team videos and cameras
 
 Multiple selected players, **All players**, or **Selected player's team** are recorded into one MP4 in sequence, with a shared scene budget. Two selected players never share the screen. The optional enemy view is separate: it shows the killed opponent for a moment beside the player, and in Shorts below the player for the whole scene (`enemy-view-v1`). Player transitions add the next name without cutting time from the scenes.
+
+The 27 theme cameras follow your player automatically when there is time between shots. Turn them off separately in the camera menu. The 30 extra effects in `video-edit-v5` work in both landscape and Shorts. Keep the website and Companion up to date together so the editor can use individual shot ticks, including misses. With older jobs only known marks can be protected.
 
 I support first person, fixed free-camera cuts, smooth paths and follow cameras through my HLAE script. **Set camera in game** lets you save points with **F8**. Fixed-camera plans allow up to 12 cuts per scene; path plans allow up to eight points. X-ray is on by default for demo recording. Browser camera effects, slow motion, music and web overlays are not transferred to native recording.
 

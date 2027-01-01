@@ -134,12 +134,16 @@ export function alignParts({ items, start, clock }) {
   const jobs = items.map(({ pieces: input, kills, scene }) => {
     const { pieces, marks } = scene ? splitAt(input, kills) : { pieces: input, marks: [] };
     const sums = [0];
-    for (const p of pieces) sums.push(sums.at(-1) + lasting(p));
+    const locked = [0];
+    for (const p of pieces) {
+      sums.push(sums.at(-1) + lasting(p));
+      locked.push(locked.at(-1) + (p.natural ? lasting(p) : 0));
+    }
     const anchors = [];
     for (const mark of marks) if (sums[mark] - (anchors.length ? sums[anchors.at(-1)] : 0) >= TIGHT) anchors.push(mark);
     if (anchors.length && sums.at(-1) - sums[anchors.at(-1)] < TIGHT) anchors.pop();
     anchors.push(pieces.length);
-    return { pieces, sums, anchors, bounds: scene ? SQUEEZE : SQUEEZE_FREE, loose: false };
+    return { pieces, sums, locked, anchors, bounds: scene ? SQUEEZE : SQUEEZE_FREE, loose: false };
   });
   const lead = jobs.findIndex((job) => job.anchors.length > 1);
 
@@ -160,10 +164,12 @@ export function alignParts({ items, start, clock }) {
   /** Bester Weg durch alle Teile; hat ein Teil kein erreichbares Ziel, seine Nummer. */
   function solve() {
     let states = [{ at: start, cost: 0, phase: start, goal: null, before: null }];
-    for (const [i, { sums, anchors, bounds, loose }] of jobs.entries()) {
+    for (const [i, { sums, locked, anchors, bounds, loose }] of jobs.entries()) {
       let from = 0;
       for (const [k, anchor] of anchors.entries()) {
         const size = sums[anchor] - sums[from];
+        const movable = Math.max(0, size - (locked[anchor] - locked[from]));
+        const room = bounds.map((factor) => 1 + (factor - 1) * movable / Math.max(1e-9, size));
         const end = k === anchors.length - 1;
         const first = i === lead && k === 0;
         const next = new Map();
@@ -172,7 +178,7 @@ export function alignParts({ items, start, clock }) {
           // Auf dem Bildraster, damit das Bild des ersten Kills und der Drop auf dieselbe Stelle fallen.
           if (first) goals = [{ at: Math.round((s.at + size) * clock.fps) / clock.fps, price: 0, accent: clock.accents.length > 0 }];
           else if (end && loose) goals = [{ at: s.at + size, price: 0 }];
-          else goals = targets(s.at, size, bounds, s.phase, lead >= 0 && (i > lead || (i === lead && k > 0)), end);
+          else goals = targets(s.at, size, room, s.phase, lead >= 0 && (i > lead || (i === lead && k > 0)), end);
           for (const goal of goals) {
             const off = size > 0 ? (goal.at - s.at) / size - 1 : 0;
             const cost = s.cost + (off * 10) ** 2 * Math.min(2, Math.max(0.5, size)) + goal.price;
@@ -206,15 +212,21 @@ export function alignParts({ items, start, clock }) {
 
   let at = start;
   let step = 0;
-  return jobs.map(({ pieces, sums, anchors }) => {
+  return jobs.map(({ pieces, sums, anchors, locked }) => {
     const out = [];
     const begin = at;
     let from = 0;
     let accents = 0;
     for (const anchor of anchors) {
       const goal = found.path[step++];
-      const factor = (goal.at - at) / (sums[anchor] - sums[from]);
-      for (const p of pieces.slice(from, anchor)) out.push(p.hold === undefined ? { ...p, speed: p.speed / factor } : { ...p, hold: p.hold * factor });
+      const fixed = locked[anchor] - locked[from];
+      const flex = sums[anchor] - sums[from] - fixed;
+      const factor = flex < 1e-6 ? 1 : Math.max(0.7, Math.min(1.35, (goal.at - at - fixed) / flex));
+      for (const p of pieces.slice(from, anchor)) {
+        const last = out.at(-1);
+        if (p.natural && last?.natural && Math.abs(last.to - p.from) < 1e-6) last.to = p.to;
+        else out.push(p.natural ? { ...p } : p.hold === undefined ? { ...p, speed: p.speed / factor } : { ...p, hold: p.hold * factor });
+      }
       if (goal.accent) accents++;
       from = anchor;
       at = goal.at;

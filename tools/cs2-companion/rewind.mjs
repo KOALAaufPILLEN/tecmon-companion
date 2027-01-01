@@ -1,7 +1,7 @@
 import path from "node:path";
 import { readFile, rm } from "node:fs/promises";
 import { badgeSeconds } from "./job.mjs";
-import { filterGraph } from "./video-filters.mjs";
+import { sceneFilterGraph } from "./video-filters.mjs";
 import { needsPlayerSwitch, SWITCH_SECONDS } from "./cyber-hud.mjs";
 import { SHORT, SHORT_GAMEPLAY_SECONDS } from "./input-overlay.mjs";
 import { MAP_TITLE, titleLook, titleSeconds, titleSound } from "./title-looks.mjs";
@@ -300,7 +300,7 @@ export async function renderRewind({
       track: trackOf(sequence),
       opacity: 0.42,
     };
-    const look = (from, to, width, height) => filterGraph(sequence.filter, from, to, width, height);
+    const look = (from, to, width, height) => sceneFilterGraph(sequence, job.tickRate, from, to, width, height);
     const game =
       `[0:v]setpts=PTS-STARTPTS,${zones ? "" : `scale=${w}:${h},`}setsar=1,fps=${fps}[game0];` +
       (zones ? shortViews("game0", "game", zones, { look }).join(";") : look("game0", "game", w, h)) +
