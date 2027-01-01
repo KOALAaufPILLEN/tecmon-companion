@@ -214,7 +214,7 @@ async function scenario(t, mode) {
   }
   if (mode === "browser") {
     const { capabilities } = await (await fetch(base + "/bridge/state", { headers })).json();
-    assert.ok(capabilities.includes("video-edit-v1") && capabilities.includes("video-edit-v2") && capabilities.includes("video-edit-v3"));
+    assert.ok(capabilities.includes("video-edit-v1") && capabilities.includes("video-edit-v2") && capabilities.includes("video-edit-v3") && capabilities.includes("video-edit-v4"));
     assert.ok(capabilities.includes("title-looks-v1"));
     assert.ok(capabilities.includes("enemy-view-v1"));
     assert.ok(capabilities.includes("cinema-shot-v1") && capabilities.includes("cinema-shot-v2"));
