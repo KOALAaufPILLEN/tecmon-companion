@@ -5,8 +5,8 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.92.0 · Ein Video aus mehreren Demos (01.01.2027)
 
-Nutzerfrage vom 01.01.2027: „was ich wenn ich aus 10 demos die besten kills von mir haben möchte ?“. Stand: mit diesem Eintrag gemergt (PR #CPR,
-Webseite: tecmon #WPR). Geprüft mit Tests; ein echter Auftrag der Webseite aus drei Demos wird angenommen. Nicht geprüft: eine echte
+Nutzerfrage vom 01.01.2027: „was ich wenn ich aus 10 demos die besten kills von mir haben möchte ?“. Stand: mit diesem Eintrag gemergt (PR #294,
+Webseite: tecmon #386). Geprüft mit Tests; ein echter Auftrag der Webseite aus drei Demos wird angenommen. Nicht geprüft: eine echte
 CS2-Aufnahme aus mehreren Demos auf einem Windows-PC.
 
 - **Bis zu zehn Demos in einem Auftrag** (`multi-demo-v1`): TecMon nimmt Demo für Demo auf und schneidet danach ein Video mit einem Intro und
