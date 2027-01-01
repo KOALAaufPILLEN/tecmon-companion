@@ -56,7 +56,7 @@ Versioned files, the update manifest and `SHA256SUMS.txt` are in the [latest rel
 
 Choose players and scenes on TecMon.online. I can fetch the demo through your signed-in Steam account, accept it directly from your browser, record the scenes in CS2 and render a branded MP4. The website shows progress and receives the finished video; my bubble keeps you posted too.
 
-Keep Steam signed in and close CS2 before recording. I won't end a running game to make room. Each job supports up to **100 scenes and 20 minutes of gameplay**. CS2 records in real time. Afterwards I brand and cut up to six scenes at once, depending on your processor and memory, and compress the picture only once. You can close the website once the recording has started; the finished video then waits under **Letzte Videos**.
+Keep Steam signed in and close CS2 before recording. I won't end a running game to make room. If Windows or another program blocks port 29000, CS2 can't start at all; I check that first and [explain the fix](tools/cs2-companion/README.md#port-29000). Each job supports up to **100 scenes and 20 minutes of gameplay**. CS2 records in real time. Afterwards I brand and cut up to six scenes at once, depending on your processor and memory, and compress the picture only once. You can close the website once the recording has started; the finished video then waits under **Letzte Videos**.
 
 | Make it yours | Available tools |
 | --- | --- |
