@@ -12,6 +12,7 @@ import { cleanAgents, cleanChicken, cleanChickenLook } from "./agent-swap.mjs";
 import { cleanEnemies, enemyTakes, MAX_ENEMY_TAKES } from "./enemy-view.mjs";
 import { cinemaTakes, cleanCinema, MAX_CINEMA, MAX_HERO } from "./cinema-shots.mjs";
 import { cleanMoments } from "./demo-moments.mjs";
+import { cleanDemos } from "./multi-demo.mjs";
 import { cleanInputs, SHORT_GAMEPLAY_SECONDS } from "./input-overlay.mjs";
 /** Versioned, data-only exchange format. Never accept game commands or paths here. */
 export function validateJob(value) {
@@ -28,8 +29,11 @@ export function validateJob(value) {
   if (!style || typeof style !== "object" || Array.isArray(style)) fail();
   for (const field of ["enabled", "intro", "outro"])
     if (style[field] !== undefined && typeof style[field] !== "boolean") fail();
+  // Mehrere Demos in einem Video (multi-demo-v1): jede Szene nennt ihre Demo.
+  const demos = cleanDemos(value.demos, fail);
   const edit = cleanEdit(style.edit);
-  const map = cleanTitleMap(style.map);
+  // Die Holo-Karte zeigt den Boden einer einzigen Demo.
+  const map = demos ? null : cleanTitleMap(style.map);
   const titles = cleanTitles(style.titles, map);
   const music = cleanMusic(style.music);
   const branding = {
@@ -73,6 +77,7 @@ export function validateJob(value) {
     if (account < 1n || account > 4294967295n) fail();
     // spec_player-Wert des Spielers (Controller-Index, 1-64). Optional: ältere Webseiten senden ihn nicht.
     if (s.slot !== undefined && (!Number.isSafeInteger(s.slot) || s.slot < 1 || s.slot > 64)) fail();
+    if (demos ? !(Number.isSafeInteger(s.demo) && s.demo >= 0 && s.demo < demos.length) : s.demo !== undefined) fail();
     ticks += s.endTick - s.startTick;
     const cuts = cameraCuts(s.cuts, s.startTick, s.endTick, fail);
     const kills = killMarks(s.kills, s.startTick, s.endTick, fail);
@@ -102,6 +107,7 @@ export function validateJob(value) {
     // Was die Demo über den Moment verrät (demo-moments-v1): nur Zahlen für die Effekte, nie eine Anzeige.
     const moments = cleanMoments(s.moments, { startTick: s.startTick, endTick: s.endTick, kills }, fail);
     return {
+      ...(demos ? { demo: s.demo } : {}),
       startTick: s.startTick,
       endTick: s.endTick,
       steamId: s.steamId,
@@ -139,6 +145,7 @@ export function validateJob(value) {
       ...(moments && !deathcam ? { moments } : {}),
     };
   });
+  if (demos?.some((_, i) => !sequences.some((s) => s.demo === i))) fail();
   if (sequences.reduce((sum, s) => sum + (s.enemies?.length ?? 0), 0) > MAX_ENEMY_TAKES) fail();
   if (sequences.filter((s) => s.cinema).length > MAX_CINEMA) fail();
   if (sequences.filter((s) => s.cinema?.shot === "hero").length > MAX_HERO) fail();
@@ -150,9 +157,10 @@ export function validateJob(value) {
     format: "tecmon-cs2-job",
     version: 1,
     title: text(value.title, 100) || "Highlights",
-    map: text(value.map, 64),
+    map: demos ? demos[0].map : text(value.map, 64),
     tickRate: value.tickRate,
-    ...(value.shareCode === undefined ? {} : { shareCode: shareCode(value.shareCode) }),
+    ...(demos ? { demos } : {}),
+    ...(demos || value.shareCode === undefined ? {} : { shareCode: shareCode(value.shareCode) }),
     sequences,
     branding,
     xray,

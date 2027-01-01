@@ -221,11 +221,13 @@ const ROUND = 160;
  * von mehreren Kills einer Runde und der letzte Kill im Video, `series` der letzte Kill einer schnellen Serie.
  */
 function highlights(job) {
-  const all = job.sequences.flatMap((s, scene) => (s.kills || []).map(([tick, count], i) => ({ steamId: s.steamId, tick, count, key: `${scene}:${i}` })));
+  const all = job.sequences.flatMap((s, scene) => (s.kills || []).map(([tick, count], i) => ({ steamId: s.steamId, demo: s.demo, tick, count, key: `${scene}:${i}` })));
   const finale = new Set(all.length ? [all.at(-1).key] : []);
   const series = new Set();
-  for (const steamId of new Set(all.map((k) => k.steamId))) {
-    const own = all.filter((k) => k.steamId === steamId).sort((a, b) => a.tick - b.tick);
+  // Ticks verschiedener Demos haben nichts miteinander zu tun.
+  const player = (k) => `${k.demo ?? 0}:${k.steamId}`;
+  for (const who of new Set(all.map(player))) {
+    const own = all.filter((k) => player(k) === who).sort((a, b) => a.tick - b.tick);
     const gap = (a, b) => (b.tick - a.tick) / job.tickRate;
     const sameRound = (a, b) => Boolean(a && b) && b.count > a.count && gap(a, b) <= ROUND;
     const quick = (a, b) => sameRound(a, b) && gap(a, b) <= SERIES;

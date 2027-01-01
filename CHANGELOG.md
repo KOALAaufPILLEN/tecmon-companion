@@ -3,6 +3,18 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.92.0 · Ein Video aus mehreren Demos (01.01.2027)
+
+Nutzerfrage vom 01.01.2027: „was ich wenn ich aus 10 demos die besten kills von mir haben möchte ?“. Stand: mit diesem Eintrag gemergt (PR #294,
+Webseite: tecmon #386). Geprüft mit Tests; ein echter Auftrag der Webseite aus drei Demos wird angenommen. Nicht geprüft: eine echte
+CS2-Aufnahme aus mehreren Demos auf einem Windows-PC.
+
+- **Bis zu zehn Demos in einem Auftrag** (`multi-demo-v1`): TecMon nimmt Demo für Demo auf und schneidet danach ein Video mit einem Intro und
+  einem Outro. CS2 startet für jede Demo einmal neu.
+- **Eine kaputte Demo kostet nicht das Video:** Die übrigen Matches laufen weiter, das fehlende wird mit Grund genannt. Nach zwei Fehlern
+  hintereinander hört TecMon auf.
+- Der Fortschritt zeigt, welche Demo gerade dran ist.
+
 ## 0.91.1 · Klare Meldung, wenn CS2 wegen Port 29000 nicht starten kann (01.01.2027)
 
 Nutzermeldung vom 01.01.2027: Beim Aufnehmen blieb CS2 mit „VConComm failed to listen on port 29000“ stehen. Ursache auf dem PC: Windows hatte die

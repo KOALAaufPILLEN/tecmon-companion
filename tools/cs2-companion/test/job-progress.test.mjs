@@ -54,3 +54,11 @@ test("Fehlergrund ohne Pfade und Steuerzeichen", () => {
   assert.equal(cleanReason("Datei /home/x/geheim.dem fehlt"), "Datei … fehlt");
   assert.equal(cleanReason("x".repeat(400)).length, 300);
 });
+
+test("Mehrere Demos: welche gerade läuft und welche mit welchem Grund fehlt", () => {
+  const job = trackPhase({ status: "recording", log: "\nCS2 nimmt auf …\nSzenen mit FFmpeg zusammenführen …\nDemo 3 von 4", job: { sequences: seq }, demo: 3, demos: 4, skipped: [{ demo: 2, reason: "C:\\Users\\geheim\\x.dem fehlt" }] });
+  const p = jobProgress(job);
+  assert.deepEqual([p.demo, p.demos, p.skipped], [3, 4, [{ demo: 2, reason: "… fehlt" }]]);
+  assert.match(p.detail, /nächste Demo/, "nicht mehr „CS2 ist zu“ von der Demo davor");
+  assert.equal(jobProgress(trackPhase({ status: "recording", log: "", job: { sequences: seq } })).demos, undefined);
+});

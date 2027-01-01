@@ -1,8 +1,12 @@
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { mkdir, open, rename, rm } from "node:fs/promises";
+import { MAX_DEMOS } from "./multi-demo.mjs";
 export const DEMO_CHUNK = 4 * 1024 * 1024;
 export const DEMO_MAX = 2 * 1024 * 1024 * 1024;
+
+/** Genug für ein Video aus mehreren Demos (multi-demo-v1), plus eine weitere Übertragung nebenher. */
+const MAX_UPLOADS = MAX_DEMOS + 2;
 
 /** Only files explicitly sent by an approved browser; never accept local paths. */
 export function browserDemos(directory) {
@@ -16,7 +20,7 @@ export function browserDemos(directory) {
           uploads.delete(id);
           await rm(item.directory, { recursive: true, force: true });
         }
-      if (uploads.size >= 4)
+      if (uploads.size >= MAX_UPLOADS)
         throw new Error("Zu viele Demo-Übertragungen. Laufende Übertragung zuerst abschließen.");
       const id = randomUUID(),
         folder = path.join(directory, id);
@@ -82,6 +86,13 @@ export function browserDemos(directory) {
         return { id, received: item.received, ready: item.ready };
       } finally {
         item.busy = false;
+      }
+    },
+    /** Alle müssen fertig sein, sonst wird keine davon übernommen. */
+    check(owner, ids) {
+      for (const id of ids) {
+        const item = uploads.get(id);
+        if (!item || item.owner !== owner || !item.ready) throw new Error("Demo-Übertragung ist noch nicht fertig.");
       }
     },
     consume(owner, id) {

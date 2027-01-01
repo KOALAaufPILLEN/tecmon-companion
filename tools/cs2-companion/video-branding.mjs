@@ -8,6 +8,7 @@ import { editGraph, editScenes, planEdit, PLAIN_EDIT } from "./video-edit.mjs";
 import { layMusic, mixMusic, musicInput } from "./video-music.mjs";
 import { onShots, soundShift } from "./shot-onset.mjs";
 import { badgeSeconds, validateJob } from "./job.mjs";
+import { jobMaps, sceneMap } from "./multi-demo.mjs";
 import { videoText } from "./public/rewind/video-text.js";
 import { runTool } from "./managed-installation.mjs";
 import { enemyTakes } from "./enemy-view.mjs";
@@ -233,7 +234,7 @@ export async function renderBranding({
         100,
       ),
     );
-    await artifact("map.txt", clipText(`${mapLabel(job.map)} · TECMON`, 80));
+    await artifact("map.txt", clipText(`${jobMaps(job).map(mapLabel).join(", ")} · TECMON`, 80));
     await artifact("outro.txt", videoText.matchOutro);
     const address = await readFile(new URL("./public/address.png", import.meta.url));
     if (sha256(address) !== ADDRESS_SHA256)
@@ -380,7 +381,7 @@ export async function renderBranding({
       try {
         await rewind({
           job, sources, work, assets, address, wordmark, execute, ffmpeg, launcher,
-          artifact, encode, progress, displayName: visualPlayerName, map: mapLabel(job.map), slots,
+          artifact, encode, progress, displayName: visualPlayerName, mapOf: (sequence) => mapLabel(sceneMap(job, sequence)), slots,
           prepare: async (list) => (planned = { list, attempts: await cutAttempts(list), takes: [], error: null }),
         });
         const made = planned.error
@@ -426,8 +427,8 @@ export async function renderBranding({
         const name = visualPlayerName(sequence.playerName);
         const label = await artifact(`name-${i}.txt`, name.length > 24 ? name.slice(0, 23) + "…" : name);
         const caption = await artifact(`caption-${i}.txt`, clipText(sequence.deathcam
-          ? `${mapLabel(job.map)} · DEATHCAM · ${visualPlayerName(sequence.deathcam)}`
-          : `${mapLabel(job.map)} · PLAYER POV`, 54));
+          ? `${mapLabel(sceneMap(job, sequence))} · DEATHCAM · ${visualPlayerName(sequence.deathcam)}`
+          : `${mapLabel(sceneMap(job, sequence))} · PLAYER POV`, 54));
         const inputs = sequence.deathcam ? null : sequence.inputs || null;
         const panel = await inputFile(i, source, inputs);
         const look = sequence.filter ? (from, to, width, height) => sceneFilterGraph(sequence, job.tickRate, from, to, width, height) : null;
@@ -534,7 +535,7 @@ export async function renderBranding({
       const label = await artifact(`name-${i}.txt`, displayName);
       const caption = await artifact(
         `caption-${i}.txt`,
-        clipText(mapLabel(job.map), 20),
+        clipText(mapLabel(sceneMap(job, sequence)), 20),
       );
       const counter=await artifact(`counter-${i}.txt`,`${String(i+1).padStart(2,'0')}/${String(sources.length).padStart(2,'0')}`);
       await insertPlayerSwitch(i, label);
@@ -549,7 +550,7 @@ export async function renderBranding({
       const deathName=sequence.deathcam?visualPlayerName(sequence.deathcam):'';
       const deathLabel=deathName.length>30?deathName.slice(0,29)+"…":deathName;
       const deathcamFile=deathName?await artifact(`deathcam-${i}.txt`,deathLabel):null;
-      let graph=cyberHud({width:w,height:h,fps,playerFile:label,mapFile:caption,sceneFile:counter,playerLength:displayName.length,hud2,filter,kills,deathcamFile,profileBadges:sequence.badges,badgeAt:badgeSeconds(sequence,job.tickRate),map:mapLabel(job.map),year:new Date().getFullYear()});
+      let graph=cyberHud({width:w,height:h,fps,playerFile:label,mapFile:caption,sceneFile:counter,playerLength:displayName.length,hud2,filter,kills,deathcamFile,profileBadges:sequence.badges,badgeAt:badgeSeconds(sequence,job.tickRate),map:mapLabel(sceneMap(job, sequence)),year:new Date().getFullYear()});
       progress(`Cyberpunk-HUD mit dauerhaftem Spielername: Szene ${i + 1}/${sources.length} …`);
       await encodeScene(
         i, source, layers.map(file => ["-loop", "1", "-i", file]), graph,
