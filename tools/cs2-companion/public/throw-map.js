@@ -1,5 +1,60 @@
 // Aus lib/callouts/throwMap.ts der Website für die lokale Oberfläche.
 (() => {
+function pointGroups(points, side) {
+    const groups = new Map();
+    for (const point of points) {
+        const place = point.name.split(" → ")[side === "to" ? 1 : 0];
+        const label = !place || place === "Ohne Ortsnamen" ? "Weitere Punkte" : place;
+        const ids = groups.get(label) ?? [];
+        ids.push(point.id);
+        groups.set(label, ids);
+    }
+    return [...groups].sort(([a, x], [b, y]) => Number(a === "Weitere Punkte") - Number(b === "Weitere Punkte") || y.length - x.length || a.localeCompare(b, "de"));
+}
+function menuText(tag, value) {
+    const element = document.createElement(tag);
+    element.textContent = value;
+    return element;
+}
+function drawMapMenu(root, maps, select) {
+    const list = document.createElement("div");
+    list.className = "tm-route-grid";
+    for (const map of maps) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "tm-route-map";
+        button.dataset.map = map.key;
+        const preview = document.createElement("img");
+        preview.alt = "";
+        preview.width = preview.height = 120;
+        preview.src = map.radar;
+        const label = document.createElement("span");
+        label.append(menuText("strong", map.name), menuText("small", map.count + " Würfe"));
+        const arrow = menuText("b", "›");
+        arrow.setAttribute("aria-hidden", "true");
+        button.append(preview, label, arrow);
+        button.onclick = () => select(map.key);
+        list.append(button);
+    }
+    root.replaceChildren(menuText("h3", "Map auswählen"), list);
+}
+function drawPlaceMenu(root, points, side, select) {
+    const list = document.createElement("div");
+    list.className = "tm-route-spots";
+    list.dataset.side = side;
+    const target = side === "to";
+    for (const [label, ids] of pointGroups(points, side)) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "tm-route-place";
+        const count = ids.length + (ids.length === 1 ? " Wurf" : " Würfe");
+        button.append(menuText("span", label), menuText("small", count));
+        button.onclick = () => select(ids);
+        list.append(button);
+    }
+    root.replaceChildren(menuText("h3", target ? "Wo soll die Granate landen?" : "Von wo willst du werfen?"), menuText("p", target ? "Wähle einen lila Punkt auf der Karte oder einen Zielort in der Liste." :
+        "Wähle einen goldenen Punkt auf der Karte oder einen Abwurfort in der Liste."), list);
+}
 function groupPoints(items, side, distance) {
     const groups = [];
     for (const p of items) {
@@ -86,4 +141,6 @@ function drawThrowMap(root, { image, points, active, side, select, zoom, center 
     }
 }
 globalThis.tecmonThrowMap = drawThrowMap;
+globalThis.tecmonMapMenu = drawMapMenu;
+globalThis.tecmonPlaceMenu = drawPlaceMenu;
 })();
