@@ -200,6 +200,14 @@
 - Töne nur Effekte aus `scripts/build-title-sounds.mjs`, nie Musik oder fremde Aufnahmen. Nach Änderungen unter `public/rewind`
   `node scripts/rewind-manifest.mjs`. Details in [Intro und Outro](docs/title-looks.md), Test `test/title-looks.test.mjs`.
 
+## Anzahl der Szenen (`scene-limit.mjs`, Nutzerfrage 01.01.2027 „warum so wenig szenen ?“, ab 0.91.0)
+
+- `scenes-100-v1`: höchstens `SCENE_LIMIT` (100) Szenen je Auftrag, eigene Intros zählen mit, dazu weiter höchstens 20 Minuten Spielszenen. Die Zahl
+  steht nur in `scene-limit.mjs` und gleich in `lib/demoReplay/sceneLimit.ts` der Webseite. Eine andere Zahl braucht eine neue Capability,
+  sonst bietet die Webseite älteren Companions zu viel an.
+- Über `SOFT_SCENES` (40) Szenen werden die Teile hart aneinandergehängt statt weich überblendet, weil eine Blende alle Teile zugleich in einem
+  FFmpeg-Lauf braucht. Der Sperr-Helfer (`RenderLocked()`) muss alle Dateien eines vollen Auftrags annehmen (`test/scene-limit.test.mjs`).
+
 ## Tempo beim Schneiden (`parallel.mjs`, Nutzerwunsch 29.12.2026, ab 0.80.3)
 
 - Szenen, Titel und Spielerwechsel entstehen gleichzeitig, höchstens `workSlots()` (1 bis 6 nach Threads und Arbeitsspeicher),

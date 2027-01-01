@@ -148,6 +148,7 @@ test("website bridge enforces CORS, pairing, confirmation, fixed paths, job owne
   // Demo-Download für die Webseite: immer angeboten, nur mit Token und nur Valve-Links.
   assert.ok(caps.includes("demo-fetch-v1"));
   assert.ok(caps.includes("video-filter-v1") && caps.includes("video-filter-v2"));
+  assert.ok(caps.includes("scenes-100-v1"));
   assert.equal((await get("/bridge/demo-fetch?url=" + encodeURIComponent("http://replay1.valve.net/730/1_2.dem.bz2"), "wrong")).status, 401);
   assert.equal((await get("/bridge/demo-fetch?url=" + encodeURIComponent("http://127.0.0.1/secret"), grant)).status, 400);
   const replayUrl = "http://replay445.valve.net/730/003854826342507872519_0776935510.dem.bz2";
