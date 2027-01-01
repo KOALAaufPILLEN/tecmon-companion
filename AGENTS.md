@@ -208,6 +208,15 @@
 - Über `SOFT_SCENES` (40) Szenen werden die Teile hart aneinandergehängt statt weich überblendet, weil eine Blende alle Teile zugleich in einem
   FFmpeg-Lauf braucht. Der Sperr-Helfer (`RenderLocked()`) muss alle Dateien eines vollen Auftrags annehmen (`test/scene-limit.test.mjs`).
 
+## Ein Video aus mehreren Demos (`multi-demo.mjs`, Nutzerwunsch 01.01.2027 „aus 10 demos die besten kills von mir“, ab 0.92.0)
+
+- `multi-demo-v1`: `demos` mit 2 bis `MAX_DEMOS` (10) Einträgen aus Karte und optionalem Share-Code, je Szene `demo` als Nummer. Jede Demo braucht
+  mindestens eine Szene. Szenen-Limit und 20 Minuten gelten für das ganze Video, nicht je Demo. Ohne `demos` bleibt alles wie bisher.
+- Jede Demo wird wie ein gewöhnlicher Auftrag aufgenommen (`demoJob()`), geschnitten wird einmal über alle. Karte einer Szene nur über
+  `sceneMap()`, nie `job.map`. CS2 startet je Demo neu; CS2 dabei nie beenden und `SETTLE` nicht kürzen.
+- Scheitert eine Demo, entsteht das Video aus den übrigen, mit Grund in `skipped` (nur über `cleanReason()`). Nach `GIVE_UP` (2) Fehlern
+  hintereinander startet CS2 nicht noch einmal. Test `test/multi-demo.test.mjs` nicht lockern.
+
 ## Tempo beim Schneiden (`parallel.mjs`, Nutzerwunsch 29.12.2026, ab 0.80.3)
 
 - Szenen, Titel und Spielerwechsel entstehen gleichzeitig, höchstens `workSlots()` (1 bis 6 nach Threads und Arbeitsspeicher),
