@@ -50,6 +50,8 @@ const clipText = (value, max = 100) =>
   String(value)
     .replace(/[\x00-\x1f]/g, " ")
     .slice(0, max);
+/** Bis hierhin blendet der einfache Schnitt ohne Rewind weich über, darüber hängt er die Teile aneinander. */
+const SOFT_SCENES = 40;
 /** Nur Pfad und Prüfsumme gehen an den Sperr-Helfer. */
 const lockedFile = (part) => ({ path: part.path, sha256: part.sha256 });
 const fileHash = async (file) => {
@@ -598,7 +600,8 @@ export async function renderBranding({
         ["outro.txt", "address.png", "channel.txt"],
       );
     }
-    return await finishParts(hasDeathcam);
+    // Weiches Überblenden braucht alle Teile zugleich in einem FFmpeg-Lauf, das geht nur bis 40 Szenen.
+    return await finishParts(hasDeathcam || job.sequences.length > SOFT_SCENES);
     /**
      * Heldenbild: dieselbe Aufnahme, ab `heroMoment()` mit dem angehaltenen, freigestellten Spieler. `null`, wenn das leere Bild fehlt
      * oder die Figur nicht sauber zu trennen ist.

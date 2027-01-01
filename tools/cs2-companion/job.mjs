@@ -3,6 +3,7 @@ import { cleanTitles, MAP_TITLE } from "./title-looks.mjs";
 import { cleanTitleMap } from "./title-map.mjs";
 import { cleanMusic } from "./video-music.mjs";
 import { shareCode } from "./share-code.mjs";
+import { SCENE_LIMIT } from "./scene-limit.mjs";
 import { profileBadgeIds } from "./public/rewind/badges.js";
 import { videoText } from "./public/rewind/video-text.js";
 import { filterId } from "./video-filters.mjs";
@@ -20,7 +21,7 @@ export function validateJob(value) {
   };
   if (!value || value.format !== "tecmon-cs2-job" || value.version !== 1) fail();
   if (!Number.isFinite(value.tickRate) || value.tickRate < 16 || value.tickRate > 128) fail();
-  if (!Array.isArray(value.sequences) || !value.sequences.length || value.sequences.length > 40)
+  if (!Array.isArray(value.sequences) || !value.sequences.length || value.sequences.length > SCENE_LIMIT)
     fail();
   const text = (v, max) =>
     typeof v === "string" ? v.replace(/[\x00-\x1f<>]/g, "").slice(0, max) : "";
