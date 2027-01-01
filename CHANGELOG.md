@@ -3,17 +3,23 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## 0.88.0 · 53 neue Videoeffekte (01.01.2027)
+## 0.88.0 · 55 neue Videoeffekte, Effekte nach der Demo, Intro und Outro „Holo-Karte“ (01.01.2027)
 
-Nutzerwunsch vom 01.01.2027 („Ich will 30 vorgefertigte Themen haben für die demos“, „die Effekte einzeln sollten deutlich mehr sein“). Stand: mit
-diesem Eintrag gemergt. Geprüft mit Tests und an einer echten CS2-Szene des Betreibers, jeder Effekt und jedes Thema im Querformat und im Short
-angesehen. Nicht geprüft: eine neue CS2-Aufnahme, die von der Webseite aus mit diesen Effekten startet.
+Nutzerwünsche vom 01.01.2027: „die Effekte einzeln sollten deutlich mehr sein“, nach der ersten Fassung „die 30 themen sind alle schrecklich …
+die effekte anschaust und diese bitte bearbeitest“, „ein intro und outro“ und „schau bitte was du aus der demo rauslesen kannst“. Stand: mit diesem
+Eintrag gemergt. Geprüft mit Tests, einer bereinigten CS2-Szene des Betreibers und zwei Test-Demos, jeder Effekt und jedes Thema im Bild angesehen.
+Nicht geprüft: eine neue CS2-Aufnahme, die von der Webseite aus mit diesen Effekten startet, und der Klang von Stille und Nachhall mit dem Ohr.
 
-- **82 statt 29 Effekte** (`video-edit-v4`): vier Farben, ein Moment, fünf Zusatzbilder, neun Stimmungen wie Regen, Schnee und Glut, vierzehn Übergänge
-  wie Tinte, Filmbrand und Bleistift und zwanzig Effekte, die sich frei dazumischen lassen, etwa Herzschlag, Stille vor dem Schuss und Nachhall.
+- **84 statt 29 Effekte** (`video-edit-v4`): zwölf Filmlooks, ein Moment, drei Zusatzbilder, sieben Stimmungen, dreizehn Übergänge und neunzehn
+  Effekte, die sich frei dazumischen lassen, etwa Herzschlag, Tempo-Rampe, Bleistift und Stille vor dem Schuss.
+- **Filmlooks statt Farbfilter:** Filmkurve mit tiefem Schwarz, getrennte Farben für Schatten und Lichter, weiches Licht, feines Korn.
 - **Zwei neue Gruppen:** Stimmung und Übergang. Je Video gilt eine Stimmung und ein Übergang.
+- **Effekte hören auf die Demo** (`demo-moments-v1`): Zoom und Zielrahmen folgen dem Gegner im Bild, der Herzschlag richtet sich nach den eigenen
+  Lebenspunkten, die Stille nach dem Clutch, und der besonderste Kill bekommt die längste Zeitlupe.
+- **Intro und Outro „Holo-Karte“** (`title-looks-v2`): Die Karte des Matches steigt als Hologramm auf, die Kamera fliegt den echten Weg des
+  Spielers. Am Ende stehen alle gezeigten Kills auf der Karte, dazu Kills, Kopfschüsse und der weiteste Treffer.
 - **Auf dem Schuss bleibt es frei:** Partikel blenden rund um jeden Schuss aus, Übergänge liegen nur am Rand der Szene, der Schuss bleibt laut.
-- **30 fertige Themen** auf der Webseite sind Mischungen daraus. Alte Mischungen und Designs ergeben dasselbe Video wie vorher.
+- **27 fertige Themen** auf der Webseite sind Mischungen daraus. Alte Stile und selbst gespeicherte Mischungen ergeben dasselbe Video wie vorher.
 
 ## 0.87.0 · Eigene Sticker auf Skins im Video (31.12.2026)
 

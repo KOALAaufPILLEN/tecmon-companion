@@ -1,0 +1,15 @@
+{
+  "note": "Momente der bereinigten Beispielszene für scripts/preview-video-edit.mjs, von Hand am Bild abgelesen (Sekunden ab Szenenbeginn, x/y/size als Anteil der Bildhöhe ab der Mitte). In echten Videos kommen sie aus der Demo. „alone“ und „hp“ sind für die Vorschau gesetzt, damit man die Effekte sieht.",
+  "alone": { "t": 4, "foes": 1 },
+  "hp": [{ "t": 0, "value": 100 }, { "t": 4.3, "value": 62 }, { "t": 5.1, "value": 24 }],
+  "kills": [
+    { "score": 1, "weight": 0.85, "turn": 0, "flick": 0.1, "aim": [
+      { "t": 1.12, "x": -0.04, "y": 0.14, "size": 0.26 }, { "t": 1.225, "x": -0.014, "y": 0.135, "size": 0.27 }, { "t": 1.35, "x": 0.014, "y": 0.155, "size": 0.29 }, { "t": 1.475, "x": 0.036, "y": 0.16, "size": 0.31 }] },
+    { "score": 2, "weight": 0.85, "turn": 12, "flick": 0.1, "aim": [
+      { "t": 1.7, "x": -0.07, "y": 0.14, "size": 0.24 }, { "t": 1.783, "x": -0.03, "y": 0.125, "size": 0.25 }, { "t": 1.867, "x": 0.007, "y": 0.12, "size": 0.26 }, { "t": 1.95, "x": 0.08, "y": 0.13, "size": 0.28 },
+      { "t": 2.033, "x": 0.06, "y": 0.13, "size": 0.29 }, { "t": 2.117, "x": 0.064, "y": 0.13, "size": 0.29 }, { "t": 2.2, "x": 0.068, "y": 0.155, "size": 0.29 }, { "t": 2.283, "x": 0.043, "y": 0.155, "size": 0.29 }] },
+    { "score": 6, "weight": 1.3, "turn": 24, "flick": 0.18, "aim": [
+      { "t": 5.1, "x": 0.028, "y": 0.077, "size": 0.2 }, { "t": 5.225, "x": -0.018, "y": 0.098, "size": 0.21 }, { "t": 5.35, "x": 0.12, "y": 0.095, "size": 0.21 }, { "t": 5.475, "x": 0.07, "y": 0.07, "size": 0.2 },
+      { "t": 5.6, "x": 0.036, "y": 0.06, "size": 0.2 }, { "t": 5.725, "x": -0.014, "y": 0.062, "size": 0.2 }, { "t": 5.85, "x": 0.01, "y": 0.08, "size": 0.2 }, { "t": 5.975, "x": -0.043, "y": 0.066, "size": 0.2 }] }
+  ]
+}

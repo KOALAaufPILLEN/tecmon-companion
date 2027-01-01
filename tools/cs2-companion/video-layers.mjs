@@ -4,9 +4,10 @@
  * Zahlen aus dem Plan und festen Filtern, ohne Bilddateien. Es gelten dieselben Grenzen wie in `video-edit.mjs`: Auf dem
  * Schuss liegt nichts (`quiet()`, `calm()`), helle Akzente gibt es nur am Szenenschnitt, und das TecMon-Overlay liegt darüber.
  */
+import { toneChain, toneColours } from "./video-tones.mjs";
+
 const n = (value) => Number(value.toFixed(5)).toString();
 const even = (value) => 2 * Math.round(value / 2);
-const GOLD = "0xefc96d";
 
 /** So lange vor und nach jedem Schuss ist das Bild frei (Sekunden im Video). */
 const BEFORE = 0.3;
@@ -38,8 +39,23 @@ function calm(ctx, { after = AFTER, tail = 0.3, least = 0.35 } = {}) {
   }
   return out;
 }
-/** Der wichtigste Treffer der Szene: das Ende eines Spielzugs, sonst der letzte. */
-const peak = (ctx) => ctx.hits.findLast((h) => h.slow) ?? ctx.hits.at(-1) ?? null;
+/** Der wichtigste Treffer der Szene: das Ende eines Spielzugs, sonst der letzte; aus der Demo ein deutlich besonderer Kill. */
+const peak = (ctx) => {
+  const usual = ctx.hits.findLast((h) => h.slow) ?? ctx.hits.at(-1) ?? null;
+  const best = ctx.hits.reduce((a, h) => ((h.score ?? 0) >= (a?.score ?? 0) ? h : a), usual);
+  return (best?.score ?? 0) >= (usual?.score ?? 0) + 2 ? best : usual;
+};
+/** Ab wann die Anspannung läuft: aus der Demo, seit der Spieler allein ist, sonst `before` Sekunden vor dem Treffer. */
+const since = (ctx, top, before) => (ctx.alone && top.t - ctx.alone.t >= 0.8 ? ctx.alone.t : Math.max(0, top.t - before));
+/** Lebenspunkte aus der Demo als Anteil; ohne Angabe ganz gesund. */
+const life = (ctx, t) => (ctx.hp?.findLast((mark) => mark.t <= t)?.value ?? 100) / 100;
+/** Richtung, in die die Maus zum Gegner gezogen hat: 1 rechts, -1 links; ohne Angabe wie gewohnt. */
+const way = (hit, usual = 1) => (Math.abs(hit?.turn ?? 0) >= 8 ? Math.sign(hit.turn) : usual);
+/** Weg des Gegners im Bild vor diesem Treffer als Ausdruck für `x` oder `y` (Anteil der Bildhöhe ab der Mitte). */
+function follow(points, axis) {
+  const at = (p) => n(p[axis]);
+  return points.slice(1).reduceRight((rest, p, i) => `if(lt(t,${n(p.t)}),${at(points[i])}+(${at(p)}-(${at(points[i])}))*(t-${n(points[i].t)})/${n(Math.max(0.001, p.t - points[i].t))},${rest})`, at(points.at(-1)));
+}
 /** Deckkraft einer laufenden Maske: `less` (0 bis 1) nimmt sie zurück. */
 const dim = (less) => `eq=brightness='-min(1,max(0,${less}))':eval=frame`;
 /** Farbe über dem Bild, so stark wie die Maske. */
@@ -61,18 +77,19 @@ function specks(ctx, { cell, share, size, soft, seed, low = 0.35, streak = [1, 1
   const far = `hypot((X-${middle(0, 1)})*${n(streak[0])},(Y-${middle(1, 2)})*${n(streak[1])})`;
   return `${plate(w, h, ctx.fps, `0*st(0,floor(X/${c}))+0*st(1,floor(Y/${c}))+255*lt(${hash("ld(0)", "ld(1)", seed)},${n(share)})*(${n(low)}+${n(1 - low)}*${hash("ld(0)", "ld(1)", seed + 4)})*clip((${r}-${far})/(${r}*${n(soft)}+1),0,1)`)}`;
 }
+/** Eigener Filmlook unter einem Effekt, solange keine Farbe gewählt ist. */
+const look = (ctx, name) => (from, to, id) => [`[${from}]${ctx.toned ? "null" : toneChain(name, id, ctx)}[${to}]`];
 /** Schwebende Teilchen: je Tiefe ein Muster mit eigenem Tempo; rund um jeden Schuss sind sie weg. */
-const drift = (layers, { only = null, grade = "", rim = 0 } = {}) => (ctx) => {
+const drift = (layers, { only = null, base = "", rim = 0 } = {}) => (ctx) => {
   const less = only ? `1-(${only(ctx)})*(1-${quiet(ctx)})` : quiet(ctx);
   if (only && only(ctx) === "0") return null;
   return {
-    filters: grade ? [grade] : [],
-    graph: chain(layers.map(({ colour, move: [x, y], level = 1, ...spec }) => (from, to, id) => {
+    graph: chain([...(base && !ctx.toned ? [look(ctx, base)] : []), ...layers.map(({ colour, move: [x, y], level = 1, ...spec }) => (from, to, id) => {
       const moving = `${specks(ctx, spec)},${still(ctx)},scroll=h=${n(x / ctx.fps)}:v=${n(y / ctx.fps)},crop=${ctx.width}:${ctx.height}:0:0${level < 1 ? `,lutyuv=y=val*${level}` : ""}`;
       if (!rim) return cover(ctx, from, to, id, `${moving},${dim(less)}`, colour);
       // `rim`: nur zum Bildrand hin, die Mitte bleibt frei.
       return [`${moving}[${id}q]`, `${plate(ctx.width, ctx.height, ctx.fps, `255*clip((hypot((X-W/2)/W,(Y-H/2)/H)-${n(rim)})/0.3,0,1)`)},${still(ctx)}[${id}e]`, ...cover(ctx, from, to, id, `[${id}q][${id}e]blend=all_mode=multiply,${dim(less)}`, colour)];
-    })),
+    })]),
   };
 };
 /** Weiches Rauschen ohne Bilddatei: wenige Zufallspunkte groß gerechnet, dazu eine feinere Lage. */
@@ -100,17 +117,20 @@ function gate(ctx, { stretch = 1 } = {}) {
  * Übergang aus einem Verlaufsbild: Die Helligkeit sagt, in welcher Reihenfolge das Bild frei wird (dunkel zuerst).
  * Es wird nur die Schwelle verschoben, das Verlaufsbild selbst bleibt ein einzelnes Bild.
  */
-const wipe = (ctx, mask, colour, { hard = 10, width = 0.03, line = null } = {}) => {
-  const { at, on } = gate(ctx);
+const mask = (ctx, draw, hard) => (shift, id, to) => [
+  ...draw(id, `${id}g`),
+  `[${id}g]lut=c0='24+val*0.8',${still(ctx)},eq=brightness='min(1,max(-1,0.5-1.12*(${gate(ctx).at})+0.06-${n(shift)}))':eval=frame,lut=c0='clip((val-126)*${hard},0,255)',format=gray[${to}]`,
+];
+const sheet = (ctx, colour) => `color=c=${colour}:s=${ctx.width}x${ctx.height}:r=${ctx.fps}:d=${n(ctx.duration + 0.5)}`;
+/** `rims`: Ränder vor der Fläche als `[Vorsprung, Farbe]`, der äußerste zuerst. */
+const wipe = (ctx, draw, colour, { hard = 10, rims = [] } = {}) => {
+  const { on } = gate(ctx);
   if (!on) return null;
-  const step = (shift, paint) => (from, to, id) => [
-    ...mask(id, `${id}g`),
-    `[${id}g]lutyuv=y='24+val*0.8',${still(ctx)},eq=brightness='min(1,max(-1,0.5-1.12*(${at})+0.06-${n(shift)}))':eval=frame,lutyuv=y='clip((val-126)*${hard},0,255)',format=gray[${id}m]`,
-    `color=c=${paint}:s=${ctx.width}x${ctx.height}:r=${ctx.fps}:d=${n(ctx.duration + 0.5)}[${id}c]`,
-    `[${id}c][${id}m]alphamerge[${id}l]`,
-    `[${from}][${id}l]overlay=0:0:enable='${on}',format=yuv420p[${to}]`,
-  ];
-  return { graph: chain([...(line ? [step(0, line)] : []), step(line ? width : 0, colour)]) };
+  const far = Math.max(0, ...rims.map(([ahead]) => ahead));
+  return { graph: chain([...rims, [0, colour]].map(([ahead, paint]) => (from, to, id) => [
+    ...mask(ctx, draw, hard)(far - ahead, id, `${id}m`),
+    `${sheet(ctx, paint)}[${id}c]`, `[${id}c][${id}m]alphamerge[${id}l]`, `[${from}][${id}l]overlay=0:0:enable='${on}',format=yuv420p[${to}]`,
+  ])) };
 };
 const single = (ctx, expr) => (id, to) => [`${plate(ctx.width, ctx.height, ctx.fps, expr)}[${to}]`];
 /** Stufen eines Filters, der keine Zeit kennt: `[von, bis, Wert]`. */
@@ -122,8 +142,6 @@ const stairs = (ctx, values, filter, { stretch = 1 } = {}) => {
   if (close) [...values].reverse().forEach((v, k) => step(end - close + (close * k) / values.length, k === values.length - 1 ? end + 1 : end - close + (close * (k + 1)) / values.length, v));
   return out;
 };
-/** Umrisse in halber Größe; gerechnet wird nur, solange man sie sieht. */
-const lines = (ctx, windows) => `scale=${even(ctx.width / 2)}:${even(ctx.height / 2)},format=gray,gblur=sigma=${n(Math.max(0.8, ctx.px(2) / 2))}:enable='${inside(windows)}',edgedetect=low=0.05:high=0.12:mode=wires:enable='${inside(windows)}'`;
 /** Zwei Fassungen desselben Bilds: Die zweite liegt nur in den Fenstern und weich darüber. */
 const twin = (ctx, windows, change, { rise = 0.18, fall = 0.25 } = {}) => (from, to, id) => {
   const fades = windows.map(({ t, end }) =>
@@ -132,45 +150,94 @@ const twin = (ctx, windows, change, { rise = 0.18, fall = 0.25 } = {}) => (from,
   return [`[${from}]split[${id}a][${id}b]`, ...body, `[${id}n]format=yuva420p,${fades}[${id}f]`, `[${id}a][${id}f]overlay=0:0:enable='${inside(windows)}',format=yuv420p[${to}]`];
 };
 
+/** Bleistiftlinien: Helligkeit geteilt durch ihre Umgebung. Flächen werden weiß, nur Kanten bleiben dunkel. Halbe Größe reicht. */
+const strokes = (ctx, from, to, id, size = 9) => [
+  `[${from}]scale=${even(ctx.width / 2)}:${even(ctx.height / 2)}:flags=bilinear,format=gray,split[${id}k][${id}u]`,
+  `[${id}u]gblur=sigma=${n(Math.max(1, ctx.px(size) / 2))}[${id}w]`, `[${id}k][${id}w]blend=all_mode=divide[${to}]`,
+];
+/** Graues Bild einfärben: Anteile für Rot, Grün und Blau. */
+const paintIn = ([r, g, b]) => `format=gbrp,colorchannelmixer=rr=${r}:gg=${g}:bb=${b}`;
+/** Ausgefranstes Rauschen aus vier Lagen, von großen Flecken bis zu feinen Fasern. */
+const ragged = (ctx, id, to, seed) => {
+  const grain = (k, s, out) => `color=c=black:s=${even(Math.max(4, k * (ctx.width / ctx.height)))}x${even(k)}:r=${ctx.fps}:d=1,trim=end_frame=1,format=gray,geq=lum='255*${hash("X", "Y", s)}',scale=${ctx.width}:${ctx.height}:flags=bicubic[${id}${out}]`;
+  return [grain(5, seed, "a"), grain(14, seed + 5, "b"), grain(40, seed + 9, "c"), grain(120, seed + 13, "d"),
+    `[${id}b][${id}a]blend=all_mode=normal:all_opacity=0.36[${id}e]`, `[${id}c][${id}e]blend=all_mode=normal:all_opacity=0.2[${id}f]`, `[${id}d][${id}f]blend=all_mode=normal:all_opacity=0.1[${to}]`];
+};
+/** Helligkeit mit einem einzelnen Bild malnehmen: weicher Rand, Zeilen, Schatten. */
+const shade = (ctx, from, to, id, expr) => [`${plate(ctx.width, ctx.height, ctx.fps, expr)},format=yuv420p[${id}h]`, `[${from}][${id}h]blend=c0_mode=multiply:c1_mode=normal:c2_mode=normal[${to}]`];
+/** 0 bis 1 in jedem Fenster: weich hinein, halten, weich hinaus. */
+const ease = (u) => `(${u})*(${u})*(3-2*(${u}))`;
+const swellIn = (windows, rise, fall) => windows.map(({ t, end }) => `if(between(t,${n(t)},${n(end)}),${ease(`min(1,min((t-${n(t)})/${n(rise)},(${n(end)}-t)/${n(fall)}))`)},0)`).join("+") || "0";
+/** Ein Filmlook aus `video-tones.mjs`; wirkt auch in der unteren Ansicht eines Shorts. */
+const tone = (name) => ({ both: true, draw: (ctx) => ({ graph: (from, to, id) => [`[${from}]${toneChain(name, id, ctx)}[${to}]`] }) });
+/** Unterlage eines Effekts mit eigenem Bild. Ist schon eine Farbe gewählt, bleibt es bei dieser. */
+const under = (ctx, name, id) => (ctx.toned ? "null" : toneColours(name, id));
+/**
+ * Schläge vor dem entscheidenden Kill: immer dichter, und der letzte vor dem Schuss fällt aus. Andere Schüsse bleiben frei. Ist
+ * der Spieler allein, schlägt das Herz ab diesem Moment; mit wenig Leben schlägt es schneller.
+ */
+function pulse(ctx) {
+  const top = peak(ctx);
+  if (!top || top.t < 1.2) return [];
+  const other = ctx.hits.filter((h) => h !== top), beats = [], from = since(ctx, top, 4.2);
+  for (let t = top.t - 0.72, gap = 0.5; t > Math.max(0.15, from) && beats.length < 16; gap = Math.min(0.95, gap + 0.07)) {
+    beats.unshift(t);
+    t -= gap * (0.7 + 0.3 * life(ctx, t));
+  }
+  return beats.filter((t) => !other.some((h) => t > h.t - 0.7 && t < h.t + 0.4));
+}
+
+/**
+ * Zielerfassung auf dem Gegner: Vier schmale Ecken ziehen sich um ihn zusammen und wandern mit ihm durchs Bild. Sie sind weg,
+ * bevor der Schuss fällt. Nur wo die Demo sagt, dass er zu sehen ist.
+ */
+function lockOn(ctx) {
+  const { width: w, height: h } = ctx;
+  return ctx.hits.flatMap(({ t: hit, aim }) => {
+    const end = hit - 0.12;
+    if (!aim || aim.length < 2 || end - aim[0].t < 0.25) return [];
+    const start = aim[0].t, size = even(Math.min(0.42, Math.max(0.07, aim.at(-1).size * 1.15)) * h), box = even(size * 1.9);
+    const arm = n(size * 0.2), thick = Math.max(1.5, size * 0.016);
+    // Vier Größen nacheinander, damit je Stufe nur ein Bild entsteht: Der Rahmen schnappt zu und bleibt dann am Gegner.
+    const frame = (half) => `255*clip(${n(thick)}-abs(max(abs(X-W/2),abs(Y-H/2))-${n(half)})+0.5,0,1)*gt(min(abs(X-W/2),abs(Y-H/2)),${n(half)}-${arm})`;
+    const steps = [[0.92, 0, 0.07], [0.74, 0.07, 0.14], [0.6, 0.14, 0.21], [0.5, 0.21, end - start]];
+    const at = (axis) => `${axis === "x" ? w : h}/2+${h}*(${follow(aim, axis)})-${box / 2}`;
+    return [(from, to, id) => steps.flatMap(([half, a, b], k) => [
+      `${plate(box, box, ctx.fps, frame(size * half))},${still(ctx)}${k === 3 ? `,fade=t=out:st=${n(end - 0.1)}:d=0.1` : ""}[${id}m${k}]`, `color=c=0xa8f0ff:s=${box}x${box}:r=${ctx.fps}:d=${n(ctx.duration + 0.5)}[${id}c${k}]`,
+      `[${id}c${k}][${id}m${k}]alphamerge[${id}l${k}]`,
+      `[${k ? `${id}o${k - 1}` : from}][${id}l${k}]overlay=x='${at("x")}':y='${at("y")}':eval=frame:enable='gte(t,${n(start + a)})*lt(t,${n(start + b)})'${k === 3 ? ",format=yuv420p" : ""}[${k === 3 ? to : `${id}o${k}`}]`,
+    ])];
+  });
+}
+
 /**
  * Ebenen in der Reihenfolge, in der sie aufeinander liegen. `both`: wirkt im Short auch in der unteren Ansicht. Ergebnis von
  * `draw`: `filters` (einfache Kette), `zoom`/`x`/`y` (Anteile für die gemeinsame Kamerafahrt), `graph` (Ketten von `from` nach `to`).
  */
 export const LAYERS = {
-  // Farbe mit Ort oder Zeit ------------------------------------------------------------------------------------------------
-  /** Zwei Farben: Schatten in TecMon-Lila, Lichter in Gold, dazwischen nichts anderes. */
-  twotone: { both: true, draw: () => ({ graph: (from, to, id) => [
-    `[${from}]format=gbrp,split[${id}a][${id}b]`,
-    `[${id}b]hue=s=0,format=gbrp,curves=r='0/0.07 0.35/0.42 0.7/0.93 1/1':g='0/0.01 0.35/0.14 0.7/0.62 1/0.95':b='0/0.19 0.35/0.56 0.7/0.36 1/0.72'[${id}c]`,
-    `[${id}a][${id}c]blend=all_mode=normal:all_opacity=0.14,format=yuv420p[${to}]`,
-  ] }) },
-  /** Abendrot: oben tiefes Violett, am Horizont Orange, unten dunkel. */
-  dusk: { both: true, draw: (ctx) => ({ graph: (from, to, id) => [
-    `color=c=black:s=${ctx.width}x${ctx.height}:r=${ctx.fps}:d=1,trim=end_frame=1,format=gbrp,geq=r='if(lt(Y/H,0.5),70+360*Y/H,250-330*(Y/H-0.5))':g='if(lt(Y/H,0.5),30+230*Y/H,145-190*(Y/H-0.5))':b='if(lt(Y/H,0.5),190-230*Y/H,75+30*(Y/H-0.5))'[${id}g]`,
-    `[${from}]format=gbrp[${id}a]`,
-    `[${id}a][${id}g]blend=all_mode=overlay:all_opacity=0.62,format=yuv420p[${to}]`,
-  ] }) },
-  /** Zwei Welten: links kalt und grau, rechts warm. Mit dem letzten Kill gewinnt die warme Seite. */
-  worlds: { draw: (ctx) => {
-    const top = peak(ctx);
-    const win = top ? `if(gte(t,${n(top.t + 0.2)}),1-exp(-3*(t-${n(top.t + 0.2)})),0)` : "0";
-    const side = `(0.5+0.05*sin(t*0.9))*(1-${win})-0.12*${win}`;
+  // Farbe: Filmlooks und Lichtkegel ---------------------------------------------------------------------------------------
+  blockbuster: tone("blockbuster"), midnight: tone("midnight"), noir: tone("noir"), steel: tone("steel"), cyber: tone("cyber"),
+  dusk: tone("dusk"), celluloid: tone("celluloid"), bleach: tone("bleach"), cctv: tone("cctv"), twotone: tone("twotone"), fever: tone("fever"),
+  /** Lichtkegel: Nur um das Fadenkreuz ist Licht. Vor dem entscheidenden Kill wird der Kegel enger, danach geht das Licht wieder auf. */
+  spot: { both: true, draw: (ctx) => {
+    // Die Nahaufnahme im Short hat keinen Kegel, aber dasselbe Licht wie das Bild darüber.
+    if (ctx.close) return { graph: (from, to, id) => [`[${from}]${toneChain("stage", id, ctx)}[${to}]`] };
+    const top = peak(ctx), { width: w, height: h } = ctx;
+    const a = top ? since(ctx, top, 2.2) : 0, b = Math.max(a + 0.3, (top?.t ?? 0) - 0.35), c = (top?.t ?? 0) + 0.3;
+    const radius = top && top.t > 0.9 ? `if(lt(t,${n(c)}),0.42-0.2*${ease(`min(1,max(0,(t-${n(a)})/${n(b - a)}))`)},0.22+0.5*(1-exp(-1.3*(t-${n(c)}))))` : "0.4";
+    // Steht der Gegner schon im Bild, wandert das Licht zu ihm und kommt mit dem Schuss zur Mitte zurück.
+    const paths = ctx.hits.filter((hit) => hit.aim?.length > 1).map((hit) => ({ points: hit.aim, start: hit.aim[0].t - 0.35, end: hit.t }));
+    const shift = (axis) => paths.map(({ points, start, end }) => `if(between(t,${n(start)},${n(end)}),${ease(`min(1,(t-${n(start)})/0.35)`)}*min(1,(${n(end)}-t)/0.12)*if(lt(t,${n(points[0].t)}),${n(points[0][axis])},${follow(points, axis)}),0)`).join("+");
+    const pad = paths.length ? 0.45 : 0, bw = even(w + 2 * pad * h), bh = even(h + 2 * pad * h);
+    const moved = paths.length ? `,crop=${w}:${h}:x='${n((bw - w) / 2)}-${h}*min(${pad},max(-${pad},${shift("x")}))':y='${n((bh - h) / 2)}-${h}*min(${pad},max(-${pad},${shift("y")}))':exact=1` : "";
     return { graph: (from, to, id) => [
-      `[${from}]split[${id}a][${id}b]`,
-      `[${id}a]colorbalance=rm=0.07:bm=-0.08:rh=0.03,eq=saturation=1.08[${id}w]`,
-      `[${id}b]hue=s=0.12,colorbalance=rs=-0.08:bs=0.14:rm=-0.08:bm=0.14,eq=contrast=1.12:brightness=-0.04[${id}k]`,
-      `${plate(ctx.width * 2, ctx.height, ctx.fps, `255*clip((${ctx.width}+(H/2-Y)*0.18-X)/3+0.5,0,1)`)},${still(ctx)},crop=${ctx.width}:${ctx.height}:x='${ctx.width}*(1-(${side}))':y=0[${id}m]`,
-      `[${id}k][${id}m]alphamerge[${id}l]`, `[${id}w][${id}l]overlay=0:0,format=yuv420p[${to}]`,
+      `[${from}]${toneChain("stage", id, ctx)},split[${id}x][${id}y]`, `[${id}y]lutyuv=y='16+(val-16)*0.2':u='130+(val-128)*0.4':v='127+(val-128)*0.4'[${id}z]`,
+      `${plate(bw, bh, ctx.fps, `255*clip(hypot((X-W/2)/${h}*0.86,(Y-H/2)/${h})/1.2,0,1)`)},${still(ctx)}${moved},eq=brightness='-(${radius})/1.2':eval=frame,lut=c0='clip(val*3.4,0,255)'[${id}m]`,
+      `[${id}z][${id}m]alphamerge[${id}l]`, `[${id}x][${id}l]overlay=0:0,format=yuv420p[${to}]`,
     ] };
   } },
-  /** Farbinsel: Nur um das Fadenkreuz herum bleibt Farbe, der Rest ist grau. */
-  spot: { draw: (ctx) => ({ graph: (from, to, id) => [
-    `[${from}]split[${id}a][${id}b]`, `[${id}b]hue=s=0,eq=brightness=-0.07:contrast=1.1[${id}g]`,
-    `${plate(ctx.width, ctx.height, ctx.fps, "255*clip((hypot((X-W/2)/H,(Y-H/2)/H)-0.2)/0.16,0,1)")}[${id}m]`,
-    `[${id}g][${id}m]alphamerge[${id}l]`, `[${id}a][${id}l]overlay=0:0,format=yuv420p[${to}]`,
-  ] }) },
 
-  // Tempo --------------------------------------------------------------------------------------------------------------------
+  // Tempo -----------------------------------------------------------------------------------------------------------------
   /** Vorgriff: Der Blick auf den entscheidenden Moment ist blass und eng, damit man ihn als Vorschau versteht. */
   tease: { both: true, draw: (ctx) => {
     if (!ctx.teases.length) return null;
@@ -185,12 +252,12 @@ export const LAYERS = {
     ] } : null;
   } },
 
-  // Kamera und Tiefe ---------------------------------------------------------------------------------------------------------
+  // Kamera und Tiefe ------------------------------------------------------------------------------------------------------
   /** Seitfahrt: Das Bild gleitet in der Zeitlupe langsam zur Seite, je Szene in die andere Richtung. */
   slide: { both: true, draw: (ctx) => {
     const late = calm(ctx, { after: 0.02, tail: 0.5 });
     return late.length ? { zoom: late.map(({ t, end }) => `if(between(t,${n(t)},${n(end)}),0.2*min(1,min((t-${n(t)})/0.35,(${n(end)}-t)/0.35)),0)`),
-      x: late.map(({ t, end }, k) => `if(between(t,${n(t)},${n(end)}),${(ctx.index + k) % 2 ? "-" : ""}0.095*min(1,min((t-${n(t)})/0.35,(${n(end)}-t)/0.35))*(2*(t-${n(t)})/${n(end - t)}-1),0)`) } : null;
+      x: late.map(({ t, end }, k) => `if(between(t,${n(t)},${n(end)}),${way(ctx.hits.findLast((h) => h.t <= t + 0.01), (ctx.index + k) % 2 ? -1 : 1) < 0 ? "-" : ""}0.095*min(1,min((t-${n(t)})/0.35,(${n(end)}-t)/0.35))*(2*(t-${n(t)})/${n(end - t)}-1),0)`) } : null;
   } },
   /** Enge, dann Weite: Das Bild zieht sich vor dem Schuss zusammen und öffnet sich danach langsam. */
   breathe: { both: true, draw: (ctx) => {
@@ -199,141 +266,135 @@ export const LAYERS = {
     const a = Math.max(0, top.t - 1.6);
     return { zoom: [`if(gte(t,${n(a)})*lt(t,${n(top.t - 0.05)}),0.3*(t-${n(a)})/${n(top.t - 0.05 - a)}*(t-${n(a)})/${n(top.t - 0.05 - a)},0)`, `if(gte(t,${n(top.t - 0.05)}),0.3*exp(-2.2*max(0,(t-${n(top.t + 0.15)}))),0)`] };
   } },
-  /** Wölbung: Nach dem Schuss wölbt sich die Bildmitte wie in einer Helmkamera nach vorn. */
+  /** Wölbung: Nach dem Schuss wölbt sich die Bildmitte nach vorn wie in einer Helmkamera und flacht wieder ab. */
   fisheye: { draw: (ctx) => {
-    const late = calm(ctx, { after: 0.2, tail: 0.4, least: 0.5 });
-    return late.length ? { graph: twin(ctx, late, (from, to, id) => [
-      `[${from}]lenscorrection=k1=0.42:k2=0.16:i=bilinear:enable='${inside(late)}',crop=${even(ctx.width / 1.56)}:${even(ctx.height / 1.56)},scale=${ctx.width}:${ctx.height},setsar=1[${to}]`,
-    ], { rise: 0.14, fall: 0.2 }) } : null;
+    const late = calm(ctx, { after: 0.16, tail: 0.5, least: 0.5 });
+    if (!late.length) return null;
+    const levels = [0.07, 0.16, 0.27, 0.37, 0.44].map((k) => {
+      // So weit muss das Bild herangeholt werden, damit am Rand nichts fehlt.
+      let lo = 0.5, hi = 1;
+      for (let i = 0; i < 30; i++) { const c = (lo + hi) / 2; if (c * (1 + k * c * c + 0.4 * k * c ** 4) < 1) lo = c; else hi = c; }
+      return { k, zoom: 1.004 / lo };
+    });
+    const spans = late.flatMap(({ t, end }) => levels.flatMap(({ k, zoom }, i) => {
+      const a = t + i * 0.04, b = i === levels.length - 1 ? end - 0.2 : a + 0.04, c = end - 0.2 + (levels.length - 2 - i) * 0.05;
+      return [{ k, zoom, a, b }, ...(i < levels.length - 1 ? [{ k, zoom, a: c, b: c + 0.05 }] : [])];
+    }));
+    const on = ({ a, b }) => `gte(t,${n(a)})*lt(t,${n(b)})`;
+    const zoom = `(1+${spans.map((s) => `${n(s.zoom - 1)}*${on(s)}`).join("+")})`;
+    return { graph: (from, to, id) => [
+      `[${from}]split[${id}a][${id}b]`,
+      `[${id}b]${levels.map(({ k }) => `lenscorrection=k1=${n(k)}:k2=${n(k * 0.4)}:i=bilinear:enable='${spans.filter((s) => s.k === k).map(on).join("+")}'`).join(",")},scale=w='2*ceil(${ctx.width}*${zoom}/2)':h='2*ceil(${ctx.height}*${zoom}/2)':eval=frame:flags=bilinear[${id}c]`,
+      `[${id}a][${id}c]overlay=x='(W-w)/2':y='(H-h)/2':eval=frame:enable='${inside(late)}',format=yuv420p[${to}]`,
+    ] };
   } },
-  /** Miniatur: Oben und unten wird es unscharf und bunter, die Szene wirkt wie ein Modell. */
-  mini: { draw: (ctx) => {
-    const late = calm(ctx);
-    return late.length ? { graph: twin(ctx, late, (from, to, id) => [
-      `[${from}]eq=saturation=1.14:contrast=1.05,split[${id}a][${id}b]`, `[${id}b]gblur=sigma=${ctx.px(17)}:enable='${inside(late)}'[${id}c]`,
-      `${plate(ctx.width, ctx.height, ctx.fps, "255*clip((abs(Y/H-0.52)-0.13)/0.14,0,1)")}[${id}m]`, `[${id}c][${id}m]alphamerge[${id}l]`, `[${id}a][${id}l]overlay=0:0[${to}]`,
-    ]) } : null;
-  } },
-  /** Prisma: Links und rechts bricht sich das Bild wie durch ein Glas vor der Linse. */
+  /** Prisma: Am Rand bricht sich das Bild wie durch ein geschliffenes Glas vor der Linse, die Mitte bleibt klar. */
   prism: { draw: (ctx) => {
     const late = calm(ctx);
-    const w = even(ctx.width * 0.34);
+    const { width: w, height: h } = ctx;
+    const ring = (from, to, id, zoom, turn, mix) => [
+      `[${from}]scale=${even(w * zoom)}:${even(h * zoom)}:flags=bilinear,crop=${w}:${h}:(iw-ow)/2+${turn * ctx.px(26)}:(ih-oh)/2,chromashift=cbh=${turn * ctx.px(12)}:crh=${-turn * ctx.px(12)},eq=saturation=1.35[${id}v]`,
+      `${plate(w, h, ctx.fps, `${mix}*clip((hypot((X-W/2)/W,(Y-H/2)/H)-0.17)/0.2,0,1)*clip(0.5${turn > 0 ? "+" : "-"}(X-W/2)/W*1.6,0,1)`)}[${id}w]`, `[${id}v][${id}w]alphamerge[${to}]`,
+    ];
     return late.length ? { graph: twin(ctx, late, (from, to, id) => [
-      `[${from}]split=3[${id}a][${id}b][${id}c]`,
-      `${plate(w, ctx.height, ctx.fps, `215*clip((W*(0.82-0.3*Y/H)-X)/(W*0.1),0,1)`)},split[${id}m][${id}o]`,
-      `[${id}b]crop=${w}:${ctx.height}:${even(ctx.width * 0.33)}:0,chromashift=cbh=${ctx.px(20)}:crh=${-ctx.px(20)},eq=brightness=0.05[${id}d]`, `[${id}d][${id}m]alphamerge[${id}l]`,
-      `[${id}c]crop=${w}:${ctx.height}:${even(ctx.width * 0.33)}:0,hflip,chromashift=cbh=${-ctx.px(20)}:crh=${ctx.px(20)},eq=brightness=0.05[${id}e]`, `[${id}o]hflip,vflip[${id}q]`, `[${id}e][${id}q]alphamerge[${id}r]`,
-      `[${id}a][${id}l]overlay=0:0[${id}x]`, `[${id}x][${id}r]overlay=W-w:0[${to}]`,
+      `[${from}]split=3[${id}a][${id}b][${id}c]`, ...ring(`${id}b`, `${id}d`, `${id}e`, 1.13, 1, 165), ...ring(`${id}c`, `${id}f`, `${id}g`, 1.13, -1, 165),
+      `[${id}a][${id}d]overlay=0:0[${id}x]`, `[${id}x][${id}f]overlay=0:0[${to}]`,
     ]) } : null;
   } },
-  /** Farbspur: Rot, Grün und Blau kommen aus drei Augenblicken. Was steht, bleibt normal; was sich bewegt, zieht Farben nach. */
-  ghost: { draw: (ctx) => {
-    const late = calm(ctx, { after: 0.85, tail: 0.5 });
-    return late.length ? { graph: twin(ctx, late, (from, to, id) => [
-      `[${from}]format=gbrp,split=3[${id}a][${id}b][${id}c]`,
-      `[${id}b]tpad=start=8:start_mode=clone[${id}d]`, `[${id}c]tpad=start=16:start_mode=clone[${id}e]`,
-      `[${id}a][${id}d]blend=all_mode=normal:c0_opacity=1:c1_opacity=0:c2_opacity=1:shortest=1[${id}f]`, `[${id}f][${id}e]blend=all_mode=normal:c0_opacity=1:c1_opacity=1:c2_opacity=0:shortest=1,format=yuv420p[${to}]`,
-    ]) } : null;
-  } },
-  /** Lichtstreifen: Helle Stellen ziehen wie bei einer Kinolinse lange blaue Streifen. Rund um den Schuss sind sie aus. */
-  flare: { draw: (ctx) => ({ graph: (from, to, id) => [
+  /** Kinolinse: Helle Stellen ziehen feine, lange Lichtstreifen wie bei einer anamorphen Linse. Rund um den Schuss sind sie aus. */
+  flare: { both: true, draw: (ctx) => ({ graph: (from, to, id) => [
     `[${from}]split[${id}a][${id}b]`,
-    `[${id}b]scale=iw/2:ih/2,lutyuv=y='clip((val-158)*4,0,255)':u=128:v=128,gblur=sigma=${ctx.px(85)}:sigmaV=${n(Math.max(0.6, ctx.px(2) / 2))},lutyuv=y='clip(val*5,0,255)',scale=${ctx.width}:${ctx.height},${dim(quiet(ctx))},format=gbrp,colorchannelmixer=rr=0.25:gg=0.55:bb=1[${id}c]`,
-    `[${id}a]format=gbrp[${id}d]`, `[${id}d][${id}c]blend=all_mode=screen:all_opacity=0.75,format=yuv420p[${to}]`,
+    `[${id}b]scale=${even(ctx.width / 4)}:${even(ctx.height / 4)}:flags=area,format=gray,lut=c0='clip((val-176)*4,0,255)',gblur=sigma=${n(ctx.px(150) / 4)}:sigmaV=0.45,lut=c0='clip(val*3.2,0,230)',${dim(quiet(ctx))},` +
+      `format=yuv444p,shuffleplanes=0:0:0,lutyuv=y='val*0.8':u='128+clip(val*0.3,0,52)':v='128-clip(val*0.2,0,34)',scale=${ctx.width}:${ctx.height}:flags=bicubic,format=yuv420p[${id}c]`,
+    `[${id}a][${id}c]blend=c0_mode=screen:c1_mode=grainmerge:c2_mode=grainmerge,format=yuv420p[${to}]`,
   ] }) },
 
-  // Oberfläche ---------------------------------------------------------------------------------------------------------------
-  /** Ölbild: Die Zeitlupe wird zum gemalten Bild mit breiten Farbflecken. */
-  paint: { draw: (ctx) => {
-    const late = calm(ctx);
-    const on = inside(late);
-    return late.length ? { graph: twin(ctx, late, (from, to, id) => [`[${from}]median=radius=${ctx.px(13)}:percentile=0.6:enable='${on}',median=radius=${ctx.px(6)}:enable='${on}',unsharp=9:9:1.6:9:9:0.8:enable='${on}',eq=saturation=1.14:contrast=1.05:enable='${on}'[${to}]`]) } : null;
+  // Oberfläche ------------------------------------------------------------------------------------------------------------
+  /** Skizzenbuch: Außen ist die Szene mit Bleistift auf Papier gezeichnet, um das Fadenkreuz bleibt sie echt. Jeder Kill malt sie ganz aus. */
+  pencil: { draw: (ctx) => {
+    const wide = ctx.hits.map((h) => `if(gte(t,${n(h.t)}),${ease(`min(1,(t-${n(h.t)})/0.3)`)}*(1-${ease(`min(1,max(0,(t-${n(h.t + Math.max(h.slow, 0.5) + 0.1)})/0.5))`)}),0)`).join("+") || "0";
+    return { graph: (from, to, id) => [
+      `[${from}]split=3[${id}a][${id}b][${id}c]`, ...strokes(ctx, `${id}b`, `${id}p`, `${id}q`, 12),
+      // Schattierung: dunkle Flächen behalten etwas Grafit.
+      `[${id}c]scale=${even(ctx.width / 2)}:${even(ctx.height / 2)}:flags=bilinear,format=gray,lut=c0='clip(118+val*0.95,0,255)'[${id}s]`,
+      `[${id}p]lut=c0='clip((val-150)*2.35,0,255)'[${id}r]`, `[${id}r][${id}s]blend=all_mode=multiply,scale=${ctx.width}:${ctx.height}:flags=bicubic,noise=c0s=7,format=gbrp,curves=r='0/0.15 1/0.965':g='0/0.14 1/0.94':b='0/0.17 1/0.88',format=yuv420p[${id}t]`,
+      ...ragged(ctx, `${id}n`, `${id}o`, 211), `${plate(ctx.width, ctx.height, ctx.fps, "255*clip(hypot((X-W/2)/H*0.78,(Y-H/2)/H)/1.3,0,1)")}[${id}e]`,
+      `[${id}o][${id}e]blend=all_mode=normal:all_opacity=0.16,${still(ctx)},eq=brightness='-0.3-0.75*min(1,${wide})':eval=frame,lut=c0='clip(val*9,0,255)'[${id}m]`,
+      `[${id}t][${id}m]alphamerge[${id}l]`, `[${id}a][${id}l]overlay=0:0,format=yuv420p[${to}]`,
+    ] };
   } },
-  /** Zeitungsdruck: Das Bild zerfällt in Druckpunkte auf hellem Papier. */
-  print: { draw: (ctx) => {
-    const late = calm(ctx), p = Math.max(4, ctx.px(13));
-    return late.length ? { graph: twin(ctx, late, (from, to, id) => [
-      `[${from}]hue=s=0.35,eq=contrast=1.25:brightness=0.06,format=yuv420p[${id}a]`,
-      `${plate(ctx.width, ctx.height, ctx.fps, `128+62*(cos((X+Y)*${n((Math.PI * 1.414) / p)})+cos((X-Y)*${n((Math.PI * 1.414) / p)}))`)},format=yuv420p[${id}m]`,
-      `[${id}a][${id}m]blend=c0_mode=linearlight:c0_opacity=0.9:c1_mode=normal:c1_opacity=1:c2_mode=normal:c2_opacity=1,curves=r='0/0.1 1/0.98':g='0/0.08 1/0.94':b='0/0.14 1/0.82',format=yuv420p[${to}]`,
-    ]) } : null;
-  } },
-  /** Neonkanten: Nur die Umrisse leuchten, der Rest sinkt ins Dunkle. */
+  /** Neonkanten: In der Zeitlupe leuchten nur die Umrisse, links violett und rechts türkis, der Rest sinkt ins Dunkle. */
   neonline: { draw: (ctx) => {
     const late = calm(ctx);
     return late.length ? { graph: twin(ctx, late, (from, to, id) => [
-      `[${from}]split[${id}a][${id}b]`, `[${id}a]eq=brightness=-0.22:saturation=0.5,colorbalance=rm=0.08:bm=0.22,format=gbrp[${id}c]`,
-      `[${id}b]${lines(ctx, late)},split[${id}d][${id}e]`, `[${id}e]gblur=sigma=${ctx.px(4)}:enable='${inside(late)}',lutyuv=y='clip(val*2.2,0,255)'[${id}f]`,
-      `[${id}d][${id}f]blend=all_mode=screen,scale=${ctx.width}:${ctx.height},format=gbrp,colorchannelmixer=rr=0.95:gg=0.45:bb=1[${id}g]`, `[${id}c][${id}g]blend=all_mode=screen,format=yuv420p[${to}]`,
+      `[${from}]split[${id}a][${id}b]`, `[${id}a]eq=brightness=-0.3:contrast=0.9:saturation=0.35,colorbalance=rm=0.04:bm=0.2:bs=0.06,format=gbrp[${id}c]`,
+      ...strokes(ctx, `${id}b`, `${id}d`, `${id}e`, 7), `[${id}d]lut=c0='clip((236-val)*2.4,0,255)',split[${id}f][${id}g]`, `[${id}g]gblur=sigma=${ctx.px(9)},lut=c0='clip(val*1.5,0,255)'[${id}h]`,
+      `[${id}f][${id}h]blend=all_mode=screen,scale=${ctx.width}:${ctx.height}:flags=bicubic,format=gbrp[${id}i]`,
+      `color=c=black:s=${ctx.width}x${ctx.height}:r=${ctx.fps}:d=1,trim=end_frame=1,format=gbrp,geq=r='255-215*clip(X/W*1.4-0.2,0,1)':g='70+175*clip(X/W*1.4-0.2,0,1)':b=255[${id}k]`,
+      `[${id}i][${id}k]blend=all_mode=multiply[${id}j]`, `[${id}c][${id}j]blend=all_mode=screen,format=yuv420p[${to}]`,
     ]) } : null;
   } },
-  /** Abtaster: Eine goldene Linie fährt nach dem Schuss durchs Bild, dahinter steht kurz die Umrisszeichnung. */
+  /** Zielerfassung: Eine Lichtlinie fährt nach dem Schuss durchs Bild, dahinter steht die Szene als leuchtender Bauplan. Vor dem nächsten Schuss fährt sie zurück. */
   scan: { draw: (ctx) => {
-    const late = calm(ctx, { tail: 0.8, least: 0.7 });
-    if (!late.length) return null;
-    const band = 0.34, H = ctx.height;
-    const go = late.map(({ t, end }) => `if(between(t,${n(t)},${n(end)}),(t-${n(t)})/${n(end - t)},0)`).join("+");
-    // Unterkante des Bands, läuft von oben bis unter das Bild hinaus.
-    const edge = `${H}*${n(1 + band)}*(${go})`;
-    return { graph: (from, to, id) => [
-      `[${from}]split[${id}a][${id}b]`,
-      `[${id}b]split[${id}x][${id}y]`, `[${id}x]${lines(ctx, late)},scale=${ctx.width}:${ctx.height},format=gbrp,colorchannelmixer=rr=0.95:gg=0.8:bb=0.45[${id}q]`,
-      `[${id}y]hue=s=0,eq=brightness=-0.2:contrast=0.8,format=gbrp,colorchannelmixer=rr=0.62:gg=0.42:bb=1.05[${id}v]`, `[${id}v][${id}q]blend=all_mode=screen,format=yuv420p[${id}e]`,
-      `${plate(ctx.width, H * 3, ctx.fps, `255*between(Y,${H * 2 - Math.round(band * H)},${H * 2})*clip((Y-${H * 2 - Math.round(band * H)})/${n(band * H * 0.5)},0,1)`)},${still(ctx)},crop=${ctx.width}:${H}:x=0:y='max(0,${H * 2}-(${edge}))'[${id}m]`,
-      `[${id}e][${id}m]alphamerge[${id}l]`, `[${id}a][${id}l]overlay=0:0:enable='${inside(late)}'[${id}o]`,
-      `color=c=${GOLD}:s=${ctx.width}x${2 * ctx.px(2)}:r=${ctx.fps}:d=${n(ctx.duration + 0.5)}[${id}g]`, `[${id}o][${id}g]overlay=x=0:y='${edge}':eval=frame:enable='${inside(late)}',format=yuv420p[${to}]`,
-    ] };
+    const late = calm(ctx, { tail: 0.9, least: 0.9 }), locks = lockOn(ctx);
+    if (!late.length) return locks.length ? { graph: chain(locks) } : null;
+    const { width: w, height: h } = ctx, strip = even(ctx.px(90));
+    const edge = `(${late.map(({ t, end }) => `if(between(t,${n(t)},${n(end)}),${ease(`min(1,min((t-${n(t)})/0.42,(${n(end)}-t)/0.36))`)},0)`).join("+")})`;
+    return { graph: chain([...locks, (from, to, id) => [
+      `[${from}]split=3[${id}a][${id}b][${id}c]`, ...strokes(ctx, `${id}b`, `${id}d`, `${id}e`, 7),
+      `[${id}d]lut=c0='clip((240-val)*2.6,0,255)',split[${id}f][${id}g]`, `[${id}g]gblur=sigma=${ctx.px(7)}[${id}h]`,
+      `[${id}f][${id}h]blend=all_mode=screen,scale=${w}:${h}:flags=bicubic,${paintIn([0.42, 0.93, 1])}[${id}i]`,
+      `[${id}c]format=gray,format=gbrp,curves=r='0/0.01 1/0.2':g='0/0.045 1/0.34':b='0/0.13 1/0.6',drawgrid=w=${ctx.px(60)}:h=${ctx.px(60)}:t=1:c=0x7fdcff@0.1,format=gbrp[${id}j]`, `[${id}j][${id}i]blend=all_mode=screen,format=yuv420p[${id}k]`,
+      `${plate(w, h, ctx.fps, "255*(1-Y/H)")},${still(ctx)},eq=brightness='${edge}-1':eval=frame,lut=c0='clip(val*40,0,255)'[${id}m]`,
+      `[${id}k][${id}m]alphamerge[${id}l]`, `[${id}a][${id}l]overlay=0:0:enable='${inside(late)}'[${id}o]`,
+      `${plate(w, strip, ctx.fps, `255*min(1,exp(-pow((Y-H/2)/${n(ctx.px(2.2))},2))+0.5*exp(-pow((Y-H/2)/(H*0.17),2)))`)}[${id}q]`, `color=c=0xa8f0ff:s=${w}x${strip}:r=${ctx.fps}:d=1,trim=end_frame=1[${id}r]`, `[${id}r][${id}q]alphamerge[${id}s]`,
+      `[${id}o][${id}s]overlay=x=0:y='${h}*${edge}-h/2':eval=frame:enable='gt(${edge},0.002)*lt(${edge},0.998)',format=yuv420p[${to}]`,
+    ]]) };
   } },
 
-  // Geteilte Bilder ------------------------------------------------------------------------------------------------------------
-  /** Spiegelbild: Die Bildmitte klappt zur Seite auf, alles steht sich selbst gegenüber. */
+  // Geteilte Bilder -------------------------------------------------------------------------------------------------------
+  /** Spiegelsaal: Die Bildmitte steht in drei Spiegeln nebeneinander, die Kanten gehen nahtlos ineinander über. Die Kamera fährt langsam heran. */
   mirror: { draw: (ctx) => {
-    const late = calm(ctx);
-    return late.length ? { graph: twin(ctx, late, (from, to, id) => [`[${from}]crop=${even(ctx.width / 2)}:${ctx.height}:${even(ctx.width * 0.22)}:0,split[${id}a][${id}b]`, `[${id}b]hflip[${id}c]`, `[${id}a][${id}c]hstack,scale=${ctx.width}:${ctx.height},setsar=1[${to}]`], { rise: 0.1, fall: 0.12 }) } : null;
+    const late = calm(ctx), { width: w, height: h } = ctx, part = even(w / 3);
+    return late.length ? {
+      zoom: late.map(({ t, end }) => `if(between(t,${n(t)},${n(end)}),0.14*(t-${n(t)})/${n(end - t)},0)`),
+      graph: twin(ctx, late, (from, to, id) => [
+        `[${from}]crop=${part}:${h}:${even(w / 3)}:0,split=3[${id}a][${id}b][${id}c]`, `[${id}b]hflip[${id}d]`, `[${id}c]hflip[${id}e]`, `[${id}d][${id}a][${id}e]hstack=inputs=3,scale=${w}:${h},setsar=1,format=yuv420p[${id}f]`,
+        ...shade(ctx, `${id}f`, to, `${id}g`, "0*st(0,abs(X/W-0.5))+255*(1-0.3*exp(-pow((ld(0)-1/6)/0.007,2)))*(1-0.5*clip((ld(0)-1/6)*3,0,1))"),
+      ], { rise: 0.05, fall: 0.05 }),
+    } : null;
   } },
-  /** Monitorwand: Zwölf Bildschirme zeigen die Szene, jeder zweite näher und in Violett. */
+  /** Kontrollraum: Das Bild fährt zurück und wird zum mittleren Monitor einer ganzen Wand, auf der andere Ausschnitte derselben Szene laufen. */
   wall: { draw: (ctx) => {
-    const late = calm(ctx), w = ctx.width / 4, h = ctx.height / 3, line = 2 * ctx.px(5);
-    return late.length ? { graph: twin(ctx, late, (from, to, id) => [
-      `[${from}]split[${id}a][${id}b]`, `[${id}b]tpad=start=7:start_mode=clone,crop=${even(ctx.width / 1.7)}:${even(ctx.height / 1.7)},scale=${ctx.width}:${ctx.height},setsar=1,colorbalance=rm=0.14:gm=-0.12:bm=0.26[${id}c]`,
-      `${plate(ctx.width, ctx.height, ctx.fps, `255*mod(floor(X/${n(w)})+floor(Y/${n(h)}),2)`)}[${id}m]`, `[${id}c][${id}m]alphamerge[${id}l]`,
-      `[${id}a][${id}l]overlay=0:0:shortest=1,drawgrid=x=${-line / 2}:y=${-line / 2}:w=${n(w)}:h=${n(h)}:t=${line}:c=black[${to}]`,
-    ], { rise: 0.08, fall: 0.1 }) } : null;
-  } },
-  /** Zeitscheiben: Acht Streifen zeigen die Szene, jeder ein wenig später als der vorige. */
-  slices: { draw: (ctx) => {
-    const late = calm(ctx, { tail: 0.6 }), count = 8;
-    const at = (k) => even((ctx.width * k) / count);
-    return late.length ? { graph: twin(ctx, late, (from, to, id) => [
-      `[${from}]split=${count}${Array.from({ length: count }, (_, k) => `[${id}i${k}]`).join("")}`,
-      ...Array.from({ length: count }, (_, k) => `[${id}i${k}]${k ? `tpad=start=${k * 4}:start_mode=clone,` : ""}crop=${at(k + 1) - at(k)}:${ctx.height}:${at(k)}:0${k ? `,drawbox=x=0:y=0:w=${ctx.px(3)}:h=ih:c=black@0.55:t=fill` : ""}[${id}o${k}]`),
-      `${Array.from({ length: count }, (_, k) => `[${id}o${k}]`).join("")}hstack=inputs=${count}:shortest=1[${to}]`,
-    ], { rise: 0.1, fall: 0.2 }) } : null;
-  } },
-  /** Bild im Bild im Bild: Die Szene wiederholt sich nach innen, jedes Mal kleiner. */
-  echo: { draw: (ctx) => {
-    const late = calm(ctx), line = ctx.px(4);
-    const scales = [0.74, 0.54, 0.385];
-    return late.length ? { graph: twin(ctx, late, (from, to, id) => [
-      `[${from}]split=4[${id}s0][${id}i0][${id}i1][${id}i2]`,
-      ...scales.flatMap((s, k) => [`[${id}i${k}]${`tpad=start=${(k + 1) * 4}:start_mode=clone,`}scale=${even(ctx.width * s)}:${even(ctx.height * s)},setsar=1,drawbox=x=0:y=0:w=iw:h=ih:t=${line}:c=${k % 2 ? "0x8b5cf6" : GOLD}[${id}o${k}]`,
-        `[${id}s${k}][${id}o${k}]overlay=(W-w)/2:(H-h)/2:shortest=1[${k === 2 ? to : `${id}s${k + 1}`}]`]),
-    ], { rise: 0.12, fall: 0.15 }) } : null;
-  } },
-  /** Schwebendes Bild: Die Szene löst sich als Tafel vom Hintergrund und dreht sich leicht im Raum. */
-  panel: { draw: (ctx) => {
-    const late = calm(ctx, { tail: 0.7 });
+    const late = calm(ctx, { tail: 0.7, least: 0.8 });
     if (!late.length) return null;
-    const { width: w, height: h } = ctx, line = ctx.px(5), edge = 4;
-    const iw = even(w * 0.8), ih = even(h * 0.8);
-    const turn = `(0.11*(${late.map(({ t, end }) => `if(between(on/${ctx.fps},${n(t)},${n(end)}),1-2*(on/${ctx.fps}-${n(t)})/${n(end - t)},0)`).join("+")}))`;
-    const l = `max(0,${turn})`, r = `max(0,-${turn})`;
-    return { graph: twin(ctx, late, (from, to, id) => [
-      `[${from}]split[${id}a][${id}b]`, `[${id}a]gblur=sigma=${ctx.px(30)}:enable='${inside(late)}',eq=brightness=-0.2:saturation=0.7[${id}c]`,
-      `[${id}b]scale=${iw}:${ih},setsar=1,drawbox=x=0:y=0:w=iw:h=ih:t=${line}:c=${GOLD},format=yuva420p,pad=${iw + 2 * edge}:${ih + 2 * edge}:${edge}:${edge}:color=black@0,` +
-        `perspective=x0='W*${l}*0.35':y0='H*${l}':x1='W-W*${r}*0.35':y1='H*${r}':x2='W*${l}*0.35':y2='H-H*${l}':x3='W-W*${r}*0.35':y3='H-H*${r}':sense=destination:eval=frame[${id}d]`,
-      `[${id}c][${id}d]overlay=(W-w)/2:(H-h)/2[${to}]`,
-    ], { rise: 0.14, fall: 0.18 }) };
+    const { width: w, height: h, px } = ctx, gap = 2 * px(8), tw = even(w * 0.5), th = even(h * 0.5), mw = tw - gap, mh = th - gap;
+    const p = `(${swellIn(late, 0.42, 0.34)})`, on = inside(late), line = Math.max(3, px(4));
+    // Andere Kameras: [Breite des Ausschnitts, links, oben] als Anteile.
+    const feeds = [[0.42, 0.29, 0.3, 4], [0.6, 0, 0.16, 9], [0.6, 0.4, 0.2, 14], [1, 0, 0, 7]];
+    const grid = [1, 0, 2, 3, null, 0, 2, 3, 1];
+    const uses = feeds.map((_, k) => grid.flatMap((g, i) => (g === k ? [i] : [])));
+    return { graph: (from, to, id) => [
+      `[${from}]split=3[${id}o][${id}a][${id}b]`, `[${id}b]scale=${even(w * 0.75)}:${even(h * 0.75)}:flags=fast_bilinear,split=${feeds.length}${feeds.map((_, k) => `[${id}i${k}]`).join("")}`,
+      ...feeds.map(([size, x, y, late], k) => `[${id}i${k}]tpad=start=${late}:start_mode=clone,crop=iw*${size}:ih*${size}:iw*${x}:ih*${y},scale=${mw}:${mh}:flags=bilinear,setsar=1,pad=${tw}:${th}:${gap / 2}:${gap / 2}:color=0x020305${uses[k].length > 1 ? `,split=${uses[k].length}` : ""}${uses[k].map((i) => `[${id}c${i}]`).join("")}`),
+      `color=c=0x020305:s=${tw}x${th}:r=${ctx.fps}:d=${n(ctx.duration + 1)},format=yuv420p[${id}c4]`,
+      ...[0, 1, 2].map((r) => `${[0, 1, 2].map((c) => `[${id}c${r * 3 + c}]`).join("")}hstack=inputs=3[${id}r${r}]`), `[${id}r0][${id}r1][${id}r2]vstack=inputs=3,crop=${w}:${h},${under(ctx, "cctv", `${id}t`)},drawgrid=w=0:h=${line}:t=1:c=black@0.3[${id}w]`,
+      ...shade(ctx, `${id}w`, `${id}v`, `${id}s`, "255*(1-0.5*clip(hypot((X-W/2)/W,(Y-H/2)/H)/0.72,0,1))"),
+      `[${id}a]scale=w='2*round(${w}*(1-${n(1 - mw / w)}*${p})/2)':h='2*round(${h}*(1-${n(1 - mh / h)}*${p})/2)':eval=frame:flags=bilinear[${id}m]`,
+      `[${id}v][${id}m]overlay=x='(W-w)/2':y='(H-h)/2':eval=frame:shortest=1[${id}f]`, `[${id}o][${id}f]overlay=0:0:enable='${on}',format=yuv420p[${to}]`,
+    ] };
+  } },
+  /** Zeitscheiben: Nach dem Schuss schießen fünf Bildstreifen abwechselnd nach oben und unten auseinander und rasten wieder ein. */
+  slices: { draw: (ctx) => {
+    const late = calm(ctx, { after: 0.2, tail: 0.4 }), count = 5, { width: w, height: h } = ctx;
+    const at = (k) => even((w * k) / count);
+    const kick = (k) => late.map(({ t }) => `if(gte(t,${n(t + k * 0.025)})*lt(t,${n(t + 1.1)}),((t-${n(t + k * 0.025)})/0.07)*exp(1-(t-${n(t + k * 0.025)})/0.07),0)`).join("+");
+    const on = late.map(({ t }) => `between(t,${n(t)},${n(t + 1)})`).join("+");
+    return late.length ? { graph: (from, to, id) => [
+      `[${from}]split=4[${id}a][${id}b][${id}c][${id}d]`, `[${id}b]vflip[${id}e]`, `[${id}d]vflip[${id}f]`, `[${id}e][${id}c][${id}f]vstack=inputs=3,split=${count}${Array.from({ length: count }, (_, k) => `[${id}i${k}]`).join("")}`,
+      ...Array.from({ length: count }, (_, k) => `[${id}i${k}]crop=${at(k + 1) - at(k)}:${h}:${at(k)}:'${h}${k % 2 ? "+" : "-"}${n(h * (0.3 - 0.03 * Math.abs(k - 2)))}*min(1,${kick(k)})'[${id}o${k}]`),
+      `${Array.from({ length: count }, (_, k) => `[${id}o${k}]`).join("")}hstack=inputs=${count}[${id}g]`, `[${id}a][${id}g]overlay=0:0:enable='${on}',format=yuv420p[${to}]`,
+    ] } : null;
   } },
   /** Erinnerungsfoto: Das Standbild nach dem Kill liegt als Abzug schief auf der unscharfen Szene. */
   photo: { draw: (ctx) => {
@@ -347,32 +408,57 @@ export const LAYERS = {
     ] };
   } },
 
-  // Der entscheidende Kill -----------------------------------------------------------------------------------------------------
-  /** Herzschlag: Vor dem letzten Kill pocht der Bildrand dunkelrot, immer schneller, und verstummt vor dem Schuss. */
-  heart: { draw: (ctx) => {
-    const top = peak(ctx);
-    if (!top || top.t < 1) return null;
-    const beats = [];
-    for (let t = top.t - 0.55, gap = 0.5; t > Math.max(0.05, top.t - 4) && beats.length < 7; t -= gap, gap += 0.06) beats.push(t);
-    const other = ctx.hits.filter((h) => h !== top);
-    const clear = beats.filter((t) => !other.some((h) => t > h.t - 0.55 && t < h.t + 0.3));
-    if (!clear.length) return null;
-    const at = clear.flatMap((t) => [[t, 1], [t + 0.17, 0.6]]).map(([t, v]) => `if(gte(t,${n(t)}),${n(v)}*min(1,(t-${n(t)})/0.05)*exp(-9*max(0,t-${n(t + 0.05)})),0)`).join("+");
-    const end = top.t - 0.12;
-    return { graph: (from, to, id) => cover(ctx, from, to, id, `${plate(ctx.width, ctx.height, ctx.fps, "255*clip((hypot((X-W/2)/W,(Y-H/2)/H)-0.24)/0.36,0,1)")},${still(ctx)},${dim(`1-min(1,${at})`)}`, "0x6a000c", `between(t,${n(Math.max(0, clear.at(-1) - 0.05))},${n(end)})`) };
-  } },
-  /** Engpass: Vor dem letzten Kill schieben sich dunkle Wände herein, danach geben sie das Bild frei. */
-  narrow: { draw: (ctx) => {
-    const top = peak(ctx);
-    if (!top || top.t < 1) return null;
-    const a = Math.max(0, top.t - 2), b = top.t - 0.35, c = top.t + 0.3, w = even(ctx.width * 0.17);
-    const open = `if(lt(t,${n(b)}),max(0,(t-${n(a)})/${n(b - a)})*max(0,(t-${n(a)})/${n(b - a)}),if(lt(t,${n(c)}),1,exp(-5*(t-${n(c)}))))`;
-    const wall = (flip) => `${plate(w, ctx.height, ctx.fps, "210+45*clip((W*0.75-X)/(W*0.75),0,1)")}${flip ? ",hflip" : ""}`;
+  // Stimmung in der Luft --------------------------------------------------------------------------------------------------
+  /** Glut: Funken steigen auf, nah und unscharf, weit und klein. Der Raum wird aschgrau, nur die Glut bleibt warm. */
+  embers: { both: true, draw: drift([
+    { cell: 96, share: 0.6, size: [0.035, 0.075], soft: 0.6, seed: 31, colour: "0xffb04a", move: [0.03, -0.2], streak: [1.5, 0.6] },
+    { cell: 210, share: 0.7, size: [0.03, 0.06], soft: 0.5, seed: 47, colour: "0xff7a1f", move: [-0.05, -0.36], streak: [1.7, 0.5] },
+    { cell: 380, share: 0.5, size: [0.06, 0.11], soft: 1, seed: 91, colour: "0xff6a1a", level: 0.7, move: [0.07, -0.55] },
+  ], { base: "ash" }) },
+  /** Schnee: Flocken in drei Tiefen, die nahen groß und unscharf. Das Licht wird kalt. */
+  snow: { both: true, draw: drift([
+    { cell: 64, share: 0.5, size: [0.05, 0.1], soft: 0.8, seed: 53, colour: "white", level: 0.75, move: [0.02, 0.1] },
+    { cell: 150, share: 0.5, size: [0.05, 0.1], soft: 0.9, seed: 61, colour: "white", level: 0.9, move: [-0.05, 0.24] },
+    { cell: 400, share: 0.5, size: [0.07, 0.13], soft: 1, seed: 97, colour: "0xeef4ff", level: 0.5, move: [-0.12, 0.5] },
+  ], { base: "frost" }) },
+  /** Regennacht: Feine Fäden fallen schräg, der Raum schimmert petrolblau wie nasser Asphalt. */
+  rain: { both: true, draw: drift([
+    { cell: 120, share: 0.75, size: [0.3, 0.46], soft: 0.9, seed: 71, low: 0.25, colour: "0xb9cdff", level: 0.7, move: [-0.12, 2.3], streak: [24, 1] },
+    { cell: 250, share: 0.75, size: [0.32, 0.5], soft: 0.9, seed: 83, low: 0.3, colour: "0xdfe8ff", level: 0.85, move: [-0.2, 3.6], streak: [36, 1] },
+  ], { base: "wet" }) },
+  /** Nebel: Dunst zieht flach über den Boden, das Bild wird silbern wie ein alter Schwarzweißfilm. */
+  haze: { both: true, draw: (ctx) => ({ graph: chain([look(ctx, "silver"), (from, to, id) => [
+    ...clouds(ctx, `${id}k`, `${id}n`, 131, [4, 9], 0.3),
+    // Mit seinem Spiegelbild daneben läuft der Dunst ohne Naht durch.
+    `[${id}n]lut=c0='clip((val-62)*1.7,0,235)',split[${id}o][${id}p]`, `[${id}p]hflip[${id}q]`,
+    `[${id}o][${id}q]hstack,${still(ctx)},scroll=h=${n(0.025 / ctx.fps)},crop=iw/2:ih:0:0[${id}w]`,
+    `${plate(ctx.width, ctx.height, ctx.fps, "235*clip((Y/H-0.36)/0.5,0,1)")},${still(ctx)}[${id}v]`,
+    `[${id}w][${id}v]blend=all_mode=multiply,${dim(quiet(ctx))},format=gray[${id}m]`,
+    `color=c=0xb4c0d4:s=${ctx.width}x${ctx.height}:r=${ctx.fps}:d=${n(ctx.duration + 0.5)}[${id}c]`, `[${id}c][${id}m]alphamerge[${id}l]`, `[${from}][${id}l]overlay=0:0,format=yuv420p[${to}]`,
+  ]]) }) },
+  /** Lichtleck: Warmes Licht wandert vom Rand ins Bild, wie auf altem Film. */
+  leak: { both: true, draw: (ctx) => ({ graph: chain([look(ctx, "ember"), (from, to, id) => [
+    `color=c=black:s=${even(ctx.width / 4) * 2}x${even(ctx.height / 4)}:r=${ctx.fps}:d=1,trim=end_frame=1,format=gbrp,geq=` +
+      ["r", "g", "b"].map((c, k) => `${c}='${[255, 128, 46][k]}*exp(-pow((X/W-0.13)/0.08,2)-pow((Y/H-0.3)/0.5,2))+${[235, 40, 62][k]}*exp(-pow((X/W-0.62)/0.07,2)-pow((Y/H-0.85)/0.55,2))'`).join(":") + `,${still(ctx)},scroll=h=${n(0.13 / ctx.fps)},crop=iw/2:ih:0:0,eq=brightness='-0.9*${quiet(ctx)}':saturation='1-${quiet(ctx)}':eval=frame,scale=${ctx.width}:${ctx.height},format=gbrp[${id}l]`,
+    `[${from}]format=gbrp[${id}a]`, `[${id}a][${id}l]blend=all_mode=screen:all_opacity=0.72:shortest=1,format=yuv420p[${to}]`,
+  ]]) }) },
+  /** Sonnenstrahlen: Schräge Lichtbahnen fallen von oben durch die Szene. */
+  rays: { both: true, draw: (ctx) => ({ graph: chain([look(ctx, "sun"), (from, to, id) => cover(ctx, from, to, id,
+    `${plate(even(ctx.width / 2), even(ctx.height / 2), ctx.fps, "0*st(0,atan2(X+W*0.15,Y+H*0.5))+150*clip(0.5+0.34*sin(ld(0)*23)+0.3*sin(ld(0)*41+1)+0.2*sin(ld(0)*67+2),0,1)*clip(1.15-hypot(X/W,Y/H)*0.85,0,1)")},scale=${ctx.width}:${ctx.height},${still(ctx)},${dim(`max(0.16+0.16*sin(t*0.8),${quiet(ctx)})`)}`, "0xffe3ad")]) }) },
+  /** Clublicht: Farbige Lichtkegel schwenken langsam durch die abgedunkelte Szene und färben, was sie treffen. */
+  lights: { both: true, draw: (ctx) => {
+    const w = even(ctx.width / 4), h = even(ctx.height / 4), size = even(2.3 * Math.hypot(w, h));
+    const beams = [[0.08, 0.5, 0.55, 0, [1, 0.12, 0.62]], [0.36, 0.42, 0.72, 2.1, [0.3, 0.3, 1]], [0.66, 0.46, 0.63, 4, [0.1, 0.82, 1]], [0.94, 0.5, 0.5, 5.4, [0.86, 0.16, 1]]];
     return { graph: (from, to, id) => [
-      ...["l", "r"].flatMap((s) => [`${wall(s === "r")}[${id}${s}m]`, `color=c=0x0a0712:s=${w}x${ctx.height}:r=${ctx.fps}:d=${n(ctx.duration + 0.5)},drawbox=x=${s === "l" ? w - ctx.px(4) : 0}:y=0:w=${ctx.px(4)}:h=ih:c=${GOLD}:t=fill[${id}${s}c]`, `[${id}${s}c][${id}${s}m]alphamerge[${id}${s}]`]),
-      `[${from}][${id}l]overlay=x='-w+w*(${open})':y=0:eval=frame:enable='gte(t,${n(a)})'[${id}x]`, `[${id}x][${id}r]overlay=x='W-w*(${open})':y=0:eval=frame:enable='gte(t,${n(a)})',format=yuv420p[${to}]`,
+      `${plate(size, size, ctx.fps, "255*gt(Y,H/2)*exp(-pow(atan2(X-W/2,Y-H/2)/0.15,2))*clip(1.15-0.75*hypot(X-W/2,Y-H/2)/(W/2),0,1)")},${still(ctx)},split=${beams.length}${beams.map((_, k) => `[${id}i${k}]`).join("")}`,
+      ...beams.map(([x, swing, speed, phase, colour], k) => `[${id}i${k}]rotate=a='${swing}*sin(t*${speed}+${phase})':c=black,crop=${w}:${h}:${Math.round(size / 2 - x * w)}:${Math.round(size / 2 + 0.12 * h)},${paintIn(colour)}[${id}o${k}]`),
+      `[${id}o0][${id}o1]blend=all_mode=screen[${id}x]`, `[${id}o2][${id}o3]blend=all_mode=screen[${id}y]`, `[${id}x][${id}y]blend=all_mode=screen,scale=${ctx.width}:${ctx.height}:flags=bilinear,format=gbrp,split[${id}l][${id}h]`,
+      `[${id}l]lutrgb=r='clip(104+val,0,255)':g='clip(86+val,0,255)':b='clip(146+val,0,255)'[${id}m]`, `[${id}h]lutrgb=r='val*0.24':g='val*0.24':b='val*0.24'[${id}z]`,
+      `[${from}]${under(ctx, "club", `${id}t`)},format=gbrp[${id}a]`, `[${id}a][${id}m]blend=all_mode=multiply:shortest=1[${id}b]`, `[${id}b][${id}z]blend=all_mode=screen:shortest=1,format=yuv420p[${to}]`,
     ] };
   } },
+
+  // Der entscheidende Kill ------------------------------------------------------------------------------------------------
   /** Stille vor dem Schuss: Der Ton wird dumpf und leise, der Schuss selbst kommt in voller Stärke. */
   silence: { draw: () => null, audio: (ctx) => {
     const top = peak(ctx);
@@ -383,6 +469,35 @@ export const LAYERS = {
     const on = `if(between(t,${n(a)},${n(b)}),min(1,min((t-${n(a)})/0.25,(${n(b)}-t)/0.03)),0)`;
     return (from, to, id) => [`[${from}]asetnsamples=240,asplit[${id}a][${id}b]`, `[${id}a]volume='1-${on}':eval=frame[${id}c]`, `[${id}b]lowpass=f=320:p=2,lowpass=f=320:p=2,volume='0.7*${on}':eval=frame[${id}d]`, `[${id}c][${id}d]amix=inputs=2:duration=first:normalize=0[${to}]`];
   } },
+  /** Herzschlag: Vor dem letzten Kill pumpt das Bild im Doppelschlag, der Rand wird mit jedem Schlag dunkler. Kurz vor dem Schuss setzt das Herz aus. */
+  heart: { both: true, draw: (ctx) => {
+    const beats = pulse(ctx);
+    if (!beats.length) return null;
+    const top = peak(ctx), a = beats[0] - 0.4, b = top.t - 0.3;
+    // Mit wenig Leben wird das Bild blass; die Farbe kommt nach dem Kill zurück.
+    const weak = ctx.hp?.filter((mark) => mark.t < top.t) ?? [], drop = (value) => n(0.75 * Math.max(0, 1 - value / 60));
+    const pale = weak.some((mark) => mark.value < 60) ? weak.reduceRight((rest, mark, i) => `if(lt(t,${n(weak[i + 1]?.t ?? top.t)}),${i ? drop(weak[i - 1].value) : 0}+(${drop(mark.value)}-${i ? drop(weak[i - 1].value) : 0})*min(1,max(0,(t-${n(mark.t)})/0.25)),${rest})`, `${drop(weak.at(-1).value)}*exp(-2*(t-${n(top.t)}))`) : null;
+    const bump = (t, v) => `if(gte(t,${n(t)})*lt(t,${n(t + 0.6)}),${n(v)}*min(1,(t-${n(t)})/0.045)*exp(-10*max(0,(t-${n(t + 0.045)}))),0)`;
+    const beat = beats.flatMap((t) => [bump(t, 1), bump(t + 0.17, 0.6)]).join("+");
+    const close = `if(lt(t,${n(top.t + 0.2)}),${ease(`min(1,max(0,(t-${n(a)})/${n(b - a)}))`)},exp(-2.4*(t-${n(top.t + 0.2)})))`;
+    return { ...(pale ? { filters: [`hue=s='1-${pale}'`] } : {}), zoom: beats.flatMap((t) => [bump(t, 0.065), bump(t + 0.17, 0.04)]),
+      graph: (from, to, id) => cover(ctx, from, to, id, `${plate(ctx.width, ctx.height, ctx.fps, "255*clip((hypot((X-W/2)/W,(Y-H/2)/H)-0.16)/0.44,0,1)")},${still(ctx)},${dim(`1-min(1,0.8*(${close})+0.55*min(1,${beat}))`)},lut=c0='clip(val*1.25,0,250)'`, "0x0c0104", `gte(t,${n(Math.max(0, a))})`) };
+  }, audio: (ctx) => {
+    const beats = pulse(ctx);
+    if (!beats.length) return null;
+    // Zwei dumpfe Schläge, im Rechner erzeugt: tiefer Ton, der schnell fällt und verklingt.
+    const thump = (t, v) => `${n(v)}*gte(t,${n(t)})*lt(t,${n(t + 0.4)})*sin(2*PI*(46*(t-${n(t)})+1.5*(1-exp(-22*(t-${n(t)})))))*exp(-13*(t-${n(t)}))*min(1,(t-${n(t)})/0.004)`;
+    const all = beats.flatMap((t, k) => { const v = 0.55 + (0.35 * (k + 1)) / beats.length; return [thump(t, v), thump(t + 0.17, v * 0.7)]; }).join("+");
+    return (from, to, id) => [`aevalsrc='${all}':s=48000:d=${n(Math.min(ctx.duration, beats.at(-1) + 0.8))},aformat=channel_layouts=stereo[${id}a]`, `[${from}][${id}a]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95:level=false[${to}]`];
+  } },
+  /** Engpass: Vor dem letzten Kill wird es von beiden Seiten dunkel, nur ein Lichtspalt in der Mitte bleibt. Danach reißt das Bild wieder auf. */
+  narrow: { draw: (ctx) => {
+    const top = peak(ctx);
+    if (!top || top.t < 1) return null;
+    const a = since(ctx, top, 2.1), b = top.t - 0.35, c = top.t + 0.25;
+    const open = `if(lt(t,${n(c)}),1.02-0.84*${ease(`min(1,max(0,(t-${n(a)})/${n(b - a)}))`)},0.18+0.84*${ease(`min(1,(t-${n(c)})/0.7)`)})`;
+    return { graph: (from, to, id) => cover(ctx, from, to, id, `${plate(ctx.width, ctx.height, ctx.fps, "255*abs(2*X/W-1)")},${still(ctx)},eq=brightness='-min(1,${open})':eval=frame,lut=c0='clip(val*3.1,0,248)'`, "0x04040a", `between(t,${n(a)},${n(c + 0.75)})`) };
+  } },
   /** Nachhall: Der letzte Schuss klingt wie in einer großen Halle aus. */
   hall: { draw: () => null, audio: (ctx) => {
     const top = peak(ctx);
@@ -392,81 +507,73 @@ export const LAYERS = {
       `[${id}b]atrim=start=${n(a)}:end=${n(a + 0.34)},asetpts=PTS-STARTPTS,afade=t=out:st=0.2:d=0.14,apad=pad_dur=2.6,aecho=0.8:0.9:61|113|181|257|347|449|563:0.8|0.72|0.64|0.56|0.5|0.44|0.38,aecho=0.8:0.9:310|590|890|1230|1610:0.7|0.55|0.42|0.3|0.2,highpass=f=120,lowpass=f=3000,volume=0.7,afade=t=out:st=0.8:d=2.1,adelay=${Math.round((a + wait) * 48000)}S:all=1[${id}c]`,
       `[${id}a][${id}c]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95:level=false[${to}]`];
   } },
+  /** Tintenrand: Dunkle Tinte steht am Bildrand, kriecht vor dem entscheidenden Kill herein und zieht sich danach zurück. */
+  inkrim: { draw: (ctx) => {
+    const top = peak(ctx), a = Math.max(0, (top?.t ?? 0) - 2), b = (top?.t ?? 0) - 0.3, c = (top?.t ?? 0) + 0.25;
+    const open = top && top.t > 0.9 ? `(0.56+0.012*sin(t*1.7)-0.15*if(lt(t,${n(c)}),${ease(`min(1,max(0,(t-${n(a)})/${n(b - a)}))`)},exp(-2.2*(t-${n(c)}))))` : "(0.56+0.012*sin(t*1.7))";
+    return { graph: (from, to, id) => [
+      ...ragged(ctx, `${id}n`, `${id}o`, 233), `${plate(ctx.width, ctx.height, ctx.fps, "255*clip(hypot((X-W/2)/W,(Y-H/2)/H*0.92)/0.9,0,1)")}[${id}e]`,
+      `[${id}o][${id}e]blend=all_mode=normal:all_opacity=0.3,${still(ctx)},eq=brightness='-${open}':eval=frame,lut=c0='clip(val*11,0,246)'[${id}m]`,
+      `color=c=0x07060a:s=${ctx.width}x${ctx.height}:r=${ctx.fps}:d=${n(ctx.duration + 0.5)}[${id}c]`, `[${id}c][${id}m]alphamerge[${id}l]`, `[${from}][${id}l]overlay=0:0,format=yuv420p[${to}]`,
+    ] };
+  } },
 
-  // Stimmung in der Luft ---------------------------------------------------------------------------------------------------------
-  dust: { both: true, draw: drift([
-    { cell: 84, share: 0.5, size: [0.045, 0.085], soft: 0.9, seed: 11, low: 0.45, colour: "0xffecc8", move: [0.012, -0.01] },
-    { cell: 210, share: 0.5, size: [0.045, 0.085], soft: 1, seed: 23, low: 0.35, colour: "0xffe0a8", move: [-0.02, -0.022] },
-  ]) },
-  embers: { both: true, draw: drift([
-    { cell: 120, share: 0.55, size: [0.04, 0.07], soft: 0.5, seed: 31, colour: "0xffc05a", move: [0.03, -0.22], streak: [1.5, 0.6] },
-    { cell: 230, share: 0.6, size: [0.035, 0.065], soft: 0.6, seed: 47, colour: "0xff7d22", move: [-0.05, -0.38], streak: [1.6, 0.55] },
-  ], { grade: "colorbalance=rs=0.08:bs=-0.05:rm=0.04:bm=-0.03,eq=contrast=1.06:brightness=-0.07:saturation=0.9" }) },
-  snow: { both: true, draw: drift([
-    { cell: 84, share: 0.55, size: [0.06, 0.12], soft: 0.7, seed: 53, colour: "white", move: [0.02, 0.12] },
-    { cell: 190, share: 0.5, size: [0.06, 0.12], soft: 0.9, seed: 61, colour: "white", move: [-0.05, 0.27] },
-  ], { grade: "colorbalance=rs=-0.06:bs=0.1:rm=-0.08:bm=0.12:rh=-0.02:bh=0.05,eq=saturation=0.6:brightness=0.02" }) },
-  rain: { both: true, draw: drift([
-    { cell: 130, share: 0.75, size: [0.3, 0.46], soft: 0.9, seed: 71, low: 0.3, colour: "0xc9d8ff", move: [-0.12, 2.3], streak: [20, 1] },
-    { cell: 230, share: 0.7, size: [0.3, 0.48], soft: 0.9, seed: 83, low: 0.4, colour: "0xdfe8ff", move: [-0.2, 3.4], streak: [30, 1] },
-  ], { grade: "colorbalance=rs=-0.08:bs=0.1:rm=-0.12:bm=0.15,eq=saturation=0.5:brightness=-0.05:contrast=1.02" }) },
-  bokeh: { both: true, draw: drift([
-    { cell: 210, share: 0.6, size: [0.14, 0.3], soft: 0.22, seed: 97, low: 0.15, colour: "0xf6d68a", level: 0.55, move: [0.014, -0.016] },
-    { cell: 340, share: 0.6, size: [0.14, 0.3], soft: 0.2, seed: 103, low: 0.15, colour: "0xa98bff", level: 0.45, move: [-0.016, -0.011] },
-  ], { rim: 0.16 }) },
-  /** Goldregen nur nach dem letzten Kill. */
-  goldrain: { both: true, draw: drift([
-    { cell: 110, share: 0.6, size: [0.07, 0.13], soft: 0.25, seed: 113, colour: "0xf7d774", move: [0.02, 0.3], streak: [1, 1.9] },
-    { cell: 210, share: 0.6, size: [0.06, 0.11], soft: 0.25, seed: 127, colour: "0xefc96d", move: [-0.03, 0.5], streak: [1.7, 1] },
-  ], { only: (ctx) => { const top = peak(ctx); return top ? `if(gte(t,${n(top.t + 0.3)}),min(1,(t-${n(top.t + 0.3)})/0.3),0)` : "0"; } }) },
-  /** Nebel: Dunst zieht flach über den Boden. */
-  haze: { both: true, draw: (ctx) => ({ graph: (from, to, id) => [
-    ...clouds(ctx, `${id}k`, `${id}n`, 131, [4, 9], 0.3),
-    // Mit seinem Spiegelbild daneben läuft der Dunst ohne Naht durch.
-    `[${id}n]lutyuv=y='clip((val-60)*1.25,0,255)',split[${id}o][${id}p]`, `[${id}p]hflip[${id}q]`,
-    `[${id}o][${id}q]hstack,${still(ctx)},scroll=h=${n(0.025 / ctx.fps)},crop=iw/2:ih:0:0[${id}w]`,
-    `${plate(ctx.width, ctx.height, ctx.fps, "200*clip((Y/H-0.3)/0.5,0,1)")},${still(ctx)}[${id}v]`,
-    `[${id}w][${id}v]blend=all_mode=multiply,${dim(`0.75*(${quiet(ctx)})`)},format=gray[${id}m]`,
-    `color=c=0xd6d0dc:s=${ctx.width}x${ctx.height}:r=${ctx.fps}:d=${n(ctx.duration + 0.5)}[${id}c]`, `[${id}c][${id}m]alphamerge[${id}l]`, `[${from}][${id}l]overlay=0:0,format=yuv420p[${to}]`,
-  ] }) },
-  /** Lichtleck: Warmes Licht wandert vom Rand ins Bild, wie auf altem Film. */
-  leak: { both: true, draw: (ctx) => ({ graph: (from, to, id) => [
-    `color=c=black:s=${even(ctx.width / 4) * 2}x${even(ctx.height / 4)}:r=${ctx.fps}:d=1,trim=end_frame=1,format=gbrp,geq=` +
-      ["r", "g", "b"].map((c, k) => `${c}='${[255, 105, 60][k]}*exp(-pow((X/W-0.13)/0.1,2)-pow((Y/H-0.3)/0.5,2))+${[255, 60, 150][k]}*exp(-pow((X/W-0.62)/0.09,2)-pow((Y/H-0.85)/0.55,2))'`).join(":") + `,${still(ctx)},scroll=h=${n(0.13 / ctx.fps)},crop=iw/2:ih:0:0,eq=brightness='-0.9*${quiet(ctx)}':saturation='1-${quiet(ctx)}':eval=frame,scale=${ctx.width}:${ctx.height},format=gbrp[${id}l]`,
-    `[${from}]format=gbrp[${id}a]`, `[${id}a][${id}l]blend=all_mode=screen:all_opacity=0.8:shortest=1,format=yuv420p[${to}]`,
-  ] }) },
-  /** Sonnenstrahlen: Schräge Lichtbahnen fallen von oben durch die Szene. */
-  rays: { both: true, draw: (ctx) => ({ graph: (from, to, id) => cover(ctx, from, to, id,
-    `${plate(even(ctx.width / 2), even(ctx.height / 2), ctx.fps, "0*st(0,atan2(X+W*0.15,Y+H*0.5))+150*clip(0.5+0.34*sin(ld(0)*23)+0.3*sin(ld(0)*41+1)+0.2*sin(ld(0)*67+2),0,1)*clip(1.15-hypot(X/W,Y/H)*0.85,0,1)")},scale=${ctx.width}:${ctx.height},${still(ctx)},${dim(`max(0.16+0.16*sin(t*0.8),${quiet(ctx)})`)}`, "0xffe3ad") }) },
+  // Bildschirm ------------------------------------------------------------------------------------------------------------
+  /** Röhrenbild: Die ganze Szene läuft auf einem alten Fernseher, mit gewölbtem Glas, runden Ecken, Zeilen und auslaufenden Farben. */
+  crt: { both: true, draw: (ctx) => {
+    const p = Math.max(3, ctx.px(4)), { width: w, height: h } = ctx;
+    return { graph: (from, to, id) => [
+      `[${from}]${ctx.toned ? "" : `${toneChain("tube", `${id}q`, ctx)},`}lenscorrection=k1=0.1:k2=0.04:i=bilinear,crop=${even(w / 1.1)}:${even(h / 1.1)},scale=${w}:${h},setsar=1,chromashift=cbh=${ctx.px(4)}:crh=${-ctx.px(3)},gblur=sigma=${ctx.px(7)}:sigmaV=0.4:planes=6,eq=contrast=1.05:brightness=0.035:saturation=1.1[${id}a]`,
+      // Ein heller Streifen wandert langsam nach unten, wie beim Abfilmen eines Bildschirms.
+      `${plate(w, h, ctx.fps, "26*exp(-pow((Y/H-0.5)/0.1,2))")},${still(ctx)},scroll=v=${n(0.32 / ctx.fps)},format=yuv420p[${id}b]`, `[${id}a][${id}b]blend=c0_mode=addition:c1_mode=normal:c2_mode=normal:shortest=1[${id}c]`,
+      ...shade(ctx, `${id}c`, to, `${id}d`, `0*st(0,abs(2*X/W-1))+0*st(1,abs(2*Y/H-1))+255*(1-0.26*lt(mod(Y,${p}),${n(p / 2)}))*(1-0.3*pow(hypot(ld(0),ld(1))/1.42,2))*clip((1.0-pow(ld(0),14)-pow(ld(1),14)*0.97)/0.12,0,1)`),
+    ] };
+  } },
 
-  // Übergänge --------------------------------------------------------------------------------------------------------------------
-  /** Irisblende: Das Bild öffnet sich als Kreis um das Fadenkreuz. */
-  iris: { both: true, draw: (ctx) => wipe(ctx, single(ctx, "255*clip(hypot((X-W/2)/H,(Y-H/2)/H)/hypot(W/H/2,0.5),0,1)"), "black", { hard: 40, line: GOLD, width: 0.018 }) },
-  /** Jalousie: Schräge Lamellen klappen nacheinander auf. */
-  blinds: { both: true, draw: (ctx) => wipe(ctx, single(ctx, "255*(0.62*mod((X+Y*0.35)/(W/9),1)+0.38*clip((X+Y*0.35)/(W+H*0.35),0,1))"), "0x120b1f", { hard: 30 }) },
+  // Übergänge -------------------------------------------------------------------------------------------------------------
+  /** Irisblende: Ein weicher Lichtkreis geht um das Fadenkreuz auf, wie am Anfang alter Filme, und zieht dabei leicht heran. */
+  iris: { both: true, draw: (ctx) => { const out = wipe(ctx, single(ctx, "255*clip(hypot((X-W/2)/H,(Y-H/2)/H)/hypot(W/H/2,0.5),0,1)"), "black", { hard: 6 }); return out && { ...out, zoom: gate(ctx).open ? ["0.16*exp(-9*t)"] : [] }; } },
+  /** Aus dem Schatten: Zuerst glimmen nur die hellsten Stellen, dann wächst die Szene aus dem Schwarz. Am Ende versinkt sie so wieder. */
+  shade: { both: true, draw: (ctx) => { const { on } = gate(ctx, { stretch: 1 }); return on ? { graph: (from, to, id) => [
+    `[${from}]split[${id}a][${id}b]`,
+    ...mask(ctx, (i, o) => [`[${id}b]scale=${even(ctx.width / 4)}:${even(ctx.height / 4)}:flags=bilinear,format=gray,gblur=sigma=${n(Math.max(1, ctx.px(3)))},negate[${o}]`], 3)(0, `${id}y`, `${id}w`).map((part) => part.replace(`${still(ctx)},`, "")),
+    `[${id}w]scale=${ctx.width}:${ctx.height}:flags=bilinear[${id}m]`, `${sheet(ctx, "black")}[${id}c]`, `[${id}c][${id}m]alphamerge[${id}l]`, `[${id}a][${id}l]overlay=0:0:enable='${on}',format=yuv420p[${to}]`,
+  ] } : null; } },
   /** Röhre: Das Bild geht wie ein alter Fernseher aus einer hellen Linie auf und fällt am Ende zusammen. */
-  tube: { both: true, draw: (ctx) => wipe(ctx, single(ctx, "255*pow(abs(Y/H-0.5)*2,0.6)"), "black", { hard: 30, line: "0xe8e2ff", width: 0.03 }) },
+  tube: { both: true, draw: (ctx) => wipe(ctx, single(ctx, "255*pow(abs(Y/H-0.5)*2,0.6)"), "black", { hard: 30, rims: [[0.05, "0x8fa8ff@0.5"], [0.022, "0xf2f0ff"]] }) },
   /** Tinte: Dunkle Tinte läuft vom Rand her auseinander und gibt das Bild frei. */
-  ink: { both: true, draw: (ctx) => wipe(ctx, (id, to) => clouds(ctx, `${id}k`, to, 151, [7, 26], 0.42), "0x0b0614", { hard: 12 }) },
-  /** Filmbrand: Ein glühender Rand frisst sich durchs schwarze Bild. */
-  burn: { both: true, draw: (ctx) => wipe(ctx, (id, to) => [...clouds(ctx, `${id}k`, `${id}z`, 167, [4, 15], 0.3), `${plate(ctx.width, ctx.height, ctx.fps, "255*clip(hypot((X-W*0.5)/W,(Y-H*0.5)/H)*1.35,0,1)")}[${id}q]`, `[${id}z][${id}q]blend=all_mode=normal:all_opacity=0.45[${to}]`], "0x0a0300", { hard: 11, line: "0xff6a10", width: 0.07 }) },
-  /** Mosaik: Kacheln springen in zufälliger Reihenfolge auf. */
-  tiles: { both: true, draw: (ctx) => { const c = n(ctx.height / 9); return wipe(ctx, single(ctx, `255*${hash(`floor(X/${c})`, `floor(Y/${c})`, 179)}`), "0x1a0f2e", { hard: 14, line: "0x8b5cf6", width: 0.07 }); } },
-  /** Uhrzeiger: Ein Strahl läuft einmal im Kreis und deckt die Szene auf. */
-  clock: { both: true, draw: (ctx) => wipe(ctx, single(ctx, "255*mod((atan2(X-W/2,H/2-Y)+2*PI)/(2*PI),1)"), "0x0d0817", { hard: 60, line: GOLD, width: 0.007 }) },
-  /** Zeichnung: Die Szene beginnt als Bleistiftskizze und wird Wirklichkeit. */
+  ink: { both: true, draw: (ctx) => wipe(ctx, (id, to) => [...ragged(ctx, `${id}k`, `${id}z`, 151), `${plate(ctx.width, ctx.height, ctx.fps, "255*clip(hypot((X-W/2)/W,(Y-H/2)/H)*1.45,0,1)")}[${id}q]`, `[${id}z][${id}q]blend=all_mode=normal:all_opacity=0.55,lut=c0='clip((val-50)*1.5,0,255)'[${to}]`], "0x07060a", { hard: 14 }) },
+  /** Filmbrand: Ein glühender Rand frisst sich durchs Bild: erst Ruß, dann Glut, dann eine helle Kante. */
+  burn: { both: true, draw: (ctx) => wipe(ctx, (id, to) => [...clouds(ctx, `${id}k`, `${id}z`, 167, [4, 11], 0.24), `${plate(ctx.width, ctx.height, ctx.fps, "255*clip(hypot((X-W*0.34)/W,(Y-H*0.62)/H)*1.15,0,1)")}[${id}q]`, `[${id}z][${id}q]blend=all_mode=normal:all_opacity=0.3[${to}]`], "0x050201",
+    { hard: 9, rims: [[0.16, "0x3a0f02@0.55"], [0.11, "0x9c2c05@0.9"], [0.07, "0xf2640e"], [0.035, "0xffd489"]] }) },
+  /** Bildaufbau: Die Szene baut sich aus groben Blöcken auf, die nacheinander scharf werden, wie ein Signal, das gerade steht. */
+  tiles: { both: true, draw: (ctx) => { const { on } = gate(ctx), c = even(ctx.height / 12), rows = Math.ceil(ctx.height / c), cols = Math.ceil(ctx.width / c);
+    const order = single(ctx, `255*(0.8*${hash(`floor(X/${c})`, `floor(Y/${c})`, 179)}+0.2*floor(Y/${c})/${rows})`);
+    return on ? { graph: (from, to, id) => [
+      `[${from}]split[${id}a][${id}b]`, `[${id}b]scale=${cols}:${rows}:flags=area,eq=contrast=1.15:saturation=0.6,scale=${cols * c}:${rows * c}:flags=neighbor,crop=${ctx.width}:${ctx.height}:0:0,format=yuv420p[${id}p]`,
+      ...mask(ctx, order, 30)(0, `${id}s`, `${id}m`), `[${id}p][${id}m]alphamerge[${id}l]`, `[${id}a][${id}l]overlay=0:0:enable='${on}'[${id}o]`,
+      ...mask(ctx, order, 30)(0.34, `${id}t`, `${id}n`), `${sheet(ctx, "0x05070a")}[${id}c]`, `[${id}c][${id}n]alphamerge[${id}k]`, `[${id}o][${id}k]overlay=0:0:enable='${on}',format=yuv420p[${to}]`,
+    ] } : null; } },
+  /** Bildlauf: Das Bild rollt wie bei einem springenden Projektor durch und fängt sich. */
+  slip: { both: true, draw: (ctx) => { const { open, close, end, on } = gate(ctx, { stretch: 1.15 });
+    if (!on) return null;
+    const gap = even(ctx.height / 14), run = ctx.height + gap;
+    const roll = [open && `if(lt(t,${n(open)}),2*pow(1-t/${n(open)},2.6),0)`, close && `if(gt(t,${n(end - close)}),2*pow((t-${n(end - close)})/${n(close)},2.6),0)`].filter(Boolean).join("+");
+    const soft = stairs(ctx, [30, 20, 11, 5], (v) => `gblur=sigma=0.1:sigmaV=${ctx.px(v)}`, { stretch: 0.8 }).join(",");
+    return { graph: (from, to, id) => [
+      `[${from}]split[${id}a][${id}b]`, `[${id}b]${soft},pad=iw:ih+${gap}:0:0:0x060403,split[${id}c][${id}d]`, `[${id}c][${id}d]vstack,crop=${ctx.width}:${ctx.height}:0:'mod(${run}*(${roll}),${run})'[${id}e]`,
+      `[${id}a][${id}e]overlay=0:0:enable='${on}',format=yuv420p[${to}]`,
+    ] }; } },
+  /** Zeichnung: Die Szene beginnt als Bleistiftskizze auf Papier und wird Wirklichkeit. */
   sketch: { both: true, draw: (ctx) => {
-    const { open } = gate(ctx, { stretch: 1.9 });
+    const { open } = gate(ctx, { stretch: 2.1 });
     const o = Math.min(open, (ctx.hits[0]?.t ?? Infinity) - BEFORE);
     return o > 0.2 ? { graph: (from, to, id) => [
-      `[${from}]split[${id}a][${id}b]`,
-      `[${id}b]trim=duration=${n(o + 0.1)},split[${id}c][${id}d]`, `[${id}c]format=gray,gblur=sigma=1.2,edgedetect=low=0.03:high=0.08:mode=wires,dilation,negate,format=yuv420p[${id}e]`, `[${id}d]hue=s=0,eq=brightness=0.3:contrast=0.55[${id}f]`,
-      `[${id}f][${id}e]blend=c0_mode=multiply:c1_mode=normal:c2_mode=normal,curves=r='0/0.12 1/0.98':g='0/0.1 1/0.95':b='0/0.14 1/0.87',format=yuva420p,fade=t=out:st=${n(o * 0.45)}:d=${n(o * 0.5)}:alpha=1[${id}l]`,
+      `[${from}]split[${id}a][${id}b]`, `[${id}b]trim=duration=${n(o + 0.1)}[${id}c]`, ...strokes(ctx, `${id}c`, `${id}d`, `${id}e`, 12),
+      `[${id}d]lut=c0='clip((val-150)*2.35,0,255)',scale=${ctx.width}:${ctx.height}:flags=bicubic,noise=c0s=7,format=gbrp,curves=r='0/0.15 1/0.965':g='0/0.14 1/0.94':b='0/0.17 1/0.88',format=yuva420p,fade=t=out:st=${n(o * 0.5)}:d=${n(o * 0.48)}:alpha=1[${id}l]`,
       `[${id}a][${id}l]overlay=0:0:eof_action=pass:enable='lt(t,${n(o)})',format=yuv420p[${to}]`,
     ] } : null;
   } },
-  /** Pixel: Das Bild setzt sich aus groben Klötzen zusammen und zerfällt am Ende. */
-  blocks: { both: true, draw: (ctx) => ({ filters: stairs(ctx, [96, 60, 36, 20, 10], (v) => `pixelize=w=${Math.max(2, ctx.px(v))}:h=${Math.max(2, ctx.px(v))}`) }) },
   /** Schärfe ziehen: Die Szene beginnt verschwommen und wird scharf, am Ende verschwimmt sie wieder. */
   focuspull: { both: true, draw: (ctx) => ({ filters: stairs(ctx, [46, 34, 24, 15, 8, 3], (v) => `gblur=sigma=${ctx.px(v)}`, { stretch: 1.35 }) }) },
   /** Durchflug: Die Kamera fliegt in die Szene hinein und am Ende weiter in die nächste. */
@@ -474,14 +581,17 @@ export const LAYERS = {
     const { open, close, end } = gate(ctx);
     return { zoom: [open && "0.72*exp(-11*t)", close && `0.72*exp(-15*max(0,${n(end)}-t))`].filter(Boolean), filters: stairs(ctx, [26, 14, 6], (v) => `gblur=sigma=${ctx.px(v)}`, { stretch: 0.55 }) };
   } },
-  /** Drehschnitt: Die Szene dreht sich herein und am Ende weiter hinaus. */
+  /** Drehschnitt: Die Szene dreht sich mit Schwung herein und am Ende weiter hinaus. Der Rand wird mit dem gespiegelten Bild gefüllt. */
   spin: { both: true, draw: (ctx) => {
-    const { open, close, end, on } = gate(ctx);
+    const { open, close, end, on } = gate(ctx, { stretch: 1.1 });
     if (!on) return null;
-    const turn = [open && `1.9*exp(-${n(5.2 / open)}*t)`, close && `-1.9*exp(-${n(5.2 / close)}*max(0,${n(end)}-t))`].filter(Boolean).join("+").replace("+-", "-");
+    const w = even(ctx.width / 2), h = even(ctx.height / 2);
+    const turn = [open && `${n(1.25 * way(ctx.hits[0]))}*exp(-${n(4.6 / open)}*t)`, close && `${n(-1.25 * way(ctx.hits.at(-1)))}*exp(-${n(4.6 / close)}*max(0,${n(end)}-t))`].filter(Boolean).join("+").replace("+-", "-");
+    const soft = stairs(ctx, [11, 7, 4, 2], (v) => `gblur=sigma=${ctx.px(v)}`, { stretch: 0.9 }).join(",");
     return { graph: (from, to, id) => [
-      `[${from}]split[${id}a][${id}b]`, `[${id}a]gblur=sigma=${ctx.px(44)}:enable='${on}'[${id}c]`,
-      `[${id}b]gblur=sigma=${ctx.px(8)}:enable='lt(t,${n(open / 3)})+gt(t,${n(end - close / 3)})',format=yuva420p,rotate=a='${turn}':ow=iw:oh=ih:c=none:enable='${on}'[${id}d]`, `[${id}c][${id}d]overlay=0:0:enable='${on}',format=yuv420p[${to}]`,
+      `[${from}]split[${id}a][${id}b]`, `[${id}b]scale=${w}:${h}:flags=bilinear,split=3[${id}c][${id}d][${id}e]`, `[${id}c]hflip[${id}f]`, `[${id}e]hflip[${id}g]`,
+      `[${id}f][${id}d][${id}g]hstack=inputs=3,crop=${w * 2}:${h},split=3[${id}h][${id}i][${id}j]`, `[${id}h]vflip[${id}k]`, `[${id}j]vflip[${id}l]`,
+      `[${id}k][${id}i][${id}l]vstack=inputs=3,rotate=a='${turn}':ow=${w}:oh=${h}:enable='1',scale=${ctx.width}:${ctx.height}:flags=bilinear,setsar=1,${soft}[${id}m]`, `[${id}a][${id}m]overlay=0:0:enable='${on}',format=yuv420p[${to}]`,
     ] };
   } },
   /** Bildstörung: Streifen verrutschen und die Farben trennen sich für einen Augenblick. */
@@ -498,19 +608,6 @@ export const LAYERS = {
   } },
   /** Schwarzblende: ruhig auf und am Ende wieder zu. */
   dip: { both: true, draw: (ctx) => { const { open, close, end } = gate(ctx, { stretch: 1.3 }); return { filters: [open && `fade=t=in:st=0:d=${n(open)}:enable='lt(t,${n(open + 0.05)})'`, close && `fade=t=out:st=${n(end - close)}:d=${n(close)}:enable='gt(t,${n(end - close)})'`].filter(Boolean) }; } },
-
-  // Ganz oben ----------------------------------------------------------------------------------------------------------------------
-  /** Kamerasucher: dünne Ecken, Drittellinien und ein roter Punkt, ohne Schrift. */
-  finder: { draw: (ctx) => {
-    const { width: w, height: h, px } = ctx, t = px(3), l = px(70), x0 = Math.round(w * 0.2), x1 = Math.round(w * 0.8), y0 = Math.round(h * 0.17), y1 = Math.round(h * 0.8);
-    const box = (x, y, a, b, c, on = "") => `drawbox=x=${x}:y=${y}:w=${a}:h=${b}:c=${c}:t=fill${on ? `:enable='${on}'` : ""}`;
-    const free = `lt(${quiet(ctx)},0.5)`;
-    return { filters: [
-      ...[[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]].flatMap(([x, y, a, b]) => [box(a > 0 ? x : x - l, b > 0 ? y : y - t, l, t, "white@0.85"), box(a > 0 ? x : x - t, b > 0 ? y : y - l, t, l, "white@0.85")]),
-      ...[1, 2].flatMap((k) => [box(Math.round(x0 + ((x1 - x0) * k) / 3), y0, px(1), y1 - y0, "white@0.28", free), box(x0, Math.round(y0 + ((y1 - y0) * k) / 3), x1 - x0, px(1), "white@0.28", free)]),
-      box(x0 + px(24), y0 + px(24), px(20), px(20), "0xe3122c", "lt(mod(t,1),0.55)"),
-    ] };
-  } },
 };
 /** Ebenen mit eigenem Ton (die Musik läuft unverändert weiter). */
 export const SOUND_LAYERS = Object.freeze(Object.keys(LAYERS).filter((id) => LAYERS[id].audio));

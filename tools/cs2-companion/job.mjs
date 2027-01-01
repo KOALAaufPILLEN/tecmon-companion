@@ -1,5 +1,6 @@
 import { cleanEdit } from "./video-edit.mjs";
-import { cleanTitles } from "./title-looks.mjs";
+import { cleanTitles, MAP_TITLE } from "./title-looks.mjs";
+import { cleanTitleMap } from "./title-map.mjs";
 import { cleanMusic } from "./video-music.mjs";
 import { shareCode } from "./share-code.mjs";
 import { profileBadgeIds } from "./public/rewind/badges.js";
@@ -9,6 +10,7 @@ import { cleanOthers, cleanSkins } from "./skin-swap.mjs";
 import { cleanAgents, cleanChicken, cleanChickenLook } from "./agent-swap.mjs";
 import { cleanEnemies, enemyTakes, MAX_ENEMY_TAKES } from "./enemy-view.mjs";
 import { cinemaTakes, cleanCinema, MAX_CINEMA, MAX_HERO } from "./cinema-shots.mjs";
+import { cleanMoments } from "./demo-moments.mjs";
 import { cleanInputs, SHORT_GAMEPLAY_SECONDS } from "./input-overlay.mjs";
 /** Versioned, data-only exchange format. Never accept game commands or paths here. */
 export function validateJob(value) {
@@ -26,7 +28,8 @@ export function validateJob(value) {
   for (const field of ["enabled", "intro", "outro"])
     if (style[field] !== undefined && typeof style[field] !== "boolean") fail();
   const edit = cleanEdit(style.edit);
-  const titles = cleanTitles(style.titles);
+  const map = cleanTitleMap(style.map);
+  const titles = cleanTitles(style.titles, map);
   const music = cleanMusic(style.music);
   const branding = {
     // Alte Aufträge dürfen die Felder noch enthalten, die Videoteile sind jetzt fest.
@@ -42,6 +45,8 @@ export function validateJob(value) {
     ...(edit ? { edit } : {}),
     // Aussehen von Intro und Outro (title-looks-v1), einzeln gewählt; unbekannt = Rewind. Weglassen geht nicht.
     ...(titles ? { titles } : {}),
+    // Holo-Karte (title-looks-v2): Boden, Weg und Plätze der Kills aus der Demo, nur ganze Zahlen.
+    ...(titles && Object.values(titles).includes(MAP_TITLE) ? { map } : {}),
     // Musik (video-music-v1): nur die Kennung eines Titels aus dem festen Katalog; unbekannt = ohne Musik.
     ...(music ? { music } : {}),
   };
@@ -89,6 +94,8 @@ export function validateJob(value) {
     const enemies = cleanEnemies(s.enemies, { steamId: s.steamId, slot: s.slot, kills }, fail);
     // Kinofahrt (cinema-shot-v1): ein kurzes Stück von außen. Im Short gibt es sie nicht.
     const cinema = cleanCinema(s.cinema, { startTick: s.startTick, endTick: s.endTick, tickRate: value.tickRate, cuts, deathcam }, fail);
+    // Was die Demo über den Moment verrät (demo-moments-v1): nur Zahlen für die Effekte, nie eine Anzeige.
+    const moments = cleanMoments(s.moments, { startTick: s.startTick, endTick: s.endTick, kills }, fail);
     return {
       startTick: s.startTick,
       endTick: s.endTick,
@@ -123,6 +130,7 @@ export function validateJob(value) {
       ...(enemies.length && !deathcam ? { enemies } : {}),
       // Außenkamera aus geprüften Zahlen (cinema-shot-v1).
       ...(cinema && !short ? { cinema } : {}),
+      ...(moments && !deathcam ? { moments } : {}),
     };
   });
   if (sequences.reduce((sum, s) => sum + (s.enemies?.length ?? 0), 0) > MAX_ENEMY_TAKES) fail();

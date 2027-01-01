@@ -4,7 +4,8 @@ import { badgeSeconds } from "./job.mjs";
 import { filterGraph } from "./video-filters.mjs";
 import { needsPlayerSwitch, SWITCH_SECONDS } from "./cyber-hud.mjs";
 import { SHORT, SHORT_GAMEPLAY_SECONDS } from "./input-overlay.mjs";
-import { titleLook, titleSeconds, titleSound } from "./title-looks.mjs";
+import { MAP_TITLE, titleLook, titleSeconds, titleSound } from "./title-looks.mjs";
+import { mapStats } from "./title-map.mjs";
 import { drawRewind, readRewindFiles, systemEdge } from "./rewind-renderer.mjs";
 import { inParallel } from "./parallel.mjs";
 import { enemyChains, enemyWindows } from "./enemy-view.mjs";
@@ -243,9 +244,11 @@ export async function renderRewind({
         (end ? "reverse," : "") + frame(1920, 1080),
       ),
     );
-    if (!end && job.short)
-      resources.set("assets/start.jpg", await picture("first", sources[0], [], frame(1920, 1080)));
     const { look, duration, sound } = titles[kind];
+    const ground = look === MAP_TITLE ? job.branding.map : null;
+    // Im Short und bei der Holo-Karte endet das Intro im ersten Bild des Videos.
+    if (!end && (job.short || ground))
+      resources.set("assets/start.jpg", await picture("first", sources[0], [], frame(1920, 1080)));
     const audio = await artifact("rewind-" + kind + ".m4a", files.get(sound));
     const scene = {
       look,
@@ -253,6 +256,7 @@ export async function renderRewind({
       duration: clip.duration,
       fps,
       subtitle: job.branding.subtitle || (/^(highlights|team-highlights)$/i.test(job.title) ? "" : job.title),
+      ...(ground ? { ground: { ...ground, floor: [...Buffer.from(ground.floor, "base64")] }, ...(end ? { stats: mapStats(ground) } : {}) } : {}),
     };
     await layer("rewind-" + kind, kind, scene, duration, resources, (stream, args) =>
       encode(

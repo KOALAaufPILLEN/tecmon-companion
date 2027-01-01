@@ -19,6 +19,9 @@ const DARK = "0x120b24";
 const cropOf = ({ x, y, w, h }) => `crop=${w}:${h}:${x}:${y}`;
 const { width: W, height: H } = SHORT_FRAME;
 
+/** Wo ein Punkt der Aufnahme (Anteil der Bildhöhe ab der Mitte) im Spielfenster liegt: Mit Tasten fehlt dort der untere Rand. */
+export const gameEye = ({ hud }) => (hud ? { gain: 1 / HUD_CUT, y: 0.5 / HUD_CUT - 0.5 } : { gain: 1, y: 0 });
+
 /**
  * Setzt aus einer Aufnahme `[from]` alle Ansichten des Shorts zusammen: eigene Sicht, Nahaufnahme und Radar. Alles liegt auf
  * einer Fläche und läuft deshalb durch denselben Schnitt, Zeitlupe und Tempo eingeschlossen. Das Radar parkt bis

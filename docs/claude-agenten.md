@@ -10,6 +10,12 @@ Seit 26.12.2026 (Nutzerwunsch: aus [ECC](https://github.com/affaan-m/ECC) übern
 drei Dateien und eine Ergänzung aus ECC dazu, Commit `88e768f` vom 23.12.2026, Lizenz MIT (© 2026 Affaan Mustafa), Text
 in `.claude/licenses/ecc-MIT.txt`. Ebenfalls umgeschrieben; der Installer von ECC wurde nicht benutzt.
 
+Seit 01.01.2027 (Nutzerwunsch: „schau was passt für uns und nimm dir die skills“, Liste
+[awesome-claude-video-skills](https://github.com/zhuyansen/awesome-claude-video-skills)) gibt es dazu den Skill `video-effekte`. Er ist neu
+geschrieben und fasst zusammen, was für unsere Videos passt: viral-video-edit-skills (Commit `c397ea85`, © 2026 BusyBee3333), animeflow
+(`b1f6eece`, © 2026 siyuan-liu31), ClipIt (`aa9ed0aa`, © 2026 Shashank Pandey) und claude-music-videos (`82828cba`, © 2026 Bill Zhang), alle MIT,
+Texte in `.claude/licenses/`. Code, Skripte und Installer daraus wurden weder übernommen noch ausgeführt.
+
 ## Was es gibt
 
 | Art | Name | Wofür |
@@ -26,6 +32,7 @@ in `.claude/licenses/ecc-MIT.txt`. Ebenfalls umgeschrieben; der Installer von EC
 | Agent | `code-reviewer` | Prüft `.mjs` und `TecMon.cs` (C# 5) vor dem Merge gegen `AGENTS.md` (seit 26.12.2026, aus ECC) |
 | Agent | `silent-failure-hunter` | Findet still verschluckte Fehler, hängende Sperren, Startwege ohne Rückmeldung (seit 26.12.2026, aus ECC) |
 | Skill | `e2e-test` | Companion-Seite mit Playwright im unsichtbaren Browser bei 980 und 470 px prüfen (seit 26.12.2026, aus ECC) |
+| Skill | `video-effekte` | Effekte, Themen, Filmlooks, Intro und Outro der CS2-Videos entwerfen und am Bild prüfen (seit 01.01.2027) |
 
 ## Bewusst weggelassen
 
@@ -40,6 +47,10 @@ Aus ECC zusätzlich weggelassen (geprüft 26.12.2026): Hooks, `rules/` und Insta
 Abläufe ändern), `security-reviewer` als eigener Agent (deckt `security-engineer` ab), `windows-desktop-e2e` (die
 nativen Selbsttests prüfen die Figur genauer), `rust-reviewer` (der Rewriter ändert sich selten; bei Bedarf
 nachholen), `/astra-review` (schickt Code an Dritte) und Sprachen, die der Companion nicht nutzt.
+
+Aus der Video-Liste weggelassen (geprüft 01.01.2027): Werkzeuge, die Videos von einer KI erzeugen lassen (unsere Bilder kommen aus der Demo),
+Dienste mit fremdem Konto oder Hochladen, Untertitel- und Sprecherwerkzeuge, Remotion- und Browser-Renderer (der Companion rechnet mit FFmpeg) sowie
+Sammlungen ohne Lizenz.
 
 ## Regeln für diese Dateien
 

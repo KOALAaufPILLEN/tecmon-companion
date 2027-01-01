@@ -9,6 +9,7 @@ import { validateJob } from "../job.mjs";
 import { renderRewind } from "../rewind.mjs";
 import { readRewindFiles } from "../rewind-renderer.mjs";
 import { cleanTitles, titleLook, titleSeconds, titleSound, TITLE_LOOKS } from "../title-looks.mjs";
+import { cleanTitleMap, mapStats, MAP_KILLS, MAP_PATH } from "../title-map.mjs";
 import { renderBranding, sequenceFile } from "../video-branding.mjs";
 
 const job = {
@@ -38,7 +39,7 @@ test("title looks: only known ids, intro and outro chosen separately, never swit
 test("title looks: length, module and sound of every look are in the checked pack", async () => {
   const files = await readRewindFiles();
   const draw = files.get("draw.js").toString();
-  assert.deepEqual(Object.keys(TITLE_LOOKS), ["rewind", "scope", "holo", "flash"], "nur anhängen");
+  assert.deepEqual(Object.keys(TITLE_LOOKS), ["rewind", "scope", "holo", "flash", "map"], "nur anhängen");
   for (const [look, seconds] of Object.entries(TITLE_LOOKS)) {
     for (const kind of ["intro", "outro"]) {
       // Shorts reservieren 2 × TITLE_SECONDS, länger darf kein Look sein. Ganze Bilder bei 30 und 60 fps.
@@ -58,10 +59,10 @@ test("title looks: length, module and sound of every look are in the checked pac
   }
 });
 
-test("title looks: the chosen looks, their length and their sound reach the renderer", async () => {
-  const files = await readRewindFiles();
+/** Ganzer Weg bis zum Zeichnen: liefert Zeichenplan, Ton und Länge von Intro und Outro. */
+async function titles(branding) {
   const directory = await mkdtemp(path.join(tmpdir(), "tm-titles-"));
-  const clean = validateJob({ ...job, branding: { titles: { intro: "flash", outro: "holo" } } });
+  const clean = validateJob({ ...job, branding });
   await writeFile(path.join(directory, sequenceFile(clean.sequences[0], 0)), "mock-source");
   const plans = {}, sounds = {}, lengths = {};
   await renderBranding({
@@ -91,9 +92,53 @@ test("title looks: the chosen looks, their length and their sound reach the rend
       await writeFile(output, "mp4");
     },
   });
+  return { plans, sounds, lengths };
+}
+
+test("title looks: the chosen looks, their length and their sound reach the renderer", async () => {
+  const files = await readRewindFiles();
+  const { plans, sounds, lengths } = await titles({ titles: { intro: "flash", outro: "holo" } });
   assert.equal(plans.intro.scene.look, "flash");
   assert.equal(plans.outro.scene.look, "holo");
   assert.deepEqual([plans.intro.frames, plans.outro.frames], [156, 300]);
   assert.deepEqual(lengths, { intro: 2.6, outro: 5 });
   assert.deepEqual(sounds, { intro: sha256(files.get("flash-intro.m4a")), outro: sha256(files.get("holo-outro.m4a")) });
+});
+
+/** Kleine erfundene Karte: 12 × 12 Felder, ein Weg, zwei Kills. */
+const map = () => ({
+  cols: 12, rows: 12, cell: 40, rise: 100, floor: Buffer.alloc(144, 1).toString("base64"),
+  path: [[20, 20, 0], [100, 100, 10]], start: 45, end: [100, 100, 10, 90], kills: [[100, 100, 10, 300, 100, 10, 1], [200, 200, 0, 200, 260, 0, 0]],
+});
+
+test("Holo-Karte: nur Zahlen in festen Grenzen, sonst keine Karte", () => {
+  assert.deepEqual(cleanTitleMap({ ...map(), name: "Spieler", text: "<b>" }), map(), "Unbekanntes fällt weg");
+  const wrong = {
+    cols: 500, rows: 7, cell: 40.5, rise: 0, start: 360, floor: Buffer.alloc(143, 1).toString("base64"), path: Array(MAP_PATH + 1).fill([20, 20, 0]),
+    end: [100, 100, 10], kills: Array(MAP_KILLS + 1).fill([100, 100, 10, 300, 100, 10, 1]),
+  };
+  for (const [key, value] of Object.entries(wrong)) assert.equal(cleanTitleMap({ ...map(), [key]: value }), null, key);
+  for (const path of [[], [[20, 20]], [[20, 20, "0"]], [[-1, 20, 0]], [[481, 20, 0]]]) assert.equal(cleanTitleMap({ ...map(), path }), null);
+  assert.equal(cleanTitleMap({ ...map(), kills: [[100, 100, 10, 300, 100, 10, 2]] }), null);
+  assert.equal(cleanTitleMap({ ...map(), floor: "https://example.com/karte.png" }), null);
+  assert.equal(cleanTitleMap({ ...map(), floor: Buffer.alloc(144).toString("base64") }), null, "leere Karte");
+  for (const value of [null, undefined, [], "karte"]) assert.equal(cleanTitleMap(value), null);
+});
+
+test("Holo-Karte: Zahlen im Outro kommen aus den gezeigten Kills", () => {
+  assert.deepEqual(mapStats(map()), { kills: 2, headshots: 1, longest: 5 });
+  assert.deepEqual(mapStats({ kills: [] }), { kills: 0, headshots: 0, longest: 0 });
+});
+
+test("Holo-Karte: ohne brauchbare Karte bleibt der bisherige Look, mit Karte erreicht sie das Zeichnen", async () => {
+  const files = await readRewindFiles();
+  assert.equal(titleLook(validateJob({ ...job, branding: { titles: { intro: "map", outro: "map" } } }).branding, "intro"), "rewind");
+  assert.equal(titleLook(validateJob({ ...job, branding: { titles: { intro: "map" }, map: { ...map(), cols: 1 } } }).branding, "intro"), "rewind");
+  const { plans, sounds, lengths } = await titles({ titles: { intro: "map", outro: "map" }, map: map() });
+  assert.equal(plans.intro.scene.look, "map");
+  assert.deepEqual(plans.intro.scene.ground.path, map().path);
+  assert.equal(plans.intro.scene.stats, undefined, "das Intro verrät das Ergebnis nicht");
+  assert.deepEqual(plans.outro.scene.stats, { kills: 2, headshots: 1, longest: 5 });
+  assert.deepEqual(lengths, TITLE_LOOKS.map);
+  assert.deepEqual(sounds, { intro: sha256(files.get("map-intro.m4a")), outro: sha256(files.get("map-outro.m4a")) });
 });

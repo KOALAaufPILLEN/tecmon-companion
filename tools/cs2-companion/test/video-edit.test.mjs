@@ -136,9 +136,10 @@ test("Eigener Modus: nur bekannte Bausteine, je Gruppe einer, feste Reihenfolge"
   assert.deepEqual(Object.keys(EDIT_FX), ["teal", "neon", "mono", "retro", "gold", "crisp", "film", "red", "replay", "comic", "stutter", "poster", "lens", "split", "push", "bars", "dark",
     "tunnel", "tempo", "tight", "wipe", "flash", "shift", "glow", "soft", "drain", "tilt", "whip", "long",
     // Ab hier `video-edit-v4`.
-    "twotone", "dusk", "worlds", "spot", "photo", "mirror", "wall", "slices", "echo", "panel", "dust", "embers", "snow", "rain", "haze", "bokeh", "leak", "rays", "goldrain",
-    "iris", "blinds", "tube", "ink", "burn", "tiles", "clock", "sketch", "blocks", "focuspull", "through", "spin", "glitch", "dip", "tease", "inhale", "surge", "steps", "slide",
-    "breathe", "fisheye", "mini", "prism", "ghost", "flare", "heart", "narrow", "silence", "hall", "paint", "print", "neonline", "scan", "finder"]);
+    "blockbuster", "midnight", "noir", "steel", "cyber", "dusk", "celluloid", "bleach", "cctv", "twotone", "fever", "spot", "photo", "mirror", "wall", "slices",
+    "embers", "snow", "rain", "haze", "leak", "rays", "lights", "iris", "shade", "tube", "ink", "burn", "tiles", "slip", "sketch", "focuspull", "through", "spin",
+    "glitch", "dip", "tease", "inhale", "surge", "ramp", "steps", "slide", "breathe", "fisheye", "prism", "flare", "heart", "narrow", "silence", "hall", "pencil",
+    "neonline", "scan", "crt", "inkrim"]);
   assert.deepEqual(cleanEdit({ style: "mix", slow: "few", fx: ["tempo", "gold", "neon", "bars", "bars", "movie=x", 7, "constructor", "comic", "replay"], extra: 1 }),
     { style: "mix", slow: "few", fx: ["gold", "comic", "bars", "tempo"] });
   assert.deepEqual(cleanEdit({ style: "mix", slow: "all" }), { style: "mix", slow: "all", fx: [] }, "nur Zeitlupe ist erlaubt");
@@ -171,7 +172,8 @@ test("Jede Mischung ergibt einen vollständigen Schnitt: kein Kill fehlt, jeder 
   assert.equal(new Set(Object.keys(EDIT_FX).filter((id) => EDIT_FX[id].one === "colour").map((id) => {
     const edit = { style: "mix", slow: "some", fx: [id] };
     return editGraph(planEdit({ parts, scenes, fps: 60, edit }), parts, { edit, width: 1920, height: 1080 }).graph;
-  })).size, 12, "jede Farbe sieht anders aus");
+  })).size, 20, "jede Farbe sieht anders aus");
+  assert.equal(Object.values(EDIT_FX).filter((fx) => fx.one === "colour").length, 20);
   for (const edit of all) for (const found of editEffects({ part, style: edit, fps: 60, width: 1920, height: 1080, index: 0 }).filters.match(/eq=brightness='[^']*'|chromashift=[^,']*(?:'[^']*'[^,']*)?/g) ?? [])
     assert.doesNotMatch(found, /1\.25/, `${edit.fx}: nichts liegt auf dem Schuss`);
 });
@@ -192,10 +194,10 @@ test("Auf dem Schuss liegt kein Blitz, kein Wackeln und kein Farbversatz", () =>
 
 test("Effekte ab `video-edit-v4` verändern das Bild auch im Short, lassen die Schüsse frei und zeigen nichts zu früh", () => {
   // Nutzerwunsch 01.01.2027: „Und die Effekte einzeln sollten deutlich mehr sein“, für Shorts und normale Videos.
-  const ids = Object.keys(EDIT_FX), fresh = ids.slice(ids.indexOf("twotone"));
+  const ids = Object.keys(EDIT_FX), fresh = ids.slice(ids.indexOf("blockbuster"));
   assert.ok(fresh.length >= 50 && ids.length >= 80);
-  assert.equal(fresh.filter((id) => EDIT_FX[id].one === "cut").length, 14);
-  assert.equal(fresh.filter((id) => EDIT_FX[id].one === "mood").length, 9);
+  assert.equal(fresh.filter((id) => EDIT_FX[id].one === "cut").length, 13);
+  assert.equal(fresh.filter((id) => EDIT_FX[id].one === "mood").length, 7);
   const zones = shortZones(false, false), tall = parts.map((p) => (p.kind === "scene" ? { ...p, zones } : p));
   const graph = (fx, [width, height]) => {
     const edit = { style: "mix", slow: "some", fx }, list = height > width ? tall : parts;

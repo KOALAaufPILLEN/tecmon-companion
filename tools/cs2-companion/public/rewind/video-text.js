@@ -16,6 +16,9 @@ export const videoText = Object.freeze({
   aimTrail: "AIM TRAIL",
   demoInputs: "DEMO INPUTS",
   noKeys: "NO KEY DATA",
+  kills: "KILLS",
+  headshots: "HEADSHOTS",
+  longest: "LONGEST",
 });
 
 export function killTime(seconds) {

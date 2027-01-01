@@ -110,12 +110,20 @@
   `EDIT_FX`, Reihenfolge und Gruppen (`one`: eine Farbe, ein Moment, ein Zusatzbild) löst `cleanFx()` auf. Neue Bausteine nur anhängen,
   mit neuer Capability und Vorschau (`fx-<id>`); sie bestehen aus denselben Werten wie die Stile und halten dieselben Grenzen ein. Namen
   eigener Modi bleiben auf der Webseite. Den Test über alle Paare nicht lockern.
-- `video-edit-v4` (Nutzerwunsch 01.01.2027, „die Effekte einzeln sollten deutlich mehr sein“): 53 weitere Bausteine und die Gruppen Stimmung und
-  Übergang (je höchstens einer), Filter nur in `video-layers.mjs`, ohne Bilddateien. Partikel sind Stimmung in der Luft und blenden rund um jeden
-  Schuss aus, nie aus Waffe oder Treffer. Übergänge decken nie einen Kill ab. Effekte mit eigenem Ton machen keinen Kill leiser. Neue Bausteine
-  immer mit dem ganzen Bestand vergleichen und zu Ähnliches ersetzen. Jeder muss im Querformat und im Short ansehbar geprüft sein.
-- Fertige Designs (Nutzerwunsch 31.12.2026, „10-15 forgefertigte designs“) und die 30 Themen (01.01.2027) sind Mischungen dieser Bausteine; ihre Liste steht nur auf der Webseite
-  (`EDIT_DESIGNS`), hier keine zweite anlegen. Frühere Kinoeffekte nur als umgebaute Bausteine nach `docs/video-edit.md`, nichts Gemaltes zurückholen.
+- `video-edit-v4` (Nutzerwunsch 01.01.2027, „die Effekte einzeln sollten deutlich mehr sein“): 55 weitere Bausteine und die Gruppen Stimmung und
+  Übergang (je höchstens einer), Filmlooks nur in `video-tones.mjs`, Ebenen nur in `video-layers.mjs`, ohne Bilddateien. Partikel sind Stimmung in
+  der Luft und blenden rund um jeden Schuss aus, nie aus Waffe oder Treffer. Übergänge decken nie einen Kill ab. Effekte mit eigenem Ton machen
+  keinen Kill leiser. Neue Bausteine immer mit dem ganzen Bestand vergleichen und zu Ähnliches ersetzen. Jeder muss im Querformat und im Short
+  ansehbar geprüft sein.
+- Qualität der Themen (Nutzer 01.01.2027, „die 30 themen sind alle schrecklich“): ein Filmlook für das ganze Video, ein Übergang und eine starke
+  Idee, die den Kill erzählt. Kein Thema, das nur Wetter, Farbe oder einen Rahmen dazulegt. Vor neuen Themen den Skill `video-effekte` lesen und
+  Bildbögen an echten Kills ansehen.
+- Fertige Designs (Nutzerwunsch 31.12.2026, „10-15 forgefertigte designs“) und Themen sind Mischungen dieser Bausteine; ihre Liste steht nur auf
+  der Webseite (`EDIT_DESIGNS`), hier keine zweite anlegen. Frühere Kinoeffekte nur als umgebaute Bausteine nach `docs/video-edit.md`, nichts Gemaltes zurückholen.
+- Angaben aus der Demo (`demo-moments-v1`, `demo-moments.mjs`, Nutzerwunsch 01.01.2027, „schau bitte was du aus der demo rauslesen kannst“):
+  `sequences[].moments` nur als geprüfte Zahlen (`cleanMoments()`): allein gegen wie viele, eigene Lebenspunkte, Art, Entfernung und Drehung je Kill,
+  Ort des Gegners im Bild. Die Effekte richten sich danach, zeigen aber nie eine Zahl; fehlt etwas, laufen sie wie bisher. Bits in `KILL_KINDS`
+  nur anhängen, gleich mit `lib/demoMoments.ts` der Webseite.
 - Das TecMon-Overlay (Spielerkarte, `www.TecMon.Online`, Logo) läuft dabei als eigene Videospur mit und wird zuletzt
   unverändert über Zoom, Farben und Kinobalken gelegt. Effekte nie auf das Overlay anwenden (Test in `video-edit.test.mjs`).
 - Zeitlupe (Nutzerwunsch 29.12.2026, „nur am Ende der Szene … oder wenn mehrere Kills nacheinander kommen, nicht nach jedem Kill“):
@@ -176,6 +184,9 @@
 - `title-looks-v1`: `branding.titles` nur als `{ intro, outro }` aus `TITLE_LOOKS` (`rewind`, `scope`, `holo`, `flash`), getrennt wählbar,
   ohne Angabe `rewind`. Wählbar ist nur der Look; Intro, Outro und Wasserzeichen lassen sich nie abschalten, auch nicht über eine
   neue Kennung. Kennungen nur anhängen, neue Looks brauchen eine neue Capability und Vorschauen auf der Webseite.
+- `title-looks-v2` (Nutzerwunsch 01.01.2027): `map` „Holo-Karte“ mit `branding.map` aus der Demo, geprüft in `cleanTitleMap()` (`title-map.mjs`): Boden,
+  Weg des Spielers und gezeigte Kills nur als Zahlen, nie Namen, Text oder Kartenbilder aus dem Spiel. Ohne brauchbare Karte erscheint „Rewind“,
+  nie ein Fehler. Die Zahlen im Outro zählen nur Kills, die im Video zu sehen waren.
 - Jeder Look zeigt Bilder der eigenen Aufnahme, TecMon-Logo und `www.TecMon.Online`, in Quer- und Hochformat, höchstens
   `TITLE_SECONDS` lang und mit höchstens drei Blitzen je Sekunde. Neue Looks sollen etwas anderes machen, nicht nur anders färben.
 - Töne nur Effekte aus `scripts/build-title-sounds.mjs`, nie Musik oder fremde Aufnahmen. Nach Änderungen unter `public/rewind`
@@ -1820,7 +1831,8 @@ eingebaut wurde, steht im Update-Protokoll dort.
 - `.claude/agents/` und `.claude/skills/` enthalten für den Companion umgeschriebene Rollen aus Claude-Code-Game-Studios
   (MIT, Lizenz unter `.claude/licenses/`): Leistung, QA, Sprachen, Sicherheit sowie `perf-profile`, `playtest-report`,
   `localize`, `security-audit`, `soak-test`. Aus ECC (MIT, Nutzerwunsch 26.12.2026) dazu `code-reviewer`,
-  `silent-failure-hunter` und `e2e-test`, ohne ECC-Hooks, -Regeln oder -Installer. Diese Regeln gehen vor. Keine Hooks, `settings.json` oder Studio-Abläufe
+  `silent-failure-hunter` und `e2e-test`, ohne ECC-Hooks, -Regeln oder -Installer. Seit 01.01.2027 dazu `video-effekte` für alle Arbeiten an Effekten,
+  Themen, Intro und Outro der CS2-Videos. Diese Regeln gehen vor. Keine Hooks, `settings.json` oder Studio-Abläufe
   ohne eigenen Nutzerentscheid. Neue Agenten/Skills nur auf Deutsch mit echten Pfaden, Fremdquellen samt Lizenz nennen,
   Übersicht in [Claude-Agenten](docs/claude-agenten.md) pflegen. Nicht in Installer oder Update packen.
 

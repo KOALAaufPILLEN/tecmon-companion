@@ -52,31 +52,50 @@ immer gemeinsam mit der Kennung des hochgeladenen Videos. Als Musik nur eigene T
 
 ### Große Erweiterung (`video-edit-v4`)
 
-Nutzerwunsch 01.01.2027 („Ich will 30 vorgefertigte Themen haben für die demos“, „die Effekte einzeln sollten deutlich mehr sein“): 53 neue
-Bausteine, zusammen 82, und zwei neue Gruppen. Alle laufen im Querformat und im Short, dort je Sicht.
+Nutzerwunsch 01.01.2027 („die Effekte einzeln sollten deutlich mehr sein“, am selben Tag nach Ansicht der ersten Fassung: „die 30 themen sind
+alle schrecklich … die effekte anschaust und diese bitte bearbeitest“). 55 Bausteine kommen dazu, zusammen 84, und zwei Gruppen. Alle laufen
+im Querformat und im Short, dort je Sicht.
 
-| Gruppe | Neue Bausteine | Regel |
+| Gruppe | Bausteine ab v4 | Regel |
 | --- | --- | --- |
-| Farbe | `twotone`, `dusk`, `worlds`, `spot` | höchstens eine, zusammen mit den alten |
+| Filmlook | `blockbuster`, `midnight`, `noir`, `steel`, `cyber`, `dusk`, `celluloid`, `bleach`, `cctv`, `twotone`, `fever`, `spot` | höchstens einer, zusammen mit den alten Farben |
 | Moment des Kills | `photo` | höchstens einer |
-| Zusätzliches Bild | `mirror`, `wall`, `slices`, `echo`, `panel` | höchstens eins |
-| Stimmung | `dust`, `embers`, `snow`, `rain`, `haze`, `bokeh`, `leak`, `rays`, `goldrain` | höchstens eine |
-| Übergang | `iris`, `blinds`, `tube`, `ink`, `burn`, `tiles`, `clock`, `sketch`, `blocks`, `focuspull`, `through`, `spin`, `glitch`, `dip` | höchstens einer |
-| Beliebig dazu | `tease`, `inhale`, `surge`, `steps`, `slide`, `breathe`, `fisheye`, `mini`, `prism`, `ghost`, `flare`, `heart`, `narrow`, `silence`, `hall`, `paint`, `print`, `neonline`, `scan`, `finder` | beliebig viele |
+| Zusätzliches Bild | `mirror`, `wall`, `slices` | höchstens eins |
+| Stimmung | `embers`, `snow`, `rain`, `haze`, `leak`, `rays`, `lights` | höchstens eine |
+| Übergang | `iris`, `shade`, `tube`, `ink`, `burn`, `tiles`, `slip`, `sketch`, `focuspull`, `through`, `spin`, `glitch`, `dip` | höchstens einer |
+| Beliebig dazu | `tease`, `inhale`, `surge`, `ramp`, `steps`, `slide`, `breathe`, `fisheye`, `prism`, `flare`, `heart`, `narrow`, `silence`, `hall`, `pencil`, `neonline`, `scan`, `crt`, `inkrim` | beliebig viele |
 
-Die Filter stehen in `video-layers.mjs`. Alles rechnet FFmpeg selbst, es gibt keine Bilddateien, keine fremden Vorlagen und keine Töne von außen.
-Regeln für diese Ebenen:
+Die Filmlooks stehen in `video-tones.mjs`, die übrigen Ebenen in `video-layers.mjs`. Alles rechnet FFmpeg selbst, es gibt keine Bilddateien,
+keine fremden Vorlagen und keine Töne von außen. Regeln für diese Ebenen:
 
-- **Stimmung ist Luft, kein Treffer.** Staub, Glut, Schnee, Regen und Nebel laufen durch das ganze Bild und blenden rund um jeden Schuss aus.
+- **Ein Filmlook ist ein Rezept**, kein Farbfilter: Filmkurve mit tiefem Schwarz, getrennte Farben für Schatten und Lichter, weiches Aufblühen
+  heller Stellen, dunkler Rand und feines Korn. Er gilt für jede Szene des Videos gleich, sonst wirkt der Schnitt zusammengewürfelt.
+- **Ein Thema hat eine starke Idee.** Ein Filmlook, ein Übergang und ein Effekt, der den Kill erzählt. Was nur dazukommt, lenkt ab.
+- **Stimmung ist Luft, kein Treffer.** Glut, Schnee, Regen und Nebel laufen durch das ganze Bild und blenden rund um jeden Schuss aus.
   Aus Waffe, Gegner oder Einschlag kommt nie etwas.
 - **Übergänge** liegen nur am Anfang und Ende einer Szene und decken nie einen Kill ab. Ohne genug Platz fallen sie weg.
 - **Ton:** `silence` macht die Zeit vor dem letzten Schuss dumpf und leise, der Schuss kommt voll. `hall` hängt nur einen Nachhall an. Kein Kill
   wird dadurch leiser.
-- **Tempo:** `inhale` bremst vor dem Schuss, `surge` beschleunigt zwischen zwei Kills. Beim Schuss selbst läuft das Bild normal.
-- Neue Bausteine vor dem Einbau mit allen vorhandenen vergleichen, in Zahlen und mit dem Auge. Was zu ähnlich ist, wird ersetzt
-  (Nutzerwunsch 01.01.2027). So fiel „Auftauen“ weg, weil es wie `mono` aussah.
+- **Tempo:** `inhale` bremst vor dem Schuss, `surge` beschleunigt zwischen zwei Kills, `ramp` zieht kurz vor dem Schuss an und fällt danach in die
+  Zeitlupe. Beim Schuss selbst läuft das Bild normal.
+- Neue Bausteine vor dem Einbau mit allen vorhandenen vergleichen, in Zahlen und mit dem Auge. Was zu ähnlich ist, wird ersetzt.
 
-Die 30 Themen sind Mischungen mit mindestens einem neuen Baustein. Ihre Liste mit passenden Kamerafahrten steht nur auf der Webseite.
+Die 27 Themen sind Mischungen davon. Ihre Liste mit passenden Kamerafahrten steht nur auf der Webseite (`EDIT_DESIGNS`).
+
+### Was die Demo über den Moment verrät (`demo-moments-v1`)
+
+Nutzerwunsch 01.01.2027 („schau bitte was du aus der demo rauslesen kannst oder machen kannst für die videos“). Je Szene optional
+`sequences[].moments`, geprüft in `cleanMoments()` (`demo-moments.mjs`), nur Zahlen:
+
+| Feld | Inhalt | Wirkung |
+| --- | --- | --- |
+| `alone` | ab wann der Spieler allein ist und gegen wie viele | `narrow` und `silence` richten sich nach dem Clutch |
+| `hp` | eigene Lebenspunkte im Verlauf | `heart` schlägt schneller, je weniger Leben |
+| `kills` | Art (ohne Zoom, durch Smoke, durch Wand, blind, im Sprung), Entfernung, Drehung, Zeit zwischen Drehung und Schuss | der besonderste Kill bekommt die längste Zeitlupe, der Zoom richtet sich nach der Entfernung |
+| `aim` | wo der Gegner im Bild steht, bis zum Schuss | Zoom, `scan` und `spot` folgen dem Gegner statt der Bildmitte |
+
+Ohne diese Angaben laufen alle Effekte wie bisher. Gezeigt wird nie eine Zahl daraus. Gemessen wird der Ort im Bild nur ohne Zoom der Waffe,
+weil die Demo das Sichtfeld beim Zoomen nicht sicher genug hergibt.
 
 ### Umgebaute frühere Kinoeffekte
 
