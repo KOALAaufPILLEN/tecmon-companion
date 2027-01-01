@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import os from "node:os";
+import net from "node:net";
 import { EventEmitter } from "node:events";
 import { mkdtemp, mkdir, writeFile, readFile, readdir, rm } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
@@ -18,7 +19,11 @@ import {
   encodeSequences,
   checkCaptureTiming,
   recordInternal,
+  listenerPid,
+  portBlock,
+  portProblem,
 } from "../internal-recorder.mjs";
+import { cleanReason } from "../job-progress.mjs";
 import { decodeShareCode, demoLinks, ensureBoiler, downloadValveDemo, BOILER } from "../valve-download.mjs";
 
 const STEAM = "76561198000000001";
@@ -205,6 +210,7 @@ test("Gesamte Aufnahme ohne CS Demo Manager, mit Aufräumen", async () => {
     },
     verifyCs2: async (file) => ({ ok: true, reason: "", path: file }), // Testdatei ist keine echte cs2.exe
     plugin: async () => Buffer.from("dll"),
+    portBlock: async () => null,
     isRunning: async (image) => (image === "steam.exe" ? true : cs2),
     sleep: async () => {
       if (cs2 && ++naps > 1) {
@@ -258,6 +264,22 @@ test("Gesamte Aufnahme ohne CS Demo Manager, mit Aufräumen", async () => {
   });
   assert.equal(kept.length, 2, "Szene und eine Sicht");
   assert.match(lines.join("\n"), /Gegner-Sichten aufgenommen: 1 von 2/);
+  // Ist Port 29000 gesperrt, bliebe CS2 in einem Fehlerfenster stehen: gar nicht erst starten.
+  const withPort = (portBlock) => recordInternal({
+    recording, job, demo, installation, cs2Exe, cacheDir: path.join(dir, "cache"), log: (line) => lines.push(line),
+    system: { ...system, portBlock },
+  });
+  launched = null;
+  await assert.rejects(withPort(async () => ({ reserved: true })), /Port 29000.*CS2 wurde nicht gestartet/);
+  assert.equal(launched, null, "CS2 startet nicht");
+  assert.equal(await readFile(path.join(root, "game", "csgo", "gameinfo.gi"), "utf8"), gameinfo, "auch dann aufgeräumt");
+  assert.ok(!existsSync(demo + ".json"));
+  // Nach einer vorigen Aufnahme ist der Port manchmal nur kurz belegt.
+  naps = 0;
+  let asked = 0;
+  await withPort(async () => (++asked < 3 ? { reserved: false, program: "cs2.exe", pid: 7 } : null));
+  assert.equal(asked, 3);
+  assert.ok(launched, "danach startet CS2 normal");
   // Läuft CS2 schon, startet nichts.
   cs2 = true;
   await assert.rejects(
@@ -265,6 +287,60 @@ test("Gesamte Aufnahme ohne CS Demo Manager, mit Aufräumen", async () => {
     /CS2 läuft bereits/,
   );
   await rm(dir, { recursive: true, force: true });
+});
+
+const NETSTAT = `
+Aktive Verbindungen
+
+  Proto  Lokale Adresse         Remoteadresse          Status           PID
+  TCP    0.0.0.0:135            0.0.0.0:0              ABHÖREN          1200
+  TCP    192.168.0.5:29000      93.184.216.34:443      HERGESTELLT      77
+  TCP    192.168.0.5:51000      10.0.0.2:29000         HERGESTELLT      78
+  TCP    0.0.0.0:29001          0.0.0.0:0              ABHÖREN          79
+`;
+
+test("Nur ein Programm, das auf dem Port lauscht, zählt als Besitzer", () => {
+  assert.equal(listenerPid(NETSTAT, 29000), 0);
+  assert.equal(listenerPid(`${NETSTAT}  TCP    0.0.0.0:29000          0.0.0.0:0              ABHÖREN          4242\r\n`, 29000), 4242);
+  assert.equal(listenerPid("  TCP    127.0.0.1:29000        0.0.0.0:0              LISTENING       5\n", 29000), 5);
+});
+
+test("Port-Sperre von Windows und belegten Port unterscheiden", async () => {
+  const fail = (code) => async () => { throw Object.assign(new Error(code), { code }); };
+  const owned = `${NETSTAT}  TCP    0.0.0.0:29000  0.0.0.0:0  ABHÖREN  4242\n`;
+  const look = (listen, netstat = NETSTAT) => portBlock(29000, {
+    listen,
+    execute: async (exe) => (exe === "netstat" ? netstat : '"tool.exe","4242","Console","1","10.000 K"\r\n'),
+  });
+  assert.equal(await look(async () => {}), null);
+  assert.deepEqual(await look(fail("EACCES")), { reserved: true });
+  assert.deepEqual(await look(fail("EACCES"), owned), { reserved: false, program: "tool.exe", pid: 4242 });
+  assert.deepEqual(await look(fail("EADDRINUSE")), { reserved: false, program: "", pid: 0 });
+  // Windows erlaubt 127.0.0.1 neben einem Programm auf allen Adressen: trotzdem belegt.
+  assert.deepEqual(await look(async () => {}, owned), { reserved: false, program: "tool.exe", pid: 4242 });
+  // Unklare Fehler der Prüfung halten keine Aufnahme auf.
+  assert.equal(await look(fail("EIO")), null);
+  assert.deepEqual(await portBlock(29000, { listen: fail("EACCES"), execute: fail("ENOENT") }), { reserved: true });
+  assert.equal(await portBlock(29000, { listen: async () => {}, execute: fail("ENOENT") }), null);
+});
+
+test("Ein wirklich belegter Port wird erkannt und danach wieder frei gemeldet", async () => {
+  const other = net.createServer();
+  await new Promise((done) => other.listen(0, "127.0.0.1", done));
+  const { port } = other.address();
+  const execute = async () => "";
+  const busy = await portBlock(port, { execute });
+  await new Promise((done) => other.close(done));
+  assert.deepEqual(busy, { reserved: false, program: "", pid: 0 });
+  assert.equal(await portBlock(port, { execute }), null);
+  assert.equal(await portBlock(port, { execute }), null, "die Prüfung gibt den Port selbst wieder frei");
+});
+
+test("Der Grund passt vollständig auf die Webseite", () => {
+  for (const block of [{ reserved: true }, { reserved: false, program: "", pid: 0 }, { reserved: false, program: `${"x".repeat(60)}.exe`, pid: 4294967295 }])
+    assert.equal(cleanReason(portProblem(block)), portProblem(block));
+  assert.match(portProblem({ reserved: true }), /Windows/);
+  assert.match(portProblem({ reserved: false, program: "tool.exe", pid: 42 }), /tool\.exe/);
 });
 
 test("Sharecode wird ohne Rundung dekodiert", () => {

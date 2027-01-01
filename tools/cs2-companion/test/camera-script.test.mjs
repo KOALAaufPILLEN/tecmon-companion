@@ -231,6 +231,7 @@ test("Kamera im Spiel setzen: Demo anhalten, Punkte aus neuen Konsolenzeilen les
   const system = {
     verifyCs2: async (file) => ({ ok: true, reason: "", path: file }), // Testdatei ist keine echte cs2.exe
     plugin: async () => Buffer.from("dll"),
+    portBlock: async () => null,
     isRunning: async (image) => (image === "steam.exe" ? true : cs2),
     sleep: async () => {
       if (cs2 && ++naps > 1) {
@@ -261,6 +262,10 @@ test("Kamera im Spiel setzen: Demo anhalten, Punkte aus neuen Konsolenzeilen les
   assert.ok(!existsSync(`${demo}.json`) && !existsSync(`${demo}.tecmon-camera.js`), "aufgeräumt");
   assert.ok(!existsSync(path.join(csgo, "csdm")));
   assert.match(await readFile(consoleLog, "utf8"), /"x":9/, "console.log des Nutzers bleibt erhalten");
+  await assert.rejects(
+    cameraSession({ demo, tick: 5000, installation, cs2Exe, cacheDir: path.join(dir, "cache"), system: { ...system, portBlock: async () => ({ reserved: true }) } }),
+    /Port 29000/,
+  );
   await rm(dir, { recursive: true, force: true });
 });
 
