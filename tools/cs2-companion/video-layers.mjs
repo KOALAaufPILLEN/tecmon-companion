@@ -422,7 +422,9 @@ export const LAYERS = {
   /** Nebel: Dunst zieht flach über den Boden. */
   haze: { both: true, draw: (ctx) => ({ graph: (from, to, id) => [
     ...clouds(ctx, `${id}k`, `${id}n`, 131, [4, 9], 0.3),
-    `[${id}n]lutyuv=y='clip((val-60)*1.25,0,255)',${still(ctx)},scroll=h=${n(0.05 / ctx.fps)}[${id}w]`,
+    // Mit seinem Spiegelbild daneben läuft der Dunst ohne Naht durch.
+    `[${id}n]lutyuv=y='clip((val-60)*1.25,0,255)',split[${id}o][${id}p]`, `[${id}p]hflip[${id}q]`,
+    `[${id}o][${id}q]hstack,${still(ctx)},scroll=h=${n(0.025 / ctx.fps)},crop=iw/2:ih:0:0[${id}w]`,
     `${plate(ctx.width, ctx.height, ctx.fps, "200*clip((Y/H-0.3)/0.5,0,1)")},${still(ctx)}[${id}v]`,
     `[${id}w][${id}v]blend=all_mode=multiply,${dim(`0.75*(${quiet(ctx)})`)},format=gray[${id}m]`,
     `color=c=0xd6d0dc:s=${ctx.width}x${ctx.height}:r=${ctx.fps}:d=${n(ctx.duration + 0.5)}[${id}c]`, `[${id}c][${id}m]alphamerge[${id}l]`, `[${from}][${id}l]overlay=0:0,format=yuv420p[${to}]`,
