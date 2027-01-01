@@ -374,7 +374,8 @@ void main(){
       const away = overlook(0.17 + 0.1 * (1 - sm(2.4, 4.3, t)), far);
       view.position.copy(chase).lerp(away, climb);
       view.position.y += Math.sin(Math.PI * climb) * 1.1;
-      view.quaternion.copy(lookFrom(chase, target)).slerp(lookFrom(away, middle), sm(0.05, 0.9, climb));
+      // Look at a point that travels from the light to the middle of the map: the map never leaves the frame on the way up.
+      view.quaternion.copy(lookFrom(view.position, target.clone().lerp(middle, sm(0.1, 0.85, climb))));
       // A little roll in the bends makes the flight feel like flying.
       const bend = sample(course, u - 0.05).cross(sample(course, u + 0.05)).y * 0.9 * (1 - climb);
       view.quaternion.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), clamp(bend, -0.22, 0.22)));

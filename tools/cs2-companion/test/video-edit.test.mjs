@@ -1,4 +1,5 @@
 import test from "node:test";
+import { MUSIC_TRACKS } from "../video-music-tracks.mjs";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { tmpdir } from "node:os";
@@ -136,10 +137,10 @@ test("Eigener Modus: nur bekannte Bausteine, je Gruppe einer, feste Reihenfolge"
   assert.deepEqual(Object.keys(EDIT_FX), ["teal", "neon", "mono", "retro", "gold", "crisp", "film", "red", "replay", "comic", "stutter", "poster", "lens", "split", "push", "bars", "dark",
     "tunnel", "tempo", "tight", "wipe", "flash", "shift", "glow", "soft", "drain", "tilt", "whip", "long",
     // Ab hier `video-edit-v4`.
-    "blockbuster", "midnight", "noir", "steel", "cyber", "dusk", "celluloid", "bleach", "cctv", "twotone", "fever", "spot", "photo", "mirror", "wall", "slices",
-    "embers", "snow", "rain", "haze", "leak", "rays", "lights", "iris", "shade", "tube", "ink", "burn", "tiles", "slip", "sketch", "focuspull", "through", "spin",
-    "glitch", "dip", "tease", "inhale", "surge", "ramp", "steps", "slide", "breathe", "fisheye", "prism", "flare", "heart", "narrow", "silence", "hall", "pencil",
-    "neonline", "scan", "crt", "inkrim"]);
+    "blockbuster", "midnight", "noir", "steel", "cyber", "dusk", "celluloid", "bleach", "cctv", "twotone", "fever", "spot", "club", "photo", "mirror", "wall", "slices",
+    "embers", "snow", "rain", "haze", "leak", "rays", "iris", "shade", "tube", "ink", "burn", "tiles", "slip", "sketch", "focuspull", "through", "spin",
+    "glitch", "dip", "tease", "inhale", "surge", "ramp", "steps", "slide", "breathe", "fisheye", "prism", "heart", "narrow", "silence", "hall", "pencil",
+    "neonline", "scan", "crt", "inkrim", "rack", "drop", "beatcut", "onbeat"]);
   assert.deepEqual(cleanEdit({ style: "mix", slow: "few", fx: ["tempo", "gold", "neon", "bars", "bars", "movie=x", 7, "constructor", "comic", "replay"], extra: 1 }),
     { style: "mix", slow: "few", fx: ["gold", "comic", "bars", "tempo"] });
   assert.deepEqual(cleanEdit({ style: "mix", slow: "all" }), { style: "mix", slow: "all", fx: [] }, "nur Zeitlupe ist erlaubt");
@@ -172,8 +173,8 @@ test("Jede Mischung ergibt einen vollständigen Schnitt: kein Kill fehlt, jeder 
   assert.equal(new Set(Object.keys(EDIT_FX).filter((id) => EDIT_FX[id].one === "colour").map((id) => {
     const edit = { style: "mix", slow: "some", fx: [id] };
     return editGraph(planEdit({ parts, scenes, fps: 60, edit }), parts, { edit, width: 1920, height: 1080 }).graph;
-  })).size, 20, "jede Farbe sieht anders aus");
-  assert.equal(Object.values(EDIT_FX).filter((fx) => fx.one === "colour").length, 20);
+  })).size, 21, "jede Farbe sieht anders aus");
+  assert.equal(Object.values(EDIT_FX).filter((fx) => fx.one === "colour").length, 21);
   for (const edit of all) for (const found of editEffects({ part, style: edit, fps: 60, width: 1920, height: 1080, index: 0 }).filters.match(/eq=brightness='[^']*'|chromashift=[^,']*(?:'[^']*'[^,']*)?/g) ?? [])
     assert.doesNotMatch(found, /1\.25/, `${edit.fx}: nichts liegt auf dem Schuss`);
 });
@@ -197,7 +198,7 @@ test("Effekte ab `video-edit-v4` verändern das Bild auch im Short, lassen die S
   const ids = Object.keys(EDIT_FX), fresh = ids.slice(ids.indexOf("blockbuster"));
   assert.ok(fresh.length >= 50 && ids.length >= 80);
   assert.equal(fresh.filter((id) => EDIT_FX[id].one === "cut").length, 13);
-  assert.equal(fresh.filter((id) => EDIT_FX[id].one === "mood").length, 7);
+  assert.equal(fresh.filter((id) => EDIT_FX[id].one === "mood").length, 6);
   const zones = shortZones(false, false), tall = parts.map((p) => (p.kind === "scene" ? { ...p, zones } : p));
   const graph = (fx, [width, height]) => {
     const edit = { style: "mix", slow: "some", fx }, list = height > width ? tall : parts;
@@ -219,6 +220,32 @@ test("Effekte ab `video-edit-v4` verändern das Bild auch im Short, lassen die S
   assert.ok(plan.parts.some((p) => p.segments[0].tag === "tease"));
   assert.equal(plan.parts.flatMap((p) => p.hits).length, 4);
   for (const p of plan.parts) for (const s of p.segments.slice(1)) assert.notEqual(s.tag, "tease", "nur ganz am Anfang");
+});
+
+test("Effekte auf der Musik liegen auf ihren Schlägen und lassen jeden Schuss frei", () => {
+  // Nutzerwunsch 01.01.2027: „Sprich ein Thema was passend zur Musik geht wäre auch genial“.
+  const music = { id: "heat-check", ...MUSIC_TRACKS["heat-check"] }, beat = 60 / music.bpm;
+  const edit = { style: "mix", slow: "all", fx: ["drop", "beatcut", "onbeat"] };
+  const plan = planEdit({ parts, scenes, fps: 60, edit, music });
+  let at = 0;
+  const starts = plan.parts.map((p) => { const t = at; at += p.duration; return t; });
+  const lead = plan.parts.findIndex((p) => p.hits.length), drop = starts[lead] + plan.parts[lead].hits[0].t;
+  assert.ok(plan.parts[lead].rhythm.lead && plan.parts.filter((p) => p.rhythm?.lead).length === 1);
+  const look = (fx, part, index = 1) => editEffects({ part, style: { ...edit, fx }, fps: 60, width: 1920, height: 1080, index });
+  plan.parts.forEach((part, i) => {
+    if (!part.rhythm) return;
+    assert.ok(Math.abs(starts[i] + part.rhythm.zero - drop) < 1e-6 && Math.abs(part.rhythm.beat - beat) < 1e-3);
+    // Die harten Schnitte beginnen auf einem Schlag; rund um jeden Schuss bleibt der Ausschnitt weit.
+    for (const [, a, b] of look(["beatcut"], part).filters.matchAll(/gte\(on\/60,([\d.-]+)\)\*lt\(on\/60,([\d.]+)\),0\.\d+\+/g)) {
+      const steps = (Number(a) + 0.5 / 60 - part.rhythm.zero) / beat;
+      assert.ok(Math.abs(steps - Math.round(steps)) < 0.01);
+      for (const h of part.hits) assert.ok(Number(a) >= h.t + 0.28 || Number(b) <= h.t - 0.28, "kein Schnitt um den Schuss");
+    }
+  });
+  // Vor dem ersten Kill eng und blass, kurz vor dem Schuss ist alles wieder offen; spätere Szenen bleiben frei davon.
+  const late = Number(look(["drop"], plan.parts[lead]).filters.match(/hue=.*?enable='lt\(t,([\d.]+)\)'/)?.[1] ?? 0);
+  assert.ok(late === 0 || late < plan.parts[lead].hits[0].t);
+  for (const part of plan.parts.slice(lead + 1)) assert.doesNotMatch(look(["drop"], part).filters, /hue=/);
 });
 
 test("Umgebaute frühere Effekte: Plakat nur nach dem letzten Kill, Leuchten nie auf dem Schuss, Schwenk nur am Szenenschnitt", () => {

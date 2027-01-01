@@ -100,6 +100,7 @@ export const EDIT_FX = Object.freeze({
   twotone: { one: "colour", layer: "twotone" },
   fever: { one: "colour", layer: "fever" },
   spot: { one: "colour", layer: "spot" },
+  club: { one: "colour", layer: "club" },
   photo: { one: "moment", trick: "freeze", hold: { after: 0.3, length: 1 }, layer: "photo" },
   mirror: { one: "window", layer: "mirror" },
   wall: { one: "window", layer: "wall" },
@@ -110,7 +111,6 @@ export const EDIT_FX = Object.freeze({
   haze: { one: "mood", layer: "haze" },
   leak: { one: "mood", layer: "leak" },
   rays: { one: "mood", layer: "rays" },
-  lights: { one: "mood", layer: "lights" },
   iris: { one: "cut", layer: "iris" },
   shade: { one: "cut", layer: "shade" },
   tube: { one: "cut", layer: "tube" },
@@ -133,7 +133,6 @@ export const EDIT_FX = Object.freeze({
   breathe: { layer: "breathe" },
   fisheye: { layer: "fisheye" },
   prism: { layer: "prism" },
-  flare: { layer: "flare" },
   heart: { layer: "heart" },
   narrow: { layer: "narrow" },
   silence: { layer: "silence" },
@@ -143,6 +142,10 @@ export const EDIT_FX = Object.freeze({
   scan: { layer: "scan" },
   crt: { layer: "crt" },
   inkrim: { layer: "inkrim" },
+  rack: { layer: "rack" },
+  drop: { layer: "drop" },
+  beatcut: { layer: "beatcut" },
+  onbeat: { layer: "onbeat" },
 });
 /** Schnitt ohne Edit-Stil, etwa nur mit Musik: kein Effekt, keine Zeitlupe. Nie aus einem Auftrag wählbar. */
 export const PLAIN_EDIT = Object.freeze({ style: "", slow: "off" });
@@ -424,6 +427,30 @@ const TAIL = 2.4;
  * Sekunden ab Szenenbeginn. Ergebnis je Teil: Abschnitte auf dem Bildraster und Treffer. `music` ist ein Titel mit Takt:
  * Kills liegen dann auf Akzenten oder Schlägen, Schnitte zwischen erster und letzter Szene auf Schlägen.
  */
+/** Schlag ohne Musik: ruhig genug für Schnitte auf jedem Schlag. */
+const QUIET_BEAT = 0.5;
+/**
+ * Takt je Szenenteil für Effekte, die auf der Musik liegen: `beat` Länge eines Schlags, `zero` der Drop in Sekunden ab
+ * Teilbeginn (der erste Kill des Videos), `accents` die gemessenen Akzente des Titels. Ohne Musik zählt ein ruhiger Schlag ab dem
+ * ersten Kill jeder Szene. `lead` ist der Teil mit dem ersten Kill: Vor ihm baut sich die Spannung auf.
+ */
+function rhythms(parts, clock) {
+  let at = 0;
+  const starts = parts.map((p) => { const t = at; at += p.duration; return t; });
+  const lead = parts.findIndex((p) => p.hits.length);
+  if (lead < 0) return;
+  const drop = starts[lead] + parts[lead].hits[0].t;
+  parts.forEach((part, i) => {
+    if (i < lead || (!clock && !part.hits.length)) return;
+    part.rhythm = {
+      beat: clock?.beat ?? QUIET_BEAT,
+      zero: clock ? drop - starts[i] : part.hits[0].t,
+      accents: (clock?.accents ?? []).map((t) => drop + t - starts[i]).filter((t) => t >= 0 && t < part.duration),
+      ...(i === lead ? { lead: true } : {}),
+    };
+  });
+}
+
 export function planEdit({ parts, scenes, fps, edit, music = null }) {
   const frame = (t) => Math.round(t * fps);
   const result = [];
@@ -525,6 +552,7 @@ export function planEdit({ parts, scenes, fps, edit, music = null }) {
     });
     at = last;
   }
+  rhythms(result, music ? beatClock(music, fps) : null);
   return { parts: result, fps, duration: at / fps, ...(music ? { onBeat: fitted.reduce((sum, f) => sum + f.on, 0), accents: fitted.reduce((sum, f) => sum + f.accents, 0) } : {}) };
 }
 
@@ -593,7 +621,7 @@ export function editEffects({ part, style: edit, fps, width, height, index, shor
   const swell = (t, amount) => `if(gte(t,${n(t)}),${n(amount * 1.7)}*(1-exp(-6*(t-${n(t)})))*exp(-2*(t-${n(t)})),0)`;
   const sum = (list) => (list.length ? list.join("+") : "0");
   const px = (value) => Math.max(1, Math.round((value * height) / 1080));
-  const context = { hits, alone: part.alone ?? null, hp: part.hp ?? [], slows, holds: part.holds ?? [], teases: part.teases ?? [], duration: part.duration ?? 0, width, height, fps, px, index, short, close, toned: Boolean(style.grade || style.looks.length || style.layers?.some((id) => EDIT_FX[id]?.one === "colour")) };
+  const context = { hits, alone: part.alone ?? null, hp: part.hp ?? [], slows, holds: part.holds ?? [], teases: part.teases ?? [], rhythm: part.rhythm ?? null, duration: part.duration ?? 0, width, height, fps, px, index, short, close, toned: Boolean(style.grade || style.looks.length || style.layers?.some((id) => EDIT_FX[id]?.one === "colour")) };
   // In der unteren Ansicht eines Shorts wirkt nur, was zum ganzen Bild gehört: Farbe, Stimmung, Fahrt und Übergang.
   const layers = (style.layers ?? []).filter((id) => !close || LAYERS[id].both).map((id) => LAYERS[id].draw(context)).filter(Boolean);
   const zoom = [

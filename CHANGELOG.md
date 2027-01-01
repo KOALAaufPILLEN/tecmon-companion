@@ -3,16 +3,21 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## 0.88.0 · 55 neue Videoeffekte, Effekte nach der Demo, Intro und Outro „Holo-Karte“ (01.01.2027)
+## 0.88.0 · 58 neue Videoeffekte, Effekte nach der Demo, Intro und Outro „Holo-Karte“ (01.01.2027)
 
 Nutzerwünsche vom 01.01.2027: „die Effekte einzeln sollten deutlich mehr sein“, nach der ersten Fassung „die 30 themen sind alle schrecklich …
 die effekte anschaust und diese bitte bearbeitest“, „ein intro und outro“ und „schau bitte was du aus der demo rauslesen kannst“. Stand: mit diesem
 Eintrag gemergt. Geprüft mit Tests, einer bereinigten CS2-Szene des Betreibers und zwei Test-Demos, jeder Effekt und jedes Thema im Bild angesehen.
-Nicht geprüft: eine neue CS2-Aufnahme, die von der Webseite aus mit diesen Effekten startet, und der Klang von Stille und Nachhall mit dem Ohr.
+Dazu eine neue CS2-Aufnahme auf Dust II (sechs Szenen, elf Kills, fünf Kamerafahrten) mit Musik und Holo-Karte. Nicht geprüft: eine Aufnahme, die von der
+Webseite aus mit diesen Effekten startet, und der Klang von Stille und Nachhall mit dem Ohr.
 
-- **84 statt 29 Effekte** (`video-edit-v4`): zwölf Filmlooks, ein Moment, drei Zusatzbilder, sieben Stimmungen, dreizehn Übergänge und neunzehn
+- **87 statt 29 Effekte** (`video-edit-v4`): dreizehn Filmlooks, ein Moment, drei Zusatzbilder, sechs Stimmungen, dreizehn Übergänge und zweiundzwanzig
   Effekte, die sich frei dazumischen lassen, etwa Herzschlag, Tempo-Rampe, Bleistift und Stille vor dem Schuss.
 - **Filmlooks statt Farbfilter:** Filmkurve mit tiefem Schwarz, getrennte Farben für Schatten und Lichter, weiches Licht, feines Korn.
+- **Ein Thema zur Musik:** „Nachtclub“ bleibt bis zum ersten Kill schmal und öffnet sich mit dem Drop. Danach springt der Ausschnitt, das Bild pulsiert
+  und die Farbe wechselt auf den Schlag des gewählten Titels. Ohne Musik gilt ein festes Tempo.
+- **Keine Lichtstreifen und Farbstrahlen mehr** (Nutzerwunsch vom selben Tag). Helle Stellen bleiben in allen Filmlooks fast neutral, damit helle
+  Karten weder gelb noch blau kippen.
 - **Zwei neue Gruppen:** Stimmung und Übergang. Je Video gilt eine Stimmung und ein Übergang.
 - **Effekte hören auf die Demo** (`demo-moments-v1`): Zoom und Zielrahmen folgen dem Gegner im Bild, der Herzschlag richtet sich nach den eigenen
   Lebenspunkten, die Stille nach dem Clutch, und der besonderste Kill bekommt die längste Zeitlupe.

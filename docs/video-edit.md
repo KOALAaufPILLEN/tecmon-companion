@@ -53,21 +53,26 @@ immer gemeinsam mit der Kennung des hochgeladenen Videos. Als Musik nur eigene T
 ### Große Erweiterung (`video-edit-v4`)
 
 Nutzerwunsch 01.01.2027 („die Effekte einzeln sollten deutlich mehr sein“, am selben Tag nach Ansicht der ersten Fassung: „die 30 themen sind
-alle schrecklich … die effekte anschaust und diese bitte bearbeitest“). 55 Bausteine kommen dazu, zusammen 84, und zwei Gruppen. Alle laufen
+alle schrecklich … die effekte anschaust und diese bitte bearbeitest“). 58 Bausteine kommen dazu, zusammen 87, und zwei Gruppen. Alle laufen
 im Querformat und im Short, dort je Sicht.
 
 | Gruppe | Bausteine ab v4 | Regel |
 | --- | --- | --- |
-| Filmlook | `blockbuster`, `midnight`, `noir`, `steel`, `cyber`, `dusk`, `celluloid`, `bleach`, `cctv`, `twotone`, `fever`, `spot` | höchstens einer, zusammen mit den alten Farben |
+| Filmlook | `blockbuster`, `midnight`, `noir`, `steel`, `cyber`, `dusk`, `celluloid`, `bleach`, `cctv`, `twotone`, `fever`, `spot`, `club` | höchstens einer, zusammen mit den alten Farben |
 | Moment des Kills | `photo` | höchstens einer |
 | Zusätzliches Bild | `mirror`, `wall`, `slices` | höchstens eins |
-| Stimmung | `embers`, `snow`, `rain`, `haze`, `leak`, `rays`, `lights` | höchstens eine |
+| Stimmung | `embers`, `snow`, `rain`, `haze`, `leak`, `rays` | höchstens eine |
 | Übergang | `iris`, `shade`, `tube`, `ink`, `burn`, `tiles`, `slip`, `sketch`, `focuspull`, `through`, `spin`, `glitch`, `dip` | höchstens einer |
-| Beliebig dazu | `tease`, `inhale`, `surge`, `ramp`, `steps`, `slide`, `breathe`, `fisheye`, `prism`, `flare`, `heart`, `narrow`, `silence`, `hall`, `pencil`, `neonline`, `scan`, `crt`, `inkrim` | beliebig viele |
+| Beliebig dazu | `tease`, `inhale`, `surge`, `ramp`, `steps`, `slide`, `breathe`, `fisheye`, `prism`, `heart`, `narrow`, `silence`, `hall`, `pencil`, `neonline`, `scan`, `crt`, `inkrim`, `rack`, `drop`, `beatcut`, `onbeat` | beliebig viele |
 
 Die Filmlooks stehen in `video-tones.mjs`, die übrigen Ebenen in `video-layers.mjs`. Alles rechnet FFmpeg selbst, es gibt keine Bilddateien,
 keine fremden Vorlagen und keine Töne von außen. Regeln für diese Ebenen:
 
+- **Zur Musik:** `drop` hält das Bild bis zum ersten Kill schmal und öffnet es mit dem Drop, `beatcut` setzt den Ausschnitt auf den Schlag um, `onbeat`
+  lässt Licht und Rand pulsieren, `club` wechselt die Farbe. Alle lesen `part.rhythm`, also Tempo und Akzente des gewählten Titels auf der
+  fertigen Zeitachse. Ohne Musik gilt ein Schlag von einer halben Sekunde (`QUIET_BEAT`).
+- **Schärfe verlagern** (`rack`): Der Blick geht von der Waffe auf den Gegner. Vor dem Schuss ist alles scharf.
+- **Kein Licht quer über dem Bild:** keine Streifen, Laser oder Farbkegel. Helle Stellen bleiben fast neutral.
 - **Ein Filmlook ist ein Rezept**, kein Farbfilter: Filmkurve mit tiefem Schwarz, getrennte Farben für Schatten und Lichter, weiches Aufblühen
   heller Stellen, dunkler Rand und feines Korn. Er gilt für jede Szene des Videos gleich, sonst wirkt der Schnitt zusammengewürfelt.
 - **Ein Thema hat eine starke Idee.** Ein Filmlook, ein Übergang und ein Effekt, der den Kill erzählt. Was nur dazukommt, lenkt ab.

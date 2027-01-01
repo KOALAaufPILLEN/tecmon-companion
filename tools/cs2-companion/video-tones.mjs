@@ -17,27 +17,27 @@ const even = ([r, g, b]) => {
  * `keep` eine Farbe, die kräftig stehen bleibt. `glow` ist das Aufblühen heller Stellen, `rim` der dunkle Rand, `grain` das Korn.
  */
 export const TONES = Object.freeze({
-  blockbuster: { gain: 1.06, pivot: 0.45, slope: 6.8, own: 0.42, cool: [0.5, 0.98, 1.26], warm: [1.32, 0.98, 0.6], apart: [0.3, 0.78], dark: [-0.01, 0.01, 0.028] },
-  midnight: { gain: 0.95, pivot: 0.5, slope: 6.5, own: 0.26, cool: [0.52, 0.8, 1.4], warm: [1.28, 0.98, 0.68], apart: [0.5, 0.95], dark: [0, 0.004, 0.028], glow: [0.62, 0.3], rim: 4.6 },
+  blockbuster: { gain: 1.06, pivot: 0.45, slope: 6.4, own: 0.62, cool: [0.72, 1.01, 1.1], warm: [1.02, 1, 0.97], apart: [0.08, 0.92], dark: [-0.004, 0.006, 0.012] },
+  midnight: { gain: 0.9, pivot: 0.51, slope: 6.4, own: 0.42, cool: [0.72, 0.92, 1.16], warm: [1.04, 1, 0.92], apart: [0.2, 1], dark: [0, 0.003, 0.012], glow: [0.62, 0.3], rim: 4.6 },
   noir: { gain: 1.08, pivot: 0.48, slope: 9, own: 0, cool: [0.97, 0.99, 1.05], warm: [1, 1, 0.98], keep: { over: 2.3, width: 0.9, from: 55, tint: [1.45, 0.08, 0.08] }, glow: [0.5, 0], rim: 4.4, grain: 9 },
-  steel: { gain: 1.05, pivot: 0.47, slope: 8.2, own: 0.07, cool: [0.68, 0.97, 1.3], warm: [1.06, 1, 0.88], apart: [0.6, 1], dark: [0, 0.005, 0.02] },
-  cyber: { gain: 0.94, pivot: 0.48, slope: 7.2, own: 0.16, cool: [0.5, 0.52, 1.85], warm: [1.6, 0.6, 1.28], apart: [0.22, 0.64], light: [-0.22, 0.2, 0.1], dark: [0.01, 0, 0.045], glow: [0.62, 0.2], rim: 4.6 },
-  dusk: { gain: 1.04, pivot: 0.46, slope: 6.8, own: 0.34, cool: [0.95, 0.66, 1.46], warm: [1.42, 0.92, 0.48], apart: [0.25, 0.74], dark: [0.016, -0.008, 0.042], glow: [0.55, 1] },
-  celluloid: { gain: 1.05, pivot: 0.46, slope: 7.4, own: 0.34, cool: [0.74, 1.08, 1.02], warm: [1.08, 1.02, 0.78], apart: [0.25, 0.75], dark: [0, 0.016, 0.014], grain: 9 },
+  steel: { gain: 1.05, pivot: 0.47, slope: 8, own: 0.2, cool: [0.84, 0.99, 1.1], warm: [1.01, 1, 0.97], apart: [0.2, 1], dark: [0, 0.004, 0.012] },
+  cyber: { gain: 0.94, pivot: 0.48, slope: 7, own: 0.28, cool: [0.86, 0.62, 1.38], warm: [1.38, 0.74, 1.14], apart: [0.14, 0.76], light: [-0.14, 0.12, 0.06], dark: [0.014, 0, 0.024], glow: [0.62, 0.2], rim: 4.6 },
+  dusk: { gain: 1.03, pivot: 0.46, slope: 6.5, own: 0.58, cool: [1.06, 0.84, 1.16], warm: [1.1, 0.98, 0.88], apart: [0.1, 0.9], dark: [0.018, -0.004, 0.02], glow: [0.55, 0.35] },
+  celluloid: { gain: 1.05, pivot: 0.46, slope: 7, own: 0.6, cool: [0.84, 1.04, 1], warm: [1.01, 1.01, 0.95], apart: [0.1, 0.9], dark: [0, 0.012, 0.01], glow: [0.5, 0.35], grain: 9 },
   bleach: { gain: 1.14, pivot: 0.48, slope: 9.5, own: 0.34, cool: [0.9, 1, 1.08], warm: [1.05, 1, 0.9], apart: [0.4, 0.9], grain: 8 },
   cctv: { gain: 1.06, pivot: 0.45, slope: 7, own: 0.06, cool: [0.72, 1.08, 0.86], warm: [0.9, 1.05, 0.92], apart: [0.5, 1], dark: [0, 0.016, 0.01], glow: [0.4, 0], rim: 4.2, grain: 10 },
-  twotone: { gain: 1, pivot: 0.47, slope: 7, own: 0.08, cool: [0.82, 0.55, 1.95], warm: [1.3, 1, 0.42], apart: [0.3, 0.72], dark: [0.01, -0.004, 0.04] },
+  twotone: { gain: 1, pivot: 0.47, slope: 6.8, own: 0.16, cool: [1, 0.68, 1.42], warm: [1.16, 1, 0.66], apart: [0.16, 0.86], dark: [0.014, -0.004, 0.022] },
   fever: { gain: 1.05, pivot: 0.48, slope: 8.2, own: 0.16, cool: [1.95, 0.72, 0.78], warm: [1.1, 1, 0.84], apart: [0.16, 0.6], dark: [0.022, -0.004, 0.002], glow: [0.5, 0.4], rim: 4.4, grain: 8 },
   // Unterlagen für Effekte mit eigenem Bild, nicht einzeln wählbar.
-  stage: { gain: 1.12, pivot: 0.5, slope: 7.4, own: 0.2, cool: [0.66, 0.9, 1.3], warm: [1.2, 1, 0.76], apart: [0.45, 0.95], dark: [0, 0.003, 0.02] },
-  ash: { gain: 0.96, pivot: 0.48, slope: 7.6, own: 0.16, cool: [0.86, 0.92, 1.1], warm: [1.38, 0.96, 0.6], apart: [0.42, 0.9], dark: [0.006, 0.002, 0.01], rim: 4.6 },
-  frost: { gain: 1.16, pivot: 0.46, slope: 6.4, own: 0.12, cool: [0.76, 0.96, 1.26], warm: [1.02, 1, 0.98], apart: [0.5, 1], dark: [0, 0.01, 0.03] },
-  wet: { gain: 1, pivot: 0.48, slope: 7.4, own: 0.12, cool: [0.36, 1.02, 1.3], warm: [0.86, 1.04, 1.06], apart: [0.45, 1], dark: [-0.004, 0.01, 0.022], glow: [0.62, 0], rim: 4.6 },
+  stage: { gain: 1.1, pivot: 0.49, slope: 7.2, own: 0.5, cool: [0.86, 0.97, 1.1], warm: [1.01, 1, 0.98], apart: [0.15, 1], dark: [0, 0.003, 0.012], glow: [0.5, 0.35] },
+  ash: { gain: 0.96, pivot: 0.48, slope: 7.4, own: 0.34, cool: [0.92, 0.95, 1.05], warm: [1.14, 0.99, 0.82], apart: [0.2, 0.95], dark: [0.006, 0.002, 0.01], glow: [0.5, 0.35], rim: 4.6 },
+  frost: { gain: 1.16, pivot: 0.46, slope: 6.4, own: 0.12, cool: [0.86, 0.98, 1.14], warm: [1.02, 1, 0.98], apart: [0.5, 1], dark: [0, 0.008, 0.014] },
+  wet: { gain: 1, pivot: 0.48, slope: 7.4, own: 0.55, cool: [0.8, 1, 1.02], warm: [0.97, 1.01, 1], apart: [0.45, 1], dark: [-0.004, 0.01, 0.022], glow: [0.62, 0], rim: 4.6 },
   silver: { gain: 1.08, pivot: 0.48, slope: 9, own: 0.03, cool: [0.93, 1, 1.08], warm: [1.03, 1, 0.93], apart: [0.35, 0.95], dark: [0, 0.002, 0.008], glow: [0.6, 0.1], rim: 4.2, grain: 10 },
-  ember: { gain: 1.06, pivot: 0.46, slope: 7.2, own: 0.38, cool: [1.34, 0.84, 0.92], warm: [1.3, 1, 0.66], apart: [0.2, 0.72], dark: [0.03, 0.004, 0.012], glow: [0.6, 1], grain: 9 },
-  sun: { gain: 1.04, pivot: 0.46, slope: 6.8, own: 0.5, cool: [0.92, 0.94, 1.08], warm: [1.3, 1, 0.62], apart: [0.3, 0.8], dark: [0.012, 0.004, 0.012], glow: [0.7, 1] },
-  club: { gain: 1.34, pivot: 0.52, slope: 8.2, own: 0.18, cool: [0.86, 0.86, 1.3], warm: [1.06, 0.98, 0.98], apart: [0.3, 0.9] },
-  tube: { gain: 1.14, pivot: 0.43, slope: 6.6, own: 0.44, cool: [0.66, 1.06, 1.3], warm: [1.1, 1, 0.84], apart: [0.25, 0.8], dark: [0.01, 0.014, 0.024] },
+  ember: { gain: 1.05, pivot: 0.46, slope: 6.9, own: 0.6, cool: [1.14, 0.92, 0.95], warm: [1.08, 1, 0.9], apart: [0.1, 0.9], dark: [0.022, 0.004, 0.01], glow: [0.55, 0.35], grain: 9 },
+  sun: { gain: 1.03, pivot: 0.46, slope: 6.6, own: 0.66, cool: [0.95, 0.97, 1.05], warm: [1.07, 1, 0.9], apart: [0.1, 0.9], dark: [0.01, 0.004, 0.01], glow: [0.6, 0.35] },
+  club: { gain: 1.1, pivot: 0.48, slope: 8, own: 0.3, cool: [1.12, 0.72, 0.98], warm: [1.16, 0.95, 0.9], apart: [0.25, 0.75], dark: [0.02, -0.004, 0.012], glow: [0.75, 0.35], rim: 4.6 },
+  tube: { gain: 1.1, pivot: 0.44, slope: 6.4, own: 0.6, cool: [0.84, 1.03, 1.08], warm: [1, 1, 0.98], apart: [0.15, 0.95], dark: [0.008, 0.01, 0.014], glow: [0.5, 0.15] },
 });
 
 /** Rezept als `geq` für die Farbtafel; gerechnet wird ein einziges kleines Bild. */
@@ -66,7 +66,7 @@ export const toneColours = (tone, id) =>
 
 /** Farben samt Abschluss. `glow` = [Stärke, Wärme]: an hellen Stellen blüht das Licht auf, warm wie auf Film oder neutral. */
 export function toneChain(tone, id, { width, height, px }) {
-  const { glow: [glow, heat] = [0.55, 1], rim = 5, grain = 6 } = TONES[tone];
+  const { glow: [glow, heat] = [0.5, 0.25], rim = 5, grain = 6 } = TONES[tone];
   const side = (value) => 2 * Math.round(value / 8);
   return `${toneColours(tone, id)},split[${id}a][${id}b];` +
     `[${id}b]scale=${side(width)}:${side(height)}:flags=fast_bilinear,format=yuv444p,shuffleplanes=0:0:0,` +

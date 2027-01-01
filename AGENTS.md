@@ -110,11 +110,15 @@
   `EDIT_FX`, Reihenfolge und Gruppen (`one`: eine Farbe, ein Moment, ein Zusatzbild) löst `cleanFx()` auf. Neue Bausteine nur anhängen,
   mit neuer Capability und Vorschau (`fx-<id>`); sie bestehen aus denselben Werten wie die Stile und halten dieselben Grenzen ein. Namen
   eigener Modi bleiben auf der Webseite. Den Test über alle Paare nicht lockern.
-- `video-edit-v4` (Nutzerwunsch 01.01.2027, „die Effekte einzeln sollten deutlich mehr sein“): 55 weitere Bausteine und die Gruppen Stimmung und
+- `video-edit-v4` (Nutzerwunsch 01.01.2027, „die Effekte einzeln sollten deutlich mehr sein“): 58 weitere Bausteine und die Gruppen Stimmung und
   Übergang (je höchstens einer), Filmlooks nur in `video-tones.mjs`, Ebenen nur in `video-layers.mjs`, ohne Bilddateien. Partikel sind Stimmung in
   der Luft und blenden rund um jeden Schuss aus, nie aus Waffe oder Treffer. Übergänge decken nie einen Kill ab. Effekte mit eigenem Ton machen
   keinen Kill leiser. Neue Bausteine immer mit dem ganzen Bestand vergleichen und zu Ähnliches ersetzen. Jeder muss im Querformat und im Short
   ansehbar geprüft sein.
+- Kein Licht, das quer über dem Bild liegt (Nutzer 01.01.2027, „die blauen effekte überlagern alles“, „farbstrahlen entfernst“): keine Lichtstreifen, Laser oder
+  Scheinwerferkegel in Farbe. Lichter bleiben in jedem Filmlook fast neutral, geprüft auch auf einer hellen Karte. Kräftige Farbe gehört in die Schatten.
+- Effekte zur Musik (Nutzerwunsch 01.01.2027, „ein Thema was passend zur Musik geht“): `drop`, `beatcut`, `onbeat` und `club` lesen den Takt aus
+  `part.rhythm` (`rhythms()`), nie eigene Zeiten. Ohne Musik gilt `QUIET_BEAT`. Rund um einen Schuss springt nichts.
 - Qualität der Themen (Nutzer 01.01.2027, „die 30 themen sind alle schrecklich“): ein Filmlook für das ganze Video, ein Übergang und eine starke
   Idee, die den Kill erzählt. Kein Thema, das nur Wetter, Farbe oder einen Rahmen dazulegt. Vor neuen Themen den Skill `video-effekte` lesen und
   Bildbögen an echten Kills ansehen.

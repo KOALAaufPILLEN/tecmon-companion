@@ -99,6 +99,32 @@ const clouds = (ctx, id, to, seed, [a, b] = [9, 31], mix = 0.3) => {
   return [`${grain(a, seed)}[${id}u]`, `${grain(b, seed + 9)}[${id}v]`, `[${id}v][${id}u]blend=all_mode=normal:all_opacity=${n(mix)}[${to}]`];
 };
 
+/** Eine Maske, die zum Gegner wandert, solange die Demo ihn im Bild zeigt, und mit dem Schuss zur Mitte zurückkommt. */
+function toward(ctx) {
+  const { width: w, height: h } = ctx;
+  const paths = ctx.hits.filter((hit) => hit.aim?.length > 1).map((hit) => ({ points: hit.aim, start: hit.aim[0].t - 0.35, end: hit.t }));
+  const shift = (axis) => paths.map(({ points, start, end }) => `if(between(t,${n(start)},${n(end)}),${ease(`min(1,(t-${n(start)})/0.35)`)}*min(1,(${n(end)}-t)/0.12)*if(lt(t,${n(points[0].t)}),${n(points[0][axis])},${follow(points, axis)}),0)`).join("+");
+  const pad = paths.length ? 0.45 : 0, bw = even(w + 2 * pad * h), bh = even(h + 2 * pad * h);
+  const moved = paths.length ? `,crop=${w}:${h}:x='${n((bw - w) / 2)}-${h}*min(${pad},max(-${pad},${shift("x")}))':y='${n((bh - h) / 2)}-${h}*min(${pad},max(-${pad},${shift("y")}))':exact=1` : "";
+  return { bw, bh, moved };
+}
+/** Gilt bis ein Stück vor dem Drop, dem ersten Kill des Videos: Dann ist das Bild wieder frei. */
+function build(ctx) {
+  const end = ctx.rhythm?.lead && ctx.hits.length ? ctx.hits[0].t - 0.03 : 0;
+  return end > 0.8 ? { end, open: end - 0.2 } : null;
+}
+/** Zeitraster der Musik ab dem Drop; `least` ist der kleinste Abstand in Sekunden. */
+function grid(ctx, least) {
+  if (!ctx.rhythm) return [];
+  const { beat, zero, accents, lead } = ctx.rhythm;
+  const per = Math.max(1, Math.ceil(least / beat - 0.02)), step = beat * per, out = [];
+  for (let k = lead ? 0 : Math.ceil(-zero / step); zero + k * step < ctx.duration; k++) {
+    const t = zero + k * step;
+    out.push({ t, end: Math.min(t + step, ctx.duration + 1), one: (k * per) % 4 === 0, accent: accents.some((a) => a > t - 0.06 && a < t + step - 0.06) });
+  }
+  return out;
+}
+
 /** Zeitraum der Übergänge. Liegt ein Schuss dicht am Schnitt, wird der Übergang kürzer oder entfällt. */
 function edges(ctx) {
   const open = Math.min(OPEN, (ctx.hits[0]?.t ?? Infinity) - BEFORE, ctx.duration / 3);
@@ -203,7 +229,7 @@ function lockOn(ctx) {
     const steps = [[0.92, 0, 0.07], [0.74, 0.07, 0.14], [0.6, 0.14, 0.21], [0.5, 0.21, end - start]];
     const at = (axis) => `${axis === "x" ? w : h}/2+${h}*(${follow(aim, axis)})-${box / 2}`;
     return [(from, to, id) => steps.flatMap(([half, a, b], k) => [
-      `${plate(box, box, ctx.fps, frame(size * half))},${still(ctx)}${k === 3 ? `,fade=t=out:st=${n(end - 0.1)}:d=0.1` : ""}[${id}m${k}]`, `color=c=0xa8f0ff:s=${box}x${box}:r=${ctx.fps}:d=${n(ctx.duration + 0.5)}[${id}c${k}]`,
+      `${plate(box, box, ctx.fps, frame(size * half))},${still(ctx)}${k === 3 ? `,fade=t=out:st=${n(end - 0.1)}:d=0.1` : ""}[${id}m${k}]`, `color=c=0xffe6b0:s=${box}x${box}:r=${ctx.fps}:d=${n(ctx.duration + 0.5)}[${id}c${k}]`,
       `[${id}c${k}][${id}m${k}]alphamerge[${id}l${k}]`,
       `[${k ? `${id}o${k - 1}` : from}][${id}l${k}]overlay=x='${at("x")}':y='${at("y")}':eval=frame:enable='gte(t,${n(start + a)})*lt(t,${n(start + b)})'${k === 3 ? ",format=yuv420p" : ""}[${k === 3 ? to : `${id}o${k}`}]`,
     ])];
@@ -218,6 +244,12 @@ export const LAYERS = {
   // Farbe: Filmlooks und Lichtkegel ---------------------------------------------------------------------------------------
   blockbuster: tone("blockbuster"), midnight: tone("midnight"), noir: tone("noir"), steel: tone("steel"), cyber: tone("cyber"),
   dusk: tone("dusk"), celluloid: tone("celluloid"), bleach: tone("bleach"), cctv: tone("cctv"), twotone: tone("twotone"), fever: tone("fever"),
+  /** Clublicht: Der Farbton wechselt alle paar Schläge weich zwischen Magenta, Rot und Bernstein, nie rund um einen Schuss. */
+  club: { both: true, draw: (ctx) => {
+    const turns = grid(ctx, 1.9).filter(({ t }) => t > 0 && !ctx.hits.some((h) => t > h.t - 0.6 && t < h.t + 0.3)), tints = [14, -12];
+    const hue = turns.map(({ t }, k) => `if(gte(t,${n(t)}),${tints[k % 2] - (k ? tints[(k + 1) % 2] : 0)}*min(1,(t-${n(t)})/0.3),0)`).join("+");
+    return { graph: (from, to, id) => [`[${from}]${toneChain("club", id, ctx)}${hue ? `,hue=h='${hue}'` : ""}[${to}]`] };
+  } },
   /** Lichtkegel: Nur um das Fadenkreuz ist Licht. Vor dem entscheidenden Kill wird der Kegel enger, danach geht das Licht wieder auf. */
   spot: { both: true, draw: (ctx) => {
     // Die Nahaufnahme im Short hat keinen Kegel, aber dasselbe Licht wie das Bild darüber.
@@ -226,10 +258,7 @@ export const LAYERS = {
     const a = top ? since(ctx, top, 2.2) : 0, b = Math.max(a + 0.3, (top?.t ?? 0) - 0.35), c = (top?.t ?? 0) + 0.3;
     const radius = top && top.t > 0.9 ? `if(lt(t,${n(c)}),0.42-0.2*${ease(`min(1,max(0,(t-${n(a)})/${n(b - a)}))`)},0.22+0.5*(1-exp(-1.3*(t-${n(c)}))))` : "0.4";
     // Steht der Gegner schon im Bild, wandert das Licht zu ihm und kommt mit dem Schuss zur Mitte zurück.
-    const paths = ctx.hits.filter((hit) => hit.aim?.length > 1).map((hit) => ({ points: hit.aim, start: hit.aim[0].t - 0.35, end: hit.t }));
-    const shift = (axis) => paths.map(({ points, start, end }) => `if(between(t,${n(start)},${n(end)}),${ease(`min(1,(t-${n(start)})/0.35)`)}*min(1,(${n(end)}-t)/0.12)*if(lt(t,${n(points[0].t)}),${n(points[0][axis])},${follow(points, axis)}),0)`).join("+");
-    const pad = paths.length ? 0.45 : 0, bw = even(w + 2 * pad * h), bh = even(h + 2 * pad * h);
-    const moved = paths.length ? `,crop=${w}:${h}:x='${n((bw - w) / 2)}-${h}*min(${pad},max(-${pad},${shift("x")}))':y='${n((bh - h) / 2)}-${h}*min(${pad},max(-${pad},${shift("y")}))':exact=1` : "";
+    const { bw, bh, moved } = toward(ctx);
     return { graph: (from, to, id) => [
       `[${from}]${toneChain("stage", id, ctx)},split[${id}x][${id}y]`, `[${id}y]lutyuv=y='16+(val-16)*0.2':u='130+(val-128)*0.4':v='127+(val-128)*0.4'[${id}z]`,
       `${plate(bw, bh, ctx.fps, `255*clip(hypot((X-W/2)/${h}*0.86,(Y-H/2)/${h})/1.2,0,1)`)},${still(ctx)}${moved},eq=brightness='-(${radius})/1.2':eval=frame,lut=c0='clip(val*3.4,0,255)'[${id}m]`,
@@ -301,13 +330,6 @@ export const LAYERS = {
       `[${id}a][${id}d]overlay=0:0[${id}x]`, `[${id}x][${id}f]overlay=0:0[${to}]`,
     ]) } : null;
   } },
-  /** Kinolinse: Helle Stellen ziehen feine, lange Lichtstreifen wie bei einer anamorphen Linse. Rund um den Schuss sind sie aus. */
-  flare: { both: true, draw: (ctx) => ({ graph: (from, to, id) => [
-    `[${from}]split[${id}a][${id}b]`,
-    `[${id}b]scale=${even(ctx.width / 4)}:${even(ctx.height / 4)}:flags=area,format=gray,lut=c0='clip((val-176)*4,0,255)',gblur=sigma=${n(ctx.px(150) / 4)}:sigmaV=0.45,lut=c0='clip(val*3.2,0,230)',${dim(quiet(ctx))},` +
-      `format=yuv444p,shuffleplanes=0:0:0,lutyuv=y='val*0.8':u='128+clip(val*0.3,0,52)':v='128-clip(val*0.2,0,34)',scale=${ctx.width}:${ctx.height}:flags=bicubic,format=yuv420p[${id}c]`,
-    `[${id}a][${id}c]blend=c0_mode=screen:c1_mode=grainmerge:c2_mode=grainmerge,format=yuv420p[${to}]`,
-  ] }) },
 
   // Oberfläche ------------------------------------------------------------------------------------------------------------
   /** Skizzenbuch: Außen ist die Szene mit Bleistift auf Papier gezeichnet, um das Fadenkreuz bleibt sie echt. Jeder Kill malt sie ganz aus. */
@@ -327,10 +349,10 @@ export const LAYERS = {
   neonline: { draw: (ctx) => {
     const late = calm(ctx);
     return late.length ? { graph: twin(ctx, late, (from, to, id) => [
-      `[${from}]split[${id}a][${id}b]`, `[${id}a]eq=brightness=-0.3:contrast=0.9:saturation=0.35,colorbalance=rm=0.04:bm=0.2:bs=0.06,format=gbrp[${id}c]`,
-      ...strokes(ctx, `${id}b`, `${id}d`, `${id}e`, 7), `[${id}d]lut=c0='clip((236-val)*2.4,0,255)',split[${id}f][${id}g]`, `[${id}g]gblur=sigma=${ctx.px(9)},lut=c0='clip(val*1.5,0,255)'[${id}h]`,
+      `[${from}]split[${id}a][${id}b]`, `[${id}a]eq=brightness=-0.14:contrast=0.9:saturation=0.5,format=gbrp[${id}c]`,
+      ...strokes(ctx, `${id}b`, `${id}d`, `${id}e`, 7), `[${id}d]lut=c0='clip((244-val)*3.4,0,255)',split[${id}f][${id}g]`, `[${id}g]gblur=sigma=${ctx.px(9)},lut=c0='clip(val*2.2,0,255)'[${id}h]`,
       `[${id}f][${id}h]blend=all_mode=screen,scale=${ctx.width}:${ctx.height}:flags=bicubic,format=gbrp[${id}i]`,
-      `color=c=black:s=${ctx.width}x${ctx.height}:r=${ctx.fps}:d=1,trim=end_frame=1,format=gbrp,geq=r='255-215*clip(X/W*1.4-0.2,0,1)':g='70+175*clip(X/W*1.4-0.2,0,1)':b=255[${id}k]`,
+      `color=c=black:s=${ctx.width}x${ctx.height}:r=${ctx.fps}:d=1,trim=end_frame=1,format=gbrp,geq=r='225+30*clip(X/W*1.6-0.3,0,1)':g='95+105*clip(X/W*1.6-0.3,0,1)':b='255-200*clip(X/W*1.6-0.3,0,1)'[${id}k]`,
       `[${id}i][${id}k]blend=all_mode=multiply[${id}j]`, `[${id}c][${id}j]blend=all_mode=screen,format=yuv420p[${to}]`,
     ]) } : null;
   } },
@@ -343,11 +365,11 @@ export const LAYERS = {
     return { graph: chain([...locks, (from, to, id) => [
       `[${from}]split=3[${id}a][${id}b][${id}c]`, ...strokes(ctx, `${id}b`, `${id}d`, `${id}e`, 7),
       `[${id}d]lut=c0='clip((240-val)*2.6,0,255)',split[${id}f][${id}g]`, `[${id}g]gblur=sigma=${ctx.px(7)}[${id}h]`,
-      `[${id}f][${id}h]blend=all_mode=screen,scale=${w}:${h}:flags=bicubic,${paintIn([0.42, 0.93, 1])}[${id}i]`,
-      `[${id}c]format=gray,format=gbrp,curves=r='0/0.01 1/0.2':g='0/0.045 1/0.34':b='0/0.13 1/0.6',drawgrid=w=${ctx.px(60)}:h=${ctx.px(60)}:t=1:c=0x7fdcff@0.1,format=gbrp[${id}j]`, `[${id}j][${id}i]blend=all_mode=screen,format=yuv420p[${id}k]`,
+      `[${id}f][${id}h]blend=all_mode=screen,scale=${w}:${h}:flags=bicubic,${paintIn([1, 0.82, 0.46])}[${id}i]`,
+      `[${id}c]format=gray,format=gbrp,curves=r='0/0.035 1/0.4':g='0/0.03 1/0.35':b='0/0.04 1/0.32',drawgrid=w=${ctx.px(60)}:h=${ctx.px(60)}:t=1:c=0xffd68a@0.08,format=gbrp[${id}j]`, `[${id}j][${id}i]blend=all_mode=screen,format=yuv420p[${id}k]`,
       `${plate(w, h, ctx.fps, "255*(1-Y/H)")},${still(ctx)},eq=brightness='${edge}-1':eval=frame,lut=c0='clip(val*40,0,255)'[${id}m]`,
       `[${id}k][${id}m]alphamerge[${id}l]`, `[${id}a][${id}l]overlay=0:0:enable='${inside(late)}'[${id}o]`,
-      `${plate(w, strip, ctx.fps, `255*min(1,exp(-pow((Y-H/2)/${n(ctx.px(2.2))},2))+0.5*exp(-pow((Y-H/2)/(H*0.17),2)))`)}[${id}q]`, `color=c=0xa8f0ff:s=${w}x${strip}:r=${ctx.fps}:d=1,trim=end_frame=1[${id}r]`, `[${id}r][${id}q]alphamerge[${id}s]`,
+      `${plate(w, strip, ctx.fps, `255*min(1,exp(-pow((Y-H/2)/${n(ctx.px(2.2))},2))+0.5*exp(-pow((Y-H/2)/(H*0.17),2)))`)}[${id}q]`, `color=c=0xffe6b0:s=${w}x${strip}:r=${ctx.fps}:d=1,trim=end_frame=1[${id}r]`, `[${id}r][${id}q]alphamerge[${id}s]`,
       `[${id}o][${id}s]overlay=x=0:y='${h}*${edge}-h/2':eval=frame:enable='gt(${edge},0.002)*lt(${edge},0.998)',format=yuv420p[${to}]`,
     ]]) };
   } },
@@ -430,11 +452,11 @@ export const LAYERS = {
   haze: { both: true, draw: (ctx) => ({ graph: chain([look(ctx, "silver"), (from, to, id) => [
     ...clouds(ctx, `${id}k`, `${id}n`, 131, [4, 9], 0.3),
     // Mit seinem Spiegelbild daneben läuft der Dunst ohne Naht durch.
-    `[${id}n]lut=c0='clip((val-62)*1.7,0,235)',split[${id}o][${id}p]`, `[${id}p]hflip[${id}q]`,
+    `[${id}n]gblur=sigma=${ctx.px(24)},lut=c0='clip((val-70)*1.25,0,150)',split[${id}o][${id}p]`, `[${id}p]hflip[${id}q]`,
     `[${id}o][${id}q]hstack,${still(ctx)},scroll=h=${n(0.025 / ctx.fps)},crop=iw/2:ih:0:0[${id}w]`,
     `${plate(ctx.width, ctx.height, ctx.fps, "235*clip((Y/H-0.36)/0.5,0,1)")},${still(ctx)}[${id}v]`,
     `[${id}w][${id}v]blend=all_mode=multiply,${dim(quiet(ctx))},format=gray[${id}m]`,
-    `color=c=0xb4c0d4:s=${ctx.width}x${ctx.height}:r=${ctx.fps}:d=${n(ctx.duration + 0.5)}[${id}c]`, `[${id}c][${id}m]alphamerge[${id}l]`, `[${from}][${id}l]overlay=0:0,format=yuv420p[${to}]`,
+    `color=c=0xbcc2c8:s=${ctx.width}x${ctx.height}:r=${ctx.fps}:d=${n(ctx.duration + 0.5)}[${id}c]`, `[${id}c][${id}m]alphamerge[${id}l]`, `[${from}][${id}l]overlay=0:0,format=yuv420p[${to}]`,
   ]]) }) },
   /** Lichtleck: Warmes Licht wandert vom Rand ins Bild, wie auf altem Film. */
   leak: { both: true, draw: (ctx) => ({ graph: chain([look(ctx, "ember"), (from, to, id) => [
@@ -445,18 +467,6 @@ export const LAYERS = {
   /** Sonnenstrahlen: Schräge Lichtbahnen fallen von oben durch die Szene. */
   rays: { both: true, draw: (ctx) => ({ graph: chain([look(ctx, "sun"), (from, to, id) => cover(ctx, from, to, id,
     `${plate(even(ctx.width / 2), even(ctx.height / 2), ctx.fps, "0*st(0,atan2(X+W*0.15,Y+H*0.5))+150*clip(0.5+0.34*sin(ld(0)*23)+0.3*sin(ld(0)*41+1)+0.2*sin(ld(0)*67+2),0,1)*clip(1.15-hypot(X/W,Y/H)*0.85,0,1)")},scale=${ctx.width}:${ctx.height},${still(ctx)},${dim(`max(0.16+0.16*sin(t*0.8),${quiet(ctx)})`)}`, "0xffe3ad")]) }) },
-  /** Clublicht: Farbige Lichtkegel schwenken langsam durch die abgedunkelte Szene und färben, was sie treffen. */
-  lights: { both: true, draw: (ctx) => {
-    const w = even(ctx.width / 4), h = even(ctx.height / 4), size = even(2.3 * Math.hypot(w, h));
-    const beams = [[0.08, 0.5, 0.55, 0, [1, 0.12, 0.62]], [0.36, 0.42, 0.72, 2.1, [0.3, 0.3, 1]], [0.66, 0.46, 0.63, 4, [0.1, 0.82, 1]], [0.94, 0.5, 0.5, 5.4, [0.86, 0.16, 1]]];
-    return { graph: (from, to, id) => [
-      `${plate(size, size, ctx.fps, "255*gt(Y,H/2)*exp(-pow(atan2(X-W/2,Y-H/2)/0.15,2))*clip(1.15-0.75*hypot(X-W/2,Y-H/2)/(W/2),0,1)")},${still(ctx)},split=${beams.length}${beams.map((_, k) => `[${id}i${k}]`).join("")}`,
-      ...beams.map(([x, swing, speed, phase, colour], k) => `[${id}i${k}]rotate=a='${swing}*sin(t*${speed}+${phase})':c=black,crop=${w}:${h}:${Math.round(size / 2 - x * w)}:${Math.round(size / 2 + 0.12 * h)},${paintIn(colour)}[${id}o${k}]`),
-      `[${id}o0][${id}o1]blend=all_mode=screen[${id}x]`, `[${id}o2][${id}o3]blend=all_mode=screen[${id}y]`, `[${id}x][${id}y]blend=all_mode=screen,scale=${ctx.width}:${ctx.height}:flags=bilinear,format=gbrp,split[${id}l][${id}h]`,
-      `[${id}l]lutrgb=r='clip(104+val,0,255)':g='clip(86+val,0,255)':b='clip(146+val,0,255)'[${id}m]`, `[${id}h]lutrgb=r='val*0.24':g='val*0.24':b='val*0.24'[${id}z]`,
-      `[${from}]${under(ctx, "club", `${id}t`)},format=gbrp[${id}a]`, `[${id}a][${id}m]blend=all_mode=multiply:shortest=1[${id}b]`, `[${id}b][${id}z]blend=all_mode=screen:shortest=1,format=yuv420p[${to}]`,
-    ] };
-  } },
 
   // Der entscheidende Kill ------------------------------------------------------------------------------------------------
   /** Stille vor dem Schuss: Der Ton wird dumpf und leise, der Schuss selbst kommt in voller Stärke. */
@@ -521,12 +531,12 @@ export const LAYERS = {
   // Bildschirm ------------------------------------------------------------------------------------------------------------
   /** Röhrenbild: Die ganze Szene läuft auf einem alten Fernseher, mit gewölbtem Glas, runden Ecken, Zeilen und auslaufenden Farben. */
   crt: { both: true, draw: (ctx) => {
-    const p = Math.max(3, ctx.px(4)), { width: w, height: h } = ctx;
+    const p = Math.max(2, ctx.px(4)), { width: w, height: h } = ctx;
     return { graph: (from, to, id) => [
       `[${from}]${ctx.toned ? "" : `${toneChain("tube", `${id}q`, ctx)},`}lenscorrection=k1=0.1:k2=0.04:i=bilinear,crop=${even(w / 1.1)}:${even(h / 1.1)},scale=${w}:${h},setsar=1,chromashift=cbh=${ctx.px(4)}:crh=${-ctx.px(3)},gblur=sigma=${ctx.px(7)}:sigmaV=0.4:planes=6,eq=contrast=1.05:brightness=0.035:saturation=1.1[${id}a]`,
       // Ein heller Streifen wandert langsam nach unten, wie beim Abfilmen eines Bildschirms.
       `${plate(w, h, ctx.fps, "26*exp(-pow((Y/H-0.5)/0.1,2))")},${still(ctx)},scroll=v=${n(0.32 / ctx.fps)},format=yuv420p[${id}b]`, `[${id}a][${id}b]blend=c0_mode=addition:c1_mode=normal:c2_mode=normal:shortest=1[${id}c]`,
-      ...shade(ctx, `${id}c`, to, `${id}d`, `0*st(0,abs(2*X/W-1))+0*st(1,abs(2*Y/H-1))+255*(1-0.26*lt(mod(Y,${p}),${n(p / 2)}))*(1-0.3*pow(hypot(ld(0),ld(1))/1.42,2))*clip((1.0-pow(ld(0),14)-pow(ld(1),14)*0.97)/0.12,0,1)`),
+      ...shade(ctx, `${id}c`, to, `${id}d`, `0*st(0,abs(2*X/W-1))+0*st(1,abs(2*Y/H-1))+255*(1-0.2*lt(mod(Y,${p}),${n(p / 2)}))*(1-0.3*pow(hypot(ld(0),ld(1))/1.42,2))*clip((1.0-pow(ld(0),14)-pow(ld(1),14)*0.97)/0.12,0,1)`),
     ] };
   } },
 
@@ -608,6 +618,56 @@ export const LAYERS = {
   } },
   /** Schwarzblende: ruhig auf und am Ende wieder zu. */
   dip: { both: true, draw: (ctx) => { const { open, close, end } = gate(ctx, { stretch: 1.3 }); return { filters: [open && `fade=t=in:st=0:d=${n(open)}:enable='lt(t,${n(open + 0.05)})'`, close && `fade=t=out:st=${n(end - close)}:d=${n(close)}:enable='gt(t,${n(end - close)})'`].filter(Boolean) }; } },
+
+  // Tiefe und Musik ---------------------------------------------------------------------------------------------------------
+  /** Schärfe auf den Gegner: Vor dem Schuss liegt nur er im scharfen Bereich, in der Zeitlupe danach nur die Bildmitte. */
+  rack: { draw: (ctx) => {
+    const before = ctx.hits.map((hit, i) => ({ t: Math.max((hit.aim?.[0]?.t ?? hit.t - 1.15) - 0.15, (ctx.hits[i - 1]?.t ?? -0.3) + 0.45, 0.1), end: hit.t - 0.12 })).filter(({ t, end }) => end - t >= 0.5);
+    const windows = [...before, ...calm(ctx, { after: 0.3, least: 0.5 })].sort((a, b) => a.t - b.t);
+    if (!windows.length) return null;
+    const { bw, bh, moved } = toward(ctx), h = ctx.height;
+    return { graph: twin(ctx, windows, (from, to, id) => [
+      `[${from}]gblur=sigma=${ctx.px(13)}:enable='${inside(windows)}',format=yuva420p[${id}g]`,
+      `${plate(bw, bh, ctx.fps, `255*clip((hypot((X-W/2)/${h}*0.72,(Y-H/2)/${h})-0.19)/0.3,0,1)`)},${still(ctx)}${moved}[${id}m]`, `[${id}g][${id}m]alphamerge[${to}]`,
+    ], { rise: 0.3, fall: 0.22 }) };
+  } },
+  /** Bis zum Drop: Vor dem ersten Kill wird das Bild blass und der Ausschnitt langsam enger. Kurz vor dem Schuss geht alles auf. */
+  drop: { both: true, draw: (ctx) => {
+    const span = build(ctx);
+    if (!span) return null;
+    const { end, open } = span, pale = `hue=s='if(lt(t,${n(open)}),0.22,min(1,0.22+0.78*(t-${n(open)})/0.2))':enable='lt(t,${n(end)})'`;
+    const zoom = [`if(lt(t,${n(open)}),0.1*(t-0)/${n(open)},0.1*max(0,1-(t-${n(open)})/0.2))`];
+    if (ctx.close) return { filters: [pale], zoom };
+    const { width: w, height: h } = ctx, side = n(Math.min(w, h) * 0.17);
+    const at = `(${side}*(if(lt(t,${n(open)}),0.45+0.55*t/${n(open)},max(0,1-(t-${n(open)})/0.2))))`;
+    const sides = [`x='-w+${at}':y=0`, `x='W-${at}':y=0`, `x=0:y='-h+${at}*0.72'`, `x=0:y='H-${at}*0.72'`];
+    return { filters: [pale], zoom, graph: (from, to, id) => [
+      `color=c=0x060408:s=${w}x${h}:r=${ctx.fps}:d=${n(ctx.duration + 0.5)},split=4${sides.map((_, k) => `[${id}c${k}]`).join("")}`,
+      ...sides.map((place, k) => `[${k ? `${id}o${k - 1}` : from}][${id}c${k}]overlay=${place}:eval=frame:enable='lt(t,${n(end)})'${k === 3 ? ",format=yuv420p" : ""}[${k === 3 ? to : `${id}o${k}`}]`),
+    ] };
+  } },
+  /** Taktschnitt: Ab dem Drop wechselt der Bildausschnitt hart auf dem Schlag, auf Akzenten am engsten. Um jeden Schuss ist er weit. */
+  beatcut: { both: true, draw: (ctx) => {
+    const cuts = grid(ctx, 0.5), half = 0.5 / ctx.fps, cycle = [[0.18, 0.06], [0.3, 0], [0.18, -0.06], [0, 0]];
+    let k = 0;
+    const steps = cuts.flatMap(({ t, end, accent }) => {
+      if (ctx.hits.some((h) => t < h.t + 0.3 && end > h.t - 0.3)) return [];
+      const [zoom, x] = accent ? [0.34, 0] : cycle[k++ % cycle.length];
+      return [{ on: `gte(t,${n(t - half)})*lt(t,${n(end - half)})`, zoom, x: ctx.close ? 0 : x, t, length: end - t }];
+    });
+    if (!steps.length) return null;
+    return { zoom: steps.map(({ on, zoom, t, length }) => `if(${on},${n(zoom)}+0.025*(t-${n(t - half)})/${n(length)},0)`), x: steps.filter((s) => s.x).map(({ on, x }) => `if(${on},${n(x)},0)`) };
+  } },
+  /** Taktpuls: Auf jedem Schlag atmet das Bild kurz auf und der dunkle Rand öffnet sich. Rund um jeden Schuss ruht beides. */
+  onbeat: { both: true, draw: (ctx) => {
+    const beats = grid(ctx, 0.37).filter(({ t }) => t >= 0 && !ctx.hits.some((h) => t > h.t - 0.45 && t < h.t + 0.3));
+    if (!beats.length) return null;
+    const wave = (size) => beats.map((b) => `if(gte(t,${n(b.t)})*lt(t,${n(b.end)}),${n(size(b))}*exp(-7*(t-${n(b.t)})),0)`);
+    return {
+      zoom: wave((b) => (b.accent ? 0.06 : b.one ? 0.042 : 0.026)),
+      ...(ctx.close ? {} : { filters: [`vignette=angle='0.2+(1-${quiet(ctx)})*(0.36-(${wave((b) => (b.accent ? 0.34 : b.one ? 0.28 : 0.18)).join("+")}))':eval=frame`] }),
+    };
+  } },
 };
 /** Ebenen mit eigenem Ton (die Musik läuft unverändert weiter). */
 export const SOUND_LAYERS = Object.freeze(Object.keys(LAYERS).filter((id) => LAYERS[id].audio));
