@@ -3,6 +3,15 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.91.0 · Bis zu 100 Szenen in einem Video (01.01.2027)
+
+Nutzerfrage vom 01.01.2027: „warum so wenig szenen ?“. Stand: mit diesem Eintrag gemergt (PR #292, Webseite: tecmon #385). Geprüft mit Tests und einem echten FFmpeg-Lauf über 100 kurze
+Testszenen. Nicht geprüft: eine CS2-Aufnahme mit mehr als 40 Szenen und der Sperr-Helfer auf einem echten Windows-PC.
+
+- **100 statt 40 Szenen je Auftrag** (`scenes-100-v1`), weiter höchstens 20 Minuten Spielszenen. Die Aufnahme dauert mit jeder Szene länger.
+- **Mehr Platz im Auftrag:** Eingaben, Kameras und Kills von 100 Szenen passen in einen Auftrag, die „Holo-Karte“ zeigt bis zu 250 Kills.
+- **Lange Videos ohne weiche Blenden:** Ab der 41. Szene werden die Szenen direkt aneinandergehängt. Der Spielerwechsel bleibt.
+
 ## 0.90.0 · Wurfkarte mit Map-Kacheln und Ortsliste (01.01.2027)
 
 Der Entwurf vom 25.12.2026 (PR #262), auf den heutigen Stand gebracht und mit diesem Eintrag gemergt. Dieselbe Auswahl gibt es auf der Webseite

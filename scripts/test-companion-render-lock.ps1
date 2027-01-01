@@ -20,7 +20,8 @@ $ready=Join-Path $workspace 'ready.txt'
 [IO.File]::WriteAllText($asset,'trusted bytes')
 $hash=(Get-FileHash -LiteralPath $asset).Hash.ToLowerInvariant()
 function Start-Renderer {
-  $request=@{exe=$encoder;cwd=$workspace;args=@($ready);files=@(@{path=$asset;sha256=$hash});timeout=10000}|ConvertTo-Json -Depth 5 -Compress
+  # So viele Teile wie ein Video mit 100 Szenen, Spielerwechseln, Intro und Outro.
+  $request=@{exe=$encoder;cwd=$workspace;args=@($ready)+@(1..300|ForEach-Object{"-i"});files=@(1..240|ForEach-Object{@{path=$asset;sha256=$hash}});timeout=10000}|ConvertTo-Json -Depth 5 -Compress
   $info=New-Object Diagnostics.ProcessStartInfo
   $info.FileName=$launcher;$info.Arguments='--render-locked';$info.UseShellExecute=$false;$info.CreateNoWindow=$true
   $info.RedirectStandardInput=$true;$info.RedirectStandardOutput=$true;$info.RedirectStandardError=$true

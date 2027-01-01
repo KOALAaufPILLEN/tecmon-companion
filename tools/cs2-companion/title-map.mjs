@@ -5,7 +5,7 @@
  * nicht, gibt es keine Karte, und Intro oder Outro erscheinen im bisherigen Look.
  */
 /** Grenzen gleich mit `lib/titleMap.ts` der Webseite. */
-export const MAP_SIDE = 112, MAP_PATH = 48, MAP_KILLS = 60;
+export const MAP_SIDE = 112, MAP_PATH = 48, MAP_KILLS = 250;
 const METRE = 39.37;
 
 const whole = (v, min, max) => Number.isSafeInteger(v) && v >= min && v <= max;
