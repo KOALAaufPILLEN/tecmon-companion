@@ -5,7 +5,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.91.0 · Bis zu 100 Szenen in einem Video (01.01.2027)
 
-Nutzerfrage vom 01.01.2027: „warum so wenig szenen ?“. Stand: offener Pull Request. Geprüft mit Tests und einem echten FFmpeg-Lauf über 100 kurze
+Nutzerfrage vom 01.01.2027: „warum so wenig szenen ?“. Stand: mit diesem Eintrag gemergt (PR #292, Webseite: tecmon #385). Geprüft mit Tests und einem echten FFmpeg-Lauf über 100 kurze
 Testszenen. Nicht geprüft: eine CS2-Aufnahme mit mehr als 40 Szenen und der Sperr-Helfer auf einem echten Windows-PC.
 
 - **100 statt 40 Szenen je Auftrag** (`scenes-100-v1`), weiter höchstens 20 Minuten Spielszenen. Die Aufnahme dauert mit jeder Szene länger.
