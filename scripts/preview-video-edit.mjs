@@ -32,7 +32,7 @@ const times = numbers(killList);
 // `TECMON_MOMENTS=<Datei>`: was sonst aus der Demo kommt (Weg des Gegners im Bild, allein, Leben), siehe `scripts/preview-moments.json`.
 const moments = process.env.TECMON_MOMENTS ? JSON.parse(await readFile(process.env.TECMON_MOMENTS, "utf8")) : {};
 const kills = times.map((t, i) => ({ t, count: i + 1, series: i > 0 && i === times.length - 1, finale: i === times.length - 1, ...moments.kills?.[i] }));
-const scenes = [{ kills, outside: numbers(outsideList), keepHead: false, ...(moments.alone ? { alone: moments.alone } : {}), ...(moments.hp ? { hp: moments.hp } : {}) }];
+const scenes = [{ kills, fire: moments.fire ?? times, outside: numbers(outsideList), keepHead: false, ...(moments.alone ? { alone: moments.alone } : {}), ...(moments.hp ? { hp: moments.hp } : {}) }];
 const track = process.env.TECMON_MUSIC || null;
 if (track && !Object.hasOwn(MUSIC_TRACKS, track)) throw new Error(`Unbekannter Titel ${track}`);
 const music = track && { id: track, ...MUSIC_TRACKS[track], file: fileURLToPath(new URL(`../assets/video-music-v1/${track}-v1.m4a`, import.meta.url)) };
@@ -45,6 +45,9 @@ const POSTER = { hard: 7.4, mono: 1.2, replay: 7.92, stutter: 4.2, split: 2.1, f
   "fx-mono": 1.2, "fx-replay": 7.92, "fx-stutter": 4.2, "fx-split": 2.1, "fx-tunnel": 2.4, "fx-tempo": 1, "fx-wipe": 0.04, "fx-flash": 0.04, "fx-shift": 0.04,
   "fx-red": 6.9, "fx-poster": 8.7, "fx-soft": 2.4, "fx-drain": 1, "fx-tilt": 2.9, "fx-whip": 0.05, "fx-long": 2.4,
   "fx-club": 3, "fx-rack": 1.2, "fx-drop": 0.9, "fx-beatcut": 3.6, "fx-onbeat": 3.2,
+  // Bei Zeitbildern zeigt ein Standbild aus der Bewegung die Verzögerung.
+  ...Object.fromEntries(Object.keys(EDIT_FX).slice(87).map((id) =>
+    [`fx-${id}`, EDIT_FX[id].one === "memory" ? Math.min(duration - 0.12, times.at(-1) + 1.05) : Math.min(0.72, times[0] / 2)])),
   // Ab `video-edit-v4`: Übergänge gleich am Anfang, Stimmungen und Zusatzbilder in der Zeitlupe.
   "fx-twotone": 3, "fx-dusk": 3, "fx-noir": 3, "fx-spot": 3, "fx-photo": 8.3, "fx-tease": 0.2, "fx-heart": 6.25, "fx-narrow": 6.25, "fx-scan": 7.95, "fx-slices": 7.7, "fx-inkrim": 6.5, "fx-shade": 0.08, "fx-fisheye": 8.9, "fx-prism": 8.9, "fx-breathe": 6.6, "fx-pencil": 6.3,
   ...Object.fromEntries(["mirror", "wall", "embers", "snow", "rain", "haze", "leak", "rays", "steps", "slide",

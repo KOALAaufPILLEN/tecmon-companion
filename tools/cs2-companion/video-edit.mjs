@@ -6,7 +6,7 @@
  */
 import { enemyChains, enemyWindows, placeIn } from "./enemy-view.mjs";
 import { sceneMoments } from "./demo-moments.mjs";
-import { LAYERS } from "./video-layers.mjs";
+import { LAYERS, SHOT_BEFORE, SHOT_AFTER } from "./video-layers.mjs";
 import { TONES, toneChain } from "./video-tones.mjs";
 import { cinemaChains, cinemaPieces, cinemaShots, cinemaVolume, insertCinema } from "./cinema-shots.mjs";
 import { composeShort, gameEye, shortEnemies } from "./short-stage.mjs";
@@ -19,6 +19,7 @@ export const EDIT_V2_CAPABILITY = "video-edit-v2";
 export const EDIT_V3_CAPABILITY = "video-edit-v3";
 /** Zweite Hälfte der Bausteine ab `blockbuster`: Stimmung, Übergänge, Tiefe, geteilte Bilder (Nutzerwunsch 01.01.2027). */
 export const EDIT_V4_CAPABILITY = "video-edit-v4";
+export const EDIT_V5_CAPABILITY = "video-edit-v5";
 
 /**
  * Stile und Zeitlupen-Stufen; nur anhängen, die Webseite kennt dieselben Kennungen.
@@ -146,6 +147,37 @@ export const EDIT_FX = Object.freeze({
   drop: { layer: "drop" },
   beatcut: { layer: "beatcut" },
   onbeat: { layer: "onbeat" },
+  // Ab video-edit-v5. Pro Gruppe bleibt eine Bildidee aktiv.
+  diopter: { one: "optics", layer: "diopter" },
+  miniature: { one: "optics", layer: "miniature" },
+  reedglass: { one: "optics", layer: "reedglass" },
+  undertow: { one: "optics", layer: "undertow" },
+  puddle: { one: "optics", layer: "puddle" },
+  origami: { one: "optics", layer: "origami" },
+  porthole: { one: "optics", layer: "porthole" },
+  contact: { one: "optics", layer: "contact" },
+  anvil: { one: "optics", layer: "anvil" },
+  raindrop: { one: "optics", layer: "raindrop" },
+  chronicle: { one: "memory", layer: "chronicle" },
+  tide: { one: "memory", layer: "tide" },
+  traces: { one: "memory", layer: "traces" },
+  shadows: { one: "memory", layer: "shadows" },
+  rings: { one: "memory", layer: "rings" },
+  imprint: { one: "memory", layer: "imprint" },
+  crescent: { one: "memory", layer: "crescent" },
+  accordion: { one: "memory", layer: "accordion" },
+  timedial: { one: "memory", layer: "timedial" },
+  exposure: { one: "memory", layer: "exposure" },
+  press: { one: "texture", layer: "press" },
+  inlay: { one: "texture", layer: "inlay" },
+  strata: { one: "texture", layer: "strata" },
+  fibre: { one: "texture", layer: "fibre" },
+  clay: { one: "texture", layer: "clay" },
+  stencil: { one: "texture", layer: "stencil" },
+  motes: { one: "texture", layer: "motes" },
+  confetti: { one: "texture", layer: "confetti" },
+  frost: { one: "texture", layer: "frost" },
+  linen: { one: "texture", layer: "linen" },
 });
 /** Schnitt ohne Edit-Stil, etwa nur mit Musik: kein Effekt, keine Zeitlupe. Nie aus einem Auftrag wählbar. */
 export const PLAIN_EDIT = Object.freeze({ style: "", slow: "off" });
@@ -213,6 +245,7 @@ export function editScenes(job) {
   const { finale, series } = highlights(job);
   const moments = sceneMoments(job);
   return job.sequences.map((s, scene) => ({
+    ...(s.fire?.length ? { fire: s.fire.map((t) => (t - s.startTick) / job.tickRate) } : {}),
     kills: (s.kills || []).map(([tick, count], i) => ({
       t: (tick - s.startTick) / job.tickRate, count, series: series.has(`${scene}:${i}`), finale: finale.has(`${scene}:${i}`), ...moments[scene].kills[i],
     })),
@@ -312,6 +345,37 @@ const REPLAY = { after: 0.6, before: 0.4, least: 0.3 };
 const BEAT = { length: 0.2, zoom: [0, 0.16, 0.34] };
 /** Standbild kurz nach dem Schuss und seine Länge im Video. */
 const HOLD = { after: 0.06, length: 0.45, gap: 0.6 };
+
+/** Eine Salve läuft im Originaltempo. Nur die Lücken stehen für
+ * Beschleunigung, Zeitlupe und die Anpassung an die Musik zur Verfügung.
+ * Benachbarte Intervalle werden zusammengefasst, damit der Spielton mitten
+ * im Schuss keine zusätzlichen Schnittkanten erhält. */
+function keepFireSpeed(pieces, shots) {
+  const ranges = [];
+  for (const t of [...shots].sort((a, b) => a - b)) {
+    const prev = ranges.at(-1);
+    if (prev && t - SHOT_BEFORE - prev[1] < 0.18) prev[1] = t + SHOT_AFTER;
+    else ranges.push([t - SHOT_BEFORE, t + SHOT_AFTER]);
+  }
+  if (ranges.length > 32) ranges.splice(0, ranges.length, [ranges[0][0], ranges.at(-1)[1]]);
+  const out = [];
+  for (const p of pieces) {
+    // Separate Zusatzaufnahmen, Standbilder und Rückläufe haben eigene Uhren.
+    if (p.hold !== undefined || p.back || p.tag === "cine") { out.push(p); continue; }
+    let from = p.from;
+    for (const [a, b] of ranges) {
+      if (b <= from || a >= p.to) continue;
+      if (a - from > 1e-6) out.push({ ...p, from, to: a });
+      const start = Math.max(a, from), to = Math.min(b, p.to);
+      const prev = out.at(-1);
+      if (prev?.natural && Math.abs(prev.to - start) < 1e-6) prev.to = to;
+      else out.push({ from: start, to, speed: 1, natural: true });
+      from = to;
+    }
+    if (p.to - from > 1e-6) out.push({ ...p, from });
+  }
+  return out;
+}
 
 /** Abschnitte `{ from, to, speed }` in Spielreihenfolge des fertigen Videos; `back` läuft rückwärts, `hold` steht still. */
 function schedule({ cinema = null, ...input }) {
@@ -460,12 +524,15 @@ export function planEdit({ parts, scenes, fps, edit, music = null }) {
     const scene = scenes[part.scene];
     const style = styleOf(edit) ?? PLAIN;
     const kills = scene.kills.filter(({ t }) => t >= 0 && t < part.duration);
+    const fire = [...(scene.fire ?? []), ...kills.flatMap((k) => k.tick === undefined ? [k.t] : [k.t, k.tick])];
     const tight = style.tight && kills.length > 0;
     // Eine Kinofahrt bleibt immer ganz, auch wenn der Stil knapp schneidet.
     const cinema = scene.cinema && scene.cinema.from >= 0 && scene.cinema.to <= part.duration ? scene.cinema : null;
     const from = tight && !scene.keepHead ? Math.max(0, Math.min(kills[0].t - HEAD, cinema?.from ?? Infinity)) : 0;
     const to = tight ? Math.min(part.duration, Math.max(kills.at(-1).t + TAIL, cinema?.to ?? 0)) : part.duration;
-    return { pieces: schedule({ cinema, from, to, kills, level: edit.slow, style, duration: part.duration, lead: !scene.keepHead, fps }), kills, scene: true };
+    const draft = schedule({ cinema, from, to, kills, level: edit.slow, style, duration: part.duration, lead: !scene.keepHead, fps });
+    const pieces = scene.fire?.length ? keepFireSpeed(draft, fire) : draft;
+    return { pieces, fire, kills, scene: true };
   });
   // Intro und Outro behalten ihr Tempo; alles dazwischen richtet sich gemeinsam nach der Musik.
   const first = parts.findIndex((p) => p.scene !== undefined);
@@ -483,7 +550,7 @@ export function planEdit({ parts, scenes, fps, edit, music = null }) {
     let last = at;
     let take = 0;
     const segments = [];
-    for (const { from, to, speed, back = false, hold, tag, zoom, shot } of pieces) {
+    for (const { from, to, speed, back = false, hold, tag, zoom, shot, natural } of pieces) {
       t += hold ?? (to - from) / speed;
       const end = Math.max(last, frame(t));
       const before = segments.at(-1);
@@ -494,7 +561,7 @@ export function planEdit({ parts, scenes, fps, edit, music = null }) {
         continue;
       }
       if (before && !joined) take++;
-      segments.push({ from: joined ? before.to : from, to, frames: end - last, take, back, hold: hold !== undefined, tag, zoom, ...(shot === undefined ? {} : { shot }) });
+      segments.push({ from: joined ? before.to : from, to, frames: end - last, take, back, hold: hold !== undefined, tag, zoom, ...(natural ? { natural: true } : {}), ...(shot === undefined ? {} : { shot }) });
       last = end;
     }
     /** Stelle der Aufnahme im fertigen Teil, in Sekunden; `null`, wenn der Durchgang sie nicht zeigt. */
@@ -541,6 +608,8 @@ export function planEdit({ parts, scenes, fps, edit, music = null }) {
     const life = (hp ?? []).filter((mark, i, list) => !(list[i + 1]?.t <= begin.from)).map(({ t, value }) => ({ t: spot(t), value })).filter(({ t }) => t !== null);
     result.push({
       segments,
+      protectedFrames: shotWindows(segments, drafts[index].fire ?? [], fps),
+      ...(drafts[index].fire?.length ? { sourceFire: drafts[index].fire } : {}),
       ...(lonely === null ? {} : { alone: { t: lonely, foes: alone.foes } }),
       ...(life.length ? { hp: life } : {}),
       duration: (last - at) / fps,
@@ -608,20 +677,27 @@ const FLASH_GAP = 0.36;
 export function editEffects({ part, style: edit, fps, width, height, index, short = false, close = 0, whole = false, eye = null }) {
   const style = styleOf(typeof edit === "string" ? { style: edit } : edit);
   if (!style) return { filters: "", bars: null, inset: null };
-  // Nur der Szenenbeginn, ein harter Schnitt, bekommt einen kurzen Akzent; auf dem Schuss bleibt das Spielbild, wie es ist.
-  const cuts = [0];
   const hits = [...part.hits, ...(part.echoes ?? [])].sort((a, b) => a.t - b.t)
     .map((h) => (h.aim && eye ? { ...h, aim: h.aim.map((p) => ({ t: p.t, x: p.x * eye.gain, y: p.y * eye.gain + eye.y, size: p.size * eye.gain })) } : h));
+  // Auch ein vorgezogener oder wiederholter Treffer braucht ein freies Bild.
+  // Nur die betroffene Schnittkante auslassen. Exponentielle Ausläufer weich bis auf null fahren.
+  // perspective wertet den Bildzähler aus, andere Filter die Zeit. Ein Bild Reserve an der Grenze.
+  const pad = 1 / fps;
+  const head = Math.min(0.45, (hits[0]?.t ?? Infinity) - SHOT_BEFORE - pad);
+  const tail = Math.min(0.3, (part.duration ?? 0) - (hits.at(-1)?.t ?? -Infinity) - SHOT_AFTER - pad);
+  const cuts = head >= 0.2 ? [0] : [];
+  const fadeInCut = `clip((${n(head)}-t)/0.08,0,1)`;
+  const fadeOutCut = `clip((t-${n((part.duration ?? 0) - tail)})/0.08,0,1)`;
   const slow = hits.filter((h) => h.slow);
   // Zusammenhängende Zeitlupen: über zwei schnelle Kills laufen Balken, Farbe und Fahrt am Stück durch.
   const slows = part.slows ?? slow.map((h) => ({ t: h.t, duration: h.slow }));
   const inside = (list, value = "1") => list.map(({ t, duration }) => `if(gte(t,${n(t)})*lt(t,${n(t + duration)}),${value},0)`).join("+") || "0";
-  const pulse = (t, amount, speed) => `if(gte(t,${n(t)}),${n(amount)}*exp(${n(-speed)}*(t-${n(t)})),0)`;
+  const pulse = (t, amount, speed) => `if(gte(t,${n(t)}),${n(amount)}*exp(${n(-speed)}*(t-${n(t)}))*${fadeInCut},0)`;
   // Nach dem Schuss fährt die Kamera weich heran statt mit einem Ruck.
   const swell = (t, amount) => `if(gte(t,${n(t)}),${n(amount * 1.7)}*(1-exp(-6*(t-${n(t)})))*exp(-2*(t-${n(t)})),0)`;
   const sum = (list) => (list.length ? list.join("+") : "0");
   const px = (value) => Math.max(1, Math.round((value * height) / 1080));
-  const context = { hits, alone: part.alone ?? null, hp: part.hp ?? [], slows, holds: part.holds ?? [], teases: part.teases ?? [], rhythm: part.rhythm ?? null, duration: part.duration ?? 0, width, height, fps, px, index, short, close, toned: Boolean(style.grade || style.looks.length || style.layers?.some((id) => EDIT_FX[id]?.one === "colour")) };
+  const context = { protectedFrames: part.protectedFrames, hits, alone: part.alone ?? null, hp: part.hp ?? [], slows, holds: part.holds ?? [], teases: part.teases ?? [], rhythm: part.rhythm ?? null, duration: part.duration ?? 0, width, height, fps, px, index, short, close, toned: Boolean(style.grade || style.looks.length || style.layers?.some((id) => EDIT_FX[id]?.one === "colour")) };
   // In der unteren Ansicht eines Shorts wirkt nur, was zum ganzen Bild gehört: Farbe, Stimmung, Fahrt und Übergang.
   const layers = (style.layers ?? []).filter((id) => !close || LAYERS[id].both).map((id) => LAYERS[id].draw(context)).filter(Boolean);
   const zoom = [
@@ -647,7 +723,11 @@ export function editEffects({ part, style: edit, fps, width, height, index, shor
   // Reißschwenk: Die Szene schwingt vom Rand herein und am Ende in dieselbe Richtung hinaus, der Zoom deckt den Weg ab.
   // Kennt die Demo die Richtung, aus der die Maus zum Gegner gezogen hat, schwingt das Bild genauso.
   const right = (hit) => (hit?.turn ?? 0) >= 8;
-  const swing = style.whip ? [[right(hits[0]) ? "-" : "+", `${n(style.whip)}*exp(-11*t)`], [right(hits.at(-1)) ? "+" : "-", `${n(style.whip)}*exp(-16*max(0,${n(part.duration)}-t))`]] : [];
+  const swing = [];
+  const whipIn = style.whip && cuts.length > 0;
+  const whipOut = style.whip && tail >= 0.12;
+  if (whipIn) swing.push([right(hits[0]) ? "-" : "+", `${n(style.whip)}*exp(-11*t)*${fadeInCut}`]);
+  if (whipOut) swing.push([right(hits.at(-1)) ? "+" : "-", `${n(style.whip)}*exp(-16*max(0,${n(part.duration)}-t))*${fadeOutCut}`]);
   zoom.push(...swing.map(([, x]) => `2*${x}`));
   let lastFlash = -1;
   const flashes = cuts
@@ -672,9 +752,12 @@ export function editEffects({ part, style: edit, fps, width, height, index, shor
         `x3='W-${mx}${x("-")}':y3='H-${low}${y("+")}':interpolation=linear:sense=source:eval=frame`,
     );
   }
-  if (style.whip)
-    for (const [from, to, sigma] of [[0, 0.05, 34], [0.05, 0.1, 20], [0.1, 0.17, 8], [part.duration - 0.09, part.duration - 0.04, 12], [part.duration - 0.04, part.duration + 1, 30]])
-      filters.push(`gblur=sigma=${px(sigma)}:sigmaV=0.5:enable='gte(t,${n(from)})*lt(t,${n(to)})'`);
+  const whipBlur = [
+    ...(whipIn ? [[0, 0.05, 34], [0.05, 0.1, 20], [0.1, 0.17, 8]] : []),
+    ...(whipOut ? [[part.duration - 0.09, part.duration - 0.04, 12], [part.duration - 0.04, part.duration + 1, 30]] : []),
+  ];
+  for (const [from, to, sigma] of whipBlur)
+    filters.push(`gblur=sigma=${px(sigma)}:sigmaV=0.5:enable='gte(t,${n(from)})*lt(t,${n(to)})'`);
   slows.forEach((h, i) => {
     if (!style.looks.length) return;
     filters.push(`${LOOKS[style.looks[(index + i) % style.looks.length]]}:enable='between(t,${n(h.t)},${n(h.t + h.duration)})'`);
@@ -708,7 +791,7 @@ export function editEffects({ part, style: edit, fps, width, height, index, shor
     cuts.forEach((t) => filters.push(`chromashift=cbh=${shift}:crh=${-shift}:enable='between(t,${n(t)},${n(t + 0.12)})'`));
   }
   // Kurzer Wischer am harten Schnitt. `tmix` ginge auch, verschluckt aber die ersten Bilder.
-  if (style.blur) filters.push("gblur=sigma=16:sigmaV=1:enable='lt(t,0.05)'", "gblur=sigma=6:sigmaV=0.6:enable='between(t,0.05,0.1)'");
+  if (style.blur && cuts.length) filters.push("gblur=sigma=16:sigmaV=1:enable='lt(t,0.05)'", "gblur=sigma=6:sigmaV=0.6:enable='between(t,0.05,0.1)'");
   if (flashes.length) filters.push(`eq=brightness='min(0.6,${sum(flashes)})':eval=frame`);
   if (style.vignette) filters.push("vignette=angle=PI/6");
   if (style.tunnel && hits.length) {
@@ -884,7 +967,46 @@ export function retime(segments, frames, { fps, input, to, id, before = "", form
   return [
     `${input}${before}split=${takes.length}${takes.map((_, k) => `[${id}i${k}]`).join("")}`,
     ...takes.map((list, k) => `[${id}i${k}]${run(list)},${format}[${id}o${k}]`),
-    `${takes.map((_, k) => `[${id}o${k}]`).join("")}concat=n=${takes.length}:v=1:a=0,trim=end_frame=${frames},setpts=PTS-STARTPTS[${to}]`,
+    `${takes.map((_, k) => `[${id}o${k}]`).join("")}concat=n=${takes.length}:v=1:a=0,trim=end_frame=${frames},settb=expr=1/${fps},setpts=N[${to}]`,
+  ];
+}
+
+/**
+ * Die Markierungen liegen in Quellzeit vor. Jede Wiederholung, auch der
+ * Rücklauf, hat ihren eigenen Ort in der fertigen Szene. Eine Salve bleibt
+ * durchgehend sauber. Nur die beiden äußeren Ränder blenden weich aus.
+ */
+export function shotWindows(segments, marks, fps) {
+  const ranges = [];
+  let at = 0;
+  for (const s of segments) {
+    for (const t of marks) {
+      if (t < s.from - 1e-6 || t >= s.to) continue;
+      const frame = at + s.frames * (s.back ? s.to - t : t - s.from) / (s.to - s.from);
+      const start = s.hold ? at : frame, end = s.hold ? at + s.frames : frame;
+      ranges.push([Math.max(0, Math.floor(start - SHOT_BEFORE * fps) - 1), Math.ceil(end + SHOT_AFTER * fps) + 1]);
+    }
+    at += s.frames;
+  }
+  const spans = [];
+  for (const [a, b] of ranges.sort((x, y) => x[0] - y[0])) {
+    const prev = spans.at(-1);
+    if (prev && a - prev[1] < fps * 0.32) prev[1] = Math.max(prev[1], b);
+    else spans.push([a, b]);
+  }
+  // Keine beliebig großen Filterausdrücke aus langen Demos.
+  return spans.length > 64 ? [[0, at]] : spans;
+}
+
+/** Weiße Maske kopiert alle drei Ebenen des Originals. Weicher Übergang nur
+ * außerhalb der Sperrzeit. Ein 4x4-Muster spart die Auswertung je Vollbild. */
+function protect(from, clean, to, spans, frames, fps, width, height, id) {
+  const fade = Math.max(2, Math.round(fps * 0.12));
+  const expr = spans.map(([a, b]) => `clip(min(N-(${a - fade}),${b + fade}-N)/${fade},0,1)`).join("+");
+  const plane = "'255*min(1," + expr + ")'";
+  return [
+    `nullsrc=s=4x4:r=${fps},trim=end_frame=${frames},format=yuv420p,geq=lum=${plane}:cb=${plane}:cr=${plane},scale=${width}:${height}:flags=neighbor[${id}mask]`,
+    `[${from}][${clean}][${id}mask]maskedmerge=planes=15,trim=end_frame=${frames},format=yuv420p[${to}]`,
   ];
 }
 
@@ -910,7 +1032,10 @@ export function editGraph(plan, parts, { edit, width: fullWidth, height: fullHei
     // Im Short stehen mehrere Ansichten auf der Fläche: Effekte rechnen je Ansicht mit deren Größe und bleiben darin.
     const { zones } = parts[i];
     const width = fullWidth, height = fullHeight;
-    const done = parts[i].overlay ? `g${i}` : `v${i}`;
+    const out = parts[i].overlay ? `g${i}` : `v${i}`;
+    const spans = part.protectedFrames ?? [];
+    const guard = spans.length > 0 && (style || feed.cinema || feed.enemies?.length) && parts[i].scene !== undefined && (zones || width >= height);
+    const done = guard && !zones ? `processed${i}` : out;
     // Gegner-Sicht: eigene Fenster nach den Farben des Stils, unter Kinobalken und TecMon-Overlay. Im Short steht sie schon
     // vor dem Schnitt auf der Fläche und braucht deshalb keine eigenen Fenster.
     const cinema = !zones && segments.some((s) => s.tag === "cine") ? feed.cinema : null;
@@ -918,7 +1043,7 @@ export function editGraph(plan, parts, { edit, width: fullWidth, height: fullHei
     // Ein Kill in der Kinofahrt braucht keine zweite Außensicht.
     const enemies = (feed.enemies ?? []).filter((e) => !cinema || e.t < cinema.from || e.t > cinema.to);
     const covered = enemies.length && !zones ? enemyWindows({ enemies, segments, fps, slows: part.slows }) : [];
-    if (zones && enemies.length) chains.push(...shortEnemies(feed.video.slice(1, -1), `n${i}stage`, zones, enemies, { fps, id: `n${i}` }));
+    if (zones && enemies.length) chains.push(...shortEnemies(feed.video.slice(1, -1), `n${i}stage`, zones, enemies, { fps, id: `n${i}`, fire: part.sourceFire }));
     // Der FFmpeg-Ersatzweg liefert das Short schon mit Kopfzeile und Tasten im Bild: dort nur Schnitt und Tempo, keine Bildeffekte.
     const baked = fullHeight > fullWidth && !zones;
     const styled = parts[i].scene !== undefined;
@@ -932,20 +1057,26 @@ export function editGraph(plan, parts, { edit, width: fullWidth, height: fullHei
     const before = (step) => (steps.indexOf(step) > 0 ? `${steps[steps.indexOf(step) - 1]}${i}` : `e${i}`);
     const label = steps.length ? `e${i}` : done;
     chains.push(...retime(segments, frames, { fps, input: zones && enemies.length ? `[n${i}stage]` : feed.video, to: `m${i}`, id: `m${i}`, format: "format=yuv420p" }));
+    if (guard && !zones) chains.push(`[m${i}]split[look${i}][raw${i}]`);
     if (zones) {
       // Mit dem Gegner darunter ist das Bild schon geteilt: Die eigene Sicht bleibt dann auch im Stil „Splitscreen“ ganz.
       const whole = hasInset(style, "split") && enemies.length > 0;
       const viewStyle = (zone, extra) => styled && ((from, to) => {
         const { filters, inset } = editEffects({ part, style: edit, fps, width: zone.w, height: zone.h, index: parts[i].scene, whole, ...extra });
-        const look = `[${from}]${filters ? filters + "," : ""}format=yuv420p`;
-        return inset ? [`${look}[${from}i]`, ...inset(`${from}i`, to, `${extra.close ? "y" : "z"}${i}`, fps)] : [`${look}[${to}]`];
+        const source = guard ? `${from}work` : from;
+        const target = guard ? `${from}edit` : to;
+        const look = `[${source}]${filters ? filters + "," : ""}format=yuv420p`;
+        const steps = inset ? [`${look}[${from}i]`, ...inset(`${from}i`, target, `${extra.close ? "y" : "z"}${i}`, fps)] : [`${look}[${target}]`];
+        if (!guard) return steps;
+        return [`[${from}]split[${source}][${from}raw]`, ...steps,
+          ...protect(target, `${from}raw`, to, spans, frames, fps, zone.w, zone.h, from)];
       });
       chains.push(...composeShort(`m${i}`, label, zones, {
         id: `q${i}`,
         game: viewStyle(zones.game, { short: true, eye: gameEye(zones) }),
         view: viewStyle(zones.view, { close: zones.view.aim / zones.view.h }),
       }));
-    } else chains.push(`[m${i}]${effects.filters ? effects.filters + "," : ""}format=yuv420p[${label}]`);
+    } else chains.push(`[${guard ? "look" : "m"}${i}]${effects.filters ? effects.filters + "," : ""}format=yuv420p[${label}]`);
     if (effects.inset) chains.push(...effects.inset(before("inset"), after("inset"), `z${i}`, fps));
     if (covered.length)
       chains.push(...enemyChains({
@@ -966,6 +1097,7 @@ export function editGraph(plan, parts, { edit, width: fullWidth, height: fullHei
       chains.push(`[${before("bars")}][t${i}]overlay=x=0:y='-h+h*(${open})':eval=frame:eof_action=pass[o${i}]`);
       chains.push(`[o${i}][b${i}]overlay=x=0:y='H-h*(${open})':eval=frame:eof_action=pass,format=yuv420p[${done}]`);
     }
+    if (guard && !zones) chains.push(...protect(done, `raw${i}`, out, spans, frames, fps, width, height, `guard${i}`));
     // Das TecMon-Overlay läuft im selben Tempo mit, liegt aber unverändert über Effekten und Kinobalken.
     if (parts[i].overlay) {
       // Im Vorgriff zeigt es noch den Stand vom Szenenanfang: kein Badge und keine Anzeige, bevor sie verdient sind.
@@ -982,11 +1114,11 @@ export function editGraph(plan, parts, { edit, width: fullWidth, height: fullHei
     if (cuts) chains.push(`${source},asplit=${taps.length}${cuts}`);
     segments.forEach((s, k) => {
       // Im Standbild klingt der Schuss in normalem Tempo aus, danach geht der Ton an derselben Stelle weiter.
-      const speed = s.hold ? 1 : (s.to - s.from) / (s.frames / fps);
+      const speed = s.hold || s.natural ? 1 : (s.to - s.from) / (s.frames / fps);
       const until = s.hold ? s.from + s.frames / fps : s.to;
       const size = samples(s.frames);
       const out = s.hold ? size / 48000 : 0.004;
-      const fade = segments.length > 1 ? `,afade=t=in:d=0.002,afade=t=out:st=${n(Math.max(0, size / 48000 - out))}:d=${n(out)}` : "";
+      const fade = segments.length > 1 && !s.natural ? `,afade=t=in:d=0.002,afade=t=out:st=${n(Math.max(0, size / 48000 - out))}:d=${n(out)}` : "";
       chains.push(
         `${cuts ? `[s${i}_${k}]` : source + ","}atrim=start=${n(s.from)}:end=${n(s.back ? s.to : until + 0.05)},asetpts=PTS-STARTPTS${s.back ? ",areverse,asetpts=PTS-STARTPTS,volume=0.6" : ""}${sound(speed)}` +
           `,apad=whole_len=${size},atrim=end_sample=${size},asetpts=N/SR/TB${s.tag === "cine" && cinema ? `,volume=${cinemaVolume(speed)}` : ""}${fade}[a${i}_${k}]`,
@@ -1007,6 +1139,11 @@ export function editGraph(plan, parts, { edit, width: fullWidth, height: fullHei
     }
     // Ebenen mit eigenem Ton (Stille vor dem Schuss, Nachhall) liegen auf dem fertig geschnittenen Spielton der Szene.
     let heard = `a${i}`;
+    const dry = styled && spans.length && style?.layers?.some((id) => LAYERS[id].audio);
+    if (dry) {
+      chains.push(`[a${i}]asplit[dry${i}][wet${i}]`);
+      heard = `wet${i}`;
+    }
     if (styled)
       for (const id of style?.layers ?? []) {
         const mix = LAYERS[id].audio?.({ hits: part.hits, alone: part.alone ?? null, hp: part.hp ?? [], duration: part.duration });
@@ -1014,6 +1151,17 @@ export function editGraph(plan, parts, { edit, width: fullWidth, height: fullHei
         chains.push(...mix(heard, `${heard}x`, `j${heard}`));
         heard += "x";
       }
+    if (dry) {
+      // Die Überblendung beginnt außerhalb der Schussfenster. Beide Zweige
+      // verwenden exakt dieselben Audioblöcke und dieselbe Zeitbasis.
+      const level = spans.map(([a, b]) =>
+        `clip(min(t-(${n(a / fps - 0.11)}),${n(b / fps + 0.11)}-t)/0.07,0,1)`).join("+");
+      const dryGain = `min(1,${level})`;
+      chains.push(`[dry${i}]asetnsamples=n=480:p=0,volume='${dryGain}':eval=frame[d${i}]`,
+        `[${heard}]asetnsamples=n=480:p=0,volume='1-${dryGain}':eval=frame[f${i}]`,
+        `[d${i}][f${i}]amix=inputs=2:duration=first:normalize=0[safe${i}]`);
+      heard = `safe${i}`;
+    }
     inputs += `[v${i}][${heard}]`;
   });
   return {

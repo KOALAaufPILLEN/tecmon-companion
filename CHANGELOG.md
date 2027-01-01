@@ -3,6 +3,14 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.89.0 · Schussschutz und 30 neue Effekte (01.01.2027)
+
+Lokal für die gemeinsame Version vorbereitet. Kein Release und keine vollständige Neuaufnahme aus dem Browser in CS2.
+
+- 117 Bausteine insgesamt. Objektive und Raum, Zeitbilder sowie Material und Partikel sind in beiden Formaten kombinierbar.
+- `video-edit-v5` übernimmt einzelne Schussticks. Bei überlappenden Schutzzeiten läuft das Originalbild ohne Unterbrechung. Die Musik passt freie Abschnitte an.
+- Nach dem Rücklauf erhalten die Aufnahmen eine einheitliche Zeitbasis. Bei zu kurz aufgenommener letzter Szene erscheint ein Hinweis.
+
 ## 0.88.0 · 58 neue Videoeffekte, Effekte nach der Demo, Intro und Outro „Holo-Karte“ (01.01.2027)
 
 Nutzerwünsche vom 01.01.2027: „die Effekte einzeln sollten deutlich mehr sein“, nach der ersten Fassung „die 30 themen sind alle schrecklich …

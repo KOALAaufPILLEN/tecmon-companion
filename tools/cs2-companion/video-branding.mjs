@@ -14,7 +14,7 @@ import { enemyTakes } from "./enemy-view.mjs";
 import { CINEMA_SHOTS, cinemaTakes, cinemaWindow, heroMoment } from "./cinema-shots.mjs";
 import { heroFilm } from "./hero-frame.mjs";
 import { inParallel, workSlots } from "./parallel.mjs";
-import { filterGraph, withFilter } from "./video-filters.mjs";
+import { sceneFilterGraph, withFilter } from "./video-filters.mjs";
 import { landscapeInputs, renderInputPanel, shortScene, SHORT, SHORT_GAMEPLAY_SECONDS, SHORT_MAX_SECONDS, TITLE_SECONDS } from "./input-overlay.mjs";
 import { cyberHud, needsPlayerSwitch, playerSwitch, SWITCH_SECONDS, MOTION_STYLES, crossfadeGraph, keyColor, unmixGreen } from "./cyber-hud.mjs";
 /** Farbraum-Kennzeichnung: Alle Umrechnungen hier laufen nach BT.601 (Standard von FFmpeg);
@@ -162,6 +162,12 @@ export async function renderBranding({
       return { file, sha256: await fileHash(file), info: await probe(ffmpeg, file) };
     });
     const { width: w, height: h, fps } = sources[0].info;
+    for (const [i, { info }] of sources.entries()) {
+      const sequence = job.sequences[i];
+      const last = sequence.kills?.at(-1)?.[0];
+      if (last !== undefined && (last - sequence.startTick) / job.tickRate >= info.duration)
+        progress(`Szene ${i + 1} endet vor dem Bild des letzten Kills. Bitte den Nachlauf der Aufnahme verlängern.`);
+    }
     // Gegner-Sichten (enemy-view-v1) sind eine Zugabe: Was fehlt oder nicht passt, bleibt weg.
     if (rewind) {
       const views = await inParallel(slots, enemyTakes(job), async (take) => {
@@ -422,7 +428,7 @@ export async function renderBranding({
           : `${mapLabel(job.map)} · PLAYER POV`, 54));
         const inputs = sequence.deathcam ? null : sequence.inputs || null;
         const panel = await inputFile(i, source, inputs);
-        const look = sequence.filter ? (from, to, width, height) => filterGraph(sequence.filter, from, to, width, height) : null;
+        const look = sequence.filter ? (from, to, width, height) => sceneFilterGraph(sequence, job.tickRate, from, to, width, height) : null;
         const kills = (sequence.kills || []).map(([tick, count]) => ({ t: (tick - sequence.startTick) / job.tickRate, n: count }));
         progress(`YouTube Short (9:16): Szene ${i + 1}/${sources.length} …`);
         await encodeScene(
@@ -530,7 +536,7 @@ export async function renderBranding({
       );
       const counter=await artifact(`counter-${i}.txt`,`${String(i+1).padStart(2,'0')}/${String(sources.length).padStart(2,'0')}`);
       await insertPlayerSwitch(i, label);
-      const filter=sequence.filter?filterGraph(sequence.filter,'game0','game',w,h):null;
+      const filter=sequence.filter?sceneFilterGraph(sequence, job.tickRate,'game0','game',w,h):null;
       // Kills als Sekunden ab Szenenbeginn (kill-badge-v1).
       // Nur mit den geprüften Bildern aus dem Video-Paket (ab Motion v4).
       const badges=Boolean(motion && motion["kill-badge.png"] && motion["kill-badge-multi.png"]);

@@ -140,7 +140,11 @@ test("Eigener Modus: nur bekannte Bausteine, je Gruppe einer, feste Reihenfolge"
     "blockbuster", "midnight", "noir", "steel", "cyber", "dusk", "celluloid", "bleach", "cctv", "twotone", "fever", "spot", "club", "photo", "mirror", "wall", "slices",
     "embers", "snow", "rain", "haze", "leak", "rays", "iris", "shade", "tube", "ink", "burn", "tiles", "slip", "sketch", "focuspull", "through", "spin",
     "glitch", "dip", "tease", "inhale", "surge", "ramp", "steps", "slide", "breathe", "fisheye", "prism", "heart", "narrow", "silence", "hall", "pencil",
-    "neonline", "scan", "crt", "inkrim", "rack", "drop", "beatcut", "onbeat"]);
+    "neonline", "scan", "crt", "inkrim", "rack", "drop", "beatcut", "onbeat",
+    // Ab video-edit-v5.
+    "diopter", "miniature", "reedglass", "undertow", "puddle", "origami", "porthole", "contact", "anvil", "raindrop",
+    "chronicle", "tide", "traces", "shadows", "rings", "imprint", "crescent", "accordion", "timedial", "exposure",
+    "press", "inlay", "strata", "fibre", "clay", "stencil", "motes", "confetti", "frost", "linen"]);
   assert.deepEqual(cleanEdit({ style: "mix", slow: "few", fx: ["tempo", "gold", "neon", "bars", "bars", "movie=x", 7, "constructor", "comic", "replay"], extra: 1 }),
     { style: "mix", slow: "few", fx: ["gold", "comic", "bars", "tempo"] });
   assert.deepEqual(cleanEdit({ style: "mix", slow: "all" }), { style: "mix", slow: "all", fx: [] }, "nur Zeitlupe ist erlaubt");
@@ -191,6 +195,27 @@ test("Auf dem Schuss liegt kein Blitz, kein Wackeln und kein Farbversatz", () =>
   }
   // Der Heranzoom beginnt beim Schuss bei null, es gibt keinen Ruck.
   assert.match(editEffects({ part, style: "hard", fps: 60, width: 1920, height: 1080, index: 0 }).filters, /gte\(on\/60,1\.25\),[\d.]+\*\(1-exp\(-6\*\(on\/60-1\.25\)\)\)/);
+});
+
+test("Ein früher Treffer schützt den Einstieg, ein später den Ausstieg, auch bei Wiederholungen", () => {
+  const style = { style: "mix", slow: "off", fx: ["flash", "shift", "wipe", "whip"] };
+  const marks = (times) => times.map((t, i) => ({ t, count: i + 1, slow: 0 }));
+  for (const fps of [30, 60]) for (const short of [false, true]) {
+    const filters = (times, echoes = []) => editEffects({
+      style, part: { hits: marks(times), echoes: marks(echoes), duration: 4 },
+      fps, width: 1920, height: 1080, index: 0, short,
+    }).filters;
+    const early = filters([3 / 64, 12 / 64]);
+    assert.doesNotMatch(early, /eq=brightness|chromashift|gblur=sigma=(16|34):|exp\(-11/);
+    assert.match(early, /gblur=sigma=30:/, "Der freie Ausstieg bleibt erhalten");
+    const late = filters([4 - 3 / 64]);
+    assert.match(late, /chromashift/);
+    assert.match(late, /eq=brightness/);
+    assert.match(late, /gblur=sigma=16:/);
+    assert.doesNotMatch(late, /gblur=sigma=30:|exp\(-16/);
+    assert.doesNotMatch(filters([1.25], [0.06, 3.94]), /eq=brightness|chromashift|gblur=|exp\(-11|exp\(-16/);
+    assert.match(filters([1.25]), /gblur=sigma=34:/, "Unkritische Szenen behalten den Schwenk");
+  }
 });
 
 test("Effekte ab `video-edit-v4` verändern das Bild auch im Short, lassen die Schüsse frei und zeigen nichts zu früh", () => {
@@ -431,4 +456,56 @@ test("Branding nutzt den Edit-Stil und fällt bei Fehlern auf den normalen Schni
   const old = await run({});
   assert.equal(old.finals[0].name, "concat");
   assert.ok(!old.log.some((m) => /Edit-Stil/.test(m)));
+});
+
+test("v5 prüft Schussticks, schützt Fehlschüsse und hält den Ton einer Salve zusammen", () => {
+  const withFire = (fire) => validateJob({ ...job, sequences: [{ ...job.sequences[0], fire }] });
+  for (const fire of [null, {}, "712", [639], [1153], [712, 712], [781, 712], [711.5], [NaN], Array(2049).fill(645)])
+    assert.throws(() => withFire(fire));
+  const spec = withFire([643, 650, 761, 888, 901, 904, 910, 1010, 1150]);
+  const scenes = editScenes(spec);
+  assert.equal(scenes[0].fire[0], 3 / 64);
+  const edit = { style: "mix", slow: "all", fx: ["tempo", "ramp", "surge", "flash", "dark", "heart", "motes", "rings", "diopter"] };
+  for (const fps of [30, 60]) for (const music of [null, { id: "heat-check", ...MUSIC_TRACKS["heat-check"] }]) {
+    const parts = [{ scene: 0, duration: 8 }];
+    const plan = planEdit({ parts, scenes, fps, edit, music });
+    const [part] = plan.parts;
+    assert.equal(part.hits.length, 2);
+    for (const t of scenes[0].fire) {
+      let at = 0, covered = false;
+      for (const s of part.segments) {
+        if (s.from <= t && t < s.to) {
+          assert.ok(s.natural);
+          assert.ok(Math.abs((s.to - s.from) * fps - s.frames) <= 1.01);
+          const f = at + s.frames * (t - s.from) / (s.to - s.from);
+          assert.ok(part.protectedFrames.some(([a, b]) => a <= Math.max(0, f - fps * 0.3) && b >= f + fps * 0.25));
+          covered = true;
+        }
+        at += s.frames;
+      }
+      assert.ok(covered, `Schuss bei ${t} fehlt`);
+    }
+    const graph = editGraph(plan, parts, { edit, width: 1280, height: 720 }).graph;
+    assert.match(graph, /maskedmerge=planes=15/);
+    assert.match(graph, /asplit\[dry0\]\[wet0\]/);
+    assert.doesNotMatch(graph, /NaN|Infinity|undefined/);
+  }
+});
+
+test("v5 hält auch die erneute Passage im Rücklauf frei", () => {
+  const parts = [{ scene: 0, duration: 5 }];
+  const scenes = [{ kills: [{ t: 2, count: 1, finale: true }], fire: [1.85, 2], outside: [] }];
+  const edit = { style: "mix", slow: "all", fx: ["replay", "imprint", "miniature", "fibre"] };
+  const [part] = planEdit({ parts, scenes, edit, fps: 60 }).parts;
+  const back = part.segments.find((s) => s.back);
+  assert.ok(back);
+  const begin = part.segments.slice(0, part.segments.indexOf(back)).reduce((n, s) => n + s.frames, 0);
+  const hit = begin + back.frames * (back.to - 2) / (back.to - back.from);
+  assert.ok(part.protectedFrames.some(([a, b]) => a <= hit - 18 && b >= hit + 15));
+  assert.equal(part.echoes.length, 1);
+});
+
+test("v5 kombiniert drei unabhängige Gruppen, je Gruppe bleibt die erste Wahl", () => {
+  const edit = cleanEdit({ style: "mix", fx: ["linen", "stencil", "rings", "chronicle", "inlay", "diopter", "puddle", "rain"] });
+  assert.deepEqual(edit.fx, ["rain", "diopter", "rings", "linen"]);
 });

@@ -1,3 +1,4 @@
+import { SHOT_BEFORE, SHOT_AFTER } from "./video-layers.mjs";
 /**
  * Voreingestellte Bildfilter für Highlight-Videos: 36 bestehende (video-filter-v1), 14 Pro/Intense Looks (video-filter-v2).
  * Die Webseite schickt nur die Kennung; die FFmpeg-Kette steht ausschließlich hier im Code.
@@ -101,6 +102,36 @@ export const FILTER_IDS = Object.freeze(Object.keys(VIDEO_FILTERS));
 /** Kennung prüfen: bekannte Kennung oder undefined. */
 export function filterId(value) {
   return typeof value === "string" && Object.hasOwn(VIDEO_FILTERS, value) ? value : undefined;
+}
+
+/** Auch ein separat gewählter Szenenfilter entsteht VOR der Montage. Wird
+ * die Aufnahme bereits eingefärbt, kann der spätere Schnitt sie nicht retten. */
+export function originalAt(fire) {
+  const ranges = [];
+  for (const t of [...fire].sort((a, b) => a - b)) {
+    const prev = ranges.at(-1);
+    const start = t - SHOT_BEFORE - 0.06, end = t + SHOT_AFTER + 0.06;
+    if (prev && start - prev[1] < 0.25) prev[1] = end;
+    else ranges.push([start, end]);
+  }
+  if (ranges.length > 64) return "1";
+  return ranges.map(([a, b]) => `between(t,${a.toFixed(5)},${b.toFixed(5)})`).join("+") || "0";
+}
+
+export function sceneFilterGraph(sequence, tickRate, input, output, width, height) {
+  const fire = [...(sequence.fire ?? []), ...(sequence.kills ?? []).map(([tick]) => tick)]
+    .map((tick) => (tick - sequence.startTick) / tickRate);
+  return guardedFilter(sequence.filter, input, output, width, height, fire);
+}
+
+export function guardedFilter(filter, input, output, width, height, fire) {
+  if (!filterId(filter) || !fire.length) return filterGraph(filter, input, output, width, height);
+  const tag = "src" + output.replace(/\W/g, "");
+  return [
+    `[${input}]split[${tag}a][${tag}b]`,
+    filterGraph(filter, tag + "a", tag + "fx", width, height),
+    `[${tag}fx][${tag}b]overlay=0:0:enable='${originalAt(fire)}',format=yuv420p[${output}]`,
+  ].join(";");
 }
 
 /**
