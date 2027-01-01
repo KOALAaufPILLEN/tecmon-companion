@@ -3,6 +3,17 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.90.0 · Wurfkarte mit Map-Kacheln und Ortsliste (01.01.2027)
+
+Der Entwurf vom 25.12.2026 (PR #262), auf den heutigen Stand gebracht und mit diesem Eintrag gemergt. Dieselbe Auswahl gibt es auf der Webseite
+unter „Callouts“. Geprüft mit Tests und die Oberfläche im unsichtbaren Browser. Nicht geprüft: das Fenster auf einem echten Windows-PC.
+
+- **Erst die Karte:** „Lineups üben“ beginnt mit sieben Map-Kacheln samt Radar und Anzahl der Würfe.
+- **Ziel oder Abwurf über den Namen:** Neben dem Radar steht eine Ortsliste, häufige Orte zuerst. Das Foto lädt erst, wenn du einen Ort oder Wurf wählst.
+- **Radar ohne Internet:** Die sieben Kartenbilder liegen im Paket. Karte und Ortsliste gehen deshalb auch offline.
+- „Map wechseln“ führt zurück zu den Kacheln, vorgemerkte Würfe der anderen Karten bleiben bis zum Schließen erhalten. Filter und Suche sowie
+  „Pro-Lineups nach Seite“ stehen zugeklappt dabei.
+
 ## 0.89.0 · Schussschutz und 30 neue Effekte (01.01.2027)
 
 Mit diesem Eintrag kommt der Companion-Stand `3eb5b7d` in `main`. Die passende Website-Änderung ist `87c589b`.

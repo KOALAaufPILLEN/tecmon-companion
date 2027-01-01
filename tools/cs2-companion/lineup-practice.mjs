@@ -22,7 +22,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { cleanLaunchOptions, CHAT_LAUNCH_OPTIONS } from "./chat-translate.mjs";
 import { radarFile } from "./radars.mjs";
 import { LINEUP_SHOTS } from "./lineup-shots.mjs";
-import { atlasJob, createAtlas } from "./lineup-atlas.mjs";
+import { ATLAS_COUNTS, atlasJob, createAtlas } from "./lineup-atlas.mjs";
 import { t } from "./speech.mjs";
 
 export const LINEUP_PRACTICE_CAPABILITY = "lineup-practice-v1";
@@ -510,6 +510,7 @@ export async function createLineupPractice({ dir, cfgDir = () => "", chatKeys = 
         cfgReady: Boolean(folder && existsSync(folder)),
         cfgError,
         maps: LINEUP_MAPS,
+        atlasMaps: ATLAS_COUNTS,
         pro: {
           at: proAt ? new Date(proAt).toISOString() : "",
           updatedAt: pro?.updatedAt || "",

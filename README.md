@@ -121,6 +121,14 @@ I also have a callout quiz, a weapon-price quiz, **16 ready-made configs**, and 
 
 **Grenade packs.** In **Spiele › CS2 › Granaten-Pakete** download a small pack per map (about 2 MB) with the standard smokes for T and CT. During buy time I then show one of them on my own: where to stand, where to aim, how to throw and what the smoke covers, with pictures and a radar cut-out. The first round starts with a smoke, later buy times go through the pack. The picture stays up for 15 seconds after the round starts; change that to anything from not at all to 30 seconds under „Bild nach Rundenstart zeigen“. It goes away earlier when you die, the bomb is planted or you click it. You can turn the smokes off under Rundentipps. The card shows every smoke of a pack and sends one or a whole side to your practice server. Packs exist for Dust II, Mirage, Inferno, Ancient, Anubis, Cache and Nuke; Office, Overpass, Train and Vertigo have no pictures yet. Smoke names and instructions are in German.
 
+### Pick a throw on the map
+
+Open **Spiele › CS2 › Lineups üben** and pick one of the seven radar tiles. Choose a violet landing spot or select a place by name. To start from a throwing spot, choose **Abwürfe** and pick a gold point. **Map wechseln** takes you back to the tiles. You can also open **Pro-Lineups nach Seite** for the most common throws by team.
+
+Browse 1,396 throws from the Singapore Major. Each throw has three demo views and a sequence of movement, jump and mouse commands using the default CS2 keys. The radar and places are available offline. I fetch the selected photo when you open it. Browsing leaves your active practice session alone.
+
+Choose **Einzeln üben** for one throw, or use **Zur Übungsliste** and **Liste übernehmen** for up to ten throws on one map. Two obstructed positions on Dust II are for viewing only. Practice on your own server and throw the grenade yourself.
+
 ### Chat, without a translation server
 
 I read CS2's `console.log`, enabled through the **`-condebug` launch option**, and translate with Bergamot on your PC. The selection covers [57 languages and 58 language variants](docs/chat-languages.md), including simplified and traditional Chinese. Models download once when needed; translation then works offline.

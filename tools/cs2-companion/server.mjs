@@ -28,7 +28,7 @@ import { EDIT_CAPABILITY, EDIT_V2_CAPABILITY, EDIT_V3_CAPABILITY, EDIT_V4_CAPABI
 import { TITLES_CAPABILITY, TITLES_V2_CAPABILITY } from "./title-looks.mjs";
 import { createMusicLibrary, MUSIC_CAPABILITY } from "./video-music.mjs";
 import { createBrowserBridge } from "./browser-bridge.mjs";
-import { atlasList } from "./lineup-atlas.mjs";
+import { ATLAS_MAPS, atlasList } from "./lineup-atlas.mjs";
 import { browserDemos } from "./browser-demo.mjs";
 import { createGameTips, FEATURES, GRENADE_HOLDS } from "./game-tips.mjs";
 import { createDotaTips, DOTA_FEATURES } from "./dota-tips.mjs";
@@ -1508,6 +1508,7 @@ export async function createCompanion({
         "/app.js": ["app.js", "text/javascript; charset=utf-8"],
         "/throw-map.js": ["throw-map.js", "text/javascript; charset=utf-8"],
         "/grenade-packs.js": ["grenade-packs.js", "text/javascript; charset=utf-8"],
+        ...Object.fromEntries(ATLAS_MAPS.map(id => [`/lineup-maps/${id}.webp`, [`lineup-maps/${id}.webp`, "image/webp"]])),
         "/lineup-atlas.js": ["lineup-atlas.js", "text/javascript; charset=utf-8"],
         "/crosshair-art.js": ["crosshair-art.js", "text/javascript; charset=utf-8"],
         "/crosshair-motion.js": ["crosshair-motion.js", "text/javascript; charset=utf-8"],

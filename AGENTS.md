@@ -2,6 +2,7 @@
 
 ## Wurfkarte im CS2-Training (25.12.2026)
 
+- „Lineups üben“ öffnet zuerst die sieben lokalen Kartenkacheln. Danach Ziel oder Abwurf über Radar oder Ortsliste auswählen. Die kleinen Radar-WebPs aus dem Website-Projekt liegen unter `public/lineup-maps`. Menü und Radar funktionieren ohne Fotoabruf. Bei „Map wechseln“ die Entwürfe der anderen Karten erhalten.
 - Im Bereich „Lineups üben“ Karte, Abwurf und Ziel zusammen anbieten. Das reine Ansehen ändert die aktive Übung nicht. Übernahme nur für einen Wurf oder die ausgewählte Reihenfolge von bis zu zehn Würfen derselben Karte. Ungeeignete Positionen sind nur zur Ansicht verfügbar.
 - Für Singapur 2026 liegen die 4.188 eigens erstellten WebPs getrennt auf `assets/lineups-singapore-2026-v1`. Keine Bilderpakete, Demos oder Rohdaten in Website, Installer oder Hauptzweig kopieren. Die Vorschau lädt ausschließlich die ausgewählte Ansicht anhand der festgelegten Revision und prüft Größe, Typ und SHA-256. Radar und Wurfdaten mit der Website synchron halten.
 - Bewegungsbefehle der Demo relativ zum Loslassen anzeigen. Die Tasten entsprechen der Standardbelegung. Luftphase und Sprungbefehl unterscheiden, fehlende Eingaben nie erfinden. Keine Tasten am PC mitlesen oder simulieren.
