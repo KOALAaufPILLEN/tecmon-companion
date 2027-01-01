@@ -36,7 +36,7 @@ export const TONES = Object.freeze({
   silver: { gain: 1.08, pivot: 0.48, slope: 9, own: 0.03, cool: [0.93, 1, 1.08], warm: [1.03, 1, 0.93], apart: [0.35, 0.95], dark: [0, 0.002, 0.008], glow: [0.6, 0.1], rim: 4.2, grain: 10 },
   ember: { gain: 1.05, pivot: 0.46, slope: 6.9, own: 0.6, cool: [1.14, 0.92, 0.95], warm: [1.08, 1, 0.9], apart: [0.1, 0.9], dark: [0.022, 0.004, 0.01], glow: [0.55, 0.35], grain: 9 },
   sun: { gain: 1.03, pivot: 0.46, slope: 6.6, own: 0.66, cool: [0.95, 0.97, 1.05], warm: [1.07, 1, 0.9], apart: [0.1, 0.9], dark: [0.01, 0.004, 0.01], glow: [0.6, 0.35] },
-  club: { gain: 1.1, pivot: 0.48, slope: 8, own: 0.3, cool: [1.12, 0.72, 0.98], warm: [1.16, 0.95, 0.9], apart: [0.25, 0.75], dark: [0.02, -0.004, 0.012], glow: [0.75, 0.35], rim: 4.6 },
+  club: { gain: 1.08, pivot: 0.47, slope: 7.2, own: 0.66, cool: [1.12, 0.82, 1.14], warm: [1.02, 0.995, 0.985], apart: [0.08, 0.62], dark: [0.016, -0.004, 0.018], glow: [0.6, 0.15], rim: 4.8 },
   tube: { gain: 1.1, pivot: 0.44, slope: 6.4, own: 0.6, cool: [0.84, 1.03, 1.08], warm: [1, 1, 0.98], apart: [0.15, 0.95], dark: [0.008, 0.01, 0.014], glow: [0.5, 0.15] },
 });
 

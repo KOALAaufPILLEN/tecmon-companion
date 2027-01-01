@@ -244,11 +244,21 @@ export const LAYERS = {
   // Farbe: Filmlooks und Lichtkegel ---------------------------------------------------------------------------------------
   blockbuster: tone("blockbuster"), midnight: tone("midnight"), noir: tone("noir"), steel: tone("steel"), cyber: tone("cyber"),
   dusk: tone("dusk"), celluloid: tone("celluloid"), bleach: tone("bleach"), cctv: tone("cctv"), twotone: tone("twotone"), fever: tone("fever"),
-  /** Clublicht: Der Farbton wechselt alle paar Schläge weich zwischen Magenta, Rot und Bernstein, nie rund um einen Schuss. */
+  /**
+   * Clublicht: In den Schatten wechselt die Farbe alle paar Schläge weich zwischen Rubin und Violett, nie rund um einen Schuss.
+   * Helle Flächen, Himmel und Figuren behalten ihre eigene Farbe, sonst wirkt eine helle Karte vergilbt.
+   */
   club: { both: true, draw: (ctx) => {
-    const turns = grid(ctx, 1.9).filter(({ t }) => t > 0 && !ctx.hits.some((h) => t > h.t - 0.6 && t < h.t + 0.3)), tints = [14, -12];
+    const turns = grid(ctx, 1.9).filter(({ t }) => t > 0 && !ctx.hits.some((h) => t > h.t - 0.6 && t < h.t + 0.3)), tints = [46, 0];
     const hue = turns.map(({ t }, k) => `if(gte(t,${n(t)}),${tints[k % 2] - (k ? tints[(k + 1) % 2] : 0)}*min(1,(t-${n(t)})/0.3),0)`).join("+");
-    return { graph: (from, to, id) => [`[${from}]${toneChain("club", id, ctx)}${hue ? `,hue=h='${hue}'` : ""}[${to}]`] };
+    const tone = (id) => toneChain("club", id, ctx);
+    if (!hue) return { graph: (from, to, id) => [`[${from}]${tone(id)}[${to}]`] };
+    const small = `${even(ctx.width / 4)}:${even(ctx.height / 4)}`;
+    return { graph: (from, to, id) => [
+      `[${from}]${tone(id)},split=3[${id}x][${id}y][${id}z]`, `[${id}y]lutyuv=u=142:v=146,hue=h='${hue}'[${id}h]`,
+      `[${id}z]scale=${small}:flags=bilinear,format=gray,gblur=sigma=${n(Math.max(1, ctx.px(5)))},lut=c0='clip((112-val)*3,0,190)',scale=${ctx.width}:${ctx.height}:flags=bilinear[${id}m]`,
+      `[${id}h][${id}m]alphamerge[${id}l]`, `[${id}x][${id}l]overlay=0:0,format=yuv420p[${to}]`,
+    ] };
   } },
   /** Lichtkegel: Nur um das Fadenkreuz ist Licht. Vor dem entscheidenden Kill wird der Kegel enger, danach geht das Licht wieder auf. */
   spot: { both: true, draw: (ctx) => {
@@ -256,11 +266,11 @@ export const LAYERS = {
     if (ctx.close) return { graph: (from, to, id) => [`[${from}]${toneChain("stage", id, ctx)}[${to}]`] };
     const top = peak(ctx), { width: w, height: h } = ctx;
     const a = top ? since(ctx, top, 2.2) : 0, b = Math.max(a + 0.3, (top?.t ?? 0) - 0.35), c = (top?.t ?? 0) + 0.3;
-    const radius = top && top.t > 0.9 ? `if(lt(t,${n(c)}),0.42-0.2*${ease(`min(1,max(0,(t-${n(a)})/${n(b - a)}))`)},0.22+0.5*(1-exp(-1.3*(t-${n(c)}))))` : "0.4";
+    const radius = top && top.t > 0.9 ? `if(lt(t,${n(c)}),0.44-0.16*${ease(`min(1,max(0,(t-${n(a)})/${n(b - a)}))`)},0.28+0.5*(1-exp(-1.3*(t-${n(c)}))))` : "0.4";
     // Steht der Gegner schon im Bild, wandert das Licht zu ihm und kommt mit dem Schuss zur Mitte zurück.
     const { bw, bh, moved } = toward(ctx);
     return { graph: (from, to, id) => [
-      `[${from}]${toneChain("stage", id, ctx)},split[${id}x][${id}y]`, `[${id}y]lutyuv=y='16+(val-16)*0.2':u='130+(val-128)*0.4':v='127+(val-128)*0.4'[${id}z]`,
+      `[${from}]${toneChain("stage", id, ctx)},split[${id}x][${id}y]`, `[${id}y]lutyuv=y='16+(val-16)*0.36':u='130+(val-128)*0.4':v='127+(val-128)*0.4'[${id}z]`,
       `${plate(bw, bh, ctx.fps, `255*clip(hypot((X-W/2)/${h}*0.86,(Y-H/2)/${h})/1.2,0,1)`)},${still(ctx)}${moved},eq=brightness='-(${radius})/1.2':eval=frame,lut=c0='clip(val*3.4,0,255)'[${id}m]`,
       `[${id}z][${id}m]alphamerge[${id}l]`, `[${id}x][${id}l]overlay=0:0,format=yuv420p[${to}]`,
     ] };
@@ -408,13 +418,14 @@ export const LAYERS = {
   } },
   /** Zeitscheiben: Nach dem Schuss schießen fünf Bildstreifen abwechselnd nach oben und unten auseinander und rasten wieder ein. */
   slices: { draw: (ctx) => {
-    const late = calm(ctx, { after: 0.2, tail: 0.4 }), count = 5, { width: w, height: h } = ctx;
+    // Nur nach dem wichtigsten Kill und erst, wenn der Gegner gefallen ist.
+    const top = peak(ctx), late = calm(ctx, { after: 0.65, tail: 0.5 }).filter(({ t }) => top && t > top.t).slice(0, 1), count = 5, { width: w, height: h } = ctx;
     const at = (k) => even((w * k) / count);
     const kick = (k) => late.map(({ t }) => `if(gte(t,${n(t + k * 0.025)})*lt(t,${n(t + 1.1)}),((t-${n(t + k * 0.025)})/0.07)*exp(1-(t-${n(t + k * 0.025)})/0.07),0)`).join("+");
     const on = late.map(({ t }) => `between(t,${n(t)},${n(t + 1)})`).join("+");
     return late.length ? { graph: (from, to, id) => [
       `[${from}]split=4[${id}a][${id}b][${id}c][${id}d]`, `[${id}b]vflip[${id}e]`, `[${id}d]vflip[${id}f]`, `[${id}e][${id}c][${id}f]vstack=inputs=3,split=${count}${Array.from({ length: count }, (_, k) => `[${id}i${k}]`).join("")}`,
-      ...Array.from({ length: count }, (_, k) => `[${id}i${k}]crop=${at(k + 1) - at(k)}:${h}:${at(k)}:'${h}${k % 2 ? "+" : "-"}${n(h * (0.3 - 0.03 * Math.abs(k - 2)))}*min(1,${kick(k)})'[${id}o${k}]`),
+      ...Array.from({ length: count }, (_, k) => `[${id}i${k}]crop=${at(k + 1) - at(k)}:${h}:${at(k)}:'${h}${k % 2 ? "+" : "-"}${n(h * (0.2 - 0.02 * Math.abs(k - 2)))}*min(1,${kick(k)})'[${id}o${k}]`),
       `${Array.from({ length: count }, (_, k) => `[${id}o${k}]`).join("")}hstack=inputs=${count}[${id}g]`, `[${id}a][${id}g]overlay=0:0:enable='${on}',format=yuv420p[${to}]`,
     ] } : null;
   } },
@@ -505,8 +516,8 @@ export const LAYERS = {
     const top = peak(ctx);
     if (!top || top.t < 1) return null;
     const a = since(ctx, top, 2.1), b = top.t - 0.35, c = top.t + 0.25;
-    const open = `if(lt(t,${n(c)}),1.02-0.84*${ease(`min(1,max(0,(t-${n(a)})/${n(b - a)}))`)},0.18+0.84*${ease(`min(1,(t-${n(c)})/0.7)`)})`;
-    return { graph: (from, to, id) => cover(ctx, from, to, id, `${plate(ctx.width, ctx.height, ctx.fps, "255*abs(2*X/W-1)")},${still(ctx)},eq=brightness='-min(1,${open})':eval=frame,lut=c0='clip(val*3.1,0,248)'`, "0x04040a", `between(t,${n(a)},${n(c + 0.75)})`) };
+    const open = `if(lt(t,${n(c)}),1.02-0.56*${ease(`min(1,max(0,(t-${n(a)})/${n(b - a)}))`)},0.46+0.56*${ease(`min(1,(t-${n(c)})/0.7)`)})`;
+    return { graph: (from, to, id) => cover(ctx, from, to, id, `${plate(ctx.width, ctx.height, ctx.fps, "255*abs(2*X/W-1)")},${still(ctx)},eq=brightness='-min(1,${open})':eval=frame,lut=c0='clip(val*3.1,0,226)'`, "0x04040a", `between(t,${n(a)},${n(c + 0.75)})`) };
   } },
   /** Nachhall: Der letzte Schuss klingt wie in einer großen Halle aus. */
   hall: { draw: () => null, audio: (ctx) => {
