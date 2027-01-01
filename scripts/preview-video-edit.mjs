@@ -46,7 +46,7 @@ const POSTER = { hard: 7.4, mono: 1.2, replay: 7.92, stutter: 4.2, split: 2.1, f
   "fx-red": 6.9, "fx-poster": 8.7, "fx-soft": 2.4, "fx-drain": 1, "fx-tilt": 2.9, "fx-whip": 0.05, "fx-long": 2.4,
   "fx-club": 3, "fx-rack": 1.2, "fx-drop": 0.9, "fx-beatcut": 3.6, "fx-onbeat": 3.2,
   // Ab `video-edit-v4`: Übergänge gleich am Anfang, Stimmungen und Zusatzbilder in der Zeitlupe.
-  "fx-twotone": 3, "fx-dusk": 3, "fx-noir": 3, "fx-spot": 3, "fx-photo": 8.3, "fx-tease": 0.2, "fx-heart": 6.25, "fx-narrow": 6.25, "fx-scan": 7.95, "fx-slices": 4, "fx-inkrim": 6.5, "fx-shade": 0.08, "fx-fisheye": 8.9, "fx-prism": 8.9, "fx-breathe": 6.6, "fx-pencil": 6.3,
+  "fx-twotone": 3, "fx-dusk": 3, "fx-noir": 3, "fx-spot": 3, "fx-photo": 8.3, "fx-tease": 0.2, "fx-heart": 6.25, "fx-narrow": 6.25, "fx-scan": 7.95, "fx-slices": 7.7, "fx-inkrim": 6.5, "fx-shade": 0.08, "fx-fisheye": 8.9, "fx-prism": 8.9, "fx-breathe": 6.6, "fx-pencil": 6.3,
   ...Object.fromEntries(["mirror", "wall", "embers", "snow", "rain", "haze", "leak", "rays", "steps", "slide",
     "neonline", "crt"].map((id) => [`fx-${id}`, 4.3])),
   ...Object.fromEntries(["iris", "tube", "ink", "burn", "tiles", "slip", "sketch", "focuspull", "through", "spin", "glitch", "dip"].map((id) => [`fx-${id}`, 0.13])) };
