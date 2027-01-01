@@ -200,6 +200,14 @@
 - Töne nur Effekte aus `scripts/build-title-sounds.mjs`, nie Musik oder fremde Aufnahmen. Nach Änderungen unter `public/rewind`
   `node scripts/rewind-manifest.mjs`. Details in [Intro und Outro](docs/title-looks.md), Test `test/title-looks.test.mjs`.
 
+## Anzahl der Szenen (`scene-limit.mjs`, Nutzerfrage 01.01.2027 „warum so wenig szenen ?“, ab 0.91.0)
+
+- `scenes-100-v1`: höchstens `SCENE_LIMIT` (100) Szenen je Auftrag, eigene Intros zählen mit, dazu weiter höchstens 20 Minuten Spielszenen. Die Zahl
+  steht nur in `scene-limit.mjs` und gleich in `lib/demoReplay/sceneLimit.ts` der Webseite. Eine andere Zahl braucht eine neue Capability,
+  sonst bietet die Webseite älteren Companions zu viel an.
+- Über `SOFT_SCENES` (40) Szenen werden die Teile hart aneinandergehängt statt weich überblendet, weil eine Blende alle Teile zugleich in einem
+  FFmpeg-Lauf braucht. Der Sperr-Helfer (`RenderLocked()`) muss alle Dateien eines vollen Auftrags annehmen (`test/scene-limit.test.mjs`).
+
 ## Tempo beim Schneiden (`parallel.mjs`, Nutzerwunsch 29.12.2026, ab 0.80.3)
 
 - Szenen, Titel und Spielerwechsel entstehen gleichzeitig, höchstens `workSlots()` (1 bis 6 nach Threads und Arbeitsspeicher),
@@ -1917,7 +1925,7 @@ eingebaut wurde, steht im Update-Protokoll dort.
 - Vorlauf nach jedem Demo-Sprung mindestens `SETTLE` (3 s, Nutzermeldung 29.12.2026 „Ragdolls springen wieder hoch“): CS2 baut
   Gefallene nach einem Sprung neu auf und lässt sie noch einmal umfallen. Nicht verkürzen, auch nicht zum Beschleunigen,
   außer eine echte Aufnahme zeigt, dass am Szenenanfang alle Toten liegen.
-- Port 29000 (Nutzermeldung 01.01.2027 „VConComm failed to listen on port 29000“, ab 0.90.1): CS2 braucht ihn bei jedem Start, die Nummer
+- Port 29000 (Nutzermeldung 01.01.2027 „VConComm failed to listen on port 29000“, ab 0.91.1): CS2 braucht ihn bei jedem Start, die Nummer
   steht fest in CS2. `playInCs2()` prüft ihn vor jedem Start mit `portBlock()`, wartet höchstens zehn Sekunden und startet CS2 sonst nicht.
   „Von Windows gesperrt“ (kein Programm lauscht) und „von einem Programm belegt“ getrennt melden. Nur lesen und nur auf 127.0.0.1 prüfen
   (sonst fragt die Firewall), nie Programme beenden oder Windows-Ports selbst ändern. Scheitert die Prüfung, läuft die Aufnahme normal weiter.
