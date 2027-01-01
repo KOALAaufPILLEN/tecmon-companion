@@ -267,6 +267,45 @@ const SCORES = {
       m.whoosh(2.7, 0.46, 0.66, 3600, 420, { peak: 0.6, pan: [0.5, -0.5] });
     },
   },
+  map: {
+    // A point of light, the flight along the way, the pull up to the whole map, the fall into the first frame.
+    intro(m) {
+      m.boom(0.1, 0.34, { from: 70, to: 32, length: 1.1 });
+      m.blip(0.12, 0.16, 1760, 0.12);
+      m.hum(0.05, 2.2, 0.13, 55, { rise: 1.55, shake: 0.003 });
+      m.scan(0.3, 1.95, 0.2, 180, 1150);
+      // The cells lock in around the light, quicker and quicker.
+      for (let i = 0, at = 0.34; at < 2.2; i++, at += 0.155 - i * 0.005) m.blip(at, 0.05 + i * 0.003, [520, 660, 780, 990][i % 4], 0.035, i % 2 ? 0.45 : -0.45);
+      m.whoosh(0.78, 0.6, 0.24, 380, 1500, { pan: [-0.7, 0.5] });
+      m.whoosh(1.38, 0.6, 0.28, 520, 1900, { pan: [0.7, -0.4] });
+      m.boom(2.3, 0.66, { from: 104, to: 36, length: 0.8 });
+      m.metal(2.3, 0.26, 523, 9);
+      m.whoosh(2.26, 0.74, 0.46, 2300, 260, { peak: 0.2, pan: [0, 0] });
+      m.metal(2.72, 0.5, 196);
+      m.sparkle(2.94, 0.8, 0.045);
+      m.blip(3.6, 0.12, 1320, 0.06);
+      m.blip(3.69, 0.14, 1760, 0.09);
+      m.sparkle(3.7, 0.45, 0.026, 7);
+      m.whoosh(4.12, 0.8, 0.62, 260, 3400, { peak: 0.9, pan: [0, 0] });
+      m.boom(4.86, 0.5, { from: 92, to: 34, length: 0.14 });
+    },
+    // Out of the last frame, the map rises, the brand lands, everything sinks.
+    outro(m) {
+      m.whoosh(0.02, 0.72, 0.56, 3200, 300, { peak: 0.16, pan: [0, 0] });
+      m.boom(0.1, 0.5, { from: 88, to: 34, length: 0.9 });
+      for (let i = 0; i < 11; i++) m.blip(0.2 + i * 0.062, 0.05, 420 + i * 62, 0.035, i % 2 ? 0.5 : -0.5);
+      m.hum(0.5, 1.9, 0.1, 65.4, { rise: 1.25, shake: 0.003 });
+      m.scan(0.85, 1.25, 0.15, 300, 1250);
+      m.whoosh(1.96, 0.44, 0.38, 420, 2400, { peak: 0.9 });
+      m.boom(2.4, 0.66, { from: 112 });
+      m.metal(2.4, 0.64, 164);
+      m.sparkle(2.66, 0.9, 0.045);
+      m.whoosh(2.8, 0.5, 0.16, 900, 3000);
+      m.sparkle(3.5, 0.5, 0.026, 8);
+      m.whoosh(4.24, 0.7, 0.5, 2600, 160, { peak: 0.5, pan: [0, 0] });
+      m.boom(4.42, 0.3, { from: 62, to: 28, length: 0.5 });
+    },
+  },
 };
 
 const ffmpeg = (args) => {

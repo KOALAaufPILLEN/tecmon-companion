@@ -133,7 +133,7 @@ function layout({ count, split, side, width, height }) {
  * Filterketten von `[from]` nach `[to]`. `retime` bringt die Gegner-Aufnahme auf denselben Zeitplan wie die Szene, damit
  * Zeitlupe, Vorspulen und Standbild in beiden Bildern gleichzeitig laufen. Im Short setzt `shortEnemies()` die Sichten ein.
  */
-export function enemyChains({ enemies, groups, segments, frames, fps, width, height, split = false, side = "right", from, to, id, retime, tint = "" }) {
+export function enemyChains({ enemies, groups, segments, frames, fps, width, height, split = false, side = "right", from, to, id, retime, tint = () => "" }) {
   if (!groups.length) return [];
   const chains = [];
   const uses = enemies.map(() => 0);
@@ -179,7 +179,8 @@ export function enemyChains({ enemies, groups, segments, frames, fps, width, hei
       // Nach dem Tod verliert die Sicht ihre Farbe; so ist auf einen Blick klar, wer gefallen ist.
       const dead = `enable='gte(t,${n(show.hit + 0.08)})'`;
       // Nur das gezeigte Stück rechnen, der Rest der Szene braucht die Sicht nicht.
-      const look = `trim=start=${n(Math.max(0, start - 0.1))}:end=${n(g.to + 0.1)},scale=${field.w}:${field.h}:force_original_aspect_ratio=increase:flags=bicubic,crop=${field.w}:${field.h},setsar=1,${tint ? tint + "," : ""}hue=s=0.12:${dead},eq=brightness=-0.09:contrast=1.08:${dead}`;
+      const colour = tint(`${label}y`);
+      const look = `trim=start=${n(Math.max(0, start - 0.1))}:end=${n(g.to + 0.1)},scale=${field.w}:${field.h}:force_original_aspect_ratio=increase:flags=bicubic,crop=${field.w}:${field.h},setsar=1,${colour ? colour + "," : ""}hue=s=0.12:${dead},eq=brightness=-0.09:contrast=1.08:${dead}`;
       if (split) {
         const line = 2 * Math.max(1, Math.round((3 * height) / 1080));
         chains.push(`${feed}${look},drawbox=x=0:y=0:w=${line}:h=ih:c=${GOLD}:t=fill,format=yuv420p[${label}]`);

@@ -39,7 +39,8 @@ const picture = async (name) => {
   return image;
 };
 
-export async function stage(w, h, kind) {
+/** `entry`: the title ends in the real first frame of the video, also in landscape. */
+export async function stage(w, h, kind, { entry = false } = {}) {
   const tall = h > w, W = tall ? 1080 : 1920, H = tall ? 1920 : 1080, X = W / 2, Y = H / 2;
   const screen = sheet(w, h), c = screen.getContext("2d", { alpha: false });
   document.body.appendChild(screen);
@@ -51,7 +52,7 @@ export async function stage(w, h, kind) {
   // The short title is followed at once by the first scene, so its real first frame waits behind the title.
   const [emblem, still, reel, first] = await Promise.all([
     picture("logo.webp"), picture("example.jpg"), picture("spool.jpg"),
-    kind === "intro" && tall ? picture("start.jpg") : null, loadWordmark((name) => "assets/" + name),
+    kind === "intro" && (tall || entry) ? picture("start.jpg") : null, loadWordmark((name) => "assets/" + name),
   ]);
   const texture = (image) => {
     const tex = new T.Texture(image);
@@ -232,6 +233,7 @@ export async function stage(w, h, kind) {
       return c.fillRect(0, 0, W, H);
     }
     c.drawImage(first, (W - (H * 16) / 9) / 2, 0, (H * 16) / 9, H);
+    if (!tall) return;
     const cover = c.createLinearGradient(0, 0, 0, 444);
     for (const [at, ink] of [[0, "#090714f8"], [0.34, "#0a0915f2"], [0.61, "#100c1de9"], [0.74, "#100c1db7"], [0.89, "#100c1d2c"], [1, "#100c1d00"]])
       cover.addColorStop(at, ink);
@@ -255,7 +257,7 @@ export async function stage(w, h, kind) {
     return blurred;
   };
   return {
-    tall, W, H, X, Y, w, h, c, gl, cam, screen, emblem, still, reel, texture, begin, render, backdrop, glow, star,
+    tall, W, H, X, Y, w, h, c, gl, cam, screen, emblem, still, reel, first, texture, begin, render, backdrop, glow, star,
     logo, tagline, site, subtitle, word, rules, cell, bloom, next, freeze, shutter,
   };
 }

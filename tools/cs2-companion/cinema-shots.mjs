@@ -172,14 +172,14 @@ export const cinemaLook = (shot) => {
 };
 
 /** Filterketten von `[from]` nach `[to]`: die Fahrt liegt bildfüllend über dem Spiel, solange ihre Abschnitte laufen. */
-export function cinemaChains({ cinema, segments, fps, width, height, from, to, id, retime, tint = "" }) {
+export function cinemaChains({ cinema, segments, fps, width, height, from, to, id, retime, tint = () => "" }) {
   const own = segments.filter((s) => s.tag === "cine");
   if (!own.length) return [`[${from}]null[${to}]`];
   const lead = segments.slice(0, segments.indexOf(own[0])).reduce((sum, s) => sum + s.frames, 0);
   const frames = own.reduce((sum, s) => sum + s.frames, 0);
   const at = lead / fps, end = (lead + frames) / fps, half = 0.5 / fps;
   const filter = filterId(cinema.filter);
-  const look = [tint || (filter ? "" : cinemaLook(cinema.shot)), "format=yuv420p"].filter(Boolean).join(",");
+  const look = [tint(`${id}y`) || (filter ? "" : cinemaLook(cinema.shot)), "format=yuv420p"].filter(Boolean).join(",");
   return [
     `${cinema.input}setpts=PTS-STARTPTS,scale=${width}:${height}:flags=bicubic,setsar=1,settb=1/15360[${id}r]`,
     ...retime(own.map((s) => ({ ...s, from: Math.max(0.0005, s.from - cinema.from), to: s.to - cinema.from, take: 0 })), frames, { fps, input: `[${id}r]`, to: `${id}t`, id: `${id}t`, format: "format=yuv420p" }),

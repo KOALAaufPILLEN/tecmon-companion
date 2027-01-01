@@ -6,14 +6,20 @@
  * Je Clip entstehen `<name>.mp4` (Größe der Szene, mit Ton), `web/<name>.mp4` (640 × 360, ohne Ton) und `web/<name>.webp`.
  * `fx-<name>` ist ein einzelner Baustein des eigenen Modus. `normal` ist die Szene ohne Stil. Die Webseite nutzt nur `web/` ohne `slow-*`, neue Fassung = neuer Ordner.
  * Fertige Designs der Webseite: `TECMON_DESIGNS=<Datei>` mit `[{ id, slow, fx, at? }]`, je Eintrag ein Clip `design-<id>` (`at` = Sekunde des Standbilds).
+ * Als Short (1080 × 1920, ohne Bilder für die Webseite): `TECMON_SHORT=1`.
+ * Mit Musik aus dem eigenen Katalog: `TECMON_MUSIC=<Kennung>`; Schnitt und Effekte liegen dann auf ihrem Takt.
  * Öffentlich nur aus einer eigenen, vorher bereinigten Szene des Betreibers: ohne HUD, Namen, Chat und Killfeed.
  */
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import os from "node:os";
-import { mkdir, readFile, writeFile, rm } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { planEdit, editGraph, EDIT_FX, EDIT_STYLES, SLOW_LEVELS } from "../tools/cs2-companion/video-edit.mjs";
+import { layMusic, mixMusic, musicInput } from "../tools/cs2-companion/video-music.mjs";
+import { MUSIC_TRACKS } from "../tools/cs2-companion/video-music-tracks.mjs";
+import { SHORT_FRAME, shortViews, shortZones } from "../tools/cs2-companion/short-stage.mjs";
 
 const [scene, out, killList, outsideList = "", ffmpeg = "ffmpeg"] = process.argv.slice(2);
 const numbers = (text) => text.split(",").filter(Boolean).map(Number);
@@ -23,31 +29,52 @@ const run = promisify(execFile);
 const probe = JSON.parse((await run(ffmpeg.replace(/ffmpeg(\.exe)?$/, "ffprobe$1"), ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height,nb_frames,duration", "-of", "json", scene])).stdout).streams[0];
 const { width, height } = probe, duration = Number(probe.duration), fps = 60;
 const times = numbers(killList);
-const kills = times.map((t, i) => ({ t, count: i + 1, series: i > 0 && i === times.length - 1, finale: i === times.length - 1 }));
-const scenes = [{ kills, outside: numbers(outsideList), keepHead: false }];
+// `TECMON_MOMENTS=<Datei>`: was sonst aus der Demo kommt (Weg des Gegners im Bild, allein, Leben), siehe `scripts/preview-moments.json`.
+const moments = process.env.TECMON_MOMENTS ? JSON.parse(await readFile(process.env.TECMON_MOMENTS, "utf8")) : {};
+const kills = times.map((t, i) => ({ t, count: i + 1, series: i > 0 && i === times.length - 1, finale: i === times.length - 1, ...moments.kills?.[i] }));
+const scenes = [{ kills, outside: numbers(outsideList), keepHead: false, ...(moments.alone ? { alone: moments.alone } : {}), ...(moments.hp ? { hp: moments.hp } : {}) }];
+const track = process.env.TECMON_MUSIC || null;
+if (track && !Object.hasOwn(MUSIC_TRACKS, track)) throw new Error(`Unbekannter Titel ${track}`);
+const music = track && { id: track, ...MUSIC_TRACKS[track], file: fileURLToPath(new URL(`../assets/video-music-v1/${track}-v1.m4a`, import.meta.url)) };
 await mkdir(path.join(out, "web"), { recursive: true });
+const zones = process.env.TECMON_SHORT ? shortZones(false, false) : null;
 
 const quiet = ["-hide_banner", "-loglevel", "error", "-nostdin", "-y"];
 /** Sekunde des fertigen Clips, in der man den Stil im Standbild am besten erkennt; sonst kurz nach dem ersten Kill. */
 const POSTER = { hard: 7.4, mono: 1.2, replay: 7.92, stutter: 4.2, split: 2.1, focus: 2.4, tempo: 1,
   "fx-mono": 1.2, "fx-replay": 7.92, "fx-stutter": 4.2, "fx-split": 2.1, "fx-tunnel": 2.4, "fx-tempo": 1, "fx-wipe": 0.04, "fx-flash": 0.04, "fx-shift": 0.04,
-  "fx-red": 6.9, "fx-poster": 8.7, "fx-soft": 2.4, "fx-drain": 1, "fx-tilt": 2.9, "fx-whip": 0.05, "fx-long": 2.4 };
+  "fx-red": 6.9, "fx-poster": 8.7, "fx-soft": 2.4, "fx-drain": 1, "fx-tilt": 2.9, "fx-whip": 0.05, "fx-long": 2.4,
+  "fx-club": 3, "fx-rack": 1.2, "fx-drop": 0.9, "fx-beatcut": 3.6, "fx-onbeat": 3.2,
+  // Ab `video-edit-v4`: Übergänge gleich am Anfang, Stimmungen und Zusatzbilder in der Zeitlupe.
+  "fx-twotone": 3, "fx-dusk": 3, "fx-noir": 3, "fx-spot": 3, "fx-photo": 8.3, "fx-tease": 0.2, "fx-heart": 6.25, "fx-narrow": 6.25, "fx-scan": 7.95, "fx-slices": 7.7, "fx-inkrim": 6.5, "fx-shade": 0.08, "fx-fisheye": 8.9, "fx-prism": 8.9, "fx-breathe": 6.6, "fx-pencil": 6.3,
+  ...Object.fromEntries(["mirror", "wall", "embers", "snow", "rain", "haze", "leak", "rays", "steps", "slide",
+    "neonline", "crt"].map((id) => [`fx-${id}`, 4.3])),
+  ...Object.fromEntries(["iris", "tube", "ink", "burn", "tiles", "slip", "sketch", "focuspull", "through", "spin", "glitch", "dip"].map((id) => [`fx-${id}`, 0.13])) };
 
 async function clip(name, edit) {
   let file = scene, length = duration;
   if (edit) {
-    const parts = [{ kind: "gameplay", scene: 0, duration }];
-    const plan = planEdit({ parts, scenes, fps, edit });
+    const parts = [{ kind: "gameplay", scene: 0, duration, ...(zones ? { zones, from: { video: "[stage]", audio: "[0:a]" } } : {}) }];
+    const plan = planEdit({ parts, scenes, fps, edit, music });
     length = plan.duration;
     file = path.join(out, `${name}.mp4`);
     const script = path.join(out, `${name}.txt`);
-    await writeFile(script, editGraph(plan, parts, { edit, width, height }).graph);
+    const graph = editGraph(plan, parts, { edit, width: zones ? SHORT_FRAME.width : width, height: zones ? SHORT_FRAME.height : height }).graph;
+    await writeFile(script, zones ? [`[0:v]scale=1920:1080:flags=bicubic,setsar=1[big]`, ...shortViews("big", "stage", zones), graph].join(";\n") : graph);
     await run(ffmpeg, [...quiet, "-i", scene, "-filter_complex_script", script, "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "fast", "-crf", "20",
       "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-movflags", "+faststart", file]);
+    if (music) {
+      const hits = plan.parts.flatMap((p) => p.hits.map((h) => h.t)), silent = path.join(out, `${name}-spielton.mp4`);
+      await rename(file, silent);
+      await writeFile(script, mixMusic({ track: music, level: "normal", pieces: layMusic({ track: music, first: hits[0] ?? 0, duration: length }), duration: length, hits }));
+      await run(ffmpeg, [...quiet, "-i", silent, ...musicInput(music), "-filter_complex_script", script, "-map", "0:v", "-map", "[mix]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", file]);
+      await rm(silent);
+    }
     await rm(script);
   }
+  if (zones) return `${name} ${length.toFixed(2)} s`;
   const web = path.join(out, "web", name);
-  await run(ffmpeg, [...quiet, "-i", file, "-an", "-vf", "scale=640:-2:flags=lanczos,fps=30", "-c:v", "libx264", "-preset", "slow", "-crf", "29", "-pix_fmt", "yuv420p",
+  await run(ffmpeg, [...quiet, "-i", file, "-an", "-vf", "scale=640:-2:flags=lanczos,fps=30", "-c:v", "libx264", "-preset", "slow", "-crf", "31", "-pix_fmt", "yuv420p",
     "-map_metadata", "-1", "-movflags", "+faststart", `${web}.mp4`]);
   await run(ffmpeg, [...quiet, "-ss", String(POSTER[name] ?? kills[0].t + 0.25), "-i", file, "-frames:v", "1", "-vf", "scale=480:-2:flags=lanczos", "-c:v", "libwebp", "-quality", "82", `${web}.webp`]);
   return `${name} ${length.toFixed(2)} s`;
