@@ -38,9 +38,9 @@ const POSTER = { hard: 7.4, mono: 1.2, replay: 7.92, stutter: 4.2, split: 2.1, f
   "fx-mono": 1.2, "fx-replay": 7.92, "fx-stutter": 4.2, "fx-split": 2.1, "fx-tunnel": 2.4, "fx-tempo": 1, "fx-wipe": 0.04, "fx-flash": 0.04, "fx-shift": 0.04,
   "fx-red": 6.9, "fx-poster": 8.7, "fx-soft": 2.4, "fx-drain": 1, "fx-tilt": 2.9, "fx-whip": 0.05, "fx-long": 2.4,
   // Ab `video-edit-v4`: Übergänge gleich am Anfang, Stimmungen und Zusatzbilder in der Zeitlupe.
-  "fx-twotone": 3, "fx-dusk": 3, "fx-noir": 3, "fx-spot": 3, "fx-photo": 8.3, "fx-tease": 0.2, "fx-heart": 6.25, "fx-narrow": 6.25, "fx-scan": 7.95, "fx-flare": 3, "fx-slices": 4, "fx-inkrim": 6.5, "fx-shade": 0.08, "fx-fisheye": 8.9, "fx-prism": 8.9, "fx-breathe": 6.6,
+  "fx-twotone": 3, "fx-dusk": 3, "fx-noir": 3, "fx-spot": 3, "fx-photo": 8.3, "fx-tease": 0.2, "fx-heart": 6.25, "fx-narrow": 6.25, "fx-scan": 7.95, "fx-flare": 3, "fx-slices": 4, "fx-inkrim": 6.5, "fx-shade": 0.08, "fx-fisheye": 8.9, "fx-prism": 8.9, "fx-breathe": 6.6, "fx-pencil": 6.3,
   ...Object.fromEntries(["mirror", "wall", "embers", "snow", "rain", "haze", "leak", "rays", "lights", "steps", "slide",
-    "pencil", "neonline", "crt"].map((id) => [`fx-${id}`, 4.3])),
+    "neonline", "crt"].map((id) => [`fx-${id}`, 4.3])),
   ...Object.fromEntries(["iris", "tube", "ink", "burn", "tiles", "slip", "sketch", "focuspull", "through", "spin", "glitch", "dip"].map((id) => [`fx-${id}`, 0.13])) };
 
 async function clip(name, edit) {
