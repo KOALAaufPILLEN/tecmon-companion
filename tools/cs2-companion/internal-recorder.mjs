@@ -12,6 +12,7 @@
  * Kamerapunkte), steht hier schon im TecMon-Auftrag. Darum braucht dieser Weg
  * weder `csdm analyze` noch PostgreSQL.
  */
+import net from "node:net";
 import path from "node:path";
 import { existsSync } from "node:fs";
 import { readFile, writeFile, mkdir, rm, readdir, rename, stat } from "node:fs/promises";
@@ -289,6 +290,56 @@ export function tasklist(image, execute = execFile) {
   });
 }
 
+/**
+ * CS2 öffnet bei jedem Start diesen Port für seine Entwicklerkonsole („VConComm“). Die Nummer steht fest in CS2. Geht das nicht,
+ * bleibt CS2 in einem Fehlerfenster stehen und stürzt danach ab (Nutzermeldung 01.01.2027), darum wird vor dem Start geprüft.
+ */
+const CS2_PORT = 29000;
+const PORT_TRIES = 10; // Sekunden: Nach einer vorigen Aufnahme gibt Windows den Port manchmal erst kurz danach frei.
+
+/** Prozess-ID des Programms, das auf dem Port lauscht (`netstat -ano`, in jeder Windows-Sprache), sonst 0. */
+export function listenerPid(netstat, port) {
+  for (const line of String(netstat).split(/\r?\n/)) {
+    const [proto, local, remote, , pid] = line.trim().split(/\s+/);
+    if (proto === "TCP" && remote?.endsWith(":0") && (local === `0.0.0.0:${port}` || local === `127.0.0.1:${port}`)) return Number(pid) || 0;
+  }
+  return 0;
+}
+
+/** Nur auf 127.0.0.1, sonst fragt die Windows-Firewall nach. Sperren von Windows gelten für jede Adresse. */
+const listenOnce = (port) =>
+  new Promise((resolve, reject) => {
+    const probe = net.createServer();
+    probe.once("error", reject);
+    probe.listen({ port, host: "127.0.0.1", exclusive: true }, () => probe.close(() => resolve()));
+  });
+
+const readCommand = (exe, args) =>
+  new Promise((resolve, reject) => execFile(exe, args, { windowsHide: true, timeout: 10_000 }, (error, stdout) => (error ? reject(error) : resolve(stdout))));
+
+/**
+ * `null`, wenn der Port frei ist, sonst wer ihn hält. `reserved`: Windows selbst sperrt ihn, kein Programm benutzt ihn (Hyper-V, WSL und
+ * Docker reservieren sich ganze Blöcke). Nur lesend; scheitert die Prüfung selbst, gilt der Port als frei.
+ */
+export async function portBlock(port, { listen = listenOnce, execute = readCommand } = {}) {
+  const code = await listen(port).then(() => "", (error) => error.code || "");
+  const pid = listenerPid(await execute("netstat", ["-ano", "-p", "TCP"]).catch(() => ""), port);
+  if (pid) {
+    const row = await execute("tasklist", ["/fi", `pid eq ${pid}`, "/fo", "csv", "/nh"]).catch(() => "");
+    return { reserved: false, program: /^\s*"([^"]+)"/.exec(row)?.[1] || "", pid };
+  }
+  if (code === "EACCES") return { reserved: true };
+  return code === "EADDRINUSE" ? { reserved: false, program: "", pid: 0 } : null;
+}
+
+/** Eine Zeile, höchstens 300 Zeichen: Die Webseite zeigt sie als Grund (`cleanReason()`). */
+export function portProblem(block) {
+  if (block.reserved)
+    return `Windows sperrt den Port ${CS2_PORT}, ohne den CS2 nicht startet. CS2 wurde nicht gestartet. Starte den PC neu. Hilft das nicht, gib den Port frei: Anleitung im README des Companions unter „Port ${CS2_PORT}“.`;
+  const who = block.program ? `${block.program.slice(0, 60)} (Prozess ${block.pid})` : "einem anderen Programm";
+  return `Port ${CS2_PORT} ist von ${who} belegt, ohne ihn startet CS2 nicht. CS2 wurde nicht gestartet. Schließe das Programm und starte die Aufnahme erneut.`;
+}
+
 function runFfmpeg(ffmpegExe, args, log) {
   return new Promise((resolve, reject) => {
     const child = spawn(ffmpegExe, ["-hide_banner", "-loglevel", "error", ...args], {
@@ -377,6 +428,12 @@ async function playInCs2({ installation, cs2Exe, demo, width, height, extra = ""
   const check = await (system.verifyCs2 || verifyCs2)(cs2Exe);
   if (!check.ok) throw new Error(`CS2 wird nicht gestartet: ${check.reason}`);
   cs2Exe = check.path;
+  const port = system.portBlock || (process.platform === "win32" ? portBlock : async () => null);
+  for (let tries = 1, block; (block = await port(CS2_PORT)); tries++) {
+    if (tries === 1) log(`Port ${CS2_PORT} ist noch nicht frei, kurz warten …`);
+    if (tries > PORT_TRIES) throw new Error(portProblem(block));
+    await wait(1000);
+  }
   log("CS2 über HLAE starten …");
   const env = {
     ...process.env,

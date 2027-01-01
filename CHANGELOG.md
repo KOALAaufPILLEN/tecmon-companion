@@ -3,6 +3,18 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.90.1 · Klare Meldung, wenn CS2 wegen Port 29000 nicht starten kann (01.01.2027)
+
+Nutzermeldung vom 01.01.2027: Beim Aufnehmen blieb CS2 mit „VConComm failed to listen on port 29000“ stehen. Ursache auf dem PC: Windows hatte die
+Ports rund um 29000 selbst reserviert, kein Programm benutzte sie. CS2 braucht diesen Port bei jedem Start. Stand: mit diesem Eintrag gemergt.
+Geprüft mit Tests; dieselbe Port-Abfrage hat die Sperre auf dem betroffenen PC erkannt. Nicht geprüft: eine ganze Aufnahme mit dieser Version.
+
+- **Prüfung vor dem Start:** TecMon prüft den Port, bevor CS2 startet, auch bei „Kamera im Spiel setzen“. Bisher wartete der Auftrag am
+  Fehlerfenster und endete mit einer unklaren Meldung.
+- **Grund statt Rätsel:** Die Webseite zeigt, ob Windows den Port sperrt oder welches Programm ihn belegt, und was dann hilft.
+- **Kurz belegt ist kein Fehler:** Startet CS2 gleich nach der vorigen Aufnahme noch einmal, wartet TecMon bis zu zehn Sekunden.
+- Die Anleitung zum Freigeben steht im README unter „Port 29000“. TecMon ändert an Windows nichts selbst.
+
 ## 0.90.0 · Wurfkarte mit Map-Kacheln und Ortsliste (01.01.2027)
 
 Der Entwurf vom 25.12.2026 (PR #262), auf den heutigen Stand gebracht und mit diesem Eintrag gemergt. Dieselbe Auswahl gibt es auf der Webseite

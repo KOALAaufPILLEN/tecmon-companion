@@ -79,6 +79,21 @@ Keep Steam signed in and close CS2 before recording. If CS2 is running, I refuse
 
 **Limits:** 40 scenes and 20 minutes per job. HLAE is for offline demo playback; don't use it with matchmaking. A CS2 update may require a newer HLAE build.
 
+### Port 29000
+
+Every CS2 start needs port 29000 for its developer console; the number is fixed inside CS2. Without it, CS2 stops at the error **“VConComm failed to listen on port 29000”** and then crashes. I check the port before I start CS2, wait up to ten seconds if it is only briefly busy, and otherwise tell you why I didn't start.
+
+- **A program uses the port:** close the program I name, then record again.
+- **Windows blocks the port** (`Windows sperrt den Port`): no program is using it. Hyper-V, WSL and Docker reserve whole blocks of ports. Restart your PC first; the blocks often move. If that doesn't help, open **Terminal (Administrator)** and run these lines one by one. They release the blocks and keep port 29000 out of them, also after a restart. WSL, Docker and virtual machines lose their network for a moment.
+
+```powershell
+net stop winnat
+netsh int ipv4 add excludedportrange protocol=tcp startport=29000 numberofports=1 store=persistent
+net start winnat
+```
+
+To undo it: `netsh int ipv4 delete excludedportrange protocol=tcp startport=29000 numberofports=1 store=persistent`. I never change these Windows settings myself.
+
 ### Team videos and cameras
 
 Multiple selected players, **All players**, or **Selected player's team** are recorded into one MP4 in sequence, with a shared scene budget. Two selected players never share the screen. The optional enemy view is separate: it shows the killed opponent for a moment beside the player, and in Shorts below the player for the whole scene (`enemy-view-v1`). Player transitions add the next name without cutting time from the scenes.

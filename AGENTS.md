@@ -1917,6 +1917,10 @@ eingebaut wurde, steht im Update-Protokoll dort.
 - Vorlauf nach jedem Demo-Sprung mindestens `SETTLE` (3 s, Nutzermeldung 29.12.2026 „Ragdolls springen wieder hoch“): CS2 baut
   Gefallene nach einem Sprung neu auf und lässt sie noch einmal umfallen. Nicht verkürzen, auch nicht zum Beschleunigen,
   außer eine echte Aufnahme zeigt, dass am Szenenanfang alle Toten liegen.
+- Port 29000 (Nutzermeldung 01.01.2027 „VConComm failed to listen on port 29000“, ab 0.90.1): CS2 braucht ihn bei jedem Start, die Nummer
+  steht fest in CS2. `playInCs2()` prüft ihn vor jedem Start mit `portBlock()`, wartet höchstens zehn Sekunden und startet CS2 sonst nicht.
+  „Von Windows gesperrt“ (kein Programm lauscht) und „von einem Programm belegt“ getrennt melden. Nur lesen und nur auf 127.0.0.1 prüfen
+  (sonst fragt die Firewall), nie Programme beenden oder Windows-Ports selbst ändern. Scheitert die Prüfung, läuft die Aufnahme normal weiter.
 - Download und Aufnahme laufen nur über die eigene Engine, ohne
   CS-Demo-Manager-Programm und ohne PostgreSQL (seit 0.40 kein Rückfall mehr,
   kein Passwort im Setup). Keinen CSDM- oder Datenbank-Weg wieder einbauen.
