@@ -15,7 +15,7 @@ export const EDIT_CAPABILITY = "video-edit-v1";
 export const EDIT_V2_CAPABILITY = "video-edit-v2";
 /** Eigener Effekt-Modus (Nutzerwunsch 31.12.2026: „mehrere effekte … unseren eigenen effekt modus kreieren“). */
 export const EDIT_V3_CAPABILITY = "video-edit-v3";
-/** Zweite Hälfte der Bausteine ab `thaw`: Stimmung, Übergänge, Tiefe, geteilte Bilder (Nutzerwunsch 01.01.2027). */
+/** Zweite Hälfte der Bausteine ab `twotone`: Stimmung, Übergänge, Tiefe, geteilte Bilder (Nutzerwunsch 01.01.2027). */
 export const EDIT_V4_CAPABILITY = "video-edit-v4";
 
 /**
@@ -86,7 +86,7 @@ export const EDIT_FX = Object.freeze({
   whip: { whip: 0.17 },
   long: { stretch: 1.7 },
   // Ab hier `video-edit-v4`; die Bilder dazu stehen in `video-layers.mjs`.
-  thaw: { one: "colour", layer: "thaw" },
+  twotone: { one: "colour", layer: "twotone" },
   dusk: { one: "colour", layer: "dusk" },
   worlds: { one: "colour", layer: "worlds" },
   spot: { one: "colour", layer: "spot" },

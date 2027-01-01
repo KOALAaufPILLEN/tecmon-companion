@@ -138,11 +138,12 @@ const twin = (ctx, windows, change, { rise = 0.18, fall = 0.25 } = {}) => (from,
  */
 export const LAYERS = {
   // Farbe mit Ort oder Zeit ------------------------------------------------------------------------------------------------
-  /** Kalt bis zum Kill, mit dem Kill wird es warm und kühlt langsam wieder ab. */
-  thaw: { both: true, draw: (ctx) => {
-    const warm = `min(1,${ctx.hits.map((h) => `if(gte(t,${n(h.t)}),min(1,(t-${n(h.t)})/0.6)*exp(-0.9*max(0,t-${n(h.t + Math.max(h.slow, 0.9))})),0)`).join("+") || "0"})`;
-    return { filters: [`eq=gamma_r='0.74+0.36*${warm}':gamma_g='0.95+0.06*${warm}':gamma_b='1.5-0.56*${warm}':saturation='0.6+0.44*${warm}':contrast=1.06:eval=frame`] };
-  } },
+  /** Zwei Farben: Schatten in TecMon-Lila, Lichter in Gold, dazwischen nichts anderes. */
+  twotone: { both: true, draw: () => ({ graph: (from, to, id) => [
+    `[${from}]format=gbrp,split[${id}a][${id}b]`,
+    `[${id}b]hue=s=0,format=gbrp,curves=r='0/0.07 0.35/0.42 0.7/0.93 1/1':g='0/0.01 0.35/0.14 0.7/0.62 1/0.95':b='0/0.19 0.35/0.56 0.7/0.36 1/0.72'[${id}c]`,
+    `[${id}a][${id}c]blend=all_mode=normal:all_opacity=0.14,format=yuv420p[${to}]`,
+  ] }) },
   /** Abendrot: oben tiefes Violett, am Horizont Orange, unten dunkel. */
   dusk: { both: true, draw: (ctx) => ({ graph: (from, to, id) => [
     `color=c=black:s=${ctx.width}x${ctx.height}:r=${ctx.fps}:d=1,trim=end_frame=1,format=gbrp,geq=r='if(lt(Y/H,0.5),70+360*Y/H,250-330*(Y/H-0.5))':g='if(lt(Y/H,0.5),30+230*Y/H,145-190*(Y/H-0.5))':b='if(lt(Y/H,0.5),190-230*Y/H,75+30*(Y/H-0.5))'[${id}g]`,
@@ -358,7 +359,7 @@ export const LAYERS = {
     if (!clear.length) return null;
     const at = clear.flatMap((t) => [[t, 1], [t + 0.17, 0.6]]).map(([t, v]) => `if(gte(t,${n(t)}),${n(v)}*min(1,(t-${n(t)})/0.05)*exp(-9*max(0,t-${n(t + 0.05)})),0)`).join("+");
     const end = top.t - 0.12;
-    return { graph: (from, to, id) => cover(ctx, from, to, id, `${plate(ctx.width, ctx.height, ctx.fps, "225*clip((hypot((X-W/2)/W,(Y-H/2)/H)-0.3)/0.38,0,1)")},${still(ctx)},${dim(`1-min(1,${at})`)}`, "0x4d0008", `between(t,${n(Math.max(0, clear.at(-1) - 0.05))},${n(end)})`) };
+    return { graph: (from, to, id) => cover(ctx, from, to, id, `${plate(ctx.width, ctx.height, ctx.fps, "255*clip((hypot((X-W/2)/W,(Y-H/2)/H)-0.24)/0.36,0,1)")},${still(ctx)},${dim(`1-min(1,${at})`)}`, "0x6a000c", `between(t,${n(Math.max(0, clear.at(-1) - 0.05))},${n(end)})`) };
   } },
   /** Engpass: Vor dem letzten Kill schieben sich dunkle Wände herein, danach geben sie das Bild frei. */
   narrow: { draw: (ctx) => {

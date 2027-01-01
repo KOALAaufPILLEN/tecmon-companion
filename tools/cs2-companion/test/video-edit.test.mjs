@@ -136,7 +136,7 @@ test("Eigener Modus: nur bekannte Bausteine, je Gruppe einer, feste Reihenfolge"
   assert.deepEqual(Object.keys(EDIT_FX), ["teal", "neon", "mono", "retro", "gold", "crisp", "film", "red", "replay", "comic", "stutter", "poster", "lens", "split", "push", "bars", "dark",
     "tunnel", "tempo", "tight", "wipe", "flash", "shift", "glow", "soft", "drain", "tilt", "whip", "long",
     // Ab hier `video-edit-v4`.
-    "thaw", "dusk", "worlds", "spot", "photo", "mirror", "wall", "slices", "echo", "panel", "dust", "embers", "snow", "rain", "haze", "bokeh", "leak", "rays", "goldrain",
+    "twotone", "dusk", "worlds", "spot", "photo", "mirror", "wall", "slices", "echo", "panel", "dust", "embers", "snow", "rain", "haze", "bokeh", "leak", "rays", "goldrain",
     "iris", "blinds", "tube", "ink", "burn", "tiles", "clock", "sketch", "blocks", "focuspull", "through", "spin", "glitch", "dip", "tease", "inhale", "surge", "steps", "slide",
     "breathe", "fisheye", "mini", "prism", "ghost", "flare", "heart", "narrow", "silence", "hall", "paint", "print", "neonline", "scan", "finder"]);
   assert.deepEqual(cleanEdit({ style: "mix", slow: "few", fx: ["tempo", "gold", "neon", "bars", "bars", "movie=x", 7, "constructor", "comic", "replay"], extra: 1 }),
@@ -192,7 +192,7 @@ test("Auf dem Schuss liegt kein Blitz, kein Wackeln und kein Farbversatz", () =>
 
 test("Effekte ab `video-edit-v4` verändern das Bild auch im Short, lassen die Schüsse frei und zeigen nichts zu früh", () => {
   // Nutzerwunsch 01.01.2027: „Und die Effekte einzeln sollten deutlich mehr sein“, für Shorts und normale Videos.
-  const ids = Object.keys(EDIT_FX), fresh = ids.slice(ids.indexOf("thaw"));
+  const ids = Object.keys(EDIT_FX), fresh = ids.slice(ids.indexOf("twotone"));
   assert.ok(fresh.length >= 50 && ids.length >= 80);
   assert.equal(fresh.filter((id) => EDIT_FX[id].one === "cut").length, 14);
   assert.equal(fresh.filter((id) => EDIT_FX[id].one === "mood").length, 9);
