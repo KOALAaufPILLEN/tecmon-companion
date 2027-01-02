@@ -7,6 +7,8 @@ argument-hint: "[thema | effekt | filmlook | intro] [kennung]"
 <!-- Auswahl und Ideen aus vier Sammlungen, alle MIT, für den Companion neu geschrieben, kein Code übernommen:
      viral-video-edit-skills (© 2026 BusyBee3333, Commit c397ea85), animeflow (© 2026 siyuan-liu31, b1f6eece),
      ClipIt (© 2026 Shashank Pandey, aa9ed0aa), claude-music-videos (© 2026 Bill Zhang, 82828cba).
+     Seit 02.01.2027 dazu Handwerksregeln für Bewegung, Ton und Prüfung aus HyperFrames (Apache-2.0, © 2026 HeyGen, Inc.,
+     Commit a0f3a35, skills/hyperframes/references), ebenfalls neu geschrieben, kein Code.
      Lizenztexte unter .claude/licenses/. Gefunden über die Liste zhuyansen/awesome-claude-video-skills. -->
 
 # Video-Effekte
@@ -63,6 +65,21 @@ Mindestens an drei Szenen ansehen: hell draußen, dunkel drinnen, Smoke im Bild.
 
 Nur am Anfang und Ende einer Szene. Die Bewegung geht in dieselbe Richtung weiter wie das Bild davor. Ein Thema benutzt einen Übergang durchgehend.
 
+- Der Schnitt liegt auf dem schnellsten Bild der Bewegung, mit gleicher Richtung und gleichem Tempo auf beiden Seiten.
+- Schnelle Bewegung dauert 0,3 bis 0,6 Sekunden und ist dort am unschärfsten, wo sie am schnellsten ist.
+- Ankommen läuft lang aus, Verschwinden ist etwa halb so lang.
+- Wirkt es unruhig, zuerst ein Drittel der Bewegung wegnehmen, statt einen weiteren Effekt dazuzulegen.
+
+## 4a. Takt und Ton
+
+- Schläge immer aus der Nummer rechnen (`zero + k * beat`), nie gerundete Abstände aufaddieren, sonst läuft das Bild der Musik davon.
+- Ein Schnitt passt auf jeden Schlag, ein Wechsel des ganzen Aufbaus (`turns`, zweites Bild) gehört auf den Taktanfang.
+- Jeder Soundeffekt braucht einen Grund, den man sieht. Seine erste laute Stelle kommt höchstens ein Bild nach dem Bild, nie davor. Ausnahme ist
+  der Anlauf: Er endet wie bisher vor dem Schuss.
+- Derselbe Klang bei jedem Schnitt verrät die Vorlage: für wiederholte Töne zwei bis drei Fassungen abwechseln.
+- Bass unter 150 Hz hört man am Handy nicht. Jeder tiefe Effekt braucht Obertöne; mit Hochpass bei 200 Hz nachmessen.
+- Fertiges Video: Spitze höchstens −1 dBTP nach dem Komprimieren, Lautheit etwa −16 bis −14 LUFS (`ebur128=peak=true`).
+
 ## 5. Angaben aus der Demo nutzen
 
 `demo-moments.mjs` liefert: allein gegen wie viele, Lebenspunkte, Art, Entfernung und Drehung je Kill, Ort des Gegners im Bild. Ein Effekt, der
@@ -71,7 +88,7 @@ darauf hört, wirkt gewollt statt aufgesetzt. Ohne diese Angaben muss er trotzde
 ## 6. Intro und Outro
 
 Etwas zeigen, das nur dieses Match hat (Weg, Karte, eigene Szenen), nicht nur das Logo drehen. Höchstens fünf Sekunden, Adresse und Logo am Ende
-lesbar mindestens eine Sekunde, im Hochformat eigene Aufteilung. Ablauf für neue Looks: `docs/title-looks.md`.
+lesbar mindestens eine Sekunde, im Hochformat eigene Aufteilung. Schrift kommt ganz zur Ruhe und steht dann 0,5 Sekunden plus 0,3 je Wort. Ablauf für neue Looks: `docs/title-looks.md`.
 
 ## 7. Prüfen
 
@@ -81,7 +98,10 @@ lesbar mindestens eine Sekunde, im Hochformat eigene Aufteilung. Ablauf für neu
 3. Ohne den Namen zu kennen sagen, was das Thema macht. Klappt das nicht, ist die Idee zu schwach.
 4. Alle Themen nebeneinander auf einen Bogen: Sehen zwei gleich aus, wird eins ersetzt.
 5. Bild auf dem Schuss vergrößern: Mündungsfeuer, Treffer und Gegner genau so sichtbar wie im Original?
+   Dazu jeden Schnitt als Streifen von 0,2 Sekunden davor bis danach und einen Bogen in Handybreite (360 Pixel).
 6. Ton messen: Der Kill ist nie leiser als ohne Effekt, nichts übersteuert, Soundeffekte sind auch mit Musik zu hören.
 7. `node --test tools/cs2-companion/test/video-edit.test.mjs`, danach Vorschauen und YouTube-Videos neu bauen (`docs/video-edit.md`).
+
+Befunde so notieren: Zeit, Stelle im Bild, was stört, genaue Änderung. Erst Fehler, dann Geschmack.
 
 Ergebnis an den Nutzer: kurzes Video und Bildbogen, dazu offen, was nur gerechnet und nicht in CS2 aufgenommen wurde.
