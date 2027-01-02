@@ -10,7 +10,7 @@
   <a href="tools/cs2-companion/README.md">Setup guide</a>
 </p>
 
-**Source version 0.95.1.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
+**Source version 0.97.0.** Changes and release history live in [CHANGELOG.md](CHANGELOG.md).
 
 I live on your Windows desktop. I help turn CS2 demos into highlight videos, translate your match chat locally and keep you company between rounds. You choose my look, my voice and which tools you want to use.
 
@@ -239,7 +239,7 @@ I can float as a live 3D figure or use pre-rendered sprites in **Low process** m
 | Part of me | Things you can change |
 | --- | --- |
 | Shell | Paint on the 3D model, use six orthogonal side views or project PNG/JPEG pictures onto my shell. |
-| Materials & effects | **20 materials**, **24 part effects**, patterns, glow and model effects. Select several areas together, then undo or redo a change. |
+| Materials & effects | **20 materials**, **25 part effects**, patterns (including a carbon weave with relief, where the shine travels across the threads), glow and model effects. Select several areas together, then undo or redo a change. |
 | Skins & faces | **42 downloadable original skins**, **10 eye designs** and **23 detailed LED face sets**, plus painted or PNG eyes, separate resting/speaking mouths and editable designs. |
 | Speech bubble | Six shapes, nine presets, your own colours and glow, 40–100% opacity, size and position. Drag it to detach it; click it to dismiss it. |
 | Info field | Optional movable panel with recent messages, live values and analysis progress. It hides during a live round while you're alive. |
