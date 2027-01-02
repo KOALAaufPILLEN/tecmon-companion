@@ -74,6 +74,19 @@ künstlich eine kugel“, „ein richtig geiles musikkalisches Fragmovie … mit
 - **Nicht mehr angeboten:** `embers`, `snow`, `rain`, `haze`, `leak`, `rays`, `puddle`, `raindrop`, `motes`, `confetti`, `frost`. Der Companion nimmt sie in
   alten Aufträgen noch an, die Webseite zeigt und sendet sie nicht mehr.
 
+### Zurückgeholte Bausteine (`video-edit-v7`)
+
+Nutzerwunsch 02.01.2027: „wir hatte früher noch andere schau das diese wieder reinkommen“.
+
+| Baustein | Gruppe | Was passiert |
+| --- | --- | --- |
+| `worlds`, `thaw` | Farbe | eine Bildhälfte warm, die andere kalt, nach dem wichtigsten Kill wird alles warm; das Bild ist kalt und blass, nach jedem Kill kommt kurz Wärme zurück |
+| `echo`, `panel` | Zusatzbild | in der Zeitlupe steckt die Szene mehrfach in sich selbst; das Spielbild schwebt schräg als Leinwand im Raum |
+| `blinds`, `clock`, `blocks` | Übergang | schräge Lamellen, ein goldener Zeiger oder riesige Pixel geben die Szene frei |
+| `ghost` | Zeitbild | zwei Farbgeister laufen dem Bild nach dem Kill hinterher, nie über einen Kamerawechsel hinweg (`seam`) |
+| `paint`, `print` | Material | Pinselstriche und Druckpunkte, rund um Schüsse ist das Bild wieder klar |
+| `finder` | frei | Sucherecken, feine Linien und ein roter Aufnahmepunkt |
+
 ### 30 zusätzliche Bausteine und Schussschutz (`video-edit-v5`)
 
 Die Gruppe `memory` läuft seit 0.94.0 nur noch als Nachbild direkt nach einem Kill (`AFTERIMAGE`, gut eine Sekunde, weich ein- und ausgeblendet).
@@ -131,7 +144,7 @@ keine fremden Vorlagen und keine Töne von außen. Regeln für diese Ebenen:
   Zeitlupe. Beim Schuss selbst läuft das Bild normal.
 - Neue Bausteine vor dem Einbau mit allen vorhandenen vergleichen, in Zahlen und mit dem Auge. Was zu ähnlich ist, wird ersetzt.
 
-Die 27 Themen sind Mischungen davon. Ihre Liste mit passenden Kamerafahrten steht nur auf der Webseite (`EDIT_DESIGNS`).
+Die 56 Themen sind Mischungen davon. Ihre Liste mit passenden Kamerafahrten steht nur auf der Webseite (`EDIT_DESIGNS`).
 
 ### Was die Demo über den Moment verrät (`demo-moments-v1`)
 

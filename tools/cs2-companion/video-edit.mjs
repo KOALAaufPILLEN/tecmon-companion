@@ -21,6 +21,8 @@ export const EDIT_V3_CAPABILITY = "video-edit-v3";
 export const EDIT_V4_CAPABILITY = "video-edit-v4";
 export const EDIT_V5_CAPABILITY = "video-edit-v5";
 export const EDIT_V6_CAPABILITY = "video-edit-v6";
+/** Frühere Effekte wieder da, neu gerechnet (Nutzerwunsch 02.01.2027: „wir hatten früher noch andere, schau dass diese wieder reinkommen“). */
+export const EDIT_V7_CAPABILITY = "video-edit-v7";
 
 /**
  * Stile und Zeitlupen-Stufen; nur anhängen, die Webseite kennt dieselben Kennungen.
@@ -195,6 +197,18 @@ export const EDIT_FX = Object.freeze({
   vivid: { one: "colour", layer: "vivid" },
   reframe: { layer: "reframe" },
   burst: { layer: "burst" },
+  // Ab video-edit-v7: frühere Effekte, neu gerechnet und mit Schutz rund um jeden Schuss.
+  worlds: { one: "colour", layer: "worlds" },
+  thaw: { one: "colour", layer: "thaw" },
+  echo: { one: "window", layer: "echo" },
+  panel: { one: "window", layer: "panel" },
+  blinds: { one: "cut", layer: "blinds" },
+  clock: { one: "cut", layer: "clock" },
+  blocks: { one: "cut", layer: "blocks" },
+  ghost: { one: "memory", layer: "ghost" },
+  paint: { one: "texture", layer: "paint" },
+  print: { one: "texture", layer: "print" },
+  finder: { layer: "finder" },
 });
 /** Schnitt ohne Edit-Stil, etwa nur mit Musik: kein Effekt, keine Zeitlupe. Nie aus einem Auftrag wählbar. */
 export const PLAIN_EDIT = Object.freeze({ style: "", slow: "off" });

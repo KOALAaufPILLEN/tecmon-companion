@@ -5,7 +5,7 @@ import path from "node:path";
 import { tmpdir } from "node:os";
 import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { rewindCuts } from "../rewind.mjs";
-import { cleanEdit, editEffects, editGraph, editScenes, planEdit, sceneEdit, MAX_TURNS, EDIT_FX, EDIT_STYLES, SLOW_LEVELS } from "../video-edit.mjs";
+import { cleanEdit, editEffects, editGraph, editScenes, planEdit, sceneEdit, MAX_TURNS, EDIT_FX, EDIT_V7_CAPABILITY, EDIT_STYLES, SLOW_LEVELS } from "../video-edit.mjs";
 import { FIRE_FREE, KILL_FREE } from "../video-layers.mjs";
 import { shortZones } from "../short-stage.mjs";
 import { validateJob } from "../job.mjs";
@@ -181,7 +181,9 @@ test("Eigener Modus: nur bekannte Bausteine, je Gruppe einer, feste Reihenfolge"
     "chronicle", "tide", "traces", "shadows", "rings", "imprint", "crescent", "accordion", "timedial", "exposure",
     "press", "inlay", "strata", "fibre", "clay", "stencil", "motes", "confetti", "frost", "linen",
     // Ab video-edit-v6.
-    "impact", "braam", "riser", "subdrop", "suction", "whoosh", "clockwork", "retrigger", "pump", "rebound", "barbeat", "multiply", "vivid", "reframe", "burst"]);
+    "impact", "braam", "riser", "subdrop", "suction", "whoosh", "clockwork", "retrigger", "pump", "rebound", "barbeat", "multiply", "vivid", "reframe", "burst",
+    // Ab video-edit-v7.
+    "worlds", "thaw", "echo", "panel", "blinds", "clock", "blocks", "ghost", "paint", "print", "finder"]);
   assert.deepEqual(cleanEdit({ style: "mix", slow: "few", fx: ["tempo", "gold", "neon", "bars", "bars", "movie=x", 7, "constructor", "comic", "replay"], extra: 1 }),
     { style: "mix", slow: "few", fx: ["gold", "comic", "bars", "tempo"] });
   assert.deepEqual(cleanEdit({ style: "mix", slow: "all" }), { style: "mix", slow: "all", fx: [] }, "nur Zeitlupe ist erlaubt");
@@ -214,8 +216,8 @@ test("Jede Mischung ergibt einen vollständigen Schnitt: kein Kill fehlt, jeder 
   assert.equal(new Set(Object.keys(EDIT_FX).filter((id) => EDIT_FX[id].one === "colour").map((id) => {
     const edit = { style: "mix", slow: "some", fx: [id] };
     return editGraph(planEdit({ parts, scenes, fps: 60, edit }), parts, { edit, width: 1920, height: 1080 }).graph;
-  })).size, 22, "jede Farbe sieht anders aus");
-  assert.equal(Object.values(EDIT_FX).filter((fx) => fx.one === "colour").length, 22);
+  })).size, 24, "jede Farbe sieht anders aus");
+  assert.equal(Object.values(EDIT_FX).filter((fx) => fx.one === "colour").length, 24);
   for (const edit of all) for (const found of look({ part, style: edit, fps: 60, width: 1920, height: 1080, index: 0 }).filters.match(/eq=brightness='[^']*'|chromashift=[^,']*(?:'[^']*'[^,']*)?/g) ?? [])
     assert.doesNotMatch(found, /1\.25/, `${edit.fx}: nichts liegt auf dem Schuss`);
 });
@@ -259,7 +261,7 @@ test("Effekte ab `video-edit-v4` verändern das Bild auch im Short, lassen die S
   // Nutzerwunsch 01.01.2027: „Und die Effekte einzeln sollten deutlich mehr sein“, für Shorts und normale Videos.
   const ids = Object.keys(EDIT_FX), fresh = ids.slice(ids.indexOf("blockbuster"));
   assert.ok(fresh.length >= 50 && ids.length >= 80);
-  assert.equal(fresh.filter((id) => EDIT_FX[id].one === "cut").length, 13);
+  assert.equal(fresh.filter((id) => EDIT_FX[id].one === "cut").length, 16);
   assert.equal(fresh.filter((id) => EDIT_FX[id].one === "mood").length, 6);
   const zones = shortZones(false, false), tall = parts.map((p) => (p.kind === "scene" ? { ...p, zones } : p));
   const graph = (fx, [width, height]) => {
@@ -546,4 +548,19 @@ test("v5 hält auch die erneute Passage im Rücklauf frei", () => {
 test("v5 kombiniert drei unabhängige Gruppen, je Gruppe bleibt die erste Wahl", () => {
   const edit = cleanEdit({ style: "mix", fx: ["linen", "stencil", "rings", "chronicle", "inlay", "diopter", "puddle", "rain"] });
   assert.deepEqual(edit.fx, ["rain", "diopter", "rings", "linen"]);
+});
+
+test("v7 bringt elf frühere Effekte zurück, ohne Wetter, Teilchen oder gemalte Kugel", () => {
+  // Nutzer 02.01.2027: „wir hatte früher noch andere schau das diese wieder reinkommen“.
+  const back = ["worlds", "thaw", "echo", "panel", "blinds", "clock", "blocks", "ghost", "paint", "print", "finder"];
+  const plain = { style: "mix", slow: "some", fx: ["vivid"] };
+  // Im Short liegen die Ansichten in ihren festen Zonen, erst dort wirken Effekte.
+  const zones = shortZones(false, false), zoned = parts.map((p) => (p.kind === "scene" ? { ...p, zones } : p));
+  const graph = (edit, tall) => editGraph(planEdit({ parts, scenes, fps: 60, edit }), tall ? zoned : parts, { edit, width: tall ? 1080 : 1920, height: tall ? 1920 : 1080 }).graph;
+  for (const id of back) for (const tall of [false, true]) {
+    const edit = cleanEdit({ style: "mix", slow: "some", fx: [id] });
+    assert.deepEqual(edit.fx, [id]);
+    assert.notEqual(graph(edit, tall), graph(plain, tall), id);
+  }
+  assert.equal(EDIT_V7_CAPABILITY, "video-edit-v7");
 });

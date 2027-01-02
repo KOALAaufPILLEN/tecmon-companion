@@ -78,7 +78,9 @@ const POSTER = { hard: 7.4, mono: 1.2, replay: 7.92, stutter: 4.2, split: 2.1, f
   ...Object.fromEntries(SOUNDS.map((id) => [`fx-${id}`, 3])), "fx-multiply": 6.4, "fx-vivid": 3, "fx-reframe": 3.6, "fx-burst": 2.1, "fx-barbeat": 6.3, "fx-pump": 5.55, "fx-rebound": 2.05,
   // Bewegte Bilder: der Moment, in dem man den Effekt am deutlichsten sieht.
   "fx-accordion": 2.3, "fx-chronicle": 4.15, "fx-crescent": 7.45, "fx-exposure": 7.5, "fx-imprint": 4.15, "fx-rings": 7.8, "fx-shadows": 4.3, "fx-tide": 4.15,
-  "fx-timedial": 7.8, "fx-traces": 4.15, "fx-contact": 6 };
+  "fx-timedial": 7.8, "fx-traces": 4.15, "fx-contact": 6,
+  // Ab `video-edit-v7`.
+  "fx-worlds": 7, "fx-thaw": 2.3, "fx-echo": 8, "fx-panel": 8.2, "fx-blinds": 0.16, "fx-clock": 0.16, "fx-blocks": 0.16, "fx-ghost": 2.05, "fx-paint": 4.5, "fx-print": 4.5, "fx-finder": 4.5 };
 
 async function clip(name, edit, track = null) {
   const music = song(everywhere ?? track);

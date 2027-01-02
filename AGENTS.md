@@ -123,6 +123,8 @@
   „musikkalisches Fragmovie … mit krassen sfx sachen“): acht Soundeffekte (`video-sounds.mjs`), sechs Bildeffekte im Takt und der Look `vivid`. Töne nur in FFmpeg
   berechnet, nie Tondateien oder fremde Aufnahmen. Anläufe enden vor dem Schuss, Wucht beginnt danach, der Kill wird nie leiser und nichts
   übersteuert. Wetter, Staub und Partikel (`embers` bis `frost`) bleiben nur für alte Aufträge lesbar, nicht wieder anbieten und nichts Neues dieser Art.
+- `video-edit-v7` (Nutzerwunsch 02.01.2027, „wir hatte früher noch andere schau das diese wieder reinkommen“): elf frühere Effekte ab `worlds`, neu gerechnet in
+  `video-layers.mjs`. Ersetzt für sie das frühere „raus“. Wetter, Teilchen und gemalte Kugel bleiben draußen, solange der Nutzer das nicht selbst aufhebt.
 - Kein Licht, das quer über dem Bild liegt (Nutzer 01.01.2027, „die blauen effekte überlagern alles“, „farbstrahlen entfernst“): keine Lichtstreifen, Laser oder
   Scheinwerferkegel in Farbe. Lichter bleiben in jedem Filmlook fast neutral, geprüft auch auf einer hellen Karte. Kräftige Farbe gehört in die Schatten.
 - Effekte zur Musik (Nutzerwunsch 01.01.2027, „ein Thema was passend zur Musik geht“): `drop`, `beatcut`, `onbeat` und `club` lesen den Takt aus
