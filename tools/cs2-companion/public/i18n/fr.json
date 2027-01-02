@@ -1873,5 +1873,10 @@
  "Ziele": "Cibles",
  "Abwürfe": "Positions de lancer",
  "Alle Punkte": "Tous les points",
- "Karte wird geladen …": "Chargement de la carte …"
+ "Karte wird geladen …": "Chargement de la carte …",
+ "CS2 beim Aufnehmen verstecken": "Masquer CS2 pendant l'enregistrement",
+ "Das Fenster von CS2 liegt dann neben deinem Bildschirm und du kannst den PC weiter benutzen. Gleiche Qualität, gleiche Dauer. Beim Start kann CS2 kurz aufblitzen, und selbst spielen kannst du CS2 solange nicht. Schaltest du es während einer Aufnahme aus, kommt das Fenster zurück.": "La fenêtre de CS2 se place alors à côté de ton écran et tu peux continuer à utiliser le PC. Même qualité, même durée. Au démarrage, CS2 peut apparaître un court instant, et tu ne peux pas jouer à CS2 pendant ce temps. Si tu le désactives pendant un enregistrement, la fenêtre revient.",
+ "Ab der nächsten Aufnahme läuft CS2 versteckt.": "CS2 sera masqué dès le prochain enregistrement.",
+ "CS2 ist beim Aufnehmen wieder zu sehen.": "CS2 est de nouveau visible pendant l'enregistrement.",
+ "Qualität und verstecktes CS2": "Qualité et CS2 masqué"
 }

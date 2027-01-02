@@ -39,6 +39,7 @@ function overview(state) {
   $('connection-heading').textContent=pending.length?'Verbindung bestätigen':devices.length?'Browser-Verbindung eingerichtet':'Noch nicht verbunden';
   $('connection-note').textContent=pending.length?'Vergleiche den Code auf der Webseite und bestätige die Anfrage hier.':devices.length?'Download und Aufnahme startest du auf der Webseite. Du kannst dieses Fenster minimieren; der Companion muss weiterlaufen.':'Öffne TecMon und wähle „Companion verbinden“. Bestätige den angezeigten Code einmal hier.';
   document.querySelector('.connection-summary').classList.toggle('is-connected',devices.length>0);
+  if($('capture-hidden')&&!$('capture-hidden').disabled)$('capture-hidden').checked=state.hiddenCapture===true;
   const jobs=state.jobs || [];
   const downloads=state.downloads || [];
   const running=jobs.find(j=>['preparing','downloading','analyzing','recording','branding'].includes(j.status));
@@ -492,6 +493,7 @@ function sceneJobs(data,force){
 }
 async function loadScenes(){if(!$('scene-jobs'))return;sceneJobs(await api('/api/scenes'));}
 $('scene-remember')?.addEventListener('change',e=>api('/api/scenes/remember',{remember:e.target.value}).then(()=>{$('scene-status').textContent=e.target.value?'Gemerkt. Gilt für die nächsten Highlights.':'TecMon fragt nach jedem Highlight.';}).catch(notice));
+$('capture-hidden')?.addEventListener('change',e=>{const box=e.target;box.disabled=true;api('/api/capture/hidden',{enabled:box.checked}).then(r=>{box.checked=r.hiddenCapture;$('capture-hidden-status').textContent=r.hiddenCapture?'Ab der nächsten Aufnahme läuft CS2 versteckt.':'CS2 ist beim Aufnehmen wieder zu sehen.';}).catch(e2=>{box.checked=!box.checked;notice(e2);}).finally(()=>{box.disabled=false;});});
 $('scene-auto')?.addEventListener('change',e=>api('/api/scenes/auto',{auto:e.target.checked}).then(r=>{$('scene-status').textContent=r.auto?'TecMon räumt alte Aufnahmen und Demos selbst auf. Alle Fristen beginnen jetzt neu.':'TecMon löscht nichts mehr von selbst.';sceneJobs(r,true);}).catch(e2=>{e.target.checked=!e.target.checked;notice(e2);}));
 $('scene-review')?.addEventListener('click',()=>api('/api/scenes/review',{}).then(r=>{$('scene-status').textContent=r.message;loadScenes().catch(()=>{});}).catch(notice));
 const openFolder=event=>{event?.preventDefault();api('/api/videos/folder',{}).catch(notice);};

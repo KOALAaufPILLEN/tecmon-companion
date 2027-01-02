@@ -1928,5 +1928,10 @@
  "Ziele": "Cele",
  "Abwürfe": "Miejsca rzutu",
  "Alle Punkte": "Wszystkie punkty",
- "Karte wird geladen …": "Wczytywanie mapy …"
+ "Karte wird geladen …": "Wczytywanie mapy …",
+ "CS2 beim Aufnehmen verstecken": "Ukryj CS2 podczas nagrywania",
+ "Das Fenster von CS2 liegt dann neben deinem Bildschirm und du kannst den PC weiter benutzen. Gleiche Qualität, gleiche Dauer. Beim Start kann CS2 kurz aufblitzen, und selbst spielen kannst du CS2 solange nicht. Schaltest du es während einer Aufnahme aus, kommt das Fenster zurück.": "Okno CS2 znajduje się wtedy obok ekranu, a ty możesz dalej korzystać z komputera. Ta sama jakość, ten sam czas. Przy starcie CS2 może na chwilę mignąć, a w tym czasie nie zagrasz w CS2. Jeśli wyłączysz to w trakcie nagrywania, okno wróci.",
+ "Ab der nächsten Aufnahme läuft CS2 versteckt.": "Od następnego nagrania CS2 działa w ukryciu.",
+ "CS2 ist beim Aufnehmen wieder zu sehen.": "CS2 jest znowu widoczne podczas nagrywania.",
+ "Qualität und verstecktes CS2": "Jakość i ukryte CS2"
 }

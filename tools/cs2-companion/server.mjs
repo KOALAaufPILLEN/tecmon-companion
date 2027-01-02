@@ -58,6 +58,7 @@ const CS2_RUNNING_CAPABILITY = "cs2-running-v1";
 /** Schon vorhandene Demos wiederverwenden: GET /bridge/demo/known und Aufträge mit Sharecode plus Originaldemo. */
 const DEMO_REUSE_CAPABILITY = "demo-reuse-v1";
 import { workState } from "./work-status.mjs";
+import { createHiddenCapture } from "./hidden-capture.mjs";
 import { createSpeech } from "./speech.mjs";
 import { createSkinSwap, hasSkins, SKIN_CAPABILITY, SKIN_KNIFE_CAPABILITY, SKIN_SETUP_CAPABILITY, SKIN_SIDE_CAPABILITY, SKIN_LEGACY_CAPABILITY, SKIN_STICKER_CAPABILITY, SKIN_OTHERS_CAPABILITY, SKIN_VANILLA_CAPABILITY, SKIN_STICKER_PICK_CAPABILITY } from "./skin-swap.mjs";
 import { AGENT_CAPABILITY, CHICKEN_BREED_CAPABILITY, CHICKEN_CAPABILITY, createAgentSwap, hasAgents } from "./agent-swap.mjs";
@@ -251,6 +252,8 @@ export async function createCompanion({
   const downloads = new Map();
   const browserFiles=browserDemos(path.join(dataDir,"Browser-Demos"));
   let active = false;
+  /** CS2 läuft gerade für eine eigene Aufnahme oder Kamera-Sitzung, nicht für ein Match. */
+  let ownCs2 = false;
   let externalBusy = false;
   /** Companion-Update wird geladen: reserviert wie `active`, ist aber keine Aufnahme (Figur schließt das Menü nicht). */
   let appUpdating = false;
@@ -304,6 +307,7 @@ export async function createCompanion({
   const detected = await detectTools();
   const bridge = await createBrowserBridge(installation?.profileDir || dataDir);
   // Einzelszenen nach dem Highlight: fragen, temporär halten oder behalten (Nutzerwunsch 13.12.2026).
+  const hiddenCapture = await createHiddenCapture({ dir: installation?.profileDir || dataDir });
   const scenes = await createSceneCleanup({ jobsDir: dataDir, settingsDir: installation?.profileDir || dataDir, busy: () => active || clipBranding, log: (message) => console.log(message) });
   if (installation) detected.cs2 = installation.cs2Exe || detected.cs2;
   /*
@@ -599,6 +603,7 @@ export async function createCompanion({
     confirmStopped: engineSystem.backlog?.isRunning || engineSystem.auto?.isRunning || (process.platform === "win32" ? processQuery : async () => false),
     busy: () => active,
     blocked: autoBusy,
+    ownCs2: () => ownCs2,
     listMatches: () => {
       if (!ownDownload()) throw new Error("Die Match-Liste braucht den installierten Windows-Companion.");
       return (engineSystem.backlog?.listMatches || listRecentMatches)({
@@ -1168,6 +1173,7 @@ export async function createCompanion({
         job.log += `\n${message}`;
       });
       const startedAt = Date.now();
+      ownCs2 = true;
       try {
         await recordInternal({
           recording,
@@ -1181,6 +1187,10 @@ export async function createCompanion({
             job.log += `\n${message}`;
           },
           system: engineSystem.recorder,
+          hide: hiddenCapture.start,
+          onHidden: (on) => {
+            job.hidden = on;
+          },
         });
       } catch (error) {
         let pluginLog = "";
@@ -1199,6 +1209,7 @@ export async function createCompanion({
         ].join("\n"), "utf8").catch(() => {});
         throw new Error(recordingFailure(error, pluginLog, crash));
       } finally {
+        ownCs2 = false;
         await agentSwap.cleanup(swapCopy);
       }
     }
@@ -1556,6 +1567,7 @@ export async function createCompanion({
           await ensureHlae((message) => {
             job.log += `\n${message}`;
           });
+          ownCs2 = true;
           job.marks = await cameraSession({
             demo,
             tick: input.tick,
@@ -1573,7 +1585,7 @@ export async function createCompanion({
           job.status = "error";
           job.log += `\n${error.message}`;
         } finally {
-          active = false;
+          active = ownCs2 = false;
         }
       })();
       return json(res, 202, { id: job.id });
@@ -1689,6 +1701,7 @@ export async function createCompanion({
           updates: { auto: autoInstall, available: !!installation, toolsBusy: externalBusy, appBusy: appUpdating, progress: appProgress, external: external?.state() || null },
           active,
           work: speech.run(() => workState(jobs)),
+          hiddenCapture: hiddenCapture.state().enabled,
           statsActivity: statsProgress.state(),
           figurePaint: figurePaint.state(),
           figureModel: figureModel.state(),
@@ -1796,6 +1809,10 @@ export async function createCompanion({
       if (url.pathname === "/api/videos/open") {
         openPath(await videoPath(input.key), false);
         return json(res, 200, { ok: true });
+      }
+      if (url.pathname === "/api/capture/hidden") {
+        await hiddenCapture.set(input.enabled);
+        return json(res, 200, { ok: true, hiddenCapture: hiddenCapture.state().enabled });
       }
       if (url.pathname === "/api/scenes/decide") {
         const result = await scenes.decide(input.job, { mode: input.mode, keep: input.keep, remember: input.remember === true });

@@ -1928,5 +1928,10 @@
  "Ziele": "Destinos",
  "Abwürfe": "Lanzamientos",
  "Alle Punkte": "Todos los puntos",
- "Karte wird geladen …": "Cargando mapa …"
+ "Karte wird geladen …": "Cargando mapa …",
+ "CS2 beim Aufnehmen verstecken": "Ocultar CS2 al grabar",
+ "Das Fenster von CS2 liegt dann neben deinem Bildschirm und du kannst den PC weiter benutzen. Gleiche Qualität, gleiche Dauer. Beim Start kann CS2 kurz aufblitzen, und selbst spielen kannst du CS2 solange nicht. Schaltest du es während einer Aufnahme aus, kommt das Fenster zurück.": "La ventana de CS2 queda entonces fuera de tu pantalla y puedes seguir usando el PC. Misma calidad, misma duración. Al arrancar, CS2 puede aparecer un instante, y mientras tanto no puedes jugar a CS2. Si lo desactivas durante una grabación, la ventana vuelve.",
+ "Ab der nächsten Aufnahme läuft CS2 versteckt.": "A partir de la próxima grabación, CS2 funciona oculto.",
+ "CS2 ist beim Aufnehmen wieder zu sehen.": "CS2 vuelve a verse al grabar.",
+ "Qualität und verstecktes CS2": "Calidad y CS2 oculto"
 }

@@ -15,6 +15,7 @@ const STEP = { downloading: 1, preparing: 2, analyzing: 2, recording: 3, camera:
 const DETAILS = [
   [/^CS2 über HLAE starten/, "CS2 wird gestartet …"],
   [/^CS2 nimmt auf/, "CS2 spielt die Demo ab und nimmt die Szenen auf. Danach schließt sich CS2 von selbst."],
+  [/^CS2 nimmt versteckt auf/, "CS2 spielt die Demo versteckt ab und nimmt die Szenen auf. Nutz den PC ruhig weiter, nur CS2 ist solange belegt."],
   [/^Szenen mit FFmpeg zusammenführen/, "Aufnahme fertig, CS2 ist zu. Die Szenen werden umgewandelt …"],
   [/^Demo \d+ von \d+$/, "Die nächste Demo wird vorbereitet …"],
   [/Intro/, "Intro wird erstellt …"],
@@ -29,7 +30,7 @@ const DETAILS = [
   [/zusammengefügt|überblendet|bildgenau angefügt/, "Alles wird zum fertigen Video zusammengefügt …"],
 ];
 /** So viele Zeilen oben in `DETAILS` gehören zur Aufnahme, der Rest zum Schnitt. */
-const RECORDING_DETAILS = 4;
+const RECORDING_DETAILS = 5;
 const COUNT = /Szene (\d+)(?: von |\/)(\d+)/;
 
 /** Merkt Startzeit, Wechsel des Status und den Schritt, in dem ein Fehler auftrat. */

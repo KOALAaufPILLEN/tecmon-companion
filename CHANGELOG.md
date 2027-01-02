@@ -32,6 +32,23 @@ CS2-Aufnahme über die Webseite mit diesen Themen.
 - **Ruhigere Ränder:** Die Filmstreifen in „Filmrolle“ sind dunkel statt grellweiß, und der Druck in „Plakat“ ist violett statt blau.
 - **Kein Wetter, Staub oder Partikel mehr:** elf Effekte sind nicht mehr wählbar. Ältere Aufträge laufen weiter.
 
+## 0.93.0 · CS2 beim Aufnehmen verstecken (02.01.2027)
+
+Nutzerfrage vom 01.01.2027: „wäre es möglich die ingame szenen ohne CS2 aufzunehmen … das sie im background dann erstellt werden kann ?“. Ganz ohne
+CS2 geht es nicht, im Hintergrund schon; Nutzerentscheid vom 02.01.2027: „Ja, als Schalter einbauen“.
+Stand: gemergt mit PR #295 (92c9437). Geprüft mit Tests, der Oberfläche im Browser und einer echten Aufnahme auf dem PC des Nutzers (drei Szenen): das Fenster war
+0 Sekunden auf dem Bildschirm, alle Bilder da, Ton gleich. Nicht geprüft: am PC arbeiten oder spielen, während aufgenommen wird, lange Aufträge,
+Kamerafahrten und Gegner-Sicht, eine Aufnahme aus der installierten Version 0.93.0.
+
+- **Schalter „CS2 beim Aufnehmen verstecken“** unter Spiele › CS2 › Aufnahme-Setup, anfangs aus. Das Fenster von CS2 liegt dann neben dem
+  Bildschirm, und das zuletzt benutzte Programm bleibt vorn.
+- **Zurückholen:** Schaltet man ihn während der Aufnahme aus, kommt das Fenster wieder auf den Bildschirm.
+- **Kein Risiko für das Video:** Geht das Verstecken auf einem PC nicht, läuft die Aufnahme wie bisher sichtbar.
+- Sprechblase und Fortschritt auf der Webseite sagen, dass der PC frei bleibt und nur CS2 belegt ist.
+- **Kein Browser mehr nach der Aufnahme:** TecMon hielt das CS2 der eigenen Aufnahme bisher für ein beendetes Match und öffnete danach „Meine
+  Stats“. Das passiert nur noch nach einem wirklich gespielten Match.
+- Grenzen: CS2 kann beim Start kurz aufblitzen und steht in der Taskleiste. Selbst spielen kann man CS2 solange nicht.
+
 ## 0.92.0 · Ein Video aus mehreren Demos (01.01.2027)
 
 Nutzerfrage vom 01.01.2027: „was ich wenn ich aus 10 demos die besten kills von mir haben möchte ?“. Stand: mit diesem Eintrag gemergt (PR #294,

@@ -100,6 +100,45 @@ test(`${BACKLOG_CAPABILITY}: fragt erst nach dem Schließen von CS2, mit offenen
   await rm(s.dir, { recursive: true, force: true });
 });
 
+test("CS2 für die eigene Aufnahme ist kein Match: danach geht kein Browser auf", async () => {
+  let own = true;
+  const s = await setup({ ownCs2: () => own });
+  const later = async () => { for (let i = 0; i < 4; i++) { s.advance(POLL_MS + CLOSE_DELAY_MS); await s.backlog.tick(); } };
+  await later();
+  s.setRunning(false);
+  own = false;
+  await later();
+  assert.equal(s.opened.length, 0);
+  assert.equal(s.backlog.state().offer, null);
+  assert.equal(s.calls, 0);
+  // Eine Prozessabfrage, die erst nach dem Ende der Aufnahme antwortet, zählt auch nicht.
+  let answer = null;
+  const slow = await setup({ ownCs2: () => own, isRunning: () => new Promise((resolve) => (answer = resolve)) });
+  const pending = slow.backlog.tick();
+  own = true;
+  answer(true);
+  await pending;
+  own = false;
+  const next = slow.backlog.tick();
+  slow.advance(POLL_MS);
+  const after = slow.backlog.tick();
+  answer(false);
+  await Promise.all([next, after]);
+  assert.equal(slow.opened.length, 0);
+  // Ein vorher beendetes Match geht durch die Aufnahme nicht verloren.
+  s.setRunning(true);
+  await later();
+  s.setRunning(false);
+  s.advance(POLL_MS);
+  await s.backlog.tick();
+  own = true;
+  await later();
+  assert.equal(s.opened.length, 0);
+  own = false;
+  await later();
+  assert.equal(s.opened.length, 1);
+});
+
 test("erledigte Matches werden nicht mehr angeboten und bleiben gespeichert", async () => {
   const s = await setup();
   s.setRunning(false);
