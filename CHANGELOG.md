@@ -19,6 +19,17 @@ wirklich mehr dazu“. Stand: mit diesem Eintrag gemergt.
   Rechenzeit als mit dem alten Carbon. Das Berechnen beim Start dauert rund 70 ms.
 - Nicht geprüft: schwächere PCs.
 
+## 0.96.1 · Soundeffekte auch am Handy (02.01.2027)
+
+Nutzerentscheid vom 02.01.2027 („ja“ zu den drei Korrekturen am Ton). Stand: mit 0.97.0 gemergt (PR #301).
+
+- **Bass-Drop** ist auch auf Lautsprechern ohne tiefen Bass zu hören: Spitze ab 200 Hz vorher −24 dB, jetzt −13 dB. Der tiefe Bass bleibt.
+- **Luftzug** hat drei Fassungen statt einer. Zwei Schnitte nacheinander klingen nie gleich, das fertige Video ist trotzdem jedes Mal dasselbe.
+- **Spitzen:** Vor dem Komprimieren ist der Ton auf −1,9 dB begrenzt. Ziel im fertigen Video ist höchstens −1 dBTP; gemessen an allen 70 neuen
+  Vorschauclips halten es 68 ein, „Karussell“ und „Gezeichnet und echt“ liegen durch AAC bei −0,5 und −0,7. Nichts übersteuert. Die Lautstärke insgesamt bleibt gleich, der Ton verschiebt sich nicht.
+- Keine neue Capability, Aufträge der Webseite bleiben gleich. Die Vorschauclips der Webseite haben bis zum nächsten Rechnen noch den alten Ton.
+- Nicht geprüft: eine neue Aufnahme in CS2 und der Ton mit den Ohren.
+
 ## 0.96.0 · Jede Kill-Art mit eigenen Effekten (02.01.2027)
 
 Nutzerwunsch vom 02.01.2027: „schauen das die Effekte sich etwas abwechseln und nicht jeder kill dann gleich ist“. Stand: mit diesem Eintrag gemergt

@@ -3,6 +3,11 @@
  * sfx sachen“). Alles entsteht beim Rechnen in FFmpeg aus Sinus und Rauschen: keine Tondateien, keine fremden Aufnahmen, also auch
  * keine Rechte Dritter. Der Schuss bleibt der lauteste Ton: Wuchtige Effekte setzen erst kurz danach ein, Anläufe hören kurz davor auf.
  */
+/**
+ * Letzte Stufe vor dem Komprimieren: begrenzt auf −1,9 dB, auch zwischen zwei Abtastwerten (darum vierfach abgetastet). Der Abstand
+ * ist für AAC, das beim Komprimieren meist unter 1, selten bis 1,5 dB darüber hinausschießt. Ziel sind höchstens −1 dBTP. Leisere Stellen bleiben unverändert.
+ */
+export const CEILING = "aresample=192000,alimiter=limit=0.8:level=false:attack=3:release=60:latency=1,aresample=48000";
 const n = (value) => Number(value.toFixed(5)).toString();
 /** So lange vor einem Schuss ist jeder Anlauf still, und so lange danach erst beginnt die Wucht. */
 const GAP = 0.09, AFTER = 0.035;
@@ -11,9 +16,9 @@ const TWO_PI = "2*PI";
 /** Ein Klang aus einer Formel, mit Bearbeitung danach. */
 const tone = (length, expr, after = "") => (id, to) => [`aevalsrc='${expr}':s=48000:d=${n(length)}${after ? `,${after}` : ""},aformat=channel_layouts=stereo[${to}]`];
 /** Rauschen in drei Lagen, die nacheinander aufgehen: So klingt es, als würde etwas vorbeiziehen oder anwachsen. */
-const wind = (length, curves, seed, after = "") => (id, to) => [
+const wind = (length, curves, seed, after = "", pitch = 1) => (id, to) => [
   `anoisesrc=d=${n(length)}:c=pink:r=48000:a=0.9:seed=${seed},asplit=3[${id}l][${id}m][${id}h]`,
-  ...[["l", 420, 1.1], ["m", 1500, 1], ["h", 4800, 0.8]].map(([k, f, w], i) => `[${id}${k}]bandpass=f=${f}:width_type=o:w=${w},asetnsamples=n=256,volume='${curves[i]}':eval=frame[${id}${k}2]`),
+  ...[["l", 420, 1.1], ["m", 1500, 1], ["h", 4800, 0.8]].map(([k, f, w], i) => `[${id}${k}]bandpass=f=${n(f * pitch)}:width_type=o:w=${w},asetnsamples=n=256,volume='${curves[i]}':eval=frame[${id}${k}2]`),
   `[${id}l2][${id}m2][${id}h2]amix=inputs=3:normalize=0${after ? `,${after}` : ""},aformat=channel_layouts=stereo[${to}]`,
 ];
 
@@ -21,16 +26,23 @@ const wind = (length, curves, seed, after = "") => (id, to) => [
 const boom = (size) => tone(1.5, `0.8*tanh(2.4*sin(${TWO_PI}*(36*t+3.4*(1-exp(-20*t))))*exp(-${n(4.4 - 1.5 * size)}*t))*min(1,t/0.004)+0.5*(random(0)-0.5)*exp(-34*t)`, "lowpass=f=1700,aecho=0.9:0.8:43|89|151:0.3|0.22|0.15");
 /** Bläserartiger Schlag wie im Kinotrailer: viele Obertöne, die oberen verklingen zuerst. */
 const horn = tone(2.3, `0.62*tanh(1.5*(${Array.from({ length: 11 }, (_, k) => k + 1).map((k) => `(sin(${TWO_PI}*${n(k * 49)}*t)+sin(${TWO_PI}*${n(k * 49.37)}*t+${k}))/${n(k * 1.35)}*exp(-${n(0.5 + 0.34 * k)}*t)*(1-exp(-${n(60 / k + 8)}*t))`).join("+")}))*min(1,(2.3-t)/0.7)`, "lowpass=f=3400,aecho=0.9:0.8:67|139|223:0.28|0.2|0.13");
-/** Fallender Bass: von hörbar tief bis in den Keller. */
-const fall = tone(1.7, `0.85*tanh(1.9*sin(${TWO_PI}*(29*t+46*(1-exp(-1.7*t))))*min(1,t/0.05)*pow(max(0,1-t/1.7),1.1))`, "lowpass=f=900");
+/** Fallender Bass: von hörbar tief bis in den Keller. Die Obertöne fallen mit, sonst bliebe er an Handy-Lautsprechern (ab etwa 200 Hz) stumm. */
+const fall = tone(1.7, `st(0,${TWO_PI}*(29*t+46*(1-exp(-1.7*t))))*0+min(1,t/0.05)*pow(max(0,1-t/1.7),1.1)*(0.85*tanh(1.9*sin(ld(0)))+0.3*sin(3*ld(0))+0.24*sin(5*ld(0)+1)+0.16*sin(7*ld(0)+2)+0.08*sin(9*ld(0)))`, "lowpass=f=2200");
 /** Anlauf: Rauschen und ein Ton steigen bis zum Abriss. */
 const climb = (length) => (id, to) => [
   ...wind(length, [`0.7*pow(t/${n(length)},1.3)*(1-0.6*t/${n(length)})`, `0.9*pow(t/${n(length)},2)`, `1.5*pow(t/${n(length)},3.2)`], 7)(`${id}n`, `${id}a`),
   `aevalsrc='0.2*pow(t/${n(length)},2)*(sin(${TWO_PI}*(170*t+${n(430 / length)}*t*t))+0.6*sin(${TWO_PI}*(171.5*t+${n(434 / length)}*t*t)))*(0.72+0.28*sin(${TWO_PI}*(4*t+${n(5.5 / length)}*t*t)))':s=48000:d=${n(length)},aformat=channel_layouts=stereo[${id}b]`,
   `[${id}a][${id}b]amix=inputs=2:normalize=0,afade=t=out:st=${n(length - 0.03)}:d=0.03[${to}]`,
 ];
-/** Vorbeizug in 0,75 Sekunden, am lautesten nach 0,38 Sekunden. */
-const pass = wind(0.75, ["1.1*exp(-pow((t-0.27)/0.13,2))", "1.3*exp(-pow((t-0.37)/0.12,2))", "1.1*exp(-pow((t-0.45)/0.11,2))"], 23, "apulsator=hz=0.9:amount=0.55");
+/**
+ * Vorbeizug in 0,75 Sekunden, am lautesten nach 0,38 Sekunden, in drei Fassungen: mittel, tief und breit, hell und knapp. Immer derselbe
+ * Luftzug klingt nach dem dritten Schnitt wie aus der Dose.
+ */
+const passes = [
+  wind(0.75, ["1.1*exp(-pow((t-0.27)/0.13,2))", "1.3*exp(-pow((t-0.37)/0.12,2))", "1.1*exp(-pow((t-0.45)/0.11,2))"], 23, "apulsator=hz=0.9:amount=0.55"),
+  wind(0.75, ["1.5*exp(-pow((t-0.33)/0.17,2))", "1.4*exp(-pow((t-0.38)/0.15,2))", "0.9*exp(-pow((t-0.4)/0.12,2))"], 131, "apulsator=hz=0.7:amount=0.6:offset_l=0.5:offset_r=0", 0.68),
+  wind(0.75, ["0.8*exp(-pow((t-0.42)/0.1,2))", "1.3*exp(-pow((t-0.39)/0.09,2))", "1.2*exp(-pow((t-0.34)/0.12,2))"], 307, "apulsator=hz=1.3:amount=0.5", 1.35),
+];
 /** Sog: ein rückwärts laufendes Becken, das genau am Ende abreißt. */
 const suck = wind(0.95, ["0.5*pow(t/0.95,3)", "1.1*pow(t/0.95,4)", "1.9*pow(t/0.95,4.5)"], 41, "afade=t=out:st=0.93:d=0.02");
 /** Uhrwerk: trockener, kurzer Schlag aus Metall und Holz. */
@@ -80,10 +92,16 @@ export const soundLayers = {
   /** Luftzug: Jeder Szenenwechsel, jeder Blick nach vorn und jede Zeitlupe, die wieder anzieht, rauscht hörbar vorbei. */
   whoosh: { loud: true, draw: () => null, audio: sound((ctx) => {
     const clear = (t) => !ctx.hits.some((h) => t > h.t - 0.5 && t < h.t + 0.25);
-    const out = [...(ctx.index ? [{ t: 0, key: "in", make: late(pass, 0.3), level: 2.5 }] : []), { t: ctx.duration - 0.46, at: 0.38 }, ...(ctx.teases ?? []).map(({ end, t }) => ({ t: (end ?? t) - 0.38, at: 0.38 })), ...ctx.slows.map(({ t, duration }) => ({ t: t + duration - 0.38, at: 0.38 }))];
+    // Ein Schnitt besteht aus dem Ende der einen und dem Anfang der nächsten Szene: Beide Hälften sind derselbe Luftzug, der nächste Schnitt ein anderer.
+    const here = ctx.index ?? 0;
+    const out = [...(here ? [{ t: 0, kind: here, skip: 0.3, level: 2.5 }] : []), { t: ctx.duration - 0.46, at: 0.38, kind: here + 1 }, ...(ctx.teases ?? []).map(({ end, t }) => ({ t: (end ?? t) - 0.38, at: 0.38 })), ...ctx.slows.map(({ t, duration }) => ({ t: t + duration - 0.38, at: 0.38 }))];
     const kept = [];
-    for (const e of out.sort((a, b) => a.t - b.t)) if (e.t >= 0 && clear(e.t + (e.at ?? 0)) && !(e.t - (kept.at(-1)?.t ?? -9) < 0.5)) kept.push({ level: 2.4, key: "pass", make: pass, ...e });
-    return kept;
+    for (const e of out.sort((a, b) => a.t - b.t)) if (e.t >= 0 && clear(e.t + (e.at ?? 0)) && !(e.t - (kept.at(-1)?.t ?? -9) < 0.5)) kept.push(e);
+    let inner = 0;
+    return kept.map(({ t, level = 2.4, skip, kind = here + (inner++ % 2 ? 0 : 2) }) => {
+      const k = kind % passes.length;
+      return { t, level, key: `pass${k}${skip ? "in" : ""}`, make: skip ? late(passes[k], skip) : passes[k] };
+    });
   }) },
   /** Uhrwerk: Vor dem entscheidenden Kill tickt es im Takt der Musik, zum Schluss doppelt so schnell. */
   clockwork: { loud: true, draw: () => null, audio: sound((ctx) => {

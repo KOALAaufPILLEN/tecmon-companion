@@ -10,6 +10,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { MUSIC_COMMIT, MUSIC_TRACKS } from "./video-music-tracks.mjs";
+import { CEILING } from "./video-sounds.mjs";
 
 export { MUSIC_TRACKS };
 export const MUSIC_CAPABILITY = "video-music-v1";
@@ -315,7 +316,7 @@ export function mixMusic({ track, level, pieces, duration, hits, titles = [] }) 
     `${pieces.map((_, i) => `[p${i}]`).join("")}concat=n=${pieces.length}:v=0:a=1,afade=t=in:d=${pieces[0].from > 0 ? 0.25 : 0.05}` +
       `${start > 0 ? `,adelay=${Math.round(start * 1000)}:all=1` : ""},afade=t=out:st=${n(out)}:d=${n(end - out)},asetpts=N/SR/TB,asetnsamples=n=512,` +
       `volume='${n(gain)}*(1-0.24*${duck})':eval=frame,apad[music]`,
-    "[game][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.89:attack=4:release=80:level=disabled[mix]",
+    `[game][music]amix=inputs=2:duration=first:normalize=0,${CEILING}[mix]`,
   ].join(";");
 }
 

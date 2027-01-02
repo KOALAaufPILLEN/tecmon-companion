@@ -6,6 +6,7 @@ import { sha256, BRANDING_FILES, MOTION_FILES, WORDMARK_SHA256, ADDRESS_SHA256 }
 import { renderRewind, rewindCuts } from "./rewind.mjs";
 import { editGraph, editScenes, jobEdit, planEdit, PLAIN_EDIT } from "./video-edit.mjs";
 import { layMusic, mixMusic, musicInput } from "./video-music.mjs";
+import { CEILING } from "./video-sounds.mjs";
 import { onShots, soundShift } from "./shot-onset.mjs";
 import { badgeSeconds, validateJob } from "./job.mjs";
 import { jobMaps, sceneMap } from "./multi-demo.mjs";
@@ -813,7 +814,7 @@ export async function renderBranding({
             progress("Die Musik ließ sich nicht dazumischen, das Video entsteht ohne sie. " + error.message);
           }
         }
-        await join([], [], ["-map", "0:a:0", "-af", "asetpts=N/SR/TB"]);
+        await join([], [], ["-map", "0:a:0", "-af", `asetpts=N/SR/TB,${CEILING}`]);
       });
     }
     /** FFmpeg-Weg ohne Rewind: Hier sind die Teile schon gerendert. */

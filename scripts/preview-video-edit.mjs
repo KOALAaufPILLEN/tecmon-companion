@@ -11,7 +11,7 @@
  * Mit Musik aus dem eigenen Katalog: `TECMON_MUSIC=<Kennung>`; Schnitt und Effekte liegen dann auf ihrem Takt.
  * Öffentlich nur aus einer eigenen, vorher bereinigten Szene des Betreibers: ohne HUD, Namen, Chat und Killfeed.
  */
-import { soundLayers } from "../tools/cs2-companion/video-sounds.mjs";
+import { CEILING, soundLayers } from "../tools/cs2-companion/video-sounds.mjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import os from "node:os";
@@ -92,9 +92,9 @@ async function clip(name, edit, track = null) {
     length = plan.duration;
     file = path.join(out, `${name}.mp4`);
     const script = path.join(out, `${name}.txt`);
-    const graph = editGraph(plan, parts, { edit, width: zones ? SHORT_FRAME.width : width, height: zones ? SHORT_FRAME.height : height }).graph;
+    const graph = editGraph(plan, parts, { edit, width: zones ? SHORT_FRAME.width : width, height: zones ? SHORT_FRAME.height : height }).graph + `;\n[a]${CEILING}[top]`;
     await writeFile(script, zones ? [...cuts.flatMap((_, i) => [`[${i}:v]scale=1920:1080:flags=bicubic,setsar=1[big${i}]`, ...shortViews(`big${i}`, `stage${i}`, zones)]), graph].join(";\n") : graph);
-    await run(ffmpeg, [...quiet, ...cuts.flatMap((cut) => [...(cuts.length > 1 ? ["-ss", String(cut.from), "-t", String(cut.duration)] : []), "-i", scene]), "-filter_complex_script", script, "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "fast", "-crf", "20",
+    await run(ffmpeg, [...quiet, ...cuts.flatMap((cut) => [...(cuts.length > 1 ? ["-ss", String(cut.from), "-t", String(cut.duration)] : []), "-i", scene]), "-filter_complex_script", script, "-map", "[v]", "-map", "[top]", "-c:v", "libx264", "-preset", "fast", "-crf", "20",
       "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-movflags", "+faststart", file]);
     if (music) {
       const hits = plan.parts.flatMap((p) => p.hits.map((h) => h.t)), silent = path.join(out, `${name}-spielton.mp4`);
@@ -107,7 +107,7 @@ async function clip(name, edit, track = null) {
   }
   if (zones) return `${name} ${length.toFixed(2)} s`;
   const web = path.join(out, "web", name);
-  await run(ffmpeg, [...quiet, "-i", file, ...(audible(name) ? ["-c:a", "aac", "-b:a", "96k", "-ar", "48000"] : ["-an"]), "-vf", "scale=640:-2:flags=lanczos,fps=30", "-c:v", "libx264", "-preset", "slow", "-crf", "31", "-pix_fmt", "yuv420p",
+  await run(ffmpeg, [...quiet, "-i", file, ...(audible(name) ? ["-af", CEILING, "-c:a", "aac", "-b:a", "96k", "-ar", "48000"] : ["-an"]), "-vf", "scale=640:-2:flags=lanczos,fps=30", "-c:v", "libx264", "-preset", "slow", "-crf", "31", "-pix_fmt", "yuv420p",
     "-map_metadata", "-1", "-movflags", "+faststart", `${web}.mp4`]);
   await run(ffmpeg, [...quiet, "-ss", String(POSTER[name] ?? kills[0].t + 0.25), "-i", file, "-frames:v", "1", "-vf", "scale=480:-2:flags=lanczos", "-c:v", "libwebp", "-quality", "82", `${web}.webp`]);
   return `${name} ${length.toFixed(2)} s`;
