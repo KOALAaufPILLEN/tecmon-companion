@@ -3,6 +3,7 @@
  *
  *   node scripts/check-background-capture.mjs --companion=<Programmordner> --job=<auftrag.json> --demo=<demo.dem> --out=<neuer Ordner>
  *        [--modes=normal,normal2,behind,offscreen,minimized,schalter] [--scenes=3]
+ *        [--code=<Ordner mit den .mjs des Companions>]   (Standard: Programmordner; für einen noch nicht installierten Stand)
  *
  * Nimmt dieselben Szenen je Fensterlage einmal mit dem installierten Recorder auf und vergleicht Bildzahl, Standbilder, schwarze
  * Bilder, Ton und SSIM. `normal` gegen `normal2` zeigt, wie stark zwei gewöhnliche Aufnahmen voneinander abweichen.
@@ -21,7 +22,7 @@ const modes = (args.modes || MODES.join(",")).split(",");
 if (!args.companion || !args.job || !args.demo || !args.out || modes.some((m) => !MODES.includes(m))) throw new Error("Angaben fehlen, siehe Kopf der Datei.");
 if (existsSync(args.out)) throw new Error("Der Ausgabeordner besteht schon. Bitte einen neuen nennen.");
 
-const load = (name) => import(pathToFileURL(path.join(args.companion, name)).href);
+const load = (name) => import(pathToFileURL(path.join(args.code || args.companion, name)).href);
 const { recordInternal, tasklist, portBlock } = await load("internal-recorder.mjs");
 const { recordingConfig, validateJob } = await load("job.mjs");
 const { readInstallation } = await load("managed-installation.mjs");
