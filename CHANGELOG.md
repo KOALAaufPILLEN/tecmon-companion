@@ -3,6 +3,30 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.98.0 · Mehrere Themen und Songs in einem Video (02.01.2027)
+
+Nutzerwünsche vom 02.01.2027: „man sollte detailiert zb jede szene selber einstellen oder abhängig vom MAIN Song“ und „themes verbinden können falls
+man 10minuten match hat oder mehrere demos das jede map sein eigenes thema bekommt“. Stand: mit diesem Eintrag gemergt.
+
+- Neue Capability `video-edit-v9`: Eine Szene darf einen eigenen Schnitt mitbringen (`sequences[].edit`), also Effekte und Zeitlupe. Er ersetzt dort
+  das Thema des Videos ganz. Ohne eigenen Schnitt folgt die Szene weiter dem Hauptthema.
+- Neue Capability `video-music-v2`: Der Song darf mit der Szene wechseln (`sequences[].track`), höchstens 24-mal. Jeder Abschnitt bekommt seinen eigenen Takt,
+  der Drop fällt auf seinen ersten Kill. Der vorige Song blendet erst nach dem letzten Kill seines Abschnitts aus.
+- Lässt sich ein zusätzlicher Song nicht laden, läuft dort der Hauptsong. Wird ein Short zu lang, entfällt die Zeitlupe auch in Szenen mit eigenem Schnitt.
+- Aufträge mit einem Thema und einem Song ergeben genau denselben Schnitt und dieselbe Mischung wie vorher.
+- Geprüft: Tests und eine gerechnete Mischung aus drei Songs. Nicht geprüft: eine neue Aufnahme in CS2 und der Ton mit den Ohren.
+
+## 0.96.1 · Soundeffekte auch am Handy (02.01.2027)
+
+Nutzerentscheid vom 02.01.2027 („ja“ zu den drei Korrekturen am Ton). Stand: PR #301 offen, baut auf 0.96.0 auf.
+
+- **Bass-Drop** ist auch auf Lautsprechern ohne tiefen Bass zu hören: Spitze ab 200 Hz vorher −24 dB, jetzt −13 dB. Der tiefe Bass bleibt.
+- **Luftzug** hat drei Fassungen statt einer. Zwei Schnitte nacheinander klingen nie gleich, das fertige Video ist trotzdem jedes Mal dasselbe.
+- **Spitzen:** Vor dem Komprimieren ist der Ton auf −1,9 dB begrenzt. Ziel im fertigen Video ist höchstens −1 dBTP; gemessen an allen 70 neuen
+  Vorschauclips halten es 68 ein, „Karussell“ und „Gezeichnet und echt“ liegen durch AAC bei −0,5 und −0,7. Nichts übersteuert. Die Lautstärke insgesamt bleibt gleich, der Ton verschiebt sich nicht.
+- Keine neue Capability, Aufträge der Webseite bleiben gleich. Die Vorschauclips der Webseite haben bis zum nächsten Rechnen noch den alten Ton.
+- Nicht geprüft: eine neue Aufnahme in CS2 und der Ton mit den Ohren.
+
 ## 0.96.0 · Jede Kill-Art mit eigenen Effekten (02.01.2027)
 
 Nutzerwunsch vom 02.01.2027: „schauen das die Effekte sich etwas abwechseln und nicht jeder kill dann gleich ist“. Stand: mit diesem Eintrag gemergt

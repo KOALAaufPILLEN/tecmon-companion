@@ -10,6 +10,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { MUSIC_COMMIT, MUSIC_TRACKS } from "./video-music-tracks.mjs";
+import { CEILING } from "./video-sounds.mjs";
 
 export { MUSIC_TRACKS };
 export const MUSIC_CAPABILITY = "video-music-v1";
@@ -17,10 +18,36 @@ export const MUSIC_CAPABILITY = "video-music-v1";
 export const MUSIC_LEVELS = Object.freeze(["low", "normal", "high"]);
 const ROOT = `https://raw.githubusercontent.com/KOALAaufPILLEN/tecmon-companion/${MUSIC_COMMIT}/assets/video-music-v1/`;
 
+/** Eigener Titel je Szene (`sequences[].track`), für Videos mit mehreren Themen. */
+export const MUSIC_V2_CAPABILITY = "video-music-v2";
+/** So oft darf der Titel in einem Video höchstens wechseln; darüber läuft der Haupttitel durch. */
+export const MAX_SONGS = 24;
+
 /** Aus dem Auftrag nur bekannte Titel; alles andere heißt „ohne Musik“. */
 export function cleanMusic(value) {
   if (!value || typeof value !== "object" || Array.isArray(value) || typeof value.track !== "string" || !Object.hasOwn(MUSIC_TRACKS, value.track)) return null;
   return { track: value.track, level: MUSIC_LEVELS.includes(value.level) ? value.level : "normal" };
+}
+
+/** Kennung eines Titels aus dem festen Katalog, sonst `null`. */
+export const cleanTrack = (id) => (typeof id === "string" && Object.hasOwn(MUSIC_TRACKS, id) ? id : null);
+
+/**
+ * Abschnitte des Videos mit je einem Titel: `{ track, first, end }`, Teile von `first` bis vor `end`. Intro und Outro gehören zu keinem,
+ * ein Spielerwechsel noch zum Titel davor. `music.scenes` nennt den Titel je Szene, ohne ihn läuft einer durch.
+ */
+export function songSpans(parts, music) {
+  const final = parts.findLastIndex((p) => p.scene !== undefined) + 1;
+  if (!music || !final) return [];
+  const spans = [];
+  parts.slice(0, final).forEach(({ scene }, i) => {
+    if (scene === undefined) return;
+    const track = music.scenes?.[scene] ?? music;
+    if (spans.length && spans.at(-1).track.id === track.id) return;
+    if (spans.length) spans.at(-1).end = i;
+    spans.push({ track, first: i, end: final });
+  });
+  return spans.length > MAX_SONGS ? [{ track: music, first: spans[0].first, end: final }] : spans;
 }
 
 /** Titel laden und merken. Eine Datei zählt nur mit fester Größe und Prüfsumme, auch wenn sie schon da liegt. */
@@ -283,41 +310,61 @@ const TARGET = 0.137;
  * vor dem Einsatz der Musik behält der Videoton seine volle Lautstärke. Die Musik endet mit ihrem letzten Stück, also vor dem
  * Outro (Nutzer, 31.12.2026: „warum ist die Musik auch im Outro?“); während sie ausblendet, kommt der Spielton zurück.
  */
-export function mixMusic({ track, level, pieces, duration, hits, titles = [] }) {
+export function mixMusic({ track, pieces, ...rest }) {
+  return mixSongs({ songs: [{ track, pieces }], ...rest });
+}
+/** Dieselbe Mischung mit mehreren Titeln nacheinander. Jeder Titel ist ein Eingang, in der Reihenfolge von `songFiles()`. */
+export function mixSongs({ songs, level, duration, hits, titles = [] }) {
   const [music, low, high] = MIX[level] ?? MIX.normal;
-  const gain = music * Math.min(4, Math.max(0.25, TARGET / (track.level || TARGET)));
   // Steigt kurz vor dem Kill an und fällt danach langsamer wieder ab.
   const focus = hits.map((t) => `between(t,${n(t - 0.7)},${n(t + 1.8)})*if(lt(t,${n(t)}),exp(-18*(t-${n(t)})*(t-${n(t)})),exp(-2.4*max(0,t-${n(t + 0.25)})))`);
-  const start = pieces[0].at;
+  const open = songs[0].pieces[0].at;
   // Ende des letzten Titelteils vor dem Einsatz, also des Intros.
-  const quiet = Math.max(0, ...titles.map(({ to }) => to).filter((to) => to <= start + 1e-6));
+  const quiet = Math.max(0, ...titles.map(({ to }) => to).filter((to) => to <= open + 1e-6));
   const own = titles.filter(({ to }) => to > quiet).map(({ from, to }) => `0.75*between(t,${n(from)},${n(to)})`);
   const near = `min(1,${[...focus, ...own].join("+") || "0"})`;
   const duck = `min(1,${focus.join("+") || "0"})`;
-  const names = pieces.map((_, i) => `[m${i}]`).join("");
-  // Am Rücksprung überlappen die Stücke nicht; 12 ms Blende reichen, weil beide Seiten auf der Eins liegen.
-  const cut = pieces.map((p, i) => {
-    const size = p.to - p.from;
-    return `[m${i}]atrim=start=${n(p.from)}:end=${n(p.to)},asetpts=PTS-STARTPTS,${i ? "afade=t=in:d=0.006," : ""}afade=t=out:st=${n(Math.max(0, size - 0.006))}:d=0.006,` +
-      `apad=whole_len=${Math.round(size * 48000)},atrim=end_sample=${Math.round(size * 48000)}[p${i}]`;
-  });
-  const end = Math.min(duration, pieces.at(-1).at + pieces.at(-1).to - pieces.at(-1).from);
+  const close = (pieces) => pieces.at(-1).at + pieces.at(-1).to - pieces.at(-1).from;
+  const end = Math.min(duration, close(songs.at(-1).pieces));
   const outro = duration - end > 0.01;
   // Vor einem Outro kürzer ausblenden und erst nach dem letzten Kill damit anfangen, wenn danach genug Zeit bleibt.
-  const out = Math.max(start, outro ? Math.min(end - 0.4, Math.max(end - 1.6, (hits.at(-1) ?? 0) + 0.15)) : end - 2.4);
+  const out = Math.max(songs.at(-1).pieces[0].at, outro ? Math.min(end - 0.4, Math.max(end - 1.6, (hits.at(-1) ?? 0) + 0.15)) : end - 2.4);
   const base = `${low}+${n(high - low)}*${near}*gte(t,${n(quiet)})+${n(1 - low)}*lt(t,${n(quiet)})`;
   const back = `min(1,max(0,(t-${n(out)})/${n(end - out)}))`;
   const game = outro ? `(${base})*(1-${back})+${back}` : base;
+  const inputs = songFiles(songs);
+  const uses = inputs.map(() => []);
+  let next = 0;
+  const cuts = [], beds = [];
+  songs.forEach(({ track, pieces }, at) => {
+    const names = pieces.map(() => next++);
+    uses[inputs.findIndex((t) => t.id === track.id)].push(...names);
+    // Am Rücksprung überlappen die Stücke nicht; 12 ms Blende reichen, weil beide Seiten auf der Eins liegen.
+    pieces.forEach((p, i) => {
+      const size = p.to - p.from;
+      cuts.push(`[m${names[i]}]atrim=start=${n(p.from)}:end=${n(p.to)},asetpts=PTS-STARTPTS,${i ? "afade=t=in:d=0.006," : ""}afade=t=out:st=${n(Math.max(0, size - 0.006))}:d=0.006,` +
+        `apad=whole_len=${Math.round(size * 48000)},atrim=end_sample=${Math.round(size * 48000)}[p${names[i]}]`);
+    });
+    const start = pieces[0].at, final = at === songs.length - 1, stop = final ? end : close(pieces);
+    // Vor dem nächsten Titel blendet dieser kurz aus, aber erst nach seinem letzten Kill.
+    const last = hits.filter((t) => t >= start && t < stop).at(-1) ?? 0;
+    const fade = final ? out : Math.max(start, Math.min(stop - 0.25, Math.max(stop - 1, last + 0.15)));
+    const gain = music * Math.min(4, Math.max(0.25, TARGET / (track.level || TARGET)));
+    beds.push(`${names.map((i) => `[p${i}]`).join("")}concat=n=${pieces.length}:v=0:a=1,afade=t=in:d=${pieces[0].from > 0 ? 0.25 : 0.05}` +
+      `${start > 0 ? `,adelay=${Math.round(start * 1000)}:all=1` : ""},afade=t=out:st=${n(fade)}:d=${n(stop - fade)},asetpts=N/SR/TB,asetnsamples=n=512,` +
+      `volume='${n(gain)}*(1-0.24*${duck})':eval=frame,apad${songs.length > 1 ? `[s${at}]` : "[music]"}`);
+  });
   return [
     `[0:a]asetpts=N/SR/TB,aresample=48000,aformat=channel_layouts=stereo,highpass=f=55,asetnsamples=n=512,volume='${game}':eval=frame[game]`,
-    `[1:a]aresample=48000,aformat=channel_layouts=stereo,asplit=${pieces.length}${names}`,
-    ...cut,
-    `${pieces.map((_, i) => `[p${i}]`).join("")}concat=n=${pieces.length}:v=0:a=1,afade=t=in:d=${pieces[0].from > 0 ? 0.25 : 0.05}` +
-      `${start > 0 ? `,adelay=${Math.round(start * 1000)}:all=1` : ""},afade=t=out:st=${n(out)}:d=${n(end - out)},asetpts=N/SR/TB,asetnsamples=n=512,` +
-      `volume='${n(gain)}*(1-0.24*${duck})':eval=frame,apad[music]`,
-    "[game][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.89:attack=4:release=80:level=disabled[mix]",
+    ...uses.map((names, i) => `[${i + 1}:a]aresample=48000,aformat=channel_layouts=stereo,asplit=${names.length}${names.map((name) => `[m${name}]`).join("")}`),
+    ...cuts,
+    ...beds,
+    ...(songs.length > 1 ? [`${songs.map((_, i) => `[s${i}]`).join("")}amix=inputs=${songs.length}:duration=longest:normalize=0[music]`] : []),
+    `[game][music]amix=inputs=2:duration=first:normalize=0,${CEILING}[mix]`,
   ].join(";");
 }
+/** Jeder Titel einmal, in der Reihenfolge, in der er zuerst läuft. */
+export const songFiles = (songs) => songs.map(({ track }) => track).filter((track, i, all) => all.findIndex((t) => t.id === track.id) === i);
 
 /** Eingabe für FFmpeg: Format fest, nur die lokale Datei, keine Netzadressen aus dem Inhalt. */
 export const musicInput = ({ file }) => ["-protocol_whitelist", "file,pipe", "-f", "mov", "-i", file];

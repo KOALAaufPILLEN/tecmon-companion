@@ -128,6 +128,9 @@
 - `video-edit-v8` (Nutzerwunsch 02.01.2027, „nicht jeder kill dann gleich“): `sequences[].fx` sind eigene Effekte einer Szene, nur bekannte Kennungen
   (`cleanSceneFx()`), nur bei `mix`. Vorrang in `sceneEdit()`: eigene, dann `turns`, dann Grundmischung. Schnitt immer über `jobEdit(job)`, nie
   `job.branding.edit` direkt. Die Kill-Art erkennt allein die Webseite, hier keine zweite Erkennung bauen.
+- `video-edit-v9` (Nutzerwünsche 02.01.2027, „jede szene selber einstellen“, „das jede map sein eigenes thema bekommt“): `sequences[].edit` (`{ slow, fx }`,
+  `cleanSceneEdit()`) ersetzt in dieser Szene alles, was fürs ganze Video gilt, auch die Zeitlupe. Die Stufe der Zeitlupe immer aus `sceneEdit()` lesen, nie
+  aus `job.branding.edit`. Fallen Versuche auf einen einfacheren Schnitt zurück, gilt das für alle Szenen (`withoutSlow()`).
 - Kein Licht, das quer über dem Bild liegt (Nutzer 01.01.2027, „die blauen effekte überlagern alles“, „farbstrahlen entfernst“): keine Lichtstreifen, Laser oder
   Scheinwerferkegel in Farbe. Lichter bleiben in jedem Filmlook fast neutral, geprüft auch auf einer hellen Karte. Kräftige Farbe gehört in die Schatten.
 - Effekte zur Musik (Nutzerwunsch 01.01.2027, „ein Thema was passend zur Musik geht“): `drop`, `beatcut`, `onbeat` und `club` lesen den Takt aus
@@ -187,6 +190,8 @@
 - `video-music-v1`: 22 eigene Instrumentals, die der Nutzer mit ChatGPT hat erstellen lassen (ersetzt „keine Musik“ vom 27.12.2026 nur
   für diese Titel). Weiter nicht einbauen: freie oder fremde Songs, berechnete Stücke, eigene Dateien der Nutzer, Streamingdienste.
   Musik-Kits aus CS2 bleiben stumm (`MUTE_MUSIC`). Ohne Vorwahl: Ohne Auswahl bleibt es beim Spielton.
+- `video-music-v2` (Nutzerwunsch 02.01.2027, „themes verbinden“): `sequences[].track` wechselt den Titel je Abschnitt, nur neben `branding.music`. Abschnitte nur über
+  `songSpans()`; Takt, Drop und Blende rechnen je Abschnitt. Mit einem Titel muss die Mischung Zeichen für Zeichen gleich bleiben. Fehlt ein Titel, läuft der Hauptsong.
 - Aus dem Auftrag nur `branding.music` als `{ track, level }` mit Kennungen aus `MUSIC_TRACKS`/`MUSIC_LEVELS`, nie Adressen, Dateien oder
   Tempo. Kennungen und Tempo gleich mit `lib/videoMusic.ts` der Webseite, nur anhängen; neue Titel brauchen eine neue Capability.
 - Die Titel liegen unter `assets/video-music-v1/` und kommen erst bei Auswahl von einem festen Commit, mit fester Größe und SHA-256.

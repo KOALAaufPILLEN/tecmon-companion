@@ -10,7 +10,7 @@ import { LAYERS, SHOT_BEFORE, SHOT_AFTER, KILL_FREE, FIRE_FREE, peak } from "./v
 import { TONES, toneChain } from "./video-tones.mjs";
 import { cinemaChains, cinemaPieces, cinemaShots, cinemaVolume, insertCinema } from "./cinema-shots.mjs";
 import { composeShort, gameEye, shortEnemies } from "./short-stage.mjs";
-import { alignParts, beatClock } from "./video-music.mjs";
+import { alignParts, beatClock, songSpans } from "./video-music.mjs";
 
 export const EDIT_CAPABILITY = "video-edit-v1";
 /** Weitere Stile (Nutzerwunsch 29.12.2026: „ein wenig mehr Auswahl“); ältere Companions kennen nur die ersten drei. */
@@ -25,6 +25,8 @@ export const EDIT_V6_CAPABILITY = "video-edit-v6";
 export const EDIT_V7_CAPABILITY = "video-edit-v7";
 /** Regie: eigene Effekte je Szene (Nutzerwunsch 02.01.2027: „für jedes Ace vorgefertigte Effekte … nicht jeder Kill dann gleich“). */
 export const EDIT_V8_CAPABILITY = "video-edit-v8";
+/** Eigener Schnitt je Szene statt des Schnitts fürs ganze Video. */
+export const EDIT_V9_CAPABILITY = "video-edit-v9";
 
 /**
  * Stile und Zeitlupen-Stufen; nur anhängen, die Webseite kennt dieselben Kennungen.
@@ -230,19 +232,32 @@ export const MAX_TURNS = 6;
 const cleanTurns = (value) => (Array.isArray(value) ? value.slice(0, MAX_TURNS).map(cleanFx).filter((fx) => fx.length) : []);
 /** Eigene Effekte einer Szene (`video-edit-v8`). Welche Art Kill das ist, entscheidet die Webseite, hier zählen nur bekannte Kennungen. */
 export const cleanSceneFx = (value) => cleanFx(value);
-/** Der Schnitt samt den eigenen Effekten der Szenen. Sie gelten nur im Effekt-Modus. */
+/**
+ * Eigener Schnitt einer Szene (`video-edit-v9`): Zeitlupe und Effekte ersetzen hier alles, was fürs ganze Video gilt. So bekommt jede
+ * Map, jeder Abschnitt oder eine einzelne Szene ihr eigenes Thema. Ohne Effekte läuft die Szene im normalen Schnitt.
+ */
+export const cleanSceneEdit = (value) => value && typeof value === "object" && !Array.isArray(value)
+  ? { style: MIX_STYLE, slow: SLOW_LEVELS.includes(value.slow) ? value.slow : "off", fx: cleanFx(value.fx) } : null;
+/** Der Schnitt samt den eigenen Effekten der Szenen. Einzelne Effekte (`fx`) gelten nur im Effekt-Modus, eigene Schnitte (`edit`) immer. */
 export function jobEdit(job) {
-  const edit = job.branding?.edit;
-  if (edit?.style !== MIX_STYLE || !job.sequences.some((s) => s.fx?.length)) return edit ?? null;
-  return { ...edit, own: job.sequences.map((s) => s.fx ?? []) };
+  const edit = job.branding?.edit ?? null;
+  const cuts = job.sequences.some((s) => s.edit) && { cuts: job.sequences.map((s) => s.edit ?? null) };
+  const own = edit?.style === MIX_STYLE && job.sequences.some((s) => s.fx?.length) && { own: job.sequences.map((s) => s.fx ?? []) };
+  return cuts || own ? { ...(edit ?? PLAIN_EDIT), ...own, ...cuts } : edit;
+}
+/** Derselbe Schnitt ohne Zeitlupe, auch in den Szenen mit eigenem Schnitt; `null`, wenn er keine hat. */
+export function withoutSlow(edit) {
+  if (edit.slow === "off" && !edit.cuts?.some((cut) => cut && cut.slow !== "off")) return null;
+  return { ...edit, slow: "off", ...(edit.cuts ? { cuts: edit.cuts.map((cut) => cut && { ...cut, slow: "off" }) } : {}) };
 }
 /**
- * Der Schnitt einer Szene: Zuerst gelten ihre eigenen Effekte, dann der Durchlauf, dann die Grundmischung. Der Durchlauf wechselt von
+ * Der Schnitt einer Szene: Hat sie einen eigenen, gilt nur der. Sonst zählen zuerst ihre eigenen Effekte, dann der Durchlauf, dann die Grundmischung. Der Durchlauf wechselt von
  * Szene zu Szene und fängt danach von vorn an. Haben zwei davon eine Farbe oder ein Zusatzbild, gewinnt der frühere.
  */
 export function sceneEdit(edit, scene) {
-  const { turns, own, ...base } = edit;
+  const { turns, own, cuts, ...base } = edit;
   if (scene === undefined) return base;
+  if (cuts?.[scene]) return cuts[scene];
   const turn = turns?.length ? turns[scene % turns.length] : [];
   return turn.length || own?.[scene]?.length ? { ...base, fx: cleanFx([...(own?.[scene] ?? []), ...turn, ...base.fx]) } : base;
 }
@@ -583,7 +598,7 @@ export function planEdit({ parts, scenes, fps, edit, music = null }) {
   const drafts = parts.map((part) => {
     if (part.scene === undefined) return { pieces: [{ from: 0, to: part.duration, speed: 1 }], kills: [], scene: false };
     const scene = scenes[part.scene];
-    const style = styleOf(sceneEdit(edit, part.scene)) ?? PLAIN;
+    const look = sceneEdit(edit, part.scene), style = styleOf(look) ?? PLAIN;
     const kills = scene.kills.filter(({ t }) => t >= 0 && t < part.duration);
     const fire = [...(scene.fire ?? []), ...kills.flatMap((k) => k.tick === undefined ? [k.t] : [k.t, k.tick])];
     const tight = style.tight && kills.length > 0;
@@ -591,20 +606,23 @@ export function planEdit({ parts, scenes, fps, edit, music = null }) {
     const cinema = scene.cinema && scene.cinema.from >= 0 && scene.cinema.to <= part.duration ? scene.cinema : null;
     const from = tight && !scene.keepHead ? Math.max(0, Math.min(kills[0].t - HEAD, cinema?.from ?? Infinity)) : 0;
     const to = tight ? Math.min(part.duration, Math.max(kills.at(-1).t + TAIL, cinema?.to ?? 0)) : part.duration;
-    const draft = schedule({ cinema, from, to, kills, level: edit.slow, style, duration: part.duration, lead: !scene.keepHead, fps });
+    const draft = schedule({ cinema, from, to, kills, level: look.slow, style, duration: part.duration, lead: !scene.keepHead, fps });
     const marks = kills.flatMap((k) => k.tick === undefined ? [k.t] : [k.t, k.tick]);
     const pieces = scene.fire?.length ? keepFireSpeed(draft, fire, marks) : draft;
     return { pieces, fire, marks, kills, scene: true };
   });
-  // Intro und Outro behalten ihr Tempo; alles dazwischen richtet sich gemeinsam nach der Musik.
-  const first = parts.findIndex((p) => p.scene !== undefined);
-  const final = parts.findLastIndex((p) => p.scene !== undefined);
-  const fitted = music && first >= 0
-    ? alignParts({ items: drafts.slice(first, final + 1), start: parts.slice(0, first).reduce((sum, p) => sum + frame(p.duration), 0) / fps, clock: beatClock(music, fps) })
-    : [];
+  // Intro und Outro behalten ihr Tempo; alles dazwischen richtet sich gemeinsam nach der Musik, jeder Abschnitt nach seinem Titel.
+  const songs = songSpans(parts, music);
+  const fitted = [];
+  let begin = parts.slice(0, songs[0]?.first ?? 0).reduce((sum, p) => sum + frame(p.duration), 0) / fps;
+  for (const { track, first, end } of songs) {
+    const fits = alignParts({ items: drafts.slice(first, end), start: begin, clock: beatClock(track, fps) });
+    fits.forEach((fit, i) => { fitted[first + i] = fit; });
+    begin = fits.at(-1).start + fits.at(-1).pieces.reduce((sum, p) => sum + (p.hold ?? (p.to - p.from) / p.speed), 0);
+  }
   for (const [index, part] of parts.entries()) {
     const start = at / fps;
-    const fit = fitted[index - first];
+    const fit = fitted[index];
     const { kills } = drafts[index];
     const pieces = fit?.pieces ?? drafts[index].pieces;
     // Auf das Bildraster runden; Fehler dürfen sich nicht aufsummieren.
@@ -683,7 +701,9 @@ export function planEdit({ parts, scenes, fps, edit, music = null }) {
     });
     at = last;
   }
-  rhythms(result, music ? beatClock(music, fps) : null);
+  // Ohne Musik schlägt ein ruhiger Takt; mit mehreren Titeln zählt jeder Abschnitt ab seinem eigenen Drop.
+  if (!songs.length) rhythms(result, null);
+  songs.forEach(({ track }, i) => rhythms(result.slice(i ? songs[i].first : 0, songs[i + 1]?.first), beatClock(track, fps)));
   return { parts: result, fps, duration: at / fps, ...(music ? { onBeat: fitted.reduce((sum, f) => sum + f.on, 0), accents: fitted.reduce((sum, f) => sum + f.accents, 0) } : {}) };
 }
 

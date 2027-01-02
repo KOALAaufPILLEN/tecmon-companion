@@ -71,6 +71,10 @@ künstlich eine kugel“, „ein richtig geiles musikkalisches Fragmovie … mit
 - Die Töne stehen in `video-sounds.mjs` und entstehen beim Rechnen in FFmpeg aus Sinus und Rauschen. Es gibt keine Tondateien und keine fremden
   Aufnahmen, also auch keine Rechte Dritter. Alle Töne eines Teils teilen sich eine Grenze am Ende, sonst verschiebt sich der Ton.
 - Der Schuss bleibt der lauteste Ton: nie leiser als ohne Effekt, nie übersteuert.
+- `whoosh` hat drei Fassungen (`passes`): Beide Hälften eines Schnitts sind derselbe Luftzug, der nächste Schnitt bekommt einen anderen. `subdrop`
+  fällt mit Obertönen, weil Handys Bass unter etwa 200 Hz kaum wiedergeben. Neue Bässe auch mit `highpass=f=200` messen.
+- Letzte Stufe vor dem Komprimieren ist immer `CEILING`: Ziel sind höchstens −1 dBTP im fertigen Video, auch ohne Musik (68 von 70 Vorschauclips, größter Wert −0,5). Nachmessen am fertigen
+  MP4 mit `ebur128=peak=true`, nicht an der Zwischendatei, weil AAC darüber hinausschießt.
 - **Nicht mehr angeboten:** `embers`, `snow`, `rain`, `haze`, `leak`, `rays`, `puddle`, `raindrop`, `motes`, `confetti`, `frost`. Der Companion nimmt sie in
   alten Aufträgen noch an, die Webseite zeigt und sendet sie nicht mehr.
 
@@ -94,6 +98,14 @@ Nutzerwunsch 02.01.2027: „für jedes ACE ein vorgefertigte effekte … dann ei
 `sequences[].fx` ist eine Liste bekannter Kennungen, geprüft mit `cleanSceneFx()` und nur bei `style: "mix"`. `jobEdit()` hängt sie an den Schnitt,
 `sceneEdit()` entscheidet je Szene: eigene Effekte, dann der Satz aus `turns`, dann die Grundmischung `fx`, je Gruppe zählt der erste. Die Kill-Arten
 und ihre Sätze stehen nur auf der Webseite (`lib/killRegie.ts`), hier keine zweite Liste anlegen.
+
+### Eigener Schnitt je Szene (`video-edit-v9`)
+
+Nutzerwünsche 02.01.2027: „jede szene selber einstellen“, „themes verbinden … das jede map sein eigenes thema bekommt“.
+
+`sequences[].edit` ist `{ slow, fx }`, geprüft mit `cleanSceneEdit()`. Es ersetzt in dieser Szene Thema, Durchlauf und Zeitlupe des Videos, auch wenn fürs ganze
+Video kein Stil gewählt ist. Eine leere Liste heißt „ohne Stil“. Die Webseite rechnet Thema, Wechsel und Kill-Art vorher aus und schickt nur das
+Ergebnis. Alles, was je Szene rechnet, nimmt `sceneEdit(jobEdit(job), szene)`, auch die Stufe der Zeitlupe.
 
 ### 30 zusätzliche Bausteine und Schussschutz (`video-edit-v5`)
 
