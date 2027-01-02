@@ -22,12 +22,20 @@ Wetter, Farbe oder Rahmen, ist es kein Thema.
 
 Je Thema genau:
 
-1. **ein Filmlook**, für jede Szene gleich
+1. **ein Filmlook**, für jede Szene gleich (außer beim Wechsel, siehe unten)
 2. **eine starke Idee**, die den Kill erzählt (Tempo, Blick, Ton oder zweites Bild)
 3. **ein Übergang**, der zur Idee passt
-4. höchstens zwei leise Ergänzungen
+4. **viele passende Effekte** rund um dieselbe Idee, mindestens 10 je Szene (Nutzer 01.01.2027: „ich will mehr effekte im thema haben“), verteilt auf
+   Aufbau vor dem Kill, Wucht danach, Takt der Musik und mindestens zwei Soundeffekte
 
-Steigern statt häufen: Der letzte oder besonderste Kill bekommt am meisten, die übrigen weniger (`peak()` in `video-layers.mjs`).
+Oder ein Thema, das **von Szene zu Szene wechselt** (`turns`, Nutzer 02.01.2027: „themen die bestimmte effekte durch gehen“): Grundlage aus Takt, Tempo
+und Ton, dazu drei bis vier Sätze mit eigenem Look, Übergang und Bild. Die Looks unterscheiden sich deutlich, mindestens einer ist hell und klar (`vivid`,
+`crisp`). Nie zwei Effekte zugleich, die das Bild zerteilen (`reframe`, `barbeat`, `multiply`, `split`, `slices`, `wall`), sonst erkennt man nichts mehr.
+
+Nie: Wetter, Staub, Partikel oder eine gemalte Kugel (Nutzer 01.01.2027). Ein Effekt verändert das echte Spielbild, das Tempo oder den Ton, er klebt
+nichts darauf.
+
+Steigern: Der letzte oder besonderste Kill bekommt am meisten, die übrigen weniger (`peak()` in `video-layers.mjs`).
 
 ## 2. Filmlook (`video-tones.mjs`)
 
@@ -73,7 +81,7 @@ lesbar mindestens eine Sekunde, im Hochformat eigene Aufteilung. Ablauf für neu
 3. Ohne den Namen zu kennen sagen, was das Thema macht. Klappt das nicht, ist die Idee zu schwach.
 4. Alle Themen nebeneinander auf einen Bogen: Sehen zwei gleich aus, wird eins ersetzt.
 5. Bild auf dem Schuss vergrößern: Mündungsfeuer, Treffer und Gegner genau so sichtbar wie im Original?
-6. Ton messen: Der Kill ist nie leiser als ohne Effekt, nichts übersteuert.
+6. Ton messen: Der Kill ist nie leiser als ohne Effekt, nichts übersteuert, Soundeffekte sind auch mit Musik zu hören.
 7. `node --test tools/cs2-companion/test/video-edit.test.mjs`, danach Vorschauen und YouTube-Videos neu bauen (`docs/video-edit.md`).
 
 Ergebnis an den Nutzer: kurzes Video und Bildbogen, dazu offen, was nur gerechnet und nicht in CS2 aufgenommen wurde.

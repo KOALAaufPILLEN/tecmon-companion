@@ -3,6 +3,27 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.93.0 · Themen als Fragmovie: mehr Effekte, Soundeffekte, kein Wetter (02.01.2027)
+
+Nutzerwunsch vom 01.01.2027: „ich will mehr effekte im thema haben“, „keine wetter effekte oder staubpartikel die nur auf das bild gepackt werden“,
+„ein richtig geiles musikkalisches Fragmovie … mit krassen sfx sachen“. Stand: mit diesem Eintrag gemergt, die passende Webseite im selben
+Schritt. Geprüft mit Tests und fertig gerechneten Videos aus einer echten CS2-Szene, quer und als Short, Ton gemessen. Nicht geprüft: eine neue
+CS2-Aufnahme über die Webseite mit diesen Themen.
+
+- **Warum es zu wenig war:** Seit dem Schussschutz in 0.89.0 verschwanden rund um jeden Schuss auch Filmlook und Zeitlupe. Bei vielen
+  Schüssen blieb vom Thema kaum etwas übrig. Jetzt laufen Farbe, Kamerafahrt und Zeitlupe durch, nur auf dem Schuss selbst liegt weiter nichts.
+- **Acht Soundeffekte** (`video-edit-v6`): Einschlag, Kinoschlag, Spannungston, Bass-Drop, Sog, Luftzug, Ticken und Schuss-Echo. TecMon berechnet sie
+  selbst, es gibt keine fremden Aufnahmen. Der Schuss bleibt immer der lauteste Ton.
+- **Sechs Bildeffekte im Takt:** Farbschlag, Nachschlag, Balken im Takt, Vervielfachung, Rahmenwechsel und Zoomstoß.
+- **Neuer Look „Brillant“:** helle, klare Farben mit hartem Kontrast, ohne Farbstich.
+- **Jede Szene anders** (Wunsch vom 02.01.2027: „viele forgefertigte themen die bestimmte effekte durch gehen“): Ein Thema darf bis zu sechs Sätze von
+  Effekten mitbringen (`turns`). Szene für Szene kommt der nächste dran.
+- **Nachbilder nur noch direkt nach dem Kill:** Zehn Effekte wie Lichtspur, Relief oder Doppelbelichtung lagen bisher die ganze Szene über dem Bild und
+  machten es milchig oder grau. Jetzt sind sie gut eine Sekunde nach dem Treffer zu sehen, danach ist das Bild wieder klar.
+- **Geteilte Schärfe:** Die unscharfe Kante liegt neben dem Fadenkreuz und verdeckt den Gegner nicht mehr.
+- **Ruhigere Ränder:** Die Filmstreifen in „Filmrolle“ sind dunkel statt grellweiß, und der Druck in „Plakat“ ist violett statt blau.
+- **Kein Wetter, Staub oder Partikel mehr:** elf Effekte sind nicht mehr wählbar. Ältere Aufträge laufen weiter.
+
 ## 0.92.0 · Ein Video aus mehreren Demos (01.01.2027)
 
 Nutzerfrage vom 01.01.2027: „was ich wenn ich aus 10 demos die besten kills von mir haben möchte ?“. Stand: mit diesem Eintrag gemergt (PR #294,
