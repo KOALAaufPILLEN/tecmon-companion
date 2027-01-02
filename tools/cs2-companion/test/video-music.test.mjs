@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { tmpdir } from "node:os";
 import { mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
-import { alignParts, beatClock, cleanMusic, createMusicLibrary, layMusic, mixMusic, musicInput, MUSIC_CAPABILITY, MUSIC_LEVELS, MUSIC_TRACKS } from "../video-music.mjs";
+import { alignParts, beatClock, cleanMusic, createMusicLibrary, layMusic, MAX_SONGS, mixMusic, mixSongs, musicInput, MUSIC_CAPABILITY, MUSIC_V2_CAPABILITY, songFiles, songSpans, MUSIC_LEVELS, MUSIC_TRACKS } from "../video-music.mjs";
 import { MUSIC_COMMIT } from "../video-music-tracks.mjs";
 import { EDIT_STYLES, PLAIN_EDIT, planEdit } from "../video-edit.mjs";
 import { findShot, onShots, SHOT_WINDOW } from "../shot-onset.mjs";
@@ -272,4 +272,41 @@ test("Das Video entsteht mit Musik im Takt; scheitert die Mischung, entsteht es 
   }
   assert.match(jobProgress({ status: "branding", log: "Musik wird geladen …" }).detail, /Musik/);
   assert.match(jobProgress({ status: "branding", log: "Szenen werden bildgenau zusammengefügt und mit der Musik gemischt …" }).detail, /Musik gemischt/);
+});
+
+test("Mehrere Titel in einem Video: jeder Abschnitt hat seinen Drop auf seinem ersten Kill (video-music-v2)", () => {
+  const song = (id) => ({ ...MUSIC_TRACKS[id], id });
+  const [main, second] = [song("black-ice"), song("brass-knuckles")];
+  const music = { ...main, scenes: [main, main, second, second] };
+  const spans = songSpans(parts, music);
+  assert.deepEqual(spans.map(({ track, first, end }) => [track.id, first, end]), [["black-ice", 1, 4], ["brass-knuckles", 4, 6]]);
+  const plan = planEdit({ parts, scenes, fps: 60, edit: { style: "mix", slow: "some", fx: ["teal", "drop"] }, music });
+  assert.equal(plan.parts.flatMap((p) => p.hits).length, 7, "kein Kill fällt weg");
+  const starts = [0];
+  plan.parts.forEach((p) => starts.push(starts.at(-1) + p.duration));
+  const hits = plan.parts.flatMap((p, i) => p.hits.map((h) => starts[i] + h.t));
+  const songs = spans.map(({ track, first, end }) => {
+    const after = starts[first], until = starts[end], lead = hits.find((t) => t >= after && t < until);
+    const pieces = layMusic({ track, first: lead, duration: until, after });
+    assert.ok(pieces[0].at >= after - 1e-9 && Math.abs(pieces.at(-1).at + pieces.at(-1).to - pieces.at(-1).from - until) < 1e-6, "ein Titel bleibt in seinem Abschnitt");
+    const p = pieces.findLast((q) => q.at <= lead + 1e-6);
+    assert.ok(Math.abs(p.from + lead - p.at - track.hits[0]) < 1e-6, `${track.id}: Drop auf dem ersten Kill`);
+    return { track, pieces };
+  });
+  assert.ok(plan.parts[1].rhythm.lead && plan.parts[4].rhythm.lead && !plan.parts[3].rhythm.lead);
+  assert.ok(Math.abs(plan.parts[4].rhythm.beat - 60 / second.bpm) < 1e-9);
+  const graph = mixSongs({ songs, level: "normal", duration: plan.duration, hits, titles: [{ from: 0, to: 5 }] });
+  assert.match(graph, /\[1:a\][^;]*asplit=\d+\[m0\]/);
+  assert.match(graph, /\[2:a\]/);
+  assert.match(graph, /\[s0\]\[s1\]amix=inputs=2:duration=longest:normalize=0\[music\]/);
+  // Kommt ein Titel zweimal vor, ist er trotzdem nur ein Eingang; wechselt es zu oft, läuft der Haupttitel durch.
+  assert.equal(songFiles([...songs, songs[0]]).length, 2);
+  const many = Array.from({ length: MAX_SONGS + 1 }, (_, scene) => ({ scene, duration: 5 }));
+  assert.equal(songSpans(many, { ...main, scenes: many.map((_, i) => (i % 2 ? second : main)) }).length, 1);
+  // Aus dem Auftrag nur bekannte Kennungen, und nur neben einer gewählten Musik.
+  const withTracks = (music) => validateJob({ ...job, branding: music ? { music } : {}, sequences: job.sequences.map((s, i) => ({ ...s, track: ["neon-override", "../x"][i] })) }).sequences.map((s) => s.track);
+  assert.deepEqual(withTracks({ track: "black-ice" }), ["neon-override", undefined]);
+  assert.deepEqual(withTracks({ track: "neon-override" }), [undefined, undefined]);
+  assert.deepEqual(withTracks(null), [undefined, undefined]);
+  assert.equal(MUSIC_V2_CAPABILITY, "video-music-v2");
 });

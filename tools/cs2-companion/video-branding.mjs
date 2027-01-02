@@ -4,8 +4,8 @@ import { createReadStream } from "node:fs";
 import { createHash } from "node:crypto";
 import { sha256, BRANDING_FILES, MOTION_FILES, WORDMARK_SHA256, ADDRESS_SHA256 } from "./branding-assets.mjs";
 import { renderRewind, rewindCuts } from "./rewind.mjs";
-import { editGraph, editScenes, jobEdit, planEdit, PLAIN_EDIT } from "./video-edit.mjs";
-import { layMusic, mixMusic, musicInput } from "./video-music.mjs";
+import { editGraph, editScenes, jobEdit, planEdit, PLAIN_EDIT, withoutSlow } from "./video-edit.mjs";
+import { layMusic, mixSongs, musicInput, songFiles, songSpans } from "./video-music.mjs";
 import { CEILING } from "./video-sounds.mjs";
 import { onShots, soundShift } from "./shot-onset.mjs";
 import { badgeSeconds, validateJob } from "./job.mjs";
@@ -686,7 +686,8 @@ export async function renderBranding({
       const styles = [edit ?? PLAIN_EDIT];
       const scenes = await heardScenes();
       // Zeitlupe verlängert das Video; ein Short darf dadurch nicht über drei Minuten kommen.
-      if (job.short && edit && edit.slow !== "off") styles.push({ ...edit, slow: "off" });
+      const steady = job.short && edit && withoutSlow(edit);
+      if (steady) styles.push(steady);
       const attempts = [];
       // Zuerst mit den Kinofahrten; scheitert das, entsteht derselbe Schnitt ohne sie.
       const cinema = [];
@@ -774,18 +775,22 @@ export async function renderBranding({
         hits: part.scene === undefined ? [] : scenes[part.scene].kills.filter((k) => k.t >= 0 && k.t < part.duration),
       }));
       let duration = 0;
-      const hits = [], titles = [];
-      let first = null, last = 0;
+      const hits = [], titles = [], starts = [];
       cut.forEach((part, i) => {
+        starts.push(duration);
         hits.push(...part.hits.map((h) => duration + h.t));
         if (list[i].scene === undefined) titles.push({ from: duration, to: duration + part.duration });
-        else first ??= duration;
         duration += part.duration;
-        if (list[i].scene !== undefined) last = duration;
       });
-      const pieces = layMusic({ track: music, first: hits[0] ?? first ?? 0, duration: last || duration, after: first ?? 0 });
+      starts.push(duration);
+      // Je Abschnitt ein Titel; sein Drop fällt auf den ersten Kill dieses Abschnitts.
+      const songs = songSpans(list, music).map(({ track, first, end }) => {
+        const after = starts[first], until = starts[end];
+        return { track, pieces: layMusic({ track, first: hits.find((t) => t >= after && t < until) ?? after, duration: until, after }) };
+      });
+      if (songs.length > 1) progress(`Die Musik wechselt mit den Themen: ${songs.length} Abschnitte mit eigenem Titel.`);
       if (attempt) progress(`Musik im Takt: ${attempt.plan.onBeat} von ${hits.length} Kills liegen auf einem Schlag, ${attempt.plan.accents} davon auf einem Akzent des Titels.`);
-      return mixMusic({ track: music, level: job.branding.music?.level, pieces, duration, hits, titles });
+      return { songs, graph: mixSongs({ songs, level: job.branding.music?.level, duration, hits, titles }) };
     }
     /** Fertige Teile aneinanderhängen: Bild unverändert übernehmen, Ton einmal am Stück komprimieren, mit Musik gemischt. */
     function finish({ cuts, attempt }, parts) {
@@ -808,8 +813,10 @@ export async function renderBranding({
         });
         if (music) {
           try {
-            const graphName = await artifact(`${stage}-music.graph`, await mixFor(attempt, parts));
-            return await join(musicInput(music), [artifacts.get(graphName), { path: music.file, sha256: music.sha256 }], ["-/filter_complex", graphName, "-map", "[mix]"]);
+            const { songs, graph } = await mixFor(attempt, parts);
+            const graphName = await artifact(`${stage}-music.graph`, graph);
+            const tracks = songFiles(songs);
+            return await join(tracks.flatMap(musicInput), [artifacts.get(graphName), ...tracks.map(({ file, sha256 }) => ({ path: file, sha256 }))], ["-/filter_complex", graphName, "-map", "[mix]"]);
           } catch (error) {
             progress("Die Musik ließ sich nicht dazumischen, das Video entsteht ohne sie. " + error.message);
           }
@@ -819,7 +826,7 @@ export async function renderBranding({
     }
     /** FFmpeg-Weg ohne Rewind: Hier sind die Teile schon gerendert. */
     async function finishParts(exactCuts) {
-      if (exactCuts || job.branding.edit || music) {
+      if (exactCuts || jobEdit(job) || music) {
         const takes = parts.map((part) => ({
           inputs: ["-i", path.basename(part.path)],
           files: [lockedFile(part)],

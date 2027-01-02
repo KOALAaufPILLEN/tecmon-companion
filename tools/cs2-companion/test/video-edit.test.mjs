@@ -5,7 +5,7 @@ import path from "node:path";
 import { tmpdir } from "node:os";
 import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { rewindCuts } from "../rewind.mjs";
-import { cleanEdit, editEffects, editGraph, editScenes, planEdit, sceneEdit, MAX_TURNS, EDIT_FX, EDIT_V7_CAPABILITY, EDIT_V8_CAPABILITY, jobEdit, EDIT_STYLES, SLOW_LEVELS } from "../video-edit.mjs";
+import { cleanEdit, editEffects, editGraph, editScenes, planEdit, sceneEdit, MAX_TURNS, EDIT_FX, EDIT_V7_CAPABILITY, EDIT_V8_CAPABILITY, EDIT_V9_CAPABILITY, jobEdit, withoutSlow, EDIT_STYLES, SLOW_LEVELS } from "../video-edit.mjs";
 import { FIRE_FREE, KILL_FREE } from "../video-layers.mjs";
 import { shortZones } from "../short-stage.mjs";
 import { validateJob } from "../job.mjs";
@@ -103,6 +103,39 @@ test("Regie: eigene Effekte je Szene gehen Durchlauf und Grundmischung vor, gepr
     }
   }
   assert.equal(EDIT_V8_CAPABILITY, "video-edit-v8");
+});
+
+test("Eigener Schnitt je Szene: ersetzt Thema und Zeitlupe nur dort, auch ohne Stil fürs ganze Video (video-edit-v9)", () => {
+  const spec = (edit, cuts) => ({
+    format: "tecmon-cs2-job", version: 1, title: "Highlights", map: "de_dust2", tickRate: 64, branding: edit ? { edit } : {},
+    sequences: cuts.map((cut, i) => ({ startTick: 640 + i * 1000, endTick: 1152 + i * 1000, steamId: "76561198000000000", playerName: "A", slot: 1, kills: [[832 + i * 1000, 1, 0]], ...(cut ? { edit: cut } : {}) })),
+  });
+  const base = { style: "mix", slow: "off", fx: ["teal", "wipe"] };
+  const job = validateJob(spec(base, [null, { slow: "all", fx: ["mono", "gibt-es-nicht", "noir", 7] }, { slow: "nein" }, "mono"]));
+  assert.deepEqual(job.sequences.map((s) => s.edit), [undefined, { style: "mix", slow: "all", fx: sceneEdit({ style: "mix", fx: ["mono", "noir"], turns: [["mono"]] }, 0).fx }, { style: "mix", slow: "off", fx: [] }, undefined]);
+  const edit = jobEdit(job);
+  assert.deepEqual(sceneEdit(edit, 0), { style: "mix", slow: "off", fx: cleanEdit(base).fx });
+  assert.equal(sceneEdit(edit, 1), job.sequences[1].edit, "nichts vom Hauptthema bleibt übrig");
+  assert.deepEqual(sceneEdit(edit, 2).fx, []);
+  // Ohne Stil fürs ganze Video zählt die eigene Wahl trotzdem; alle anderen Szenen laufen normal.
+  const alone = jobEdit(validateJob(spec(null, [null, { slow: "few", fx: ["mono"] }])));
+  assert.equal(sceneEdit(alone, 0).style, "");
+  assert.deepEqual(sceneEdit(alone, 1).fx, ["mono"]);
+  assert.equal(jobEdit(validateJob(spec(null, [null]))), null);
+  // Zu lange Shorts versuchen es ohne Zeitlupe, dann auch ohne die der einzelnen Szenen.
+  assert.deepEqual(withoutSlow(edit).cuts.map((c) => c?.slow), [undefined, "off", "off", undefined]);
+  assert.equal(withoutSlow(withoutSlow(edit)), null);
+  // Im fertigen Schnitt: Zeitlupe nur in der einen Szene, und jede Szene sieht aus wie mit ihrer Wahl allein.
+  const at = parts.map((p, i) => ({ i, scene: p.scene })).filter((p) => p.scene !== undefined && scenes[p.scene].kills.length);
+  const cuts = scenes.map(() => null);
+  cuts[at[1].scene] = { style: "mix", slow: "all", fx: ["mono"] };
+  const mixed = { ...base, cuts }, plan = planEdit({ parts, scenes, fps: 60, edit: mixed });
+  for (const { i, scene } of at) {
+    assert.equal(plan.parts[i].slows.length > 0, scene === at[1].scene);
+    const graph = (e) => editGraph({ parts: [plan.parts[i]], fps: 60, duration: plan.parts[i].duration }, [parts[i]], { edit: e, width: 1920, height: 1080 }).graph;
+    assert.equal(graph(mixed), graph(cuts[scene] ?? base));
+  }
+  assert.equal(EDIT_V9_CAPABILITY, "video-edit-v9");
 });
 
 test("Flächen der Effekte machen eine Szene nie länger als ihren Ton", () => {

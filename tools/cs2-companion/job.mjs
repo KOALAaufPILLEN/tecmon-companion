@@ -1,7 +1,7 @@
-import { cleanEdit, cleanSceneFx } from "./video-edit.mjs";
+import { cleanEdit, cleanSceneEdit, cleanSceneFx } from "./video-edit.mjs";
 import { cleanTitles, MAP_TITLE, TEAM_TITLE, cleanTeam } from "./title-looks.mjs";
 import { cleanTitleMap } from "./title-map.mjs";
-import { cleanMusic } from "./video-music.mjs";
+import { cleanMusic, cleanTrack } from "./video-music.mjs";
 import { shareCode } from "./share-code.mjs";
 import { SCENE_LIMIT } from "./scene-limit.mjs";
 import { profileBadgeIds } from "./public/rewind/badges.js";
@@ -104,6 +104,8 @@ export function validateJob(value) {
     if (chickenLook && chicken === undefined) fail();
     if (s.keepStickers !== undefined && typeof s.keepStickers !== "boolean") fail();
     const fx = edit?.style === "mix" ? cleanSceneFx(s.fx) : [];
+    const cut = cleanSceneEdit(s.edit);
+    const track = music && cleanTrack(s.track);
     // Eingaben nur aus dem Auftrag, nie aus lokalen Tastatur- oder Mausereignissen.
     const inputs = cleanInputs(s.inputs, s.startTick, s.endTick, fail);
     const deathcam = text(s.deathcam, 32).trim();
@@ -128,6 +130,10 @@ export function validateJob(value) {
       ...(fire.length ? { fire: [...fire] } : {}),
       // Eigene Effekte dieser Szene (video-edit-v8): nur bekannte Kennungen, nur im Effekt-Modus.
       ...(fx.length ? { fx } : {}),
+      // Eigener Schnitt dieser Szene (video-edit-v9): Zeitlupe und Effekte statt der Wahl fürs ganze Video.
+      ...(cut ? { edit: cut } : {}),
+      // Eigener Titel dieser Szene (video-music-v2), nur wenn das Video Musik hat.
+      ...(track && track !== music.track ? { track } : {}),
       ...(badges.length ? { badges } : {}),
       // Erst in dieser Szene verdient (badge-times-v1): [Kennung, Tick]. Fehlt das Feld, warten nur Serien auf ihren Kill.
       ...(badges.length && badgeAt ? { badgeAt } : {}),

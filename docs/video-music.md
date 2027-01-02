@@ -24,6 +24,12 @@ der Webseite im Demo-Manager, Schritt „Skins & Look“. Vorgewählt ist nichts
    Übersteuern. „Leise“, „Normal“ und „Laut“ ändern nur das Verhältnis zum Spielton.
 7. **Fehler:** Fehlt der Titel oder scheitert die Mischung, entsteht das Video ohne Musik. Das Protokoll nennt den Grund.
 
+## Mehrere Songs in einem Video (`video-music-v2`)
+
+`sequences[].track` nennt für eine Szene einen anderen Titel als `branding.music`, nur neben einer gewählten Musik. `songSpans()` macht daraus Abschnitte:
+Jeder hat eigenen Takt, eigene Akzente und seinen zweiten Drop auf seinem ersten Kill. Ein Spielerwechsel gehört noch zum Song davor. Mehr als `MAX_SONGS`
+(24) Wechsel gibt es nicht, dann läuft der Hauptsong durch. Lautstärke, Ducking und Grenzen gelten für alle Songs gemeinsam (`mixSongs()`).
+
 ## Woher die Dateien kommen
 
 Die Titel liegen als AAC unter `assets/video-music-v1/`. Der Companion lädt nur den gewählten Titel (etwa 1 MB) von einem festen Commit,

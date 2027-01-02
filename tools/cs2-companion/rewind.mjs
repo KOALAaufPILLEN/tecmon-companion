@@ -9,7 +9,7 @@ import { mapStats } from "./title-map.mjs";
 import { drawRewind, readRewindFiles, systemEdge } from "./rewind-renderer.mjs";
 import { inParallel } from "./parallel.mjs";
 import { enemyChains, enemyWindows } from "./enemy-view.mjs";
-import { retime } from "./video-edit.mjs";
+import { jobEdit, retime } from "./video-edit.mjs";
 import { composeShort, enemyFields, shortEnemies, shortViews, shortZones } from "./short-stage.mjs";
 
 const locked = (source) => ({ path: source.file, sha256: source.sha256 });
@@ -114,7 +114,7 @@ export async function renderRewind({
   const { scenes, featured } = planRewind(job, sources, fps);
   // Mit Edit-Stil bleibt das Overlay eine eigene Bildspur: Zoom, Farben und Balken treffen so nur das Spiel.
   // Auch Gegner-Sicht und Kinofahrt liegen unter dem Overlay.
-  const separate = Boolean(job.branding.edit) || sources.some((s) => s.enemies?.length || s.cinema);
+  const separate = Boolean(jobEdit(job)) || sources.some((s) => s.enemies?.length || s.cinema);
   const switchSeconds = snap(SWITCH_SECONDS, fps);
   // Intro und Outro sind Pflicht, gewählt wird nur ihr Aussehen (title-looks-v1).
   const titles = Object.fromEntries(["intro", "outro"].map((kind) => {

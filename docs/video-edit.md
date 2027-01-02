@@ -99,6 +99,14 @@ Nutzerwunsch 02.01.2027: „für jedes ACE ein vorgefertigte effekte … dann ei
 `sceneEdit()` entscheidet je Szene: eigene Effekte, dann der Satz aus `turns`, dann die Grundmischung `fx`, je Gruppe zählt der erste. Die Kill-Arten
 und ihre Sätze stehen nur auf der Webseite (`lib/killRegie.ts`), hier keine zweite Liste anlegen.
 
+### Eigener Schnitt je Szene (`video-edit-v9`)
+
+Nutzerwünsche 02.01.2027: „jede szene selber einstellen“, „themes verbinden … das jede map sein eigenes thema bekommt“.
+
+`sequences[].edit` ist `{ slow, fx }`, geprüft mit `cleanSceneEdit()`. Es ersetzt in dieser Szene Thema, Durchlauf und Zeitlupe des Videos, auch wenn fürs ganze
+Video kein Stil gewählt ist. Eine leere Liste heißt „ohne Stil“. Die Webseite rechnet Thema, Wechsel und Kill-Art vorher aus und schickt nur das
+Ergebnis. Alles, was je Szene rechnet, nimmt `sceneEdit(jobEdit(job), szene)`, auch die Stufe der Zeitlupe.
+
 ### 30 zusätzliche Bausteine und Schussschutz (`video-edit-v5`)
 
 Die Gruppe `memory` läuft seit 0.94.0 nur noch als Nachbild direkt nach einem Kill (`AFTERIMAGE`, gut eine Sekunde, weich ein- und ausgeblendet).
