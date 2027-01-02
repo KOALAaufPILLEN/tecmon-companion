@@ -687,6 +687,10 @@
 - Muster nur als feste Kennung; die Bilder liegen ausschließlich im Modellpaket (`pattern-<id>.jpg` in
   `desktop-bot-model.zip`, Quelle `scripts/figure-3d/patterns/`). `PatternIds` in `TecMon.cs` und `PATTERN_IDS` gleich halten,
   nur anhängen. Nie Bilder, Pfade oder URLs aus Dateien oder vom Netz laden.
+- „Carbon Gewebe“ (`carbon-weave`, Nutzerwunsch 02.01.2027, „carbon gibt halt wirklich mehr dazu“) ist die Ausnahme: im Code berechnet (`Weave()`
+  in `TecMon.cs`), ohne Bilddatei, mit Relief und Rauheit je Bildpunkt (`WeaveAt()`, `Relight()`). Das alte „Carbon“ und alle bisherigen Muster
+  bleiben unverändert. `Relight()` rechnet mit denselben Lichtformeln wie `Render()` je Eckpunkt, beides nur gemeinsam ändern. Weitere Muster mit
+  Relief nur mit eigenem Nutzerentscheid, weil sie je Pose mehr Rechenzeit kosten; vorher auf dem PC messen. `ReliefSelfTest` nicht lockern.
 - Design-Dateien `.tecmon-design`: `{format:"tecmon-figure-design", version:1, name, …}` mit denselben Feldern, höchstens
   2 MB, Name höchstens 40 Zeichen ohne Steuerzeichen. Vor dem Anwenden vollständig prüfen; Laden ist nur ein Entwurf,
   übernommen wird erst mit „Speichern“ über `/api/figure-paint`.

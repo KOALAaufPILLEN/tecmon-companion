@@ -3,6 +3,33 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.97.0 · Carbon mit Relief (02.01.2027)
+
+Nutzerwunsch vom 02.01.2027: „ja das und auch vllt bessere materiale für den companion ? :D“, nach der Probe mit drei Materialien: „carbon gibt halt
+wirklich mehr dazu“. Stand: mit diesem Eintrag gemergt.
+
+- Neues Muster und neuer Effekt **„Carbon Gewebe“** im Malstudio: geköperte Kohlefaser, deren Fäden das Licht je nach Richtung anders fangen. Beim
+  Drehen wandert der Glanz über das Gewebe. Lässt sich mit jeder Pinselfarbe einfärben, etwa rot.
+- Das bisherige „Carbon“, das Design „Carbon Racer“ und alle gespeicherten Bemalungen bleiben unverändert.
+- Das Gewebe wird beim Start berechnet, ohne neue Bilddatei. Das Modellpaket bleibt gleich, niemand lädt es neu. Die Idee stammt aus einer Probe mit
+  Material Maker, aus dem Programm ist nichts enthalten.
+- Entwürfe mit „Carbon Gewebe“ brauchen diese Version. Ältere Companions können sie nicht laden.
+- Geprüft unter Windows: nativer Selbsttest grün, 262 von 264 Bildern der Skin-Prüfung Byte für Byte wie vorher, die zwei übrigen (Studio-Fenster)
+  unterscheiden sich nur im Fokusrahmen eines Reiters. Gemessen auf einem i9-13900HX: Eine neu gezeichnete Pose kostet mit dem Gewebe 0 bis 7 % mehr
+  Rechenzeit als mit dem alten Carbon. Das Berechnen beim Start dauert rund 70 ms.
+- Nicht geprüft: schwächere PCs.
+
+## 0.96.1 · Soundeffekte auch am Handy (02.01.2027)
+
+Nutzerentscheid vom 02.01.2027 („ja“ zu den drei Korrekturen am Ton). Stand: mit 0.97.0 gemergt (PR #301).
+
+- **Bass-Drop** ist auch auf Lautsprechern ohne tiefen Bass zu hören: Spitze ab 200 Hz vorher −24 dB, jetzt −13 dB. Der tiefe Bass bleibt.
+- **Luftzug** hat drei Fassungen statt einer. Zwei Schnitte nacheinander klingen nie gleich, das fertige Video ist trotzdem jedes Mal dasselbe.
+- **Spitzen:** Vor dem Komprimieren ist der Ton auf −1,9 dB begrenzt. Ziel im fertigen Video ist höchstens −1 dBTP; gemessen an allen 70 neuen
+  Vorschauclips halten es 68 ein, „Karussell“ und „Gezeichnet und echt“ liegen durch AAC bei −0,5 und −0,7. Nichts übersteuert. Die Lautstärke insgesamt bleibt gleich, der Ton verschiebt sich nicht.
+- Keine neue Capability, Aufträge der Webseite bleiben gleich. Die Vorschauclips der Webseite haben bis zum nächsten Rechnen noch den alten Ton.
+- Nicht geprüft: eine neue Aufnahme in CS2 und der Ton mit den Ohren.
+
 ## 0.96.0 · Jede Kill-Art mit eigenen Effekten (02.01.2027)
 
 Nutzerwunsch vom 02.01.2027: „schauen das die Effekte sich etwas abwechseln und nicht jeder kill dann gleich ist“. Stand: mit diesem Eintrag gemergt

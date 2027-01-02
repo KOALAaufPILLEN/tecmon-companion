@@ -19,7 +19,7 @@ const rgb = (c) => Array.isArray(c) && c.length === 3 && c.every((v) => inRange(
    5 Seitenringe, 6 Leuchten, 7 Fugen, 8 Visierglas. 0 = ganze Figur in der Teilmaske. */
 export const PART_COUNT = 21, FINISHES = 20; // 8–13 (Holo, Neon, Gold, Satin, Lack, Perlmutt) seit 0.64, 14–19 (Chamäleon, Glitzer, Glut, Frost, Samt, Eloxiert) seit 0.67
 /* Muster stecken nur im Modellpaket der Figur; hier stehen nur ihre festen Kennungen (nur anhängen). */
-export const PATTERN_IDS = ['carbon','hex','cyber','kaiju','lava','dragon','shadow','anime','sakura','tone','camo','galaxy','holo','ice','tiger','brushed'];
+export const PATTERN_IDS = ['carbon','hex','cyber','kaiju','lava','dragon','shadow','anime','sakura','tone','camo','galaxy','holo','ice','tiger','brushed','carbon-weave'];
 const PART_CHARS = Math.ceil(PAINT_SIZE * PAINT_SIZE / 3) * 4;
 export const PACK_ATLAS_IDS = Object.freeze(['cyber-v2','kaiju-v2','shadow-v2','anime-v2','sakura-v2','tone-v2','lava-v2','dragon-v2','ice-v2','galaxy-v2','holo-v2','tiger-v2','carbon-v2','camo-v2','hex-v2','abyss-v2','relic-v2','porcelain-v2','copper-v2','synth-v2','toxic-v2','scarab-v2','storm-v2','obsidian-v2','opal-v2','skull-v2','kaiju-v3','skull-v3','koi-v2','aurora-v2','candy-v2','reef-v2','prototype-v2','hoard-v2','prism-v2','damascus-v2','bloodmoon-v2','circuit-v2','wasteland-v2','marble-v2','sakura-night-v2','beast-v2']);
 export const ATLAS_IDS = Object.freeze(['cyber','kaiju','shadow','anime','sakura','tone','lava','dragon','ice','galaxy','holo','tiger','carbon','camo','hex', ...PACK_ATLAS_IDS]);
