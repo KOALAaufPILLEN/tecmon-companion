@@ -111,20 +111,25 @@
   `EDIT_FX`, Reihenfolge und Gruppen (`one`: eine Farbe, ein Moment, ein Zusatzbild) löst `cleanFx()` auf. Neue Bausteine nur anhängen,
   mit neuer Capability und Vorschau (`fx-<id>`); sie bestehen aus denselben Werten wie die Stile und halten dieselben Grenzen ein. Namen
   eigener Modi bleiben auf der Webseite. Den Test über alle Paare nicht lockern.
-- `video-edit-v5` schützt in beiden Formaten alle bekannten Schüsse, auch Fehlschüsse. Von 300 ms vor bis 250 ms nach dem
-  Schuss bleibt das Spielbild frei von Effekten. Überlappende Fenster zusammenhalten. Das Musiktempo darf die geschützten
+- `video-edit-v5` schützt in beiden Formaten alle bekannten Schüsse, auch Fehlschüsse. Rund um jeden Kill (200 ms davor bis
+  220 ms danach, `KILL_FREE`) und jeden anderen Schuss (60 bis 120 ms, `FIRE_FREE`) bleibt das Spielbild frei von Effekten. Filmlook, Kamerafahrt und die Zeitlupe nach dem Kill laufen weiter (Nutzer 01.01.2027, „warum
+  sind es jetzt im thema so wenig effekte“), sonst reißt jedes Thema beim Schießen ab. Überlappende Fenster zusammenhalten. Das Musiktempo darf die geschützten
   Vorwärtsabschnitte nicht verändern. Bei neuen Effekten mit `scripts/check-fire-frames.mjs` die neutralen Bilder vergleichen.
 - `video-edit-v4` (Nutzerwunsch 01.01.2027, „die Effekte einzeln sollten deutlich mehr sein“): 58 weitere Bausteine und die Gruppen Stimmung und
-  Übergang (je höchstens einer), Filmlooks nur in `video-tones.mjs`, Ebenen nur in `video-layers.mjs`, ohne Bilddateien. Partikel sind Stimmung in
-  der Luft und blenden rund um jeden Schuss aus, nie aus Waffe oder Treffer. Übergänge decken nie einen Kill ab. Effekte mit eigenem Ton machen
+  Übergang (je höchstens einer), Filmlooks nur in `video-tones.mjs`, Ebenen nur in `video-layers.mjs`, ohne Bilddateien. Übergänge decken nie einen Kill ab. Effekte mit eigenem Ton machen
   keinen Kill leiser. Neue Bausteine immer mit dem ganzen Bestand vergleichen und zu Ähnliches ersetzen. Jeder muss im Querformat und im Short
   ansehbar geprüft sein.
+- `video-edit-v6` (Nutzerwunsch 01.01.2027, „keine wetter effekte oder staubpartikel die nur auf das bild gepackt werden oder künstlich eine kugel“,
+  „musikkalisches Fragmovie … mit krassen sfx sachen“): acht Soundeffekte (`video-sounds.mjs`), sechs Bildeffekte im Takt und der Look `vivid`. Töne nur in FFmpeg
+  berechnet, nie Tondateien oder fremde Aufnahmen. Anläufe enden vor dem Schuss, Wucht beginnt danach, der Kill wird nie leiser und nichts
+  übersteuert. Wetter, Staub und Partikel (`embers` bis `frost`) bleiben nur für alte Aufträge lesbar, nicht wieder anbieten und nichts Neues dieser Art.
 - Kein Licht, das quer über dem Bild liegt (Nutzer 01.01.2027, „die blauen effekte überlagern alles“, „farbstrahlen entfernst“): keine Lichtstreifen, Laser oder
   Scheinwerferkegel in Farbe. Lichter bleiben in jedem Filmlook fast neutral, geprüft auch auf einer hellen Karte. Kräftige Farbe gehört in die Schatten.
 - Effekte zur Musik (Nutzerwunsch 01.01.2027, „ein Thema was passend zur Musik geht“): `drop`, `beatcut`, `onbeat` und `club` lesen den Takt aus
   `part.rhythm` (`rhythms()`), nie eigene Zeiten. Ohne Musik gilt `QUIET_BEAT`. Rund um einen Schuss springt nichts.
 - Qualität der Themen (Nutzer 01.01.2027, „die 30 themen sind alle schrecklich“): ein Filmlook für das ganze Video, ein Übergang und eine starke
-  Idee, die den Kill erzählt. Kein Thema, das nur Wetter, Farbe oder einen Rahmen dazulegt. Vor neuen Themen den Skill `video-effekte` lesen und
+  Idee, die den Kill erzählt, dazu viele passende Effekte in Bild, Tempo und Ton (Nutzer 01.01.2027, „ich will mehr effekte im thema haben“). Kein
+  Thema, das nur Farbe oder einen Rahmen dazulegt. Vor neuen Themen den Skill `video-effekte` lesen und
   Bildbögen an echten Kills ansehen.
 - Fertige Designs (Nutzerwunsch 31.12.2026, „10-15 forgefertigte designs“) und Themen sind Mischungen dieser Bausteine; ihre Liste steht nur auf
   der Webseite (`EDIT_DESIGNS`), hier keine zweite anlegen. Frühere Kinoeffekte nur als umgebaute Bausteine nach `docs/video-edit.md`, nichts Gemaltes zurückholen.
@@ -166,6 +171,10 @@
 - Vorbild für den Stil ist expose.gg: nur die Schnittidee, nie Grafiken, Namen oder Texte von dort. Nachtkarten, andere
   Himmel und farbiger Rauch brauchen einen eigenen Nutzerentscheid. Details in [Videostil](docs/video-edit.md).
 
+- `turns` in `branding.edit` (Teil von `video-edit-v6`, Nutzerwunsch 02.01.2027, „themen die bestimmte effekte durch gehen“): höchstens `MAX_TURNS` (6) Sätze, jeder
+  über `cleanFx()` geprüft, nur bei `mix`. Je Szene gilt `sceneEdit()`: der nächste Satz vor der Grundlage, eine Wahl je Gruppe. Alles, was je Szene
+  rechnet, nimmt `sceneEdit()`, nie `edit.fx` direkt.
+
 ## Musik in Videos (`video-music.mjs`, Nutzerentscheid 31.12.2026, ab 0.86.0)
 
 - `video-music-v1`: 22 eigene Instrumentals, die der Nutzer mit ChatGPT hat erstellen lassen (ersetzt „keine Musik“ vom 27.12.2026 nur
@@ -202,7 +211,9 @@
 
 ## Anzahl der Szenen (`scene-limit.mjs`, Nutzerfrage 01.01.2027 „warum so wenig szenen ?“, ab 0.91.0)
 
-- `scenes-100-v1`: höchstens `SCENE_LIMIT` (100) Szenen je Auftrag, eigene Intros zählen mit, dazu weiter höchstens 20 Minuten Spielszenen. Die Zahl
+- `scenes-500-v1` (ab 0.94.0, Nutzerwunsch 02.01.2027 „ohne längen begrenzung“): höchstens `SCENE_LIMIT` (500) Szenen je Auftrag, eigene Intros zählen
+  mit, keine Grenze für die Länge des Videos. Nur eine einzelne Szene bleibt bei höchstens 20 Minuten. Keine neue Gesamtgrenze einbauen; Wartezeiten und
+  Puffer müssen mit der Länge wachsen (`recordMinutes()`). `scenes-100-v1` wird für ältere Webseiten weiter gemeldet. Die Zahl
   steht nur in `scene-limit.mjs` und gleich in `lib/demoReplay/sceneLimit.ts` der Webseite. Eine andere Zahl braucht eine neue Capability,
   sonst bietet die Webseite älteren Companions zu viel an.
 - Über `SOFT_SCENES` (40) Szenen werden die Teile hart aneinandergehängt statt weich überblendet, weil eine Blende alle Teile zugleich in einem
@@ -211,7 +222,7 @@
 ## Ein Video aus mehreren Demos (`multi-demo.mjs`, Nutzerwunsch 01.01.2027 „aus 10 demos die besten kills von mir“, ab 0.92.0)
 
 - `multi-demo-v1`: `demos` mit 2 bis `MAX_DEMOS` (10) Einträgen aus Karte und optionalem Share-Code, je Szene `demo` als Nummer. Jede Demo braucht
-  mindestens eine Szene. Szenen-Limit und 20 Minuten gelten für das ganze Video, nicht je Demo. Ohne `demos` bleibt alles wie bisher.
+  mindestens eine Szene. Das Szenen-Limit gilt für das ganze Video, nicht je Demo. Ohne `demos` bleibt alles wie bisher.
 - Jede Demo wird wie ein gewöhnlicher Auftrag aufgenommen (`demoJob()`), geschnitten wird einmal über alle. Karte einer Szene nur über
   `sceneMap()`, nie `job.map`. CS2 startet je Demo neu; CS2 dabei nie beenden und `SETTLE` nicht kürzen.
 - Scheitert eine Demo, entsteht das Video aus den übrigen, mit Grund in `skipped` (nur über `cleanReason()`). Nach `GIVE_UP` (2) Fehlern

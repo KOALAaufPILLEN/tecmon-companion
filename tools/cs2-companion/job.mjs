@@ -79,6 +79,8 @@ export function validateJob(value) {
     if (s.slot !== undefined && (!Number.isSafeInteger(s.slot) || s.slot < 1 || s.slot > 64)) fail();
     if (demos ? !(Number.isSafeInteger(s.demo) && s.demo >= 0 && s.demo < demos.length) : s.demo !== undefined) fail();
     ticks += s.endTick - s.startTick;
+    // Das Video darf beliebig lang sein; eine einzelne Szene über 20 Minuten gibt es in keinem Match.
+    if ((s.endTick - s.startTick) / value.tickRate > 1200) fail();
     const cuts = cameraCuts(s.cuts, s.startTick, s.endTick, fail);
     const kills = killMarks(s.kills, s.startTick, s.endTick, fail);
     // Nur aufsteigende Ticks der aufgenommenen Spieler. Keine Namen oder Waffendaten.
@@ -149,8 +151,6 @@ export function validateJob(value) {
   if (sequences.reduce((sum, s) => sum + (s.enemies?.length ?? 0), 0) > MAX_ENEMY_TAKES) fail();
   if (sequences.filter((s) => s.cinema).length > MAX_CINEMA) fail();
   if (sequences.filter((s) => s.cinema?.shot === "hero").length > MAX_HERO) fail();
-  if (ticks / value.tickRate > 1200)
-    throw new Error("Ein Auftrag darf höchstens 20 Minuten enthalten.");
   if (short && ticks / value.tickRate > SHORT_GAMEPLAY_SECONDS)
     throw new Error("Ein YouTube Short darf inklusive Intro und Outro höchstens 3 Minuten lang sein. Bitte höchstens 2:50 Spielszenen auswählen.");
   return {

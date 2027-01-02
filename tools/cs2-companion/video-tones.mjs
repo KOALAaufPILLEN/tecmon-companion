@@ -28,6 +28,8 @@ export const TONES = Object.freeze({
   cctv: { gain: 1.06, pivot: 0.45, slope: 7, own: 0.06, cool: [0.72, 1.08, 0.86], warm: [0.9, 1.05, 0.92], apart: [0.5, 1], dark: [0, 0.016, 0.01], glow: [0.4, 0], rim: 4.2, grain: 10 },
   twotone: { gain: 1, pivot: 0.47, slope: 6.8, own: 0.16, cool: [1, 0.68, 1.42], warm: [1.16, 1, 0.66], apart: [0.16, 0.86], dark: [0.014, -0.004, 0.022] },
   fever: { gain: 1.05, pivot: 0.48, slope: 8.2, own: 0.16, cool: [1.95, 0.72, 0.78], warm: [1.1, 1, 0.84], apart: [0.16, 0.6], dark: [0.022, -0.004, 0.002], glow: [0.5, 0.4], rim: 4.4, grain: 8 },
+  // Hell und klar statt düster: kräftige eigene Farben, tiefes Schwarz, kaum Rand und kaum Korn.
+  vivid: { gain: 1.3, pivot: 0.43, slope: 7, own: 0.96, cool: [0.86, 1, 1.15], warm: [0.96, 1, 1.07], apart: [0.1, 0.9], dark: [0, 0.002, 0.006], glow: [0.4, 0.1], rim: 9, grain: 3 },
   // Unterlagen für Effekte mit eigenem Bild, nicht einzeln wählbar.
   stage: { gain: 1.1, pivot: 0.49, slope: 7.2, own: 0.5, cool: [0.86, 0.97, 1.1], warm: [1.01, 1, 0.98], apart: [0.15, 1], dark: [0, 0.003, 0.012], glow: [0.5, 0.35] },
   ash: { gain: 0.96, pivot: 0.48, slope: 7.4, own: 0.34, cool: [0.92, 0.95, 1.05], warm: [1.14, 0.99, 0.82], apart: [0.2, 0.95], dark: [0.006, 0.002, 0.01], glow: [0.5, 0.35], rim: 4.6 },

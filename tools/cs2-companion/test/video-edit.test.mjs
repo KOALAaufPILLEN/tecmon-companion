@@ -5,7 +5,8 @@ import path from "node:path";
 import { tmpdir } from "node:os";
 import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { rewindCuts } from "../rewind.mjs";
-import { cleanEdit, editEffects, editGraph, editScenes, planEdit, EDIT_FX, EDIT_STYLES, SLOW_LEVELS } from "../video-edit.mjs";
+import { cleanEdit, editEffects, editGraph, editScenes, planEdit, sceneEdit, MAX_TURNS, EDIT_FX, EDIT_STYLES, SLOW_LEVELS } from "../video-edit.mjs";
+import { FIRE_FREE, KILL_FREE } from "../video-layers.mjs";
 import { shortZones } from "../short-stage.mjs";
 import { validateJob } from "../job.mjs";
 import { jobProgress } from "../job-progress.mjs";
@@ -29,6 +30,12 @@ test("Der Edit-Stil nimmt nur bekannte Kennungen aus dem Auftrag", () => {
   assert.equal(branding({}).edit, undefined, "ältere Aufträge bleiben gleich");
 });
 
+/** Alles, was eine Szene sieht: erst der durchlaufende Look, dann die Effekte, die rund um jeden Schuss verschwinden. */
+const look = (args) => {
+  const all = editEffects(args);
+  return { ...all, filters: [all.base, all.filters].filter(Boolean).join(",") };
+};
+
 const parts = [
   { kind: "rewind-intro", duration: 5 },
   { kind: "scene", scene: 0, duration: 14 },
@@ -42,6 +49,34 @@ const scenes = [
   { kills: [{ t: 3.3, count: 1, finale: true }], keepHead: true },
   { kills: [], keepHead: false },
 ];
+
+test("Durchlauf: Die Effekte wechseln von Szene zu Szene, geprüft wie jede Mischung", () => {
+  const edit = cleanEdit({ style: "mix", slow: "some", fx: ["impact", "bleach"], turns: [["steel", "spin", "movie=x"], ["nix"], "cyber", ["cyber", "neon", "mirror"]] });
+  assert.deepEqual(edit, { style: "mix", slow: "some", fx: ["bleach", "impact"], turns: [["steel", "spin"], ["mirror", "cyber"].sort((a, b) => Object.keys(EDIT_FX).indexOf(a) - Object.keys(EDIT_FX).indexOf(b))] });
+  assert.equal(cleanEdit({ style: "mix", turns: Array(40).fill(["push"]) }).turns.length, MAX_TURNS);
+  assert.equal(cleanEdit({ style: "mix", slow: "off", fx: [], turns: [[], null] }), null);
+  assert.equal("turns" in cleanEdit({ style: "hard", slow: "off", turns: [["push"]] }), false, "fertige Stile haben keinen Durchlauf");
+  // Der Wechsel geht vor, danach beginnt er von vorn; Intro und Outro bleiben außen vor.
+  assert.ok(sceneEdit(edit, 0).fx.includes("steel") && !sceneEdit(edit, 0).fx.includes("bleach"));
+  assert.ok(sceneEdit(edit, 1).fx.includes("cyber") && sceneEdit(edit, 1).fx.includes("impact"));
+  assert.deepEqual(sceneEdit(edit, 2), sceneEdit(edit, 0));
+  assert.deepEqual(sceneEdit(edit, undefined).fx, edit.fx);
+  // Jede Szene sieht genau so aus, als hätte man ihre Mischung allein gewählt.
+  const whole = planEdit({ parts, scenes, fps: 60, edit });
+  assert.equal(whole.parts.flatMap((p) => p.hits).length, 4);
+  for (const i of [1, 3, 4]) {
+    const size = { width: 1920, height: 1080 }, graph = (e) => editGraph({ parts: [whole.parts[i]], fps: 60, duration: whole.parts[i].duration }, [parts[i]], { edit: e, ...size }).graph;
+    assert.equal(graph(edit), graph(sceneEdit(edit, parts[i].scene)), `Szene ${parts[i].scene}`);
+  }
+  assert.notEqual(editGraph(whole, parts, { edit, width: 1920, height: 1080 }).graph, editGraph(whole, parts, { edit: { ...edit, turns: undefined }, width: 1920, height: 1080 }).graph);
+});
+
+test("Flächen der Effekte machen eine Szene nie länger als ihren Ton", () => {
+  // Masken und Flächen laufen etwas über; ohne Schuss in der Szene hat sie früher niemand gekürzt.
+  const only = [parts[4]], plan = planEdit({ parts, scenes, fps: 60, edit: { style: "mix", slow: "some", fx: ["heart"] } });
+  const { graph } = editGraph({ parts: [plan.parts[4]], fps: 60, duration: plan.parts[4].duration }, only, { edit: { style: "mix", slow: "some", fx: ["heart"] }, width: 1920, height: 1080 });
+  assert.ok(graph.includes(`trim=end_frame=${plan.parts[4].frames}[v0]`), graph.slice(0, 300));
+});
 
 test("Kein Kill fällt weg, die Bilder gehen genau auf und nur Vor- und Nachlauf werden kürzer", () => {
   for (const style of Object.keys(EDIT_STYLES))
@@ -117,7 +152,7 @@ test("Der Graph besteht nur aus festen Filtern; Blitze kommen höchstens dreimal
       assert.equal(/\[t1\]overlay/.test(graph), EDIT_STYLES[style].bars && width > height, "Kinobalken nur im Querformat");
     }
   const close = { hits: Array.from({ length: 6 }, (_, i) => ({ t: 1 + i * 0.1, count: i + 1, slow: 0 })), duration: 4 };
-  const { filters } = editEffects({ part: close, style: "hard", fps: 60, width: 1920, height: 1080, index: 0 });
+  const { filters } = look({ part: close, style: "hard", fps: 60, width: 1920, height: 1080, index: 0 });
   const flash = filters.match(/eq=brightness='min\(0\.6,(.*?)\)':eval/)[1].match(/gte\(t,([\d.]+)\)/g).map((x) => Number(x.slice(6, -1)));
   assert.ok(flash.every((t, i) => !i || t - flash[i - 1] >= 0.33));
 });
@@ -144,7 +179,9 @@ test("Eigener Modus: nur bekannte Bausteine, je Gruppe einer, feste Reihenfolge"
     // Ab video-edit-v5.
     "diopter", "miniature", "reedglass", "undertow", "puddle", "origami", "porthole", "contact", "anvil", "raindrop",
     "chronicle", "tide", "traces", "shadows", "rings", "imprint", "crescent", "accordion", "timedial", "exposure",
-    "press", "inlay", "strata", "fibre", "clay", "stencil", "motes", "confetti", "frost", "linen"]);
+    "press", "inlay", "strata", "fibre", "clay", "stencil", "motes", "confetti", "frost", "linen",
+    // Ab video-edit-v6.
+    "impact", "braam", "riser", "subdrop", "suction", "whoosh", "clockwork", "retrigger", "pump", "rebound", "barbeat", "multiply", "vivid", "reframe", "burst"]);
   assert.deepEqual(cleanEdit({ style: "mix", slow: "few", fx: ["tempo", "gold", "neon", "bars", "bars", "movie=x", 7, "constructor", "comic", "replay"], extra: 1 }),
     { style: "mix", slow: "few", fx: ["gold", "comic", "bars", "tempo"] });
   assert.deepEqual(cleanEdit({ style: "mix", slow: "all" }), { style: "mix", slow: "all", fx: [] }, "nur Zeitlupe ist erlaubt");
@@ -172,14 +209,14 @@ test("Jede Mischung ergibt einen vollständigen Schnitt: kein Kill fehlt, jeder 
       void inputs;
     }
   const part = { hits: [{ t: 1.25, count: 3, slow: 0.8 }], duration: 5 };
-  const look = (fx) => editEffects({ part, style: { style: "mix", slow: "some", fx }, fps: 60, width: 1920, height: 1080, index: 0 });
-  assert.match(look(["gold", "tunnel", "shift"]).filters, /vignette[\s\S]*/);
+  const seen = (fx) => look({ part, style: { style: "mix", slow: "some", fx }, fps: 60, width: 1920, height: 1080, index: 0 });
+  assert.match(seen(["gold", "tunnel", "shift"]).filters, /vignette[\s\S]*/);
   assert.equal(new Set(Object.keys(EDIT_FX).filter((id) => EDIT_FX[id].one === "colour").map((id) => {
     const edit = { style: "mix", slow: "some", fx: [id] };
     return editGraph(planEdit({ parts, scenes, fps: 60, edit }), parts, { edit, width: 1920, height: 1080 }).graph;
-  })).size, 21, "jede Farbe sieht anders aus");
-  assert.equal(Object.values(EDIT_FX).filter((fx) => fx.one === "colour").length, 21);
-  for (const edit of all) for (const found of editEffects({ part, style: edit, fps: 60, width: 1920, height: 1080, index: 0 }).filters.match(/eq=brightness='[^']*'|chromashift=[^,']*(?:'[^']*'[^,']*)?/g) ?? [])
+  })).size, 22, "jede Farbe sieht anders aus");
+  assert.equal(Object.values(EDIT_FX).filter((fx) => fx.one === "colour").length, 22);
+  for (const edit of all) for (const found of look({ part, style: edit, fps: 60, width: 1920, height: 1080, index: 0 }).filters.match(/eq=brightness='[^']*'|chromashift=[^,']*(?:'[^']*'[^,']*)?/g) ?? [])
     assert.doesNotMatch(found, /1\.25/, `${edit.fx}: nichts liegt auf dem Schuss`);
 });
 
@@ -187,21 +224,21 @@ test("Auf dem Schuss liegt kein Blitz, kein Wackeln und kein Farbversatz", () =>
   // Nutzer 31.12.2026 zu den Schusseffekten: „die ziehen es etwas ins lächerliche“.
   const part = { hits: [{ t: 1.25, count: 3, slow: 0.8 }, { t: 3.5, count: 4, slow: 0 }], duration: 5 };
   for (const [style, values] of Object.entries(EDIT_STYLES)) {
-    const { filters } = editEffects({ part, style, fps: 60, width: 1920, height: 1080, index: 0 });
+    const { filters } = look({ part, style, fps: 60, width: 1920, height: 1080, index: 0 });
     for (const [name, text] of [["Blitz", /eq=brightness='[^']*'/g], ["Farbversatz", /chromashift=[^,']*(?:'[^']*'[^,']*)?/g]])
       for (const found of filters.match(text) ?? []) assert.doesNotMatch(found, /1\.25|3\.5/, `${style}: ${name}`);
     assert.doesNotMatch(filters.match(/perspective=.*?eval=frame/)[0], /sin\(|cos\(/, `${style}: kein Wackeln`);
     assert.ok(!("shake" in values) && values.punch <= 0.05 && values.flash <= 0.22, `${style}: nur kleine Akzente`);
   }
   // Der Heranzoom beginnt beim Schuss bei null, es gibt keinen Ruck.
-  assert.match(editEffects({ part, style: "hard", fps: 60, width: 1920, height: 1080, index: 0 }).filters, /gte\(on\/60,1\.25\),[\d.]+\*\(1-exp\(-6\*\(on\/60-1\.25\)\)\)/);
+  assert.match(look({ part, style: "hard", fps: 60, width: 1920, height: 1080, index: 0 }).filters, /gte\(on\/60,1\.25\),[\d.]+\*\(1-exp\(-6\*\(on\/60-1\.25\)\)\)/);
 });
 
 test("Ein früher Treffer schützt den Einstieg, ein später den Ausstieg, auch bei Wiederholungen", () => {
   const style = { style: "mix", slow: "off", fx: ["flash", "shift", "wipe", "whip"] };
   const marks = (times) => times.map((t, i) => ({ t, count: i + 1, slow: 0 }));
   for (const fps of [30, 60]) for (const short of [false, true]) {
-    const filters = (times, echoes = []) => editEffects({
+    const filters = (times, echoes = []) => look({
       style, part: { hits: marks(times), echoes: marks(echoes), duration: 4 },
       fps, width: 1920, height: 1080, index: 0, short,
     }).filters;
@@ -256,21 +293,21 @@ test("Effekte auf der Musik liegen auf ihren Schlägen und lassen jeden Schuss f
   const starts = plan.parts.map((p) => { const t = at; at += p.duration; return t; });
   const lead = plan.parts.findIndex((p) => p.hits.length), drop = starts[lead] + plan.parts[lead].hits[0].t;
   assert.ok(plan.parts[lead].rhythm.lead && plan.parts.filter((p) => p.rhythm?.lead).length === 1);
-  const look = (fx, part, index = 1) => editEffects({ part, style: { ...edit, fx }, fps: 60, width: 1920, height: 1080, index });
+  const seen = (fx, part, index = 1) => look({ part, style: { ...edit, fx }, fps: 60, width: 1920, height: 1080, index });
   plan.parts.forEach((part, i) => {
     if (!part.rhythm) return;
     assert.ok(Math.abs(starts[i] + part.rhythm.zero - drop) < 1e-6 && Math.abs(part.rhythm.beat - beat) < 1e-3);
     // Die harten Schnitte beginnen auf einem Schlag; rund um jeden Schuss bleibt der Ausschnitt weit.
-    for (const [, a, b] of look(["beatcut"], part).filters.matchAll(/gte\(on\/60,([\d.-]+)\)\*lt\(on\/60,([\d.]+)\),0\.\d+\+/g)) {
+    for (const [, a, b] of seen(["beatcut"], part).filters.matchAll(/gte\(on\/60,([\d.-]+)\)\*lt\(on\/60,([\d.]+)\),0\.\d+\+/g)) {
       const steps = (Number(a) + 0.5 / 60 - part.rhythm.zero) / beat;
       assert.ok(Math.abs(steps - Math.round(steps)) < 0.01);
       for (const h of part.hits) assert.ok(Number(a) >= h.t + 0.28 || Number(b) <= h.t - 0.28, "kein Schnitt um den Schuss");
     }
   });
   // Vor dem ersten Kill eng und blass, kurz vor dem Schuss ist alles wieder offen; spätere Szenen bleiben frei davon.
-  const late = Number(look(["drop"], plan.parts[lead]).filters.match(/hue=.*?enable='lt\(t,([\d.]+)\)'/)?.[1] ?? 0);
+  const late = Number(seen(["drop"], plan.parts[lead]).filters.match(/hue=.*?enable='lt\(t,([\d.]+)\)'/)?.[1] ?? 0);
   assert.ok(late === 0 || late < plan.parts[lead].hits[0].t);
-  for (const part of plan.parts.slice(lead + 1)) assert.doesNotMatch(look(["drop"], part).filters, /hue=/);
+  for (const part of plan.parts.slice(lead + 1)) assert.doesNotMatch(seen(["drop"], part).filters, /hue=/);
 });
 
 test("Umgebaute frühere Effekte: Plakat nur nach dem letzten Kill, Leuchten nie auf dem Schuss, Schwenk nur am Szenenschnitt", () => {
@@ -286,7 +323,7 @@ test("Umgebaute frühere Effekte: Plakat nur nach dem letzten Kill, Leuchten nie
   const last = (part) => part.slows.at(-1).duration;
   assert.ok(last(mix(["long"])) > last(mix(["push"])) * 1.3, "lange Zeitlupe");
   const part = { hits: [{ t: 1.25, count: 1, slow: 0.8 }], duration: 5 };
-  const filters = (fx) => editEffects({ part, style: { style: "mix", slow: "some", fx: [fx] }, fps: 60, width: 1920, height: 1080, index: 0 }).filters;
+  const filters = (fx) => look({ part, style: { style: "mix", slow: "some", fx: [fx] }, fps: 60, width: 1920, height: 1080, index: 0 }).filters;
   // Der Schwenk steckt nur in Anfang und Ende der Szene, die Schräglage beginnt beim Schuss bei null.
   assert.match(filters("whip"), /exp\(-11\*on\/60\)|exp\(-11\*/);
   assert.doesNotMatch(filters("whip"), /gblur=[^,]*enable='[^']*1\.25/);
@@ -301,13 +338,13 @@ test("Jeder Stil hat ein eigenes Bild; Pixelwerte wachsen mit der Bildhöhe", ()
   // Muss zu EDIT_STYLES in lib/videoEdit.ts der Webseite passen.
   assert.deepEqual(Object.keys(EDIT_STYLES), ["clean", "cinema", "hard", "quick", "neon", "mono", "retro", "gold", "focus", "tempo", "replay", "comic", "stutter", "lens", "split"]);
   const part = { hits: [{ t: 1, count: 1, slow: 0.8 }], duration: 4 };
-  const render = (style, height = 1080) => editEffects({ part, style, fps: 60, width: (height * 16) / 9, height, index: 0 }).filters;
+  const render = (style, height = 1080) => look({ part, style, fps: 60, width: (height * 16) / 9, height, index: 0 }).filters;
   // Die letzten sechs unterscheiden sich im Schnitt; dafür gibt es einen eigenen Test.
   assert.equal(new Set(Object.keys(EDIT_STYLES).slice(0, 9).map((s) => render(s))).size, 9);
   assert.match(render("retro"), /chromashift=cbh=3:crh=-3,/);
   assert.match(render("retro", 2160), /chromashift=cbh=6:crh=-6,/);
   assert.match(render("mono"), /hue=s='min\(1,if\(gte\(t,1\)/, "Farbe erst ab dem Treffer");
-  assert.equal(editEffects({ part: { hits: [], duration: 4 }, style: "mono", fps: 60, width: 1920, height: 1080, index: 0 }).filters.includes("hue=s='min(1,0)'"), true);
+  assert.equal(look({ part: { hits: [], duration: 4 }, style: "mono", fps: 60, width: 1920, height: 1080, index: 0 }).filters.includes("hue=s='min(1,0)'"), true);
 });
 
 /** Szene des Nutzers vom 29.12.2026: zwei Kills kurz nacheinander, der dritte knapp vier Sekunden später. */
@@ -387,7 +424,7 @@ test("Lupe verschwindet, bevor die Außenkamera den Spieler selbst zeigt", () =>
   const own = [{ ...clip[0], overlay: true }];
   const edit = { style: "lens", slow: "some" };
   const windows = (scenes) =>
-    editEffects({ part: cutClip("lens", "some", scenes), style: "lens", fps: 60, width: 1920, height: 1080, index: 0 }).inset("a", "b", "z", 60).at(-1);
+    look({ part: cutClip("lens", "some", scenes), style: "lens", fps: 60, width: 1920, height: 1080, index: 0 }).inset("a", "b", "z", 60).at(-1);
   assert.notEqual(windows(seen), windows(clipScenes));
   assert.doesNotMatch(editGraph(planEdit({ parts: own, scenes: seen, fps: 60, edit }), own, { edit, width: 1920, height: 1080 }).graph, /NaN|undefined|Infinity/);
   const cuts = [{ kind: "follow", tick: 240 }, { kind: "player", tick: 300 }];
@@ -475,10 +512,11 @@ test("v5 prüft Schussticks, schützt Fehlschüsse und hält den Ton einer Salve
       let at = 0, covered = false;
       for (const s of part.segments) {
         if (s.from <= t && t < s.to) {
-          assert.ok(s.natural);
-          assert.ok(Math.abs((s.to - s.from) * fps - s.frames) <= 1.01);
+          // Zeitlupe bleibt Zeitlupe, sonst läuft das Spiel rund um den Schuss in echter Geschwindigkeit, nie schneller.
+          const speed = (s.to - s.from) * fps / s.frames, kill = scenes[0].kills.some((k) => Math.abs(k.t - t) < 1e-6);
+          assert.ok(speed <= 1 + 1.01 / s.frames, `Schuss bei ${t} läuft mit ${speed}`);
           const f = at + s.frames * (t - s.from) / (s.to - s.from);
-          assert.ok(part.protectedFrames.some(([a, b]) => a <= Math.max(0, f - fps * 0.3) && b >= f + fps * 0.25));
+          assert.ok(part.protectedFrames.some(([a, b]) => a <= Math.max(0, f - fps * (kill ? KILL_FREE : FIRE_FREE)[0]) && b >= Math.min(part.frames, f + fps * (kill ? KILL_FREE : FIRE_FREE)[1])));
           covered = true;
         }
         at += s.frames;
@@ -487,7 +525,7 @@ test("v5 prüft Schussticks, schützt Fehlschüsse und hält den Ton einer Salve
     }
     const graph = editGraph(plan, parts, { edit, width: 1280, height: 720 }).graph;
     assert.match(graph, /maskedmerge=planes=15/);
-    assert.match(graph, /asplit\[dry0\]\[wet0\]/);
+    assert.doesNotMatch(graph, /\[dry0\]/, "der Ton wird rund um Schüsse nicht mehr ausgetauscht");
     assert.doesNotMatch(graph, /NaN|Infinity|undefined/);
   }
 });
@@ -501,7 +539,7 @@ test("v5 hält auch die erneute Passage im Rücklauf frei", () => {
   assert.ok(back);
   const begin = part.segments.slice(0, part.segments.indexOf(back)).reduce((n, s) => n + s.frames, 0);
   const hit = begin + back.frames * (back.to - 2) / (back.to - back.from);
-  assert.ok(part.protectedFrames.some(([a, b]) => a <= hit - 18 && b >= hit + 15));
+  assert.ok(part.protectedFrames.some(([a, b]) => a <= hit - 60 * KILL_FREE[0] && b >= hit + 60 * KILL_FREE[1]));
   assert.equal(part.echoes.length, 1);
 });
 

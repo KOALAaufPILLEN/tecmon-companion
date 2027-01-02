@@ -79,7 +79,7 @@ Keep Steam signed in and close CS2 before recording. If CS2 is running, I refuse
 
 To keep using your PC, turn on **CS2 beim Aufnehmen verstecken** under Games › CS2 › Recording setup. CS2 then records in a window next to your screens, never minimized, because that takes almost three times as long. If hiding doesn't work on your PC, I record visibly and say so in the job log. Error messages from CS2 always stay on screen. Setting camera points in the game is never hidden.
 
-**Limits:** 100 scenes and 20 minutes per job. HLAE is for offline demo playback; don't use it with matchmaking. A CS2 update may require a newer HLAE build.
+**Limits:** 500 scenes per job and 20 minutes per single scene; the video itself can be as long as you like. Long videos take a while, because CS2 records in real time, and they need free disk space. HLAE is for offline demo playback; don't use it with matchmaking. A CS2 update may require a newer HLAE build.
 
 ### Port 29000
 
@@ -100,7 +100,7 @@ To undo it: `netsh int ipv4 delete excludedportrange protocol=tcp startport=2900
 
 Multiple selected players, **All players**, or **Selected player's team** are recorded into one MP4 in sequence, with a shared scene budget. Two selected players never share the screen. The optional enemy view is separate: it shows the killed opponent for a moment beside the player, and in Shorts below the player for the whole scene (`enemy-view-v1`). Player transitions add the next name without cutting time from the scenes.
 
-The 27 theme cameras follow your player automatically when there is time between shots. Turn them off separately in the camera menu. The 30 extra effects in `video-edit-v5` work in both landscape and Shorts. Keep the website and Companion up to date together so the editor can use individual shot ticks, including misses. With older jobs only known marks can be protected.
+The theme cameras follow your player automatically when there is time between shots. Turn them off separately in the camera menu. The extra effects in `video-edit-v5` and the sound and beat effects in `video-edit-v6`, including themes that change their effects from scene to scene, work in both landscape and Shorts. Keep the website and Companion up to date together so the editor can use individual shot ticks, including misses. With older jobs only known marks can be protected.
 
 I support first person, fixed free-camera cuts, smooth paths and follow cameras through my HLAE script. **Set camera in game** lets you save points with **F8**. Fixed-camera plans allow up to 12 cuts per scene; path plans allow up to eight points. X-ray is on by default for demo recording. Browser camera effects, slow motion, music and web overlays are not transferred to native recording.
 

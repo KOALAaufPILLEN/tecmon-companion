@@ -1,5 +1,5 @@
 import { enemyTurns } from "./enemy-view.mjs";
-import { guardedFilter, originalAt } from "./video-filters.mjs";
+import { guardedFilter } from "./video-filters.mjs";
 import { SHORT_FRAME, SHORT_HEADER, shortZones } from "./public/rewind/short-layout.js";
 
 export { SHORT_FRAME, SHORT_HEADER, SHORT_KEYS, SHORT_SAFE_BOTTOM, shortZones } from "./public/rewind/short-layout.js";
@@ -108,9 +108,7 @@ export function shortEnemies(from, to, zones, enemies, { fps, id = "foe", fire =
   enemyFields(enemies, zones).forEach(({ from: a, hit, x, y, w, h }, k) => {
     const e = enemies[k], shown = `${id}s${k}`, next = k === enemies.length - 1 ? to : `${id}b${k}`;
     // Nach dem Tod verliert die Sicht ihre Farbe; ihr letztes Bild bleibt stehen, bis der nächste Gegner kommt.
-    const dead = fire.length
-      ? `enable='gte(t,${n(hit + 0.08)})*not(${originalAt(fire)})'`
-      : `enable='gte(t,${n(hit + 0.08)})'`;
+    const dead = `enable='gte(t,${n(hit + 0.08)})'`;
     chains.push(
       `${e.input}setpts=PTS-STARTPTS+${n(e.from)}/TB,fps=${fps},scale=-2:${height}:flags=lanczos,` +
         `crop=${w}:${h}:(iw-ow)/2:${height / 2 - zones.view.aim},setsar=1,format=yuv420p[${id}c${k}]`,

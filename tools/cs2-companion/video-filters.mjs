@@ -104,9 +104,12 @@ export function filterId(value) {
   return typeof value === "string" && Object.hasOwn(VIDEO_FILTERS, value) ? value : undefined;
 }
 
-/** Auch ein separat gewählter Szenenfilter entsteht VOR der Montage. Wird
- * die Aufnahme bereits eingefärbt, kann der spätere Schnitt sie nicht retten. */
-export function originalAt(fire) {
+/** Filter, die das Bild verziehen oder übermalen. Nur sie gehen rund um jeden Schuss aus; reine Farben laufen durch, sonst flackert
+ * das Bild beim Schießen zwischen Look und Original. */
+const WARPS = Object.freeze(["chroma", "pixel", "vhs", "comic"]);
+
+/** Ein verziehender Szenenfilter entsteht VOR der Montage und muss deshalb schon hier den Schuss freihalten. */
+function originalAt(fire) {
   const ranges = [];
   for (const t of [...fire].sort((a, b) => a - b)) {
     const prev = ranges.at(-1);
@@ -125,7 +128,7 @@ export function sceneFilterGraph(sequence, tickRate, input, output, width, heigh
 }
 
 export function guardedFilter(filter, input, output, width, height, fire) {
-  if (!filterId(filter) || !fire.length) return filterGraph(filter, input, output, width, height);
+  if (!WARPS.includes(filter) || !fire.length) return filterGraph(filter, input, output, width, height);
   const tag = "src" + output.replace(/\W/g, "");
   return [
     `[${input}]split[${tag}a][${tag}b]`,

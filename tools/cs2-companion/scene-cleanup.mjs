@@ -2,6 +2,7 @@ import { readFile, writeFile, rename, mkdir, readdir, lstat, unlink, realpath, r
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { DEMO_DIR } from "./multi-demo.mjs";
+import { SCENE_LIMIT } from "./scene-limit.mjs";
 
 /*
  * Einzelszenen nach dem Highlight (Nutzerwunsch 13.12.2026): Ist ein Highlight-Video fertig, fragt TecMon, was mit den
@@ -34,7 +35,7 @@ const HOUR = 3600_000;
 const SWEEP_EVERY = 10 * 60_000;
 export const REMEMBER_MODES = Object.freeze(["", "temp", "all"]);
 const JOB_DIR = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const MAX_SCENES = 500;
+const MAX_SCENES = SCENE_LIMIT + 100;
 
 async function writeAtomic(file, text) {
   const temporary = `${file}.${randomUUID()}.tmp`;

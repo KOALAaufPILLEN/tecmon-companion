@@ -22,6 +22,7 @@ import { PLUGIN_REVISION, PLUGIN_SHA256 } from "./recording-engine.mjs";
 import { needsScript } from "./job.mjs";
 import { CINEMA_SLACK, cinemaCommands } from "./cinema-shots.mjs";
 import { verifyCs2 } from "./cs2-verify.mjs";
+import { recordMinutes } from "./scene-limit.mjs";
 import { scriptPlan, scriptSource, parseMarks, MARK_COMMAND } from "./camera-script.mjs";
 import { probeVideo } from "./video-branding.mjs";
 import { inParallel, workSlots } from "./parallel.mjs";
@@ -511,7 +512,7 @@ export async function recordInternal({
   try {
     await installPlugin(root, bytes);
     await registerFfmpeg(installation.hlaeExe, installation.ffmpegExe);
-    await playInCs2({ installation, cs2Exe, demo, width: recording.width, height: recording.height, system, log, label: "CS2 nimmt auf …", hide, onHidden });
+    await playInCs2({ installation, cs2Exe, demo, width: recording.width, height: recording.height, system, log, label: "CS2 nimmt auf …", hide, onHidden, limit: recordMinutes(recording.sequences, job.tickRate) });
   } finally {
     await uninstallPlugin(root).catch(() => {});
     await rm(actionsFile, { force: true }).catch(() => {});

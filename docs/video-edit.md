@@ -50,21 +50,50 @@ einem Video zusammen, im Querformat und als Short (höchstens 180 Sekunden), daz
 beginnt auf einer ganzen Sekunde. Die Zeiten stehen in den JSON-Dateien daneben und gehören nach `lib/previewVideoTimes.json` der Webseite,
 immer gemeinsam mit der Kennung des hochgeladenen Videos. Als Musik nur eigene Titel. Hochladen macht der Betreiber.
 
+### Soundeffekte und Bilder im Takt (`video-edit-v6`)
+
+Nutzerwunsch 01.01.2027: „ich will mehr effekte im thema haben“, „keine wetter effekte oder staubpartikel die nur auf das bild gepackt werden oder
+künstlich eine kugel“, „ein richtig geiles musikkalisches Fragmovie … mit krassen sfx sachen“.
+
+| Baustein | Was passiert |
+| --- | --- |
+| `impact`, `braam`, `subdrop` | Einschlag, Kinohorn und fallender Bass, beginnen kurz nach dem Schuss |
+| `riser`, `suction`, `clockwork` | Spannungston, Sog und tickende Uhr, enden kurz vor dem Schuss |
+| `whoosh`, `retrigger` | Luftzug am Schnitt, leiseres Echo des Schusses im Takt |
+| `pump`, `rebound` | Farbe schlägt mit dem Bass aus, das Bild federt nach dem Kill zurück |
+| `barbeat`, `multiply` | Balken schließen sich im Takt, das Bild teilt sich im Takt in vier und neun Felder |
+| `reframe`, `burst` | das Bildformat springt im Takt (breit, schräg, hochkant); nach dem Kill stößt das Bild mit radialer Unschärfe vor |
+| `vivid` | heller, klarer Filmlook mit hartem Kontrast, ohne Farbstich |
+
+- **Von Szene zu Szene andere Effekte** (`turns`, Nutzerwunsch 02.01.2027): `branding.edit.turns` sind höchstens sechs Sätze von Bausteinen. Die erste Szene
+  nimmt den ersten Satz, die nächste den zweiten, nach dem letzten beginnt es von vorn. Je Gruppe geht der Satz der Grundlage `fx` vor (`sceneEdit()`).
+  Die Vorschau zeigt dafür jeden Kill als eigene Szene.
+- Die Töne stehen in `video-sounds.mjs` und entstehen beim Rechnen in FFmpeg aus Sinus und Rauschen. Es gibt keine Tondateien und keine fremden
+  Aufnahmen, also auch keine Rechte Dritter. Alle Töne eines Teils teilen sich eine Grenze am Ende, sonst verschiebt sich der Ton.
+- Der Schuss bleibt der lauteste Ton: nie leiser als ohne Effekt, nie übersteuert.
+- **Nicht mehr angeboten:** `embers`, `snow`, `rain`, `haze`, `leak`, `rays`, `puddle`, `raindrop`, `motes`, `confetti`, `frost`. Der Companion nimmt sie in
+  alten Aufträgen noch an, die Webseite zeigt und sendet sie nicht mehr.
+
 ### 30 zusätzliche Bausteine und Schussschutz (`video-edit-v5`)
 
+Die Gruppe `memory` läuft seit 0.94.0 nur noch als Nachbild direkt nach einem Kill (`AFTERIMAGE`, gut eine Sekunde, weich ein- und ausgeblendet).
+Vorher lag sie dauerhaft über der Szene und machte das Bild milchig. Neue Nachbilder nie wieder dauerhaft laufen lassen.
+
 `optics`, `memory` und `texture` stehen am Ende des Katalogs. Jede Gruppe akzeptiert einen Eintrag. Der eigene Effekt-Modus hat damit
-117 Bausteine. Die Website plant für jedes der 27 Themen eine eigene Folge von `follow` und `player`. Automatische Schnitte weichen
+deutlich über hundert Bausteine. Die Website plant für jedes Thema eine eigene Folge von `follow` und `player`. Automatische Schnitte weichen
 manuellen Kameras, Deathcams, gesonderten Kinofahrten und bekannten Schüssen. Ältere Companions bekommen keine v5-Mischung.
 
 `sequences[].fire` enthält bis zu 2.048 streng aufsteigende ganzzahlige Schussticks der gezeigten Spieler innerhalb der Szene. Sie zählen
 weder als Kill noch als Taktziel. Die Montage reserviert die Schussphase in Vorwärtsabschnitten mit diesen Daten für Normaltempo.
 Nur freie Abschnitte nehmen die Taktanpassung auf. Die Maske wird aus der fertigen Zeitachse je Durchlauf berechnet, auch beim Rücklauf.
-Sie kopiert das neutrale Spielbild in die Bereiche von 300 ms vor bis 250 ms nach dem Ereignis. Die Überblendung liegt außerhalb.
+Sie legt dort das Spielbild ohne Zusätze ein: je Kill von 200 ms davor bis 220 ms danach (`KILL_FREE`), je anderem Schuss von 60 ms davor bis
+120 ms danach (`FIRE_FREE`). Die Überblendung liegt außerhalb. Seit `video-edit-v6` läuft der
+Filmlook samt Kamerafahrt und dunklem Rand dabei weiter, und eine Zeitlupe nach dem Kill bleibt ganz. Vorher riss das Thema bei jedem Schuss ab.
 Das Overlay bleibt darüber. Ältere Aufträge schützen weiterhin die bekannten Killmarken. Die Schutzzeiten gelten für die vorliegenden Daten.
 
 Prüfung mit `node scripts/check-fire-frames.mjs <ffmpeg> [Designs.json]` und den normalen Tests.
 Die optionale Datei enthält die serialisierten `EDIT_DESIGNS` der Website. Ohne Demo vergleicht der Bildtest die kompletten FFmpeg-Ausgaben
-mit einer neutralen Referenz desselben Zeitplans. Die bereinigten Einzelclips der Website liegen unter `public/video-edit/fx-v3/`.
+mit einer neutralen Referenz desselben Zeitplans. Die bereinigten Einzelclips der Website liegen unter `public/video-edit/fx-v3/` und `fx-v4/`.
 Für neue Vorschauaufnahmen kann die Datei aus `TECMON_MOMENTS` zusätzlich `fire` in Sekunden der Quelldatei enthalten.
 
 ### Große Erweiterung (`video-edit-v4`)
@@ -92,9 +121,9 @@ keine fremden Vorlagen und keine Töne von außen. Regeln für diese Ebenen:
 - **Kein Licht quer über dem Bild:** keine Streifen, Laser oder Farbkegel. Helle Stellen bleiben fast neutral.
 - **Ein Filmlook ist ein Rezept**, kein Farbfilter: Filmkurve mit tiefem Schwarz, getrennte Farben für Schatten und Lichter, weiches Aufblühen
   heller Stellen, dunkler Rand und feines Korn. Er gilt für jede Szene des Videos gleich, sonst wirkt der Schnitt zusammengewürfelt.
-- **Ein Thema hat eine starke Idee.** Ein Filmlook, ein Übergang und ein Effekt, der den Kill erzählt. Was nur dazukommt, lenkt ab.
-- **Stimmung ist Luft, kein Treffer.** Glut, Schnee, Regen und Nebel laufen durch das ganze Bild und blenden rund um jeden Schuss aus.
-  Aus Waffe, Gegner oder Einschlag kommt nie etwas.
+- **Ein Thema hat eine starke Idee und viele passende Effekte.** Filmlook, Übergang, Tempo, Zoom, Takt und Soundeffekte erzählen denselben Kill:
+  Aufbau vorher, sauberer Schuss, Wucht danach.
+- **Nichts auf das Bild legen:** kein Wetter, kein Staub, keine Partikel, keine gemalte Kugel (Nutzer 01.01.2027). Die Gruppe Stimmung ist stillgelegt.
 - **Übergänge** liegen nur am Anfang und Ende einer Szene und decken nie einen Kill ab. Ohne genug Platz fallen sie weg.
 - **Ton:** `silence` macht die Zeit vor dem letzten Schuss dumpf und leise, der Schuss kommt voll. `hall` hängt nur einen Nachhall an. Kein Kill
   wird dadurch leiser.
