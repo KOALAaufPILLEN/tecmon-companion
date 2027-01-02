@@ -73,7 +73,7 @@ künstlich eine kugel“, „ein richtig geiles musikkalisches Fragmovie … mit
 - Der Schuss bleibt der lauteste Ton: nie leiser als ohne Effekt, nie übersteuert.
 - `whoosh` hat drei Fassungen (`passes`): Beide Hälften eines Schnitts sind derselbe Luftzug, der nächste Schnitt bekommt einen anderen. `subdrop`
   fällt mit Obertönen, weil Handys Bass unter etwa 200 Hz kaum wiedergeben. Neue Bässe auch mit `highpass=f=200` messen.
-- Letzte Stufe vor dem Komprimieren ist immer `CEILING`: Im fertigen Video liegt keine Spitze über −1 dBTP, auch ohne Musik. Nachmessen am fertigen
+- Letzte Stufe vor dem Komprimieren ist immer `CEILING`: Ziel sind höchstens −1 dBTP im fertigen Video, auch ohne Musik (68 von 70 Vorschauclips, größter Wert −0,5). Nachmessen am fertigen
   MP4 mit `ebur128=peak=true`, nicht an der Zwischendatei, weil AAC darüber hinausschießt.
 - **Nicht mehr angeboten:** `embers`, `snow`, `rain`, `haze`, `leak`, `rays`, `puddle`, `raindrop`, `motes`, `confetti`, `frost`. Der Companion nimmt sie in
   alten Aufträgen noch an, die Webseite zeigt und sendet sie nicht mehr.

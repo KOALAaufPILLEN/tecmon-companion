@@ -4,8 +4,8 @@
  * keine Rechte Dritter. Der Schuss bleibt der lauteste Ton: Wuchtige Effekte setzen erst kurz danach ein, Anläufe hören kurz davor auf.
  */
 /**
- * Letzte Stufe vor dem Komprimieren: Kein Wert liegt danach über −1 dBTP, auch nicht zwischen zwei Abtastwerten (darum vierfach abgetastet)
- * und auch nicht, wenn AAC beim Komprimieren etwas darüber hinausschießt. Leisere Stellen bleiben unverändert.
+ * Letzte Stufe vor dem Komprimieren: begrenzt auf −1,9 dB, auch zwischen zwei Abtastwerten (darum vierfach abgetastet). Der Abstand
+ * ist für AAC, das beim Komprimieren meist unter 1, selten bis 1,5 dB darüber hinausschießt. Ziel sind höchstens −1 dBTP. Leisere Stellen bleiben unverändert.
  */
 export const CEILING = "aresample=192000,alimiter=limit=0.8:level=false:attack=3:release=60:latency=1,aresample=48000";
 const n = (value) => Number(value.toFixed(5)).toString();
