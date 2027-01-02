@@ -3,6 +3,13 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.95.1 · Heldenbild im Short (02.01.2027)
+
+Als Entwurf auf Basis von 0.95.0 vorbereitet. Die neue Capability `cinema-hero-short-v1` erlaubt auf Wunsch ein Heldenbild im oberen Spielfenster.
+Die untere Ansicht läuft weiter. Bei Schüssen im Zeitfenster oder bei Überschreitung der drei Minuten entfällt das Heldenbild.
+Die Freistellung schließt Lücken an Kinn und Headset vor ähnlich gefärbten Wänden. Zwei vorhandene Dust-II-Szenen mit vier
+Kameraspuren lokal in beiden Formaten geschnitten. Eine neue Aufnahme in CS2 und die Verteilung per Update stehen aus.
+
 ## 0.95.0 · Frühere Videoeffekte wieder da (02.01.2027)
 
 Nutzerwunsch vom 02.01.2027: „schau wegen den Effekten wir hatte früher noch andere schau das diese wieder reinkommen“. Stand: mit diesem Eintrag

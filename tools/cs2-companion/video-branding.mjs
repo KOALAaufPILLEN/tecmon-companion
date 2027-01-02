@@ -692,7 +692,11 @@ export async function renderBranding({
       if (shots) {
         try {
           const planned = scenes.map((scene, i) => (sources[i].cinema ? { ...scene, cinema: sources[i].cinema.window } : scene));
-          cinema.push({ style: styles[0], plan: planEdit({ parts: list, scenes: planned, fps, edit: styles[0], music }) });
+          const plan = planEdit({ parts: list, scenes: planned, fps, edit: styles[0], music });
+          if (job.short && plan.duration > SHORT_MAX_SECONDS) {
+            withViews--;
+            progress("Mit Heldenbild wäre das Short länger als drei Minuten. Der Schnitt läuft ohne Heldenbild weiter.");
+          } else cinema.push({ style: styles[0], plan });
         } catch (error) {
           withViews--;
           progress("Die Kinofahrten ließen sich nicht einplanen, das Video entsteht ohne sie. " + error.message);

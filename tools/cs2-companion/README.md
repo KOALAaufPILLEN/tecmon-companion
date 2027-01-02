@@ -1,6 +1,6 @@
 # My setup & recording guide
 
-**Current version 0.89.0.** See the [changelog](../../CHANGELOG.md).
+**Source version 0.95.1.** See the [changelog](../../CHANGELOG.md).
 
 ## Standard smokes with pictures
 
@@ -97,6 +97,8 @@ net start winnat
 To undo it: `netsh int ipv4 delete excludedportrange protocol=tcp startport=29000 numberofports=1 store=persistent`. I never change these Windows settings myself.
 
 ### Team videos and cameras
+
+For a Short from one match, choose **Kamera → Kamerafahrten → Heldenbild** on the website. The companion records one still camera twice, with and without the player. After the last burst, the highlighted player appears in the upper view. The lower view keeps playing. The effect is optional and has a separate setting from landscape videos. It requires a clear view and a quiet moment. If it would push the Short past three minutes, the editor skips it.
 
 Multiple selected players, **All players**, or **Selected player's team** are recorded into one MP4 in sequence, with a shared scene budget. Two selected players never share the screen. The optional enemy view is separate: it shows the killed opponent for a moment beside the player, and in Shorts below the player for the whole scene (`enemy-view-v1`). Player transitions add the next name without cutting time from the scenes.
 

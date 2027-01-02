@@ -159,6 +159,8 @@
   Kill kosten: Fehlt sie, bleibt die normale Szene. Das TecMon-Overlay liegt unverändert darüber. Neue Arten nur mit neuer Capability;
   die sieben ab `bullet` gehören zu `cinema-shot-v2` (Nutzerwunsch 31.12.2026, „pack welche dazu die fehlen“).
   Heldenbild (`hero`, `hero-frame.mjs`): stehende Kamera, zwei Aufnahmen derselben Ticks, die zweite mit `r_drawcsplayers 0` und ohne X-Ray.
+  Im Short nur mit `cinema-hero-short-v1` ein stehendes Heldenbild nach der Salve zulassen. Das obere Spielfenster proportional
+  füllen, untere Ansicht und TecMon-Overlay erhalten. Bei einem Konflikt mit Schüssen oder dem Drei-Minuten-Limit die Zusatzaufnahme auslassen.
   Aus dem Unterschied entsteht der Umriss, nie mit einem KI-Modell oder geraten. `r_drawcsplayers` steht nur in Aufträgen mit Heldenbild und
   jede andere Aufnahme setzt ihn wieder auf 1. Lässt sich der Spieler nicht sauber trennen, bleibt das ruhige Porträt. Höchstens `MAX_HERO`
   je Auftrag. Gemalt wird nur auf dem angehaltenen Bild lange nach dem Schuss. Test `test/hero-frame.test.mjs` nicht lockern.

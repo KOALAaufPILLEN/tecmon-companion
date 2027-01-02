@@ -135,10 +135,28 @@ export function heroMask(frame, plate, w, h) {
   let best = 0;
   size.forEach((count, id) => { if (id && count > (size[best] || 0)) best = id; });
   if (!best) return null;
+  // Bei ähnlicher Haut- und Wandfarbe reißt die Maske an Kinn oder Headset ein.
+  // Nur zwischen Teilen derselben Figur schließen. Ein nachgewiesener Durchblick
+  // (z. B. zwischen Waffe und Arm) unterbricht die Suche sofort.
+  const inside = Uint8Array.from(label, (id) => Number(id === best));
+  const bridge = (lines, length, stride, step, limit) => {
+    for (let line = 0; line < lines; line++) {
+      let last = -Infinity;
+      for (let pos = 0, i = line * stride; pos < length; pos++, i += step) {
+        if (inside[i]) {
+          if (pos - last <= limit)
+            for (let j = 1; j < pos - last; j++) inside[i - j * step] = 1;
+          last = pos;
+        } else if (free(i)) last = -Infinity;
+      }
+    }
+  };
+  bridge(w, h, 1, w, reach);
+  bridge(h, w, w, 1, 38 * px);
   // Übrige kleine Löcher füllen.
-  const outside = areas(Uint8Array.from(label, (id) => (id === best ? 0 : 1)), w, h), hole = 0.0015 * w * h;
+  const outside = areas(Uint8Array.from(inside, (v) => 1 - v), w, h), hole = 0.0015 * w * h;
   // Kante glätten: Rauschen und kleine Zacken verschwinden.
-  const plain = Float32Array.from(label, (id, i) => (id === best || !free(i) && outside.size[outside.label[i]] < hole ? 1 : 0));
+  const plain = Float32Array.from(inside, (v, i) => (v || !free(i) && outside.size[outside.label[i]] < hole ? 1 : 0));
   const mask = Uint8Array.from(blur(plain, w, h, 1, Math.max(1, Math.round(3 * px))), (v) => (v > 0.5 ? 1 : 0));
   let count = 0, left = w, right = 0, top = h;
   for (let i = 0; i < mask.length; i++) if (mask[i]) {
