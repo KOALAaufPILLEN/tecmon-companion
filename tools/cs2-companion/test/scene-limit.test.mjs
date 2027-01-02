@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import os from "node:os";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { CAPTURE_BYTES, SCENE_LIMIT } from "../scene-limit.mjs";
+import { CAPTURE_BYTES, recordMinutes, SCENE_LIMIT } from "../scene-limit.mjs";
 import { validateJob } from "../job.mjs";
 import { scriptPlan, scriptSource } from "../camera-script.mjs";
 import { renderBranding, sequenceFile } from "../video-branding.mjs";
@@ -15,10 +15,23 @@ const scenes = (count) => Array.from({ length: count }, (_, i) => ({
 const job = (sequences) => ({ format: "tecmon-cs2-job", version: 1, title: "Highlights", map: "de_dust2", tickRate: 64, sequences });
 
 test("ein Auftrag nimmt genau so viele Szenen an, wie die Webseite anbietet", () => {
-  assert.equal(SCENE_LIMIT, 100);
+  assert.equal(SCENE_LIMIT, 500);
   assert.equal(validateJob(job(scenes(SCENE_LIMIT))).sequences.length, SCENE_LIMIT);
   assert.throws(() => validateJob(job(scenes(SCENE_LIMIT + 1))), /Ungültiger TecMon-Auftrag/);
   assert.throws(() => validateJob(job([])), /Ungültiger TecMon-Auftrag/);
+});
+
+test("die Länge ist nicht begrenzt: zwei Stunden Spielszenen gehen durch", () => {
+  const long = scenes(120).map((s, i) => ({ ...s, startTick: 1000 + i * 4000, endTick: 1000 + i * 4000 + 3840 }));
+  assert.equal(validateJob(job(long)).sequences.length, 120);
+  assert.throws(() => validateJob({ ...job(long.slice(0, 4)), short: true }), /höchstens 3 Minuten/, "ein Short bleibt ein Short");
+});
+
+test("eine lange Aufnahme wird nicht mittendrin aufgegeben", () => {
+  assert.equal(recordMinutes(scenes(5), 64), 90, "kurze Aufträge wie bisher");
+  const hour = [{ startTick: 0, endTick: 3600 * 64 }];
+  assert.ok(recordMinutes(hour, 64) >= 60 * 5, "fünfmal die Spielzeit ist immer drin");
+  assert.ok(recordMinutes(scenes(SCENE_LIMIT), 64) > recordMinutes(scenes(300), 64));
 });
 
 test("das Kameraskript läuft auch in der letzten Szene", () => {
@@ -32,11 +45,11 @@ test("das Kameraskript läuft auch in der letzten Szene", () => {
 test("Webseite und Dienst lassen den größten Auftrag durch", async () => {
   const server = await readFile(new URL("../server.mjs", import.meta.url), "utf8");
   assert.match(server, /"\/bridge\/capture" \? CAPTURE_BYTES : 65536/);
-  assert.match(server, /MOMENTS_CAPABILITY,SCENES_CAPABILITY,/);
-  assert.ok(CAPTURE_BYTES >= 2_000_000);
+  assert.match(server, /MOMENTS_CAPABILITY,SCENES_CAPABILITY,SCENES_LONG_CAPABILITY,/);
+  assert.ok(CAPTURE_BYTES >= 10_000_000);
 });
 
-test("100 Szenen mit Spielerwechseln werden Stück für Stück aneinandergehängt und passen durch den Sperr-Helfer", async (t) => {
+test("der größte Auftrag mit Spielerwechseln wird Stück für Stück aneinandergehängt und passen durch den Sperr-Helfer", async (t) => {
   const native = await readFile(new URL("../windows/TecMon.cs", import.meta.url), "utf8");
   const limit = (name) => Number(new RegExp(`request\\.${name}\\.Length>(\\d+)`).exec(native)[1]);
   const dir = await mkdtemp(path.join(os.tmpdir(), "tecmon-many-"));
@@ -60,8 +73,8 @@ test("100 Szenen mit Spielerwechseln werden Stück für Stück aneinandergehäng
       await writeFile(request.args.at(-1), "encoded fixture");
     },
   });
-  assert.equal(joined, 2 * SCENE_LIMIT - 1 + 3, "alle Szenen, 99 Spielerwechsel, zwei Intro-Teile und das Outro");
+  assert.equal(joined, 2 * SCENE_LIMIT - 1 + 3, "alle Szenen, alle Spielerwechsel, zwei Intro-Teile und das Outro");
   assert.ok(!blended, "nie alle Teile zugleich in einem FFmpeg-Lauf");
-  assert.ok(most.files > 160 && most.files <= limit("files"), `${most.files} Dateien`);
+  assert.ok(most.files > SCENE_LIMIT && most.files <= limit("files"), `${most.files} Dateien`);
   assert.ok(most.args <= limit("args"), `${most.args} Angaben`);
 });

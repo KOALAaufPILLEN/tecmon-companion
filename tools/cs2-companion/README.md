@@ -77,7 +77,7 @@ Chrome and Edge may request local-network access. If you decline, you can still 
 
 Keep Steam signed in and close CS2 before recording. If CS2 is running, I refuse the recording instead of ending your game. Only one download or recording job runs at a time. Navigating away interrupts the page's status display, not the local job.
 
-**Limits:** 100 scenes and 20 minutes per job. HLAE is for offline demo playback; don't use it with matchmaking. A CS2 update may require a newer HLAE build.
+**Limits:** 500 scenes per job and 20 minutes per single scene; the video itself can be as long as you like. Long videos take a while, because CS2 records in real time, and they need free disk space. HLAE is for offline demo playback; don't use it with matchmaking. A CS2 update may require a newer HLAE build.
 
 ### Port 29000
 

@@ -211,7 +211,9 @@
 
 ## Anzahl der Szenen (`scene-limit.mjs`, Nutzerfrage 01.01.2027 „warum so wenig szenen ?“, ab 0.91.0)
 
-- `scenes-100-v1`: höchstens `SCENE_LIMIT` (100) Szenen je Auftrag, eigene Intros zählen mit, dazu weiter höchstens 20 Minuten Spielszenen. Die Zahl
+- `scenes-500-v1` (ab 0.94.0, Nutzerwunsch 02.01.2027 „ohne längen begrenzung“): höchstens `SCENE_LIMIT` (500) Szenen je Auftrag, eigene Intros zählen
+  mit, keine Grenze für die Länge des Videos. Nur eine einzelne Szene bleibt bei höchstens 20 Minuten. Keine neue Gesamtgrenze einbauen; Wartezeiten und
+  Puffer müssen mit der Länge wachsen (`recordMinutes()`). `scenes-100-v1` wird für ältere Webseiten weiter gemeldet. Die Zahl
   steht nur in `scene-limit.mjs` und gleich in `lib/demoReplay/sceneLimit.ts` der Webseite. Eine andere Zahl braucht eine neue Capability,
   sonst bietet die Webseite älteren Companions zu viel an.
 - Über `SOFT_SCENES` (40) Szenen werden die Teile hart aneinandergehängt statt weich überblendet, weil eine Blende alle Teile zugleich in einem
@@ -220,7 +222,7 @@
 ## Ein Video aus mehreren Demos (`multi-demo.mjs`, Nutzerwunsch 01.01.2027 „aus 10 demos die besten kills von mir“, ab 0.92.0)
 
 - `multi-demo-v1`: `demos` mit 2 bis `MAX_DEMOS` (10) Einträgen aus Karte und optionalem Share-Code, je Szene `demo` als Nummer. Jede Demo braucht
-  mindestens eine Szene. Szenen-Limit und 20 Minuten gelten für das ganze Video, nicht je Demo. Ohne `demos` bleibt alles wie bisher.
+  mindestens eine Szene. Das Szenen-Limit gilt für das ganze Video, nicht je Demo. Ohne `demos` bleibt alles wie bisher.
 - Jede Demo wird wie ein gewöhnlicher Auftrag aufgenommen (`demoJob()`), geschnitten wird einmal über alle. Karte einer Szene nur über
   `sceneMap()`, nie `job.map`. CS2 startet je Demo neu; CS2 dabei nie beenden und `SETTLE` nicht kürzen.
 - Scheitert eine Demo, entsteht das Video aus den übrigen, mit Grund in `skipped` (nur über `cleanReason()`). Nach `GIVE_UP` (2) Fehlern

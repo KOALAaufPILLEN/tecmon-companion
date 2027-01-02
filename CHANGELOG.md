@@ -3,7 +3,15 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## 0.93.0 · Themen als Fragmovie: mehr Effekte, Soundeffekte, kein Wetter (02.01.2027)
+## 0.94.0 · Videos ohne Längengrenze, Themen als Fragmovie (02.01.2027)
+
+Nutzerwunsch vom 02.01.2027: „wenn ich 5matches auswähle sollte auch trotzdem meine mates auswählbar sein und das auch ohne längen begrenzung“.
+
+- **Keine 20-Minuten-Grenze mehr, bis zu 500 Szenen je Video** (`scenes-500-v1`). Die Aufnahme läuft in Echtzeit, lange Videos dauern also lange und
+  brauchen Platz auf der Festplatte. Eine einzelne Szene darf weiter höchstens 20 Minuten lang sein. Geprüft mit Tests und einem gerechneten
+  Musikplan mit 600 Kills, nicht mit einer echten Aufnahme über 40 Szenen.
+
+### Themen als Fragmovie: mehr Effekte, Soundeffekte, kein Wetter
 
 Nutzerwunsch vom 01.01.2027: „ich will mehr effekte im thema haben“, „keine wetter effekte oder staubpartikel die nur auf das bild gepackt werden“,
 „ein richtig geiles musikkalisches Fragmovie … mit krassen sfx sachen“. Stand: mit diesem Eintrag gemergt, die passende Webseite im selben

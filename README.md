@@ -56,7 +56,7 @@ Versioned files, the update manifest and `SHA256SUMS.txt` are in the [latest rel
 
 Choose players and scenes on TecMon.online. I can fetch the demo through your signed-in Steam account, accept it directly from your browser, record the scenes in CS2 and render a branded MP4. The website shows progress and receives the finished video; my bubble keeps you posted too.
 
-Keep Steam signed in and close CS2 before recording. I won't end a running game to make room. If Windows or another program blocks port 29000, CS2 can't start at all; I check that first and [explain the fix](tools/cs2-companion/README.md#port-29000). Each job supports up to **100 scenes and 20 minutes of gameplay**. CS2 records in real time. Afterwards I brand and cut up to six scenes at once, depending on your processor and memory, and compress the picture only once. You can close the website once the recording has started; the finished video then waits under **Letzte Videos**.
+Keep Steam signed in and close CS2 before recording. I won't end a running game to make room. If Windows or another program blocks port 29000, CS2 can't start at all; I check that first and [explain the fix](tools/cs2-companion/README.md#port-29000). Each job supports up to **500 scenes, with no limit on the total length**. CS2 records in real time. Afterwards I brand and cut up to six scenes at once, depending on your processor and memory, and compress the picture only once. You can close the website once the recording has started; the finished video then waits under **Letzte Videos**.
 
 | Make it yours | Available tools |
 | --- | --- |
@@ -318,7 +318,7 @@ The website checks `/bridge/state` before using a feature. Existing capability i
 | Available when | Capabilities |
 | --- | --- |
 | Always | `browser-demo-v1`, `demo-reuse-v1`, `xray-v1`, `insights-v1`, `insights-v2`, `demo-fetch-v1`, `job-progress-v1` |
-| Managed installation | `job-delete-v1`, `clips-v1`, `video-branding-v1`, `video-style-v1`, `video-filter-v1`, `video-filter-v2`, `kill-badge-v1`, `video-edit-v1`, `video-edit-v2`, `video-edit-v3`, `video-edit-v4`, `video-edit-v5`, `video-edit-v6`, `enemy-view-v1`, `cinema-shot-v1`, `cinema-shot-v2`, `title-looks-v1`, `title-looks-v2`, `demo-moments-v1`, `scenes-100-v1`, `multi-demo-v1`, `video-music-v1`, `profile-badges-v1`, `badge-times-v1`, `deathcam-label-v1`, `shorts-v1`, `input-overlay-v1`, `camera-points-v1`, `recorder-internal-v1` |
+| Managed installation | `job-delete-v1`, `clips-v1`, `video-branding-v1`, `video-style-v1`, `video-filter-v1`, `video-filter-v2`, `kill-badge-v1`, `video-edit-v1`, `video-edit-v2`, `video-edit-v3`, `video-edit-v4`, `video-edit-v5`, `video-edit-v6`, `enemy-view-v1`, `cinema-shot-v1`, `cinema-shot-v2`, `title-looks-v1`, `title-looks-v2`, `demo-moments-v1`, `scenes-100-v1`, `scenes-500-v1`, `multi-demo-v1`, `video-music-v1`, `profile-badges-v1`, `badge-times-v1`, `deathcam-label-v1`, `shorts-v1`, `input-overlay-v1`, `camera-points-v1`, `recorder-internal-v1` |
 | Managed installation (camera, highlights and skin setup) | `camera-script-v1`, `camera-session-v1`, `camera-angle-v1`, `auto-highlights-v1`, `skin-swap-setup-v1` |
 | Managed installation with CS2 package | `recent-matches-v1`, `stats-progress-v1` |
 | CS2 package installed | `lineup-practice-v1` |

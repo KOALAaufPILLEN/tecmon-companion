@@ -76,7 +76,7 @@ künstlich eine kugel“, „ein richtig geiles musikkalisches Fragmovie … mit
 
 ### 30 zusätzliche Bausteine und Schussschutz (`video-edit-v5`)
 
-Die Gruppe `memory` läuft seit 0.93.0 nur noch als Nachbild direkt nach einem Kill (`AFTERIMAGE`, gut eine Sekunde, weich ein- und ausgeblendet).
+Die Gruppe `memory` läuft seit 0.94.0 nur noch als Nachbild direkt nach einem Kill (`AFTERIMAGE`, gut eine Sekunde, weich ein- und ausgeblendet).
 Vorher lag sie dauerhaft über der Szene und machte das Bild milchig. Neue Nachbilder nie wieder dauerhaft laufen lassen.
 
 `optics`, `memory` und `texture` stehen am Ende des Katalogs. Jede Gruppe akzeptiert einen Eintrag. Der eigene Effekt-Modus hat damit
