@@ -16,6 +16,9 @@ geschrieben und fasst zusammen, was für unsere Videos passt: viral-video-edit-s
 (`b1f6eece`, © 2026 siyuan-liu31), ClipIt (`aa9ed0aa`, © 2026 Shashank Pandey) und claude-music-videos (`82828cba`, © 2026 Bill Zhang), alle MIT,
 Texte in `.claude/licenses/`. Code, Skripte und Installer daraus wurden weder übernommen noch ausgeführt.
 
+Seit 02.01.2027 (Links des Nutzers) stehen in `video-effekte` zusätzlich Handwerksregeln für Übergänge, Takt, Ton und Prüfung nach
+[HyperFrames](https://github.com/heygen-com/hyperframes) (Commit `a0f3a35`, Apache-2.0, © 2026 HeyGen, Inc., Text in `.claude/licenses/`), neu geschrieben.
+
 ## Was es gibt
 
 | Art | Name | Wofür |
@@ -51,6 +54,15 @@ nachholen), `/astra-review` (schickt Code an Dritte) und Sprachen, die der Compa
 Aus der Video-Liste weggelassen (geprüft 01.01.2027): Werkzeuge, die Videos von einer KI erzeugen lassen (unsere Bilder kommen aus der Demo),
 Dienste mit fremdem Konto oder Hochladen, Untertitel- und Sprecherwerkzeuge, Remotion- und Browser-Renderer (der Companion rechnet mit FFmpeg) sowie
 Sammlungen ohne Lizenz.
+
+Aus den drei Video-Links weggelassen (gelesen 02.01.2027, nichts davon ausgeführt):
+
+- **HyperFrames als Renderer, Skills und Bausteine:** macht aus Webseiten Videos, vor allem Werbung, Oberflächen und Schrift. Der Companion hat mit Edge
+  und FFmpeg schon beides, die Übergänge gibt es bei uns ähnlich. Dazu kämen Nutzungsstatistik, teils ein HeyGen-Konto und GSAP mit eigener Lizenz.
+- **[claude-ffmpeg-skill](https://github.com/ychoi-kr/claude-ffmpeg-skill)** (MIT): Grundrezepte für FFmpeg, die der Companion längst kann. Hochformat dort
+  mit schwarzen Balken, unser Short füllt das Bild.
+- **[claude-video-effects](https://github.com/vibha-ramprakash/claude-video-effects):** Effekte rund um ein Gesicht vor der Kamera. Die Lizenz (PolyForm
+  Noncommercial, im README noch Shield) verbietet den Einbau in ein Programm. Nichts daraus übernehmen, auch nicht umgeschrieben.
 
 ## Regeln für diese Dateien
 
