@@ -8,6 +8,7 @@
  * Nimmt dieselben Szenen je Fensterlage einmal mit dem installierten Recorder auf und vergleicht Bildzahl, Standbilder, schwarze
  * Bilder, Ton und SSIM. `normal` gegen `normal2` zeigt, wie stark zwei gewöhnliche Aufnahmen voneinander abweichen.
  * `schalter` nimmt mit hidden-capture.mjs auf, also genau so wie der Schalter im Companion; gemessen wird nur.
+ * `unverdecktS` zählt nur, wenn kein anderes Fenster darüber lag; `weg` zeigt Zeit (ms) und Lage bei jeder Änderung.
  * Startet nie, wenn CS2 schon läuft, und beendet keine Prozesse. Bewegt wird nur das Fenster von CS2, das dieser Lauf gestartet hat.
  */
 import path from "node:path";
@@ -47,6 +48,9 @@ public static class W {
   [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);
+  [DllImport("user32.dll")] static extern bool IsHungAppWindow(IntPtr h);
+  [StructLayout(LayoutKind.Sequential)] struct P2 { public int X,Y; }
+  [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(P2 p);
   [DllImport("user32.dll")] static extern bool ShowWindowAsync(IntPtr h, int c);
   [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int t, uint f);
   [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool on);
@@ -76,7 +80,7 @@ public static class W {
     List<double> gaps = new List<double>(); bool run = true;
     Thread dwm = new Thread(delegate() { Stopwatch s = Stopwatch.StartNew(); double last = 0; while (run) { if (DwmFlush() != 0) { Thread.Sleep(50); last = s.Elapsed.TotalMilliseconds; continue; } double n = s.Elapsed.TotalMilliseconds; if (last > 0) gaps.Add(n - last); last = n; } });
     dwm.IsBackground = true; dwm.Start();
-    int ticks = 0, seen = 0, infront = 0, steals = 0, clipped = 0, placed = 0, iconic = 0, shown = 0; bool was = false; R rect = new R();
+    int ticks = 0, seen = 0, infront = 0, steals = 0, clipped = 0, placed = 0, iconic = 0, shown = 0, open = 0; bool was = false; string path = "", before = ""; R rect = new R();
     long i0, k0, u0; GetSystemTimes(out i0, out k0, out u0);
     Stopwatch all2 = Stopwatch.StartNew();
     while (!game.HasExited) {
@@ -86,6 +90,12 @@ public static class W {
         R c; if (GetClipCursor(out c) && (c.Rt - c.L < GetSystemMetrics(78) || c.B - c.T < GetSystemMetrics(79)) && now) clipped++;
         if (IsIconic(h)) iconic++; GetWindowRect(h, out rect);
         int outside = GetSystemMetrics(76) + GetSystemMetrics(78) + 200; if (rect.L < outside - 200) shown++;
+        // Wirklich zu sehen: Liegt an einem von fünf Punkten des Fensters kein anderes darüber?
+        int w = rect.Rt - rect.L, t = rect.B - rect.T; bool top = false;
+        foreach (int[] q in new int[][] { new int[] {2,2}, new int[] {1,1}, new int[] {3,1}, new int[] {1,3}, new int[] {3,3} }) { P2 at; at.X = rect.L + w * q[0] / 4; at.Y = rect.T + t * q[1] / 4; if (WindowFromPoint(at) == h) top = true; }
+        if (top && rect.L < outside - 200) open++;
+        string spot = rect.L + "," + rect.T + "," + w + "," + t + (now ? ",vorn" : "") + (IsHungAppWindow(h) ? ",haengt" : "");
+        if (spot != before && path.Length < 3000) { path += (path == "" ? "" : ";") + all2.ElapsedMilliseconds + ":" + spot; before = spot; }
         if (mode == "behind" && now) { SetWindowPos(h, new IntPtr(1), 0, 0, 0, 0, 0x4000 | 0x10 | 1 | 2); placed++; }
         if (mode == "offscreen" && (rect.L < outside - 50 || now)) { SetWindowPos(h, new IntPtr(1), outside, 0, 0, 0, 0x4000 | 0x10 | 1); placed++; }
         if (mode == "minimized" && !IsIconic(h)) { ShowWindowAsync(h, 7); placed++; }
@@ -97,8 +107,8 @@ public static class W {
     double step = all2.Elapsed.TotalSeconds / Math.Max(1, ticks);
     double total = (k1 - k0) + (u1 - u0); gaps.Sort(); int slow = 0; foreach (double g in gaps) if (g > 50) slow++;
     System.Globalization.CultureInfo inv = System.Globalization.CultureInfo.InvariantCulture;
-    return string.Format(inv, "{{\"aufBildschirmS\":{17:F2},\"sichtbarS\":{0:F1},\"vorneS\":{1:F1},\"nachVorn\":{2},\"mausGefangenS\":{3:F1},\"minimiertS\":{4:F1},\"gesetzt\":{5},\"fenster\":[{6},{7},{8},{9}],\"cpu\":{10:F1},\"desktopMs\":{{\"p50\":{11:F1},\"p95\":{12:F1},\"p99\":{13:F1},\"max\":{14:F0},\"ueber50\":{15},\"bilder\":{16}}}}}",
-      seen * step, infront * step, steals, clipped * step, iconic * step, placed, rect.L, rect.T, rect.Rt, rect.B, 100.0 * (1 - (i1 - i0) / total), P(gaps, .5), P(gaps, .95), P(gaps, .99), P(gaps, 1), slow, gaps.Count, shown * step);
+    return string.Format(inv, "{{\"weg\":\"{19}\",\"unverdecktS\":{18:F2},\"aufBildschirmS\":{17:F2},\"sichtbarS\":{0:F1},\"vorneS\":{1:F1},\"nachVorn\":{2},\"mausGefangenS\":{3:F1},\"minimiertS\":{4:F1},\"gesetzt\":{5},\"fenster\":[{6},{7},{8},{9}],\"cpu\":{10:F1},\"desktopMs\":{{\"p50\":{11:F1},\"p95\":{12:F1},\"p99\":{13:F1},\"max\":{14:F0},\"ueber50\":{15},\"bilder\":{16}}}}}",
+      seen * step, infront * step, steals, clipped * step, iconic * step, placed, rect.L, rect.T, rect.Rt, rect.B, 100.0 * (1 - (i1 - i0) / total), P(gaps, .5), P(gaps, .95), P(gaps, .99), P(gaps, 1), slow, gaps.Count, shown * step, open * step, path);
   }
 }
 '@

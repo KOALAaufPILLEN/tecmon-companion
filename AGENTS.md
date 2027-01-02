@@ -239,6 +239,9 @@
   „Kamera im Spiel setzen“ oder ein Match. Fehlerfenster von CS2 (`#32770`) bleiben sichtbar.
 - Er ist eine Zugabe: Startet er nicht, läuft die Aufnahme sichtbar und das steht im Protokoll. Ausschalten während der Aufnahme holt das Fenster
   zurück. Immer dazusagen: kurzes Aufblitzen beim Start möglich, CS2 selbst ist solange belegt.
+- CS2 öffnet das Fenster mit `-x`/`-y` gleich neben den Bildschirmen (Ort nur als Zahl vom Helfer, `hiddenArgs()`): Beim Laden reagiert es
+  sekundenlang nicht und ließe sich so lange nicht verschieben (gemessen 7 s sichtbar).
+- Das CS2 einer eigenen Aufnahme ist kein Match (`ownCs2` in `server.mjs`): danach weder fragen noch den Browser öffnen.
 - Änderungen am Helfer in CS2 nachmessen: `scripts/check-background-capture.mjs --modes=normal,schalter` (Zeit am Bildschirm, Bilder, Ton).
 
 ## Fortschritt von Videoaufträgen (`job-progress.mjs`, Nutzermeldung 26.12.2026, ab 0.76.3)

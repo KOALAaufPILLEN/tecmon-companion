@@ -58,6 +58,8 @@ export async function createStatsBacklog({
   busy = () => false,
   /** Andere Frage oder anderer boiler-writter-Lauf aktiv (Auto-Highlights). */
   blocked = () => false,
+  /** CS2 läuft gerade nur, weil TecMon selbst eine Demo aufnimmt: kein gespieltes Match. */
+  ownCs2 = () => false,
 }) {
   await mkdir(dir, { recursive: true });
   const file = path.join(dir, "stats-backlog.json");
@@ -144,7 +146,7 @@ export async function createStatsBacklog({
 
   /** Alle paar Sekunden: CS2 gerade geschlossen? Dann Liste holen und einmal fragen. */
   async function tick() {
-    if (!ask || polling || offer) return;
+    if (!ask || polling || offer || ownCs2()) return;
     if (polledAt && now() - polledAt < POLL_MS && !closedAt) return;
     polling = true;
     polledAt = now();
@@ -152,7 +154,7 @@ export async function createStatsBacklog({
       const tickGeneration = generation;
       const running = await isRunning("cs2.exe");
       // Paket entfernt, während die Prozessabfrage lief: keinen alten Schließ-Zustand übernehmen.
-      if (tickGeneration !== generation) return;
+      if (tickGeneration !== generation || ownCs2()) return;
       if (running) {
         wasRunning = true;
         closedAt = 0;

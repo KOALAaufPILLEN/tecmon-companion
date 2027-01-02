@@ -15,6 +15,8 @@ Stand: offener PR, noch nicht gemergt. Geprüft mit Tests und der Oberfläche im
 - **Zurückholen:** Schaltet man ihn während der Aufnahme aus, kommt das Fenster wieder auf den Bildschirm.
 - **Kein Risiko für das Video:** Geht das Verstecken auf einem PC nicht, läuft die Aufnahme wie bisher sichtbar.
 - Sprechblase und Fortschritt auf der Webseite sagen, dass der PC frei bleibt und nur CS2 belegt ist.
+- **Kein Browser mehr nach der Aufnahme:** TecMon hielt das CS2 der eigenen Aufnahme bisher für ein beendetes Match und öffnete danach „Meine
+  Stats“. Das passiert nur noch nach einem wirklich gespielten Match.
 - Grenzen: CS2 kann beim Start kurz aufblitzen und steht in der Taskleiste. Selbst spielen kann man CS2 solange nicht.
 
 ## 0.92.0 · Ein Video aus mehreren Demos (01.01.2027)

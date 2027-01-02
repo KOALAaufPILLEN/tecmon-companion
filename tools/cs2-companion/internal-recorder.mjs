@@ -25,7 +25,6 @@ import { verifyCs2 } from "./cs2-verify.mjs";
 import { scriptPlan, scriptSource, parseMarks, MARK_COMMAND } from "./camera-script.mjs";
 import { probeVideo } from "./video-branding.mjs";
 import { inParallel, workSlots } from "./parallel.mjs";
-import { HIDDEN_ARGS } from "./hidden-capture.mjs";
 
 export const ENGINE_CAPABILITY = "recorder-internal-v1";
 const MIN_TICK = 96; // CSDM #1343: Befehle in den ersten ~1,5 s nach demo_gototick 0 gehen verloren.
@@ -447,7 +446,7 @@ async function playInCs2({ installation, cs2Exe, demo, width, height, extra = ""
       ...process.env,
       USRLOCALCSGO: configDir(installation),
     };
-    if (hidden) extra += HIDDEN_ARGS;
+    if (hidden) extra += helper.args();
     const child = launch(installation.hlaeExe, hlaeArgs({ hlaeExe: installation.hlaeExe, cs2Exe, demo, width, height, extra }), env);
     const hlaeCode = await new Promise((resolve, reject) => {
       child.once("error", reject);

@@ -252,6 +252,8 @@ export async function createCompanion({
   const downloads = new Map();
   const browserFiles=browserDemos(path.join(dataDir,"Browser-Demos"));
   let active = false;
+  /** CS2 läuft gerade für eine eigene Aufnahme oder Kamera-Sitzung, nicht für ein Match. */
+  let ownCs2 = false;
   let externalBusy = false;
   /** Companion-Update wird geladen: reserviert wie `active`, ist aber keine Aufnahme (Figur schließt das Menü nicht). */
   let appUpdating = false;
@@ -601,6 +603,7 @@ export async function createCompanion({
     confirmStopped: engineSystem.backlog?.isRunning || engineSystem.auto?.isRunning || (process.platform === "win32" ? processQuery : async () => false),
     busy: () => active,
     blocked: autoBusy,
+    ownCs2: () => ownCs2,
     listMatches: () => {
       if (!ownDownload()) throw new Error("Die Match-Liste braucht den installierten Windows-Companion.");
       return (engineSystem.backlog?.listMatches || listRecentMatches)({
@@ -1170,6 +1173,7 @@ export async function createCompanion({
         job.log += `\n${message}`;
       });
       const startedAt = Date.now();
+      ownCs2 = true;
       try {
         await recordInternal({
           recording,
@@ -1205,6 +1209,7 @@ export async function createCompanion({
         ].join("\n"), "utf8").catch(() => {});
         throw new Error(recordingFailure(error, pluginLog, crash));
       } finally {
+        ownCs2 = false;
         await agentSwap.cleanup(swapCopy);
       }
     }
@@ -1562,6 +1567,7 @@ export async function createCompanion({
           await ensureHlae((message) => {
             job.log += `\n${message}`;
           });
+          ownCs2 = true;
           job.marks = await cameraSession({
             demo,
             tick: input.tick,
@@ -1579,7 +1585,7 @@ export async function createCompanion({
           job.status = "error";
           job.log += `\n${error.message}`;
         } finally {
-          active = false;
+          active = ownCs2 = false;
         }
       })();
       return json(res, 202, { id: job.id });

@@ -16,6 +16,11 @@ import { powershellArgs } from "./powershell.mjs";
 
 /** Ohne Vordergrund bremst CS2 sich sonst selbst und schaltet den Ton ab. Beides sind gewöhnliche CS2-Einstellungen. */
 export const HIDDEN_ARGS = " +engine_no_focus_sleep 0 +snd_mute_losefocus 0";
+/**
+ * Das Fenster soll schon neben den Bildschirmen entstehen: Beim Laden reagiert CS2 einige Sekunden lang nicht und ließe sich so lange
+ * auch nicht verschieben (gemessen: 7 s sichtbar). `-x`/`-y` sind gewöhnliche Startoptionen, der Ort kommt als Zahl vom Helfer.
+ */
+export const hiddenArgs = (x) => (Number.isSafeInteger(x) && x > 0 && x < 100_000 ? ` -x ${x} -y 0` : "") + HIDDEN_ARGS;
 
 /** So lange darf der Helfer zum Starten brauchen; danach läuft die Aufnahme sichtbar weiter. */
 const READY_MS = 20_000;
@@ -67,7 +72,7 @@ public static class TecMonHide {
   public static string Run(string show) {
     try { SetThreadDpiAwarenessContext(new IntPtr(-4)); } catch (EntryPointNotFoundException) { SetProcessDPIAware(); }
     IntPtr front = GetForegroundWindow();
-    Console.Out.WriteLine("bereit"); Console.Out.Flush();
+    Console.Out.WriteLine("bereit " + (GetSystemMetrics(76) + GetSystemMetrics(78) + 200)); Console.Out.Flush();
     Process game = null; DateTime end = DateTime.UtcNow.AddSeconds(180);
     while (game == null) {
       Process[] all = Process.GetProcessesByName("cs2"); if (all.Length > 0) { game = all[0]; break; }
@@ -105,12 +110,13 @@ const REPORT = /^(ende|gezeigt) ([01]) (\d{1,9}) (\d{1,9})\s*$/m;
 
 /**
  * Startet den Helfer, bevor CS2 startet. `ready` wird true, sobald er bereit ist, sonst false (PowerShell gesperrt, kein Windows).
+ * `args()` sind danach die Startoptionen für das versteckte CS2.
  * `finish()` gibt `{ hidden, seenMs, frontMs }` oder null zurück und beendet höchstens den eigenen Helfer.
  */
 export function hideCs2({ run = spawn, platform = process.platform, readyMs = READY_MS, reportMs = REPORT_MS, folder = os.tmpdir() } = {}) {
-  if (platform !== "win32") return { ready: Promise.resolve(false), finish: async () => null, show: async () => {} };
+  if (platform !== "win32") return { ready: Promise.resolve(false), finish: async () => null, show: async () => {}, args: () => "" };
   const flag = path.join(folder, `tecmon-zeigen-${randomUUID()}`);
-  let child = null, text = "", over = false, settle = () => {}, closed = () => {};
+  let child = null, text = "", place = 0, over = false, settle = () => {}, closed = () => {};
   const ready = new Promise((resolve) => (settle = resolve));
   const end = new Promise((resolve) => (closed = resolve));
   const gone = () => { over = true; settle(false); closed(); };
@@ -120,7 +126,8 @@ export function hideCs2({ run = spawn, platform = process.platform, readyMs = RE
     child.once("close", gone);
     child.stdout.on("data", (chunk) => {
       text = (text + chunk).slice(-4000);
-      if (/^bereit\s*$/m.test(text)) settle(true);
+      const at = /^bereit (-?\d{1,6})\s*$/m.exec(text);
+      if (at) { place = Number(at[1]); settle(true); }
     });
   } catch { gone(); }
   const timer = setTimeout(() => settle(false), readyMs);
@@ -128,6 +135,7 @@ export function hideCs2({ run = spawn, platform = process.platform, readyMs = RE
   const within = (ms) => { let t; return Promise.race([end, new Promise((r) => (t = setTimeout(r, ms)))]).finally(() => clearTimeout(t)); };
   return {
     ready,
+    args: () => hiddenArgs(place),
     /** Fenster wieder auf den Bildschirm holen, etwa wenn der Schalter während der Aufnahme ausgeht. */
     show: async () => { if (!over) await writeFile(flag, "").catch(() => {}); },
     finish: async () => {

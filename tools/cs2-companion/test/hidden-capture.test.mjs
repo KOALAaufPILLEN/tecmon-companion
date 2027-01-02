@@ -5,7 +5,7 @@ import { existsSync } from "node:fs";
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { HIDE_SCRIPT, HIDDEN_ARGS, createHiddenCapture, hideCs2 } from "../hidden-capture.mjs";
+import { HIDE_SCRIPT, HIDDEN_ARGS, createHiddenCapture, hiddenArgs, hideCs2 } from "../hidden-capture.mjs";
 import { powershellArgs } from "../powershell.mjs";
 import { jobProgress } from "../job-progress.mjs";
 import { workState, HIDDEN } from "../work-status.mjs";
@@ -31,8 +31,10 @@ test("Helfer: bereit, Bericht am Ende, nichts beendet", async () => {
   assert.equal(exe, "powershell.exe");
   assert.equal(options.windowsHide, true);
   assert.equal(options.stdio[0], "ignore");
-  child.say("bereit\r\n");
+  child.say("bereit 46");
+  child.say("80\r\n");
   assert.equal(await helper.ready, true);
+  assert.equal(helper.args(), ` -x 4680 -y 0${HIDDEN_ARGS}`, "CS2 öffnet sein Fenster gleich neben allen Bildschirmen.");
   child.say("ende 1 340 90\r\n");
   child.end();
   assert.deepEqual(await helper.finish(), { hidden: true, shown: false, seenMs: 340, frontMs: 90 });
@@ -92,6 +94,7 @@ test("Skript: nur Fenster bewegen, keine Eingaben, kein Speicherzugriff, nichts 
   assert.ok(!/\$"|\?\./.test(HIDE_SCRIPT), "Nur C# 5: Windows PowerShell 5.1 kann nicht mehr.");
   assert.ok(powershellArgs(HIDE_SCRIPT).join(" ").length < 28_000);
   assert.equal(HIDDEN_ARGS, " +engine_no_focus_sleep 0 +snd_mute_losefocus 0");
+  for (const wrong of [undefined, 0, -5, 1.5, NaN, 1e9, "4680 +quit"]) assert.equal(hiddenArgs(wrong), HIDDEN_ARGS, String(wrong));
 });
 
 test("Anzeige: Webseite und Figur sagen, dass der PC frei ist", () => {
