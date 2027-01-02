@@ -1,0 +1,249 @@
+{
+  "source": "tecmon public/pro/teams",
+  "sha256": {
+    "100-thieves": {
+      "original": "06cda85b0177beffe1737058539071f7a5084a847896da73c331c1dfbd5ce36b",
+      "trimmed": "e190394d4a999b16272c6234ff8040d5bcbd88f571c2981d74e139a361e749a7"
+    },
+    "1win": {
+      "original": "4e9cbbc0f973de7afccae1ce2f8349403be6c3e3fc6d5ba05dfbcb4233f57e13",
+      "trimmed": "e32b72df84fe0c2d864422e1ce3dac253a9d4a220a56550c46f015676681a296"
+    },
+    "3dmax": {
+      "original": "8308b3bb1f7daf0c5adff51b97906752c5aaeb8f0da13679b879a6f884869c1f",
+      "trimmed": "2bea00a278382d12442e00d93fddcc46da1ecedaed9301f64f7fa274b8f808d8"
+    },
+    "9z": {
+      "original": "b2699f631a146fb3c396850e936fbf1a407ee1bfbb838bddf5e9e0f4c4ea1af5",
+      "trimmed": "f77efc281bd1cc26c93b43f920f8ea9ba2a66bb9d9a975c5f65869a610ea8330"
+    },
+    "amkal": {
+      "original": "5c5791e79a3cb36252f4fd49d52da2e1bbe7b87a46faf930dbd9f528bd966da9",
+      "trimmed": "af6051a4308423892bccdeae4d272d7ba94fe2a1007fb784596bc868f40446b8"
+    },
+    "apeks": {
+      "original": "5dd42aaf2da7600a1d0e7edce3616502cf11f18ce25d94c74f86f9ff4f879307",
+      "trimmed": "79ba15409d0c2e819d9e66a768c9de13e31afdac6f639fe9d5ffe7ad4f55c083"
+    },
+    "astralis": {
+      "original": "6c003010e7c1119128d0dee92829a28efbf1bf4f4fc8f78be06e30e5daa69c4c",
+      "trimmed": "c6cc139aed78445f7030107a365e8f48ef6af306ef67aa26b39872a60882bf05"
+    },
+    "aurora": {
+      "original": "c86bd127b670057a2326c20f8cafd092d8b20a65685047f86b89dc732d789c74",
+      "trimmed": "a1ee10118dde091267e10bbad9250b4fdd49aeed5d2e3f2782bde65e0f239541"
+    },
+    "b8": {
+      "original": "ae2bd75c0bc77ec578d62a4c5d19484b540c579bf3d98bdb1150c02e48465816",
+      "trimmed": "08cbfd541093ebc5e81e74fe6c9ab4e9152d47ac13762b90880829652e6fe62c"
+    },
+    "betboom": {
+      "original": "522beb1bdc5f5f29b9166e7959f8a604e5c1df36fd5ad4b8077671a5d3fadd96",
+      "trimmed": "b1b8c3d5e00c003d3245132bf29ac5333d6e9fac1df614053aa4fddc95775694"
+    },
+    "big": {
+      "original": "53172767753a78fd7311958ee6a8b5969f61d40451d153bd168888e59c97f583",
+      "trimmed": "1ee6dd07e79d37fc1848c56444536a15abd29517e9ebe1d2b75d47a5742bc23a"
+    },
+    "chinggis-warriors": {
+      "original": "051bf393c3fa2f328685e84681a16c3491bcc36923f42f9b2882724913e76643",
+      "trimmed": "8f858053fe7fc5f5adc4c9072f8d6e41244777ac2bd38bdd1cfa3586eb60254d"
+    },
+    "cloud9": {
+      "original": "a0c1fd1c71e8e7e33b9a2e503fdce043c517c7eebbd27e3f95a8c49b5400aea6",
+      "trimmed": "1abc4a6d6831d27b63e7f4b6a9019ec2f8ec10e2b07bc19fce74ff375f96279a"
+    },
+    "complexity": {
+      "original": "839a4454c6ab6b32e0ea80ed249daef475568481c88dc4ff54e96aaf3751ce65",
+      "trimmed": "ec51d5567b4f707636004068f4b9bf227514ede6a9ab5caadfef6142c224d43f"
+    },
+    "dendele": {
+      "original": "72e5090a56c24c4bb552938a03bae109bdc5f48da6288b664ed023462045023c",
+      "trimmed": "e6c18680200da9dd69cf8ad9357429b7ee71b90184c58e2209753ce65ba922a0"
+    },
+    "ecstatic": {
+      "original": "2aff70e8d86b18505b82fbf76b5bcf90c47aab52a538118b7fe6ffe08aa0413b",
+      "trimmed": "964a08d2d80172738423c8a924597154d52b84d94282082b3651746f5550f8df"
+    },
+    "ence": {
+      "original": "b85c404f07b1ac2e5ada93c09560921df4a3c300b9d49ffd7e818b7e48634e5e",
+      "trimmed": "4aabe6834fd1eb718a196736c77152dd92c912e0f490a909ac57c9b5f9b66f48"
+    },
+    "eternal-fire": {
+      "original": "9b79b513ddb10200ae9286fc96ef0e251f747412166b4f15642b08434d66aca4",
+      "trimmed": "836d2e0488727810dbbd9e9d5d10e8f597a3029706931ce46472a6d0f9d4a2f6"
+    },
+    "falcons": {
+      "original": "0fa44ee017ded952c646cf58a037642273a637ece0a1aa72607295ae02e500f2",
+      "trimmed": "baa5b02c2baec04e3d65825ad81bcb4e0ba8751e567a60480d15775c94075064"
+    },
+    "faze": {
+      "original": "c0298e71716da2c891f0167948ca228574db57e8955f6a147d312fed8934be8f",
+      "trimmed": "e7be2f8ecc44e76494712c31fc481189ee7ae32242296ace70f27912aceda350"
+    },
+    "fluxo": {
+      "original": "93c336f78007b6bd30760884134810c963b44544d861ee3801aecc7903775c56",
+      "trimmed": "cf0b4ef6a35c2aeeb1c151583a3a639b9f69991cf87c9728901211a3cff9b865"
+    },
+    "flyquest": {
+      "original": "1e1d8ef69bdf034e8cb8b9774c8d57cb24dc20f6bed058c78f074cfd14b0995b",
+      "trimmed": "fc9a1d43cb5e5e2c0ae6d4360ad41c7aa6d1ad212313b21e5a3419e24d3c4e87"
+    },
+    "fnatic": {
+      "original": "ea6c78f53b1aab909921c1237a0d264cec00811b84446f9bd7d12fb61af0e350",
+      "trimmed": "606f0de012888f00bc88eb597dea27bb66bc694b07ec91d406cf9d5b77dc5624"
+    },
+    "furia": {
+      "original": "ff8037578a7a873840ce863fba09d2eedcb66b72fdfac68be8f3c866101c30e9",
+      "trimmed": "6473187cacfdeac73f0d96d6df6a03184f29657c31142efff9473f831cbb4d81"
+    },
+    "fut": {
+      "original": "19780a022a24dd9e8f937880a67b998f7e1e82a2d641b1d90983a59c28aae17a",
+      "trimmed": "b838f078be64ae67d574c11e8f6b2c8f4f4566f890f70dc55677bf419977e3f9"
+    },
+    "g2": {
+      "original": "fa0ed60fa019bee306c506dec966ba6f3471d07a3dbb854cfe7204a1e593b29d",
+      "trimmed": "455eaafc896494e0ac42dd8df71cb29224fcaba2d276b99e90efbb2483ba5311"
+    },
+    "gaimin-gladiators": {
+      "original": "f6aee220f7f88086c4040285372a11b64198f35b8289857cf8e806e7a34b47ec",
+      "trimmed": "06289cdab6bbd094aa60cca73e4a6b9ed541cc27d8e1ea4d1484cf11246cbc92"
+    },
+    "gamerlegion": {
+      "original": "fb226d4abdd9de2fa57889fae5c30155fb47126a2f5d95232d00c7b450e484bb",
+      "trimmed": "46606f3a911eb3312ffef95cb49eeadb4b47d878b2f443109754d7af3ea0bd87"
+    },
+    "gosh": {
+      "original": "4648a969d27b477861cbc50ff0fffd0f4eeab469ee7f83f661ac79b9aefae2fd",
+      "trimmed": "116f5a21e6ca638a89fd8d5c51d5ef3033903b063f269708c0a8436ac2df30e0"
+    },
+    "heroic": {
+      "original": "36411c805188cc39b4b73b55c3378cdf8fd7c125a8c3ba0a5217fe9fad34d5bd",
+      "trimmed": "24afb23f4ae61b2cb2023bd017dd1992b80189d38cd6e80ed43316203ef66d7e"
+    },
+    "imperial": {
+      "original": "f522f79c64235fcfc1710f106a7db2d7771621ab6e81a841137227961676e3af",
+      "trimmed": "b18f0b069158d7d9cf9ad364e502f72321795ffdf49589bf2bbc41677471bc42"
+    },
+    "koi": {
+      "original": "470bbe761279275f9544ed93f6bd5816776fa1643411d6db4ad834c4a7d45cb1",
+      "trimmed": "434d03d4a955f3d95213eecb5f3dd1c79fd7a20cc51dd76ad4ce0262734d32e7"
+    },
+    "legacy": {
+      "original": "12e51776ab406205dcf8689ee5c330a24d9edab1601990ef167768465d1b651d",
+      "trimmed": "7329e7d4a82312fedbb9956b9a3e01a5201d00eb2986754b95952a8f6b171592"
+    },
+    "liquid": {
+      "original": "0bb1cf7caa7db5b61b37d4d2f8f61370aadf92ef13362773e74e68630ce35227",
+      "trimmed": "ad46012b5e768acabd90c091fbd4829406afd3bce3bb76edeb34fa0dafe57b0e"
+    },
+    "lynn-vision": {
+      "original": "cd8289feed7b431fc90040b9af3e221572a96e4b72eb2da410974a3b06b659c4",
+      "trimmed": "e6194827dbb87ad53d69ce6d5cd512d0f9f1ceaf790c0362a7ba31c9f6cbe907"
+    },
+    "m80": {
+      "original": "ee9da73561c6d0273c98cedd4c69117db808da10a1c0b9848f6e1fb362eefc69",
+      "trimmed": "3f71b994ccc7b13bdf3e8ff8bb2159b3be531e0c2bb8a00d1649b3a30ce66d27"
+    },
+    "metizport": {
+      "original": "a75ddb95a219c9406e7b09899ff883ad4a35517c4443a2e5b5560ff876c447e0",
+      "trimmed": "bbc55d8fb096d1f06ba512cd32ddbbd718af73be1d1f96f5e2f89dbe04d8300f"
+    },
+    "mibr": {
+      "original": "44bc138d3d83f090a6de532c8015f8c8df70dfa220ca7e1ed0c2b06a303c0709",
+      "trimmed": "6a7c222af742855482c8177e14250a6cade59750955172b7d04e41eaa64f8567"
+    },
+    "monte": {
+      "original": "eb87508222de055d35de621c8dff3dc81360b02d299de52018c615d81d802fcc",
+      "trimmed": "6af976e44efce3de1ed913dec2c2279007bbf6dbaa8b8d5953d95d0094175645"
+    },
+    "mouz": {
+      "original": "ed25063b45ec3c378e4d797ecf193c7cde754dd62f9c962f7b2df7ec916d1588",
+      "trimmed": "c3820ce07632fcfe2c2f1b772d2866d3d88f3c78d912af04a5ff7a18ecd38bfe"
+    },
+    "natus-vincere": {
+      "original": "d4d90e581fe18ba21b30b66b7db1907752be177ebde06e52ec5a16bcd52ab3f8",
+      "trimmed": "fc49f763b9ea935c8c0086337c42e00f03b811faacb90dbf57526148ae9bc6d8"
+    },
+    "nemiga": {
+      "original": "6495261a24d7f0755127952215320af617caa152b49f7402adc5843f742499b1",
+      "trimmed": "3368456e5e17a3a163a0c5abb1242a762ba9b23980d3d7d968f0ac0132b652c0"
+    },
+    "ninjas-in-pyjamas": {
+      "original": "9ca2177f3ff6cd1f2fedb3d54a59fedeabafa0643ede5172182fe1045c46e72e",
+      "trimmed": "d51bce96b9f716fd170f897bb56a0558c7b20e81401ae7e9de8a883f8081a9a1"
+    },
+    "nrg": {
+      "original": "5fc4a063628d34a908eef552dfaae0b69da9cbb876796406b06690618471aa2c",
+      "trimmed": "855c463f70ea023208f57f543c60902f6d9ae34b00094e730796762fbf0636af"
+    },
+    "og": {
+      "original": "d70012524c1d59595b84f20842cebc6844b48bcf13eb705f3aff28ad9f25656e",
+      "trimmed": "5d90025046be199f0eb11e0ff7303ea4849b3aa7fc8e7ec92fb0bae05d6cd10f"
+    },
+    "pain": {
+      "original": "fdcd0212bfe3ac9414a240c6e4901810b3c263a27bd78d23adac3fb828070dfe",
+      "trimmed": "9420e69a769a1d25055121c4f12a4942b667becbb79fd6844aeac277610ba66c"
+    },
+    "parivision": {
+      "original": "7d7034841c4921f4944c15a0fc6065a142e293d3fc85ee67e653b149e3d53fd9",
+      "trimmed": "9b75af3331164b407546531ae3fc433c27023ba0fa7a496bfae180a42ea89197"
+    },
+    "passion-ua": {
+      "original": "ca8e70207e8e1c7bb775908b09876d2aab0246f17755094ddf95e41a210acd13",
+      "trimmed": "06c325a5c56ade9514cf0faa46ef52e18d2641f0c846556d6eab96316c1f24bc"
+    },
+    "rare-atom": {
+      "original": "c296b37ff7b8b30b9b109bb9ed223800edfd95823bc70a98c2600641aa47aca4",
+      "trimmed": "b54744c019c97ea3732ee4d1944fd6a6892eca778629b5bb98f14570a8a2650f"
+    },
+    "red-canids": {
+      "original": "0631660a7966b916ad82213e798bd8355e7844247daa1620489a222c2933d17c",
+      "trimmed": "a86000daaed9599ae9382e364b72a588a9c9c4bdb85b7c0c836ad159fc934c2e"
+    },
+    "saw": {
+      "original": "6a6d1ced9d9c3f352fb8152864673d09f96e36b4d1ac2dcd979f6098aa46d873",
+      "trimmed": "b9acf79b405f2e7ccd44364dbe8d0bd03bf27ee2a07c70e2d172ceeacb0e5109"
+    },
+    "sharks": {
+      "original": "f2282bb56497142d634a023c13277fb2fdb23f286d910d667c398a2950d429f4",
+      "trimmed": "82d7e985944f8fe8e2469eed6b856e398d8485a0443f0853fccff362e1159eff"
+    },
+    "sinners": {
+      "original": "f78260e7f8be02567ea7ead192cc77d5e19e885558fb60759a8fc850282346b7",
+      "trimmed": "f5bc1fe6f5d62a76f57e971af08a7b555f3a5bbee08c247157cdeafbf42e1fe3"
+    },
+    "spirit": {
+      "original": "b02877dbc4552b74a5f2ebad164aaf91be84f3f79786365aecff57e6d27f86c2",
+      "trimmed": "196dff5b9103d9028104f29f9dd730f9a0172ad4c6011920a63e3276886a16b7"
+    },
+    "the-huns": {
+      "original": "3b1efe54c8ded1cae26aaa512c6baa2d3e4689452aa6a278b4c9056df5c8efab",
+      "trimmed": "42ef440ecaad77c949f5424e949895701e2a343439e1b1d477f08c1add36bbd6"
+    },
+    "the-mongolz": {
+      "original": "13b4a06001de4b0ab3c167dcb22b0cff4feb66930a7666b1ddea90a9666cc021",
+      "trimmed": "dfb97afd4de15228542e55680222df24c450dc46e7550063fccb6691e1a109fa"
+    },
+    "thunder-downunder": {
+      "original": "4e2697130ca4804fc0b3a3bf73bcfcf67cd09afe85fee01fcd840306027976c3",
+      "trimmed": "b803a09f2d9164a76df6ff9a1c460fb111c7658ec8da85e3a4795e83a32598a3"
+    },
+    "tyloo": {
+      "original": "476897e0f7196b87c0609315655642b8e38a9fd76f605d9e782932d72015a620",
+      "trimmed": "0483ef23eeda981d90db54b639608d84a14e1058a711a9d067b337e9539ed53f"
+    },
+    "virtus-pro": {
+      "original": "2aafd050b6c2c6658dddd5b28015f21eee2efa4d97107952956ea9f292c4b38a",
+      "trimmed": "b180f7f679a5c0f80a9138490f57a9057473df3d3e9faef18769d4a876ab05b8"
+    },
+    "vitality": {
+      "original": "503d06d3782943fb85d381bfc9929ad5f461738f8e093462c3c2fe681cc04538",
+      "trimmed": "9dad4d9ab9c1fc916d2f9d698e9ffcaa5573f876f51b356562d4fc3c936a82dc"
+    },
+    "wildcard": {
+      "original": "2741f9eb55ce60b21098b697a9d8b3a8992bbc214d6d2736852979bfd5299c85",
+      "trimmed": "0e4d6d8b22e365b2f6751e8f434d048febac6637f317fd670012e18c9da765d8"
+    }
+  }
+}

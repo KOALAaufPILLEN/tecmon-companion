@@ -138,10 +138,12 @@ test("FFmpeg fallback only prints built-in profile badge labels", () => {
 
 test("Rewind packs only checked assets, no footage, tracks or demo jobs", async () => {
   const bundle = await readRewindFiles();
-  const names = await readdir(new URL("../public/rewind/", import.meta.url));
+  const entries = await readdir(new URL("../public/rewind/", import.meta.url), { withFileTypes: true });
+  assert.deepEqual(entries.filter((e) => !e.isFile()).map((e) => e.name), ["teams"]);
+  const names = [...entries.filter((e) => e.isFile()).map((e) => e.name), ...(await readdir(new URL("../public/rewind/teams/", import.meta.url))).map((n) => `teams/${n}`)];
   assert.deepEqual(names.sort(), [...bundle.keys(), "THREE-LICENSE.txt"].sort());
   for (const [file, bytes] of bundle) {
-    assert.match(file, /\.(js|webp|m4a|bin)$/);
+    assert.match(file, /^(?:[\w.-]+\.(js|webp|m4a|bin)|teams\/[a-z0-9-]+\.svg)$/);
     if (file.endsWith(".js"))
       assert.doesNotMatch(bytes.toString(), /track\.json|demo\.mp4|file:\/\/\/C:/i);
   }

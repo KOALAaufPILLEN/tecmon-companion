@@ -306,6 +306,28 @@ const SCORES = {
       m.boom(4.42, 0.3, { from: 62, to: 28, length: 0.5 });
     },
   },
+  team: {
+    // Back through the letters, the logo cuts the name in two and lands, the line-up follows, the logo opens.
+    intro(m) {
+      m.whoosh(0.02, 0.86, 0.6, 3000, 300, { peak: 0.22, pan: [0, 0] });
+      m.boom(0.06, 0.4, { from: 84, to: 34, length: 0.9 });
+      m.hum(0.1, 1.3, 0.12, 62, { rise: 1.5, shake: 0.003, peak: 0.8 });
+      m.whoosh(1.0, 0.4, 0.66, 420, 4200, { peak: 0.9, pan: [0.5, 0] });
+      m.boom(1.36, 0.95, { from: 165 });
+      m.metal(1.36, 0.78, 158, 4.6);
+      m.shatter(1.37, 0.34);
+      m.whoosh(1.38, 0.34, 0.42, 2600, 700, { peak: 0.25, pan: [-0.9, 0.9] });
+      m.whoosh(1.76, 0.4, 0.44, 700, 2600, { peak: 0.5, pan: [0.2, -0.6] });
+      m.boom(2.02, 0.5, { from: 118, length: 0.7 });
+      m.metal(2.02, 0.28, 262, 8);
+      for (const [at, f] of [[2.24, 1180], [2.38, 1480], [2.5, 1760]]) m.blip(at, 0.11, f, 0.06, f / 2000 - 0.7);
+      m.whoosh(2.34, 0.75, 0.16, 1000, 3600, { pan: [-0.6, 0.4] });
+      m.sparkle(2.5, 0.9, 0.045);
+      m.sparkle(3.15, 0.4, 0.03, 7);
+      m.whoosh(4.3, 0.66, 0.62, 300, 3600, { peak: 0.88, pan: [-0.3, 0] });
+      m.boom(4.82, 0.5, { from: 92, to: 34, length: 0.17 });
+    },
+  },
 };
 
 const ffmpeg = (args) => {
@@ -319,7 +341,7 @@ try {
   for (const look of Object.keys(SCORES)) {
     if (!TITLE_LOOKS[look]) throw new Error("Unknown look " + look);
     if (wanted.length && !wanted.includes(look)) continue;
-    for (const kind of ["intro", "outro"]) {
+    for (const kind of Object.keys(SCORES[look])) {
       const m = mixer(titleSeconds(look, kind));
       SCORES[look][kind](m);
       const raw = path.join(work, look + kind + ".f32"), input = ["-f", "f32le", "-ar", String(RATE), "-ac", "2", "-i", raw];
