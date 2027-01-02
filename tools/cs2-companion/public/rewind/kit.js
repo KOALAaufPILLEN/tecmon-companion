@@ -32,7 +32,7 @@ float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ra
 float cloud(vec2 p){return noise(p)*.49+noise(p*2.15)*.29+noise(p*4.64)*.15+noise(p*9.3)*.07;}
 float gauss(float x){return exp(-x*x);}`;
 
-const picture = async (name) => {
+export const picture = async (name) => {
   const image = new Image();
   image.src = "assets/" + name;
   await image.decode();

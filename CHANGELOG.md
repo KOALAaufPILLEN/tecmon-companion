@@ -23,7 +23,10 @@ Webseite gehört dazu.
   Grundmischung vor, je Gruppe gilt weiter nur eine Wahl. Erkannt wird die Kill-Art auf der Webseite, hier zählen nur bekannte Kennungen.
 - Nutzerwünsche vom 02.01.2027, „entferne bitte oben rechts das copyright vom video“ und „nimm das ganze weg bis auf unser logo“: Oben rechts steht nur
   noch unser Logo. Copyright-Zeile und Hashtags (`#CS2`, Karte, Kill-Art) sind weg, auch im FFmpeg-Ersatzweg.
-- Nur im Effekt-Modus (`style: "mix"`). Fertige Stile und ältere Aufträge bleiben Bild für Bild gleich.
+- **Team-Intro** (`title-looks-v3`, Nutzerwunsch vom 02.01.2027: „kannst du auch ein Team Intro bauen ? Wo er automatisch wenns Furia ist das Furia
+  logo einblendet und dann text dazu“): Der Teamname kommt mit der ersten Szene in den Buchstaben, das Logo schlägt ein, dazu Gegner, Karte und
+  Spieler. 61 Team-Logos sind dabei, eigene berechnete Töne, quer und als Short. Ohne Team bleibt „Rewind“.
+- Die eigenen Effekte je Szene gelten nur im Effekt-Modus (`style: "mix"`). Fertige Stile und ältere Aufträge bleiben Bild für Bild gleich.
 - Nicht geprüft: eine neue Aufnahme in CS2 und der Ton mit den Ohren.
 
 ## 0.95.1 · Heldenbild im Short (02.01.2027)

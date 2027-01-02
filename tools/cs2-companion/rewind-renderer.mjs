@@ -33,6 +33,7 @@ const MIME = {
   ".js": "text/javascript",
   ".webp": "image/webp",
   ".png": "image/png",
+  ".svg": "image/svg+xml",
   ".jpg": "image/jpeg",
   ".ttf": "font/ttf",
   ".bin": "application/octet-stream",

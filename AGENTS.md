@@ -211,6 +211,9 @@
 - `title-looks-v2` (Nutzerwunsch 01.01.2027): `map` „Holo-Karte“ mit `branding.map` aus der Demo, geprüft in `cleanTitleMap()` (`title-map.mjs`): Boden,
   Weg des Spielers und gezeigte Kills nur als Zahlen, nie Namen, Text oder Kartenbilder aus dem Spiel. Ohne brauchbare Karte erscheint „Rewind“,
   nie ein Fehler. Die Zahlen im Outro zählen nur Kills, die im Video zu sehen waren.
+- `title-looks-v3` (Nutzerwunsch 02.01.2027, „ein Team Intro … automatisch wenns Furia ist das Furia logo“): `team` nur als Intro, mit `branding.team`
+  (`cleanTeam()`: Name, Gegner und Logo nur als Kennung aus `title-teams.mjs`). Logos unter `public/rewind/teams` und die Liste nur über
+  `scripts/build-team-logos.mjs`, nie von Hand und nie aus dem Netz. Das Team erkennt allein die Webseite aus der Demo. Ohne Team „Rewind“.
 - Jeder Look zeigt Bilder der eigenen Aufnahme, TecMon-Logo und `www.TecMon.Online`, in Quer- und Hochformat, höchstens
   `TITLE_SECONDS` lang und mit höchstens drei Blitzen je Sekunde. Neue Looks sollen etwas anderes machen, nicht nur anders färben.
 - Töne nur Effekte aus `scripts/build-title-sounds.mjs`, nie Musik oder fremde Aufnahmen. Nach Änderungen unter `public/rewind`

@@ -2,7 +2,7 @@
 async function draw() {
   const { kind, width, height, fps, frames, scene } = await (await fetch("./plan")).json();
   // Selectable titles: only these fixed modules, anything else keeps the first look.
-  const look = kind === "intro" || kind === "outro" ? { scope: "./scope.js", holo: "./holo.js", flash: "./flash.js", map: "./map.js" }[scene.look] : null;
+  const look = kind === "intro" || kind === "outro" ? { scope: "./scope.js", holo: "./holo.js", flash: "./flash.js", map: "./map.js", team: "./team.js" }[scene.look] : null;
   const { boot } = await import(
     look ?? (kind === "hud" ? "./deck.js" : kind === "intro" || kind === "switch" ? "./intro.js" : "./outro.js")
   );

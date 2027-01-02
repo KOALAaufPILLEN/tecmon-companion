@@ -4,7 +4,7 @@ import { badgeSeconds } from "./job.mjs";
 import { sceneFilterGraph } from "./video-filters.mjs";
 import { needsPlayerSwitch, SWITCH_SECONDS } from "./cyber-hud.mjs";
 import { SHORT, SHORT_GAMEPLAY_SECONDS } from "./input-overlay.mjs";
-import { MAP_TITLE, titleLook, titleSeconds, titleSound } from "./title-looks.mjs";
+import { MAP_TITLE, TEAM_TITLE, teamScene, titleLook, titleSeconds, titleSound } from "./title-looks.mjs";
 import { mapStats } from "./title-map.mjs";
 import { drawRewind, readRewindFiles, systemEdge } from "./rewind-renderer.mjs";
 import { inParallel } from "./parallel.mjs";
@@ -130,7 +130,8 @@ export async function renderRewind({
   ]);
   for (const [name, data] of files) {
     if (name.endsWith(".js")) base.set(name, data);
-    else if (!name.endsWith(".m4a")) base.set("assets/" + name, data);
+    // Töne und Team-Logos gehen nicht an jeden Teil, sondern nur an den Titel, der sie braucht.
+    else if (!name.endsWith(".m4a") && !name.startsWith("teams/")) base.set("assets/" + name, data);
   }
 
   // Security boundary: FFmpeg sees only locked sources from this job, fixed filters
@@ -220,6 +221,12 @@ export async function renderRewind({
       encode(name, args, `[0:v]scale=${w}:${h}:out_range=tv,setsar=1,format=yuv420p[v]`, "1:a:0", duration, [stream]),
     );
   }
+  /** Karte und Spieler für das Team-Intro: nur, was im Video wirklich vorkommt. */
+  const oneMap = () => {
+    const maps = new Set(job.sequences.map((sequence) => mapOf(sequence)));
+    return maps.size === 1 ? [...maps][0] : "";
+  };
+  const teamPlayers = () => [...new Set(job.sequences.filter((s) => !s.deathcam).map((s) => displayName(s.playerName)))].slice(0, 5);
   async function title(kind, clip) {
     const end = kind === "outro";
     const source = sources[clip.index];
@@ -245,8 +252,10 @@ export async function renderRewind({
     );
     const { look, duration, sound } = titles[kind];
     const ground = look === MAP_TITLE ? job.branding.map : null;
-    // Im Short und bei der Holo-Karte endet das Intro im ersten Bild des Videos.
-    if (!end && (job.short || ground))
+    const team = look === TEAM_TITLE ? job.branding.team : null;
+    for (const [slot, id] of [["team", team?.logo], ["foe", team?.foe?.logo]]) if (id) resources.set(`assets/${slot}.svg`, files.get(`teams/${id}.svg`));
+    // Im Short, bei der Holo-Karte und beim Team-Intro endet das Intro im ersten Bild des Videos.
+    if (!end && (job.short || ground || team))
       resources.set("assets/start.jpg", await picture("first", sources[0], [], frame(1920, 1080)));
     const audio = await artifact("rewind-" + kind + ".m4a", files.get(sound));
     const scene = {
@@ -256,6 +265,7 @@ export async function renderRewind({
       fps,
       subtitle: job.branding.subtitle || (/^(highlights|team-highlights)$/i.test(job.title) ? "" : job.title),
       ...(ground ? { ground: { ...ground, floor: [...Buffer.from(ground.floor, "base64")] }, ...(end ? { stats: mapStats(ground) } : {}) } : {}),
+      ...(team ? { team: { ...teamScene(team), map: oneMap(), players: teamPlayers() } } : {}),
     };
     await layer("rewind-" + kind, kind, scene, duration, resources, (stream, args) =>
       encode(

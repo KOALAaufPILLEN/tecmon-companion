@@ -19,6 +19,7 @@ export const videoText = Object.freeze({
   kills: "KILLS",
   headshots: "HEADSHOTS",
   longest: "LONGEST",
+  versus: "VS",
 });
 
 export function killTime(seconds) {
