@@ -1,4 +1,4 @@
-import { cleanEdit } from "./video-edit.mjs";
+import { cleanEdit, cleanSceneFx } from "./video-edit.mjs";
 import { cleanTitles, MAP_TITLE } from "./title-looks.mjs";
 import { cleanTitleMap } from "./title-map.mjs";
 import { cleanMusic } from "./video-music.mjs";
@@ -99,6 +99,7 @@ export function validateJob(value) {
     const chickenLook = cleanChickenLook(s.chickenLook, fail);
     if (chickenLook && chicken === undefined) fail();
     if (s.keepStickers !== undefined && typeof s.keepStickers !== "boolean") fail();
+    const fx = edit?.style === "mix" ? cleanSceneFx(s.fx) : [];
     // Eingaben nur aus dem Auftrag, nie aus lokalen Tastatur- oder Mausereignissen.
     const inputs = cleanInputs(s.inputs, s.startTick, s.endTick, fail);
     const deathcam = text(s.deathcam, 32).trim();
@@ -121,6 +122,8 @@ export function validateJob(value) {
       // Mehrfach-Kill-Anzeige (kill-badge-v1): [Tick, Kill-Nummer in der Runde, Kopfschuss 0/1].
       ...(kills.length ? { kills } : {}),
       ...(fire.length ? { fire: [...fire] } : {}),
+      // Eigene Effekte dieser Szene (video-edit-v8): nur bekannte Kennungen, nur im Effekt-Modus.
+      ...(fx.length ? { fx } : {}),
       ...(badges.length ? { badges } : {}),
       // Erst in dieser Szene verdient (badge-times-v1): [Kennung, Tick]. Fehlt das Feld, warten nur Serien auf ihren Kill.
       ...(badges.length && badgeAt ? { badgeAt } : {}),

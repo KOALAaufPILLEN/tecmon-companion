@@ -23,6 +23,8 @@ export const EDIT_V5_CAPABILITY = "video-edit-v5";
 export const EDIT_V6_CAPABILITY = "video-edit-v6";
 /** Frühere Effekte wieder da, neu gerechnet (Nutzerwunsch 02.01.2027: „wir hatten früher noch andere, schau dass diese wieder reinkommen“). */
 export const EDIT_V7_CAPABILITY = "video-edit-v7";
+/** Regie: eigene Effekte je Szene (Nutzerwunsch 02.01.2027: „für jedes Ace vorgefertigte Effekte … nicht jeder Kill dann gleich“). */
+export const EDIT_V8_CAPABILITY = "video-edit-v8";
 
 /**
  * Stile und Zeitlupen-Stufen; nur anhängen, die Webseite kennt dieselben Kennungen.
@@ -226,13 +228,23 @@ function cleanFx(value) {
 export const MAX_TURNS = 6;
 /** Durchlauf (`video-edit-v6`): je Eintrag die Effekte, die in dieser Szene dazukommen. Leere und unbekannte Einträge fallen weg. */
 const cleanTurns = (value) => (Array.isArray(value) ? value.slice(0, MAX_TURNS).map(cleanFx).filter((fx) => fx.length) : []);
+/** Eigene Effekte einer Szene (`video-edit-v8`). Welche Art Kill das ist, entscheidet die Webseite, hier zählen nur bekannte Kennungen. */
+export const cleanSceneFx = (value) => cleanFx(value);
+/** Der Schnitt samt den eigenen Effekten der Szenen. Sie gelten nur im Effekt-Modus. */
+export function jobEdit(job) {
+  const edit = job.branding?.edit;
+  if (edit?.style !== MIX_STYLE || !job.sequences.some((s) => s.fx?.length)) return edit ?? null;
+  return { ...edit, own: job.sequences.map((s) => s.fx ?? []) };
+}
 /**
- * Der Schnitt einer Szene: Beim Durchlauf wechseln die Effekte von Szene zu Szene und fangen danach von vorn an. Was im Wechsel
- * steht, geht vor: Hat die Grundmischung schon eine Farbe oder ein Zusatzbild, gilt in dieser Szene das aus dem Wechsel.
+ * Der Schnitt einer Szene: Zuerst gelten ihre eigenen Effekte, dann der Durchlauf, dann die Grundmischung. Der Durchlauf wechselt von
+ * Szene zu Szene und fängt danach von vorn an. Haben zwei davon eine Farbe oder ein Zusatzbild, gewinnt der frühere.
  */
 export function sceneEdit(edit, scene) {
-  const { turns, ...base } = edit;
-  return turns?.length && scene !== undefined ? { ...base, fx: cleanFx([...turns[scene % turns.length], ...base.fx]) } : base;
+  const { turns, own, ...base } = edit;
+  if (scene === undefined) return base;
+  const turn = turns?.length ? turns[scene % turns.length] : [];
+  return turn.length || own?.[scene]?.length ? { ...base, fx: cleanFx([...(own?.[scene] ?? []), ...turn, ...base.fx]) } : base;
 }
 
 /** Aus dem Auftrag nur bekannte Kennungen; alles andere heißt „ohne Edit-Stil“. */

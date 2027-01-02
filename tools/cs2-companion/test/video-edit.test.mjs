@@ -5,7 +5,7 @@ import path from "node:path";
 import { tmpdir } from "node:os";
 import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { rewindCuts } from "../rewind.mjs";
-import { cleanEdit, editEffects, editGraph, editScenes, planEdit, sceneEdit, MAX_TURNS, EDIT_FX, EDIT_V7_CAPABILITY, EDIT_STYLES, SLOW_LEVELS } from "../video-edit.mjs";
+import { cleanEdit, editEffects, editGraph, editScenes, planEdit, sceneEdit, MAX_TURNS, EDIT_FX, EDIT_V7_CAPABILITY, EDIT_V8_CAPABILITY, jobEdit, EDIT_STYLES, SLOW_LEVELS } from "../video-edit.mjs";
 import { FIRE_FREE, KILL_FREE } from "../video-layers.mjs";
 import { shortZones } from "../short-stage.mjs";
 import { validateJob } from "../job.mjs";
@@ -69,6 +69,40 @@ test("Durchlauf: Die Effekte wechseln von Szene zu Szene, geprüft wie jede Misc
     assert.equal(graph(edit), graph(sceneEdit(edit, parts[i].scene)), `Szene ${parts[i].scene}`);
   }
   assert.notEqual(editGraph(whole, parts, { edit, width: 1920, height: 1080 }).graph, editGraph(whole, parts, { edit: { ...edit, turns: undefined }, width: 1920, height: 1080 }).graph);
+});
+
+test("Regie: eigene Effekte je Szene gehen Durchlauf und Grundmischung vor, geprüft wie jede Mischung", () => {
+  const asked = (edit, ...fx) => validateJob({ ...job, sequences: job.sequences.map((s, i) => (fx[i] === undefined ? s : { ...s, fx: fx[i] })), branding: { edit } });
+  const mix = { style: "mix", slow: "some", fx: ["bleach", "impact"] };
+  const ready = asked(mix, ["photo", "spin", "movie=x", "photo"], ["nix"]);
+  assert.deepEqual(ready.sequences.map((s) => s.fx), [cleanEdit({ style: "mix", fx: ["photo", "spin"] }).fx, undefined], "nur bekannte Kennungen");
+  for (const bad of ["photo", 3, null, {}, [["photo"]]]) assert.equal("fx" in asked(mix, bad).sequences[0], false);
+  assert.equal("fx" in asked({ style: "hard", slow: "off" }, ["photo"]).sequences[0], false, "fertige Stile bleiben, wie sie sind");
+  assert.deepEqual(validateJob(ready).sequences, ready.sequences, "zweimal geprüft bleibt es gleich");
+
+  const edit = jobEdit(ready);
+  assert.deepEqual(new Set(sceneEdit(edit, 0).fx), new Set(["bleach", "impact", "photo", "spin"]));
+  assert.deepEqual(sceneEdit(edit, 1).fx, sceneEdit(ready.branding.edit, 1).fx, "ohne eigene Effekte gilt die Grundmischung");
+  assert.deepEqual(sceneEdit(edit, undefined).fx, ready.branding.edit.fx, "Intro und Outro bleiben außen vor");
+  assert.deepEqual(jobEdit(asked(mix)), asked(mix).branding.edit, "ältere Aufträge bleiben gleich");
+  assert.equal(jobEdit({ branding: {}, sequences: [{ fx: ["photo"] }] }), null);
+
+  // Eine Farbe je Szene: eigene vor Durchlauf vor Grundmischung.
+  const all = jobEdit(asked({ ...mix, turns: [["steel"], ["cyber"]] }, ["noir"]));
+  assert.ok(sceneEdit(all, 0).fx.includes("noir") && !sceneEdit(all, 0).fx.some((f) => f === "steel" || f === "bleach"));
+  assert.ok(sceneEdit(all, 1).fx.includes("cyber") && !sceneEdit(all, 1).fx.includes("bleach"));
+
+  // Im fertigen Schnitt sieht jede Szene aus, als hätte man ihre Mischung allein gewählt, und kein Kill geht verloren.
+  const own = { ...mix, own: [["photo", "spin"], ["tunnel", "riser"], [], ["clock", "subdrop"]] };
+  for (const size of [{ width: 1920, height: 1080 }, { width: 1080, height: 1920 }]) {
+    const whole = planEdit({ parts, scenes, fps: 60, edit: own });
+    assert.equal(whole.parts.flatMap((p) => p.hits).length, 4);
+    for (const i of [1, 3, 4]) {
+      const graph = (e) => editGraph({ parts: [whole.parts[i]], fps: 60, duration: whole.parts[i].duration }, [parts[i]], { edit: e, ...size }).graph;
+      assert.equal(graph(own), graph(sceneEdit(own, parts[i].scene)), `Szene ${parts[i].scene}`);
+    }
+  }
+  assert.equal(EDIT_V8_CAPABILITY, "video-edit-v8");
 });
 
 test("Flächen der Effekte machen eine Szene nie länger als ihren Ton", () => {

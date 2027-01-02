@@ -3,6 +3,16 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.96.0 · Jede Kill-Art mit eigenen Effekten (02.01.2027)
+
+Nutzerwunsch vom 02.01.2027: „schauen das die Effekte sich etwas abwechseln und nicht jeder kill dann gleich ist“. Stand: PR offen, die passende
+Webseite gehört dazu.
+
+- Neue Capability `video-edit-v8`: Jede Szene darf eigene Effekte mitbringen (`sequences[].fx`). Sie gehen dem Durchlauf und der
+  Grundmischung vor, je Gruppe gilt weiter nur eine Wahl. Erkannt wird die Kill-Art auf der Webseite, hier zählen nur bekannte Kennungen.
+- Nur im Effekt-Modus (`style: "mix"`). Fertige Stile und ältere Aufträge bleiben Bild für Bild gleich.
+- Nicht geprüft: eine neue Aufnahme in CS2 und der Ton mit den Ohren.
+
 ## 0.95.1 · Heldenbild im Short (02.01.2027)
 
 Stand: mit diesem Eintrag gemergt (#298 über #297). 0.95.0 erscheint nicht einzeln, ihre Neuerungen kommen mit dieser Version. Die neue Capability `cinema-hero-short-v1` erlaubt auf Wunsch ein Heldenbild im oberen Spielfenster.

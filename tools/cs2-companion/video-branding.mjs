@@ -4,7 +4,7 @@ import { createReadStream } from "node:fs";
 import { createHash } from "node:crypto";
 import { sha256, BRANDING_FILES, MOTION_FILES, WORDMARK_SHA256, ADDRESS_SHA256 } from "./branding-assets.mjs";
 import { renderRewind, rewindCuts } from "./rewind.mjs";
-import { editGraph, editScenes, planEdit, PLAIN_EDIT } from "./video-edit.mjs";
+import { editGraph, editScenes, jobEdit, planEdit, PLAIN_EDIT } from "./video-edit.mjs";
 import { layMusic, mixMusic, musicInput } from "./video-music.mjs";
 import { onShots, soundShift } from "./shot-onset.mjs";
 import { badgeSeconds, validateJob } from "./job.mjs";
@@ -676,7 +676,7 @@ export async function renderBranding({
     }
     /** Pläne in der Reihenfolge, in der sie versucht werden; `null` ist der normale Schnitt ohne Edit-Stil. */
     async function cutAttempts(list) {
-      const { edit } = job.branding;
+      const edit = jobEdit(job);
       // Mit Gegner-Sicht zuerst derselbe Schnitt noch einmal ohne sie (siehe `cutPart`), dann erst ein einfacherer.
       const views = sources.some((s) => s.enemies?.length);
       const shots = sources.some((s) => s.cinema);
