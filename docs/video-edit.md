@@ -71,6 +71,10 @@ künstlich eine kugel“, „ein richtig geiles musikkalisches Fragmovie … mit
 - Die Töne stehen in `video-sounds.mjs` und entstehen beim Rechnen in FFmpeg aus Sinus und Rauschen. Es gibt keine Tondateien und keine fremden
   Aufnahmen, also auch keine Rechte Dritter. Alle Töne eines Teils teilen sich eine Grenze am Ende, sonst verschiebt sich der Ton.
 - Der Schuss bleibt der lauteste Ton: nie leiser als ohne Effekt, nie übersteuert.
+- `whoosh` hat drei Fassungen (`passes`): Beide Hälften eines Schnitts sind derselbe Luftzug, der nächste Schnitt bekommt einen anderen. `subdrop`
+  fällt mit Obertönen, weil Handys Bass unter etwa 200 Hz kaum wiedergeben. Neue Bässe auch mit `highpass=f=200` messen.
+- Letzte Stufe vor dem Komprimieren ist immer `CEILING`: Im fertigen Video liegt keine Spitze über −1 dBTP, auch ohne Musik. Nachmessen am fertigen
+  MP4 mit `ebur128=peak=true`, nicht an der Zwischendatei, weil AAC darüber hinausschießt.
 - **Nicht mehr angeboten:** `embers`, `snow`, `rain`, `haze`, `leak`, `rays`, `puddle`, `raindrop`, `motes`, `confetti`, `frost`. Der Companion nimmt sie in
   alten Aufträgen noch an, die Webseite zeigt und sendet sie nicht mehr.
 
