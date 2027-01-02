@@ -5,8 +5,8 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.96.0 · Jede Kill-Art mit eigenen Effekten (02.01.2027)
 
-Nutzerwunsch vom 02.01.2027: „schauen das die Effekte sich etwas abwechseln und nicht jeder kill dann gleich ist“. Stand: PR offen, die passende
-Webseite gehört dazu.
+Nutzerwunsch vom 02.01.2027: „schauen das die Effekte sich etwas abwechseln und nicht jeder kill dann gleich ist“. Stand: mit diesem Eintrag gemergt
+(#299), die passende Webseite im selben Schritt.
 
 - Neue Capability `video-edit-v8`: Jede Szene darf eigene Effekte mitbringen (`sequences[].fx`). Sie gehen dem Durchlauf und der
   Grundmischung vor, je Gruppe gilt weiter nur eine Wahl. Erkannt wird die Kill-Art auf der Webseite, hier zählen nur bekannte Kennungen.
