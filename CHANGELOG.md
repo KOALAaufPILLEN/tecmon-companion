@@ -3,7 +3,7 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
-## 0.97.0 · Mehrere Themen und Songs in einem Video (02.01.2027)
+## 0.98.0 · Mehrere Themen und Songs in einem Video (02.01.2027)
 
 Nutzerwünsche vom 02.01.2027: „man sollte detailiert zb jede szene selber einstellen oder abhängig vom MAIN Song“ und „themes verbinden können falls
 man 10minuten match hat oder mehrere demos das jede map sein eigenes thema bekommt“. Stand: mit diesem Eintrag gemergt.
