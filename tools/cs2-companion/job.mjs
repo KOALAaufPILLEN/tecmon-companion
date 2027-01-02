@@ -1,5 +1,5 @@
-import { cleanEdit } from "./video-edit.mjs";
-import { cleanTitles, MAP_TITLE } from "./title-looks.mjs";
+import { cleanEdit, cleanSceneFx } from "./video-edit.mjs";
+import { cleanTitles, MAP_TITLE, TEAM_TITLE, cleanTeam } from "./title-looks.mjs";
 import { cleanTitleMap } from "./title-map.mjs";
 import { cleanMusic } from "./video-music.mjs";
 import { shareCode } from "./share-code.mjs";
@@ -34,7 +34,9 @@ export function validateJob(value) {
   const edit = cleanEdit(style.edit);
   // Die Holo-Karte zeigt den Boden einer einzigen Demo.
   const map = demos ? null : cleanTitleMap(style.map);
-  const titles = cleanTitles(style.titles, map);
+  // Das Team-Intro braucht einen Namen; das Logo ist eine Kennung aus der festen Liste.
+  const team = cleanTeam(style.team);
+  const titles = cleanTitles(style.titles, map, team);
   const music = cleanMusic(style.music);
   const branding = {
     // Alte Aufträge dürfen die Felder noch enthalten, die Videoteile sind jetzt fest.
@@ -52,6 +54,8 @@ export function validateJob(value) {
     ...(titles ? { titles } : {}),
     // Holo-Karte (title-looks-v2): Boden, Weg und Plätze der Kills aus der Demo, nur ganze Zahlen.
     ...(titles && Object.values(titles).includes(MAP_TITLE) ? { map } : {}),
+    // Team-Intro (title-looks-v3): Teamname, Logo-Kennung und wahlweise der Gegner.
+    ...(titles?.intro === TEAM_TITLE ? { team } : {}),
     // Musik (video-music-v1): nur die Kennung eines Titels aus dem festen Katalog; unbekannt = ohne Musik.
     ...(music ? { music } : {}),
   };
@@ -99,6 +103,7 @@ export function validateJob(value) {
     const chickenLook = cleanChickenLook(s.chickenLook, fail);
     if (chickenLook && chicken === undefined) fail();
     if (s.keepStickers !== undefined && typeof s.keepStickers !== "boolean") fail();
+    const fx = edit?.style === "mix" ? cleanSceneFx(s.fx) : [];
     // Eingaben nur aus dem Auftrag, nie aus lokalen Tastatur- oder Mausereignissen.
     const inputs = cleanInputs(s.inputs, s.startTick, s.endTick, fail);
     const deathcam = text(s.deathcam, 32).trim();
@@ -121,6 +126,8 @@ export function validateJob(value) {
       // Mehrfach-Kill-Anzeige (kill-badge-v1): [Tick, Kill-Nummer in der Runde, Kopfschuss 0/1].
       ...(kills.length ? { kills } : {}),
       ...(fire.length ? { fire: [...fire] } : {}),
+      // Eigene Effekte dieser Szene (video-edit-v8): nur bekannte Kennungen, nur im Effekt-Modus.
+      ...(fx.length ? { fx } : {}),
       ...(badges.length ? { badges } : {}),
       // Erst in dieser Szene verdient (badge-times-v1): [Kennung, Tick]. Fehlt das Feld, warten nur Serien auf ihren Kill.
       ...(badges.length && badgeAt ? { badgeAt } : {}),

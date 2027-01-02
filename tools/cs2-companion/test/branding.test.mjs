@@ -144,7 +144,7 @@ test("renderer locks/hash-checks assets, literal text, graphs and scene inputs; 
           assert.match(graph, /\[3:v\]scale=91:-1:flags=lanczos\[brand\]/);
           assert.ok(request.files.some(f => path.basename(f.path) === "wordmark.png"));
           assert.ok(request.files.some(f => path.basename(f.path) === "address.png"));
-          assert.ok(graph.includes("[4:v]split=2[cardUrl][topUrl]"));
+          assert.ok(graph.includes("[4:v]scale=187:-1:flags=lanczos[site]"));
           assert.ok(request.args.includes("5:a:0"), "silence follows all verified overlay assets");
           assert.ok(!graph.includes('crop='),'Native radar must stay untouched');
           assert.ok(!graph.includes("enable="),'HUD must remain visible for the entire scene, including repeated POVs');
@@ -425,7 +425,7 @@ test("kill badges: only checked numbers pass, fixed words in the scene graph (ki
   assert.match(graph, /\[5:v\]scale=136:-1:flags=lanczos\[brand\]/);
   assert.match(graph, /\[km1\]overlay/, "Mehrfach-Kill nutzt das Magenta-Bild");
   assert.ok(graph.includes("gte(t,1.0000000)*lt(t,2.0000000)"), "erste Anzeige endet vor dem nächsten Kill");
-  assert.ok(graph.includes("[6:v]split=2[cardUrl][topUrl]"));
+  assert.ok(graph.includes("[6:v]scale=281:-1:flags=lanczos[site]"));
   assert.match(graph, /\[v\]$/);
   assert.doesNotMatch(cyberHud({ width: 1920, height: 1080, fps: 30, playerFile: "p.txt", mapFile: "m.txt", sceneFile: "s.txt", playerLength: 5 }), /KILL/);
 });

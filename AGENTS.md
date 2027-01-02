@@ -57,10 +57,10 @@
 - Unter der Spielerkarte die URL gold umranden und zugeordnete Badges darunter anzeigen. Profil-Badges nur über bekannte Kennungen aus dem Auftrag zeichnen. Keine Webabfragen aus dem Renderer.
 - Badges im Video animiert nur über `paintBadges()` in `public/rewind/badges.js` (Nutzerwunsch 26.12.2026): Zeitpunkte allein aus Szenenzeit, `kills` und `badgeAt` (`badgeTimes()`). Ein Badge erscheint erst im Moment, in dem es verdient wurde (`badge-times-v1`, Nutzerwunsch 27.12.2026), vorher weder Platzhalter noch leere Leiste; ohne Zeitpunkt steht es von Anfang an da, Serien-Badges (Triple/Quad/Ace) weiter erst beim passenden Kill. `badgeAt` nur als geprüfte Paare aus bekannter Kennung und Tick innerhalb der Szene (`badgeMarks()`). `reduced` zeigt Badges ohne Bewegung. Kein GIF und keine Bilddateien, nur Canvas auf der durchsichtigen Overlay-Ebene.
 - „TecMon Admin“ nie in der Badge-Reihe (`rowBadges()`), sondern als eigenes Goldschild, das unter der Badge-Reihe an der Unterkante der Karte hängt (`paintAdminTab(…, down)`, im Short am rechten Ende derselben Zeile in der Kopfzeile; Nutzerwunsch 26.12.2026). Die Kill-Anzeige (HEADSHOT bis ACE) bleibt im Querformat oben über dem Namensschild. Der goldene Seitenstreifen rechts läuft bündig bis zur Unterkante der Karte.
-- Tags und Copyright oben rechts (Nutzerwunsch 31.12.2026, „mit tags + copyright oben rechts also unten linkls und rechts sollten bleiben“):
-  im Querformat eine feste Zeile links am Logo (`tagLine()`), nur im Streifen über dem Killfeed und rechts vom Punktestand von CS2. Texte nur
-  aus `videoTags()`/`copyright()` in `video-text.js`: Spiel, Karte und das, was die Szene schon gezeigt hat, nie vor dem Kill. Kein
-  freier Text aus dem Auftrag. Unten links und rechts bleibt alles, wie es ist; der Short behält seine Kopfzeile ohne weitere Schrift.
+- Oben rechts steht nur unser Logo (Nutzerwünsche 02.01.2027, „entferne bitte oben rechts das copyright vom video behalte aber unser logo“ und
+  „nimm das ganze weg bis auf unser logo … also hashtag cs2 usw“, ersetzen „mit tags + copyright“ vom 31.12.2026): keine Hashtags, keine
+  Copyright-Zeile, keine Karte und keine Webadresse daneben, in keinem Bildformat und auch nicht im FFmpeg-Ersatzweg. Nicht wieder einbauen.
+  Unten links und rechts bleibt alles, wie es ist; der Short behält seine Kopfzeile ohne weitere Schrift.
 - Ein Overlay für beide Bildformate. Die feste Grafik `www.TecMon.Online` unter HIGHLIGHTS, unter der Spielerkarte bzw. im Short unter dem Schriftzug und im Outro erhalten. Keine Auswahl „Kompakt“.
 - Rewind verwendet nur die gesperrten Quellen des aktuellen Auftrags. Keine Demo, Standbilder oder Eingabespuren in Git oder Release. Geprüfte Module und Grafiken unter `public/rewind`, Three.js 0.185.1 mit MIT-Lizenz. Nach Änderungen `node scripts/rewind-manifest.mjs` ausführen. Renderprofil und Loopback-Zugriff nur für die lokale Ebene, keine Benutzerprofile oder externen Inhalte.
 - Kameras über die Nummer der Szene auswählen. Vor der Montage die Bilddauer mit den Demo-Ticks vergleichen. Bei Deathcams keine überlappende Blende und keinen zusätzlichen Spielerwechsel einfügen. Namen nur als Text auf der lokalen Zeichenfläche oder aus gesperrten Textdateien verwenden.
@@ -125,6 +125,9 @@
   übersteuert. Wetter, Staub und Partikel (`embers` bis `frost`) bleiben nur für alte Aufträge lesbar, nicht wieder anbieten und nichts Neues dieser Art.
 - `video-edit-v7` (Nutzerwunsch 02.01.2027, „wir hatte früher noch andere schau das diese wieder reinkommen“): elf frühere Effekte ab `worlds`, neu gerechnet in
   `video-layers.mjs`. Ersetzt für sie das frühere „raus“. Wetter, Teilchen und gemalte Kugel bleiben draußen, solange der Nutzer das nicht selbst aufhebt.
+- `video-edit-v8` (Nutzerwunsch 02.01.2027, „nicht jeder kill dann gleich“): `sequences[].fx` sind eigene Effekte einer Szene, nur bekannte Kennungen
+  (`cleanSceneFx()`), nur bei `mix`. Vorrang in `sceneEdit()`: eigene, dann `turns`, dann Grundmischung. Schnitt immer über `jobEdit(job)`, nie
+  `job.branding.edit` direkt. Die Kill-Art erkennt allein die Webseite, hier keine zweite Erkennung bauen.
 - Kein Licht, das quer über dem Bild liegt (Nutzer 01.01.2027, „die blauen effekte überlagern alles“, „farbstrahlen entfernst“): keine Lichtstreifen, Laser oder
   Scheinwerferkegel in Farbe. Lichter bleiben in jedem Filmlook fast neutral, geprüft auch auf einer hellen Karte. Kräftige Farbe gehört in die Schatten.
 - Effekte zur Musik (Nutzerwunsch 01.01.2027, „ein Thema was passend zur Musik geht“): `drop`, `beatcut`, `onbeat` und `club` lesen den Takt aus
@@ -208,6 +211,9 @@
 - `title-looks-v2` (Nutzerwunsch 01.01.2027): `map` „Holo-Karte“ mit `branding.map` aus der Demo, geprüft in `cleanTitleMap()` (`title-map.mjs`): Boden,
   Weg des Spielers und gezeigte Kills nur als Zahlen, nie Namen, Text oder Kartenbilder aus dem Spiel. Ohne brauchbare Karte erscheint „Rewind“,
   nie ein Fehler. Die Zahlen im Outro zählen nur Kills, die im Video zu sehen waren.
+- `title-looks-v3` (Nutzerwunsch 02.01.2027, „ein Team Intro … automatisch wenns Furia ist das Furia logo“): `team` nur als Intro, mit `branding.team`
+  (`cleanTeam()`: Name, Gegner und Logo nur als Kennung aus `title-teams.mjs`). Logos unter `public/rewind/teams` und die Liste nur über
+  `scripts/build-team-logos.mjs`, nie von Hand und nie aus dem Netz. Das Team erkennt allein die Webseite aus der Demo. Ohne Team „Rewind“.
 - Jeder Look zeigt Bilder der eigenen Aufnahme, TecMon-Logo und `www.TecMon.Online`, in Quer- und Hochformat, höchstens
   `TITLE_SECONDS` lang und mit höchstens drei Blitzen je Sekunde. Neue Looks sollen etwas anderes machen, nicht nur anders färben.
 - Töne nur Effekte aus `scripts/build-title-sounds.mjs`, nie Musik oder fremde Aufnahmen. Nach Änderungen unter `public/rewind`

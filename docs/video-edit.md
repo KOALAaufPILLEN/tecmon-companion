@@ -87,6 +87,14 @@ Nutzerwunsch 02.01.2027: „wir hatte früher noch andere schau das diese wieder
 | `paint`, `print` | Material | Pinselstriche und Druckpunkte, rund um Schüsse ist das Bild wieder klar |
 | `finder` | frei | Sucherecken, feine Linien und ein roter Aufnahmepunkt |
 
+### Regie: eigene Effekte je Szene (`video-edit-v8`)
+
+Nutzerwunsch 02.01.2027: „für jedes ACE ein vorgefertigte effekte … dann ein für he kills, smoke kills, double kills … nicht jeder kill dann gleich“.
+
+`sequences[].fx` ist eine Liste bekannter Kennungen, geprüft mit `cleanSceneFx()` und nur bei `style: "mix"`. `jobEdit()` hängt sie an den Schnitt,
+`sceneEdit()` entscheidet je Szene: eigene Effekte, dann der Satz aus `turns`, dann die Grundmischung `fx`, je Gruppe zählt der erste. Die Kill-Arten
+und ihre Sätze stehen nur auf der Webseite (`lib/killRegie.ts`), hier keine zweite Liste anlegen.
+
 ### 30 zusätzliche Bausteine und Schussschutz (`video-edit-v5`)
 
 Die Gruppe `memory` läuft seit 0.94.0 nur noch als Nachbild direkt nach einem Kill (`AFTERIMAGE`, gut eine Sekunde, weich ein- und ausgeblendet).

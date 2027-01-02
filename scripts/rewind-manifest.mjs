@@ -1,15 +1,17 @@
 // Hash only the fixed distribution list. No directory scan of the working footage.
 import { readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
+import { TITLE_TEAMS } from "../tools/cs2-companion/title-teams.mjs";
 
 const root = new URL("../tools/cs2-companion/", import.meta.url);
 const files = [
-  "draw.js", "intro.js", "outro.js", "kit.js", "scope.js", "holo.js", "flash.js", "map.js", "deck.js", "overlay.js", "badges.js", "panel.js", "short.js", "short-layout.js", "word.js", "video-text.js",
+  "draw.js", "intro.js", "outro.js", "kit.js", "scope.js", "holo.js", "flash.js", "map.js", "team.js", "deck.js", "overlay.js", "badges.js", "panel.js", "short.js", "short-layout.js", "word.js", "video-text.js",
   "three.core.min.js", "three.module.min.js", "mesh.bin", "diffuse.webp", "emissive.webp",
   "face-blink.webp", "face-focus.webp", "face-happy.webp", "face-idle.webp", "face-wink.webp",
   "bot0.webp", "bot1.webp", "bot2.webp", "bot3.webp", "bot4.webp", "intro.m4a", "outro.m4a",
   "scope-intro.m4a", "scope-outro.m4a", "holo-intro.m4a", "holo-outro.m4a", "flash-intro.m4a", "flash-outro.m4a",
-  "map-intro.m4a", "map-outro.m4a",
+  "map-intro.m4a", "map-outro.m4a", "team-intro.m4a",
+  ...Object.keys(TITLE_TEAMS).map((id) => `teams/${id}.svg`),
 ];
 const hashes = {};
 for (const name of files) {

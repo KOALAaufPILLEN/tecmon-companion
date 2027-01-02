@@ -8,8 +8,9 @@ import { TITLE_SECONDS } from "../input-overlay.mjs";
 import { validateJob } from "../job.mjs";
 import { renderRewind } from "../rewind.mjs";
 import { readRewindFiles } from "../rewind-renderer.mjs";
-import { cleanTitles, titleLook, titleSeconds, titleSound, TITLE_LOOKS } from "../title-looks.mjs";
+import { cleanTeam, cleanTitles, teamScene, titleLook, titleSeconds, titleSound, TITLE_LOOKS } from "../title-looks.mjs";
 import { cleanTitleMap, mapStats, MAP_KILLS, MAP_PATH } from "../title-map.mjs";
+import { TITLE_TEAMS } from "../title-teams.mjs";
 import { renderBranding, sequenceFile } from "../video-branding.mjs";
 
 const job = {
@@ -39,9 +40,11 @@ test("title looks: only known ids, intro and outro chosen separately, never swit
 test("title looks: length, module and sound of every look are in the checked pack", async () => {
   const files = await readRewindFiles();
   const draw = files.get("draw.js").toString();
-  assert.deepEqual(Object.keys(TITLE_LOOKS), ["rewind", "scope", "holo", "flash", "map"], "nur anhängen");
+  assert.deepEqual(Object.keys(TITLE_LOOKS), ["rewind", "scope", "holo", "flash", "map", "team"], "nur anhängen");
   for (const [look, seconds] of Object.entries(TITLE_LOOKS)) {
-    for (const kind of ["intro", "outro"]) {
+    // Nur das Team-Intro hat kein eigenes Outro.
+    assert.deepEqual(Object.keys(seconds), look === "team" ? ["intro"] : ["intro", "outro"]);
+    for (const kind of Object.keys(seconds)) {
       // Shorts reservieren 2 × TITLE_SECONDS, länger darf kein Look sein. Ganze Bilder bei 30 und 60 fps.
       assert.ok(seconds[kind] >= 2 && seconds[kind] <= TITLE_SECONDS);
       assert.ok(Math.abs(seconds[kind] * 30 - Math.round(seconds[kind] * 30)) < 1e-9);
@@ -53,8 +56,8 @@ test("title looks: length, module and sound of every look are in the checked pac
     if (look === "rewind") continue;
     assert.ok(draw.includes(`${look}: "./${look}.js"`));
     const code = files.get(look + ".js").toString();
-    const [, intro, outro] = /export const SECONDS = \{ intro: ([\d.]+), outro: ([\d.]+) \}/.exec(code);
-    assert.deepEqual({ intro: Number(intro), outro: Number(outro) }, { ...seconds });
+    const [, times] = /export const SECONDS = \{ ([^}]+) \}/.exec(code);
+    assert.deepEqual(Object.fromEntries(times.split(", ").map((t) => t.split(": ")).map(([k, v]) => [k, Number(v)])), { ...seconds });
     assert.doesNotMatch(code, /https?:|Math\.random|Date\.now|performance\.now/, "gleiches Bild bei jedem Lauf, nichts von außen");
   }
 });
@@ -141,4 +144,44 @@ test("Holo-Karte: ohne brauchbare Karte bleibt der bisherige Look, mit Karte err
   assert.deepEqual(plans.outro.scene.stats, { kills: 2, headshots: 1, longest: 5 });
   assert.deepEqual(lengths, TITLE_LOOKS.map);
   assert.deepEqual(sounds, { intro: sha256(files.get("map-intro.m4a")), outro: sha256(files.get("map-outro.m4a")) });
+});
+
+test("Team-Intro: nur ein Name als Text und ein Logo aus der festen Liste", () => {
+  assert.deepEqual(cleanTeam({ name: " Furia ", logo: "furia", foe: { name: "Vitality", logo: "vitality" }, url: "https://example.com" }),
+    { name: "FURIA", logo: "furia", foe: { name: "VITALITY", logo: "vitality" } });
+  for (const logo of ["../furia", "furia.svg", "https://example.com/x.svg", "constructor", "__proto__", 3, null])
+    assert.deepEqual(cleanTeam({ name: "Meine Jungs", logo }), { name: "MEINE JUNGS" });
+  for (const none of [null, undefined, "FURIA", [], {}, { name: "" }, { name: 5 }, { name: "---" }, { name: "x".repeat(201) }]) assert.equal(cleanTeam(none), null);
+  assert.equal(cleanTeam({ name: "A\u202eB\n\tC" }).name, "A B C", "keine Steuerzeichen, keine gedrehte Schrift");
+  assert.equal([...cleanTeam({ name: "Ä".repeat(40) }).name].length, 24);
+  assert.equal(cleanTeam({ name: "FURIA", foe: { name: "furia" } }).foe, undefined, "nie gegen sich selbst");
+  assert.equal(teamScene(cleanTeam({ name: "FURIA", logo: "furia" })).tone, TITLE_TEAMS.furia.tone);
+  assert.match(teamScene(cleanTeam({ name: "Unbekannt" })).tone, /^#[0-9a-f]{6}$/);
+});
+
+test("Team-Intro: jedes Logo liegt geprüft im Paket und enthält nichts Aktives oder von außen", async () => {
+  const files = await readRewindFiles();
+  assert.ok(Object.keys(TITLE_TEAMS).length >= 61, "nur anhängen");
+  for (const id of Object.keys(TITLE_TEAMS)) {
+    const svg = files.get(`teams/${id}.svg`)?.toString();
+    assert.ok(svg && /<svg width="\d+" height="\d+" viewBox="[-\d. ]+"/.test(svg), id);
+    assert.ok(!/<(script|image|style|text|foreignObject|use|a)\b|\son\w+=|href=|<!ENTITY[^>]*\b(SYSTEM|PUBLIC)\b/i.test(svg), id + ": nur gezeichnete Formen");
+  }
+});
+
+test("Team-Intro: ohne Team und als Outro bleibt der bisherige Look, mit Team erreicht es das Zeichnen", async () => {
+  const look = (branding, kind) => titleLook(validateJob({ ...job, branding }).branding, kind);
+  const team = { name: "Furia", logo: "furia", foe: { name: "Gegner" } };
+  assert.equal(look({ titles: { intro: "team" } }, "intro"), "rewind");
+  assert.equal(look({ titles: { intro: "team" }, team: { name: "!!" } }, "intro"), "rewind");
+  assert.equal(look({ titles: { intro: "team", outro: "team" }, team }, "outro"), "rewind");
+  assert.equal(validateJob({ ...job, branding: { titles: { intro: "scope" }, team } }).branding.team, undefined, "nur mit diesem Intro");
+  const files = await readRewindFiles();
+  const { plans, sounds, lengths } = await titles({ titles: { intro: "team", outro: "scope" }, team });
+  assert.equal(plans.intro.scene.look, "team");
+  assert.deepEqual(plans.intro.scene.team, { ...teamScene(cleanTeam(team)), map: plans.intro.scene.team.map, players: ["A"] });
+  assert.deepEqual(plans.intro.scene.team.foe, { name: "GEGNER", logo: false, rim: false });
+  assert.equal(plans.outro.scene.team, undefined);
+  assert.deepEqual(lengths, { intro: 5, outro: 5 });
+  assert.deepEqual(sounds, { intro: sha256(files.get("team-intro.m4a")), outro: sha256(files.get("scope-outro.m4a")) });
 });

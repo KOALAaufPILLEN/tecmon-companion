@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { readFile, writeFile, readdir, mkdtemp } from "node:fs/promises";
 import path from "node:path";
 import { tmpdir } from "node:os";
@@ -11,7 +12,7 @@ import { verifyBrandingPack, verifyMotionPack, sha256 } from "../branding-assets
 import { renderBranding, sequenceFile } from "../video-branding.mjs";
 import { readRewindFiles } from "../rewind-renderer.mjs";
 import { planRewind, rewindCuts, renderRewind } from "../rewind.mjs";
-import { copyright, videoTags, videoText, killTime } from "../public/rewind/video-text.js";
+import { videoText, killTime } from "../public/rewind/video-text.js";
 
 test("YouTube text stays English across both aspect ratios and uses decimal points", async () => {
   const bundle = await readRewindFiles();
@@ -51,22 +52,17 @@ const job = {
   ],
 };
 
-test("top right: tags only name what the scene has shown, copyright carries the fixed address", () => {
-  const kills = [[1, 1, 1], [2, 2, 0], [3, 3, 1], [4, 4, 0]];
-  assert.deepEqual(videoTags("DUST II", kills, 0.5), { fixed: ["#CS2", "#DUST2"], moment: "", at: null });
-  assert.equal(videoTags("DUST II", kills, 1).moment, "#HEADSHOT");
-  assert.equal(videoTags("DUST II", kills, 2.5).moment, "#DOUBLEKILL");
-  assert.deepEqual([videoTags("NUKE", kills, 9).moment, videoTags("NUKE", kills, 9).at], ["#QUADKILL", 4]);
-  assert.equal(videoTags("NUKE", [[1, 1, 0]], 2).moment, "", "a plain single kill earns no tag");
-  assert.equal(videoTags("NUKE", [[1, 5, 0]], 2).moment, "#ACE");
-  // Nothing from a map name can leave the tag or the filter text.
-  assert.deepEqual(videoTags("a'b:c,\\d%{x} <i>", []).fixed, ["#CS2", "#ABCDXI"]);
-  assert.deepEqual(videoTags(undefined).fixed, ["#CS2"]);
-  assert.equal(copyright(2026), "\u00a9 2026 www.TecMon.Online");
-  assert.equal(copyright("2026'"), "\u00a9 www.TecMon.Online");
-  const graph = cyberHud({ width: 1920, height: 1080, fps: 60, playerFile: "p.txt", mapFile: "m.txt", sceneFile: "s.txt", playerLength: 5, map: "DUST II", year: 2026 });
-  assert.match(graph, /text='#CS2 #DUST2'/);
-  assert.match(graph, /text='\u00a9 2026 www\.TecMon\.Online'/);
+test("top right: only the logo, no tags and no copyright line in either renderer", () => {
+  // User requests 02.01.2027: first the copyright had to go, then "das ganze weg bis auf unser logo".
+  const graph = cyberHud({ width: 1920, height: 1080, fps: 60, playerFile: "p.txt", mapFile: "m.txt", sceneFile: "s.txt", playerLength: 5 });
+  const overlay = readFileSync(new URL("../public/rewind/overlay.js", import.meta.url), "utf8");
+  const words = readFileSync(new URL("../public/rewind/video-text.js", import.meta.url), "utf8");
+  for (const text of [graph, overlay, words]) assert.doesNotMatch(text, /\u00a9|\\u00a9|copyright line|#(CS2|DUST2|HEADSHOT|DOUBLEKILL|TRIPLEKILL|QUADKILL|ACE)\b|videoTags|tagLine/i);
+  assert.match(overlay, /c\.drawImage\(logo, -213, -3, 49, 49\)/);
+  assert.match(graph, /\[1:v\]scale=56:56\[logo\]/);
+  // The address stays under the player card only.
+  assert.doesNotMatch(graph, /topUrl/);
+  assert.match(graph, /\[card\]\[site\]overlay/);
 });
 
 test("profile badges allow only known local artwork with three stable display positions", async () => {
@@ -142,10 +138,12 @@ test("FFmpeg fallback only prints built-in profile badge labels", () => {
 
 test("Rewind packs only checked assets, no footage, tracks or demo jobs", async () => {
   const bundle = await readRewindFiles();
-  const names = await readdir(new URL("../public/rewind/", import.meta.url));
+  const entries = await readdir(new URL("../public/rewind/", import.meta.url), { withFileTypes: true });
+  assert.deepEqual(entries.filter((e) => !e.isFile()).map((e) => e.name), ["teams"]);
+  const names = [...entries.filter((e) => e.isFile()).map((e) => e.name), ...(await readdir(new URL("../public/rewind/teams/", import.meta.url))).map((n) => `teams/${n}`)];
   assert.deepEqual(names.sort(), [...bundle.keys(), "THREE-LICENSE.txt"].sort());
   for (const [file, bytes] of bundle) {
-    assert.match(file, /\.(js|webp|m4a|bin)$/);
+    assert.match(file, /^(?:[\w.-]+\.(js|webp|m4a|bin)|teams\/[a-z0-9-]+\.svg)$/);
     if (file.endsWith(".js"))
       assert.doesNotMatch(bytes.toString(), /track\.json|demo\.mp4|file:\/\/\/C:/i);
   }

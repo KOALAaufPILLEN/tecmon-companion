@@ -3,6 +3,21 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.96.0 · Jede Kill-Art mit eigenen Effekten (02.01.2027)
+
+Nutzerwunsch vom 02.01.2027: „schauen das die Effekte sich etwas abwechseln und nicht jeder kill dann gleich ist“. Stand: mit diesem Eintrag gemergt
+(#299), die passende Webseite im selben Schritt.
+
+- Neue Capability `video-edit-v8`: Jede Szene darf eigene Effekte mitbringen (`sequences[].fx`). Sie gehen dem Durchlauf und der
+  Grundmischung vor, je Gruppe gilt weiter nur eine Wahl. Erkannt wird die Kill-Art auf der Webseite, hier zählen nur bekannte Kennungen.
+- Nutzerwünsche vom 02.01.2027, „entferne bitte oben rechts das copyright vom video“ und „nimm das ganze weg bis auf unser logo“: Oben rechts steht nur
+  noch unser Logo. Copyright-Zeile und Hashtags (`#CS2`, Karte, Kill-Art) sind weg, auch im FFmpeg-Ersatzweg.
+- **Team-Intro** (`title-looks-v3`, Nutzerwunsch vom 02.01.2027: „kannst du auch ein Team Intro bauen ? Wo er automatisch wenns Furia ist das Furia
+  logo einblendet und dann text dazu“): Der Teamname kommt mit der ersten Szene in den Buchstaben, das Logo schlägt ein, dazu Gegner, Karte und
+  Spieler. 61 Team-Logos sind dabei, eigene berechnete Töne, quer und als Short. Ohne Team bleibt „Rewind“.
+- Die eigenen Effekte je Szene gelten nur im Effekt-Modus (`style: "mix"`). Fertige Stile und ältere Aufträge bleiben Bild für Bild gleich.
+- Nicht geprüft: eine neue Aufnahme in CS2 und der Ton mit den Ohren.
+
 ## 0.95.1 · Heldenbild im Short (02.01.2027)
 
 Stand: mit diesem Eintrag gemergt (#298 über #297). 0.95.0 erscheint nicht einzeln, ihre Neuerungen kommen mit dieser Version. Die neue Capability `cinema-hero-short-v1` erlaubt auf Wunsch ein Heldenbild im oberen Spielfenster.
