@@ -5,7 +5,7 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 ## 0.96.1 · Soundeffekte auch am Handy (02.01.2027)
 
-Nutzerentscheid vom 02.01.2027 („ja“ zu den drei Korrekturen am Ton). Stand: PR offen, baut auf 0.96.0 auf.
+Nutzerentscheid vom 02.01.2027 („ja“ zu den drei Korrekturen am Ton). Stand: PR #301 offen, baut auf 0.96.0 auf.
 
 - **Bass-Drop** ist auch auf Lautsprechern ohne tiefen Bass zu hören: Spitze ab 200 Hz vorher −24 dB, jetzt −13 dB. Der tiefe Bass bleibt.
 - **Luftzug** hat drei Fassungen statt einer. Zwei Schnitte nacheinander klingen nie gleich, das fertige Video ist trotzdem jedes Mal dasselbe.
