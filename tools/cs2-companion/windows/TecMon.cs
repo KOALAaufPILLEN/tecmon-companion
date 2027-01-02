@@ -1190,7 +1190,7 @@ sealed class FigureModel : IDisposable {
   readonly Dictionary<string,byte[]> patches=new Dictionary<string,byte[]>();readonly Dictionary<string,Bitmap> extras=new Dictionary<string,Bitmap>();
   /* Arbeitsspeicher je Bild, einmal angelegt. */
   readonly float[] depth,cr,cg,cb,bw0,bw1;readonly bool[] covered;readonly int[] tri;
-  float[] sx,sy,sz,er,eg,eb,qr,qg,qb,vm,edgeLight,facing;readonly int[] output;
+  float[] sx,sy,sz,er,eg,eb,qr,qg,qb,vm,edgeLight,facing,vvx,vvy,vvz,vrough;readonly int[] output;
   bool geometryReady,paintChanged;double cachedYaw=double.NaN,cachedPitch=double.NaN;int surfaceVersion,cachedSurface=-1,cachedEffects;
   readonly bool[] dirtyPaint=new bool[256*256];int[] paintSample;
   public void InvalidateRender(){geometryReady=false;surfaceVersion++;}
@@ -1227,6 +1227,7 @@ sealed class FigureModel : IDisposable {
         }
       }
     }
+    model.LoadWeave();
     if(model.index==null||model.diffuse==null||model.emissive==null||model.tex<=0||model.diffuse.Length!=model.tex*model.tex*3)throw new InvalidDataException("3D-Modell unvollständig");
     if(model.BaseModel=="tecmon-original")model.MendSlivers();
     else{
@@ -1276,7 +1277,7 @@ sealed class FigureModel : IDisposable {
       uv[i*2]=BitConverter.ToSingle(data,o+24);uv[i*2+1]=BitConverter.ToSingle(data,o+28);metal[i]=BitConverter.ToSingle(data,o+32);rough[i]=BitConverter.ToSingle(data,o+36);}
     int start=12+vertices*40;
     for(int i=0;i<count;i++){int v=BitConverter.ToInt32(data,start+i*4);if(v<0||v>=vertices)throw new InvalidDataException("3D-Modell: falscher Index");index[i]=v;}
-    sx=new float[vertices];sy=new float[vertices];sz=new float[vertices];er=new float[vertices];eg=new float[vertices];eb=new float[vertices];qr=new float[vertices];qg=new float[vertices];qb=new float[vertices];vm=new float[vertices];edgeLight=new float[vertices];facing=new float[vertices];
+    sx=new float[vertices];sy=new float[vertices];sz=new float[vertices];er=new float[vertices];eg=new float[vertices];eb=new float[vertices];qr=new float[vertices];qg=new float[vertices];qb=new float[vertices];vm=new float[vertices];edgeLight=new float[vertices];facing=new float[vertices];vvx=new float[vertices];vvy=new float[vertices];vvz=new float[vertices];vrough=new float[vertices];
   }
   static byte[] Rgb(Stream stream){
     using(var image=Image.FromStream(stream))using(var bitmap=new Bitmap(image.Width,image.Height,System.Drawing.Imaging.PixelFormat.Format32bppArgb)){
@@ -1437,6 +1438,7 @@ sealed class FigureModel : IDisposable {
       sx[i]=(float)((px-CropX)*scaleX);sy[i]=(float)((py-CropY)*scaleY);sz[i]=(float)-zc;
       /* Zur Kamera zeigende Seite beleuchten (beidseitiges Material). */
       double vx=-dx,vy=-dy,vz=-dz,vl=Math.Sqrt(vx*vx+vy*vy+vz*vz);vx/=vl;vy/=vl;vz/=vl;
+      vvx[i]=(float)vx;vvy[i]=(float)vy;vvz[i]=(float)vz;
       if(nx1*vx+ny2*vy+nz2*vz<0){nx1=-nx1;ny2=-ny2;nz2=-nz2;}
       double w=0.5*ny2+0.5;float hr=(float)((Ground[0]+(Sky[0]-Ground[0])*w)*HemiI),hg=(float)((Ground[1]+(Sky[1]-Ground[1])*w)*HemiI),hb=(float)((Ground[2]+(Sky[2]-Ground[2])*w)*HemiI);
       double r=Math.Max(0.24,Math.Min(0.42,rough[i]*0.5));
@@ -1444,7 +1446,7 @@ sealed class FigureModel : IDisposable {
       if(material==0&&vertexStyle!=null)material=vertexStyle.Finish;
       if(material>0&&material<FinishRough.Length)r=FinishRough[material];
       if(Effects.Roughness>=0)r=0.1+Effects.Roughness*0.0085;
-      float facingNow=(float)Math.Max(0,Math.Min(1,nx1*vx+ny2*vy+nz2*vz));facing[i]=facingNow;edgeLight[i]=(float)Math.Pow(1-facingNow,3);
+      vrough[i]=(float)r;float facingNow=(float)Math.Max(0,Math.Min(1,nx1*vx+ny2*vy+nz2*vz));facing[i]=facingNow;edgeLight[i]=(float)Math.Pow(1-facingNow,3);
       /*
        * Die drei Lichter beleuchten nur die Grundfarbe. Glanz kommt allein aus der Umgebung (wie bisher abgestimmt):
        * Spiegelungen der Punktlichter gaben auf dem goldenen Original rosa Flecken, die die Vorlage nicht hat.
@@ -1725,9 +1727,9 @@ sealed class FigureModel : IDisposable {
    * Muster (seit 0.57): nahtlose 256er-Texturen aus dem Modellpaket (pattern-<id>.jpg, per Bildgenerator erzeugt).
    * Sie liegen dreiseitig im Modellraum auf der Figur, unabhängig vom Zuschnitt der Original-Textur. Ids nur anhängen.
    */
-  public static readonly string[] PatternIds={"carbon","hex","cyber","kaiju","lava","dragon","shadow","anime","sakura","tone","camo","galaxy","holo","ice","tiger","brushed"};
-  public static readonly string[] PatternNames={"Carbon","Waben","Cyber","Kaiju","Lava","Drache","Schatten","Anime","Sakura","Manga","Tarnung","Galaxie","Holo","Eis","Tiger","Gebürstet"};
-  static readonly bool[] PatternGlows={false,false,true,true,true,false,true,false,false,false,false,true,false,false,false,false};
+  public static readonly string[] PatternIds={"carbon","hex","cyber","kaiju","lava","dragon","shadow","anime","sakura","tone","camo","galaxy","holo","ice","tiger","brushed","carbon-weave"};
+  public static readonly string[] PatternNames={"Carbon","Waben","Cyber","Kaiju","Lava","Drache","Schatten","Anime","Sakura","Manga","Tarnung","Galaxie","Holo","Eis","Tiger","Gebürstet","Carbon Gewebe"};
+  static readonly bool[] PatternGlows={false,false,true,true,true,false,true,false,false,false,false,true,false,false,false,false,false};
   public static readonly string[] AtlasIds={"cyber","kaiju","shadow","anime","sakura","tone","lava","dragon","ice","galaxy","holo","tiger","carbon","camo","hex","cyber-v2","kaiju-v2","shadow-v2","anime-v2","sakura-v2","tone-v2","lava-v2","dragon-v2","ice-v2","galaxy-v2","holo-v2","tiger-v2","carbon-v2","camo-v2","hex-v2","abyss-v2","relic-v2","porcelain-v2","copper-v2","synth-v2","toxic-v2","scarab-v2","storm-v2","obsidian-v2","opal-v2","skull-v2","kaiju-v3","skull-v3","koi-v2","aurora-v2","candy-v2","reef-v2","prototype-v2","hoard-v2","prism-v2","damascus-v2","bloodmoon-v2","circuit-v2","wasteland-v2","marble-v2","sakura-night-v2","beast-v2"};
   const int AtlasSize=1024;readonly byte[][] atlases=new byte[AtlasIds.Length][],atlasFiles=new byte[AtlasIds.Length][];
   void LoadAtlas(string id,Stream stream){int k=Array.IndexOf(AtlasIds,id);if(k<0)return;using(var memory=new MemoryStream()){stream.CopyTo(memory);byte[] bytes=memory.ToArray();using(var input=new MemoryStream(bytes))using(var image=Image.FromStream(input))if(image.Width!=AtlasSize||image.Height!=AtlasSize)throw new InvalidDataException("Ungültiger Design-Atlas: "+id);atlasFiles[k]=bytes;}}
@@ -1743,6 +1745,72 @@ sealed class FigureModel : IDisposable {
     int k=Array.IndexOf(PatternIds,id);if(k<0)return;var rgb=Rgb(stream);if(rgb.Length!=PatternSize*PatternSize*3)return;
     var lin=new float[rgb.Length];for(int i=0;i<rgb.Length;i++)lin[i]=Linear[rgb[i]];patterns[k]=lin;
   }
+  /*
+   * Carbon Gewebe (seit 0.97): eigenes Köpergewebe, im Code berechnet statt als Bild. Je Texel Helligkeit, Neigung u/v und
+   * Rauheit. Die Neigung kippt die Fläche je Bildpunkt, dadurch wandert der Glanz wie auf echter Kohlefaser über die Fäden.
+   */
+  const int WeavePattern=16,WeaveThreads=8;static float[] weave;
+  static float WeaveNoise(float x,float y,int w,int h,int seed){
+    int ix=(int)x,iy=(int)y;float f=x-ix,g=y-iy;f=f*f*(3-2*f);g=g*g*(3-2*g);int x0=ix%w+seed,x1=(ix+1)%w+seed,y0=iy%h,y1=(iy+1)%h;
+    float a=Hash(x0,y0),b=Hash(x1,y0),c=Hash(x0,y1),d=Hash(x1,y1);return (a+(b-a)*f)*(1-g)+(c+(d-c)*f)*g;
+  }
+  static double Bulge(double t){return Math.Sqrt(Math.Max(0,1-Math.Pow(Math.Abs(2*t-1),2.6)));}
+  static float[] Weave(){
+    if(weave!=null)return weave;
+    const int S=PatternSize*2,mask=S-1;var height=new float[S*S];var tone=new float[S*S];var rough=new float[S*S];
+    for(int y=0;y<S;y++)for(int x=0;x<S;x++){
+      double u=(x+0.5)/S,v=(y+0.5)/S,px=u*WeaveThreads,py=v*WeaveThreads;int ix=(int)px,iy=(int)py;
+      double bu=Bulge(px-ix),bv=Bulge(py-iy),warp=0.62*bu+0.42*Math.Cos(Math.PI/2*(py-ix-1)),weft=0.62*bv-0.42*Math.Cos(Math.PI/2*(iy-px));
+      bool top=warp>weft;float across=(float)(top?u:v),along=(float)(top?v:u);
+      double fiber=WeaveNoise(across*96,along*4,96,4,0)*0.6+WeaveNoise(across*160,along*8,160,8,500)*0.4;
+      double gap=Math.Min(1,Math.Abs(warp-weft)/0.22);gap=gap*gap*(3-2*gap);
+      double shade=((top?0.125:0.185)+0.02*Hash(top?ix:iy,top?900:901))*(0.72+0.56*fiber)*(0.35+0.65*gap)*(0.45+0.55*(top?bu:bv));
+      int q=y*S+x;height[q]=(float)Math.Max(0,Math.Min(1,0.5+0.42*Math.Max(warp,weft)+0.02*(fiber-0.5)));tone[q]=Linear[(int)(shade*255+0.5)]*1.9f;rough[q]=(float)(0.30+0.12*fiber);
+    }
+    var data=new float[PatternSize*PatternSize*4];
+    for(int y=0;y<S;y++)for(int x=0;x<S;x++){
+      int l=(x-1)&mask,r=(x+1)&mask,o=((y-1)&mask)*S,m=y*S,n=((y+1)&mask)*S;
+      float gu=(height[m+r]-height[m+l])*2+height[n+r]-height[n+l]+height[o+r]-height[o+l],gv=(height[n+x]-height[o+x])*2+height[n+r]-height[o+r]+height[n+l]-height[o+l];
+      float su=-gu*2.2f,sv=gv*2.2f,length=(float)Math.Sqrt(su*su+sv*sv);if(length>2.7f){su*=2.7f/length;sv*=2.7f/length;}
+      int p=((y/2)*PatternSize+x/2)*4;data[p]+=tone[m+x]/4;data[p+1]+=su/4;data[p+2]+=sv/4;data[p+3]+=rough[m+x]/4;
+    }
+    return weave=data;
+  }
+  void LoadWeave(){var q=Weave();var pat=new float[PatternSize*PatternSize*3];for(int i=0;i<pat.Length;i++)pat[i]=q[i/3*4];patterns[WeavePattern]=pat;}
+  static readonly float[] StripLight=MakeStripLight();
+  static float[] MakeStripLight(){var t=new float[2049];for(int i=0;i<=2048;i++){double rx=i/1024.0-1;t[i]=(float)(Math.Exp(-Math.Pow((rx-0.32)/0.22,2))*0.9+Math.Exp(-Math.Pow((rx+0.72)/0.13,2))*0.6);}return t;}
+  static void SampleWeave(float u,float v,float w,ref float tone,ref float su,ref float sv,ref float rough){
+    var d=weave;float fx=u*PatternSize,fy=v*PatternSize;int ix=(int)Math.Floor(fx),iy=(int)Math.Floor(fy);float ax=fx-ix,ay=fy-iy;const int mask=PatternSize-1;
+    int x0=ix&mask,y0=iy&mask,x1=(x0+1)&mask,y1=(y0+1)&mask,a=(y0*PatternSize+x0)*4,b=(y0*PatternSize+x1)*4,c=(y1*PatternSize+x0)*4,e=(y1*PatternSize+x1)*4;
+    float p=(1-ax)*(1-ay),q=ax*(1-ay),r=(1-ax)*ay,s=ax*ay;
+    tone+=(d[a]*p+d[b]*q+d[c]*r+d[e]*s)*w;su=d[a+1]*p+d[b+1]*q+d[c+1]*r+d[e+1]*s;sv=d[a+2]*p+d[b+2]*q+d[c+2]*r+d[e+2]*s;rough+=(d[a+3]*p+d[b+3]*q+d[c+3]*r+d[e+3]*s)*w;
+  }
+  /* Gewebe dreiseitig abtasten: Helligkeit, Rauheit und die gekippte Normale im Modellraum. */
+  void WeaveAt(int scale,int a,int b,int c,float w0,float w1,float w2,out float tone,out float rough,out float nx,out float ny,out float nz){
+    float s=PatternStep(WeavePattern,scale);tone=0;rough=0;
+    float x=(w0*pos[a*3]+w1*pos[b*3]+w2*pos[c*3])*s,y=(w0*pos[a*3+1]+w1*pos[b*3+1]+w2*pos[c*3+1])*s,z=(w0*pos[a*3+2]+w1*pos[b*3+2]+w2*pos[c*3+2])*s;
+    nx=w0*nrm[a*3]+w1*nrm[b*3]+w2*nrm[c*3];ny=w0*nrm[a*3+1]+w1*nrm[b*3+1]+w2*nrm[c*3+1];nz=w0*nrm[a*3+2]+w1*nrm[b*3+2]+w2*nrm[c*3+2];
+    float ax=nx*nx,ay=ny*ny,az=nz*nz;ax*=ax;ay*=ay;az*=az;float sum=ax+ay+az;if(sum<1e-6f){az=1;sum=1;}
+    float dx=0,dy=0,dz=0,su=0,sv=0;
+    if(ax>0.02f*sum){float w=ax/sum;SampleWeave(z,-y,w,ref tone,ref su,ref sv,ref rough);dz+=su*w;dy+=sv*w;}
+    if(ay>0.02f*sum){float w=ay/sum;SampleWeave(x,z,w,ref tone,ref su,ref sv,ref rough);dx+=su*w;dz-=sv*w;}
+    if(az>0.02f*sum){float w=az/sum;SampleWeave(x,-y,w,ref tone,ref su,ref sv,ref rough);dx+=su*w;dy+=sv*w;}
+    float dot=dx*nx+dy*ny+dz*nz;nx+=dx-dot*nx;ny+=dy-dot*ny;nz+=dz-dot*nz;
+  }
+  /* Dieselben Lichtformeln wie je Eckpunkt in Render(), hier je Bildpunkt mit gekippter Normale. Beides gemeinsam ändern. */
+  void Relight(float nx,float ny,float nz,float rough,int a,int b,int c,float w0,float w1,float w2,ref float Er,ref float Eg,ref float Eb,ref float Qr,ref float Qg,ref float Qb){
+    float cy=(float)viewCy,sy=(float)viewSy,cp=(float)viewCp,sp=(float)viewSp;
+    float x=nx*cy+nz*sy,z1=-nx*sy+nz*cy,y=ny*cp-z1*sp,z=ny*sp+z1*cp,l=1f/(float)Math.Sqrt(x*x+y*y+z*z);x*=l;y*=l;z*=l;
+    float vx=w0*vvx[a]+w1*vvx[b]+w2*vvx[c],vy=w0*vvy[a]+w1*vvy[b]+w2*vvy[c],vz=w0*vvz[a]+w1*vvz[b]+w2*vvz[c],nv=Math.Max(0,x*vx+y*vy+z*vz);
+    float w=0.5f*y+0.5f,r=(Ground[0]+(Sky[0]-Ground[0])*w)*HemiI,g=(Ground[1]+(Sky[1]-Ground[1])*w)*HemiI,e=(Ground[2]+(Sky[2]-Ground[2])*w)*HemiI;
+    for(int i=0;i<Lights.Length;i++){var q=Lights[i];float nl=x*q[0]+y*q[1]+z*q[2];if(nl<=0)continue;r+=q[3]*nl;g+=q[4]*nl;e+=q[5]*nl;}
+    const float ip=0.31830989f;Er=r*ip+Ambient;Eg=g*ip+Ambient;Eb=e*ip+Ambient;
+    float rx=2*nv*x-vx,ry=2*nv*y-vy,rz=2*nv*z-vz,f=1-nv,f2=f*f;int s=Math.Max(0,Math.Min(2048,(int)((rx+1)*1024)));
+    float env=EnvSpec*(0.13f+StripLight[s]+Math.Max(0,ry)*0.28f+f2*f2*f*0.32f)*(1-rough*0.45f);
+    Qr=env*0.91f;Qg=env*0.94f;Qb=env*(1.02f+Math.Max(0,-rz)*0.08f);
+  }
+  /* Wiederholungen je Modelleinheit; das feine Gewebe läuft doppelt so dicht wie die gemalten Muster. */
+  static float PatternStep(int k,int scale){return 0.35f*Math.Max(1,Math.Min(8,scale))*(k==WeavePattern?2:1);}
   public bool HasPattern(int k){return k>=0&&k<patterns.Length&&patterns[k]!=null;}
   /* Kleine Vorschau eines Musters (für die Auswahl im Studio). */
   public Bitmap PatternPreview(int k,int size){
@@ -1758,7 +1826,7 @@ sealed class FigureModel : IDisposable {
     r+=pat[p00]*w00+pat[p10]*w10+pat[p01]*w01+pat[p11]*w11;g+=pat[p00+1]*w00+pat[p10+1]*w10+pat[p01+1]*w01+pat[p11+1]*w11;b+=pat[p00+2]*w00+pat[p10+2]*w10+pat[p01+2]*w01+pat[p11+2]*w11;
   }
   void Triplanar(int k,int scale,int a,int b,int c,float w0,float w1,float w2,out float r,out float g,out float bl){
-    r=0;g=0;bl=0;var pat=patterns[k];if(pat==null)return;float s=0.35f*Math.Max(1,Math.Min(8,scale));
+    r=0;g=0;bl=0;var pat=patterns[k];if(pat==null)return;float s=PatternStep(k,scale);
     float x=(w0*pos[a*3]+w1*pos[b*3]+w2*pos[c*3])*s,y=(w0*pos[a*3+1]+w1*pos[b*3+1]+w2*pos[c*3+1])*s,z=(w0*pos[a*3+2]+w1*pos[b*3+2]+w2*pos[c*3+2])*s;
     float nx=Math.Abs(w0*nrm[a*3]+w1*nrm[b*3]+w2*nrm[c*3]),ny=Math.Abs(w0*nrm[a*3+1]+w1*nrm[b*3+1]+w2*nrm[c*3+1]),nz=Math.Abs(w0*nrm[a*3+2]+w1*nrm[b*3+2]+w2*nrm[c*3+2]);
     nx*=nx*nx*nx;ny*=ny*ny*ny;nz*=nz*nz*nz;float sum=nx+ny+nz;if(sum<1e-6f){nz=1;sum=1;}
@@ -1988,28 +2056,28 @@ sealed class FigureModel : IDisposable {
     System.Runtime.InteropServices.Marshal.Copy(view.Pixels,0,data.Scan0,view.Pixels.Length);bitmap.UnlockBits(data);return bitmap;
   }
   // Shared surface colors: orthographic/UV views and 3D use the same atlas, tint and triplanar patterns.
-  void SurfaceColor(PartStyle st,int part,float u,float v,int a,int b,int c,float w0,float w1,float w2,ref float dr,ref float dg,ref float db,ref float mr,ref float mg,ref float mb){
+  void SurfaceColor(PartStyle st,int part,float u,float v,int a,int b,int c,float w0,float w1,float w2,ref float dr,ref float dg,ref float db,ref float mr,ref float mg,ref float mb,float tone=-1){
     var L=Linear;float baseLum=dr*0.2126f+dg*0.7152f+db*0.0722f,k=partLum[part]>1e-4f?Math.Min(2.2f,baseLum/partLum[part]):1f;
             if(HasAtlas(st.Atlas)){
               SampleAtlas(st.Atlas,u,v,out dr,out dg,out db);
               if(st.Tinted){float luminance=dr*0.2126f+dg*0.7152f+db*0.0722f,tk=0.4f+luminance*1.7f;dr=L[st.Color.R]*tk;dg=L[st.Color.G]*tk;db=L[st.Color.B]*tk;}
             }
             else if(st.Pattern>=0&&patterns[st.Pattern]!=null&&a>=0){
-              float pr,pg,pb;Triplanar(st.Pattern,st.Scale,a,b,c,w0,w1,w2,out pr,out pg,out pb);
+              float pr=tone,pg=tone,pb=tone;if(tone<0)Triplanar(st.Pattern,st.Scale,a,b,c,w0,w1,w2,out pr,out pg,out pb);
               /* Plattenkanten und Fugen der Original-Textur bleiben als Schattierung sichtbar. */
               float shadeK=0.6f+0.4f*Math.Min(1.6f,k);
-              if(st.Tinted){float pl=pr*0.2126f+pg*0.7152f+pb*0.0722f,tk=0.45f+pl*2.2f;dr=L[st.Color.R]*tk*shadeK;dg=L[st.Color.G]*tk*shadeK;db=L[st.Color.B]*tk*shadeK;}
+              if(st.Tinted){float pl=pr*0.2126f+pg*0.7152f+pb*0.0722f,tk=st.Pattern==WeavePattern?0.15f+pl*6f:0.45f+pl*2.2f;dr=L[st.Color.R]*tk*shadeK;dg=L[st.Color.G]*tk*shadeK;db=L[st.Color.B]*tk*shadeK;}
               else{dr=pr*shadeK;dg=pg*shadeK;db=pb*shadeK;}
               if(PatternGlows[st.Pattern]){float mx=Math.Max(pr,Math.Max(pg,pb)),mn=Math.Min(pr,Math.Min(pg,pb)),gl=Math.Max(0,mx-0.18f)*(mx-mn)*6f*st.Glow/5f;mr+=pr*gl;mg+=pg*gl;mb+=pb*gl;}
             }
             else if(st.Tinted){dr=L[st.Color.R]*k;dg=L[st.Color.G]*k;db=L[st.Color.B]*k;}
   }
   // Gestaltung einer Fläche (Atlas, Muster, Farbe, Leuchten): gemeinsam für 3D und die 2D-Ansichten.
-  void StyleSurface(PartStyle st,int part,float u,float v,int a,int b,int c,float w0,float w1,float w2,ref float dr,ref float dg,ref float db,ref float mr,ref float mg,ref float mb){
+  void StyleSurface(PartStyle st,int part,float u,float v,int a,int b,int c,float w0,float w1,float w2,ref float dr,ref float dg,ref float db,ref float mr,ref float mg,ref float mb,float tone=-1){
     var L=Linear;
     /* Eingebackener Glanz im Leuchtbild gehört zur alten Oberfläche: mit neuer Gestaltung verschwindet er. */
     if(!PartMatches(PartGlow,part)&&(HasAtlas(st.Atlas)||st.Pattern>=0||st.Tinted)){mr=0;mg=0;mb=0;}
-    SurfaceColor(st,part,u,v,a,b,c,w0,w1,w2,ref dr,ref dg,ref db,ref mr,ref mg,ref mb);
+    SurfaceColor(st,part,u,v,a,b,c,w0,w1,w2,ref dr,ref dg,ref db,ref mr,ref mg,ref mb,tone);
     if(PartMatches(PartGlow,part)){
       float gs=st.Glow/5f;
       if(st.Tinted){float el=mr*0.2126f+mg*0.7152f+mb*0.0722f,ek=partEm[part]>1e-4f?Math.Min(2.5f,el/partEm[part]):1f;mr=L[st.Color.R]*ek*gs*1.4f;mg=L[st.Color.G]*ek*gs*1.4f;mb=L[st.Color.B]*ek*gs*1.4f;}
@@ -2034,7 +2102,10 @@ sealed class FigureModel : IDisposable {
           var st=EffectiveStyle(part);
           if(st!=null){
             float baseLum=dr*0.2126f+dg*0.7152f+db*0.0722f,k=partLum[part]>1e-4f?Math.Min(2.2f,baseLum/partLum[part]):1f;
-            StyleSurface(st,part,u,v,a,b,c,w0,w1,w2,ref dr,ref dg,ref db,ref mr,ref mg,ref mb);
+            bool woven=st.Pattern==WeavePattern&&!HasAtlas(st.Atlas);float tone=-1,rough=0,tx=0,ty=0,tz=0;
+            if(woven)WeaveAt(st.Scale,a,b,c,w0,w1,w2,out tone,out rough,out tx,out ty,out tz);
+            StyleSurface(st,part,u,v,a,b,c,w0,w1,w2,ref dr,ref dg,ref db,ref mr,ref mg,ref mb,tone);
+            if(woven)Relight(tx,ty,tz,Math.Max(0.05f,Math.Min(1f,w0*vrough[a]+w1*vrough[b]+w2*vrough[c]+(rough-0.34f)*0.8f)),a,b,c,w0,w1,w2,ref Er,ref Eg,ref Eb,ref Qr,ref Qg,ref Qb);
             switch(st.Finish){
               case 1:m=0.92f;break;
               case 2:m=0.12f;specK=0.28f;break;
@@ -6086,7 +6157,8 @@ sealed class FigurePaintStudio : Form {
     Fx("Carbon","Kohlefaser mit Glanz",Color.FromArgb(70,70,82),3,"carbon",5),Fx("Galaxie","Sternennebel, leuchtet",Color.FromArgb(124,58,237),3,"galaxy",8),
     Fx("Tarnung","Camouflage, matt",Color.FromArgb(96,116,64),2,"camo",5),Fx("Drachenhaut","Schuppen mit Glanz",Color.FromArgb(30,150,96),3,"dragon",5),
     Fx("Eiskristall","Eismuster mit Frost",Color.FromArgb(150,210,255),17,"ice",5),Fx("Tiger","Streifen, Kunststoff",Color.FromArgb(249,115,22),6,"tiger",5),
-    Fx("Cyber-Raster","leuchtende Linien",Color.FromArgb(34,211,238),9,"cyber",8),Fx("Lava","Lavamuster, glüht",Color.FromArgb(255,110,30),16,"lava",8)};
+    Fx("Cyber-Raster","leuchtende Linien",Color.FromArgb(34,211,238),9,"cyber",8),Fx("Lava","Lavamuster, glüht",Color.FromArgb(255,110,30),16,"lava",8),
+    Fx("Carbon Gewebe","Kohlefaser, Glanz wandert über die Fäden",Color.FromArgb(120,120,135),3,"carbon-weave",5)};
   public readonly List<Button> partEffectButtons=new List<Button>();
   public readonly Dictionary<string,Button> folds=new Dictionary<string,Button>();
   /* Aufklappbarer Bereich in der rechten Spalte: Kopf mit +/−, Inhalt standardmäßig zu (Tag "menu-details"). */
