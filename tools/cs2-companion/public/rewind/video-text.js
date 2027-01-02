@@ -38,8 +38,3 @@ export function videoTags(map, kills = [], t = Infinity) {
   const moment = last ? killTags[Math.min(last[1], 5)] || (last[2] ? "#HEADSHOT" : "") : "";
   return { fixed: ["#CS2", ...(place ? ["#" + place] : [])], moment, at: moment ? last[0] : null };
 }
-
-/** The year comes from the job, so a finished video never changes. */
-export function copyright(year) {
-  return "\u00a9 " + (Number.isInteger(year) ? year + " " : "") + "www.TecMon.Online";
-}

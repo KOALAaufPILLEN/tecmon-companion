@@ -1,6 +1,6 @@
 import { badgeOpen, isAdmin, paintAdminTab, paintBadges } from "./badges.js";
 import { paintInputs } from "./panel.js";
-import { copyright, videoTags, videoText } from "./video-text.js";
+import { videoTags, videoText } from "./video-text.js";
 import { letters, loadWordmark, address } from "./word.js";
 const f = (x, a = 0, b = 1) => Math.max(a, Math.min(x, b));
 const smooth = (a, b, t) => {
@@ -99,7 +99,7 @@ export async function makeHud(src, canvas, track, info) {
     );
     c.restore();
   };
-  // Tags and copyright share the logo's line at the top right. The kill feed of CS2 starts right below at y = 66 and the
+  // The tags share the logo's line at the top right. The kill feed of CS2 starts right below at y = 66 and the
   // scoreboard ends at x = 1290, so this strip never grows downwards or further to the left.
   function tagLine(t) {
     const { fixed, moment, at } = videoTags(info.map, info.kills, t);
@@ -115,17 +115,16 @@ export async function makeHud(src, canvas, track, info) {
     c.letterSpacing = "0.6px";
     let x = -562;
     fixed.forEach((tag, i) => {
-      txt(tag, x, 11.5, 21, i ? light : amber, 0.6);
+      txt(tag, x, 21.5, 21, i ? light : amber, 0.6);
       x += c.measureText(tag).width + 9;
     });
     if (moment) {
       const u = calm ? 1 : smooth(at, at + 0.22, t);
       c.save();
       c.globalAlpha *= u;
-      txt(moment, x + 14 * (1 - u), 11.5, 21, "#d8a1ff", 0.6, "left", -272 - x);
+      txt(moment, x + 14 * (1 - u), 21.5, 21, "#d8a1ff", 0.6, "left", -272 - x);
       c.restore();
     }
-    txt(copyright(info.year), -562, 32, 17.5, "#ded2f4", 0.7, "left", 296);
     c.restore();
   }
   function topBrand(t) {

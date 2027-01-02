@@ -1,4 +1,4 @@
-import { copyright, videoTags } from "./public/rewind/video-text.js";
+import { videoTags } from "./public/rewind/video-text.js";
 import { badgeSpan, badgeTexts } from "./public/rewind/badges.js";
 /** Code-owned positions. Dynamic names stay in locked text files, never filter expressions.
  * hud2 = HUD v2 (Eingang 2 = hud-v2.png aus dem Video-Paket), dessen Farben langsam wechseln,
@@ -63,7 +63,7 @@ export function deathcamBar(file,n){
  * `kills`: Kill-Anzeige, braucht die Eingänge 3 (kill-badge.png) und 4 (kill-badge-multi.png).
  * `deathcamFile`: gesperrte Textdatei mit dem Namen des Sterbenden (deathcam-label-v1).
  */
-export function cyberHud({width,height,fps,playerFile,mapFile,sceneFile,playerLength,hud2=false,filter=null,kills=null,deathcamFile=null,profileBadges=[],badgeAt=null,map='',year=null}){
+export function cyberHud({width,height,fps,playerFile,mapFile,sceneFile,playerLength,hud2=false,filter=null,kills=null,deathcamFile=null,profileBadges=[],badgeAt=null,map=''}){
  const titles=badgeTexts(profileBadges,badgeAt);
  const badges=titles.length>0;
  const n=v=>Math.max(1,Math.round(v*width/1920));
@@ -86,8 +86,8 @@ export function cyberHud({width,height,fps,playerFile,mapFile,sceneFile,playerLe
   `[card][tiny]overlay=${n(1719)}:${n(76)}-h/2:eof_action=repeat[signed];[signed][site]overlay=${n(99)}:${n(badges?968:983)}-h/2:eof_action=repeat,`+
   [
    ...titles.map(([from,title],i)=>`drawtext=fontfile=font.ttf:text='${title}':expansion=none:fontsize=${n(18)}:fontcolor=0xe6ccff:x=${n(239)}-text_w/2:y=${n(987)}${badgeSpan(from,titles[i+1]?.[0])}`),
-   // Tags und Copyright links neben dem Logo, über dem Killfeed (y = 66). Nur feste Wörter, Karte auf Buchstaben und Ziffern gekürzt.
-   corner(videoTags(map,[]).fixed.join(' '),20,34,'0xffd675'),corner(copyright(year),17,58,'0xded2f4'),
+   // Tags links neben dem Logo, über dem Killfeed (y = 66). Nur feste Wörter, Karte auf Buchstaben und Ziffern gekürzt.
+   corner(videoTags(map,[]).fixed.join(' '),20,44,'0xffd675'),
    text(mapFile,14,64,932,'0xb7efff'),text('hud-mode.txt',16,64,854,'0x85e8ef'),
    text(sceneFile,16,348,854,'0xb6a3ff'),text(playerFile,size,64,885,'0xf3d48c'),
    ...(deathcamFile?[deathcamBar(deathcamFile,n)]:[])].join(',')+
