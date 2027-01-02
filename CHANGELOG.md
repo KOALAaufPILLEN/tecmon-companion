@@ -7,8 +7,9 @@ Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md)
 
 Nutzerfrage vom 01.01.2027: „wäre es möglich die ingame szenen ohne CS2 aufzunehmen … das sie im background dann erstellt werden kann ?“. Ganz ohne
 CS2 geht es nicht, im Hintergrund schon; Nutzerentscheid vom 02.01.2027: „Ja, als Schalter einbauen“.
-Stand: offener PR, noch nicht gemergt. Geprüft mit Tests und der Oberfläche im Browser; das Verfahren wurde vorher auf dem PC des Nutzers gemessen
-(drei Szenen versteckt so schnell und so gut wie sichtbar).
+Stand: PR #295. Geprüft mit Tests, der Oberfläche im Browser und einer echten Aufnahme auf dem PC des Nutzers (drei Szenen): das Fenster war
+0 Sekunden auf dem Bildschirm, alle Bilder da, Ton gleich. Nicht geprüft: am PC arbeiten oder spielen, während aufgenommen wird, lange Aufträge,
+Kamerafahrten und Gegner-Sicht, eine Aufnahme aus der installierten Version 0.93.0.
 
 - **Schalter „CS2 beim Aufnehmen verstecken“** unter Spiele › CS2 › Aufnahme-Setup, anfangs aus. Das Fenster von CS2 liegt dann neben dem
   Bildschirm, und das zuletzt benutzte Programm bleibt vorn.
