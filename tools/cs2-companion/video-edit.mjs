@@ -1087,13 +1087,15 @@ function tintOf(style, size) {
 /** `calm` lässt alles weg, was rund um einen Schuss verschwindet: das Vergleichsbild für `scripts/check-fire-frames.mjs`. */
 export function editGraph(plan, parts, { edit, width: fullWidth, height: fullHeight, calm = false }) {
   const { fps } = plan;
-  const size = { width: fullWidth, height: fullHeight, px: (value) => Math.max(1, Math.round((value * fullHeight) / 1080)) };
   const chains = [];
   let inputs = "";
   plan.parts.forEach((part, i) => {
     const { segments, frames } = part;
     // Im Durchlauf hat jede Szene ihre eigenen Effekte; Gegner-Sicht und Kamerafahrt bekommen dieselbe Farbe wie ihre Szene.
-    const own = sceneEdit(edit, parts[i].scene), style = styleOf(own), tint = tintOf(style, size);
+    const box = parts[i].zones?.game;
+    const size = { width: box?.w ?? fullWidth, height: box?.h ?? fullHeight };
+    const own = sceneEdit(edit, parts[i].scene), style = styleOf(own);
+    const tint = tintOf(style, { ...size, px: (v) => Math.max(1, Math.round(v * size.height / 1080)) });
     const feed = parts[i].from ?? { video: `[${i}:v:0]`, overlay: `[${i}:v:1]`, audio: `[${i}:a]` };
     // Im Short stehen mehrere Ansichten auf der Fläche: Effekte rechnen je Ansicht mit deren Größe und bleiben darin.
     const { zones } = parts[i];
@@ -1106,7 +1108,7 @@ export function editGraph(plan, parts, { edit, width: fullWidth, height: fullHei
     
     // Gegner-Sicht: eigene Fenster nach den Farben des Stils, unter Kinobalken und TecMon-Overlay. Im Short steht sie schon
     // vor dem Schnitt auf der Fläche und braucht deshalb keine eigenen Fenster.
-    const cinema = !zones && segments.some((s) => s.tag === "cine") ? feed.cinema : null;
+    const cinema = (!zones || feed.cinema?.shot === "hero") && segments.some((s) => s.tag === "cine") ? feed.cinema : null;
     const inShot = (t) => part.cines?.some((c) => t >= c.t - 0.1 && t < c.t + c.duration);
     // Ein Kill in der Kinofahrt braucht keine zweite Außensicht.
     const enemies = (feed.enemies ?? []).filter((e) => !cinema || e.t < cinema.from || e.t > cinema.to);
@@ -1162,11 +1164,11 @@ export function editGraph(plan, parts, { edit, width: fullWidth, height: fullHei
         split: hasInset(style, "split"), side: hasInset(style, "lens") ? "left" : "right",
         tint,
       }));
-    // Die Außenkamera ersetzt das Spielbild ganz; Kinobalken und TecMon-Overlay bleiben darüber.
+    // Im Short ersetzt das Heldenbild nur das obere Spielfenster. Das TecMon-Overlay bleibt darüber.
     if (cinema)
       chains.push(...cinemaChains({
-        cinema, segments, fps, width, height, from: before("cinema"), to: after("cinema"), id: `k${i}`, retime,
-        tint,
+        cinema, segments, fps, ...size, zone: box, protectedFrames: spans,
+        from: before("cinema"), to: after("cinema"), id: `k${i}`, retime, tint,
       }));
     if (effects.bars) {
       const { height: bar, open } = effects.bars;
