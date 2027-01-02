@@ -14,6 +14,7 @@ import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promi
 import path from "node:path";
 import os from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { CEILING } from "../tools/cs2-companion/video-sounds.mjs";
 
 const run = (exe, args) => promisify(execFile)(exe, args, { maxBuffer: 64 * 1024 * 1024, windowsHide: true });
 const [planFile, out, formats = "Quer,Short", ffmpeg = "ffmpeg", browser = findBrowser()] = process.argv.slice(2);
@@ -109,7 +110,7 @@ async function build(format) {
   const name = path.join(out, `${plan.id}-${format.toLowerCase()}`);
   const music = plan.music && path.join(app, "..", "..", "assets", "video-music-v1", `${plan.music}-v1.m4a`);
   await run(ffmpeg, ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", list, ...(music ? ["-stream_loop", "-1", "-i", music] : []),
-    "-filter_complex", music ? `[1:a]volume=${plan.volume ?? 0.6},atrim=end=${at},afade=t=in:d=0.4,afade=t=out:st=${at - 2}:d=2[m];[0:a][m]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.9[a]` : "[0:a]alimiter=limit=0.9[a]",
+    "-filter_complex", music ? `[1:a]volume=${plan.volume ?? 0.6},atrim=end=${at},afade=t=in:d=0.4,afade=t=out:st=${at - 2}:d=2[m];[0:a][m]amix=inputs=2:duration=first:normalize=0,${CEILING}[a]` : `[0:a]${CEILING}[a]`,
     "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-map_metadata", "-1", "-movflags", "+faststart", name + ".mp4"]);
   await writeFile(name + ".json", JSON.stringify({ id: plan.id, format: format.toLowerCase(), seconds: at, segments }, null, 1) + "\n");
   console.log(`${path.basename(name)}.mp4 ${stamp(at)}, ${segments.length} Beispiele`);
