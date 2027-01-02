@@ -2,10 +2,11 @@
  * Prüfung am PC: Nimmt CS2 eine Demo genauso gut auf, wenn das Fenster nicht zu sehen ist?
  *
  *   node scripts/check-background-capture.mjs --companion=<Programmordner> --job=<auftrag.json> --demo=<demo.dem> --out=<neuer Ordner>
- *        [--modes=normal,normal2,behind,offscreen,minimized] [--scenes=3]
+ *        [--modes=normal,normal2,behind,offscreen,minimized,schalter] [--scenes=3]
  *
  * Nimmt dieselben Szenen je Fensterlage einmal mit dem installierten Recorder auf und vergleicht Bildzahl, Standbilder, schwarze
  * Bilder, Ton und SSIM. `normal` gegen `normal2` zeigt, wie stark zwei gewöhnliche Aufnahmen voneinander abweichen.
+ * `schalter` nimmt mit hidden-capture.mjs auf, also genau so wie der Schalter im Companion; gemessen wird nur.
  * Startet nie, wenn CS2 schon läuft, und beendet keine Prozesse. Bewegt wird nur das Fenster von CS2, das dieser Lauf gestartet hat.
  */
 import path from "node:path";
@@ -15,7 +16,7 @@ import { spawn, execFile } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => /^--([a-z]+)=(.*)$/s.exec(a)?.slice(1) || [a, ""]));
-const MODES = ["normal", "normal2", "behind", "offscreen", "minimized"];
+const MODES = ["normal", "normal2", "behind", "offscreen", "minimized", "schalter"];
 const modes = (args.modes || MODES.join(",")).split(",");
 if (!args.companion || !args.job || !args.demo || !args.out || modes.some((m) => !MODES.includes(m))) throw new Error("Angaben fehlen, siehe Kopf der Datei.");
 if (existsSync(args.out)) throw new Error("Der Ausgabeordner besteht schon. Bitte einen neuen nennen.");
@@ -25,6 +26,7 @@ const { recordInternal, tasklist, portBlock } = await load("internal-recorder.mj
 const { recordingConfig, validateJob } = await load("job.mjs");
 const { readInstallation } = await load("managed-installation.mjs");
 const { powershellArgs } = await load("powershell.mjs");
+const { hideCs2 } = modes.includes("schalter") ? await load("hidden-capture.mjs") : {};
 
 /** Hält das Fenster in der gewünschten Lage, gibt den Vordergrund zurück und misst nebenbei, wie flüssig der Desktop bleibt. */
 const WATCH = String.raw`
@@ -73,7 +75,7 @@ public static class W {
     List<double> gaps = new List<double>(); bool run = true;
     Thread dwm = new Thread(delegate() { Stopwatch s = Stopwatch.StartNew(); double last = 0; while (run) { if (DwmFlush() != 0) { Thread.Sleep(50); last = s.Elapsed.TotalMilliseconds; continue; } double n = s.Elapsed.TotalMilliseconds; if (last > 0) gaps.Add(n - last); last = n; } });
     dwm.IsBackground = true; dwm.Start();
-    int ticks = 0, seen = 0, infront = 0, steals = 0, clipped = 0, placed = 0, iconic = 0; bool was = false; R rect = new R();
+    int ticks = 0, seen = 0, infront = 0, steals = 0, clipped = 0, placed = 0, iconic = 0, shown = 0; bool was = false; R rect = new R();
     long i0, k0, u0; GetSystemTimes(out i0, out k0, out u0);
     Stopwatch all2 = Stopwatch.StartNew();
     while (!game.HasExited) {
@@ -82,11 +84,11 @@ public static class W {
         seen++; IntPtr f = GetForegroundWindow(); bool now = f == h; if (now) infront++; if (now && !was) steals++; was = now;
         R c; if (GetClipCursor(out c) && (c.Rt - c.L < GetSystemMetrics(78) || c.B - c.T < GetSystemMetrics(79)) && now) clipped++;
         if (IsIconic(h)) iconic++; GetWindowRect(h, out rect);
-        int outside = GetSystemMetrics(76) + GetSystemMetrics(78) + 200;
+        int outside = GetSystemMetrics(76) + GetSystemMetrics(78) + 200; if (rect.L < outside - 200) shown++;
         if (mode == "behind" && now) { SetWindowPos(h, new IntPtr(1), 0, 0, 0, 0, 0x4000 | 0x10 | 1 | 2); placed++; }
         if (mode == "offscreen" && (rect.L < outside - 50 || now)) { SetWindowPos(h, new IntPtr(1), outside, 0, 0, 0, 0x4000 | 0x10 | 1); placed++; }
         if (mode == "minimized" && !IsIconic(h)) { ShowWindowAsync(h, 7); placed++; }
-        if (!mode.StartsWith("normal") && now) Back(front, h);
+        if (!mode.StartsWith("normal") && mode != "schalter" && now) Back(front, h);
       }
       Thread.Sleep(50);
     }
@@ -94,8 +96,8 @@ public static class W {
     double step = all2.Elapsed.TotalSeconds / Math.Max(1, ticks);
     double total = (k1 - k0) + (u1 - u0); gaps.Sort(); int slow = 0; foreach (double g in gaps) if (g > 50) slow++;
     System.Globalization.CultureInfo inv = System.Globalization.CultureInfo.InvariantCulture;
-    return string.Format(inv, "{{\"sichtbarS\":{0:F1},\"vorneS\":{1:F1},\"nachVorn\":{2},\"mausGefangenS\":{3:F1},\"minimiertS\":{4:F1},\"gesetzt\":{5},\"fenster\":[{6},{7},{8},{9}],\"cpu\":{10:F1},\"desktopMs\":{{\"p50\":{11:F1},\"p95\":{12:F1},\"p99\":{13:F1},\"max\":{14:F0},\"ueber50\":{15},\"bilder\":{16}}}}}",
-      seen * step, infront * step, steals, clipped * step, iconic * step, placed, rect.L, rect.T, rect.Rt, rect.B, 100.0 * (1 - (i1 - i0) / total), P(gaps, .5), P(gaps, .95), P(gaps, .99), P(gaps, 1), slow, gaps.Count);
+    return string.Format(inv, "{{\"aufBildschirmS\":{17:F2},\"sichtbarS\":{0:F1},\"vorneS\":{1:F1},\"nachVorn\":{2},\"mausGefangenS\":{3:F1},\"minimiertS\":{4:F1},\"gesetzt\":{5},\"fenster\":[{6},{7},{8},{9}],\"cpu\":{10:F1},\"desktopMs\":{{\"p50\":{11:F1},\"p95\":{12:F1},\"p99\":{13:F1},\"max\":{14:F0},\"ueber50\":{15},\"bilder\":{16}}}}}",
+      seen * step, infront * step, steals, clipped * step, iconic * step, placed, rect.L, rect.T, rect.Rt, rect.B, 100.0 * (1 - (i1 - i0) / total), P(gaps, .5), P(gaps, .95), P(gaps, .99), P(gaps, 1), slow, gaps.Count, shown * step);
   }
 }
 '@
@@ -133,14 +135,14 @@ for (const mode of modes) {
   smi.stdout?.on("data", (b) => { for (const m of String(b).matchAll(/(\d+), (\d+)/g)) gpu.push([+m[1], +m[2]]); });
   const launch = (exe, list, env) => {
     // Ohne Vordergrund bremst CS2 sich selbst und schaltet den Ton ab; beides sind normale CS2-Einstellungen.
-    const extra = mode.startsWith("normal") ? "" : " +engine_no_focus_sleep 0 +snd_mute_losefocus 0";
+    const extra = mode.startsWith("normal") || mode === "schalter" ? "" : " +engine_no_focus_sleep 0 +snd_mute_losefocus 0";
     return spawn(exe, list.map((v) => (v.startsWith("-insecure") ? v + extra : v)), { shell: false, windowsHide: true, env });
   };
   const log = [];
   const started = Date.now();
   let error = "";
   try {
-    files[mode] = await recordInternal({ recording, job, demo: args.demo, installation, cs2Exe, cacheDir: path.join(args.out, "cache"), log: (m) => { log.push(m); console.log(`[${mode}] ${m}`); }, system: { launch } });
+    files[mode] = await recordInternal({ recording, job, demo: args.demo, installation, cs2Exe, cacheDir: path.join(args.out, "cache"), log: (m) => { log.push(m); console.log(`[${mode}] ${m}`); }, system: { launch }, ...(mode === "schalter" ? { hide: hideCs2 } : {}) });
   } catch (e) { error = e.message; }
   const seconds = (Date.now() - started) / 1000;
   smi.kill();

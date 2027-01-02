@@ -20,6 +20,9 @@ export const SCENES_AUTO = "Ohne Antwort lösche ich sie nach 7 Tagen.";
 export const SCENES_TEMP = "Die Einzelszenen lösche ich in 24 Stunden, das Highlight bleibt.";
 export const CAMERA = "CS2 ist offen: Setz deine Kamerapunkte, ich merke sie mir.";
 
+/** Aufnahme mit verstecktem CS2 (hidden-capture.mjs). */
+export const HIDDEN = "Aktuell nehme ich die Szenen versteckt auf. Nutz den PC ruhig weiter, nur CS2 ist solange belegt …";
+
 /** Letzter Auftrag als `{ id, status, step, steps, text }` oder null. */
 export function workState(jobs) {
   let last = null;
@@ -35,6 +38,6 @@ export function workState(jobs) {
     return { id: last.id, status: last.status, step: last.status === "done" ? 1 : 0, steps: 1, text };
   }
   const text = last.status === "done" && last.scenes === "ask" ? `${t(known[1])} ${t(SCENES_ASK)}${last.scenesAuto ? ` ${t(SCENES_AUTO)}` : ""}`
-    : last.status === "done" && last.scenes === "temp" ? `${t(known[1])} ${t(SCENES_TEMP)}` : t(known[1]);
+    : last.status === "done" && last.scenes === "temp" ? `${t(known[1])} ${t(SCENES_TEMP)}` : t(last.status === "recording" && last.hidden ? HIDDEN : known[1]);
   return { id: last.id, status: last.status, step: known[0], steps: 5, text };
 }

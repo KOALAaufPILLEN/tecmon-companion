@@ -1879,5 +1879,10 @@
  "Ziele": "Цели",
  "Abwürfe": "Места броска",
  "Alle Punkte": "Все точки",
- "Karte wird geladen …": "Карта загружается …"
+ "Karte wird geladen …": "Карта загружается …",
+ "CS2 beim Aufnehmen verstecken": "Скрывать CS2 во время записи",
+ "Das Fenster von CS2 liegt dann neben deinem Bildschirm und du kannst den PC weiter benutzen. Gleiche Qualität, gleiche Dauer. Beim Start kann CS2 kurz aufblitzen, und selbst spielen kannst du CS2 solange nicht. Schaltest du es während einer Aufnahme aus, kommt das Fenster zurück.": "Окно CS2 тогда находится за пределами экрана, и ты можешь дальше пользоваться компьютером. То же качество, то же время. При запуске CS2 может на мгновение появиться, а играть в CS2 в это время нельзя. Если выключить это во время записи, окно вернётся.",
+ "Ab der nächsten Aufnahme läuft CS2 versteckt.": "Со следующей записи CS2 работает скрыто.",
+ "CS2 ist beim Aufnehmen wieder zu sehen.": "CS2 снова видно во время записи.",
+ "Qualität und verstecktes CS2": "Качество и скрытая CS2"
 }

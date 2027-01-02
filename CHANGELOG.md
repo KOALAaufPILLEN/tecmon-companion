@@ -3,6 +3,20 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.93.0 · CS2 beim Aufnehmen verstecken (02.01.2027)
+
+Nutzerfrage vom 01.01.2027: „wäre es möglich die ingame szenen ohne CS2 aufzunehmen … das sie im background dann erstellt werden kann ?“. Ganz ohne
+CS2 geht es nicht, im Hintergrund schon; Nutzerentscheid vom 02.01.2027: „Ja, als Schalter einbauen“.
+Stand: offener PR, noch nicht gemergt. Geprüft mit Tests und der Oberfläche im Browser; das Verfahren wurde vorher auf dem PC des Nutzers gemessen
+(drei Szenen versteckt so schnell und so gut wie sichtbar).
+
+- **Schalter „CS2 beim Aufnehmen verstecken“** unter Spiele › CS2 › Aufnahme-Setup, anfangs aus. Das Fenster von CS2 liegt dann neben dem
+  Bildschirm, und das zuletzt benutzte Programm bleibt vorn.
+- **Zurückholen:** Schaltet man ihn während der Aufnahme aus, kommt das Fenster wieder auf den Bildschirm.
+- **Kein Risiko für das Video:** Geht das Verstecken auf einem PC nicht, läuft die Aufnahme wie bisher sichtbar.
+- Sprechblase und Fortschritt auf der Webseite sagen, dass der PC frei bleibt und nur CS2 belegt ist.
+- Grenzen: CS2 kann beim Start kurz aufblitzen und steht in der Taskleiste. Selbst spielen kann man CS2 solange nicht.
+
 ## 0.92.0 · Ein Video aus mehreren Demos (01.01.2027)
 
 Nutzerfrage vom 01.01.2027: „was ich wenn ich aus 10 demos die besten kills von mir haben möchte ?“. Stand: mit diesem Eintrag gemergt (PR #294,

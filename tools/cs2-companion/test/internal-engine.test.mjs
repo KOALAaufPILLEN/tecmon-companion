@@ -264,6 +264,21 @@ test("Gesamte Aufnahme ohne CS Demo Manager, mit Aufräumen", async () => {
   });
   assert.equal(kept.length, 2, "Szene und eine Sicht");
   assert.match(lines.join("\n"), /Gegner-Sichten aufgenommen: 1 von 2/);
+  // Versteckte Aufnahme: Der Helfer steht vor CS2 bereit. Geht er nicht, läuft dieselbe Aufnahme sichtbar.
+  for (const works of [true, false]) {
+    naps = 0;
+    launched = null;
+    const steps = [], said = [];
+    const hide = () => {
+      assert.equal(launched, null, "Helfer startet vor CS2");
+      return { ready: Promise.resolve(works), finish: async () => (steps.push("ende"), works ? { hidden: true, shown: false, seenMs: 300, frontMs: 100 } : null) };
+    };
+    await recordInternal({ recording, job, demo, installation, cs2Exe, cacheDir: path.join(dir, "cache"), log: (line) => said.push(line), system, hide, onHidden: (on) => steps.push(on) });
+    assert.deepEqual(steps, [works, false, "ende"]);
+    assert.equal(launched.args.join(" ").includes("+engine_no_focus_sleep 0 +snd_mute_losefocus 0"), works);
+    assert.equal(said.includes("CS2 nimmt versteckt auf …"), works);
+    assert.match(said.join("\n"), works ? /0\.3 s auf dem Bildschirm/ : /läuft sichtbar/);
+  }
   // Ist Port 29000 gesperrt, bliebe CS2 in einem Fehlerfenster stehen: gar nicht erst starten.
   const withPort = (portBlock) => recordInternal({
     recording, job, demo, installation, cs2Exe, cacheDir: path.join(dir, "cache"), log: (line) => lines.push(line),
