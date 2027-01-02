@@ -250,7 +250,7 @@ function lockOn(ctx) {
 // bleibt synchron. Zeitbilder lesen ausschließlich bereits gezeigte Frames.
 /** So lange steht ein Zeitbild nach dem Kill (Sekunden). */
 const AFTERIMAGE = 1.15;
-function filmLayer(build, { after = false } = {}) {
+function filmLayer(build, { after = false, seam = 0 } = {}) {
   return { both: true, draw(ctx) {
     const { fps, duration } = ctx;
     const blocks = ctx.protectedFrames ?? ctx.hits.map(({ t }) => [(t - BEFORE) * fps, (t + AFTER) * fps]);
@@ -260,9 +260,12 @@ function filmLayer(build, { after = false } = {}) {
     if (after) {
       for (const { t } of ctx.hits) {
         const own = blocks.find(([a, b]) => t * fps >= a && t * fps <= b);
-        const from = own ? own[1] / fps : t + AFTER;
+        let from = own ? own[1] / fps : t + AFTER;
         const next = blocks.find(([a]) => a / fps > from);
-        const end = Math.min(duration, from + AFTERIMAGE, next ? next[0] / fps : duration);
+        let end = Math.min(duration, from + AFTERIMAGE, next ? next[0] / fps : duration);
+        // `seam`: Solange noch Bilder der alten Kamera im Nachbild liegen, würde es beim Wechsel der Ansicht bunt aufblitzen.
+        const view = seam ? ctx.hits.find((h) => h.view !== undefined && h.view + seam > from && h.view < end)?.view : undefined;
+        if (view !== undefined) { if (view - from > 0.35) end = view; else from = view + seam; }
         if (end - from > 0.3 && from >= (windows.at(-1)?.end ?? 0)) windows.push({ t: from, end });
       }
       if (!windows.length) return null;
@@ -346,6 +349,11 @@ const strips = (fold) => filmLayer((ctx, a, b, id) => {
 }, KILL);
 
 const opticalLayers = {
+  /** Farbgeister (wieder da mit v7): Nach dem Kill trennen sich die Farben in der Zeit, jede Bewegung zieht rote, grüne und blaue Schatten. */
+  ghost: filmLayer((ctx, a, b, id) => [
+    `[${a}]format=gbrp,split=3[${id}a][${id}b][${id}c]`, `[${id}b]${delay(ctx, 90)}[${id}d]`, `[${id}c]${delay(ctx, 180)}[${id}e]`,
+    `[${id}a][${id}d]blend=all_mode=normal:c0_opacity=1:c1_opacity=0:c2_opacity=1:shortest=1[${id}f]`, `[${id}f][${id}e]blend=all_mode=normal:c0_opacity=1:c1_opacity=1:c2_opacity=0:shortest=1,format=yuv420p[${b}]`,
+  ], { after: true, seam: 0.2 }),
   diopter: masked("255*exp(-75*pow(X/W+0.38*Y/H-0.42,2))", ({ px }) => `gblur=sigma=${px(26)}`),
   miniature: masked("255*clip((abs(Y/H-0.49)-0.11)*4.7,0,1)", ({ px }) => `gblur=sigma=${px(19)},eq=saturation=1.22`),
   reedglass: glass("52*(mod(X,13)/13-0.5)", "3*sin(6.283*X/13)"),
@@ -403,6 +411,14 @@ const dust = (scale, speed, shift) => {
   return `max(0,1-hypot(mod(${u},${scale})-${scale}*(0.25+0.5*${seed}),mod(${v},${scale})-0.45*${scale})/(${scale}*0.21))`;
 };
 const materialLayers = {
+  /** Ölgemälde (wieder da mit v7): Aus dem Bild werden breite Pinselstriche mit klaren Kanten. Halbe Größe reicht, das spart viel Zeit. */
+  paint: pass((ctx) => `scale=${even(ctx.width / 2)}:${even(ctx.height / 2)}:flags=area,median=radius=${Math.max(2, ctx.px(5))}:percentile=0.55,median=radius=${Math.max(1, ctx.px(2))},unsharp=5:5:1.5:5:5:0.4,eq=saturation=1.2:contrast=1.06,scale=${ctx.width}:${ctx.height}:flags=bicubic,setsar=1`),
+  /** Rasterdruck (wieder da mit v7): Druckpunkte auf warmem Papier, wie ein altes Magazinfoto. */
+  print: filmLayer((ctx, a, b, id) => { const p = Math.max(4, ctx.px(13)); return [
+    `[${a}]hue=s=0.5,eq=contrast=1.12:brightness=0.05:gamma=1.55,format=yuv420p[${id}a]`,
+    `${plate(ctx.width, ctx.height, ctx.fps, `128+62*(cos((X+Y)*${n((Math.PI * 1.414) / p)})+cos((X-Y)*${n((Math.PI * 1.414) / p)}))`)},${still(ctx)},format=yuv420p[${id}m]`,
+    `[${id}a][${id}m]blend=c0_mode=linearlight:c0_opacity=0.85:c1_mode=normal:c1_opacity=1:c2_mode=normal:c2_opacity=1:shortest=1,curves=r='0/0.1 1/0.98':g='0/0.08 1/0.94':b='0/0.14 1/0.82',format=yuv420p[${b}]`,
+  ]; }),
   press: etch("32+182*gt(lum(X,Y),128+60*cos(X*0.7)+60*cos(Y*0.7))", 0.58),
   inlay: pass(({ width, height }) => {
     const h = 180, w = even(width * h / height);
@@ -456,6 +472,24 @@ export const LAYERS = {
       `${plate(bw, bh, ctx.fps, `255*clip(hypot((X-W/2)/${h}*0.86,(Y-H/2)/${h})/1.2,0,1)`)},${still(ctx)}${moved},eq=brightness='-(${radius})/1.2':eval=frame,lut=c0='clip(val*3.4,0,255)'[${id}m]`,
       `[${id}z][${id}m]alphamerge[${id}l]`, `[${id}x][${id}l]overlay=0:0,format=yuv420p[${to}]`,
     ] };
+  } },
+
+  /** Zwei Welten (wieder da mit v7): links kaltes, rechts warmes Licht. Nach dem entscheidenden Kill zieht das warme über das ganze Bild. */
+  worlds: { both: true, steady: true, draw: (ctx) => {
+    const top = peak(ctx), from0 = (top?.t ?? 0) + 0.3;
+    const win = top ? `if(gte(t,${n(from0)}),1-exp(-3.2*(t-${n(from0)})),0)` : "0", side = `(0.5-0.68*${win})`;
+    return { graph: (from, to, id) => [
+      `[${from}]split[${id}a][${id}b]`,
+      `[${id}a]colorbalance=rs=0.05:bs=-0.07:rm=0.09:bm=-0.1:rh=0.03,eq=saturation=1.14:contrast=1.07[${id}w]`,
+      `[${id}b]hue=s=0.34,colorbalance=rs=-0.05:bs=0.07:rm=-0.05:bm=0.06,eq=contrast=1.14:brightness=-0.035[${id}k]`,
+      `${plate(ctx.width * 2, ctx.height, ctx.fps, `255*clip((${ctx.width}+(H/2-Y)*0.18-X)/${n(Math.max(2, ctx.px(26)))}+0.5,0,1)`)},${still(ctx)},crop=${ctx.width}:${ctx.height}:x='${ctx.width}*(1-${side})':y=0[${id}m]`,
+      `[${id}k][${id}m]alphamerge[${id}l]`, `[${id}w][${id}l]overlay=0:0,format=yuv420p[${to}]`,
+    ] };
+  } },
+  /** Auftauen (wieder da mit v7): Das Bild ist kalt und blass, nach jedem Kill kommt für einen Moment warmes Leben hinein. */
+  thaw: { both: true, steady: true, draw: (ctx) => {
+    const warm = `min(1,${ctx.hits.map((h) => `if(gte(t,${n(h.t + 0.26)}),min(1,(t-${n(h.t + 0.26)})/0.5)*exp(-0.9*max(0,t-${n(h.t + Math.max(h.slow, 1))})),0)`).join("+") || "0"})`;
+    return { filters: [`eq=gamma_r='0.87+0.22*${warm}':gamma_g='0.97+0.04*${warm}':gamma_b='1.17-0.28*${warm}':saturation='0.5+0.62*${warm}':contrast=1.1:eval=frame`] };
   } },
 
   // Tempo -----------------------------------------------------------------------------------------------------------------
@@ -611,6 +645,33 @@ export const LAYERS = {
       `${Array.from({ length: count }, (_, k) => `[${id}o${k}]`).join("")}hstack=inputs=${count}[${id}g]`, `[${id}a][${id}g]overlay=0:0:enable='${on}',format=yuv420p[${to}]`,
     ] } : null;
   } },
+  /** Bild im Bild (wieder da mit v7): In der Zeitlupe steht die Szene in sich selbst, jede innere Fassung ist etwas später dran. */
+  echo: { both: true, draw: (ctx) => {
+    const late = calm(ctx), line = Math.max(2, ctx.px(5)), scales = [0.76, 0.56, 0.4];
+    return late.length ? { graph: twin(ctx, late, (from, to, id) => [
+      `[${from}]split=4[${id}o][${id}i0][${id}i1][${id}i2]`, `[${id}o]eq=brightness=-0.16:saturation=0.7:enable='${inside(late)}'[${id}s0]`,
+      ...scales.flatMap((s, k) => [
+        `[${id}i${k}]tpad=start=${Math.round(ctx.fps * 0.07 * (k + 1))}:start_mode=clone,scale=${even(ctx.width * s)}:${even(ctx.height * s)}:flags=bilinear,setsar=1,drawbox=x=0:y=0:w=iw:h=ih:t=${line}:c=0x08060c[${id}o${k}]`,
+        `[${id}s${k}][${id}o${k}]overlay=(W-w)/2:(H-h)/2:shortest=1[${k === 2 ? to : `${id}s${k + 1}`}]`,
+      ]),
+    ], { rise: 0.12, fall: 0.15 }) } : null;
+  } },
+  /** Schwebende Leinwand (wieder da mit v7): In der Zeitlupe löst sich das Bild, schwebt schräg im Raum und dreht sich langsam vorbei. */
+  panel: { both: true, draw: (ctx) => {
+    const late = calm(ctx, { tail: 0.7 });
+    if (!late.length) return null;
+    const { width: w, height: h } = ctx, edge = 4, iw = even(w * 0.82), ih = even(h * 0.82);
+    const turn = `(0.12*(${late.map(({ t, end }) => `if(between(on/${ctx.fps},${n(t)},${n(end)}),1-2*(on/${ctx.fps}-${n(t)})/${n(end - t)},0)`).join("+")}))`;
+    const l = `max(0,${turn})`, r = `max(0,-${turn})`;
+    return { graph: twin(ctx, late, (from, to, id) => [
+      `[${from}]split[${id}a][${id}b]`, `[${id}a]gblur=sigma=${ctx.px(34)}:enable='${inside(late)}',eq=brightness=-0.24:saturation=0.6[${id}c]`,
+      `[${id}b]scale=${iw}:${ih}:flags=bilinear,setsar=1,format=yuva420p,pad=${iw + 2 * edge}:${ih + 2 * edge}:${edge}:${edge}:color=black@0,` +
+        `perspective=x0='W*${l}*0.35':y0='H*${l}':x1='W-W*${r}*0.35':y1='H*${r}':x2='W*${l}*0.35':y2='H-H*${l}':x3='W-W*${r}*0.35':y3='H-H*${r}':sense=destination:eval=frame,split[${id}d][${id}e]`,
+      // Weicher Schatten unter der Leinwand, damit sie wirklich schwebt.
+      `[${id}e]lutyuv=y=16:u=128:v=128:a=val*0.75,scale=${even(w / 4)}:${even(h / 4)}:flags=bilinear,gblur=sigma=${n(Math.max(1, ctx.px(26) / 4))}:planes=8,scale=${iw + 2 * edge}:${ih + 2 * edge}:flags=bilinear[${id}f]`,
+      `[${id}c][${id}f]overlay=(W-w)/2+${ctx.px(16)}:(H-h)/2+${ctx.px(26)}[${id}g]`, `[${id}g][${id}d]overlay=(W-w)/2:(H-h)/2[${to}]`,
+    ], { rise: 0.14, fall: 0.18 }) };
+  } },
   /** Erinnerungsfoto: Das Standbild nach dem Kill liegt als Abzug schief auf der unscharfen Szene. */
   photo: { draw: (ctx) => {
     if (!ctx.holds.length) return null;
@@ -722,6 +783,16 @@ export const LAYERS = {
   } },
 
   // Bildschirm ------------------------------------------------------------------------------------------------------------
+  /** Kamerasucher (wieder da mit v7): Ecken, feine Drittellinien und ein roter Aufnahmepunkt, als liefe eine Kamera mit. */
+  finder: { draw: (ctx) => {
+    const { width: w, height: h, px } = ctx, t = Math.max(2, px(3)), l = px(70), x0 = Math.round(w * 0.2), x1 = Math.round(w * 0.8), y0 = Math.round(h * 0.17), y1 = Math.round(h * 0.8);
+    const box = (x, y, a, b, c, on = "") => `drawbox=x=${x}:y=${y}:w=${a}:h=${b}:c=${c}:t=fill${on ? `:enable='${on}'` : ""}`;
+    return { filters: [
+      ...[[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]].flatMap(([x, y, a, b]) => [box(a > 0 ? x : x - l, b > 0 ? y : y - t, l, t, "white@0.85"), box(a > 0 ? x : x - t, b > 0 ? y : y - l, t, l, "white@0.85")]),
+      ...[1, 2].flatMap((k) => [box(Math.round(x0 + ((x1 - x0) * k) / 3), y0, Math.max(1, px(1)), y1 - y0, "white@0.22"), box(x0, Math.round(y0 + ((y1 - y0) * k) / 3), x1 - x0, Math.max(1, px(1)), "white@0.22")]),
+      box(x0 + px(24), y0 + px(24), px(20), px(20), "0xe3122c", "lt(mod(t,1),0.55)"),
+    ] };
+  } },
   /** Röhrenbild: Die ganze Szene läuft auf einem alten Fernseher, mit gewölbtem Glas, runden Ecken, Zeilen und auslaufenden Farben. */
   crt: { both: true, steady: true, draw: (ctx) => {
     const p = Math.max(2, ctx.px(4)), { width: w, height: h } = ctx;
@@ -811,6 +882,13 @@ export const LAYERS = {
   } },
   /** Schwarzblende: ruhig auf und am Ende wieder zu. */
   dip: { both: true, draw: (ctx) => { const { open, close, end } = gate(ctx, { stretch: 1.3 }); return { filters: [open && `fade=t=in:st=0:d=${n(open)}:enable='lt(t,${n(open + 0.05)})'`, close && `fade=t=out:st=${n(end - close)}:d=${n(close)}:enable='gt(t,${n(end - close)})'`].filter(Boolean) }; } },
+
+  /** Jalousie (wieder da mit v7): Schräge Lamellen klappen nacheinander auf und am Ende wieder zu. */
+  blinds: { both: true, draw: (ctx) => wipe(ctx, single(ctx, "255*(0.62*mod((X+Y*0.35)/(W/9),1)+0.38*clip((X+Y*0.35)/(W+H*0.35),0,1))"), "0x08060c", { hard: 30, rims: [[0.05, "0x2a2233@0.7"]] }) },
+  /** Uhrzeiger (wieder da mit v7): Ein schmaler goldener Zeiger läuft einmal herum und gibt das Bild frei. */
+  clock: { both: true, draw: (ctx) => wipe(ctx, single(ctx, "255*mod((atan2(X-W/2,H/2-Y)+2*PI)/(2*PI),1)"), "0x0a070f", { hard: 60, rims: [[0.008, "0xf0c04a"]] }) },
+  /** Pixelaufbau (wieder da mit v7): Die Szene beginnt in riesigen Pixeln und wird Stufe für Stufe fein. */
+  blocks: { both: true, draw: (ctx) => ({ filters: stairs(ctx, [120, 80, 48, 28, 14], (v) => `pixelize=w=${Math.max(2, ctx.px(v))}:h=${Math.max(2, ctx.px(v))}`, { stretch: 1.3 }) }) },
 
   // Tiefe und Musik ---------------------------------------------------------------------------------------------------------
   /** Schärfe auf den Gegner: Vor dem Schuss liegt nur er im scharfen Bereich, in der Zeitlupe danach nur die Bildmitte. */

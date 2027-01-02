@@ -123,6 +123,8 @@
   „musikkalisches Fragmovie … mit krassen sfx sachen“): acht Soundeffekte (`video-sounds.mjs`), sechs Bildeffekte im Takt und der Look `vivid`. Töne nur in FFmpeg
   berechnet, nie Tondateien oder fremde Aufnahmen. Anläufe enden vor dem Schuss, Wucht beginnt danach, der Kill wird nie leiser und nichts
   übersteuert. Wetter, Staub und Partikel (`embers` bis `frost`) bleiben nur für alte Aufträge lesbar, nicht wieder anbieten und nichts Neues dieser Art.
+- `video-edit-v7` (Nutzerwunsch 02.01.2027, „wir hatte früher noch andere schau das diese wieder reinkommen“): elf frühere Effekte ab `worlds`, neu gerechnet in
+  `video-layers.mjs`. Ersetzt für sie das frühere „raus“. Wetter, Teilchen und gemalte Kugel bleiben draußen, solange der Nutzer das nicht selbst aufhebt.
 - Kein Licht, das quer über dem Bild liegt (Nutzer 01.01.2027, „die blauen effekte überlagern alles“, „farbstrahlen entfernst“): keine Lichtstreifen, Laser oder
   Scheinwerferkegel in Farbe. Lichter bleiben in jedem Filmlook fast neutral, geprüft auch auf einer hellen Karte. Kräftige Farbe gehört in die Schatten.
 - Effekte zur Musik (Nutzerwunsch 01.01.2027, „ein Thema was passend zur Musik geht“): `drop`, `beatcut`, `onbeat` und `club` lesen den Takt aus
@@ -157,6 +159,8 @@
   Kill kosten: Fehlt sie, bleibt die normale Szene. Das TecMon-Overlay liegt unverändert darüber. Neue Arten nur mit neuer Capability;
   die sieben ab `bullet` gehören zu `cinema-shot-v2` (Nutzerwunsch 31.12.2026, „pack welche dazu die fehlen“).
   Heldenbild (`hero`, `hero-frame.mjs`): stehende Kamera, zwei Aufnahmen derselben Ticks, die zweite mit `r_drawcsplayers 0` und ohne X-Ray.
+  Im Short nur mit `cinema-hero-short-v1` ein stehendes Heldenbild nach der Salve zulassen. Das obere Spielfenster proportional
+  füllen, untere Ansicht und TecMon-Overlay erhalten. Bei einem Konflikt mit Schüssen oder dem Drei-Minuten-Limit die Zusatzaufnahme auslassen.
   Aus dem Unterschied entsteht der Umriss, nie mit einem KI-Modell oder geraten. `r_drawcsplayers` steht nur in Aufträgen mit Heldenbild und
   jede andere Aufnahme setzt ihn wieder auf 1. Lässt sich der Spieler nicht sauber trennen, bleibt das ruhige Porträt. Höchstens `MAX_HERO`
   je Auftrag. Gemalt wird nur auf dem angehaltenen Bild lange nach dem Schuss. Test `test/hero-frame.test.mjs` nicht lockern.

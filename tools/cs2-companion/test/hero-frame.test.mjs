@@ -7,6 +7,8 @@ import { validateJob, recordingConfig } from "../job.mjs";
 import { buildActions, jobSlots } from "../internal-recorder.mjs";
 import { scriptPlan } from "../camera-script.mjs";
 import { CINEMA_SHOTS, MAX_HERO, cinemaPieces, cinemaTakes, heroMoment } from "../cinema-shots.mjs";
+import { editGraph, editScenes, planEdit, PLAIN_EDIT } from "../video-edit.mjs";
+import { shortZones } from "../short-stage.mjs";
 import { heroFilm, heroFrame, heroMask, heroScene } from "../hero-frame.mjs";
 import { renderBranding, sequenceFile } from "../video-branding.mjs";
 import { renderRewind } from "../rewind.mjs";
@@ -125,8 +127,8 @@ test("Das Bild hält genau dort an, wo das Tempo wechselt, und jedes Bild wird e
 });
 
 /** Ganzer Schnittlauf ohne echtes FFmpeg; Einzelbilder und Aufnahmen kommen aus dem Test. */
-async function render({ missing = false, figure = true } = {}) {
-  const directory = await mkdtemp(path.join(tmpdir(), "tm-hero-")), spec = validateJob(job()), { frame, plate } = pair({ figure });
+async function render({ missing = false, figure = true, short = false } = {}) {
+  const directory = await mkdtemp(path.join(tmpdir(), "tm-hero-")), spec = validateJob(job(undefined, { short })), { frame, plate } = pair({ figure });
   const takes = cinemaTakes(spec, 0), files = [sequenceFile(spec.sequences[0], 0), ...takes.map((t) => sequenceFile(t, t.number - 1))];
   for (const [i, file] of files.entries()) if (!(missing && i === 2)) await writeFile(path.join(directory, file), `mock-${i}`);
   const assets = verifyBrandingPack(await readFile(new URL("../branding/TecMon-Branding-v3.json", import.meta.url)));
@@ -167,5 +169,65 @@ test("Fehlt das leere Bild oder ist niemand zu erkennen, bleibt das ruhige Portr
     assert.match(log, /ruhigen Porträt/);
     assert.match(log, /Kinofahrten im Video: 1 von 1/);
     assert.deepEqual([runs.length, cuts.length], [0, 0]);
+  }
+});
+
+test("Haut vor einer ähnlich gefärbten Wand zerlegt die Kontur nicht", () => {
+  const { frame, plate } = pair();
+  // Der Unterschied liegt zwischen SAME und DIFFERENT. Die Lücke läuft seitlich ins Freie.
+  for (let y = 61; y < 68; y++) for (let x = 170; x < 207; x++) for (let c = 0; c < 3; c++) {
+    const o = 3 * (y * W + x) + c;
+    frame[o] = plate[o] - (x < 197 ? 14 : 0);
+  }
+  const { mask } = heroMask(frame, plate, W, H);
+  assert.equal(mask[64 * W + 180], 1, "Kinn");
+  assert.equal(mask[64 * W + 205], 0, "Wand");
+});
+
+test("Short nimmt nur ein stehendes Heldenbild nach der letzten Salve mit zwei synchronen Spuren auf", () => {
+  const cinema = { shot: "hero", keys: [...still(1482).slice(0, 5), still(1508)[0]] };
+  const make = (extra = {}) => validateJob(job([scene({ cinema, fire: [1448, 1459, 1470], ...extra })], { short: true }));
+  const spec = make(), [take, plate] = cinemaTakes(spec);
+  assert.deepEqual(take.keys, cinema.keys);
+  assert.deepEqual([take.startTick, take.endTick, take.fps, plate.fps, plate.plate], [1466, 1516, 240, 60, true]);
+  assert.deepEqual(take.keys, plate.keys);
+  assert.equal(scriptPlan(spec).segments.length, 2);
+  assert.deepEqual(recordingConfig(spec, "a.dem", "Out", "1080p60").sequences.map((s) => !!s.cinemaView), [false, true, true]);
+  assert.throws(() => validateJob(job([scene(), scene()], { short: true })));
+  const moving = structuredClone(cinema);
+  moving.keys[1][1]++;
+  for (const extra of [{ kills: [] }, { kills: [[1470, 1, 0]] }, { cinema: moving }, { cinema: { ...cinema, shot: "portrait" } },
+    ...[1471, 1482, 1492, 1508, 1524].map((t) => ({ fire: [t] }))]) {
+    assert.equal(cinemaTakes(make(extra)).length, 0);
+  }
+});
+
+test("Im Short bleibt die zweite Sicht frei, das Heldenbild passt oben und alle Schüsse liegen davor", () => {
+  const spec = validateJob(job([scene({ fire: [1448, 1459, 1470] })], { short: true }));
+  const window = { shot: "hero", from: 482 / 64, to: 508 / 64 };
+  const cinema = { shot: "hero", from: 466 / 64, to: 516 / 64, input: "[2:v:0]" };
+  for (const duo of [true, false]) for (const keys of [true, false]) {
+    const zones = shortZones(duo, keys);
+    const part = { kind: "scene-rewind", scene: 0, duration: 10, overlay: true, zones, from: { video: "[g]", overlay: "[1:v]", audio: "[0:a]", cinema } };
+    const plan = planEdit({ parts: [part], scenes: [{ ...editScenes(spec)[0], cinema: window }], fps: 60, edit: PLAIN_EDIT });
+    const [cut] = plan.parts;
+    const start = cut.segments.slice(0, cut.segments.findIndex((s) => s.tag === "cine")).reduce((n, s) => n + s.frames, 0);
+    assert.ok(cut.protectedFrames.length && cut.protectedFrames.every(([, end]) => end < start));
+    const { graph } = editGraph(plan, [part], { edit: PLAIN_EDIT, width: 1080, height: 1920 });
+    assert.ok(graph.includes(`crop=${zones.game.w}:${zones.game.h}:(iw-ow)`));
+    assert.ok(graph.includes(`[k0p]overlay=0:${zones.game.y}:eof_action=pass`));
+    assert.ok(graph.indexOf("[k0p]overlay") < graph.indexOf("[g0][h0]overlay"));
+    cut.protectedFrames.push([start, start + 2]);
+    const guarded = editGraph(plan, [part], { edit: PLAIN_EDIT, width: 1080, height: 1920 });
+    assert.ok(guarded.graph.includes("*not(between(t,"), "auch die gerundeten Schutzfenster im fertigen Schnitt zählen");
+  }
+});
+
+test("Heldenbild läuft durch den Short-Schnitt mit und ohne brauchbare Freistellung", async () => {
+  for (const missing of [false, true]) {
+    const { log, runs } = await render({ short: true, missing });
+    assert.equal(runs.length, missing ? 0 : 1);
+    assert.match(log, missing ? /ruhigen Porträt/ : /Spieler freigestellt/);
+    assert.doesNotMatch(log, /einfacherer Versuch/);
   }
 });

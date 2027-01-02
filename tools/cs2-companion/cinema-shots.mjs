@@ -11,6 +11,8 @@ import { filterGraph, filterId } from "./video-filters.mjs";
 export const CINEMA_CAPABILITY = "cinema-shot-v1";
 /** Weitere Arten ab `bullet` (Nutzerwunsch 31.12.2026: „sind alle drin die wir hatten ? … pack welche dazu die fehlen“). */
 export const CINEMA_MORE_CAPABILITY = "cinema-shot-v2";
+/** Nur das Heldenbild darf im oberen Spielfenster eines Shorts stehen. */
+export const SHORT_HERO_CAPABILITY = "cinema-hero-short-v1";
 /** Je Auftrag; eine Fahrt kostet einen Demo-Sprung mit Vorlauf und viele Bilder. */
 export const MAX_CINEMA = 8;
 /** Heldenbilder je Auftrag: Jedes braucht zwei Aufnahmen, eine davon ohne Spieler. */
@@ -81,12 +83,19 @@ export function cleanCinema(value, { startTick, endTick, tickRate, cuts, deathca
   return { shot, keys: keys.map((k) => k.map((v, i) => (i ? Math.round(v * 1000) / 1000 : v))) };
 }
 
+/** Die stehende Kamera braucht eine ruhige Lücke nach dem letzten Kill, auch bei Fehlschüssen. */
+export function safeShortHero(cinema, kills, fire, tickRate) {
+  if (cinema?.shot !== "hero" || !kills.length || tickRate !== 64) return false;
+  const { keys } = cinema, start = keys[0][0], end = keys.at(-1)[0];
+  return start >= kills.at(-1)[0] + 24 && fire.every((tick) => tick <= start - 12 || tick > end + 16)
+    && keys.every((key) => key.slice(1).every((n, i) => n === keys[0][i + 1]));
+}
+
 /** Zusätzliche Aufnahmen; ihre Nummern folgen nach den Szenen und den `before` Gegner-Sichten. */
 export function cinemaTakes(job, before = 0) {
   const takes = [];
-  if (job.short) return takes;
   job.sequences.forEach((s, scene) => {
-    if (!s.cinema) return;
+    if (!s.cinema || (job.short && s.cinema.shot !== "hero")) return;
     const { shot, keys } = s.cinema;
     takes.push({
       shot, keys, scene, fps: CINEMA_SHOTS[shot].fps, dof: CINEMA_SHOTS[shot].dof,
@@ -172,20 +181,29 @@ export const cinemaLook = (shot) => {
 };
 
 /** Filterketten von `[from]` nach `[to]`: die Fahrt liegt bildfüllend über dem Spiel, solange ihre Abschnitte laufen. */
-export function cinemaChains({ cinema, segments, fps, width, height, from, to, id, retime, tint = () => "" }) {
+export function cinemaChains({ cinema, segments, fps, width, height, from, to, id, retime, tint = () => "", zone = null, protectedFrames = [] }) {
   const own = segments.filter((s) => s.tag === "cine");
   if (!own.length) return [`[${from}]null[${to}]`];
   const lead = segments.slice(0, segments.indexOf(own[0])).reduce((sum, s) => sum + s.frames, 0);
   const frames = own.reduce((sum, s) => sum + s.frames, 0);
   const at = lead / fps, end = (lead + frames) / fps, half = 0.5 / fps;
+  // Nach Tempoänderungen zählt das fertige Bild. Die obere Ansicht bleibt während
+  // der kompletten Schusssperre stehen, auch wenn Rundung die Grenze verschiebt.
+  const safe = zone ? protectedFrames.filter(([a, b]) => a < lead + frames && b >= lead)
+    .map(([a, b]) => `*not(between(t,${n((a - 0.5) / fps)},${n((b + 0.5) / fps)}))`).join("") : "";
   const filter = filterId(cinema.filter);
+  // Die stehende Kamera setzt den Spieler rechts der Mitte. In 9:16 das obere Fenster
+  // proportional füllen und den Ausschnitt zum Spieler schieben. Das untere Bild läuft weiter.
+  const fit = zone
+    ? `scale=${width}:${height}:force_original_aspect_ratio=increase:force_divisible_by=2:flags=lanczos,crop=${width}:${height}:(iw-ow)*0.82:(ih-oh)/2`
+    : `scale=${width}:${height}:flags=bicubic`;
   const look = [tint(`${id}y`) || (filter ? "" : cinemaLook(cinema.shot)), "format=yuv420p"].filter(Boolean).join(",");
   return [
-    `${cinema.input}setpts=PTS-STARTPTS,scale=${width}:${height}:flags=bicubic,setsar=1,settb=1/15360[${id}r]`,
+    `${cinema.input}setpts=PTS-STARTPTS,${fit},setsar=1,settb=1/15360[${id}r]`,
     ...retime(own.map((s) => ({ ...s, from: Math.max(0.0005, s.from - cinema.from), to: s.to - cinema.from, take: 0 })), frames, { fps, input: `[${id}r]`, to: `${id}t`, id: `${id}t`, format: "format=yuv420p" }),
     ...(filter ? [filterGraph(filter, `${id}t`, `${id}l`, width, height)] : []),
     `[${id}${filter ? "l" : "t"}]${look},setpts=PTS-STARTPTS+${n(at)}/TB[${id}p]`,
-    `[${from}][${id}p]overlay=0:0:eof_action=pass:enable='between(t,${n(at - half)},${n(end - half)})',format=yuv420p[${to}]`,
+    `[${from}][${id}p]overlay=${zone?.x ?? 0}:${zone?.y ?? 0}:eof_action=pass:enable='between(t,${n(at - half)},${n(end - half)})${safe}',format=yuv420p[${to}]`,
   ];
 }
 

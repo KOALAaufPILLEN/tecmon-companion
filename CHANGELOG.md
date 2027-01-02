@@ -3,6 +3,23 @@
 Neueste Version zuerst. Alle Änderungen stehen nur hier; das [README](README.md) beschreibt den aktuellen
 Funktionsumfang ohne Versionsgeschichte (Regel seit 04.12.2026, siehe AGENTS.md).
 
+## 0.95.1 · Heldenbild im Short (02.01.2027)
+
+Stand: mit diesem Eintrag gemergt (#298 über #297). 0.95.0 erscheint nicht einzeln, ihre Neuerungen kommen mit dieser Version. Die neue Capability `cinema-hero-short-v1` erlaubt auf Wunsch ein Heldenbild im oberen Spielfenster.
+Die untere Ansicht läuft weiter. Bei Schüssen im Zeitfenster oder bei Überschreitung der drei Minuten entfällt das Heldenbild.
+Die Freistellung schließt Lücken an Kinn und Headset vor ähnlich gefärbten Wänden. Zwei vorhandene Dust-II-Szenen mit vier
+Kameraspuren lokal in beiden Formaten geschnitten. Eine neue Aufnahme in CS2 steht aus.
+
+## 0.95.0 · Frühere Videoeffekte wieder da (02.01.2027)
+
+Nutzerwunsch vom 02.01.2027: „schau wegen den Effekten wir hatte früher noch andere schau das diese wieder reinkommen“. Stand: mit diesem Eintrag
+gemergt, die passende Webseite im selben Schritt. Geprüft mit Tests und fertig gerechneten Videos aus einer echten CS2-Szene, quer und als Short.
+Nicht geprüft: eine neue CS2-Aufnahme über die Webseite mit diesen Themen.
+
+- **Elf frühere Effekte zurück** (`video-edit-v7`), alle neu gerechnet: Zwei Welten, Auftauen, Bild im Bild, Schwebende Leinwand, Jalousie, Uhrzeiger, Pixelaufbau,
+  Farbgeister, Ölgemälde, Rasterdruck und Kamerasucher. Auf dem Schuss liegt auch bei ihnen nichts.
+- **Bleibt draußen:** Regen, Schnee, Nebel, Funken, Konfetti und die gemalte Kugel, wie am 01.01.2027 gewünscht.
+
 ## 0.94.0 · Videos ohne Längengrenze, Themen als Fragmovie (02.01.2027)
 
 Nutzerwunsch vom 02.01.2027: „wenn ich 5matches auswähle sollte auch trotzdem meine mates auswählbar sein und das auch ohne längen begrenzung“.
@@ -14,7 +31,7 @@ Nutzerwunsch vom 02.01.2027: „wenn ich 5matches auswähle sollte auch trotzdem
 ### Themen als Fragmovie: mehr Effekte, Soundeffekte, kein Wetter
 
 Nutzerwunsch vom 01.01.2027: „ich will mehr effekte im thema haben“, „keine wetter effekte oder staubpartikel die nur auf das bild gepackt werden“,
-„ein richtig geiles musikkalisches Fragmovie … mit krassen sfx sachen“. Stand: mit diesem Eintrag gemergt, die passende Webseite im selben
+„ein richtig geiles musikkalisches Fragmovie … mit krassen sfx sachen“. Stand: gemergt mit #296 (206810c), veröffentlicht, die passende Webseite im selben
 Schritt. Geprüft mit Tests und fertig gerechneten Videos aus einer echten CS2-Szene, quer und als Short, Ton gemessen. Nicht geprüft: eine neue
 CS2-Aufnahme über die Webseite mit diesen Themen.
 

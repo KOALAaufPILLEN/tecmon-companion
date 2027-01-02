@@ -10,7 +10,7 @@ import { filterId } from "./video-filters.mjs";
 import { cleanOthers, cleanSkins } from "./skin-swap.mjs";
 import { cleanAgents, cleanChicken, cleanChickenLook } from "./agent-swap.mjs";
 import { cleanEnemies, enemyTakes, MAX_ENEMY_TAKES } from "./enemy-view.mjs";
-import { cinemaTakes, cleanCinema, MAX_CINEMA, MAX_HERO } from "./cinema-shots.mjs";
+import { cinemaTakes, cleanCinema, MAX_CINEMA, MAX_HERO, safeShortHero } from "./cinema-shots.mjs";
 import { cleanMoments } from "./demo-moments.mjs";
 import { cleanDemos } from "./multi-demo.mjs";
 import { cleanInputs, SHORT_GAMEPLAY_SECONDS } from "./input-overlay.mjs";
@@ -104,7 +104,7 @@ export function validateJob(value) {
     const deathcam = text(s.deathcam, 32).trim();
     // Gegner-Sicht (enemy-view-v1): nur neben der eigenen Sicht, nie in einer Deathcam.
     const enemies = cleanEnemies(s.enemies, { steamId: s.steamId, slot: s.slot, kills }, fail);
-    // Kinofahrt (cinema-shot-v1): ein kurzes Stück von außen. Im Short gibt es sie nicht.
+    // Im Short ist nur das stehende Heldenbild nach der Schussfolge erlaubt.
     const cinema = cleanCinema(s.cinema, { startTick: s.startTick, endTick: s.endTick, tickRate: value.tickRate, cuts, deathcam }, fail);
     // Was die Demo über den Moment verrät (demo-moments-v1): nur Zahlen für die Effekte, nie eine Anzeige.
     const moments = cleanMoments(s.moments, { startTick: s.startTick, endTick: s.endTick, kills }, fail);
@@ -143,14 +143,14 @@ export function validateJob(value) {
       // Getötete Gegner, deren Sicht kurz mit ins Bild kommt (enemy-view-v1).
       ...(enemies.length && !deathcam ? { enemies } : {}),
       // Außenkamera aus geprüften Zahlen (cinema-shot-v1).
-      ...(cinema && !short ? { cinema } : {}),
+      ...(cinema && (!short || (!demos && !cuts.length && safeShortHero(cinema, kills, fire, value.tickRate))) ? { cinema } : {}),
       ...(moments && !deathcam ? { moments } : {}),
     };
   });
   if (demos?.some((_, i) => !sequences.some((s) => s.demo === i))) fail();
   if (sequences.reduce((sum, s) => sum + (s.enemies?.length ?? 0), 0) > MAX_ENEMY_TAKES) fail();
   if (sequences.filter((s) => s.cinema).length > MAX_CINEMA) fail();
-  if (sequences.filter((s) => s.cinema?.shot === "hero").length > MAX_HERO) fail();
+  if (sequences.filter((s) => s.cinema?.shot === "hero").length > (short ? 1 : MAX_HERO)) fail();
   if (short && ticks / value.tickRate > SHORT_GAMEPLAY_SECONDS)
     throw new Error("Ein YouTube Short darf inklusive Intro und Outro höchstens 3 Minuten lang sein. Bitte höchstens 2:50 Spielszenen auswählen.");
   return {
