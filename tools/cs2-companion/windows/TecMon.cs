@@ -5559,7 +5559,7 @@ sealed class FigurePaintStudio : Form {
     }
     Directory.CreateDirectory(dir);
     SideSelfTest(dir);
-    EffectsSelfTest(dir);
+    ReliefSelfTest(dir);EffectsSelfTest(dir);
     byte[] data;
     using(var stream=FigureModelSource.Open())using(var model=FigureModel.Load(stream,RenderScale)){
       using(var before=model.Render(0,0))before.Save(Path.Combine(dir,"before.png"));
@@ -5661,7 +5661,7 @@ sealed class FigurePaintStudio : Form {
       if(!hit11||!hit12)throw new Exception("Pinselfarbe trifft nicht alle gewählten Bereiche.");
       studio.Undo();studio.TogglePart(11);studio.TogglePart(12);if(studio.picked.Count!=0)throw new Exception("Abwählen führt nicht zu „Alles“.");
       studio.folds["EFFEKTE"].PerformClick();studio.SetPart(0);
-      if(PartEffects.Count(x=>x.Pattern>=0)!=8)throw new Exception("Effektmuster fehlt im Katalog.");
+      if(PartEffects.Count(x=>x.Pattern>=0)!=9)throw new Exception("Effektmuster fehlt im Katalog.");
       foreach(int tab in new[]{0,1,2,3}){studio.SetTab(tab);if(tab==1)studio.SetMode(Mode.Model);Application.DoEvents();studio.DrawModel();Application.DoEvents();Shot(studio,Path.Combine(dir,"studio-"+tab+".png"));}
       studio.SetMode(Mode.Strokes);Application.DoEvents();Shot(studio,Path.Combine(dir,"studio-strokes.png"));
       int designBrightness=studio.model.Effects.Brightness;studio.SetTab(3);studio.modelFxSliders["brightness"].Value=145;studio.modelFinish.SelectedIndex=6;
@@ -5726,6 +5726,21 @@ sealed class FigurePaintStudio : Form {
     if(!cached.SequenceEqual(fresh))throw new Exception("Render-Cache weicht nach "+step+" vom vollständigen Bild ab.");
   }
   static byte[] ImageBytes(Bitmap image){using(var stream=new MemoryStream()){image.Save(stream,System.Drawing.Imaging.ImageFormat.Png);return stream.ToArray();}}
+  /* Wie unruhig das Bild von Pixel zu Pixel ist: glatte Flächen fast 0, ein Relief im Glanz deutlich mehr. */
+  static double Grain(FigureModel m,int pattern){
+    m.SetStyle(new FigureModel.PartStyle{Pattern=pattern,Scale=4,Tinted=true,Color=Color.FromArgb(0,0,0),Finish=3});
+    using(var image=m.Render(0,0)){long sum=0,n=0;for(int y=0;y<image.Height;y+=2)for(int x=1;x<image.Width;x++){Color a=image.GetPixel(x-1,y),b=image.GetPixel(x,y);if(a.A<255||b.A<255)continue;sum+=Math.Abs(a.G-b.G);n++;}return sum/(double)n;}
+  }
+  static void ReliefSelfTest(string dir){
+    using(var stream=FigureModelSource.Open())using(var m=FigureModel.Load(stream,RenderScale)){
+      /* Schwarz eingefärbt bleibt nur der Glanz übrig: Nur ein echtes Relief zeichnet dort noch das Gewebe. */
+      int weave=Array.IndexOf(FigureModel.PatternIds,"carbon-weave");double flat=Grain(m,Array.IndexOf(FigureModel.PatternIds,"carbon")),relief=Grain(m,weave);
+      if(relief<flat*1.3)throw new Exception("Carbon-Relief fängt kein Licht: "+relief.ToString("0.00")+" gegen "+flat.ToString("0.00"));
+      foreach(int yaw in new[]{0,35,150}){m.SetStyle(new FigureModel.PartStyle{Pattern=weave,Scale=4,Finish=3});using(var image=m.Render(yaw,0))image.Save(Path.Combine(dir,"carbon-weave-"+yaw+".png"));}
+      m.SetStyle(new FigureModel.PartStyle{Pattern=weave,Scale=4,Finish=3,Tinted=true,Color=Color.FromArgb(200,30,40)});using(var image=m.Render(35,0))image.Save(Path.Combine(dir,"carbon-weave-red.png"));
+      using(var image=m.SideImage(0,FlatSize,0))image.Save(Path.Combine(dir,"carbon-weave-2d.png"));using(var image=m.PatternPreview(weave,96))image.Save(Path.Combine(dir,"carbon-weave-tile.png"));
+    }
+  }
   static void EffectsSelfTest(string dir){
     using(var stream=FigureModelSource.Open())using(var m=FigureModel.Load(stream,RenderScale)){
       byte[] originalSide,originalFlat;using(var image=m.SideImage(0,FlatSize,0))originalSide=ImageBytes(image);using(var image=m.Flat(FlatSize))originalFlat=ImageBytes(image);
