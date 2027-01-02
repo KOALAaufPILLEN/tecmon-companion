@@ -230,6 +230,20 @@
   Bild für Bild gegen den vorigen Stand vergleichen (Bildzahl, SSIM je Bild, Tonlänge und Versatz).
 - Den Vorlauf vor einer Szene (`SETTLE`) nicht fürs Tempo kürzen. Zeiten nur aus Messungen auf dem PC nennen.
 
+## CS2 beim Aufnehmen verstecken (`hidden-capture.mjs`, Nutzerentscheid 02.01.2027 „Ja, als Schalter einbauen“, ab 0.93.0)
+
+- Schalter in „Dein Aufnahme-Setup“ (`hidden-capture.json`, Standard aus, `POST /api/capture/hidden`). CS2 läuft normal, nur sein Fenster liegt
+  rechts neben allen Bildschirmen und der Vordergrund geht an das zuletzt benutzte Programm zurück. Nie minimieren (gemessen fast dreimal so
+  lang) und nie ausblenden.
+- Der Helfer bewegt nur das Fenster: kein Speicherzugriff, kein Hook, keine Eingaben, CS2 nie beenden. Nur für Demo-Aufnahmen, nie für
+  „Kamera im Spiel setzen“ oder ein Match. Fehlerfenster von CS2 (`#32770`) bleiben sichtbar.
+- Er ist eine Zugabe: Startet er nicht, läuft die Aufnahme sichtbar und das steht im Protokoll. Ausschalten während der Aufnahme holt das Fenster
+  zurück. Immer dazusagen: kurzes Aufblitzen beim Start möglich, CS2 selbst ist solange belegt.
+- CS2 öffnet das Fenster mit `-x`/`-y` gleich neben den Bildschirmen (Ort nur als Zahl vom Helfer, `hiddenArgs()`): Beim Laden reagiert es
+  sekundenlang nicht und ließe sich so lange nicht verschieben (gemessen 7 s sichtbar).
+- Das CS2 einer eigenen Aufnahme ist kein Match (`ownCs2` in `server.mjs`): danach weder fragen noch den Browser öffnen.
+- Änderungen am Helfer in CS2 nachmessen: `scripts/check-background-capture.mjs --modes=normal,schalter` (Zeit am Bildschirm, Bilder, Ton).
+
 ## Fortschritt von Videoaufträgen (`job-progress.mjs`, Nutzermeldung 26.12.2026, ab 0.76.3)
 
 - `/bridge/job` gibt mit `job-progress-v1` nur `progress` aus `jobProgress()` heraus: Schritt, feste Texte aus `DETAILS`,

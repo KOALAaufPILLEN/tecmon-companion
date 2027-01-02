@@ -1815,5 +1815,10 @@
  "Ziele": "Alvos",
  "Abwürfe": "Locais de lançamento",
  "Alle Punkte": "Todos os pontos",
- "Karte wird geladen …": "A carregar o mapa …"
+ "Karte wird geladen …": "A carregar o mapa …",
+ "CS2 beim Aufnehmen verstecken": "Ocultar o CS2 ao gravar",
+ "Das Fenster von CS2 liegt dann neben deinem Bildschirm und du kannst den PC weiter benutzen. Gleiche Qualität, gleiche Dauer. Beim Start kann CS2 kurz aufblitzen, und selbst spielen kannst du CS2 solange nicht. Schaltest du es während einer Aufnahme aus, kommt das Fenster zurück.": "A janela do CS2 fica então fora da sua tela e você pode continuar usando o PC. Mesma qualidade, mesma duração. Ao iniciar, o CS2 pode aparecer por um instante, e enquanto isso você não pode jogar CS2. Se você desativar durante uma gravação, a janela volta.",
+ "Ab der nächsten Aufnahme läuft CS2 versteckt.": "A partir da próxima gravação, o CS2 roda oculto.",
+ "CS2 ist beim Aufnehmen wieder zu sehen.": "O CS2 volta a aparecer ao gravar.",
+ "Qualität und verstecktes CS2": "Qualidade e CS2 oculto"
 }

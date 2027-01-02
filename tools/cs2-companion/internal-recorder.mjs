@@ -419,8 +419,11 @@ export async function encodeSequences(recording, ffmpegExe, log = () => {}, ffmp
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** CS2 über HLAE mit der Demo starten und warten, bis CS2 wieder geschlossen ist. */
-async function playInCs2({ installation, cs2Exe, demo, width, height, extra = "", system, log, label, limit = 90 }) {
+/**
+ * CS2 über HLAE mit der Demo starten und warten, bis CS2 wieder geschlossen ist. `hide()` liefert bei eingeschaltetem Schalter den
+ * Helfer aus hidden-capture.mjs. Er ist eine Zugabe: Geht das Verstecken nicht, läuft die Aufnahme sichtbar.
+ */
+async function playInCs2({ installation, cs2Exe, demo, width, height, extra = "", system, log, label, limit = 90, hide = () => null, onHidden = () => {} }) {
   const isRunning = system.isRunning || tasklist;
   const launch = system.launch || ((exe, args, env) => spawn(exe, args, { shell: false, windowsHide: true, env }));
   const wait = system.sleep || sleep;
@@ -434,24 +437,35 @@ async function playInCs2({ installation, cs2Exe, demo, width, height, extra = ""
     if (tries > PORT_TRIES) throw new Error(portProblem(block));
     await wait(1000);
   }
-  log("CS2 über HLAE starten …");
-  const env = {
-    ...process.env,
-    USRLOCALCSGO: configDir(installation),
-  };
-  const child = launch(installation.hlaeExe, hlaeArgs({ hlaeExe: installation.hlaeExe, cs2Exe, demo, width, height, extra }), env);
-  const hlaeCode = await new Promise((resolve, reject) => {
-    child.once("error", reject);
-    child.once("exit", resolve);
-  });
-  if (hlaeCode !== 0) throw new Error(`HLAE wurde mit Code ${hlaeCode} beendet.`);
-  await wait(2000);
-  if (!(await isRunning("cs2.exe"))) throw new Error("CS2 ist nicht gestartet. HLAE-/Plugin-Protokoll prüfen.");
-  log(label);
-  const deadline = Date.now() + limit * 60 * 1000;
-  while (await isRunning("cs2.exe")) {
-    if (Date.now() > deadline) throw new Error("Zeitlimit erreicht. CS2 bitte schließen.");
+  const helper = hide();
+  const hidden = !!helper && (await helper.ready);
+  if (helper && !hidden) log("CS2 lässt sich auf diesem PC nicht verstecken, die Aufnahme läuft sichtbar.");
+  try {
+    log("CS2 über HLAE starten …");
+    const env = {
+      ...process.env,
+      USRLOCALCSGO: configDir(installation),
+    };
+    if (hidden) extra += helper.args();
+    const child = launch(installation.hlaeExe, hlaeArgs({ hlaeExe: installation.hlaeExe, cs2Exe, demo, width, height, extra }), env);
+    const hlaeCode = await new Promise((resolve, reject) => {
+      child.once("error", reject);
+      child.once("exit", resolve);
+    });
+    if (hlaeCode !== 0) throw new Error(`HLAE wurde mit Code ${hlaeCode} beendet.`);
     await wait(2000);
+    if (!(await isRunning("cs2.exe"))) throw new Error("CS2 ist nicht gestartet. HLAE-/Plugin-Protokoll prüfen.");
+    onHidden(hidden);
+    log(hidden ? "CS2 nimmt versteckt auf …" : label);
+    const deadline = Date.now() + limit * 60 * 1000;
+    while (await isRunning("cs2.exe")) {
+      if (Date.now() > deadline) throw new Error("Zeitlimit erreicht. CS2 bitte schließen.");
+      await wait(2000);
+    }
+  } finally {
+    onHidden(false);
+    const report = await helper?.finish();
+    if (report) log(`Fenster von CS2: ${report.shown ? "wieder gezeigt" : report.hidden ? "versteckt" : "nicht gefunden"}, ${(report.seenMs / 1000).toFixed(1)} s auf dem Bildschirm, ${(report.frontMs / 1000).toFixed(1)} s im Vordergrund.`);
   }
 }
 
@@ -472,6 +486,8 @@ export async function recordInternal({
   cacheDir,
   log = () => {},
   system = {},
+  hide,
+  onHidden,
 }) {
   const isRunning = system.isRunning || tasklist;
   const slots = jobSlots(job);
@@ -495,7 +511,7 @@ export async function recordInternal({
   try {
     await installPlugin(root, bytes);
     await registerFfmpeg(installation.hlaeExe, installation.ffmpegExe);
-    await playInCs2({ installation, cs2Exe, demo, width: recording.width, height: recording.height, system, log, label: "CS2 nimmt auf …" });
+    await playInCs2({ installation, cs2Exe, demo, width: recording.width, height: recording.height, system, log, label: "CS2 nimmt auf …", hide, onHidden });
   } finally {
     await uninstallPlugin(root).catch(() => {});
     await rm(actionsFile, { force: true }).catch(() => {});

@@ -1928,5 +1928,10 @@
  "Ziele": "Targets",
  "Abwürfe": "Throwing spots",
  "Alle Punkte": "All points",
- "Karte wird geladen …": "Loading map …"
+ "Karte wird geladen …": "Loading map …",
+ "CS2 beim Aufnehmen verstecken": "Hide CS2 while recording",
+ "Das Fenster von CS2 liegt dann neben deinem Bildschirm und du kannst den PC weiter benutzen. Gleiche Qualität, gleiche Dauer. Beim Start kann CS2 kurz aufblitzen, und selbst spielen kannst du CS2 solange nicht. Schaltest du es während einer Aufnahme aus, kommt das Fenster zurück.": "The CS2 window then sits next to your screen and you can keep using the PC. Same quality, same duration. CS2 may flash up briefly when it starts, and you can't play CS2 yourself in the meantime. If you turn this off during a recording, the window comes back.",
+ "Ab der nächsten Aufnahme läuft CS2 versteckt.": "CS2 runs hidden from the next recording on.",
+ "CS2 ist beim Aufnehmen wieder zu sehen.": "CS2 is visible again while recording.",
+ "Qualität und verstecktes CS2": "Quality and hidden CS2"
 }

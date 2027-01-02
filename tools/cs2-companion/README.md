@@ -77,6 +77,8 @@ Chrome and Edge may request local-network access. If you decline, you can still 
 
 Keep Steam signed in and close CS2 before recording. If CS2 is running, I refuse the recording instead of ending your game. Only one download or recording job runs at a time. Navigating away interrupts the page's status display, not the local job.
 
+To keep using your PC, turn on **CS2 beim Aufnehmen verstecken** under Games › CS2 › Recording setup. CS2 then records in a window next to your screens, never minimized, because that takes almost three times as long. If hiding doesn't work on your PC, I record visibly and say so in the job log. Error messages from CS2 always stay on screen. Setting camera points in the game is never hidden.
+
 **Limits:** 100 scenes and 20 minutes per job. HLAE is for offline demo playback; don't use it with matchmaking. A CS2 update may require a newer HLAE build.
 
 ### Port 29000

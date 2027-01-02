@@ -1908,5 +1908,10 @@
  "Ziele": "Hedefler",
  "Abwürfe": "Atış yerleri",
  "Alle Punkte": "Tüm noktalar",
- "Karte wird geladen …": "Harita yükleniyor …"
+ "Karte wird geladen …": "Harita yükleniyor …",
+ "CS2 beim Aufnehmen verstecken": "Kayıt sırasında CS2'yi gizle",
+ "Das Fenster von CS2 liegt dann neben deinem Bildschirm und du kannst den PC weiter benutzen. Gleiche Qualität, gleiche Dauer. Beim Start kann CS2 kurz aufblitzen, und selbst spielen kannst du CS2 solange nicht. Schaltest du es während einer Aufnahme aus, kommt das Fenster zurück.": "CS2 penceresi o zaman ekranının yanında durur ve bilgisayarı kullanmaya devam edebilirsin. Aynı kalite, aynı süre. Başlarken CS2 kısa bir an görünebilir ve bu sırada CS2 oynayamazsın. Kayıt sırasında kapatırsan pencere geri gelir.",
+ "Ab der nächsten Aufnahme läuft CS2 versteckt.": "Bir sonraki kayıttan itibaren CS2 gizli çalışır.",
+ "CS2 ist beim Aufnehmen wieder zu sehen.": "CS2 kayıt sırasında yeniden görünür.",
+ "Qualität und verstecktes CS2": "Kalite ve gizli CS2"
 }
