@@ -10,8 +10,8 @@ Webseite gehört dazu.
 
 - Neue Capability `video-edit-v8`: Jede Szene darf eigene Effekte mitbringen (`sequences[].fx`). Sie gehen dem Durchlauf und der
   Grundmischung vor, je Gruppe gilt weiter nur eine Wahl. Erkannt wird die Kill-Art auf der Webseite, hier zählen nur bekannte Kennungen.
-- Nutzerwunsch vom 02.01.2027, „entferne bitte oben rechts das copyright vom video behalte aber unser logo“: Die Copyright-Zeile oben rechts ist weg,
-  auch im FFmpeg-Ersatzweg. Logo und Tags bleiben, die Tags stehen jetzt mittig neben dem Logo.
+- Nutzerwünsche vom 02.01.2027, „entferne bitte oben rechts das copyright vom video“ und „nimm das ganze weg bis auf unser logo“: Oben rechts steht nur
+  noch unser Logo. Copyright-Zeile und Hashtags (`#CS2`, Karte, Kill-Art) sind weg, auch im FFmpeg-Ersatzweg.
 - Nur im Effekt-Modus (`style: "mix"`). Fertige Stile und ältere Aufträge bleiben Bild für Bild gleich.
 - Nicht geprüft: eine neue Aufnahme in CS2 und der Ton mit den Ohren.
 

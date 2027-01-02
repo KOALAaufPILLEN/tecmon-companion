@@ -550,7 +550,7 @@ export async function renderBranding({
       const deathName=sequence.deathcam?visualPlayerName(sequence.deathcam):'';
       const deathLabel=deathName.length>30?deathName.slice(0,29)+"…":deathName;
       const deathcamFile=deathName?await artifact(`deathcam-${i}.txt`,deathLabel):null;
-      let graph=cyberHud({width:w,height:h,fps,playerFile:label,mapFile:caption,sceneFile:counter,playerLength:displayName.length,hud2,filter,kills,deathcamFile,profileBadges:sequence.badges,badgeAt:badgeSeconds(sequence,job.tickRate),map:mapLabel(sceneMap(job, sequence))});
+      let graph=cyberHud({width:w,height:h,fps,playerFile:label,mapFile:caption,sceneFile:counter,playerLength:displayName.length,hud2,filter,kills,deathcamFile,profileBadges:sequence.badges,badgeAt:badgeSeconds(sequence,job.tickRate)});
       progress(`Cyberpunk-HUD mit dauerhaftem Spielername: Szene ${i + 1}/${sources.length} …`);
       await encodeScene(
         i, source, layers.map(file => ["-loop", "1", "-i", file]), graph,
